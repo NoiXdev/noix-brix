@@ -88,3 +88,168 @@ describe('PinField repeat row and the consumer’s data attributes', () => {
         });
     }
 });
+
+/** The first row's controls: the boxes, or the one input. */
+function firstRow(wrapper: VueWrapper): HTMLInputElement[] {
+    const root = wrapper.element as HTMLElement;
+    return [...root.querySelectorAll<HTMLInputElement>('input')].filter(
+        (input) => input.closest(REPEAT) === null,
+    );
+}
+
+function focusHandle(wrapper: VueWrapper): { focus(): void } {
+    return wrapper.vm as unknown as { focus(): void };
+}
+
+/** A form around the field, so `checkValidity()` reads every control the field draws. */
+function mountInForm(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const wrapper = mount(PinField, {
+        props: { length: 4, ...props },
+        attrs,
+        attachTo: form,
+    });
+    mounted.push(wrapper);
+    return { wrapper, form };
+}
+
+describe('PinField focus handle', () => {
+    it('puts the caret in the first empty box', () => {
+        const wrapper = mountPin({ modelValue: '12' });
+        focusHandle(wrapper).focus();
+        expect(document.activeElement).toBe(firstRow(wrapper)[2]);
+    });
+
+    it('puts the caret in the first box of an empty field', () => {
+        const wrapper = mountPin({ modelValue: '' });
+        focusHandle(wrapper).focus();
+        expect(document.activeElement).toBe(firstRow(wrapper)[0]);
+    });
+
+    it('puts the caret in the last box when every box is filled', () => {
+        const wrapper = mountPin({ modelValue: '1234' });
+        focusHandle(wrapper).focus();
+        expect(document.activeElement).toBe(firstRow(wrapper)[3]);
+    });
+
+    it('puts the caret in the one input under variant="single"', () => {
+        const wrapper = mountPin({ modelValue: '12', variant: 'single' });
+        focusHandle(wrapper).focus();
+        expect(document.activeElement).toBe(firstRow(wrapper)[0]);
+    });
+
+    for (const variant of VARIANTS) {
+        it(`does nothing and does not throw while disabled (${variant})`, () => {
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            outside.focus();
+            const wrapper = mountPin({ variant, disabled: true });
+            expect(() => focusHandle(wrapper).focus()).not.toThrow();
+            expect(document.activeElement).toBe(outside);
+        });
+
+        it(`does nothing and does not throw while read-only (${variant})`, () => {
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            outside.focus();
+            const wrapper = mountPin({ variant, interactive: false, modelValue: '12' });
+            expect(() => focusHandle(wrapper).focus()).not.toThrow();
+            expect(document.activeElement).toBe(outside);
+        });
+    }
+});
+
+describe('PinField native validation', () => {
+    it('makes every box required, so a partly filled code fails the form', () => {
+        const { wrapper, form } = mountInForm({ required: true, modelValue: '12' });
+        const boxes = firstRow(wrapper);
+        expect(boxes).toHaveLength(4);
+        for (const box of boxes) expect(box.required).toBe(true);
+        expect(boxes[2]!.validity.valueMissing).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('lets a whole code in boxes pass the form', () => {
+        const { form } = mountInForm({ required: true, modelValue: '1234' });
+        expect(form.checkValidity()).toBe(true);
+    });
+
+    it('gives every box a pattern for one digit with required', () => {
+        const { wrapper } = mountInForm({ required: true });
+        for (const box of firstRow(wrapper)) expect(box.getAttribute('pattern')).toBe('\\d');
+    });
+
+    it('leaves the group without aria-required, as it was', () => {
+        const { wrapper } = mountInForm({ required: true });
+        const group = (wrapper.element as HTMLElement).querySelector('[role="group"]');
+        expect(group?.hasAttribute('aria-required')).toBe(false);
+        expect(group?.hasAttribute('required')).toBe(false);
+    });
+
+    it('makes the one input required under variant="single"', () => {
+        const { wrapper, form } = mountInForm({ required: true, variant: 'single' });
+        const [input] = firstRow(wrapper);
+        expect(input!.required).toBe(true);
+        expect(input!.validity.valueMissing).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('builds the pattern and the lengths from length under variant="single"', () => {
+        const { wrapper, form } = mountInForm({
+            required: true,
+            variant: 'single',
+            length: 6,
+            modelValue: '123',
+        });
+        const [input] = firstRow(wrapper);
+        expect(input!.getAttribute('pattern')).toBe('\\d{6}');
+        expect(input!.getAttribute('minlength')).toBe('6');
+        expect(input!.getAttribute('maxlength')).toBe('6');
+        expect(input!.validity.patternMismatch).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('lets a whole code pass under variant="single"', () => {
+        const { form } = mountInForm({ required: true, variant: 'single', modelValue: '1234' });
+        expect(form.checkValidity()).toBe(true);
+    });
+
+    it('keeps a consumer\'s own pattern under variant="single"', () => {
+        const { wrapper, form } = mountInForm({
+            required: true,
+            variant: 'single',
+            modelValue: '0000',
+            pattern: '(?!0000)\\d{4}',
+        });
+        const [input] = firstRow(wrapper);
+        expect(input!.getAttribute('pattern')).toBe('(?!0000)\\d{4}');
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    for (const variant of VARIANTS) {
+        it(`does not make the repeat row required (${variant})`, () => {
+            const { wrapper } = mountInForm({
+                required: true,
+                variant,
+                confirm: true,
+                modelValue: '1234',
+            });
+            for (const input of repeatInputs(wrapper)) {
+                expect(input.required).toBe(false);
+                expect(input.hasAttribute('pattern')).toBe(false);
+                expect(input.hasAttribute('minlength')).toBe(false);
+            }
+        });
+
+        it(`adds nothing without required (${variant})`, () => {
+            const { wrapper, form } = mountInForm({ variant, modelValue: '12' });
+            for (const input of firstRow(wrapper)) {
+                expect(input.hasAttribute('required')).toBe(false);
+                expect(input.hasAttribute('pattern')).toBe(false);
+                expect(input.hasAttribute('minlength')).toBe(false);
+            }
+            expect(form.checkValidity()).toBe(true);
+        });
+    }
+});

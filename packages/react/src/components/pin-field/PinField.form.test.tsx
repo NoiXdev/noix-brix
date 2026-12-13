@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PinField } from './PinField';
 import type { PinFieldProps } from './PinField';
@@ -75,6 +76,181 @@ describe('PinField repeat row and the consumer’s data attributes', () => {
                     expect(input.dataset.formType).toBe('other');
                 }
             }
+        });
+    }
+});
+
+/** The first row's controls: the boxes, or the one input. */
+function firstRow(container: HTMLElement): HTMLInputElement[] {
+    return [...container.querySelectorAll<HTMLInputElement>('input')].filter(
+        (input) => input.closest(REPEAT) === null,
+    );
+}
+
+type Handle = { focus(): void };
+
+/** The field with a focus handle, mounted in a form so `checkValidity()` reads every control. */
+function mountInForm(props: Partial<PinFieldProps> & Record<string, unknown> = {}) {
+    const focusRef = createRef<Handle>();
+    const view = render(
+        <form>
+            <PinField length={4} focusRef={focusRef} {...props} />
+        </form>,
+    );
+    const form = view.container.querySelector('form')!;
+    return { container: view.container, form, focusRef };
+}
+
+function focusOf(focusRef: { current: Handle | null }): void {
+    act(() => focusRef.current?.focus());
+}
+
+describe('PinField focus handle', () => {
+    it('puts the caret in the first empty box', () => {
+        const { container, focusRef } = mountInForm({ defaultValue: '12' });
+        focusOf(focusRef);
+        expect(document.activeElement).toBe(firstRow(container)[2]);
+    });
+
+    it('puts the caret in the first box of an empty field', () => {
+        const { container, focusRef } = mountInForm({ defaultValue: '' });
+        focusOf(focusRef);
+        expect(document.activeElement).toBe(firstRow(container)[0]);
+    });
+
+    it('puts the caret in the last box when every box is filled', () => {
+        const { container, focusRef } = mountInForm({ defaultValue: '1234' });
+        focusOf(focusRef);
+        expect(document.activeElement).toBe(firstRow(container)[3]);
+    });
+
+    it('puts the caret in the one input under variant="single"', () => {
+        const { container, focusRef } = mountInForm({ defaultValue: '12', variant: 'single' });
+        focusOf(focusRef);
+        expect(document.activeElement).toBe(firstRow(container)[0]);
+    });
+
+    it('keeps ref on the element it pointed at', () => {
+        const ref = createRef<HTMLDivElement>();
+        const focusRef = createRef<Handle>();
+        const { container } = render(<PinField length={4} ref={ref} focusRef={focusRef} />);
+        expect(ref.current).toBe(container.querySelector('[role="group"]'));
+        expect(typeof focusRef.current?.focus).toBe('function');
+    });
+
+    for (const variant of VARIANTS) {
+        it(`does nothing and does not throw while disabled (${variant})`, () => {
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            outside.focus();
+            const { focusRef } = mountInForm({ variant, disabled: true });
+            expect(() => focusOf(focusRef)).not.toThrow();
+            expect(document.activeElement).toBe(outside);
+            outside.remove();
+        });
+
+        it(`does nothing and does not throw while read-only (${variant})`, () => {
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            outside.focus();
+            const { focusRef } = mountInForm({ variant, interactive: false, defaultValue: '12' });
+            expect(() => focusOf(focusRef)).not.toThrow();
+            expect(document.activeElement).toBe(outside);
+            outside.remove();
+        });
+    }
+});
+
+describe('PinField native validation', () => {
+    it('makes every box required, so a partly filled code fails the form', () => {
+        const { container, form } = mountInForm({ required: true, defaultValue: '12' });
+        const boxes = firstRow(container);
+        expect(boxes).toHaveLength(4);
+        for (const box of boxes) expect(box.required).toBe(true);
+        expect(boxes[2]!.validity.valueMissing).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('lets a whole code in boxes pass the form', () => {
+        const { form } = mountInForm({ required: true, defaultValue: '1234' });
+        expect(form.checkValidity()).toBe(true);
+    });
+
+    it('gives every box a pattern for one digit with required', () => {
+        const { container } = mountInForm({ required: true });
+        for (const box of firstRow(container)) expect(box.getAttribute('pattern')).toBe('\\d');
+    });
+
+    it('leaves the group without aria-required, as it was', () => {
+        const { container } = mountInForm({ required: true });
+        const group = container.querySelector('[role="group"]');
+        expect(group?.hasAttribute('aria-required')).toBe(false);
+        expect(group?.hasAttribute('required')).toBe(false);
+    });
+
+    it('makes the one input required under variant="single"', () => {
+        const { container, form } = mountInForm({ required: true, variant: 'single' });
+        const [input] = firstRow(container);
+        expect(input!.required).toBe(true);
+        expect(input!.validity.valueMissing).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('builds the pattern and the lengths from length under variant="single"', () => {
+        const { container, form } = mountInForm({
+            required: true,
+            variant: 'single',
+            length: 6,
+            defaultValue: '123',
+        });
+        const [input] = firstRow(container);
+        expect(input!.getAttribute('pattern')).toBe('\\d{6}');
+        expect(input!.getAttribute('minlength')).toBe('6');
+        expect(input!.getAttribute('maxlength')).toBe('6');
+        expect(input!.validity.patternMismatch).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    it('lets a whole code pass under variant="single"', () => {
+        const { form } = mountInForm({ required: true, variant: 'single', defaultValue: '1234' });
+        expect(form.checkValidity()).toBe(true);
+    });
+
+    it('keeps a consumer\'s own pattern under variant="single"', () => {
+        const { container, form } = mountInForm({
+            required: true,
+            variant: 'single',
+            defaultValue: '0000',
+            pattern: '(?!0000)\\d{4}',
+        });
+        const [input] = firstRow(container);
+        expect(input!.getAttribute('pattern')).toBe('(?!0000)\\d{4}');
+        expect(form.checkValidity()).toBe(false);
+    });
+
+    for (const variant of VARIANTS) {
+        it(`does not make the repeat row required (${variant})`, () => {
+            const { container } = mountInForm({
+                required: true,
+                variant,
+                confirm: true,
+                defaultValue: '1234',
+            });
+            for (const input of repeatInputs(container)) {
+                expect(input.required).toBe(false);
+                expect(input.hasAttribute('pattern')).toBe(false);
+                expect(input.hasAttribute('minlength')).toBe(false);
+            }
+        });
+
+        it(`adds nothing without required (${variant})`, () => {
+            const { container, form } = mountInForm({ variant, defaultValue: '12' });
+            for (const input of firstRow(container)) {
+                expect(input.hasAttribute('required')).toBe(false);
+                expect(input.hasAttribute('pattern')).toBe(false);
+                expect(input.hasAttribute('minlength')).toBe(false);
+            }
+            expect(form.checkValidity()).toBe(true);
         });
     }
 });

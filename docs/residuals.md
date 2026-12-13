@@ -526,6 +526,27 @@ their own there; alone each is pinned to the markup it drew before (`<Name>.fiel
   time, and with two commits in flight the first late echo drops the text being typed. If the
   controlled value is to be the truth, the field has to re-read the model after its emit.
 
+### `PinField` in a form: what no test here can show
+
+`PinField` passes a consumer's `data-*` attributes to the repeat row of `confirm`, has a focus
+handle (`focus()` exposed in Vue, `focusRef` in React) and takes `required` and `pattern`
+(`pin-field/PinField.form.test.*` in both packages). Everything there runs in jsdom.
+
+- **Whether a password manager honours a `data-*` opt-out on the repeat row is not verified.**
+  The attributes land on every repeat input, which the suites pin; what a given password manager
+  then does with them is its own behaviour and needs a real browser with one installed.
+- **The browser's own validation bubble on the boxes is not seen.** `form.checkValidity()` and
+  `validity` are pinned; where a browser draws its message, and which of six required boxes it
+  points at, is not. The bubble's wording is the browser's, not the label contract's.
+- **The pattern and the lengths come only with `required`.** S2.4 would put them on the one input
+  of `variant="single"` always, but the markup that input drew is pinned byte for byte
+  (`PinField.base.test.*`, `PinField.field.test.*`), so they arrive with `required` alone. A
+  consumer's `pattern` lands on the one input with or without `required`. **Repair:** an owner's
+  decision to re-pin that markup, then the pattern and `minlength` without `required`.
+- **Inside a `FormField` the PIN field's own `required` sets the native attribute**, unlike the
+  pickers above, which follow the field's opt-in `attrs`: it is the PIN field's own prop, and the
+  field's `aria-required` is drawn as before beside it.
+
 ## Tokens and themes
 
 ### Accent sets are measured by no gate

@@ -118,6 +118,24 @@
             "description": "Ask for the code a second time, in a second row under the first (interactive only). `complete` then fires only when both rows hold the same code. Off by default.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The browser's own check: every box is `required` (an empty box fails the form) and takes a one-digit `pattern`; with `variant=\"single\"` the one input is `required`, with a `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of `confirm` is never required, its own mismatch message being its check. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pattern",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "With `variant=\"single\"`, the one input's `pattern`, with or without `required`; with it, it replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -142,7 +160,13 @@
           }
         ],
         "slots": [],
-        "exposed": []
+        "exposed": [
+          {
+            "name": "focus",
+            "type": "() => void",
+            "description": "Puts the caret in the field: the first empty box, the last when every box is filled, or the one input with `variant=\"single\"`. Does nothing while the field is disabled or not interactive."
+          }
+        ]
       }
     ],
     "types": [],
@@ -301,6 +325,33 @@
             "required": false,
             "default": null,
             "description": "The name of the one input with `variant=\"single\"`; not drawn with boxes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The browser's own check: every box is `required` (an empty box fails the form) and takes a one-digit `pattern`; with `variant=\"single\"` the one input is `required`, with a `pattern` of `length` digits and `minLength` equal to `length`. The repeat row of `confirm` is never required, its own mismatch message being its check. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pattern",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "With `variant=\"single\"`, the one input's `pattern`, with or without `required`; with it, it replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "focusRef",
+            "type": "Ref<{ focus(): void }>",
+            "required": false,
+            "default": null,
+            "description": "Filled with `{ focus() }`, the twin of the Vue family's exposed `focus`: it puts the caret in the first empty box, the last when every box is filled, or the one input with `variant=\"single\"`, and does nothing while the field is disabled or not interactive. `ref` stays on the group of boxes (on the row with `variant=\"single\"`).",
             "kind": "prop",
             "source": "brix"
           }

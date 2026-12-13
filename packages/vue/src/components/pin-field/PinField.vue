@@ -156,6 +156,19 @@ import { Label } from '../label';
  * field reads the field. A consumer `id` gives way to the field's, and the field's own attributes
  * bound on the PIN field as well are taken once. Alone it is exactly what it was.
  *
+ * `focus()`, exposed, puts the caret where the next digit lands: the first empty box, the last
+ * when every box is filled, or the one input with `variant="single"`. It does nothing, and does
+ * not throw, while the field is disabled or not interactive.
+ *
+ * NATIVE VALIDATION is opt-in. With `required` every box of the first row is `required` (an empty
+ * box fails the form's own check) and takes `pattern="\d"`; with `variant="single"` the one input
+ * is `required`, with a `pattern` of `length` digits (`\d{6}` for six) and `minlength` equal to
+ * `length` beside its `maxlength`. A consumer's `pattern` stands in for the built one on the one
+ * input; boxes keep theirs. The pattern and the lengths come ONLY with `required`, so a field
+ * without it draws exactly what it drew. The field accepts digits only, so the pattern names
+ * digits only. The group's `aria-required` is what it was (a `FormField`'s, or a consumer's), and
+ * the repeat row of `confirm` is never required: its own mismatch message is its check.
+ *
  * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
  * `variant="single"`); `class` and `style` on the outer element.
  */
@@ -203,6 +216,18 @@ const props = withDefaults(
          * `complete` then fires only when both rows hold the same code. Off by default.
          */
         confirm?: boolean;
+        /**
+         * The browser's own check: every box is `required` (an empty box fails the form) and takes
+         * a one-digit `pattern`; with `variant="single"` the one input is `required`, with a
+         * `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of
+         * `confirm` is never required, its own mismatch message being its check. Off by default.
+         */
+        required?: boolean;
+        /**
+         * With `variant="single"`, the one input's `pattern`, with or without `required`; with it, it
+         * replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.
+         */
+        pattern?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -217,6 +242,8 @@ const props = withDefaults(
         autocomplete: 'off',
         variant: 'boxes',
         confirm: false,
+        required: false,
+        pattern: undefined,
         class: undefined,
     },
 );
@@ -486,6 +513,21 @@ function onFocus(event: FocusEvent): void {
     (event.target as HTMLInputElement).select();
 }
 
+/**
+ * Puts the caret in the field: the first empty box, the last when every box is filled, or the one
+ * input with `variant="single"`. Does nothing while the field is disabled or not interactive.
+ */
+function focus(): void {
+    if (!props.interactive || isDisabled.value) return;
+    if (isSingle.value) {
+        singleInput.value?.focus();
+    } else {
+        inputs[tabStop.value]?.focus();
+    }
+}
+
+defineExpose({ focus });
+
 onMounted(() => {
     if (props.interactive && props.autofocus && !isDisabled.value) {
         if (isSingle.value) {
@@ -566,6 +608,24 @@ function fieldBoxAttrs(index: number): Record<string, string | undefined> {
     if (index === 0) return fieldControlAttrs(false);
     return { 'aria-invalid': fieldWiring.value.invalid ? 'true' : undefined };
 }
+
+/**
+ * The browser's own check on the one input. Only with `required`, so a field without it draws
+ * what it drew; a consumer's `pattern` stands in for the one built from `length`.
+ */
+const singleValidity = computed<Record<string, unknown>>(() => {
+    if (!props.required) return props.pattern === undefined ? {} : { pattern: props.pattern };
+    return {
+        required: true,
+        pattern: props.pattern ?? `\\d{${props.length}}`,
+        minlength: props.length,
+    };
+});
+
+/** The browser's own check on each box of the first row: one digit, and none left empty. */
+const boxValidity = computed<Record<string, unknown>>(() =>
+    props.required ? { required: true, pattern: '\\d' } : {},
+);
 
 /** The caret stays at the end, where the next digit lands. */
 function caretToEnd(input: HTMLInputElement): void {
@@ -784,7 +844,7 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
         >
         <div v-if="isSingle" class="relative flex w-fit gap-2">
             <input
-                v-bind="{ ...singleAttrs(), ...fieldControlAttrs(true) }"
+                v-bind="{ ...singleAttrs(), ...fieldControlAttrs(true), ...singleValidity }"
                 :id="singleId"
                 ref="singleInput"
                 :type="props.masked ? 'password' : 'text'"
@@ -838,7 +898,7 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             <template v-if="props.interactive">
                 <input
                     v-for="(_, index) in length"
-                    v-bind="fieldBoxAttrs(index)"
+                    v-bind="{ ...fieldBoxAttrs(index), ...boxValidity }"
                     :key="index"
                     :ref="(el) => (inputs[index] = el as HTMLInputElement | null)"
                     data-slot="input"
