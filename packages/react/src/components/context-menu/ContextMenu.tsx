@@ -1,4 +1,5 @@
 import {
+    CONTEXT_MENU_LABELS,
     holdKeyContextmenu,
     keepsBrowserMenu,
     registerMenuTarget,
@@ -16,7 +17,7 @@ import {
     type MouseEvent,
     type ReactElement,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { Slot } from '../../lib/Slot';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
@@ -101,7 +102,7 @@ export function ContextMenu({
     actionsElsewhere = false,
     children,
 }: ContextMenuProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CONTEXT_MENU_LABELS);
     const [menu, setMenu] = useState<{ open: boolean; point: RowMenuPoint | null }>({
         open: false,
         point: null,

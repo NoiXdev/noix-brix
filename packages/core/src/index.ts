@@ -21,6 +21,7 @@ export * from './jsonLines';
 export * from './jsonSearch';
 export * from './labels';
 export * from './labels/combobox';
+export * from './labels/context-menu';
 export * from './labels/cron-field';
 export * from './labels/data-table';
 export * from './labels/date-picker';

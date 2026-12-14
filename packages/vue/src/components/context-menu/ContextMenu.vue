@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    CONTEXT_MENU_LABELS,
     holdKeyContextmenu,
     keepsBrowserMenu,
     registerMenuTarget,
@@ -17,7 +18,7 @@ import {
     watch,
     type VNode,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
 
@@ -87,7 +88,7 @@ const slots = defineSlots<{
     default?: () => VNode[];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(CONTEXT_MENU_LABELS);
 const open = ref(false);
 const point = ref<{ x: number; y: number } | null>(null);
 const targetRef = ref<{ $el?: unknown } | null>(null);

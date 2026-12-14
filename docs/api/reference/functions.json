@@ -2476,6 +2476,13 @@
             "description": "The labels the combobox family reads, with their English defaults."
           },
           {
+            "name": "CONTEXT_MENU_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ tableActions: string; }>",
+            "value": null,
+            "description": "The labels the context menu family reads, with their English defaults."
+          },
+          {
             "name": "CRON_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2646,6 +2653,7 @@
         ],
         "types": [
           "ComboboxLabels",
+          "ContextMenuLabels",
           "CronFieldLabels",
           "DataTableLabels",
           "DatePickerLabels",

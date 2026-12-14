@@ -1,4 +1,5 @@
 import { COMBOBOX_LABELS } from './labels/combobox';
+import { CONTEXT_MENU_LABELS } from './labels/context-menu';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
 import { DATA_TABLE_LABELS } from './labels/data-table';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
@@ -1332,6 +1333,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATA_TABLE_LABELS,
     ...PAGINATION_LABELS,
     ...ROW_ACTIONS_LABELS,
+    ...CONTEXT_MENU_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
