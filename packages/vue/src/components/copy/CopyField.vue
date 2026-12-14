@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import {
+    COPY_LABELS,
+    copyShortcutKeys,
+    selectElementText,
+    selectsWholeText,
+} from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -95,15 +100,8 @@ const shownText = computed(() => props.display ?? props.value);
 function onCopyByHand(event: ClipboardEvent): void {
     const el = valueEl.value;
     if (!el || props.display === undefined || props.display === props.value || hidden.value) return;
-    const selection = el.ownerDocument.defaultView?.getSelection();
-    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return;
     if (!event.clipboardData) return;
-    const whole = (el.textContent ?? '').trim();
-    if (whole === '') return;
-    // A range wholly inside the value does not contain it, even partly, so both are asked.
-    const inside = el.contains(selection.getRangeAt(0).commonAncestorContainer);
-    if (!inside && !selection.containsNode(el, true)) return;
-    if (selection.toString().trim() !== whole) return;
+    if (!selectsWholeText(el, el.ownerDocument.defaultView?.getSelection() ?? null)) return;
     event.clipboardData.setData('text/plain', props.value);
     event.preventDefault();
 }

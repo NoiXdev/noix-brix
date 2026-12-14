@@ -1697,6 +1697,22 @@
         "types": []
       },
       {
+        "id": "copy-selection",
+        "title": "Copy selection",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "selectsWholeText",
+            "kind": "function",
+            "signature": "(element: Element, selection: Selection | null) => boolean",
+            "value": null,
+            "description": "`true` when `selection` takes exactly the whole shown text of `element`, and `false` for a missing, collapsed, partial or multi-range selection, one that reaches other text, or an element with no text."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "colour-palette",
         "title": "Colour palette",
         "family": null,

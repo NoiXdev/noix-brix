@@ -1,4 +1,9 @@
-import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import {
+    COPY_LABELS,
+    copyShortcutKeys,
+    selectElementText,
+    selectsWholeText,
+} from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, ComponentPropsWithRef, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -116,15 +121,8 @@ export function CopyField({
     const onCopyByHand = (event: ClipboardEvent<HTMLElement>): void => {
         const el = valueEl.current;
         if (!el || display === undefined || display === value || hidden) return;
-        const selection = el.ownerDocument.defaultView?.getSelection();
-        if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return;
         if (!event.clipboardData) return;
-        const whole = (el.textContent ?? '').trim();
-        if (whole === '') return;
-        // A range wholly inside the value does not contain it, even partly, so both are asked.
-        const inside = el.contains(selection.getRangeAt(0).commonAncestorContainer);
-        if (!inside && !selection.containsNode(el, true)) return;
-        if (selection.toString().trim() !== whole) return;
+        if (!selectsWholeText(el, el.ownerDocument.defaultView?.getSelection() ?? null)) return;
         event.clipboardData.setData('text/plain', value);
         event.preventDefault();
     };

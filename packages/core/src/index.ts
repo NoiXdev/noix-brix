@@ -6,6 +6,7 @@ export * from './breakpoints';
 export * from './buildStamp';
 export * from './calendarView';
 export * from './clipboard';
+export * from './copySelection';
 export * from './colourPalette';
 export * from './cron';
 export * from './cropVariant';

@@ -590,27 +590,24 @@ outline buttons and found nothing below 4.5 for their labels, which is one calle
 a promise. **Repair:** entries for the button inks the family recommends on the tray, if the owner
 wants the recommendation to be one.
 
-### The copy field's copy by hand is written once per package
-
-`CopyField` writes the plain `value` when a copy by hand takes the whole drawn `display`
-(`onCopyByHand`, `copy/CopyField.vue` and `copy/CopyField.tsx`). The rule, about ten lines, is
-framework-free and lives in both component packages, where the house rule puts such a helper in
-core; it stayed there because moving it adds a public export to `@noix-dev/brix-core` that no
-issue asked for. A fix to one copy does not reach the other. **Repair:** a core helper both import,
-which is a new public export and the owner's call.
-
 ### The copy field's grouped value: what the suites do not reach
 
 - **The copy event is a stand-in.** jsdom has neither `ClipboardEvent` nor `DataTransfer`, so both
   suites dispatch a plain `Event('copy')` with a `clipboardData` stub that the listener reads. A
   real browser's event is not exercised.
-- **The text of a real selection is not checked.** The listener compares the selection's text,
+- **The text of a real selection is not checked.** The rule, core's `selectsWholeText`, which
+  both packages' listeners ask, compares the selection's text,
   trimmed, with the `code`'s `textContent`, trimmed, and takes a selection that lies inside the
   `code` or contains it at least in part (`containsNode(code, true)`), so a range that ends just
   past the value, at the start of the next node, counts. That is the shape a triple-click is said
   to leave in Chromium; no browser was used to see how a real triple-click, or a drag, forms its
   range, and over a value the field truncates a browser's `Selection.toString()` has not been read
   either, so whether a whole-value selection matches there is not known.
+- **jsdom answers `containsNode(node, true)` with `true` for a range wholly after the node**
+  (measured: a range over a paragraph after the field), so in the suites a selection elsewhere whose
+  text equals the value's would pass the location half of the rule. What a browser answers there
+  was not checked; the case is not pinned anywhere, and the text half still refuses every other
+  selection elsewhere.
 
 A collapsed selection, and a `display` with no text, are left to the browser (pinned in both
 packages): an empty `display=""` no longer writes `value` on a copy.

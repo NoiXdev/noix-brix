@@ -2182,6 +2182,8 @@ code:
   the loop takes Tab on Done and Shift+Tab on the column), and the other popover families loop
   focus inside the panel, each as its Vue twin does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
+  The copy field's copy by hand is one too: `selectsWholeText` (`packages/core/src/copySelection.ts`)
+  says whether a selection takes the whole shown value, and both `CopyField`s ask it.
   The data table's five pure modules (`types`, `columns`, `rowActivation`, `selection`, `sort`)
   are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both
   data table families import them from `@noix-dev/brix-core` and re-export the names unchanged.

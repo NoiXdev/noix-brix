@@ -57,6 +57,8 @@ applications. Nine things, no dependencies:
   lifted in either order, two holds give the focus back to where it was before the first.
 - **Grouped text.** `groupText` splits a value into groups of a given size with a separator
   (`groupText('DEMO2345BIKE7ABC', 4)` is `DEMO 2345 BIKE 7ABC`), for a copy field's `display`.
+- **Copy by hand.** `selectsWholeText` says whether a selection takes exactly the whole text an
+  element shows, so a copy field that draws a grouped `display` can copy the plain value then.
 - **Breakpoints.** `BREAKPOINTS` holds the five viewport widths (`sm` 640 to `2xl` 1536, as
   Tailwind's defaults) once, and `breakpointQuery` turns a name into its `(min-width: …)` query;
   `useBreakpoint` in each component package follows it.
