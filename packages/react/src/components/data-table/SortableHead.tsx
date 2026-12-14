@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties } from 'react';
-import { useUiLabels } from '../../labels';
+import { DATA_TABLE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import {
     MenuContent,
@@ -67,9 +68,9 @@ const BUTTON =
  * head that never moves.
  *
  * WHAT THE CALLER OWES. A header row inside a `Table`; the sort state; wording only if it
- * wants other than the contract's (the labels above are read through `useUiLabels`, which falls
- * back to the English defaults with no provider). The head carries `px-0` when sortable, because
- * the button supplies the padding; a table that pads its first and last head by a selector
+ * wants other than the contract's (the labels above are read through the family's reader, which
+ * falls back to the English defaults with no provider). The head carries `px-0` when sortable,
+ * because the button supplies the padding; a table that pads its first and last head by a selector
  * (`DataTable`'s flush mode does) must account for that. The `data-testid`s
  * (`sortable-head-button`, `-indicator`, `-menu`, `-choice-…`) are kept as written. The other
  * attributes land on the `th`; `aria-sort` is the head's own and is written after them.
@@ -98,7 +99,7 @@ export function SortableHead({
     style,
     ...rest
 }: SortableHeadProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATA_TABLE_LABELS);
 
     const choices = column.sortChoices ?? [];
     const hasMenu = choices.length > 0;

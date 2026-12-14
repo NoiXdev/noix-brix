@@ -1,7 +1,13 @@
-import { foldSearch, formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
+import {
+    DATA_TABLE_LABELS,
+    foldSearch,
+    formatLabel,
+    movePanelFocus,
+    type DataTableColumn,
+} from '@noix-dev/brix-core';
 import { useId, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { buttonVariants } from '../button';
@@ -141,7 +147,7 @@ export function ColumnMenu({
     searchIcon,
     ...rest
 }: ColumnMenuProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATA_TABLE_LABELS);
     const hintId = useId();
 
     const [open, setOpen] = useState(false);

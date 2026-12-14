@@ -2483,6 +2483,13 @@
             "description": "The labels the cron field family reads, with their English defaults."
           },
           {
+            "name": "DATA_TABLE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the data table family reads, with their English defaults."
+          },
+          {
             "name": "DATE_PICKER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2626,6 +2633,7 @@
         "types": [
           "ComboboxLabels",
           "CronFieldLabels",
+          "DataTableLabels",
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",

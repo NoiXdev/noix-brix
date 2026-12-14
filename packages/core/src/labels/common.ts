@@ -44,3 +44,47 @@ export const variants: UiLabels['variants'] = 'variants';
 
 /** The `tableLoading` label's English default. */
 export const tableLoading: UiLabels['tableLoading'] = 'Loading data…';
+
+/** The `tableActions` label's English default. */
+export const tableActions: UiLabels['tableActions'] = 'Actions';
+
+/** The `sortableListHandle` label's English default. */
+export const sortableListHandle: UiLabels['sortableListHandle'] =
+    'Reorder {label}, position {position} of {count}';
+
+/** The `sortableListInstructions` label's English default. */
+export const sortableListInstructions: UiLabels['sortableListInstructions'] =
+    'Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels.';
+
+/** The `sortableListFixed` label's English default. */
+export const sortableListFixed: UiLabels['sortableListFixed'] = '{label}, fixed in place';
+
+/** The `sortableListPickedUp` label's English default. */
+export const sortableListPickedUp: UiLabels['sortableListPickedUp'] =
+    '{label} picked up, position {position} of {count}.';
+
+/** The `sortableListMoved` label's English default. */
+export const sortableListMoved: UiLabels['sortableListMoved'] = 'Position {position} of {count}.';
+
+/** The `sortableListDropped` label's English default. */
+export const sortableListDropped: UiLabels['sortableListDropped'] =
+    '{label} dropped at position {position} of {count}.';
+
+/** The `sortableListCancelled` label's English default. */
+export const sortableListCancelled: UiLabels['sortableListCancelled'] =
+    'Cancelled. {label} is back at position {position} of {count}.';
+
+/** The `sortableListRemoved` label's English default. */
+export const sortableListRemoved: UiLabels['sortableListRemoved'] = '{label} was removed.';
+
+/** The `sortableListHintMove` label's English default. */
+export const sortableListHintMove: UiLabels['sortableListHintMove'] = 'move';
+
+/** The `sortableListHintDrop` label's English default. */
+export const sortableListHintDrop: UiLabels['sortableListHintDrop'] = 'drop';
+
+/** The `sortableListHintCancel` label's English default. */
+export const sortableListHintCancel: UiLabels['sortableListHintCancel'] = 'cancel';
+
+/** The `sortableListKeySpace` label's English default. */
+export const sortableListKeySpace: UiLabels['sortableListKeySpace'] = 'Space';

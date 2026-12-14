@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
     type FunctionalComponent,
@@ -38,6 +38,7 @@ import { Tooltip } from '../tooltip';
 import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
 import {
+    DATA_TABLE_LABELS,
     defaultVisibleKeys,
     formatLabel,
     headSelection,
@@ -436,7 +437,7 @@ const slots = defineSlots<
     }
 >();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATA_TABLE_LABELS);
 const loadingLabel = computed(() => props.loadingText ?? labels.value.tableLoading);
 const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
 

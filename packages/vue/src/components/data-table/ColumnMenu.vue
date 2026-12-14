@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { foldSearch, formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import {
+    DATA_TABLE_LABELS,
+    foldSearch,
+    formatLabel,
+    movePanelFocus,
+    type DataTableColumn,
+} from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button';
@@ -117,7 +123,7 @@ defineSlots<{
     'search-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATA_TABLE_LABELS);
 const hintId = useId();
 
 const open = ref(false);

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { DATA_TABLE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import {
@@ -36,9 +37,9 @@ import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
  * is. Nothing here keeps state, so a caller that never writes back sees a head that never moves.
  *
  * WHAT THE CALLER OWES. A header row inside a `Table`; the sort state; wording only if it
- * wants other than the contract's (the labels above are read through `useUiLabels`, which falls
- * back to the English defaults with no provider). The head carries `px-0` when sortable, because
- * the button supplies the padding; a table that pads its first and last head by a selector
+ * wants other than the contract's (the labels above are read through the family's reader, which
+ * falls back to the English defaults with no provider). The head carries `px-0` when sortable,
+ * because the button supplies the padding; a table that pads its first and last head by a selector
  * (`DataTable`'s flush mode does) must account for that. The `data-testid`s
  * (`sortable-head-button`, `-indicator`, `-menu`, `-choice-…`) are kept as written.
  *
@@ -78,7 +79,7 @@ const emit = defineEmits<{
     (e: 'choose', sort: TableSort): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATA_TABLE_LABELS);
 
 const choices = computed(() => props.column.sortChoices ?? []);
 const hasMenu = computed(() => choices.value.length > 0);

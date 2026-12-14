@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    DATA_TABLE_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -16,7 +17,7 @@ import {
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { GripVerticalIcon, LockIcon } from '../icon';
@@ -78,7 +79,7 @@ defineSlots<{
     row(props: { column: DataTableColumn }): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATA_TABLE_LABELS);
 const root = ref<HTMLElement | null>(null);
 const list = ref<HTMLElement | null>(null);
 

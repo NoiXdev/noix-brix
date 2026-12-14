@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps, ElementType, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -23,6 +23,7 @@ import { Tooltip } from '../tooltip';
 import { ColumnMenu } from './ColumnMenu';
 import { ExpandCaret } from './ExpandCaret';
 import {
+    DATA_TABLE_LABELS,
     defaultVisibleKeys,
     formatLabel,
     headSelection,
@@ -713,7 +714,7 @@ export function DataTable<T>({
     ref,
     ...rest
 }: DataTableProps<T>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATA_TABLE_LABELS);
     const linkDoor = useLinkDoor();
     // One scope per table instance, so the same key in two tables does not share a panel id.
     const tableScope = useId();

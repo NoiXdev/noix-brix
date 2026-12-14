@@ -1,4 +1,5 @@
 import {
+    DATA_TABLE_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -18,7 +19,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { GripVerticalIcon, LockIcon } from '../icon';
@@ -98,7 +99,7 @@ export function ColumnMenuOrder({
     onAnnounce,
     renderRow,
 }: ColumnMenuOrderProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATA_TABLE_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const list = useRef<HTMLUListElement | null>(null);
     const copy = useRef<HTMLLIElement | null>(null);

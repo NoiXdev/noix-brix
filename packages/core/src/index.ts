@@ -22,6 +22,7 @@ export * from './jsonSearch';
 export * from './labels';
 export * from './labels/combobox';
 export * from './labels/cron-field';
+export * from './labels/data-table';
 export * from './labels/date-picker';
 export * from './labels/date-range-picker';
 export * from './labels/date-time-picker';
