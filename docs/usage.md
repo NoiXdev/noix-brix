@@ -559,8 +559,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 });
 ```
 
-**`pages/index.vue`.** The page draws barrel families and two of the five covered doors, the date
-picker and the calendar view, and they render on the server; the other three covered doors are
+**`pages/index.vue`.** The page draws barrel families and two of the six covered doors, the date
+picker and the calendar view, and they render on the server; the other four covered doors are
 covered by the package's own server suites, not by this application. The chart is the one
 client-only door the page draws: inside `<ClientOnly>`, here with a fallback text, and with its
 optional peers installed, or the build fails although the server never draws it. The other

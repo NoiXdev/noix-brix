@@ -17,9 +17,9 @@ export type SettingsListProps = ComponentProps<'ul'> & {
  * `--muted` tray, with no rule between them and a bare glyph.
  *
  * The caller names the list: `aria-label`, or `aria-labelledby` pointing at its row's label, so
- * the count of its items is announced under that name. It carries `role="list"`, because a list
- * drawn with no markers loses its list role in one major browser. The other props and `className`
- * land on the `ul`.
+ * the count of its items is announced under that name. It carries `role="list"`, because a
+ * browser is known to drop the list role of a list drawn with `list-style: none` (not verified
+ * here). The other props and `className` land on the `ul`.
  */
 export function SettingsList({
     variant = 'rows',

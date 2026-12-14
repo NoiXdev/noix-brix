@@ -972,7 +972,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (eight sites, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (fourteen declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)

@@ -5749,11 +5749,16 @@ part wider than its box. **No code was scanned with a phone**, at any size or in
   the actions. Below `sm` the actions go under the text and a menu stays at the end of the first
   line, so with both given the visual order differs from the focus order there
   (`docs/residuals.md`).
-- **The list carries `role="list"` and resets itself.** A list drawn with no markers loses its list
-  role in one major browser, so the `ul` says it is one. It draws `list-none` in both variants, and
+- **The list carries `role="list"` and resets itself.** A browser is known to drop the list role of
+  a list drawn with `list-style: none`, so the `ul` says it is one; that behaviour was not verified
+  in this round. It draws `list-none` in both variants, and
   `m-0 p-0` in `rows`; `tray` sets every margin and its padding itself
   (`mx-[18px] -mt-1 mb-3.5 p-1`), so a page without Preflight draws no bullet, margin or indent
   either way.
+- **The playground pages' kebab is the `Dropdown`'s outline trigger shrunk by a class**
+  (`size-7 px-0`, with a glyph as its trigger), where the page draws a `ghost` `icon-sm` button.
+  `Dropdown` has no variant or size prop, so a page that uses it draws its outline trigger; the
+  list's `menu` slot takes whatever trigger the caller puts there.
 - **The item's gaps are split by axis**: `gap-x-3 gap-y-2` in `rows` and `gap-x-2.5 gap-y-1.5` in
   `tray`, where the page's notes say `gap-3` and `gap-2.5`; it is what the page measures, 12px and
   10px between the parts on a line and 8px and 6px between the lines that wrap below `sm`. The
@@ -5795,6 +5800,10 @@ part wider than its box. **No code was scanned with a phone**, at any size or in
   theme and mode) and `--muted-foreground` on the themed ground, the pair that ground's message is
   drawn in. Nothing paints it, but the contrast walk reads it, and in the page's own ink it read
   1.04 to 1.19 on the plate in every dark mode.
+- **The QR code page's "cannot draw" demo is driven by a value the generator refuses**: a number
+  cast to a string type (`1042 as unknown as string`), which the generator does not encode, because
+  it encodes strings and bytes only. The page draws that failed state, on the plate and on the
+  themed ground; a generator that fails to load, the other way to reach it, is not shown there.
 - **The too-long glyph is `FileTextIcon`** and the failed one `CircleAlertIcon`, because the page's
   three-line glyph is not in the icon family.
 - **The root is a `span`**, where the page draws a `div`, so the part can sit inside a line of text.

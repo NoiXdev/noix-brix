@@ -4,6 +4,7 @@ Builds on [0014](0014-subpath-exports-for-optional-peers.md) (a family that carr
 behind a door) and [0030](0030-portal-target.md) (an overlay is drawn where the portal target says).
 
 Amended on 2026-12-12: a framework's server build is exercised ("Amendment (2026-12-12)" below).
+Amended on 2026-12-14: the QR door is a sixth covered door ("Amendment (2026-12-14)" below).
 
 ## Context
 
@@ -21,8 +22,9 @@ would be shared by every request the process serves.
 ## Decision
 
 - **Every family in the barrel renders under a server and hydrates without a warning**, and so do
-  the five doors that were shown clean: `calendar-view`, `date-picker`, `date-range-picker`,
-  `date-time-picker` and `rich-editor` (`DOORS_COVERED`). Every other door is client-only:
+  the six doors that were shown clean: `calendar-view`, `date-picker`, `date-range-picker`,
+  `date-time-picker`, `qr-code` and `rich-editor` (`DOORS_COVERED`; `qr-code` since the amendment
+  of 2026-12-14). Every other door is client-only:
   `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload`
   (`DOORS_CLIENT_ONLY`, with the first error each one gave). `comment-composer` is client-only
   because nothing measured it: it has no example of its own, and the `comments` example imports
@@ -176,3 +178,12 @@ paint were not looked at. `docs/residuals.md` ("What the Nuxt application does n
 the full record, the two observations only the task's implementer made, what is recorded but not
 yet run (Linux runners, Node 22, the job timeout, Nuxt's floating tree), and the repair still
 open: a browser in a gate.
+
+## Amendment (2026-12-14): the QR door is a sixth covered door
+
+The QR code arrived behind its own door, `qr-code`, and was shown clean in both server suites, so
+`DOORS_COVERED` holds six doors and the decision above names it. The proof's Nuxt page does not
+draw it. Of the six covered doors that page asserts two, the DatePicker and the CalendarView, as
+the amendment of 2026-12-12 records; the other four, `date-range-picker`, `date-time-picker`,
+`qr-code` and `rich-editor`, are held by the package's own server suites only, and that
+amendment's "five" and "other three" are the counts of its own date.
