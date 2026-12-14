@@ -1,6 +1,6 @@
 import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { ClipboardEvent, ComponentPropsWithRef, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -23,6 +23,11 @@ import {
 export type CopyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /** The value shown and copied. */
     value: string;
+    /**
+     * The text drawn in place of `value`, which stays what is copied and what `onCopied`
+     * receives. Not given, `value` is drawn; any string, the empty one too, is drawn as given.
+     */
+    display?: string;
     /** The copy button's name. */
     label?: string;
     /** Shows bullets in place of the value until it is revealed. */
@@ -55,12 +60,18 @@ const MASK = '•'.repeat(24);
  * revealing. When the clipboard refuses, a shown value is selected and a hint names the keys to
  * press; a masked, hidden one selects nothing and the hint says to show it first.
  *
+ * `display` is drawn in place of the value, such as a key in groups of four (`groupText`); the
+ * value is still what the button copies and what `onCopied` receives. A copy by hand of the whole
+ * displayed text puts the plain value on the clipboard as well; a copy of part of it copies what
+ * the browser copies, because a part of a displayed string cannot be mapped back to the value.
+ *
  * `once` joins a warning strip to the field's top edge for a value that can never be read again:
  * `warning` replaces the strip's text. The frame has no `overflow-hidden`, because that would clip
  * the buttons' focus rings.
  */
 export function CopyField({
     value,
+    display,
     label,
     masked = false,
     once = false,
@@ -97,6 +108,21 @@ export function CopyField({
         if (valueEl.current) selectElementText(valueEl.current);
     };
 
+    // A copy by hand of the whole displayed text carries the plain value: only while a display
+    // that differs from the value is shown, and the selection is one range inside the value whose
+    // text is all of it. Anything else is left to the browser.
+    const onCopyByHand = (event: ClipboardEvent<HTMLElement>): void => {
+        const el = valueEl.current;
+        if (!el || display === undefined || display === value || hidden) return;
+        const selection = el.ownerDocument.defaultView?.getSelection();
+        if (!selection || selection.rangeCount !== 1 || !event.clipboardData) return;
+        const range = selection.getRangeAt(0);
+        if (!el.contains(range.commonAncestorContainer)) return;
+        if (range.toString() !== el.textContent) return;
+        event.clipboardData.setData('text/plain', value);
+        event.preventDefault();
+    };
+
     useEffect(() => {
         if (asked?.kind === 'reveal' && asked.value === value && !hidden) select();
     }, [asked, value, hidden]);
@@ -119,14 +145,19 @@ export function CopyField({
                 data-slot="copy-field-box"
                 className={cn(COPY_FIELD_BOX, once && COPY_FIELD_BOX_ONCE)}
             >
-                <code ref={valueEl} data-slot="copy-field-value" className={COPY_FIELD_VALUE}>
+                <code
+                    ref={valueEl}
+                    data-slot="copy-field-value"
+                    className={COPY_FIELD_VALUE}
+                    onCopy={onCopyByHand}
+                >
                     {hidden ? (
                         <>
                             <span aria-hidden="true">{MASK}</span>
                             <span className={COPY_SR_ONLY}>{labels.copyMasked}</span>
                         </>
                     ) : (
-                        value
+                        (display ?? value)
                     )}
                 </code>
                 {masked ? (

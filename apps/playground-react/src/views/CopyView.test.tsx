@@ -21,6 +21,14 @@ describe('the copy page', () => {
         expect(container.querySelectorAll('[data-slot="code-snippet"]').length).toBeGreaterThan(2);
     });
 
+    it('draws a key in groups of four', () => {
+        const { container } = render(<CopyView />);
+        const values = [...container.querySelectorAll('[data-slot="copy-field-value"]')].map(
+            (el) => el.textContent,
+        );
+        expect(values).toContain('4F7A 9C2E 81B0 5D36');
+    });
+
     it('puts the clipboard back when the switch goes off and when the page goes away', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });

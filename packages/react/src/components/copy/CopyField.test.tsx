@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import { groupText, selectElementText } from '@noix-dev/brix-core';
 import { CopyField } from './CopyField';
 
 installDomShims();
@@ -279,5 +280,108 @@ describe('CopyField', () => {
     it("keeps its own data-slot against a consumer's", () => {
         render(<CopyField value={VALUE} {...({ 'data-slot': 'mine' } as object)} />);
         expect($('copy-field')).not.toBeNull();
+    });
+});
+
+describe('CopyField display', () => {
+    const PLAIN = '4F7A9C2E81B05D36';
+    const GROUPED = groupText(PLAIN, 4);
+
+    /** A `copy` event as a browser sends it, with a stub for its `clipboardData`. */
+    function copyEvent() {
+        const data = new Map<string, string>();
+        const clipboardData = {
+            setData: vi.fn((type: string, text: string) => void data.set(type, text)),
+            getData: (type: string) => data.get(type) ?? '',
+        };
+        const event = new Event('copy', { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+        return { event, clipboardData };
+    }
+    /** Selects the first `length` characters of the value's first text node that has any. */
+    function selectPart(el: HTMLElement, length: number): void {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let text = walker.nextNode();
+        while (text && !text.textContent) text = walker.nextNode();
+        const range = document.createRange();
+        range.setStart(text!, 0);
+        range.setEnd(text!, length);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+    }
+
+    it('draws the display and copies and calls onCopied with the plain value', async () => {
+        const writeText = stubClipboard();
+        const onCopied = vi.fn();
+        render(<CopyField value={PLAIN} display={GROUPED} onCopied={onCopied} />);
+        expect($('copy-field-value')!.textContent).toBe('4F7A 9C2E 81B0 5D36');
+        expect($('copy-field-value')!.hasAttribute('aria-label')).toBe(false);
+        await press(copyButton());
+        expect(writeText).toHaveBeenCalledWith(PLAIN);
+        expect(onCopied).toHaveBeenCalledWith(PLAIN);
+    });
+
+    it('draws an empty display as given', () => {
+        render(<CopyField value={PLAIN} display="" />);
+        expect($('copy-field-value')!.textContent).toBe('');
+    });
+
+    it('draws bullets while masked and the display once revealed', async () => {
+        render(<CopyField value={PLAIN} display={GROUPED} masked />);
+        const value = $('copy-field-value')!;
+        expect(value.querySelector('[aria-hidden="true"]')!.textContent).toBe('•'.repeat(24));
+        expect(document.body.innerHTML).not.toContain(GROUPED);
+        await press(reveal());
+        expect($('copy-field-value')!.textContent).toBe(GROUPED);
+    });
+
+    it('selects the displayed text when the copy is refused', async () => {
+        refuse();
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        await press(copyButton());
+        expect(window.getSelection()?.toString()).toBe(GROUPED);
+    });
+
+    it('puts the plain value on the clipboard for a copy of the whole displayed text', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        const value = $('copy-field-value')!;
+        selectElementText(value);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).toHaveBeenCalledWith('text/plain', PLAIN);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('leaves a copy of part of the displayed text to the browser', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        const value = $('copy-field-value')!;
+        selectPart(value, 9);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('leaves the copy event alone without a display, or with one equal to the value', () => {
+        for (const display of [undefined, PLAIN]) {
+            render(<CopyField value={PLAIN} display={display} />);
+            const value = $('copy-field-value')!;
+            selectElementText(value);
+            const { event, clipboardData } = copyEvent();
+            value.dispatchEvent(event);
+            expect(clipboardData.setData).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(false);
+            cleanup();
+        }
+    });
+
+    it('leaves the copy event alone while a masked display is hidden', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} masked />);
+        const value = $('copy-field-value')!;
+        selectElementText(value);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
     });
 });

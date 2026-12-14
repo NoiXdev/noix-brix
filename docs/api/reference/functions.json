@@ -2303,6 +2303,22 @@
         "types": []
       },
       {
+        "id": "group-text",
+        "title": "Group text",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "groupText",
+            "kind": "function",
+            "signature": "(value: string, size: number, separator?: string) => string",
+            "value": null,
+            "description": "`value` in runs of `size` code points from the start, joined by `separator`; the last run may be shorter. Throws a `RangeError` when `size` is not a positive integer."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "icon-catalogue",
         "title": "Icon catalogue",
         "family": null,

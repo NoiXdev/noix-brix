@@ -9,11 +9,13 @@ import {
     CopyButton,
     CopyField,
 } from '@noix-dev/brix-react';
+import { groupText } from '@noix-dev/brix-core';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
 const LINK = 'https://workshop.example.test/jobs/1042?share=k7f2';
 const KEY = 'wk_test_4f9a2c7e81b3d6a05e';
+const PAIRING_KEY = '4F7A9C2E81B05D36';
 const LABEL_LINES = [
     '# label printer, bench 2',
     'install workshop-labels',
@@ -85,12 +87,18 @@ export function CopyView() {
                         note="One line, read-only, in monospace, with an ellipsis where it does not fit; the
                       whole value is what is copied. A masked key shows 24 bullets and is not in
                       the document until it is shown, yet copying works without showing it. A value
-                      that is shown once carries its warning joined to the field."
+                      that is shown once carries its warning joined to the field. A key drawn in groups of
+                      four with `display` still copies without the spaces."
                     >
                         <div className="grid max-w-md gap-5">
                             <CopyField value={LINK} label="Copy job link" />
                             <CopyField value={KEY} label="Copy the key" masked />
                             <CopyField value={KEY} label="Copy the key" once />
+                            <CopyField
+                                value={PAIRING_KEY}
+                                display={groupText(PAIRING_KEY, 4)}
+                                label="Copy the pairing key"
+                            />
                         </div>
                     </DemoBlock>
 

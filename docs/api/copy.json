@@ -172,6 +172,15 @@
             "source": "brix"
           },
           {
+            "name": "display",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The text drawn in place of `value`, which stays what is copied and what `copied` carries. Not given, `value` is drawn; any string, the empty one too, is drawn as given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "label",
             "type": "string",
             "required": false,
@@ -412,6 +421,15 @@
             "required": true,
             "default": null,
             "description": "The value shown and copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "display",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text drawn in place of `value`, which stays what is copied and what `onCopied` receives. Not given, `value` is drawn; any string, the empty one too, is drawn as given.",
             "kind": "prop",
             "source": "brix"
           },

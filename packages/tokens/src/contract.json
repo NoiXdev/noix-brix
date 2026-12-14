@@ -982,6 +982,14 @@
       "over": "--card",
       "min": 4.5,
       "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--popover",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark"
     }
   ],
   "indicators": [

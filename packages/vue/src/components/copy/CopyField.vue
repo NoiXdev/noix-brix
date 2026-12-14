@@ -31,6 +31,11 @@ defineOptions({ inheritAttrs: false });
  * a shown value is selected and a hint names the keys to press; a masked, hidden one selects
  * nothing and the hint says to show it first.
  *
+ * `display` is drawn in place of the value, such as a key in groups of four (`groupText`); the
+ * value is still what the button copies and what `copied` carries. A copy by hand of the whole
+ * displayed text puts the plain value on the clipboard as well; a copy of part of it copies what
+ * the browser copies, because a part of a displayed string cannot be mapped back to the value.
+ *
  * `once` joins a warning strip to the field's top edge for a value that can never be read again:
  * the `warning` slot replaces the strip's text. The frame has no `overflow-hidden`, because that
  * would clip the buttons' focus rings.
@@ -41,6 +46,11 @@ const props = withDefaults(
     defineProps<{
         /** The value shown and copied. */
         value: string;
+        /**
+         * The text drawn in place of `value`, which stays what is copied and what `copied`
+         * carries. Not given, `value` is drawn; any string, the empty one too, is drawn as given.
+         */
+        display?: string;
         /** The copy button's name. */
         label?: string;
         /** Shows bullets in place of the value until it is revealed. */
@@ -48,7 +58,7 @@ const props = withDefaults(
         /** Draws the shown-once warning strip. */
         once?: boolean;
     }>(),
-    { label: undefined, masked: false, once: false },
+    { label: undefined, display: undefined, masked: false, once: false },
 );
 
 /** Whether a masked value is shown, as `v-model:revealed`. */
@@ -73,6 +83,24 @@ const labels = useFamilyLabels(COPY_LABELS);
 const valueEl = ref<HTMLElement | null>(null);
 const hidden = computed(() => props.masked && !revealed.value);
 const MASK = '•'.repeat(24);
+const shownText = computed(() => props.display ?? props.value);
+
+/**
+ * A copy by hand of the whole displayed text carries the plain value: only while a display that
+ * differs from the value is shown, and the selection is one range inside the value whose text is
+ * all of it. Anything else is left to the browser.
+ */
+function onCopyByHand(event: ClipboardEvent): void {
+    const el = valueEl.value;
+    if (!el || props.display === undefined || props.display === props.value || hidden.value) return;
+    const selection = el.ownerDocument.defaultView?.getSelection();
+    if (!selection || selection.rangeCount !== 1 || !event.clipboardData) return;
+    const range = selection.getRangeAt(0);
+    if (!el.contains(range.commonAncestorContainer)) return;
+    if (range.toString() !== el.textContent) return;
+    event.clipboardData.setData('text/plain', props.value);
+    event.preventDefault();
+}
 
 /**
  * What a failed copy asked for, and the value it was for: a hint belongs to that value. The
@@ -138,12 +166,17 @@ watch(revealed, (now) => {
             data-slot="copy-field-box"
             :class="cn(COPY_FIELD_BOX, props.once && COPY_FIELD_BOX_ONCE)"
         >
-            <code ref="valueEl" data-slot="copy-field-value" :class="COPY_FIELD_VALUE">
+            <code
+                ref="valueEl"
+                data-slot="copy-field-value"
+                :class="COPY_FIELD_VALUE"
+                @copy="onCopyByHand"
+            >
                 <template v-if="hidden"
                     ><span aria-hidden="true">{{ MASK }}</span
                     ><span :class="COPY_SR_ONLY">{{ labels.copyMasked }}</span></template
                 >
-                <template v-else>{{ props.value }}</template>
+                <template v-else>{{ shownText }}</template>
             </code>
             <Tooltip v-if="props.masked" as="label">
                 <template #trigger>

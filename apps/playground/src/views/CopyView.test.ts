@@ -20,6 +20,13 @@ describe('the copy page', () => {
         expect(page.findAll('[data-slot="code-snippet"]').length).toBeGreaterThan(2);
     });
 
+    it('draws a key in groups of four', async () => {
+        const page = mount(CopyView, { attachTo: document.body });
+        await flushPromises();
+        const values = page.findAll('[data-slot="copy-field-value"]').map((el) => el.text());
+        expect(values).toContain('4F7A 9C2E 81B0 5D36');
+    });
+
     it('puts the clipboard back when the switch goes off and when the page goes away', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
