@@ -26,6 +26,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `row-selection.html`                  | the data table's box column: header box, a row that may not be picked         | —    |
 | `toast-progress.html`                 | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 | `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
+| `stage-6-settings-and-qr.html`        | the settings parts, an untitled empty state, the QR code, approved 2026-12-14 | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 | `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
@@ -5685,3 +5686,126 @@ label keeps the axis row's `items-center`, and `move` is unchanged. The `rows` l
 byte for byte as before; the panel's pinned markup changed in the table group's class string
 alone. The two rows were not seen in a browser by the commit that drew them, and the German
 "Tabellen" runs 4px into the gap beside its column (`docs/residuals.md`).
+
+## Stage 6: settings parts and the QR code (`stage-6-settings-and-qr.html`, 2026-12-14)
+
+**Status: approved by the owner on 2026-12-14, with both proposals built** wherever the page offers
+an A and a B, A the default and B behind a prop: the card's badge (`badgeLayout`, `beside` for A
+and `inline` for B), the settings list (`variant`, `rows` for A and `tray` for B) and the QR code's
+loading and cannot-draw states (`placeholder`, `plate` for A and `themed` for B). The page's open
+questions were left as drawn: the label's `leading-none` for a label that wraps, the block's note
+in `--muted-foreground`, an empty state's `py-8` inside a block, and the figure in `--foreground`.
+The page's banner still reads "proposed", as the earlier stage pages do after their approval. The
+page draws six looks before their code was written, each in a light pane and a dark one, and every
+figure on it was computed with `packages/tokens/src/contrast.ts` from the shipped theme files, in
+house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix
+dark).
+
+What each section proposes:
+
+1. **A badge beside a settings card's title**: a slot after the heading and outside it, so the
+   heading's name stays the title. A keeps the badge one unit after the title and drops it under
+   a title that wraps; B lets it follow the title's last word.
+2. **A settings row's aside and figure**: a badge after the row's label, outside the label, and a
+   figure in the hint drawn in monospace tabular numerals at weight 600 in `--foreground` (14.11
+   at worst on `--card`).
+3. **A settings list** of items under a row: a glyph, a title, a muted meta line and small actions
+   or one kebab. A draws each item as a row with the row's padding and rule; B draws the items on a
+   40% `--muted` tray inside the card's padding, where the meta line reads 4.57 at worst (kingfisher
+   light). Long titles wrap.
+4. **A settings block** of free content, with the row's padding and rule and no type of its own.
+5. **An empty state without a title**, asked for as `titleAs="none"` or `untitled`.
+6. **A QR code**: `#0E1117` modules on a `#FFFFFF` plate in every theme and mode (18.90:1), the plate
+   the quiet zone, rounded at the theme's radius with a card's hairline; three sizes; the setup
+   composition round it with the key in groups of four in a copy field; and the loading and
+   cannot-draw states on the plate (A) or on a ground in roles (B).
+
+**Seen in a browser** (2026-12-14), the pane on screen, with `?dev`, on the resting page of the
+settings, empty state, copy, data table and QR code pages, a fresh load per theme and mode. In the
+Vue playground all six theme and mode pairs: settings 104 readings, empty state 53, copy 49, data
+table 502, QR code 35, none below 4.5 on any page but the QR code (below). In the React reference
+all six pairs of the settings and QR code pages, with the same counts and the same result, and
+kingfisher light and dark of the other three (the data table 504 readings). The copy page's 16
+unread readings are the copy buttons' hidden tooltips, as before this stage. The declared open
+states of the data table pages were not driven. At 320px the settings and QR code pages draw no
+part wider than its box. **No code was scanned with a phone**, at any size or in any mode.
+
+**What the shipped parts do differently from the page:**
+
+- **The card's layout prop is `badgeLayout`, with the values `beside` (A) and `inline` (B).** The
+  page names neither the prop nor its values. In `inline` the 2px offset (`align-[2px]`) is on the
+  span that holds the caller's badge, where the page puts it on the badge itself; a caller's badge
+  is not the family's to restyle.
+- **A card is not a region named by its heading.** The page says the region is named by the heading
+  alone today. It is not: `SettingsCard` draws the shipped `Card`, a `div` with no role, so a card
+  is a region only when the caller gives it a role and a name of its own, and then the name is the
+  caller's. The badge stays outside the heading all the same, so the heading's own name is the
+  title alone.
+- **The row's slot is `label-aside` in Vue and `labelAside` in React, and the figure is a part of
+  its own, `SettingsFigure`**, where the page names a slot `aside` and a part `RowFigure`. A hint
+  that holds a figure is the `hint` slot (Vue) or a node given to `hint` (React); a string hint
+  draws as before.
+- **The list's kebab is a `menu` slot beside `actions`**, where the page marks a lone kebab inside
+  the actions. Below `sm` the actions go under the text and a menu stays at the end of the first
+  line, so with both given the visual order differs from the focus order there
+  (`docs/residuals.md`).
+- **The list carries `role="list"` and resets itself.** A list drawn with no markers loses its list
+  role in one major browser, so the `ul` says it is one. It draws `list-none` in both variants, and
+  `m-0 p-0` in `rows`; `tray` sets every margin and its padding itself
+  (`mx-[18px] -mt-1 mb-3.5 p-1`), so a page without Preflight draws no bullet, margin or indent
+  either way.
+- **The item's gaps are split by axis**: `gap-x-3 gap-y-2` in `rows` and `gap-x-2.5 gap-y-1.5` in
+  `tray`, where the page's notes say `gap-3` and `gap-2.5`; it is what the page measures, 12px and
+  10px between the parts on a line and 8px and 6px between the lines that wrap below `sm`. The
+  actions' indent stays 44px past a tile and 26px past a bare glyph.
+- **The first item's rule is taken off by one variant on the list**,
+  `[&:first-child>li:first-child]:border-t-0`, so a list that is the card's first child draws no
+  rule above its first item, as a first row does.
+- **The tray's glyph keeps `grid place-items-center`** with its tile taken off, as the page's bare
+  glyph does, so an svg does not sit on the text's baseline.
+- **The item's title and meta line are `div`s**, where the page draws `p`s, so a page without
+  Preflight adds no paragraph margins.
+- **The item's glyph container is `aria-hidden="true"`**, as the page's tile is. The glyph is
+  decoration and the title carries the meaning; a caller who needs a meaningful image there loses
+  it, and the docblock says so.
+- **The empty state's option is `hideTitle`**, a boolean, where the page offers `titleAs="none"` or
+  `untitled`. Without a title the sentence sits 12px under the tile, as the page measures, and an
+  empty `title` still falls back to the variant's words.
+- **The copy field's `display` is a string, with the separators in it, and a copy listener**, where
+  the page draws the groups as spans with a gap and no space between them and puts an `aria-label`
+  on the `code` that reads the value whole. `groupText(value, 4)` from `@noix-dev/brix-core` makes
+  the string. The copy button writes the plain `value`, and copying by hand writes it too when the
+  selection is the whole drawn value; a partial selection copies what the browser copies. **The
+  `code` carries no `aria-label`**: ARIA prohibits naming the role a `code` element has, so the
+  label would be ignored, and a screen reader reads the groups as drawn. The field in a dialog
+  is the eighty-sixth pair, `--foreground` on a 40% `--muted` wash over `--popover`, 13.34 at worst
+  (graphite dark), as the page predicts.
+- **The QR code's sizes are the three the page draws, 128, 160 and 200, and no other**, and the
+  module is a whole number of CSS pixels, where the page rounds it to a whole device pixel: reading
+  the device pixel ratio while rendering breaks a server render, and a CSS pixel is a whole device
+  pixel at 1x and 2x (ADR 0036). Measured on the page's demo value, 29 modules a side, at a device
+  pixel ratio of 1: modules of 3, 4 and 5 pixels, with a quiet zone of 20, 22 and 27 pixels from
+  the plate's edge. At 1.5x a module edge can fall between device pixels (`docs/residuals.md`).
+- **An empty `value` is the loading state**, which the page does not draw: a caller still fetching
+  the value renders the part at once and the plate does not jump.
+- **The loading state is a skeleton hidden from assistive technology and a visually hidden
+  sentence** ("Loading the code") with `aria-busy` on the root, where the page draws the plate as
+  `role="img"` with a name: nothing is an image until there is a code. The walk reads that hidden
+  sentence on the white plate in its inherited page ink in dark mode, at 1.04 (kingfisher), 1.19
+  (graphite) and 1.18 (noix), seven times on the page, in both playgrounds; nothing paints it, so
+  no reader sees it, but the panel reports it (`docs/residuals.md`).
+- **The too-long glyph is `FileTextIcon`** and the failed one `CircleAlertIcon`, because the page's
+  three-line glyph is not in the icon family.
+- **The root is a `span`**, where the page draws a `div`, so the part can sit inside a line of text.
+- **The themed ground carries `overflow-hidden`** as the plate does.
+- **The composition is not a site of `--primary` plain on `--popover`.** The page draws "Can't
+  scan?" in `--primary`; the shipped `Disclosure`'s summary draws `--foreground`, so the usage
+  example's composition draws that. The themed sentence in a dialog is the eighty-seventh pair,
+  `--muted-foreground` on a 40% `--muted` wash over `--popover`, 4.57 at worst (kingfisher light).
+
+**Shipped without a mockup: a data table row that stops opening while its menu is open.** With
+`rowActivatable` given per row, a row that held focus and stops opening hands the tab stop on, and
+focus moves to the stop now at its position. The round's design said the same of a row whose menu
+was open. It does not happen there: the row's kebab is still drawn, so the menu stays open, focus
+stays in it, and it goes back to the kebab when the menu closes, as it does for any row. That is
+the owner's ruling: closing a menu under the user is worse than a focus move that comes late.

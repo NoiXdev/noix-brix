@@ -218,6 +218,14 @@ The generator is loaded only when a code is first drawn, so a server render draw
 state. The code is drawn dark on a white plate in every theme and both modes, because a scanner
 reads dark on light.
 
+Beside a code, a setup flow usually offers the value to type in. That is a `CopyField` whose
+`display` is the value in groups, from `groupText` in `@noix-dev/brix-core`: the groups are drawn,
+and the copy button, and copying the whole drawn value, write the plain `value`.
+
+```vue
+<CopyField :value="key" :display="groupText(key, 4)" label="Copy the key" />
+```
+
 ## Repository
 
 <https://github.com/NoiXdev/noix-brix> — MIT.

@@ -561,6 +561,83 @@ keeping a lone kebab at the end of its line while the buttons wrap under the tex
 under it draws them out of their DOM order. Drawing the menu first in the DOM moves the difference
 to `sm` and wider; which of the two is right is the owner's call.
 
+### A settings list item: what its class strings assume
+
+`SettingsListItem` and `SettingsList` (`settings/settingsClasses.ts` in both packages) take three
+things for granted that no test holds.
+
+- **The glyph container is always `aria-hidden="true"`.** The glyph is decoration and the title
+  carries the meaning, as the approved page draws it; a caller who puts a meaningful image there
+  loses it for a screen reader, and the docblock is the only thing that says so.
+- **The actions' indent below `sm` assumes `box-sizing: border-box`.** `max-sm:basis-full` with
+  `max-sm:ps-11` (or `max-sm:ps-[26px]`) fills the line only when the padding is inside the basis,
+  which Preflight gives every element; a page without Preflight draws the actions 44px (or 26px)
+  wider than the line.
+- **The first item's rule is untested where it matters.** The list takes the first item's rule off
+  only when the list is its parent's first child (`[&:first-child>li:first-child]:border-t-0`), so a
+  list after a row keeps it; no case in either suite draws a list after a row or as a card's first
+  child.
+
+**Repair:** the cases for the first-item rule; the other two are the owner's to keep or change.
+
+### A settings tray's actions are the caller's ink on an unmeasured ground
+
+`variant="tray"` draws its items on a 40% `--muted` wash over the card. The family's own inks on
+that ground are contract entries (the timer chip's, 4.57 at worst). The buttons and the kebab a
+caller puts in `actions` and `menu` are the caller's, and an outline button's edge, a ghost button's
+ink and a hover fill have never been read on that wash: the walk read the playground's tray with
+outline buttons and found nothing below 4.5 for their labels, which is one caller's choice and not
+a promise. **Repair:** entries for the button inks the family recommends on the tray, if the owner
+wants the recommendation to be one.
+
+### The copy field's copy by hand is written once per package
+
+`CopyField` writes the plain `value` when a copy by hand takes the whole drawn `display`
+(`onCopyByHand`, `copy/CopyField.vue` and `copy/CopyField.tsx`). The rule, about ten lines, is
+framework-free and lives in both component packages, where the house rule puts such a helper in
+core; it stayed there because moving it adds a public export to `@noix-dev/brix-core` that no
+issue asked for. A fix to one copy does not reach the other. **Repair:** a core helper both import,
+which is a new public export and the owner's call.
+
+### The copy field's grouped value: what the suites do not reach
+
+- **The copy event is a stand-in.** jsdom has neither `ClipboardEvent` nor `DataTransfer`, so both
+  suites dispatch a plain `Event('copy')` with a `clipboardData` stub that the listener reads. A
+  real browser's event is not exercised.
+- **The text of a real selection is not checked.** The listener compares the range's text with the
+  `code`'s `textContent`. Over a value the field truncates, a browser's `Range.toString()` has not
+  been read, so whether a whole-value selection matches there is not known.
+- **An empty `display` and a collapsed selection.** With `display=""` the `code` is empty, so a
+  collapsed selection inside it has the same empty text, and a copy event there writes `value`.
+  No caller is known to hit it.
+
+**Repair:** a browser test of the copy event over a truncated value; for the third, a check that
+the selection is not collapsed.
+
+### The QR code: what the record and the suites do not reach
+
+`QrCode` (`qr-code/` in both packages, ADR 0036).
+
+- **At 1.5x a module edge can fall between device pixels.** The module is a whole number of CSS
+  pixels, which is a whole device pixel at 1x and 2x only; `shape-rendering="crispEdges"` snaps the
+  edge, so a module can be drawn a device pixel wider or narrower than its neighbour. No phone
+  was pointed at a code at 1.5x.
+- **No code was scanned with a phone**, at any size, in either mode, in either playground. The
+  suites compare the drawing with `uqr`'s own matrix, so a generator that returned a wrong matrix
+  would pass them.
+- **The contrast walk reads the hidden loading sentence.** The visually hidden "Loading the code"
+  inherits the page's ink, which in dark mode is light on the white plate: the walk reports it at
+  1.04 (kingfisher dark), 1.19 (graphite dark) and 1.18 (noix dark), seven times on the page, in
+  both playgrounds. Nothing paints it. **Repair:** the plate's ink on the hidden sentence, which
+  would make the walk read 18.90 there, or the instrument skipping visually hidden text.
+
+### The stage 6 pages were seen in one browser
+
+The settings, empty state, copy, data table and QR code pages were walked with `?dev` in the
+browser pane, which is Chromium, in three themes and both modes (`docs/design/README.md`, "Stage
+6"). They were not looked at in Safari or Firefox, and the data table's declared open states were
+not driven. **Repair:** the same walk in the other two engines.
+
 ## Tokens and themes
 
 ### Accent sets are measured by no gate

@@ -200,7 +200,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   tooltip say "Copied". The field is read-only and monospace, and can be `masked` (a reveal toggle;
   the value stays out of the document until shown) or `once` (a warning strip). The snippet sits on
   the code surface. When the clipboard refuses, the field and snippet select their text and hint
-  at the keys.
+  at the keys. The field's `display` draws the value another way, in groups for reading
+  (`groupText(value, 4)` from `@noix-dev/brix-core`), while the button, and copying the whole drawn
+  value, write the plain `value`.
 - `ChangeDiff`: what a field was and what it is now, a real `dl` from `changes` of `ChangeEntry`
   (`field`, `before`, `after`, `list` of `kept`, `removed` and `added`, `key`). The old value is
   struck through and an arrow, hidden "from" and "to" words and the word "empty" carry the rest, so

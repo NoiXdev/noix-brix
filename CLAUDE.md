@@ -613,13 +613,21 @@ twenty-sixth, 12.18 at worst), and the neutral edge and bar are `--muted-foregro
 at worst, kingfisher light). Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
 
-**One pair arrived with the copy field's grouped value**, the eighty-sixth and last of `pairs`:
+**One pair arrived with the copy field's grouped value**, the eighty-sixth of `pairs`:
 the field's value inside a dialog, `--foreground` on its 40% `--muted` ground over `--popover`,
 enforced at 4.5:1. A copy field can sit in a dialog, and no entry measured its ground over a
 popover, only over the page and a card. In house order it reads 19.13 16.15 17.20 13.34 16.76
 13.82, graphite dark the thinnest, the same figures as the entry over a card, because the shipped
 themes bind `--popover` and `--card` to one value; a theme that parts them is measured on its own.
 Figures are the gate's own, pair path, in all three themes and both dark preludes.
+
+**One pair arrived with the QR code**, the eighty-seventh and last of `pairs`: the sentence the
+`themed` placeholder prints when the code sits in a dialog, `--muted-foreground` on its 40%
+`--muted` ground over `--popover`, enforced at 4.5:1. Over the page and a card that ground was an
+entry already, the timer chip's. In house order it reads 4.57 6.50 5.41 6.80 5.34 7.21, kingfisher
+light the thinnest, the timer chip's figures over a card for the reason the pair above gives. The
+code itself is two fixed colours and no entry (ADR 0036). Figures are the gate's own, pair path, in
+all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -802,10 +810,10 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` six times, over the page, over a card and over a popover and plain on the page, on a card and on a popover, `--success-foreground`,
 `--info-on-wash` four times, on a 10% wash of `--info` over the page, over a card and over a popover and plain on a card, where an info stat tile's value sits, `--info-foreground` once, on `--info`,
-`--muted-foreground`, whose twelve entries are the idle chip's resting ink over a sidebar,
+`--muted-foreground`, whose thirteen entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
-card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
+card, the QR code's themed placeholder sentence on that wash over a popover, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
 row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` twelve times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
 chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, and a hovered calendar row's title on a 50% wash over a card and over a popover, `--code-foreground` seven times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
@@ -989,9 +997,10 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and thirteen declarations
-in eleven files draw it** (re-derived on 2026-12-12, from the grep below, after the file upload's
-stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
+**`--foreground/10` is the edge of every panel and card in the catalogue, and fourteen declarations
+in twelve files draw it** (re-derived on 2026-12-14, from the grep below, after the QR code's plate
+took the card's hairline; on 2026-12-12 this paragraph said thirteen in eleven files, re-derived
+after the file upload's stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
 said twelve, and its count of suite lines had missed two suites; before that it named
 `date-picker/DateField.vue` and the small-screen sheet as two more sites after the date field's
 phone calendar had moved onto the dialog's shared sheet, and before that said eleven and had missed
@@ -1004,22 +1013,24 @@ dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, 
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
 `chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row at the small thumbnail and at the larger two, two declarations that are a
-card's edge, and `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
-declarations that are a card's edge. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints twenty-seven more lines, a comment in `menuClasses.ts` and
-twenty-six in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
+card's edge, `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
+declarations that are a card's edge, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
+is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
+the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
+is the whole list; it prints twenty-nine more lines, a comment in `menuClasses.ts` and
+twenty-eight in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
 `dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
 `lib/linkDoor.pin.test.ts`, and one each in
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
-`board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`
-and `row-actions/RowActions.test.ts`. It
+`board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`,
+`row-actions/RowActions.test.ts`, `settings/Settings.test.ts` and `qr-code/QrCode.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the thirteen declarations draws.
+ring would measure, which is not what any of the fourteen declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -1232,7 +1243,7 @@ an accent set all change the same utility at runtime.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-ten — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+eleven — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1275,7 +1286,18 @@ regression, because a barrel that exported the crop dialog on purpose still buil
 with the date library: nothing renders it, and the bundle held no trace of it). **The module
 graph** (neither cropper family nor `cropperjs` is in it) is the check that failed on that
 regression. A first application, with `cropperjs`
-installed, renders both cropper subpaths and asserts the bundle carries them. The three families
+installed, renders both cropper subpaths and asserts the bundle carries them. `QrCode` ships as `@noix-dev/brix-vue/qr-code` and carries `uqr`
+(`^0.1.3`), declared the same way and named by one private module of the family,
+`qr-code/loadGenerator.ts`, only through `import()`, so an application that imports the door and
+draws no code fetches no generator chunk (ADR 0036). The "Can't scan?" companion a setup flow
+draws round it is a composition and not a component: the door exports `QrCode` alone, and the usage
+example composes the code, a caption and a `Disclosure` holding a `CopyField` whose `display` is
+`groupText(key, 4)`. `uqr` is a peer of the
+same kind as the cropper and is proven the same way: the first application installs it and renders the QR door,
+the bare one has it absent, and its graph check fails on any module of `qr-code/`, on `uqr` or on
+the stand-in Vite puts in its place (regression-checked by exporting `QrCode` from the barrel on
+purpose: the graph check failed, and whether the build would fail without it is not measured;
+ADR 0014's amendment of 2026-12-14). The three families
 once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
 `comment-composer` with them.
 
@@ -1288,9 +1310,10 @@ names `calendar-view` (a door for the date libraries it reaches through `../date
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
 diagnostics load with `import()` only when they are given), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
 and `@tiptap/extension-link`, and for the presets the same five as the Vue door, each `^3.35.1`),
-`comment-composer`, and `date-picker`,
+`comment-composer`, `date-picker`,
 `date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
-and `@internationalized/date`, `^3.12.4`; ADR 0026), every library declared in the same three
+and `@internationalized/date`, `^3.12.4`; ADR 0026), and `qr-code` (`uqr`, `^0.1.3`; ADR 0036),
+every library declared in the same three
 places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
 crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
@@ -1305,16 +1328,17 @@ install them (`radix-ui` brings none, where `reka-ui` brings the date library to
 library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer packages only under
 `components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
 `components/image-crop-dialog/`, the three date libraries only in
-`components/date-picker/CalendarPanel.tsx`, and of the comments directory only
+`components/date-picker/CalendarPanel.tsx`, `uqr` only in `components/qr-code/loadGenerator.ts`,
+and of the comments directory only
 `CommentComposer.tsx` imports the rich editor. The proof holds it the same two ways: its React
-application, with all nineteen libraries, renders every door, and asserts a bundle witness for
+application, with all twenty libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of
 `packages/react/src`), and one installed copy each of `@internationalized/date` and
 `react-stately`; a bare React application without any of them builds against the barrel, the
 install and the module graph proved separately (regression-checked by exporting `ImageCropDialog`,
-then `RichEditor`, then `CommentComposer`, then `DatePicker`, then `DateRangePicker` from the React
-barrel on purpose: the cropper's bundle was byte for byte the clean one and only the graph check
-failed; for the two that reach tiptap the graph check failed too, and the build failed without
+then `RichEditor`, then `CommentComposer`, then `DatePicker`, then `DateRangePicker`, then `QrCode`
+from the React barrel on purpose: the cropper's bundle was byte for byte the clean one and only the
+graph check failed; for the QR code the graph check failed, and no run without it was made; for the two that reach tiptap the graph check failed too, and the build failed without
 it, because Rollup refuses the named `Editor` import from the stand-in Vite puts in place of an
 absent optional peer; for the two date families both failed in one run, Rollup refusing the named
 `parseDate` import the same way; no such run was made for the chart, the code editor or
@@ -1479,14 +1503,14 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twelve kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **forty-five declarations**, out of
-the **one hundred and ten** lines that grep prints. One more is a declaration but not of a focus ring: the
+the **one hundred and thirteen** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other sixty-four are not declarations:
-sixty-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other sixty-seven are not declarations:
+sixty-five assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
-the pins that hold the picker drawn alone, three in `DataTable`'s, seven in its
+the pins that hold the picker drawn alone, five in `DataTable`'s, eight in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
 one inline snapshot each in its menu suite's, `DataTable.menu.test.ts`, and in `RowActions`',
 two in the column menu's order suite, `ColumnMenuOrder.test.ts`, the pinned markup of the menu
@@ -1652,14 +1676,14 @@ not measured.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and nine** lines: **forty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and twelve** lines: **forty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's sixteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's six, the eleventh's one and the twelfth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixty** lines in the suites, four of them in
-`Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), three in
-`DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
+docblock in `AutoFillDialog.tsx`) and **sixty-three** lines in the suites, four of them in
+`Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
+`DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in

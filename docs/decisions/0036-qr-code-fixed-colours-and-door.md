@@ -60,6 +60,17 @@ its `data`, a square matrix of booleans, and nothing else of the library. `uqr` 
 from failed **by the error's type, never its message**: a message is not an API. Any other error,
 and a rejected import, is failed.
 
+**An empty value is loading, and a code that cannot be drawn is told to no one.** While `value`
+is `''` the part draws its loading state, so a caller still fetching the value renders the part at
+once and the plate does not jump when the value arrives. Too long and failed draw a glyph and a
+sentence from the label contract in place of the code, and carry it on the root's `data-state`
+(`loading`, `drawn`, `too-long`, `failed`), but there is no live region and no event, as
+`EmptyState` has none. A live region would speak in every setup dialog that opens on a value it
+cannot draw, in the family's words rather than the flow's; the caller knows what the code was for
+and announces in its own words if it must. And the part has nothing for a handler to repair: too
+long follows from the `value`, `level` and `size` the caller gave, and a failed import is retried
+by the next mount, not by the mounted part.
+
 ## Consequence
 
 The two colours are the only raw colours a component draws, and the rule that admits them names
@@ -76,6 +87,16 @@ family or the library in the graph.
 release breaks the matrix or the error, or the package is abandoned, the way out is narrow because
 the family calls one function for one boolean matrix: a replacement generator, or a vendored copy
 of the MIT encoder it derives from, changes no public API and no test of the drawing, only
-`loadGenerator.ts` and the peer entry. If the fixed colours turn out wrong for a product (a brand
-that wants a coloured code), the answer is a second, explicit prop with its own contrast floor,
-never a role: a role would let a theme draw a code nobody can scan.
+`loadGenerator.ts` and the peer entry. Until that lands, a consumer pins `uqr` to the last release
+that worked: they installed it themselves, so the exact version is theirs to choose within the
+range. A release that throws where it did not shows as the failed state rather than a broken page;
+one that returns a wrong matrix draws a code no camera reads, and no test here would notice,
+because the family's suites compare the drawing with the library's own matrix, never with a
+decoded scan.
+
+If the fixed colours turn out wrong for a product (a brand that wants a coloured code), the answer
+is a second, explicit prop with its own contrast floor, never a role: a role would let a theme draw
+a code nobody can scan. If a caller does need to hear that a code could not be drawn, an event or
+an announcement can be added beside the `data-state` the part already writes without changing
+anything that exists; taking one away later could not be done that way, which is why neither ships
+first.

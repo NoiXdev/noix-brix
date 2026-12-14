@@ -43,6 +43,45 @@ it, and unless you ask for it nothing in your dependency tree does either, so an
 application that never imports those two paths installs and builds without it.
 `FileUpload`, the plain file dropzone, needs no library and is in the root barrel.
 
+The QR code is behind a path of its own too, because it draws its code with a third-party
+generator:
+
+```ts
+import { QrCode } from '@noix-dev/brix-vue/qr-code';
+```
+
+`uqr` (`^0.1.3`) is an optional peer dependency of `@noix-dev/brix-vue`. If you render a code,
+install it yourself (`pnpm add uqr`). The part loads it with `import()` once it has mounted, so a
+server render draws the loading state, and an application that never imports the path installs
+and builds without it. The code is dark on a white plate in every theme and both modes, because a
+scanner reads dark on light ([ADR 0036](decisions/0036-qr-code-fixed-colours-and-door.md)).
+
+A setup flow usually pairs the code with a way to type the value in instead. That is a
+composition, not a component: the code, a caption, and a `Disclosure` holding a `CopyField` whose
+`display` is the value in groups. `display` is drawn, and the plain `value` is what the copy
+button writes and what copying the whole drawn value writes; `groupText` from
+`@noix-dev/brix-core` makes the groups:
+
+```vue
+<script setup lang="ts">
+import { groupText } from '@noix-dev/brix-core';
+import { CopyField, Disclosure } from '@noix-dev/brix-vue';
+import { QrCode } from '@noix-dev/brix-vue/qr-code';
+
+const key = 'DEMO2345BIKE7ABC';
+const link = `otpauth://totp/Workshop:mara?secret=${key}&issuer=Workshop`;
+</script>
+
+<template>
+  <QrCode :value="link" label="Code for the sign-in app" />
+  <p>Scan this code with the sign-in app on your phone.</p>
+  <Disclosure summary="Can't scan?">
+    <p>Enter this key in the app instead.</p>
+    <CopyField :value="key" :display="groupText(key, 4)" label="Copy the key" />
+  </Disclosure>
+</template>
+```
+
 The date fields take their language, their typed format and their week start as props, and
 the defaults stay what they were:
 
@@ -191,6 +230,19 @@ when that is empty or refused (`en_US`), the typed format is `DD.MM.YYYY` (`DD.M
 with a time), the week starts on Monday, the time list is 24-hour, and the range field reads its
 own labels' words back.
 
+The QR code is behind a path of its own as well, because it draws its code with a third-party
+generator:
+
+```tsx
+import { QrCode } from '@noix-dev/brix-react/qr-code';
+```
+
+`uqr` (`^0.1.3`) is an optional peer dependency of `@noix-dev/brix-react`. If you render a code,
+install it yourself. It is loaded in an effect, so a server render draws the loading state, and an
+application that never imports the path installs and builds without it. The grouped key beside it
+is the same composition as in Vue: `<CopyField value={key} display={groupText(key, 4)} … />`
+inside a `Disclosure`.
+
 ## Wording: a catalogue per family
 
 Every word a component draws of its own has an English default, and an application replaces
@@ -268,8 +320,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do five doors:
-`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker` and `rich-editor`. The
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do six doors:
+`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `qr-code` and
+`rich-editor`. The
 other doors are client-only: `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and
 `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is

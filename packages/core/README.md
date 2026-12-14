@@ -33,7 +33,7 @@ applications. Nine things, no dependencies:
 - **Panel arrow keys.** `panelFocusables` and `movePanelFocus` move focus through the buttons
   and inputs of a popover panel, wrapping at both ends, for the component packages that hang a
   list of controls on a panel.
-- **Data table helpers.** `defaultVisibleKeys`, `isRowActivationTarget`, `rowKeyAction`, the selection arithmetic
+- **Data table helpers.** `defaultVisibleKeys`, `isRowActivationTarget`, `isRowActivatable` (whether a row opens, for `rowActivatable` given as `true` or per row), `rowStopKey`, `rowKeyAction`, the selection arithmetic
   (`headSelection`, `withRowSelected`, `withPageSelected`), `nextSort` and `rowPanelId` hold the
   rules of a table that sorts, picks and expands rows, so both component packages draw them alike.
 - **Focus return.** `holdFocusReturn`, `takeFocusReturn` and `returnFocusTo` hand a dialog the
@@ -55,6 +55,8 @@ applications. Nine things, no dependencies:
   focus kept inside and given back), for the blocking screen's overlay in both component packages.
   Holds stack: the last one is on top, and the page is given back when the last is released;
   lifted in either order, two holds give the focus back to where it was before the first.
+- **Grouped text.** `groupText` splits a value into groups of a given size with a separator
+  (`groupText('DEMO2345BIKE7ABC', 4)` is `DEMO 2345 BIKE 7ABC`), for a copy field's `display`.
 - **Breakpoints.** `BREAKPOINTS` holds the five viewport widths (`sm` 640 to `2xl` 1536, as
   Tailwind's defaults) once, and `breakpointQuery` turns a name into its `(min-width: …)` query;
   `useBreakpoint` in each component package follows it.

@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 6, settings parts and the QR code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 6 mockups — the settings card's new parts and a QR code part. A
+   PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role, except the QR code's two fixed colours (#0E1117
+   modules on a #FFFFFF plate), which are fixed on purpose. Each shipped part is
+   restated from its class strings at the theme's own radius:
+   `settings/SettingsCard.vue` (CARD, TITLE, DESCRIPTION, ROWS),
+   `settings/SettingsRow.vue` (ROW, LABEL, HINT, CONTROL), `label/Label.vue`,
+   `card/Card.vue` (the ring-1 edge), `badge/index.ts` (BADGE_SHAPE,
+   stateToneClasses), `empty-state/EmptyState.vue` at `block`,
+   `copy/copyClasses.ts` (COPY_FIELD_BOX, COPY_FIELD_VALUE, COPY_FIELD_BUTTON),
+   `button/index.ts` (outline, ghost, default; sizes sm, icon-sm, default),
+   `switch/Switch.vue`, `dialog/DialogSurface.vue` (the panel).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself (the second dark prelude every theme
+   writes), filled from the light pane by the script.
+
+   Parts that are NEW carry `data-new`, which the review bar outlines in a
+   dashed warning edge. The outline is a review aid and not part of the design.
+
+   The 320px frames draw what a phone viewport draws: the shipped row stacks
+   below `sm` by a viewport breakpoint, which a frame inside a wide page cannot
+   trigger, so `.ph` restates the stacked rule inside the frame.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:96ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.lo{font-weight:700}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(384px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.wide{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px 28px;align-items:start}
+@media(max-width:900px){.wide{grid-template-columns:1fr}}
+.stk{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.stk>*{min-width:0}
+.fr{width:320px;max-width:100%}
+
+/* ---- Card + SettingsCard: `ring-foreground/10 bg-card rounded-xl ring-1`, `gap-0 py-0 overflow-visible` */
+.sc{display:flex;flex-direction:column;overflow:visible;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+/* TITLE: px-[18px] pt-3.5 text-[15px] font-semibold (the sans face, not the page's h2 rule) */
+.sc-t{margin:0;padding:14px 18px 0;font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0;line-height:1.5}
+/* DESCRIPTION: text-muted-foreground px-[18px] pt-0.5 text-[12.5px] */
+.sc-d{padding:2px 18px 0;font-size:12.5px;color:var(--muted-foreground)}
+/* ROWS: mt-2 */
+.sc-rows{margin-top:8px}
+/* NEW, proposal A: the title line. flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5;
+   the heading loses its own padding and keeps its element; the badge is a sibling of it */
+.sc-th{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px;padding:14px 18px 0}
+.sc-th>.sc-t{padding:0;min-width:0;overflow-wrap:anywhere}
+/* NEW, proposal B: the title flows inline and the badge follows its last word */
+.sc-ti{padding:14px 18px 0;line-height:1.5}
+.sc-ti>.sc-t{display:inline;padding:0;overflow-wrap:anywhere}
+.sc-ti>.bd{margin-inline-start:8px;vertical-align:2px}
+
+/* ---- Badge: inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap */
+.bd{display:inline-flex;align-items:center;gap:6px;flex:none;border-radius:99px;padding:2px 8px;font-size:10.5px;line-height:1.5;font-weight:700;white-space:nowrap}
+.bd.t-neutral{background:var(--muted);color:var(--foreground)}
+.bd.t-info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bd.t-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bd.t-warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.bd.t-danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+
+/* ---- SettingsRow: ROW, LABEL, HINT, CONTROL restated ----------------------- */
+.sr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:32px;row-gap:8px;align-items:start;padding:14px 18px;border-top:1px solid var(--border)}
+.sc-rows>.sr:first-child{border-top:0}
+.ph .sr{grid-template-columns:minmax(0,1fr)}
+/* Label: flex items-center gap-2 text-sm leading-none font-medium, then LABEL text-[13.5px] font-medium */
+.sr-l{display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:1;font-weight:500;user-select:none}
+/* NEW: the label line, the label and its aside. flex flex-wrap items-center gap-x-2 gap-y-1 */
+.sr-lh{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px}
+.sr-lh>.sr-l{min-width:0}
+/* HINT: text-muted-foreground mt-0.5 text-xs */
+.sr-h{margin-top:2px;font-size:12px;color:var(--muted-foreground)}
+/* NEW: a figure in the hint. font-mono text-[11.5px] font-semibold tabular-nums text-foreground */
+.fig{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.sr-c{display:flex;min-width:0;align-items:center;gap:8px}
+.sr-c.end{justify-content:flex-end}
+.ph .sr-c.end{justify-content:flex-start}
+
+/* ---- Switch: rounded-full bg-muted-foreground, checked bg-primary, h-5 w-9; thumb h-4 w-4 */
+.tg{position:relative;display:inline-flex;flex:none;align-items:center;width:36px;height:20px;padding:0;border:0;border-radius:99px;background:var(--muted-foreground);cursor:pointer}
+.tg>i{display:block;width:16px;height:16px;border-radius:50%;background:var(--background);box-shadow:0 1px 3px color-mix(in oklab,black 20%,transparent);transform:translateX(2px)}
+.tg[aria-checked=true]{background:var(--primary)}
+.tg[aria-checked=true]>i{background:var(--primary-foreground);transform:translateX(18px)}
+
+/* ---- Button: buttonVariants restated (outline, ghost, default; sm, icon-sm, default) */
+.b{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;background-clip:padding-box;color:var(--foreground);font:inherit;font-size:.8rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer}
+.b .ic{width:14px;height:14px}
+.b.o{border-color:var(--border);background-color:var(--background)}
+.dark .b.o{border-color:var(--input);background-color:color-mix(in oklab,var(--input) 30%,transparent)}
+.b.o:hover,.b.g:hover{background-color:var(--muted)}
+.dark .b.g:hover{background-color:color-mix(in oklab,var(--muted) 50%,transparent)}
+.b.i{width:28px;padding:0}
+.b.mf{color:var(--muted-foreground)}
+.b.mf:hover{color:var(--foreground)}
+.b.p{height:32px;padding:0 10px;gap:6px;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);font-size:14px}
+.b.od{height:32px;padding:0 10px;border-radius:var(--radius);font-size:14px}
+
+/* ---- NEW: SettingsList, proposal A: full-width items, each under a --border rule */
+.sl{margin:0;padding:0;list-style:none}
+.sl>li{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid var(--border)}
+.sl-g{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:var(--radius);background:var(--muted);color:var(--muted-foreground)}
+.sl-g .ic{width:16px;height:16px}
+.sl-b{min-width:0;flex:1}
+.sl-tt{font-size:13.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.sl-tt.tr{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sl-m{margin-top:1px;font-size:12px;color:var(--muted-foreground)}
+.sl-a{display:flex;flex:none;align-items:center;gap:6px}
+/* below sm the actions go under the text, aligned with it (32px tile + 12px gap) */
+.ph .sl>li{flex-wrap:wrap;row-gap:8px}
+.ph .sl-a{flex-basis:100%;padding-inline-start:44px}
+/* ---- NEW: SettingsList, proposal B: indented under its row, on a 40% --muted tray, no rules */
+.slb{margin:-4px 18px 14px;padding:4px;list-style:none;border-radius:var(--radius);background:color-mix(in oklab,var(--muted) 40%,transparent)}
+.slb>li{display:flex;align-items:center;gap:10px;padding:6px 8px}
+.slb .sl-g{width:auto;height:auto;background:none}
+.ph .slb>li{flex-wrap:wrap;row-gap:6px}
+.ph .slb .sl-a{flex-basis:100%;padding-inline-start:26px}
+/* a kebab alone stays at the end: it is one 28px target and needs no line of its own */
+.ph :is(.sl,.slb)>li.k{flex-wrap:nowrap}
+.ph :is(.sl,.slb)>li.k .sl-a{flex-basis:auto;padding-inline-start:0}
+
+/* below sm the real viewport stacks every row and list, as the shipped row does */
+@media(max-width:639px){.sr{grid-template-columns:minmax(0,1fr)}.sr-c.end{justify-content:flex-start}.sl>li{flex-wrap:wrap;row-gap:8px}.sl-a{flex-basis:100%;padding-inline-start:44px}.slb>li{flex-wrap:wrap;row-gap:6px}.slb .sl-a{flex-basis:100%;padding-inline-start:26px}:is(.sl,.slb)>li.k{flex-wrap:nowrap}:is(.sl,.slb)>li.k .sl-a{flex-basis:auto;padding-inline-start:0}}
+
+/* ---- NEW: SettingsBlock: free content, the row's padding and rule ----------- */
+.sbk{padding:14px 18px;border-top:1px solid var(--border)}
+.sc-rows>.sbk:first-child{border-top:0}
+.nt{font-size:12.5px;color:var(--muted-foreground);max-width:72ch}
+
+/* ---- EmptyState at block: grid justify-items-center gap-1.5 text-center px-6 py-8 */
+.es{display:grid;justify-items:center;gap:6px;padding:32px 24px;text-align:center}
+.es-tl{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:calc(var(--radius) + 4px);background:var(--muted);color:var(--muted-foreground)}
+.es-tl .ic{width:20px;height:20px}
+.es-h{margin:0;font-family:var(--font-heading);font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.5;overflow-wrap:anywhere}
+.es-p{max-width:44ch;font-size:13px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.es-a{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+
+/* ---- NEW: QrCode. The plate is the quiet zone: four modules of #FFFFFF round the code */
+.qrs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px}
+.qrs figure{display:grid;gap:8px;justify-items:start;margin:0}
+.qrs figcaption{font-size:var(--t-xs);color:var(--muted-foreground)}
+.qp{position:relative;display:block;flex:none;overflow:hidden;border-radius:var(--radius);background:#FFFFFF;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.qp>svg{display:block;width:100%;height:100%}
+.s128{width:128px;height:128px}.s160{width:160px;height:160px}.s200{width:200px;height:200px}
+/* loading and error, proposal A: on the plate itself. The skeleton is the module ink at 8% over the plate */
+.qp .sk{position:absolute;inset:12.12%;border-radius:4px;background:color-mix(in oklab,#0E1117 8%,#FFFFFF)}
+.qp .msg{position:absolute;inset:12.12%;display:grid;place-content:center;justify-items:center;gap:6px;color:#0E1117;font-size:12px;line-height:1.35;text-align:center}
+.qp .msg .ic{width:18px;height:18px}
+/* loading and error, proposal B: a ground drawn in roles until there is a code */
+.qb{position:relative;display:block;flex:none;border:1px dashed var(--border);border-radius:var(--radius);background:color-mix(in oklab,var(--muted) 40%,transparent)}
+.qb .sk{position:absolute;inset:12.12%;border-radius:4px;background:var(--muted)}
+.qb .msg{position:absolute;inset:10%;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--muted-foreground);font-size:12px;line-height:1.35;text-align:center}
+.qb .msg .ic{width:18px;height:18px}
+.pulse{animation:pls 2s cubic-bezier(.4,0,.6,1) infinite}
+@keyframes pls{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+/* ---- the setup dialog's body: DialogSurface's panel, bg-popover ring-foreground/10 rounded-2xl shadow-xl ring-1 */
+.dl{width:400px;max-width:100%;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px color-mix(in oklab,black 18%,transparent)}
+.dl-h{padding:20px 20px 0}
+.dl-h h3{font-family:var(--font-sans);font-size:16px;font-weight:600;letter-spacing:0}
+.dl-h p{margin-top:4px;font-size:13px;color:var(--muted-foreground)}
+.dl-b{display:grid;gap:12px;justify-items:center;padding:16px 20px}
+.dl-cap{font-size:12.5px;color:var(--muted-foreground);text-align:center}
+.dl-f{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 20px}
+/* NEW: the "Can't scan?" disclosure: --primary text on --popover, a chevron that turns */
+.dsc{justify-self:stretch}
+.dsc>summary{display:inline-flex;align-items:center;gap:4px;border-radius:4px;color:var(--primary);font-size:13px;font-weight:500;list-style:none;cursor:pointer}
+.dsc>summary::-webkit-details-marker{display:none}
+.dsc>summary .ic{width:14px;height:14px;transition:transform .15s}
+.dsc[open]>summary .ic{transform:rotate(180deg)}
+.dsc-b{display:grid;gap:8px;margin-top:10px}
+.dsc-b>p{font-size:12.5px;color:var(--muted-foreground)}
+/* CopyField: COPY_FIELD_BOX, COPY_FIELD_VALUE, COPY_FIELD_BUTTON restated */
+.cf{display:flex;height:36px;align-items:center;gap:2px;padding-inline:10px 4px;border:1px solid var(--border);border-radius:var(--radius);background:color-mix(in oklab,var(--muted) 40%,transparent)}
+.cf-v{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--foreground)}
+/* NEW: the groups are spans with a gap between them and no space character, so neither the
+   copy button nor a selection by hand carries a space */
+.cf-v.grp>span+span{margin-inline-start:.6em}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-long" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <!-- A PLACEHOLDER: the three finder patterns, the timing lines and one alignment pattern are
+       drawn as a 25-module code draws them; every other module is a fixed pseudo-random fill.
+       It does not scan. The plate is the quiet zone: four modules of white round the code. -->
+  <symbol id="qr" viewBox="-4 -4 33 33"><rect x="-4" y="-4" width="33" height="33" fill="#FFFFFF"/><path fill="#0E1117" shape-rendering="crispEdges" d="M0 0h7v1h-7zM8 0h1v1h-1zM13 0h2v1h-2zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM11 3h2v1h-2zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h3v1h-3zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM12 5h2v1h-2zM15 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM10 7h2v1h-2zM15 7h2v1h-2zM0 8h2v1h-2zM3 8h1v1h-1zM5 8h2v1h-2zM8 8h2v1h-2zM12 8h1v1h-1zM14 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM1 9h3v1h-3zM14 9h2v1h-2zM18 9h1v1h-1zM21 9h1v1h-1zM23 9h2v1h-2zM1 10h1v1h-1zM3 10h4v1h-4zM9 10h1v1h-1zM12 10h2v1h-2zM16 10h1v1h-1zM19 10h3v1h-3zM23 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM8 11h1v1h-1zM12 11h5v1h-5zM19 11h2v1h-2zM22 11h3v1h-3zM0 12h1v1h-1zM2 12h2v1h-2zM6 12h5v1h-5zM12 12h2v1h-2zM15 12h3v1h-3zM20 12h1v1h-1zM2 13h2v1h-2zM5 13h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM14 13h5v1h-5zM21 13h1v1h-1zM0 14h1v1h-1zM4 14h1v1h-1zM6 14h3v1h-3zM12 14h2v1h-2zM16 14h4v1h-4zM21 14h1v1h-1zM0 15h4v1h-4zM5 15h1v1h-1zM7 15h2v1h-2zM12 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM1 16h2v1h-2zM6 16h1v1h-1zM8 16h2v1h-2zM11 16h1v1h-1zM15 16h6v1h-6zM22 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM10 17h2v1h-2zM13 17h2v1h-2zM16 17h1v1h-1zM20 17h1v1h-1zM23 17h2v1h-2zM0 18h7v1h-7zM8 18h1v1h-1zM11 18h2v1h-2zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h2v1h-2zM23 18h2v1h-2zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM12 19h2v1h-2zM16 19h1v1h-1zM20 19h5v1h-5zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h3v1h-3zM13 20h9v1h-9zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM10 21h3v1h-3zM14 21h2v1h-2zM18 21h4v1h-4zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM20 22h5v1h-5zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h2v1h-2zM15 23h4v1h-4zM23 23h1v1h-1zM0 24h7v1h-7zM10 24h2v1h-2zM14 24h3v1h-3zM18 24h2v1h-2zM21 24h1v1h-1zM23 24h1v1h-1z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 6 — settings parts and the QR code</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> Six looks that do not exist yet, drawn for the owner before their code is written: a <b>badge beside a settings card's title</b>, a <b>settings row with an aside beside its label and a figure in its hint</b>, a <b>settings list</b> of items under a row, a <b>settings block</b> of free content, an <b>empty state without a title</b>, and a <b>QR code</b> part with the setup dialog's composition around it.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns the outline off). Each is drawn once in light and once in dark; the review bar switches the theme. Every figure printed here was computed with <code>packages/tokens/src/contrast.ts</code> over the pairing's own ground, from the shipped theme files, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. The demo world is the bicycle workshop: its staff accounts, its devices and its repair jobs.</p>
+<p class="toc"><a class="lk" href="#card">Card title and badge</a><a class="lk" href="#row">Row aside and figure</a><a class="lk" href="#list">Settings list</a><a class="lk" href="#block">Settings block</a><a class="lk" href="#empty">Empty state without a title</a><a class="lk" href="#qr-code">QR code</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= 1. CARD TITLE AND BADGE ======================= -->
+<section class="sec" id="card">
+  <header>
+    <p class="n">Stage 6 · 1 of 6</p>
+    <h2>Settings card: a badge beside the title <span class="prop">proposed</span></h2>
+    <p>A status badge at the end of the title line, centred on the title, and outside the heading element, so the heading's name stays the title alone. On a card too narrow for both, the badge wraps under the title; it never overlaps it.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="wide">
+      <div class="stk">
+        <p class="colh" style="margin:0">Full width <span>· proposal A: the badge after the title, wrapping as a unit</span></p>
+        <div class="sc">
+          <div class="sc-th" data-new><h2 class="sc-t">Two-step sign-in</h2><span class="bd t-success">On</span></div>
+          <p class="sc-d">Every staff account confirms its sign-in with a second step.</p>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Ask on every sign-in</span></div><p class="sr-h">Otherwise once a day on the same device.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Ask on every sign-in"><i></i></button></div></div></div>
+        </div>
+        <div class="sc">
+          <div class="sc-th" data-new><h2 class="sc-t">Payment terminal</h2><span class="bd t-danger">Offline</span></div>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Terminal at the front desk</span></div><p class="sr-h">Last seen 40 minutes ago.</p></div><div class="sr-c end"><button class="b o" type="button">Reconnect</button></div></div></div>
+        </div>
+        <div class="sc">
+          <div class="sc-th" data-new><h2 class="sc-t">Reminders for repair jobs that have been waiting longer than a week for parts to arrive</h2><span class="bd t-warning">2 paused</span></div>
+          <p class="sc-d">Sent to the mechanic on the job and to the parts desk.</p>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Send reminders</span></div></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Send reminders"><i></i></button></div></div></div>
+        </div>
+      </div>
+
+      <div class="stk ph">
+        <p class="colh" style="margin:0">320px <span>· the same three cards</span></p>
+        <div class="sc fr">
+          <div class="sc-th" data-new><h2 class="sc-t">Two-step sign-in</h2><span class="bd t-success">On</span></div>
+          <p class="sc-d">Every staff account confirms its sign-in with a second step.</p>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Ask on every sign-in</span></div><p class="sr-h">Otherwise once a day on the same device.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Ask on every sign-in"><i></i></button></div></div></div>
+        </div>
+        <div class="sc fr">
+          <div class="sc-th" data-new><h2 class="sc-t">Payment terminal</h2><span class="bd t-danger">Offline</span></div>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Terminal at the front desk</span></div><p class="sr-h">Last seen 40 minutes ago.</p></div><div class="sr-c end"><button class="b o" type="button">Reconnect</button></div></div></div>
+        </div>
+        <div class="sc fr">
+          <div class="sc-th" data-new><h2 class="sc-t">Reminders for repair jobs that have been waiting longer than a week for parts to arrive</h2><span class="bd t-warning">2 paused</span></div>
+          <p class="sc-d">Sent to the mechanic on the job and to the parts desk.</p>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Send reminders</span></div></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Send reminders"><i></i></button></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:26px">The long title, A beside B <span>· at 320px; B lets the badge follow the title's last word</span></p>
+    <div class="cols ph" style="grid-template-columns:repeat(auto-fill,minmax(0,320px))">
+      <div>
+        <p class="lab" style="margin:0 0 6px">A · the badge drops under the whole title</p>
+        <div class="sc fr">
+          <div class="sc-th" data-new><h2 class="sc-t">Reminders for repair jobs that are waiting on parts</h2><span class="bd t-warning">2 paused</span></div>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Send reminders</span></div></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Send reminders"><i></i></button></div></div></div>
+        </div>
+      </div>
+      <div>
+        <p class="lab" style="margin:0 0 6px">B · the badge follows the last word, inline</p>
+        <div class="sc fr">
+          <div class="sc-ti" data-new><h2 class="sc-t">Reminders for repair jobs that are waiting on parts</h2><span class="bd t-warning">2 paused</span></div>
+          <div class="sc-rows"><div class="sr"><div><div class="sr-lh"><span class="sr-l">Send reminders</span></div></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Send reminders"><i></i></button></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A slot after the title</b> (<code>badge</code>, or any short status the caller puts there). The title line becomes <code>flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5</code>; the heading keeps its element, its size and its weight and gives its padding to the line. With nothing in the slot the card draws exactly what it draws today.</li>
+    <li><b>Proposal A</b> (recommended): the badge is a flex item after the heading. A title that fits leaves the badge on its line, centred on it; a title that wraps takes the whole line and the badge goes under it, at the start. One rule, and the badge is never stranded mid-sentence.</li>
+    <li><b>Proposal B</b>: the heading is inline and the badge follows its last word. It reads more like a sentence, and the badge can end up alone at the start of a line when the last word just fits.</li>
+    <li><b>The badge is the shipped <code>Badge</code></b> with a semantic tone; neutral and info take the slot the same way. The description line stays under the title line, unchanged.</li>
+    <li><b>Open</b>: whether the badge joins the card's accessible name when the card is a region (today the region is named by the heading alone, which is the proposal).</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing (pair path)</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>success badge, <code>--success-on-wash</code> on 10% <code>--success</code> over <code>--card</code></td><td class="lo">6.70</td><td>9.84</td><td class="lo">6.70</td><td>9.09</td><td class="lo">6.70</td><td>9.33</td><td>existing pair</td></tr>
+      <tr><td>warning badge, <code>--warning-on-wash</code> on 10% <code>--warning</code> over <code>--card</code></td><td class="lo">6.94</td><td>8.89</td><td>6.96</td><td>8.25</td><td>6.96</td><td>8.54</td><td>existing pair</td></tr>
+      <tr><td>danger badge, <code>--destructive-on-wash</code> on 10% <code>--destructive</code> over <code>--card</code></td><td class="lo">4.63</td><td>5.49</td><td>5.58</td><td>5.09</td><td>4.87</td><td>5.88</td><td>existing pair</td></tr>
+      <tr><td>neutral badge, <code>--foreground</code> on <code>--muted</code></td><td>18.16</td><td>14.49</td><td>16.31</td><td class="lo">12.18</td><td>15.96</td><td>12.58</td><td>existing pair</td></tr>
+      <tr><td>info badge, <code>--info-on-wash</code> on 10% <code>--info</code> over <code>--card</code></td><td>7.89</td><td>9.80</td><td>8.21</td><td>5.50</td><td class="lo">5.03</td><td>6.36</td><td>existing pair</td></tr>
+      <tr><td>title, <code>--card-foreground</code> on <code>--card</code></td><td>19.79</td><td>17.17</td><td>17.80</td><td class="lo">14.11</td><td>17.39</td><td>14.59</td><td>existing pair</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 2. ROW ASIDE AND FIGURE ======================= -->
+<section class="sec" id="row">
+  <header>
+    <p class="n">Stage 6 · 2 of 6</p>
+    <h2>Settings row: an aside beside the label, a figure in the hint <span class="prop">proposed</span></h2>
+    <p>A small badge after the row's label, outside the label's text, so the control's name stays the label alone. And a hint that carries a figure ("3 left"), the figure in monospace tabular numerals so a count that changes does not move the words around it.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="wide">
+      <div>
+        <p class="colh">Desktop <span>· two columns, the control at the end</span></p>
+        <div class="sc">
+          <h2 class="sc-t">Staff sign-in</h2>
+          <p class="sc-d">Applies to every account at the workshop.</p>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Two-step sign-in</span><span class="bd t-neutral" data-new>Required</span></div><p class="sr-h">Every staff account signs in with a second step.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Two-step sign-in"><i></i></button></div></div>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Recovery codes</span></div><p class="sr-h" data-new><span class="fig">3</span> of <span class="fig">10</span> left. Each code works once.</p></div><div class="sr-c end"><button class="b o" type="button">Make new codes</button></div></div>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Send a text message to the customer when the bike is ready for pickup at the front desk</span><span class="bd t-info" data-new>New</span></div><p class="sr-h">Uses the number on the repair job.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="false" aria-label="Send a text message to the customer when the bike is ready for pickup at the front desk"><i></i></button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ph">
+        <p class="colh">320px <span>· stacked, the label first</span></p>
+        <div class="sc fr">
+          <h2 class="sc-t">Staff sign-in</h2>
+          <p class="sc-d">Applies to every account at the workshop.</p>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Two-step sign-in</span><span class="bd t-neutral" data-new>Required</span></div><p class="sr-h">Every staff account signs in with a second step.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Two-step sign-in"><i></i></button></div></div>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Recovery codes</span></div><p class="sr-h" data-new><span class="fig">3</span> of <span class="fig">10</span> left. Each code works once.</p></div><div class="sr-c end"><button class="b o" type="button">Make new codes</button></div></div>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Send a text message to the customer when the bike is ready for pickup at the front desk</span><span class="bd t-info" data-new>New</span></div><p class="sr-h">Uses the number on the repair job.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="false" aria-label="Send a text message to the customer when the bike is ready for pickup at the front desk"><i></i></button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="lab" style="max-width:96ch">The long label is drawn with the shipped <code>Label</code>'s <code>leading-none</code>, which is why its wrapped lines sit tight: that is today's look, and it is one of the open questions below.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>An aside slot</b> (<code>aside</code>) after the label: the label line becomes <code>flex flex-wrap items-center gap-x-2 gap-y-1</code> and holds the <code>Label</code> and the slot as siblings. The control stays named by the label alone (<code>aria-labelledby</code> points at the label's id, as today). A label that wraps takes its line and the aside goes under it, the same rule as the card's title in section 1, A.</li>
+    <li><b>A figure in the hint</b>: the hint stays a string the caller writes, and a figure in it is a <code>RowFigure</code> part (or a <code>hint</code> slot holding one) drawn <code>font-mono text-[11.5px] font-semibold tabular-nums text-foreground</code>. The ink steps up from <code>--muted-foreground</code> to <code>--foreground</code> because the figure is what the line is about.</li>
+    <li><b>Phone width</b>: unchanged from today: the row stacks below <code>sm</code>, the label line first, and a control set to the end moves to the start.</li>
+    <li><b>Open</b>: whether the figure keeps the hint's muted ink instead (4.73 at worst, no headroom question either way); and whether the row should give a wrapping label <code>leading-snug</code>, since <code>Label</code>'s <code>leading-none</code> sets two lines 13.5px apart.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing (pair path)</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>the figure, <code>--foreground</code> on <code>--card</code></td><td>19.79</td><td>17.17</td><td>17.80</td><td class="lo">14.11</td><td>17.39</td><td>14.59</td><td>existing pair; gains the row as a site</td></tr>
+      <tr><td>the hint, <code>--muted-foreground</code> on <code>--card</code></td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+      <tr><td>the asides: the badge tones over <code>--card</code></td><td colspan="6">as section 1: 4.63 at worst (danger, kingfisher light)</td><td>existing pairs</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 3. SETTINGS LIST ======================= -->
+<section class="sec" id="list">
+  <header>
+    <p class="n">Stage 6 · 3 of 6</p>
+    <h2>Settings list: items under a row <span class="prop">proposed</span></h2>
+    <p>A list inside a settings card, under the row it belongs to: each item a leading glyph in a tile, a title, an optional muted meta line, and one or two small actions or a kebab. Same 18px padding and the same <code>--border</code> top rule as a settings row. Two proposals: A draws each item as a full-width row, B indents the items under their row on a lighter tray.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="wide">
+      <div class="stk">
+        <p class="colh" style="margin:0">A · full-width items <span>· recommended</span></p>
+        <div class="sc">
+          <h2 class="sc-t">Passkeys</h2>
+          <p class="sc-d">Sign in to the workshop with a fingerprint, a face or a device PIN.</p>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Your passkeys</span></div><p class="sr-h"><span class="fig">4</span> saved for this account.</p></div><div class="sr-c end"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add passkey</button></div></div>
+            <ul class="sl" aria-label="Your passkeys" data-new>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-laptop"/></svg></span><div class="sl-b"><p class="sl-tt">Workshop laptop</p><p class="sl-m">Added 12 March · last used today</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-phone"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss's phone</p><p class="sl-m">Added 2 April · last used yesterday</p></div><div class="sl-a"><button class="b o" type="button">Rename</button><button class="b o" type="button">Remove</button></div></li>
+              <li class="k"><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-tablet"/></svg></span><div class="sl-b"><p class="sl-tt">Front desk tablet</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Front desk tablet"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><div class="sl-b"><p class="sl-tt">Security key kept in the drawer under the second repair stand, next to the spoke tension gauge</p><p class="sl-m">Added 20 May · never used</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+            </ul>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Allow sign-in without a passkey</span></div><p class="sr-h">A password and a code still work.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Allow sign-in without a passkey"><i></i></button></div></div>
+          </div>
+        </div>
+        <p class="lab" style="margin:0">The long title wraps (recommended). The same title truncated, for comparison:</p>
+        <div class="sc"><div class="sc-rows" style="margin:0"><ul class="sl" aria-label="Truncated title, for comparison" data-new><li style="border-top:0"><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><div class="sl-b"><p class="sl-tt tr">Security key kept in the drawer under the second repair stand, next to the spoke tension gauge</p><p class="sl-m">Added 20 May · never used</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li></ul></div></div>
+      </div>
+      <div class="stk ph">
+        <p class="colh" style="margin:0">A at 320px <span>· the actions go under the text</span></p>
+        <div class="sc fr">
+          <h2 class="sc-t">Passkeys</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Your passkeys</span></div><p class="sr-h"><span class="fig">4</span> saved for this account.</p></div><div class="sr-c end"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add passkey</button></div></div>
+            <ul class="sl" aria-label="Your passkeys" data-new>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-laptop"/></svg></span><div class="sl-b"><p class="sl-tt">Workshop laptop</p><p class="sl-m">Added 12 March · last used today</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-phone"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss's phone</p><p class="sl-m">Added 2 April · last used yesterday</p></div><div class="sl-a"><button class="b o" type="button">Rename</button><button class="b o" type="button">Remove</button></div></li>
+              <li class="k"><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-tablet"/></svg></span><div class="sl-b"><p class="sl-tt">Front desk tablet</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Front desk tablet"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><div class="sl-b"><p class="sl-tt">Security key kept in the drawer under the second repair stand, next to the spoke tension gauge</p><p class="sl-m">Added 20 May · never used</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wide" style="margin-top:26px">
+      <div class="stk">
+        <p class="colh" style="margin:0">B · indented under the row, on a tray <span>· the alternative</span></p>
+        <div class="sc">
+          <h2 class="sc-t">Passkeys</h2>
+          <p class="sc-d">Sign in to the workshop with a fingerprint, a face or a device PIN.</p>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Your passkeys</span></div><p class="sr-h"><span class="fig">4</span> saved for this account.</p></div><div class="sr-c end"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add passkey</button></div></div>
+            <ul class="slb" aria-label="Your passkeys" data-new>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-laptop"/></svg></span><div class="sl-b"><p class="sl-tt">Workshop laptop</p><p class="sl-m">Added 12 March · last used today</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-phone"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss's phone</p><p class="sl-m">Added 2 April · last used yesterday</p></div><div class="sl-a"><button class="b o" type="button">Rename</button><button class="b o" type="button">Remove</button></div></li>
+              <li class="k"><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-tablet"/></svg></span><div class="sl-b"><p class="sl-tt">Front desk tablet</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Front desk tablet"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul>
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Allow sign-in without a passkey</span></div><p class="sr-h">A password and a code still work.</p></div><div class="sr-c end"><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Allow sign-in without a passkey"><i></i></button></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="stk ph">
+        <p class="colh" style="margin:0">B at 320px</p>
+        <div class="sc fr">
+          <h2 class="sc-t">Passkeys</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Your passkeys</span></div><p class="sr-h"><span class="fig">4</span> saved for this account.</p></div><div class="sr-c end"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add passkey</button></div></div>
+            <ul class="slb" aria-label="Your passkeys" data-new>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-laptop"/></svg></span><div class="sl-b"><p class="sl-tt">Workshop laptop</p><p class="sl-m">Added 12 March · last used today</p></div><div class="sl-a"><button class="b o" type="button">Remove</button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-phone"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss's phone</p><p class="sl-m">Added 2 April · last used yesterday</p></div><div class="sl-a"><button class="b o" type="button">Rename</button><button class="b o" type="button">Remove</button></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Proposal A</b> (recommended): a <code>ul</code> of items, each <code>flex items-center gap-3 border-t border-border px-[18px] py-2.5</code>: the row's padding and rule, so a list reads as more rows of the same card and needs no second ground. The glyph tile is <code>size-8 rounded-lg bg-muted text-muted-foreground</code>, the empty state's tile at a smaller size. The title is 13.5px at weight 500, the row label's size; the meta line is the hint's 12px <code>--muted-foreground</code>.</li>
+    <li><b>Proposal B</b>: the items sit inside the card's padding on a 40% <code>--muted</code> tray, with no rule between them and a bare glyph instead of a tile. It ties the items visibly to the row above, at the cost of a second ground whose secondary ink has 0.07 of headroom in kingfisher light (4.57).</li>
+    <li><b>Actions</b>: the caller's, at the small button size (<code>outline</code> <code>sm</code>), or one <code>ghost</code> <code>icon-sm</code> kebab whose name names the item. Below <code>sm</code> they go under the text, indented to it, on the row's breakpoint: no action is hidden behind a menu the caller did not ask for. A kebab alone stays at the end, where it fits.</li>
+    <li><b>A long title wraps</b> (<code>[overflow-wrap:anywhere]</code>), recommended. Items in such a list are told apart by their names, and the part that tells two of them apart is as often at the end of the name as at the start; a truncated title hides it and the action's name then repeats a name nobody can read in full.</li>
+    <li><b>The list carries a name</b> (<code>aria-label</code>, or <code>aria-labelledby</code> pointing at its row's label). A row after the list takes its rule as usual.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>A · title, <code>--foreground</code> on <code>--card</code> (pair)</td><td>19.79</td><td>17.17</td><td>17.80</td><td class="lo">14.11</td><td>17.39</td><td>14.59</td><td>existing pair</td></tr>
+      <tr><td>A · meta, <code>--muted-foreground</code> on <code>--card</code> (pair)</td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+      <tr><td>A · glyph, <code>--muted-foreground</code> against <code>--muted</code> (indicator)</td><td class="lo">4.35</td><td>5.85</td><td>5.13</td><td>6.21</td><td>5.09</td><td>6.56</td><td>existing indicator; gains the list as a site</td></tr>
+      <tr><td>B · meta and glyph, <code>--muted-foreground</code> on 40% <code>--muted</code> over <code>--card</code> (pair)</td><td class="lo">4.57</td><td>6.50</td><td>5.41</td><td>6.80</td><td>5.34</td><td>7.21</td><td>existing pair (the timer chip's)</td></tr>
+      <tr><td>B · title, <code>--foreground</code> on 40% <code>--muted</code> over <code>--card</code> (pair)</td><td>19.13</td><td>16.15</td><td>17.20</td><td class="lo">13.34</td><td>16.76</td><td>13.82</td><td>existing pair (the timer chip's)</td></tr>
+      <tr><td>item rule, <code>--border</code> against <code>--card</code></td><td colspan="6">1.26–1.43, recorded and not enforced, as every row rule</td><td>existing indicator</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 4. SETTINGS BLOCK ======================= -->
+<section class="sec" id="block">
+  <header>
+    <p class="n">Stage 6 · 4 of 6</p>
+    <h2>Settings block: free content under a rule <span class="prop">proposed</span></h2>
+    <p>A part for what is not a setting: a note, an empty state, a short explanation. It takes the row's padding (<code>px-[18px] py-3.5</code>) and the row's <code>--border</code> top rule, and the first child of the card's rows takes no rule, as a first row does.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="wide">
+      <div class="stk">
+        <div class="sc">
+          <h2 class="sc-t">Recovery codes</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Codes</span></div><p class="sr-h"><span class="fig">3</span> of <span class="fig">10</span> left.</p></div><div class="sr-c end"><button class="b o" type="button">Make new codes</button></div></div>
+            <div class="sbk" data-new><p class="nt">Making new codes ends the old ones. Keep the new ones somewhere other than the phone that holds your sign-in app, so a lost phone does not take both.</p></div>
+          </div>
+        </div>
+        <div class="sc">
+          <h2 class="sc-t">Passkeys</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Your passkeys</span></div></div><div class="sr-c end"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add passkey</button></div></div>
+            <div class="sbk" data-new><div class="es" data-new><span class="es-tl" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><p class="es-p">No passkeys yet. Add one to sign in without a password.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ph">
+        <div class="sc fr">
+          <h2 class="sc-t">Recovery codes</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Codes</span></div><p class="sr-h"><span class="fig">3</span> of <span class="fig">10</span> left.</p></div><div class="sr-c end"><button class="b o" type="button">Make new codes</button></div></div>
+            <div class="sbk" data-new><p class="nt">Making new codes ends the old ones. Keep the new ones somewhere other than the phone that holds your sign-in app, so a lost phone does not take both.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b><code>SettingsBlock</code></b>: <code>border-t border-border px-[18px] py-3.5 first:border-t-0</code> and a default slot, nothing else. It sets no type: a note paragraph in it is the caller's, drawn here at 12.5px in <code>--muted-foreground</code>, the card description's size.</li>
+    <li><b>An empty state in a block</b> keeps its own <code>px-6 py-8</code>, so the block is the row's rhythm and the state is centred inside it. It is drawn here without a title (section 5).</li>
+    <li><b>Open</b>: whether a note's ink should be <code>--foreground</code> when the note is a warning the reader must act on; today's proposal leaves that to a callout inside the block.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing (pair path)</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>note, <code>--muted-foreground</code> on <code>--card</code></td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 5. EMPTY STATE WITHOUT A TITLE ======================= -->
+<section class="sec" id="empty">
+  <header>
+    <p class="n">Stage 6 · 5 of 6</p>
+    <h2>Empty state without a title <span class="prop">proposed</span></h2>
+    <p>The shipped <code>EmptyState</code> at <code>size="block"</code> with no title: the tile, one sentence and an optional action, and no gap where the title was. Today an empty <code>title</code> falls back to the variant's own words, so the title cannot be left out.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div>
+        <p class="colh">Today <span>· with its title, for comparison</span></p>
+        <div class="sc"><div class="es"><span class="es-tl" aria-hidden="true"><svg class="ic"><use href="#i-inbox"/></svg></span><h3 class="es-h">No devices yet</h3><p class="es-p">Devices that sign in to the workshop appear here.</p><div class="es-a"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a device</button></div></div></div>
+      </div>
+      <div>
+        <p class="colh">Proposed <span>· no title, with an action</span></p>
+        <div class="sc"><div class="es" data-new><span class="es-tl" aria-hidden="true"><svg class="ic"><use href="#i-inbox"/></svg></span><p class="es-p">Devices that sign in to the workshop appear here.</p><div class="es-a"><button class="b o" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a device</button></div></div></div>
+      </div>
+      <div>
+        <p class="colh">Proposed <span>· no title, no action</span></p>
+        <div class="sc"><div class="es" data-new><span class="es-tl" aria-hidden="true"><svg class="ic"><use href="#i-inbox"/></svg></span><p class="es-p">No repair jobs are waiting for parts.</p></div></div>
+      </div>
+      <div>
+        <p class="colh">Proposed <span>· inside a settings block</span></p>
+        <div class="sc">
+          <h2 class="sc-t">Signed-in devices</h2>
+          <div class="sc-rows">
+            <div class="sr"><div><div class="sr-lh"><span class="sr-l">Sign out everywhere else</span></div><p class="sr-h">Ends every session but this one.</p></div><div class="sr-c end"><button class="b o" type="button">Sign out</button></div></div>
+            <div class="sbk" data-new><div class="es" data-new><span class="es-tl" aria-hidden="true"><svg class="ic"><use href="#i-laptop"/></svg></span><p class="es-p">No other device is signed in.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>No title</b>: the heading element is not drawn at all, so nothing is left in the grid; the tile's <code>mb-1.5</code> and the grid's <code>gap-1.5</code> put the sentence 12px under the tile, the same distance the title sits today. The sentence keeps its 13px <code>--muted-foreground</code>.</li>
+    <li><b>How it is asked for</b>: a <code>titleAs="none"</code> value beside the existing levels, or a boolean <code>untitled</code>. An empty <code>title</code> keeps falling back to the variant's words, as documented. The owner picks the spelling.</li>
+    <li><b>Without a heading</b> the state adds nothing to the page's outline; a caller who needs it announced still puts <code>role="status"</code> on it, as today.</li>
+    <li><b>Open</b>: whether the sentence takes <code>--foreground</code> when it is the only text (it reads as a caption now); and whether a state inside a settings block wants less than <code>py-8</code>.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>sentence, <code>--muted-foreground</code> on <code>--card</code> (pair)</td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+      <tr><td>tile glyph, <code>--muted-foreground</code> against <code>--muted</code> (indicator)</td><td class="lo">4.35</td><td>5.85</td><td>5.13</td><td>6.21</td><td>5.09</td><td>6.56</td><td>existing indicator</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 6. QR CODE ======================= -->
+<section class="sec" id="qr-code">
+  <header>
+    <p class="n">Stage 6 · 6 of 6</p>
+    <h2>QR code <span class="prop">proposed</span></h2>
+    <p>A part that draws a QR code: <code>#0E1117</code> modules on a <code>#FFFFFF</code> plate in both modes and every theme, a quiet zone of four modules, and the plate rounded at the theme's radius with the card's hairline edge. Then the composition a setup dialog draws round it, and the plate while the generator loads and when the value cannot be drawn.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">Sizes <span>· 128, 160 and 200px, the plate's outer size, quiet zone included</span></p>
+    <div class="qrs" data-new>
+      <figure><span class="qp s128"><svg role="img" aria-label="QR code (placeholder)"><use href="#qr"/></svg></span><figcaption>128</figcaption></figure>
+      <figure><span class="qp s160"><svg role="img" aria-label="QR code (placeholder)"><use href="#qr"/></svg></span><figcaption>160, the default</figcaption></figure>
+      <figure><span class="qp s200"><svg role="img" aria-label="QR code (placeholder)"><use href="#qr"/></svg></span><figcaption>200</figcaption></figure>
+    </div>
+
+    <div class="cols" style="margin-top:26px">
+      <div>
+        <p class="colh">In a setup dialog <span>· the code, a caption, the manual key under "Can't scan?" (open)</span></p>
+        <div class="dl" role="group" aria-label="Set up two-step sign-in (drawn statically)">
+          <div class="dl-h"><h3>Set up two-step sign-in</h3><p>Step 1 of 2 · Connect a sign-in app</p></div>
+          <div class="dl-b">
+            <span class="qp s160" data-new><svg role="img" aria-label="QR code for the sign-in app (placeholder)"><use href="#qr"/></svg></span>
+            <p class="dl-cap">Scan this code with the sign-in app on your phone.</p>
+            <details class="dsc" open data-new>
+              <summary>Can't scan? <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="dsc-b">
+                <p>Enter this key in the app instead. It is a demo value.</p>
+                <div class="cf"><code class="cf-v grp" data-new aria-label="DEMO2345BIKE7ABC"><span>DEMO</span><span>2345</span><span>BIKE</span><span>7ABC</span></code><button class="b g i mf" type="button" aria-label="Copy the key"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+              </div>
+            </details>
+          </div>
+          <div class="dl-f"><button class="b o od" type="button">Cancel</button><button class="b p" type="button">Next</button></div>
+        </div>
+        <p class="lab">Shown in groups of four, copied as <code>DEMO2345BIKE7ABC</code>: the groups are spans with a gap and no space character between them.</p>
+      </div>
+
+      <div>
+        <p class="colh">Loading and cannot draw <span>· A: on the plate (recommended)</span></p>
+        <div class="qrs" data-new>
+          <figure><span class="qp s160" role="img" aria-label="Loading the code"><span class="sk pulse"></span></span><figcaption>loading</figcaption></figure>
+          <figure><span class="qp s160"><span class="msg"><svg class="ic" aria-hidden="true"><use href="#i-long"/></svg>Too long to draw as a code.</span></span><figcaption>too long</figcaption></figure>
+          <figure><span class="qp s160"><span class="msg"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>The code could not be drawn.</span></span><figcaption>error</figcaption></figure>
+        </div>
+        <p class="colh" style="margin-top:22px">Loading and cannot draw <span>· B: a ground drawn in roles until there is a code</span></p>
+        <div class="qrs" data-new>
+          <figure><span class="qb s160" role="img" aria-label="Loading the code"><span class="sk pulse"></span></span><figcaption>loading</figcaption></figure>
+          <figure><span class="qb s160"><span class="msg"><svg class="ic" aria-hidden="true"><use href="#i-long"/></svg>Too long to draw as a code.</span></span><figcaption>too long</figcaption></figure>
+          <figure><span class="qb s160"><span class="msg"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>The code could not be drawn.</span></span><figcaption>error</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Two fixed colours, on purpose.</b> A scanner reads dark modules on a light ground and many cannot read the inverse, so the code does not follow the mode or the theme: <code>#0E1117</code> on <code>#FFFFFF</code>, 18.90:1, everywhere. These are the only colours on this page that are not roles; they live in the part, not in the contract, and the part says why in a comment.</li>
+    <li><b>The plate is the quiet zone</b>: four modules of white on every side, inside the plate. It is rounded at <code>--radius</code> and carries the card's <code>ring-1 ring-foreground/10</code>, which is what bounds it on a light page (the plate is the page's own white there); on a dark page the plate itself is the edge.</li>
+    <li><b>Sizes</b>: <code>size</code> is the plate's outer size, 128, 160 (default) or 200px. The module is rounded down to a whole device pixel and what is left goes to the quiet zone, so no module edge is blurred; the drawing here does not snap and is soft at 128.</li>
+    <li><b>The setup composition</b> is the caller's, from shipped parts: the code, a caption in <code>--muted-foreground</code>, and a disclosure in <code>--primary</code> holding a sentence and a <code>CopyField</code>. New in the copy field: a <code>group</code> option that shows the value in groups of four while the copy button, and a selection by hand, still carry it ungrouped. The field's name reads the value whole, so a screen reader does not spell it as four words.</li>
+    <li><b>Loading and cannot draw, proposal A</b> (recommended): the plate is drawn at once at its final size and colour, with a skeleton of the module ink at 8% over the plate, so nothing jumps from a dark ground to white in dark mode when the code arrives. A value too long for a code, and a failure, put a short sentence and a glyph on the plate in the module ink (18.90). The sentence is not <code>--destructive</code>: that role is a dark-mode colour on a white plate there (2.50 to 2.87).</li>
+    <li><b>Proposal B</b>: until there is a code the part draws a ground in roles (a 40% <code>--muted</code> wash, a dashed <code>--border</code> edge, the shipped <code>Skeleton</code>'s <code>--muted</code>, the sentence in <code>--muted-foreground</code>), and the white plate replaces it when the code is ready.</li>
+    <li><b>The module pattern on this page is a placeholder</b>: the three finder patterns, the timing lines and the alignment pattern are drawn where a 25-module code has them, and every other module is a fixed pseudo-random fill. It does not scan.</li>
+    <li><b>Open</b>: which generator the part uses (it loads with <code>import()</code>, which is what the loading state is for, and makes the part a door with an optional peer, or a small encoder of our own in core); the error correction level (M proposed); and whether the plate's name is the caller's (an <code>aria-label</code> that says what the code holds) or a fixed "QR code".</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>modules, <code>#0E1117</code> on <code>#FFFFFF</code></td><td colspan="6">18.90 in every theme and mode: fixed</td><td>none; fixed colours, not roles</td></tr>
+      <tr><td>plate, <code>#FFFFFF</code> against the page (<code>--background</code>)</td><td>1.00</td><td>19.79</td><td>1.00</td><td>18.14</td><td>1.00</td><td>18.77</td><td>none; the hairline bounds it in light</td></tr>
+      <tr><td>plate, <code>#FFFFFF</code> against <code>--popover</code> (the dialog)</td><td>1.00</td><td>17.91</td><td>1.00</td><td>16.74</td><td>1.00</td><td>17.16</td><td>none</td></tr>
+      <tr><td>the hairline, <code>--foreground/10</code> against the page</td><td colspan="6">1.24 1.24 1.23 1.28 1.23 1.27, recorded as every panel's ring</td><td>the panel ring in CLAUDE.md, not an entry</td></tr>
+      <tr><td>caption and sentence, <code>--muted-foreground</code> on <code>--popover</code> (pair)</td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+      <tr><td>"Can't scan?", <code>--primary</code> plain on <code>--popover</code> (pair)</td><td>9.34</td><td>12.12</td><td>9.65</td><td>6.46</td><td class="lo">5.79</td><td>7.51</td><td>existing pair; gains the composition as a site</td></tr>
+      <tr><td>key, <code>--foreground</code> on 40% <code>--muted</code> over <code>--popover</code> (pair)</td><td>19.13</td><td>16.15</td><td>17.20</td><td class="lo">13.34</td><td>16.76</td><td>13.82</td><td><b>new</b>: the copy field's entries cover the page and a card only</td></tr>
+      <tr><td>B · sentence, <code>--muted-foreground</code> on 40% <code>--muted</code> over the page (pair)</td><td class="lo">4.57</td><td>7.04</td><td>5.41</td><td>7.20</td><td>5.34</td><td>7.69</td><td>existing pair (the timer chip's)</td></tr>
+      <tr><td>for comparison: <code>--destructive</code> on <code>#FFFFFF</code></td><td>4.90</td><td class="lo">2.87</td><td>6.57</td><td class="lo">2.87</td><td>5.69</td><td class="lo">2.50</td><td>why the plate's sentence is not drawn in it</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 6 · for the owner</p>
+    <h2>Decisions and what the page does not settle</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Card title badge: proposal A or B.</b> A (recommended) keeps the badge as one unit after the title and drops it under a title that wraps; B lets it follow the title's last word.</li>
+    <li><b>Row aside and figure</b>: approve the aside slot and the figure's look (mono, tabular, weight 600, <code>--foreground</code>), or keep the figure in the hint's muted ink. And whether a wrapping label gets <code>leading-snug</code>.</li>
+    <li><b>Settings list: proposal A or B.</b> A (recommended) is the row's own rhythm, padding and rule; B is a tray indented under its row. Long titles wrap rather than truncate; actions go under the text below <code>sm</code>.</li>
+    <li><b>Settings block</b> as drawn: the row's padding and rule, no type of its own.</li>
+    <li><b>Empty state without a title</b>: the spelling (<code>titleAs="none"</code> or <code>untitled</code>), and whether a state in a block keeps <code>py-8</code>.</li>
+    <li><b>QR code</b>: the two fixed colours, the plate (radius, hairline, quiet zone inside it), the three sizes, the grouped key in the copy field, and loading and cannot-draw on the plate (A, recommended) or on a role ground (B). The generator and the error correction level are open.</li>
+  </ol>
+  <p class="ns"><b>One contract entry is added</b> if the composition is approved: <code>--foreground</code> on a 40% <code>--muted</code> wash over <code>--popover</code> (the copy field in a dialog), 13.34 at worst. Every other pairing on this page is an existing entry, or the QR code's fixed pair, which no theme can move. The figures were computed with <code>contrast.ts</code>.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var sw=e.target.closest('.tg');
+    if(sw){sw.setAttribute('aria-checked',String(sw.getAttribute('aria-checked')!=='true'));return}
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
