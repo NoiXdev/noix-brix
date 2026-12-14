@@ -1,4 +1,6 @@
+import { COMMON_LABELS } from './labels/common';
 import { cleanUiLabels } from './labels/merge';
+import { TOAST_LABELS } from './labels/toast';
 
 /**
  * Every string the shared building blocks render, so an application can supply its own
@@ -1288,6 +1290,8 @@ export interface UiLabels {
  * reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it.
  */
 export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
+    ...COMMON_LABELS,
+    ...TOAST_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1519,7 +1523,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',
-    dismiss: 'Dismiss notice',
     idleTimerPrefix: 'Signing out in',
     idleTimerTitle: 'Sign-out after inactivity',
     idleTimerMinutes: 'min',
@@ -1543,8 +1546,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedAgainText: 'Everything on the page is as you left it.',
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
-    toastOpen: 'Open →',
-    writeError: 'Something went wrong. Please try again.',
     pagerRange: '{from}–{to} of {total}',
     pagerEmpty: '0 entries',
     pagerPerPage: '{size} per page',

@@ -21,6 +21,7 @@ export * from './jsonLines';
 export * from './jsonSearch';
 export * from './labels';
 export * from './labels/merge';
+export * from './labels/toast';
 export * from './lineDiff';
 export * from './linkDoor';
 export * from './logView';

@@ -184,6 +184,12 @@
 # served by `nuxt dev`, told to fail rather than move ports, and its page, page module and
 # optimized modules must answer 200 with nothing wrong in its log.
 #
+# An ELEVENTH and a TWELFTH (section 14) are one Vue and one React application from the tarballs
+# that render a label provider with one inline override and the toast host, and nothing else that
+# reads a label. Their built JavaScript must hold the toast's own English default and neither of
+# two defaults written only for families they do not draw (the cron field's, the calendar view's):
+# a family's labels reach a bundle without the whole table of defaults.
+#
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
 set -euo pipefail
@@ -3262,6 +3268,159 @@ done
 echo "nuxt dev: the page, the page module, $(wc -w <<<"$NUXT_DEPS" | tr -d ' ') optimized modules and Button.vue answered 200"
 stop_servers
 
+# 14. The label defaults per family: an application that draws one family carries that family's
+# English defaults and not the whole table.
+#
+# A component reads its labels through its family's constant (`TOAST_LABELS` for the toast), so
+# the module that holds the whole table of defaults is reached by nothing such an application
+# renders, and the bundler can leave it out. One Vue and one React application, each from the
+# tarballs, render a label provider with one inline override and the toast host, and nothing else
+# that reads a label. The built JavaScript must hold the toast's own default (its link's wording)
+# and must NOT hold the cron field's default for an empty schedule nor the calendar view's empty
+# range text: those two are written only in the whole table, so finding either means the table
+# came along. Measured once with the toast reading the whole table instead: both were in each
+# bundle. The application that imports the whole German catalogue (the first) is left as it is,
+# as the proof that the old path works.
+step "building a Vue and a React application that draw the toast alone, and reading their label defaults"
+LABEL_WITNESS_OWN='Open →'
+LABEL_WITNESS_FOREIGN=('Enter a schedule.' 'There are no events between')
+
+# label_witness_source <witness>: fails unless exactly one shipped source file of the four packages
+# writes the witness (suites and the JSON catalogues aside, which no application here imports), and
+# that file is a label module of the core. A witness some component also wrote would say nothing
+# about the table.
+label_witness_source() {
+    local witness="$1" files count
+    files="$(grep -rlF --include='*.ts' --include='*.tsx' --include='*.vue' -- "$witness" \
+        "$REPO"/packages/*/src | grep -vE '\.test(-d)?\.(ts|tsx)$' || true)"
+    count="$(printf '%s\n' "$files" | grep -c . || true)"
+    [ "$count" = 1 ] ||
+        fail "the label witness '$witness' is written in $count shipped source files, not one:"$'\n'"$files"
+    case "$files" in
+    "$REPO/packages/core/src/labels.ts" | "$REPO/packages/core/src/labels/"*) ;;
+    *) fail "the label witness '$witness' is written in $files, not in a label module of the core" ;;
+    esac
+}
+label_witness_source "$LABEL_WITNESS_OWN"
+for witness in "${LABEL_WITNESS_FOREIGN[@]}"; do
+    label_witness_source "$witness"
+done
+
+# assert_label_witnesses <name> <dir>: the built JavaScript holds the toast's default and the
+# inline override, and neither foreign default. Prints the entry chunk's size, gzipped.
+assert_label_witnesses() {
+    local name="$1" dir="$2" files entry witness
+    files=("$dir"/dist/assets/*.js)
+    [ -e "${files[0]}" ] || fail "the $name build emitted no JavaScript"
+    grep -qF -- "$LABEL_WITNESS_OWN" "${files[@]}" ||
+        fail "the $name bundle lacks the toast's default '$LABEL_WITNESS_OWN': the witness proves nothing"
+    grep -qF -- 'Close the notice' "${files[@]}" ||
+        fail "the $name bundle lacks the provider's inline override"
+    for witness in "${LABEL_WITNESS_FOREIGN[@]}"; do
+        if grep -lF -- "$witness" "${files[@]}" >&2; then
+            fail "the $name bundle holds '$witness', a default of a family it does not draw: the whole table of defaults came along (the files are named above)"
+        fi
+    done
+    entry="$(grep -o 'src="/assets/[^"]*\.js"' "$dir/dist/index.html" | head -n 1 | sed 's#src="/##; s#"$##')"
+    [ -n "$entry" ] && [ -f "$dir/dist/$entry" ] || fail "the $name build's page names no entry chunk"
+    echo "$name: the toast's default is in the bundle, neither foreign default is; entry chunk $(wc -c <"$dir/dist/$entry" | tr -d ' ') bytes, $(gzip -c "$dir/dist/$entry" | wc -c | tr -d ' ') gzipped"
+}
+
+LABELS_VUE_APP="$WORK/labels-vue-app"
+LABELS_REACT_APP="$WORK/labels-react-app"
+mkdir -p "$LABELS_VUE_APP/src" "$LABELS_REACT_APP/src"
+
+cat >"$LABELS_VUE_APP/package.json" <<JSON
+{
+  "name": "brix-proof-labels-vue-app",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix-dev/brix-vue": "file:$VUE_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.10",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+cat >"$LABELS_VUE_APP/vite.config.js" <<'JS'
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [vue()] });
+JS
+cp "$APP/index.html" "$LABELS_VUE_APP/index.html"
+cat >"$LABELS_VUE_APP/src/main.js" <<'JS'
+import { createApp, h } from 'vue';
+import { ToastHost, createUiLabels } from '@noix-dev/brix-vue';
+
+createApp({ render: () => h(ToastHost) })
+    .use(createUiLabels({ dismiss: 'Close the notice' }))
+    .mount('#app');
+JS
+
+cat >"$LABELS_REACT_APP/package.json" <<JSON
+{
+  "name": "brix-proof-labels-react-app",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix-dev/brix-react": "file:$REACT_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.8.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+cat >"$LABELS_REACT_APP/vite.config.js" <<'JS'
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [react()] });
+JS
+cp "$REACT_APP/index.html" "$LABELS_REACT_APP/index.html"
+cat >"$LABELS_REACT_APP/src/main.jsx" <<'JS'
+import { ToastHost, UiLabelsProvider } from '@noix-dev/brix-react';
+import { createRoot } from 'react-dom/client';
+
+createRoot(document.getElementById('app')).render(
+    <UiLabelsProvider labels={{ dismiss: 'Close the notice' }}>
+        <ToastHost />
+    </UiLabelsProvider>,
+);
+JS
+
+for dir in "$LABELS_VUE_APP" "$LABELS_REACT_APP"; do
+    (cd "$dir" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+        fail "the $(basename "$dir") install failed"
+    assert_tarball_pins "$dir"
+    (cd "$dir" && pnpm exec vite build) || fail "the $(basename "$dir") build failed (see the build output above)"
+done
+assert_label_witnesses "the labels Vue application" "$LABELS_VUE_APP"
+assert_label_witnesses "the labels React application" "$LABELS_REACT_APP"
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -3357,3 +3516,8 @@ echo "     mode stored in cookies (the fallback without them), the client-only c
 echo "     not, and one css entry holding the imports compiles the component classes); nuxt dev"
 echo "     then serves the same page, page module and optimized modules with no error logged."
 echo "     It does NOT prove hydration: no browser runs the page."
+echo " 10. an eleventh and a twelfth, one Vue and one React application from the tarballs, render a"
+echo "     label provider with one inline override and the toast host and nothing else that reads a"
+echo "     label (PROVES: the bundle holds the toast's own default and the override, and neither the"
+echo "     cron field's nor the calendar view's default, each written only in the whole table: a"
+echo "     family's labels reach a bundle without the whole table of defaults)."

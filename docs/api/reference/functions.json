@@ -2495,9 +2495,16 @@
             "signature": "(overrides: Partial<UiLabels>) => UiLabels",
             "value": null,
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
+          },
+          {
+            "name": "TOAST_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ toastOpen: string; writeError: string; dismiss: string; }>",
+            "value": null,
+            "description": "The labels the toast family reads, with their English defaults."
           }
         ],
-        "types": ["UiLabels"]
+        "types": ["ToastLabels", "UiLabels"]
       },
       {
         "id": "line-diff",

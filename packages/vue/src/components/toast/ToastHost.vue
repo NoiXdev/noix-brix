@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    TOAST_LABELS,
     TOAST_SUCCESS_MS,
     startToastClock,
     toast,
@@ -10,7 +11,7 @@ import {
     type LinkTarget,
     type PortalTarget,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { useToasts } from '../../toasts';
 import { onBeforeUnmount, onMounted, shallowReactive, useAttrs, useId, watch } from 'vue';
@@ -183,7 +184,7 @@ const props = withDefaults(
 const portal = usePortalBinding(() => props.portalTarget);
 
 const toasts = useToasts();
-const labels = useUiLabels();
+const labels = useFamilyLabels(TOAST_LABELS);
 // The application's link door, else its registered RouterLink, else a plain anchor; this package
 // must not import vue-router itself. Looked up once, and never by name when a door is given.
 const linkDoor = useLinkDoor();

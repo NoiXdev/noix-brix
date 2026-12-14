@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { PortalTarget } from '@noix-dev/brix-core';
 import {
+    TOAST_LABELS,
     TOAST_SUCCESS_MS,
     startToastClock,
     toast,
@@ -22,7 +23,7 @@ import {
     type ToastItem,
     type LinkTarget,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { cn } from '../../lib/cn';
@@ -257,7 +258,7 @@ export function ToastHost({
 }: ToastHostProps) {
     const toasts = useToasts();
     const place = usePortalPlace(portalTarget);
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TOAST_LABELS);
     const linkDoor = useLinkDoor();
     /** A toast's link, or `null` where none can be drawn (a route object with no door). */
     const toastLink = (to: unknown): DrawnLink | null =>
