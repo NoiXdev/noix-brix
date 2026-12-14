@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Badge } from '../badge';
 import { Switch } from '../switch';
 import { SettingsCard } from './SettingsCard';
 import { SettingsRow, type SettingsRowSlotProps } from './SettingsRow';
@@ -127,5 +128,95 @@ describe('SettingsCard', () => {
         const { container } = render(<SettingsCard title="Opening hours" titleAs="h3" />);
         expect(container.querySelector('h2')).toBeNull();
         expect(container.querySelector('h3')!.textContent).toBe('Opening hours');
+    });
+
+    it("draws exactly today's markup without a badge", () => {
+        const { container } = render(
+            <SettingsCard title="Opening hours" description="Shown on receipts." />,
+        );
+        expect(container.innerHTML).toMatchInlineSnapshot(
+            `"<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground rounded-xl text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col gap-0 py-0 overflow-visible"><h2 data-slot="settings-card-title" class="px-[18px] pt-3.5 text-[15px] font-semibold">Opening hours</h2><p class="text-muted-foreground px-[18px] pt-0.5 text-[12.5px]">Shown on receipts.</p><div class="mt-2"></div></div>"`,
+        );
+    });
+
+    it('draws the same markup for a badge that is nothing', () => {
+        const plain = render(
+            <SettingsCard title="Opening hours" description="Shown on receipts." />,
+        ).container.innerHTML;
+        cleanup();
+        const empty = render(
+            <SettingsCard title="Opening hours" description="Shown on receipts." badge={false} />,
+        ).container.innerHTML;
+        expect(empty).toBe(plain);
+        expect(empty).not.toContain('settings-card-title-line');
+    });
+
+    describe('with a badge', () => {
+        const badge = <Badge tone="success">On</Badge>;
+
+        it('puts the badge beside the heading, outside its name', () => {
+            const { container } = render(
+                <SettingsCard
+                    title="Two-step sign-in"
+                    description="For every account."
+                    badge={badge}
+                />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            const heading = line.querySelector('h2')!;
+            const span = line.querySelector('[data-slot="settings-card-badge"]')!;
+            expect(heading.textContent).toBe('Two-step sign-in');
+            expect(heading.nextElementSibling).toBe(span);
+            expect(span.querySelector('[data-slot="badge"]')!.textContent).toBe('On');
+            expect(line.nextElementSibling?.tagName).toBe('P');
+            expect([...line.classList]).toEqual([
+                'flex',
+                'flex-wrap',
+                'items-center',
+                'gap-x-2',
+                'gap-y-1',
+                'px-[18px]',
+                'pt-3.5',
+            ]);
+            expect([...heading.classList]).toEqual([
+                'min-w-0',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            expect(heading.getAttribute('data-slot')).toBe('settings-card-title');
+            expect([...span.classList]).toEqual(['shrink-0']);
+        });
+
+        it('lets the badge follow the last word inline', () => {
+            const { container } = render(
+                <SettingsCard
+                    title="Reminders for repair jobs"
+                    badgeLayout="inline"
+                    badge={badge}
+                />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            expect([...line.classList]).toEqual(['px-[18px]', 'pt-3.5']);
+            expect([...line.querySelector('h2')!.classList]).toEqual([
+                'inline',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            expect([...line.querySelector('[data-slot="settings-card-badge"]')!.classList]).toEqual(
+                ['ms-2', 'align-[2px]'],
+            );
+        });
+
+        it('keeps the heading level', () => {
+            const { container } = render(
+                <SettingsCard title="Two-step sign-in" titleAs="h3" badge={badge} />,
+            );
+            expect(container.querySelector('h2')).toBeNull();
+            expect(
+                container.querySelector('[data-slot="settings-card-title-line"] h3')!.textContent,
+            ).toBe('Two-step sign-in');
+        });
     });
 });

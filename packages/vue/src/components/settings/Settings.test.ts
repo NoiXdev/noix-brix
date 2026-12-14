@@ -1,6 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { h } from 'vue';
+import { createCommentVNode, h } from 'vue';
+import Badge from '../badge/Badge.vue';
 import Switch from '../switch/Switch.vue';
 import SettingsCard from './SettingsCard.vue';
 import SettingsRow from './SettingsRow.vue';
@@ -112,5 +113,94 @@ describe('SettingsCard', () => {
         const wrapper = mount(SettingsCard, { props: { title: 'Opening hours', titleAs: 'h3' } });
         expect(wrapper.find('h2').exists()).toBe(false);
         expect(wrapper.get('h3').text()).toBe('Opening hours');
+    });
+
+    it("draws exactly today's markup without a badge", () => {
+        const wrapper = mount(SettingsCard, {
+            props: { title: 'Opening hours', description: 'Shown on receipts.' },
+        });
+        expect(wrapper.html()).toMatchInlineSnapshot(`
+          "<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground rounded-xl text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col gap-0 py-0 overflow-visible">
+            <h2 data-slot="settings-card-title" class="px-[18px] pt-3.5 text-[15px] font-semibold">Opening hours</h2>
+            <p class="text-muted-foreground px-[18px] pt-0.5 text-[12.5px]">Shown on receipts.</p>
+            <div class="mt-2"></div>
+          </div>"
+        `);
+    });
+
+    it('draws the same markup for a badge slot that renders nothing', () => {
+        const props = { title: 'Opening hours', description: 'Shown on receipts.' };
+        const plain = mount(SettingsCard, { props }).html();
+        const empty = mount(SettingsCard, {
+            props,
+            slots: { badge: () => [createCommentVNode('v-if', true)] },
+        }).html();
+        expect(empty).toBe(plain);
+        expect(empty).not.toContain('settings-card-title-line');
+    });
+
+    describe('with a badge', () => {
+        const badge = () => h(Badge, { tone: 'success' }, () => 'On');
+
+        it('puts the badge beside the heading, outside its name', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Two-step sign-in', description: 'For every account.' },
+                slots: { badge },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            const heading = line.get('h2');
+            const span = line.get('[data-slot="settings-card-badge"]');
+            expect(heading.text()).toBe('Two-step sign-in');
+            expect(heading.element.nextElementSibling).toBe(span.element);
+            expect(span.get('[data-slot="badge"]').text()).toBe('On');
+            expect(line.element.nextElementSibling?.tagName).toBe('P');
+            expect(line.classes()).toEqual([
+                'flex',
+                'flex-wrap',
+                'items-center',
+                'gap-x-2',
+                'gap-y-1',
+                'px-[18px]',
+                'pt-3.5',
+            ]);
+            expect(heading.classes()).toEqual([
+                'min-w-0',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            expect(heading.attributes('data-slot')).toBe('settings-card-title');
+            expect(span.classes()).toEqual(['shrink-0']);
+        });
+
+        it('lets the badge follow the last word inline', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Reminders for repair jobs', badgeLayout: 'inline' },
+                slots: { badge },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            expect(line.classes()).toEqual(['px-[18px]', 'pt-3.5']);
+            expect(line.get('h2').classes()).toEqual([
+                'inline',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            expect(line.get('[data-slot="settings-card-badge"]').classes()).toEqual([
+                'ms-2',
+                'align-[2px]',
+            ]);
+        });
+
+        it('keeps the heading level', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Two-step sign-in', titleAs: 'h3' },
+                slots: { badge },
+            });
+            expect(wrapper.find('h2').exists()).toBe(false);
+            expect(wrapper.get('[data-slot="settings-card-title-line"] h3').text()).toBe(
+                'Two-step sign-in',
+            );
+        });
     });
 });

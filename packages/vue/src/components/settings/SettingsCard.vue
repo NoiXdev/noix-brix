@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import Card from '../card/Card.vue';
 
 /**
@@ -12,9 +13,16 @@ import Card from '../card/Card.vue';
  * sticks to the viewport's bottom edge while the card runs past it, and a clipping card would hold
  * it in place. The bar rounds its own lower corners for that reason.
  *
+ * A `badge` slot puts a short status beside the title: the shipped `Badge` with a semantic tone is
+ * what it is for. It is drawn after the heading, outside it, so the heading's name stays the title.
+ * `badgeLayout="beside"` (the default) keeps it on the title's line and drops it under a title that
+ * wraps, at the start; `inline` lets it follow the title's last word. A slot that renders nothing
+ * draws the card as it is without one.
+ *
  * The attributes you pass and `class` land on the card.
  *
  * @slot default - - The rows.
+ * @slot badge - - A short status beside the title: a `Badge` with a semantic tone.
  * @slot footer - - Under the rows: a `SaveBar`.
  */
 const props = withDefaults(
@@ -25,20 +33,49 @@ const props = withDefaults(
         titleAs?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
         /** A line under the heading. */
         description?: string;
+        /**
+         * Where a badge goes: `beside` keeps it on the title's line and drops it under a title
+         * that wraps; `inline` lets it follow the title's last word. Only read while a badge is
+         * given.
+         */
+        badgeLayout?: 'beside' | 'inline';
         class?: HTMLAttributes['class'];
     }>(),
-    { titleAs: 'h2', description: undefined },
+    { titleAs: 'h2', description: undefined, badgeLayout: 'beside' },
 );
 
 const CARD = 'gap-0 py-0 overflow-visible';
 const TITLE = 'px-[18px] pt-3.5 text-[15px] font-semibold';
 const DESCRIPTION = 'text-muted-foreground px-[18px] pt-0.5 text-[12.5px]';
 const ROWS = 'mt-2';
+const TITLE_LINE = 'flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5';
+const TITLE_BESIDE = 'min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]';
+const BADGE_BESIDE = 'shrink-0';
+const TITLE_LINE_INLINE = 'px-[18px] pt-3.5';
+const TITLE_INLINE = 'inline text-[15px] font-semibold [overflow-wrap:anywhere]';
+const BADGE_INLINE = 'ms-2 align-[2px]';
 </script>
 
 <template>
     <Card :class="cn(CARD, props.class)">
-        <component :is="titleAs" data-slot="settings-card-title" :class="TITLE">{{
+        <div
+            v-if="hasContent($slots.badge)"
+            data-slot="settings-card-title-line"
+            :class="badgeLayout === 'inline' ? TITLE_LINE_INLINE : TITLE_LINE"
+        >
+            <component
+                :is="titleAs"
+                data-slot="settings-card-title"
+                :class="badgeLayout === 'inline' ? TITLE_INLINE : TITLE_BESIDE"
+                >{{ title }}</component
+            >
+            <span
+                data-slot="settings-card-badge"
+                :class="badgeLayout === 'inline' ? BADGE_INLINE : BADGE_BESIDE"
+                ><slot name="badge"
+            /></span>
+        </div>
+        <component :is="titleAs" v-else data-slot="settings-card-title" :class="TITLE">{{
             title
         }}</component>
         <p v-if="description" :class="DESCRIPTION">{{ description }}</p>

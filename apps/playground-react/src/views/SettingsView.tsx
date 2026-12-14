@@ -1,4 +1,4 @@
-import { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-react';
+import { Badge, Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-react';
 import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -7,6 +7,8 @@ export function SettingsView() {
     const [name, setName] = useState('Spoke & Chain');
     const [saturdays, setSaturdays] = useState(true);
     const [closing, setClosing] = useState('25:30');
+    const [twoStep, setTwoStep] = useState(true);
+    const [reminders, setReminders] = useState(true);
     return (
         <FamilyPage
             family="settings"
@@ -16,58 +18,120 @@ export function SettingsView() {
               error under the control; a settings card holds the rows under a heading. Below `sm`
               each row stacks, the label first."
             variants={
-                <DemoBlock
-                    title="Workshop settings"
-                    note="An input that fills its column, a switch at the row's end, and a closing time
+                <>
+                    <DemoBlock
+                        title="Workshop settings"
+                        note="An input that fills its column, a switch at the row's end, and a closing time
                       with an error. The hint and the error both describe the control."
-                >
-                    <SettingsCard
-                        title="Opening hours"
-                        description="Shown on receipts and in the booking confirmation."
-                        className="max-w-3xl"
                     >
-                        <SettingsRow
-                            label="Workshop name"
-                            hint="Printed at the top of every receipt."
+                        <SettingsCard
+                            title="Opening hours"
+                            description="Shown on receipts and in the booking confirmation."
+                            className="max-w-3xl"
                         >
-                            {(field) => (
-                                <Input
-                                    {...field.attrs}
-                                    value={name}
-                                    onChange={(event) => setName(event.target.value)}
-                                />
-                            )}
-                        </SettingsRow>
-                        <SettingsRow
-                            label="Open on Saturdays"
-                            hint="Bookings can be made for Saturday mornings."
-                            align="end"
-                        >
-                            {(field) => (
-                                <Switch
-                                    id={field.id}
-                                    value={saturdays}
-                                    onValueChange={setSaturdays}
-                                    aria-labelledby={field.labelId}
-                                    aria-describedby={field.describedBy}
-                                />
-                            )}
-                        </SettingsRow>
-                        <SettingsRow
-                            label="Closing time"
-                            hint="The last booking slot ends here."
-                            error="Enter a time between 00:00 and 23:59."
-                        >
-                            {(field) => (
-                                <Input
-                                    {...field.attrs}
-                                    value={closing}
-                                    onChange={(event) => setClosing(event.target.value)}
-                                />
-                            )}
-                        </SettingsRow>
-                    </SettingsCard>
-                </DemoBlock>
+                            <SettingsRow
+                                label="Workshop name"
+                                hint="Printed at the top of every receipt."
+                            >
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        value={name}
+                                        onChange={(event) => setName(event.target.value)}
+                                    />
+                                )}
+                            </SettingsRow>
+                            <SettingsRow
+                                label="Open on Saturdays"
+                                hint="Bookings can be made for Saturday mornings."
+                                align="end"
+                            >
+                                {(field) => (
+                                    <Switch
+                                        id={field.id}
+                                        value={saturdays}
+                                        onValueChange={setSaturdays}
+                                        aria-labelledby={field.labelId}
+                                        aria-describedby={field.describedBy}
+                                    />
+                                )}
+                            </SettingsRow>
+                            <SettingsRow
+                                label="Closing time"
+                                hint="The last booking slot ends here."
+                                error="Enter a time between 00:00 and 23:59."
+                            >
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        value={closing}
+                                        onChange={(event) => setClosing(event.target.value)}
+                                    />
+                                )}
+                            </SettingsRow>
+                        </SettingsCard>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A badge beside the title"
+                        note="A short status after the heading, outside its name. Beside (the default) keeps
+                      it on the title's line and drops it under a title that wraps; inline lets it
+                      follow the title's last word."
+                    >
+                        <div className="grid max-w-3xl gap-4">
+                            <SettingsCard
+                                title="Two-step sign-in"
+                                badge={<Badge tone="success">On</Badge>}
+                            >
+                                <SettingsRow
+                                    label="Ask for a second step"
+                                    hint="Every staff account signs in with a code."
+                                    align="end"
+                                >
+                                    {(field) => (
+                                        <Switch
+                                            {...field.attrs}
+                                            value={twoStep}
+                                            onValueChange={setTwoStep}
+                                        />
+                                    )}
+                                </SettingsRow>
+                            </SettingsCard>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <SettingsCard
+                                    title="Reminders for repair jobs that are waiting on parts"
+                                    badge={<Badge tone="warning">2 paused</Badge>}
+                                    className="max-w-[320px]"
+                                >
+                                    <SettingsRow label="Send reminders" align="end">
+                                        {(field) => (
+                                            <Switch
+                                                {...field.attrs}
+                                                value={reminders}
+                                                onValueChange={setReminders}
+                                            />
+                                        )}
+                                    </SettingsRow>
+                                </SettingsCard>
+                                <SettingsCard
+                                    title="Reminders for repair jobs that are waiting on parts"
+                                    badgeLayout="inline"
+                                    badge={<Badge tone="warning">2 paused</Badge>}
+                                    className="max-w-[320px]"
+                                >
+                                    <SettingsRow label="Send reminders" align="end">
+                                        {(field) => (
+                                            <Switch
+                                                {...field.attrs}
+                                                value={reminders}
+                                                onValueChange={setReminders}
+                                            />
+                                        )}
+                                    </SettingsRow>
+                                </SettingsCard>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

@@ -46,11 +46,25 @@
             "description": "A line under the heading.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "badgeLayout",
+            "type": "'beside' | 'inline'",
+            "required": false,
+            "default": "'beside'",
+            "description": "Where a badge goes: `beside` keeps it on the title's line and drops it under a title that wraps; `inline` lets it follow the title's last word. Only read while a badge is given.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
         "events": [],
         "slots": [
+          {
+            "name": "badge",
+            "props": "",
+            "description": "A short status beside the title: a `Badge` with a semantic tone."
+          },
           {
             "name": "default",
             "props": "",
@@ -195,6 +209,24 @@
             "required": false,
             "default": null,
             "description": "A line under the heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "badge",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A short status beside the title: a `Badge` with a semantic tone.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "badgeLayout",
+            "type": "'beside' | 'inline'",
+            "required": false,
+            "default": "'beside'",
+            "description": "Where a badge goes: `beside` keeps it on the title's line and drops it under a title that wraps; `inline` lets it follow the title's last word. Only read while a badge is given.",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';
+import { Badge, Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -7,6 +7,8 @@ import FamilyPage from '../components/FamilyPage.vue';
 const name = ref('Spoke & Chain');
 const saturdays = ref(true);
 const closing = ref('25:30');
+const twoStep = ref(true);
+const reminders = ref(true);
 </script>
 
 <template>
@@ -58,6 +60,47 @@ const closing = ref('25:30');
                         <Input v-bind="attrs" v-model="closing" />
                     </SettingsRow>
                 </SettingsCard>
+            </DemoBlock>
+            <DemoBlock
+                title="A badge beside the title"
+                note="A short status after the heading, outside its name. Beside (the default) keeps
+                      it on the title's line and drops it under a title that wraps; inline lets it
+                      follow the title's last word."
+            >
+                <div class="grid max-w-3xl gap-4">
+                    <SettingsCard title="Two-step sign-in">
+                        <template #badge><Badge tone="success">On</Badge></template>
+                        <SettingsRow
+                            v-slot="{ attrs }"
+                            label="Ask for a second step"
+                            hint="Every staff account signs in with a code."
+                            align="end"
+                        >
+                            <Switch v-bind="attrs" v-model="twoStep" />
+                        </SettingsRow>
+                    </SettingsCard>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <SettingsCard
+                            title="Reminders for repair jobs that are waiting on parts"
+                            class="max-w-[320px]"
+                        >
+                            <template #badge><Badge tone="warning">2 paused</Badge></template>
+                            <SettingsRow v-slot="{ attrs }" label="Send reminders" align="end">
+                                <Switch v-bind="attrs" v-model="reminders" />
+                            </SettingsRow>
+                        </SettingsCard>
+                        <SettingsCard
+                            title="Reminders for repair jobs that are waiting on parts"
+                            badge-layout="inline"
+                            class="max-w-[320px]"
+                        >
+                            <template #badge><Badge tone="warning">2 paused</Badge></template>
+                            <SettingsRow v-slot="{ attrs }" label="Send reminders" align="end">
+                                <Switch v-bind="attrs" v-model="reminders" />
+                            </SettingsRow>
+                        </SettingsCard>
+                    </div>
+                </div>
             </DemoBlock>
         </template>
 
