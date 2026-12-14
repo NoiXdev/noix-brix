@@ -1,4 +1,5 @@
 import {
+    FILTER_CHECK_MENU_LABELS,
     createNumberFormat,
     formatLabel,
     movePanelFocus,
@@ -7,7 +8,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -240,7 +241,7 @@ export function FilterCheckMenu({
     ...consumer
 }: FilterCheckMenuProps) {
     const rest = defined(consumer);
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(FILTER_CHECK_MENU_LABELS);
 
     const text = {
         reveal: revealLabel ?? contract.revealMore,

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
+    FILTER_CHECK_MENU_LABELS,
     createNumberFormat,
     formatLabel,
     movePanelFocus,
     foldSearch,
     panelFocusables,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -150,7 +151,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const contract = useUiLabels();
+const contract = useFamilyLabels(FILTER_CHECK_MENU_LABELS);
 
 const text = computed(() => ({
     reveal: props.revealLabel ?? contract.value.revealMore,

@@ -2518,6 +2518,13 @@
             "description": "The labels the filter bar family reads, with their English defaults."
           },
           {
+            "name": "FILTER_CHECK_MENU_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ search: string; reset: string; searchIn: string; variants: string; revealMore: string; hideMore: string; nothingFound: string; }>",
+            "value": null,
+            "description": "The labels the filter check menu family reads, with their English defaults."
+          },
+          {
             "name": "formatLabel",
             "kind": "function",
             "signature": "(template: string, values: Record<string, string | number>) => string",
@@ -2595,6 +2602,7 @@
           "DateRangePickerLabels",
           "DateTimePickerLabels",
           "FilterBarLabels",
+          "FilterCheckMenuLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "SearchFieldLabels",

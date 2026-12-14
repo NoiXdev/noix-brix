@@ -32,3 +32,12 @@ export const selectPlaceholder: UiLabels['selectPlaceholder'] = 'Select…';
 
 /** The `multiSelectListName` label's English default. */
 export const multiSelectListName: UiLabels['multiSelectListName'] = '{label}: {count}';
+
+/** The `reset` label's English default. */
+export const reset: UiLabels['reset'] = 'Reset';
+
+/** The `searchIn` label's English default. */
+export const searchIn: UiLabels['searchIn'] = 'Search {label}';
+
+/** The `variants` label's English default. */
+export const variants: UiLabels['variants'] = 'variants';
