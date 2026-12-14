@@ -9,7 +9,13 @@ import {
     startOfWeek,
     today as todayIn,
 } from '@internationalized/date';
-import { isWithin, resolveDateLocale, type WeekStart, type Weekday } from '@noix-dev/brix-core';
+import {
+    DATE_PICKER_LABELS,
+    isWithin,
+    resolveDateLocale,
+    type WeekStart,
+    type Weekday,
+} from '@noix-dev/brix-core';
 import {
     useImperativeHandle,
     useMemo,
@@ -25,7 +31,7 @@ import {
 import { I18nProvider } from 'react-aria/I18nProvider';
 import { useCalendar, useCalendarCell, useCalendarGrid } from 'react-aria/useCalendar';
 import { useCalendarState, type CalendarState } from 'react-stately/useCalendarState';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -275,7 +281,7 @@ function PanelBody({
     handle?: Ref<CalendarPanelHandle>;
 }) {
     const { locale } = names;
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
     const firstDay = FIRST_DAY[weekStart];
 
     // Today as the panel opened, in the given zone, and again only when the zone changes: the

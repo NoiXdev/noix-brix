@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue';
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { registerDateField } from './dateFieldGuard';
 
 /**
@@ -24,7 +25,7 @@ export function useDateField(
     open: Ref<boolean>;
     error: Ref<boolean>;
 } {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
     const open = ref(false);
     /** Only the component's own parse or min/max error; a parent's aria-invalid is separate. */
     const error = ref(false);

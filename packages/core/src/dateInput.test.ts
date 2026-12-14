@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
-import { DEFAULT_UI_LABELS, mergeUiLabels } from './labels';
+import { DEFAULT_UI_LABELS, mergeUiLabels, type UiLabels } from './labels';
+import { DATE_PICKER_LABELS } from './labels/date-picker';
 import {
     DEFAULT_DATE_FORMAT,
     RANGE_PRESETS,
@@ -712,5 +713,23 @@ describe('typed date and time in other forms', () => {
             date: '2026-03-05',
             time: '09:00',
         });
+    });
+});
+
+describe('the labels a date helper takes', () => {
+    // Type-level as well: a helper asks for the keys it reads, so the whole table and a family's
+    // own constant both fit, and both give the same text. `tsc` holds the calls.
+    it('accepts a complete label table and the date picker family’s own constant alike', () => {
+        const whole: UiLabels = mergeUiLabels({});
+
+        expect(datePlaceholderFor('MM/DD/YYYY', whole)).toBe(
+            datePlaceholderFor('MM/DD/YYYY', DATE_PICKER_LABELS),
+        );
+        expect(dateInvalidFor('MM/DD/YYYY', whole)).toBe(
+            dateInvalidFor('MM/DD/YYYY', DATE_PICKER_LABELS),
+        );
+        expect(dateInvalidFor('DD.MM.YYYY', DATE_PICKER_LABELS)).toBe(
+            DEFAULT_UI_LABELS.dateInvalid,
+        );
     });
 });

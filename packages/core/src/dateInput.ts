@@ -1,4 +1,5 @@
-import { formatLabel, type UiLabels } from './labels';
+import type { UiLabels } from './labels';
+import { formatLabel } from './labels/format';
 
 /*
  * Typed date handling for the date pickers. Dates travel as 'YYYY-MM-DD' strings and are built
@@ -340,12 +341,25 @@ type PlaceholderLabels = Pick<
     | 'datePlaceholderTime'
 >;
 
+/** The labels a date placeholder is built from. */
+type DatePlaceholderLabels = Pick<
+    UiLabels,
+    'datePlaceholder' | 'datePlaceholderDay' | 'datePlaceholderMonth' | 'datePlaceholderYear'
+>;
+
+/** The labels a date field's refusal is built from. */
+type DateInvalidLabels = DatePlaceholderLabels &
+    Pick<UiLabels, 'dateInvalid' | 'dateInvalidFormat'>;
+
 /**
  * The placeholder of a date field in `format`: the `datePlaceholder` label for the default
  * format, so an override of it keeps working, and otherwise the three part labels in the
  * format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`).
  */
-export function datePlaceholderFor(format: DateFormatPattern, labels: PlaceholderLabels): string {
+export function datePlaceholderFor(
+    format: DateFormatPattern,
+    labels: DatePlaceholderLabels,
+): string {
     if (format === DEFAULT_DATE_FORMAT) {
         return labels.datePlaceholder;
     }
@@ -377,7 +391,7 @@ export function dateTimePlaceholderFor(
  * The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for
  * the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder.
  */
-export function dateInvalidFor(format: DateFormatPattern, labels: PlaceholderLabels): string {
+export function dateInvalidFor(format: DateFormatPattern, labels: DateInvalidLabels): string {
     return format === DEFAULT_DATE_FORMAT
         ? labels.dateInvalid
         : formatLabel(labels.dateInvalidFormat, { format: datePlaceholderFor(format, labels) });

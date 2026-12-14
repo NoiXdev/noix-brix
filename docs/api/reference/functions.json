@@ -2048,14 +2048,14 @@
           {
             "name": "dateInvalidFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "signature": "(format: DateFormatPattern, labels: DateInvalidLabels) => string",
             "value": null,
             "description": "The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder."
           },
           {
             "name": "datePlaceholderFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "signature": "(format: DateFormatPattern, labels: DatePlaceholderLabels) => string",
             "value": null,
             "description": "The placeholder of a date field in `format`: the `datePlaceholder` label for the default format, so an override of it keeps working, and otherwise the three part labels in the format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`)."
           },
@@ -2469,6 +2469,13 @@
             "description": "The given overrides without the keys whose value is `undefined`. An explicit `undefined` must not win over a default: it would render as the text \"undefined\". The providers carry what this returns, and every merge lays it over the defaults."
           },
           {
+            "name": "DATE_PICKER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the date picker family reads, with their English defaults."
+          },
+          {
             "name": "DEFAULT_UI_LABELS",
             "kind": "constant",
             "signature": "Readonly<UiLabels>",
@@ -2504,7 +2511,7 @@
             "description": "The labels the toast family reads, with their English defaults."
           }
         ],
-        "types": ["ToastLabels", "UiLabels"]
+        "types": ["DatePickerLabels", "ToastLabels", "UiLabels"]
       },
       {
         "id": "line-diff",

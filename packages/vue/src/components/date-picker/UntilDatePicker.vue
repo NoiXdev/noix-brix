@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DateFormatPattern, WeekStart } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -78,7 +79,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATE_PICKER_LABELS);
 
 const testId = computed(() => attrs['data-testid'] as string | undefined);
 /** The zone the field is given: a known one, else none (warned about here, under this name). */

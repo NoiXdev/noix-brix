@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    DATE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
     datePlaceholderFor,
@@ -12,7 +13,7 @@ import {
     type WeekStart,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
@@ -99,7 +100,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATE_PICKER_LABELS);
 const defaults = useDateDefaults();
 const pageLanguage = usePageLanguage();
 

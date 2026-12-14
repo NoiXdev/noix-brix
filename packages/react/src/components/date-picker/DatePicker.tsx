@@ -1,4 +1,5 @@
 import {
+    DATE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
     datePlaceholderFor,
@@ -12,7 +13,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { useControllableState } from '../../lib/useControllableState';
 import { CalendarPanel, resolveWeekStart, type CalendarPanelHandle } from './CalendarPanel';
@@ -116,7 +117,7 @@ export function DatePicker({
     ref,
     ...rest
 }: DatePickerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),

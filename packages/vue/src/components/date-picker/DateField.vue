@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -78,7 +79,7 @@ defineSlots<{
     adornment?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATE_PICKER_LABELS);
 // The application's portal target, where one is provided, for the popover; the sheet is a
 // `DialogSurface` and reads it itself.
 const portal = usePortalBinding();

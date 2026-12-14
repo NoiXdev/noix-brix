@@ -45,8 +45,8 @@ import {
     CalendarPrev,
     CalendarRoot,
 } from 'reka-ui';
-import { isWithin, resolveDateLocale } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS, isWithin, resolveDateLocale } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { usePageLanguage } from '../../lib/pageLanguage';
@@ -106,7 +106,7 @@ const emit = defineEmits<{
     (e: 'clear'): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATE_PICKER_LABELS);
 
 /** The first year the year list offers when no `min` narrows it. */
 const FIRST_YEAR = 1920;

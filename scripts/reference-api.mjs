@@ -354,7 +354,7 @@ function coreModules(barrel) {
 /** Whether core's barrel may re-export a module: `./name`, or `./dir/name` in a grouped dir. */
 function barrelSpecifier(text) {
     if (/^\.\/[A-Za-z0-9]+$/.test(text)) return true;
-    const nested = /^\.\/([A-Za-z0-9]+)\/[A-Za-z0-9]+$/.exec(text);
+    const nested = /^\.\/([A-Za-z0-9]+)\/[A-Za-z0-9-]+$/.exec(text);
     return nested !== null && MODULES.some((m) => (m.dirs ?? []).includes(nested[1]));
 }
 

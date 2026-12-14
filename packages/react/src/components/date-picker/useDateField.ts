@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { DateFieldRegistryContext } from './dateFieldGuard';
 
 /**
@@ -33,7 +34,7 @@ export function useDateField(
      */
     dropError: () => void;
 } {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
     const [open, setOpen] = useState(false);
     /** Only the component's own parse or min/max error; a parent's aria-invalid is separate. */
     const [error, setErrorState] = useState(false);

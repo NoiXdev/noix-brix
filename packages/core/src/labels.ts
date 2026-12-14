@@ -1,4 +1,6 @@
 import { COMMON_LABELS } from './labels/common';
+import { DATE_FORMAT_LABELS } from './labels/date-format';
+import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { cleanUiLabels } from './labels/merge';
 import { TOAST_LABELS } from './labels/toast';
 
@@ -1292,6 +1294,8 @@ export interface UiLabels {
 export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...COMMON_LABELS,
     ...TOAST_LABELS,
+    ...DATE_FORMAT_LABELS,
+    ...DATE_PICKER_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1562,24 +1566,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pagerNext: 'Next page',
     pagerPages: 'Pages',
     pagerPageButton: 'Page {page}',
-    datePlaceholder: 'DD.MM.YYYY',
     dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
     dateRangePlaceholder: 'Select a period',
-    dateOpen: 'Open calendar',
-    dateCalendar: 'Calendar',
-    dateClear: 'Clear',
-    dateToday: 'Today',
-    dateOpenEnd: 'until today',
-    dateInvalid: 'Enter a valid date (DD.MM.YYYY).',
-    dateInvalidFormat: 'Enter a valid date ({format}).',
-    datePlaceholderDay: 'DD',
-    datePlaceholderMonth: 'MM',
-    datePlaceholderYear: 'YYYY',
     datePlaceholderTime: 'HH:MM',
-    datePrevMonth: 'Previous month',
-    dateNextMonth: 'Next month',
-    dateMonth: 'Month',
-    dateYear: 'Year',
     dateTime: 'Time',
     dateTimeZone: 'Times in {city}, {offset}',
     dateRangeFrom: 'from {date}',
@@ -1953,12 +1942,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     cronFieldNoRuns: 'No run in the next {years} years.',
 });
 
-/** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */
-export function formatLabel(template: string, values: Record<string, string | number>): string {
-    return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-        Object.hasOwn(values, key) ? String(values[key]) : match,
-    );
-}
+// Defined beside the family modules, so a core module that fills a template does not reach the
+// whole table of defaults; its public name and path through the barrel are unchanged.
+export { formatLabel } from './labels/format';
 
 /**
  * The defaults with the given overrides laid over them. Only the given keys are replaced, and a

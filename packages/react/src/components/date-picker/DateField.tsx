@@ -14,7 +14,8 @@ import {
     type Ref,
 } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
@@ -141,7 +142,7 @@ export function DateField({
     onBlur: consumerOnBlur,
     ...rest
 }: DateFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
 
     const readonly = rest.readOnly !== undefined && rest.readOnly !== false;
     const locked = disabled || readonly;

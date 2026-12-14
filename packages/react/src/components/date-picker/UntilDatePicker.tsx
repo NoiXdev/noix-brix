@@ -1,4 +1,5 @@
-import { useUiLabels } from '../../labels';
+import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { CheckIcon } from '../icon';
@@ -52,7 +53,7 @@ export function UntilDatePicker({
     className,
     ...rest
 }: UntilDatePickerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_PICKER_LABELS);
     const zone = useTodayZone('UntilDatePicker', timeZone);
 
     const [date, setDate] = useControllableState({

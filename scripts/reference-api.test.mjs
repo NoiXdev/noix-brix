@@ -302,6 +302,27 @@ describe('referenceApi, over core', () => {
         assert.deepEqual(labels.types, ['SpokeLabels']);
     });
 
+    it('reads a kebab-case module under labels/, as a family directory is named', () => {
+        const copy = fixtureCopy();
+        const src = join(copy, 'packages/core/src');
+        mkdirSync(join(src, 'labels'));
+        writeFileSync(
+            join(src, 'labels/wheel-truing.ts'),
+            '/** Says what truing a wheel is called. */\nexport const TRUING_LABEL = "Truing";\n',
+        );
+        const barrel = join(src, 'index.ts');
+        writeFileSync(
+            barrel,
+            `${readFileSync(barrel, 'utf8')}export * from './labels/wheel-truing';\n`,
+        );
+        const api = referenceApi(copy, componentApi(copy));
+        const labels = api.core.groups.find((g) => g.id === 'labels');
+        assert.deepEqual(
+            labels.entries.map((e) => e.name),
+            ['TRUING_LABEL'],
+        );
+    });
+
     it('refuses a core barrel line onto a directory no group takes', () => {
         const copy = fixtureCopy();
         const src = join(copy, 'packages/core/src');
