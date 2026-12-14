@@ -1,6 +1,7 @@
 import {
     followSection,
     formatLabel,
+    SECTION_NAV_LABELS,
     sectionInView,
     type BreakpointName,
 } from '@noix-dev/brix-core';
@@ -17,7 +18,7 @@ import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { useBreakpoint } from '../../lib/useBreakpoint';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Badge } from '../badge';
 import { FileTextIcon } from '../icon';
 import { MenuContent, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from '../menu';
@@ -138,7 +139,7 @@ export function SectionNav({
     ref,
     ...rest
 }: SectionNavProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SECTION_NAV_LABELS);
     const wide = useBreakpoint(narrowBelow);
     const root = useRef<HTMLElement | null>(null);
     const rootRef = useComposedRef(root, ref as Ref<HTMLElement> | undefined);

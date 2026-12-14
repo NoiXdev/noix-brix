@@ -2,11 +2,11 @@
 import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
-import { followSection, formatLabel, sectionInView } from '@noix-dev/brix-core';
+import { followSection, formatLabel, SECTION_NAV_LABELS, sectionInView } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useBreakpoint } from '../../lib/useBreakpoint';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Badge } from '../badge';
 import { FileTextIcon } from '../icon';
 import { MenuContent, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from '../menu';
@@ -111,7 +111,7 @@ const emit = defineEmits<{
     'update:current': [id: string];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SECTION_NAV_LABELS);
 const wide = useBreakpoint(() => props.narrowBelow);
 const root = ref<HTMLElement | null>(null);
 const computedId = ref<string | null>(null);

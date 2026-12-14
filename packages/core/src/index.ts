@@ -60,6 +60,7 @@ export * from './labels/rich-editor';
 export * from './labels/row-actions';
 export * from './labels/search-field';
 export * from './labels/search-select';
+export * from './labels/section-nav';
 export * from './labels/select';
 export * from './labels/session';
 export * from './labels/sortable-list';

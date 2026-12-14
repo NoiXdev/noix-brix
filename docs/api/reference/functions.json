@@ -2770,6 +2770,13 @@
             "description": "The labels the search select family reads, with their English defaults."
           },
           {
+            "name": "SECTION_NAV_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ sectionNavLabel: string; sectionNavCurrent: string; }>",
+            "value": null,
+            "description": "The labels the section navigation family reads, with their English defaults."
+          },
+          {
             "name": "SELECT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ selectPlaceholder: string; }>",
@@ -2880,6 +2887,7 @@
           "RowActionsLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
+          "SectionNavLabels",
           "SelectLabels",
           "SessionLabels",
           "SortableListLabels",

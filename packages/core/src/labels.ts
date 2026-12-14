@@ -39,6 +39,7 @@ import { RICH_EDITOR_LABELS } from './labels/rich-editor';
 import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
+import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
@@ -1388,6 +1389,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...NAV_LABELS,
     ...USER_MENU_LABELS,
     ...BREADCRUMBS_LABELS,
+    ...SECTION_NAV_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     stepperDone: 'Done: ',
@@ -1525,8 +1527,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
-    sectionNavLabel: 'On this page',
-    sectionNavCurrent: 'On this page: {section}',
     saveBarLabel: 'Unsaved changes',
     saveBarSaving: 'Saving…',
     saveBarSaved: 'Saved',
