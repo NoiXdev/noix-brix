@@ -87,17 +87,23 @@ const shownText = computed(() => props.display ?? props.value);
 
 /**
  * A copy by hand of the whole displayed text carries the plain value: only while a display that
- * differs from the value is shown, and the selection is one range inside the value whose text is
- * all of it. Anything else is left to the browser.
+ * differs from the value is shown and has text, and the selection is one range that is not
+ * collapsed, touches the value and whose text, trimmed, is all of the value's text, trimmed. That
+ * takes a range ending just past the value, as a triple-click leaves it. A part of the value, or
+ * the value with other text beside it, is left to the browser.
  */
 function onCopyByHand(event: ClipboardEvent): void {
     const el = valueEl.value;
     if (!el || props.display === undefined || props.display === props.value || hidden.value) return;
     const selection = el.ownerDocument.defaultView?.getSelection();
-    if (!selection || selection.rangeCount !== 1 || !event.clipboardData) return;
-    const range = selection.getRangeAt(0);
-    if (!el.contains(range.commonAncestorContainer)) return;
-    if (range.toString() !== el.textContent) return;
+    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return;
+    if (!event.clipboardData) return;
+    const whole = (el.textContent ?? '').trim();
+    if (whole === '') return;
+    // A range wholly inside the value does not contain it, even partly, so both are asked.
+    const inside = el.contains(selection.getRangeAt(0).commonAncestorContainer);
+    if (!inside && !selection.containsNode(el, true)) return;
+    if (selection.toString().trim() !== whole) return;
     event.clipboardData.setData('text/plain', props.value);
     event.preventDefault();
 }

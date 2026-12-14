@@ -375,6 +375,75 @@ describe('CopyField display', () => {
         }
     });
 
+    /** A range from `offset` in the value's text to the start of the node after the value. */
+    function selectPastTheEnd(el: HTMLElement, offset: number): void {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let text = walker.nextNode();
+        while (text && !text.textContent) text = walker.nextNode();
+        const range = document.createRange();
+        range.setStart(text!, offset);
+        range.setEnd(el.nextElementSibling!, 0);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+    }
+
+    // Fails if: a selection that holds all of the displayed text but ends just outside the value,
+    // as a triple-click commonly leaves it, copies the separators instead of the plain value.
+    it('puts the plain value on the clipboard when the selection ends just past the value', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        const value = $('copy-field-value')!;
+        selectPastTheEnd(value, 0);
+        expect(window.getSelection()!.toString()).toBe(GROUPED);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).toHaveBeenCalledWith('text/plain', PLAIN);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    // Fails if: part of the displayed text, selected up to just past the value, is replaced.
+    it('leaves a part that ends just past the value to the browser', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        const value = $('copy-field-value')!;
+        selectPastTheEnd(value, 5);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a selection that covers the value and other text beside it loses that text.
+    it('leaves a selection of the value and a paragraph after it to the browser', () => {
+        render(<CopyField value={PLAIN} display={GROUPED} />);
+        const value = $('copy-field-value')!;
+        const paragraph = document.createElement('p');
+        paragraph.textContent = 'Keep this key safe.';
+        document.body.appendChild(paragraph);
+        const range = document.createRange();
+        range.setStart(value, 0);
+        range.setEnd(paragraph.firstChild!, paragraph.textContent.length);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: an empty display with nothing selected writes the value on a copy.
+    it('leaves a collapsed selection in an empty display to the browser', () => {
+        render(<CopyField value={PLAIN} display="" />);
+        const value = $('copy-field-value')!;
+        const range = document.createRange();
+        range.setStart(value, 0);
+        range.collapse(true);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
     it('leaves the copy event alone while a masked display is hidden', () => {
         render(<CopyField value={PLAIN} display={GROUPED} masked />);
         const value = $('copy-field-value')!;

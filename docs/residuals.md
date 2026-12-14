@@ -604,15 +604,19 @@ which is a new public export and the owner's call.
 - **The copy event is a stand-in.** jsdom has neither `ClipboardEvent` nor `DataTransfer`, so both
   suites dispatch a plain `Event('copy')` with a `clipboardData` stub that the listener reads. A
   real browser's event is not exercised.
-- **The text of a real selection is not checked.** The listener compares the range's text with the
-  `code`'s `textContent`. Over a value the field truncates, a browser's `Range.toString()` has not
-  been read, so whether a whole-value selection matches there is not known.
-- **An empty `display` and a collapsed selection.** With `display=""` the `code` is empty, so a
-  collapsed selection inside it has the same empty text, and a copy event there writes `value`.
-  No caller is known to hit it.
+- **The text of a real selection is not checked.** The listener compares the selection's text,
+  trimmed, with the `code`'s `textContent`, trimmed, and takes a selection that lies inside the
+  `code` or contains it at least in part (`containsNode(code, true)`), so a range that ends just
+  past the value, at the start of the next node, counts. That is the shape a triple-click is said
+  to leave in Chromium; no browser was used to see how a real triple-click, or a drag, forms its
+  range, and over a value the field truncates a browser's `Selection.toString()` has not been read
+  either, so whether a whole-value selection matches there is not known.
 
-**Repair:** a browser test of the copy event over a truncated value; for the third, a check that
-the selection is not collapsed.
+A collapsed selection, and a `display` with no text, are left to the browser (pinned in both
+packages): an empty `display=""` no longer writes `value` on a copy.
+
+**Repair:** a browser test of the copy event, by triple-click and by drag, over a whole and over a
+truncated value.
 
 ### The QR code: what the record and the suites do not reach
 
