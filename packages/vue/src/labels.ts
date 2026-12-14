@@ -50,18 +50,16 @@ export function provideUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): vo
 
 /**
  * A Vue plugin that installs the labels for the whole application: `app.use(createUiLabels(
- * labels))` provides the defaults merged with `labels` at application level, under the key
- * `provideUiLabels` uses, so every component reads them through `useUiLabels`. This is the form
- * for a place with no component setup to call `provideUiLabels` in, such as a framework's
- * plugin file. Only the given keys are replaced; a ref or a getter is read inside a `computed`,
- * so switching it (a locale change) updates every component that reads a label.
+ * labels))` provides `labels`, the application's own wording, at application level, under the
+ * key `provideUiLabels` uses, and every component lays them over its own family's English
+ * defaults. This is the form for a place with no component setup to call `provideUiLabels` in,
+ * such as a framework's plugin file. Only the given keys are replaced; a ref or a getter is read
+ * inside a `computed`, so switching it (a locale change) updates every component that reads a
+ * label.
  *
  * A `provideUiLabels` below it replaces these labels for its subtree: it merges its own over the
  * defaults, not over the application's, exactly as a nested `provideUiLabels` does. Nothing
  * here touches `window` or `document`, so it installs on a server-rendered application too.
- *
- * What it installs is the overrides alone, as `provideUiLabels` provides them; the merge with
- * the defaults happens where a label is read.
  */
 export function createUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): Plugin {
     return {
@@ -75,10 +73,12 @@ export function createUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): Plu
 }
 
 /**
- * The defaults merged with whatever an ancestor provided.
+ * Every label in force: the overrides an ancestor provided, laid over the whole table of English
+ * defaults. Calling it brings that whole table into the caller's bundle; the components never
+ * call it.
  *
- * It returns every key of the table and merges the overrides over the whole table where it is
- * called, so a caller brings the whole table of English defaults into its bundle.
+ * The merge runs once per provided overrides object and is shared by every caller under that
+ * provider.
  */
 export function useUiLabels(): ComputedRef<UiLabels> {
     const overrides = useLabelOverrides();

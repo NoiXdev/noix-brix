@@ -53,10 +53,12 @@ export function UiLabelsProvider({
 }
 
 /**
- * The defaults merged with whatever an ancestor provided.
+ * Every label in force: the overrides an ancestor provided, laid over the whole table of English
+ * defaults. Calling it brings that whole table into the caller's bundle; the components never
+ * call it.
  *
- * It returns every key of the table and merges the overrides over the whole table where it is
- * called, so a caller brings the whole table of English defaults into its bundle.
+ * The merge runs once per provided overrides object and is shared by every caller under that
+ * provider.
  */
 export function useUiLabels(): UiLabels {
     return wholeTable(useLabelOverrides());
