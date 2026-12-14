@@ -1,3 +1,4 @@
+import { ADDRESS_FIELD_LABELS } from './labels/address-field';
 import { BOARD_LABELS } from './labels/board';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
@@ -1394,6 +1395,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SECTION_NAV_LABELS,
     ...SAVE_BAR_LABELS,
     ...BUILD_STAMP_LABELS,
+    ...ADDRESS_FIELD_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1491,17 +1493,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pinFieldRepeat: 'Repeat the PIN',
     pinFieldMatch: 'The PINs match',
     pinFieldMismatch: 'The PINs do not match. Enter it again.',
-    addressFieldTitle: 'Address',
-    addressFieldEmpty: 'No address yet',
-    addressFieldEdit: 'Edit',
-    addressFieldAdd: 'Add',
-    addressFieldStreet: 'Street',
-    addressFieldHouseNumber: 'Number',
-    addressFieldPostalCode: 'Postcode',
-    addressFieldCity: 'City',
-    addressFieldCountry: 'Country',
-    addressFieldSave: 'Save',
-    addressFieldAddition: 'Additional line',
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',

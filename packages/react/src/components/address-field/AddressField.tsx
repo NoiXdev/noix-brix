@@ -1,7 +1,13 @@
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { addressPart, addressParts, isEmptyAddress, joinAddress } from '@noix-dev/brix-core';
+import {
+    ADDRESS_FIELD_LABELS,
+    addressPart,
+    addressParts,
+    isEmptyAddress,
+    joinAddress,
+} from '@noix-dev/brix-core';
 import type { AddressFieldPart, PostalAddress } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
@@ -195,7 +201,7 @@ export function AddressField({
     className,
     ...rest
 }: AddressFieldProps) {
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(ADDRESS_FIELD_LABELS);
     const [model, setModel] = useControllableState<PostalAddress | null | undefined>({
         value,
         defaultValue: defaultValue ?? null,

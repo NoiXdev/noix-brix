@@ -168,6 +168,12 @@
         "models": ["v-model:open"],
         "events": [
           {
+            "name": "confirm",
+            "payload": "labels: string[]",
+            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it.",
+            "source": "brix"
+          },
+          {
             "name": "update:open",
             "payload": "value: boolean",
             "description": "Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for `false`.",
@@ -177,12 +183,6 @@
             "name": "pick",
             "payload": "label: string",
             "description": "A single dialog: the clicked entry's label. Followed by `update:open` with `false`.",
-            "source": "brix"
-          },
-          {
-            "name": "confirm",
-            "payload": "labels: string[]",
-            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it.",
             "source": "brix"
           },
           {

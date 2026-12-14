@@ -219,6 +219,12 @@
             "source": "brix"
           },
           {
+            "name": "dismiss",
+            "payload": "id: string",
+            "description": "A row's dismiss button was pressed (with `dismissible`): the consumer removes it.",
+            "source": "brix"
+          },
+          {
             "name": "update:open",
             "payload": "value: boolean",
             "description": "Emitted with the new value when `open` changes.",
@@ -228,12 +234,6 @@
             "name": "open",
             "payload": "id: string",
             "description": "A ROW was opened: emitted with the item's id. Not the panel's open state, see `update:open`.",
-            "source": "brix"
-          },
-          {
-            "name": "dismiss",
-            "payload": "id: string",
-            "description": "A row's dismiss button was pressed (with `dismissible`): the consumer removes it.",
             "source": "brix"
           },
           {

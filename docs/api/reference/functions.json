@@ -2462,6 +2462,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "ADDRESS_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the address field family reads, with their English defaults."
+          },
+          {
             "name": "BOARD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2862,6 +2869,7 @@
           }
         ],
         "types": [
+          "AddressFieldUiLabels",
           "BoardLabels",
           "BreadcrumbsLabels",
           "BuildStampLabels",

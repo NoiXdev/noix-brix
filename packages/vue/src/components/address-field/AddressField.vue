@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { addressPart, addressParts, isEmptyAddress, joinAddress } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import {
+    ADDRESS_FIELD_LABELS,
+    addressPart,
+    addressParts,
+    isEmptyAddress,
+    joinAddress,
+} from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import type { AddressFieldPart, PostalAddress } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useId, watch } from 'vue';
@@ -156,7 +162,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: PostalAddress | null): void;
 }>();
 
-const contract = useUiLabels();
+const contract = useFamilyLabels(ADDRESS_FIELD_LABELS);
 
 const text = computed<AddressFieldLabels>(() => ({
     addressFieldTitle: contract.value.addressFieldTitle,
