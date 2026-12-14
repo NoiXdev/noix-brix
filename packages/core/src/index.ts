@@ -79,6 +79,7 @@ export * from './labels/session';
 export * from './labels/sortable-list';
 export * from './labels/sparkline';
 export * from './labels/split-button';
+export * from './labels/stat-tile';
 export * from './labels/status-dot';
 export * from './labels/stepper';
 export * from './labels/table';

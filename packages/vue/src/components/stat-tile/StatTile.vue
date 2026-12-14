@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { formatLabel, type LinkTarget } from '@noix-dev/brix-core';
+import { STAT_TILE_LABELS, formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { onMounted, ref, useAttrs, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useListened } from '../../lib/listened';
 import { anchorOptionsOf, useLinkDoor } from '../../lib/routerLink';
 import { hasContent } from '../../lib/slotContent';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Badge } from '../badge';
 import { Skeleton } from '../empty-state';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleAlertIcon, MinusIcon } from '../icon';
@@ -145,7 +145,7 @@ const emit = defineEmits<{
     retry: [];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(STAT_TILE_LABELS);
 const door = useLinkDoor();
 const attrs = useAttrs();
 const listened = useListened();

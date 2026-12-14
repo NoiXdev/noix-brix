@@ -58,6 +58,7 @@ import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
 import { SPARKLINE_LABELS } from './labels/sparkline';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
+import { STAT_TILE_LABELS } from './labels/stat-tile';
 import { STATUS_DOT_LABELS } from './labels/status-dot';
 import { STEPPER_LABELS } from './labels/stepper';
 import { TABLE_LABELS } from './labels/table';
@@ -1426,13 +1427,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHART_LABELS,
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
-    statTileNoValue: 'No data',
-    statTileLoading: 'Loading {label}',
-    statTileError: 'This figure could not be loaded',
-    statTileRetry: 'Try again',
-    statTileUp: 'Up',
-    statTileDown: 'Down',
-    statTileFlat: 'No change',
+    ...STAT_TILE_LABELS,
     timerChipRunning: 'Timer running on {label} since {time}',
     timerChipRunningUnnamed: 'Timer running since {time}',
     timerChipPausedName: 'Timer paused on {label}',

@@ -2903,6 +2903,13 @@
             "description": "The labels the split button family reads, with their English defaults."
           },
           {
+            "name": "STAT_TILE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the stat tile family reads, with their English defaults."
+          },
+          {
             "name": "STATUS_DOT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ statusDotSuccess: string; statusDotWarning: string; statusDotDanger: string; statusDotNeutral: string; statusDotInfo: string; }>",
@@ -3032,6 +3039,7 @@
           "SortableListLabels",
           "SparklineLabels",
           "SplitButtonLabels",
+          "StatTileLabels",
           "StatusDotLabels",
           "StepperLabels",
           "TableLabels",

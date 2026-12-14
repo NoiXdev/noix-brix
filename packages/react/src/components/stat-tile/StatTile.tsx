@@ -1,7 +1,7 @@
-import { formatLabel, type LinkTarget } from '@noix-dev/brix-core';
+import { STAT_TILE_LABELS, formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { useEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode, Ref } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { anchorOptionsOf, useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
@@ -202,7 +202,7 @@ export function StatTile({
     className,
     ...rest
 }: StatTileProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(STAT_TILE_LABELS);
     const linkDoor = useLinkDoor();
     // The status line is filled after mount, so a live region that already exists announces it.
     // React draws the line empty and the effect writes its text, so the line is never born with it.
