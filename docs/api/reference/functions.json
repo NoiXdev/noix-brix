@@ -2861,6 +2861,13 @@
             "description": "The labels the section navigation family reads, with their English defaults."
           },
           {
+            "name": "SEGMENTED_BAR_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ segmentedBarPart: string; }>",
+            "value": null,
+            "description": "The labels the segmented bar family reads, with their English defaults."
+          },
+          {
             "name": "SELECT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ selectPlaceholder: string; }>",
@@ -3019,6 +3026,7 @@
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SectionNavLabels",
+          "SegmentedBarLabels",
           "SelectLabels",
           "SessionLabels",
           "SortableListLabels",

@@ -52,6 +52,7 @@ import { SAVE_BAR_LABELS } from './labels/save-bar';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
+import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
@@ -1424,7 +1425,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CALENDAR_VIEW_LABELS,
     ...CHART_LABELS,
     ...SPARKLINE_LABELS,
-    segmentedBarPart: '{label}, {value}, {share}',
+    ...SEGMENTED_BAR_LABELS,
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

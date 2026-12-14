@@ -1,6 +1,12 @@
-import { createNumberFormat, formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
+import {
+    SEGMENTED_BAR_LABELS,
+    createNumberFormat,
+    formatLabel,
+    formatShare,
+    segmentShares,
+} from '@noix-dev/brix-core';
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import type { BarSegment } from './barSegment';
@@ -84,7 +90,7 @@ export function SegmentedBar({
     className,
     ...rest
 }: SegmentedBarProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SEGMENTED_BAR_LABELS);
     const provided = useUiLanguage();
     const fills = palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(segments.map((segment) => segment.value));

@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { createNumberFormat, formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
+import {
+    SEGMENTED_BAR_LABELS,
+    createNumberFormat,
+    formatLabel,
+    formatShare,
+    segmentShares,
+} from '@noix-dev/brix-core';
 import { computed } from 'vue';
 import type { HTMLAttributes } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import type { BarSegment } from './barSegment';
@@ -86,7 +92,7 @@ const props = withDefaults(
     },
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SEGMENTED_BAR_LABELS);
 const language = useUiLanguage();
 
 const ROLE = /^--[\w-]+$/;
