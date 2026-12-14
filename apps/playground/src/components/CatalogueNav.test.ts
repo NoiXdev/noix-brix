@@ -23,7 +23,7 @@ describe('the catalogue sidebar', () => {
         const router = await makeRouter();
         const nav = mount(CatalogueNav, { global: { plugins: [router] } });
 
-        expect(nav.findAllComponents(RouterLink)).toHaveLength(104); // 99 families + 5 pages
+        expect(nav.findAllComponents(RouterLink)).toHaveLength(105); // 100 families + 5 pages
         // Nothing is left to port or build. The disabled rendering is tested against a fixture
         // catalogue in CatalogueNav.status.test.ts, since this one has no such entry.
         expect(nav.findAll('[aria-disabled="true"]')).toHaveLength(0);
@@ -36,8 +36,8 @@ describe('the catalogue sidebar', () => {
 
         // A row that is not shipped is drawn as a span; the fixture-driven file
         // CatalogueNav.status.test.ts holds that rendering. Here the whole list is anchors.
-        expect(nav.findAll('li')).toHaveLength(104);
-        expect(nav.findAll('a')).toHaveLength(104);
+        expect(nav.findAll('li')).toHaveLength(105);
+        expect(nav.findAll('a')).toHaveLength(105);
         nav.unmount();
     });
 
@@ -153,7 +153,7 @@ describe('the header', () => {
 
         devView.value = true;
         const armed = mount(App, { global: { plugins: [router] } });
-        expect(armed.find('[data-testid="progress"]').text()).toContain('99 of 99 families');
+        expect(armed.find('[data-testid="progress"]').text()).toContain('100 of 100 families');
         armed.unmount();
 
         devView.value = false;

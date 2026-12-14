@@ -129,6 +129,20 @@ import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 
 An application that never imports the paths installs and builds without the library.
 
+The QR code draws its code with a small generator, so it has a path of its own as well, and the
+generator is an optional peer dependency in the same way:
+
+```sh
+pnpm add uqr
+```
+
+```tsx
+import { QrCode } from '@noix-dev/brix-react/qr-code';
+```
+
+The generator is loaded in an effect when a code is first drawn, so a server render draws the
+loading state. An application that never imports the path installs and builds without it.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -163,6 +177,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   only, and `neutral` is a hollow ring. `state` replaces the word; `title` adds a tooltip and makes
   the item a tab stop. Nothing animates and nothing is announced.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
+- `QrCode`, from `@noix-dev/brix-react/qr-code` (see "Families behind their own path" above): a
+  QR code of `value`, named by `label`, on a white plate of `size` (128, 160 or 200 pixels) at the
+  error-correction `level` (`M` by default). The code is dark on white in every theme and both
+  modes, with its quiet zone inside the plate. While the generator loads it draws a skeleton, and
+  a value it cannot draw says so in words: too long for a code, or the code could not be drawn.
+  `placeholder="themed"` draws those states on a dashed ground in the theme's colours instead of
+  the plate.
 - `Prose`: a container that draws stored text (rendered Markdown, a description kept as HTML)
   as the rich editor draws it, from `children` or `dangerouslySetInnerHTML` on `Prose` itself. It
   does not sanitise. In stored HTML each table scrolls in a box of its own; a table given as a

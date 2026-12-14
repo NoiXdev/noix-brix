@@ -1,0 +1,5 @@
+{
+  "qrCodeLoading": "Code wird geladen",
+  "qrCodeTooLong": "Zu lang für einen QR-Code.",
+  "qrCodeFailed": "Der Code konnte nicht gezeichnet werden."
+}

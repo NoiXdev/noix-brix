@@ -2863,6 +2863,13 @@
             "description": "The labels the prose family reads, with their English defaults."
           },
           {
+            "name": "QR_CODE_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ qrCodeLoading: string; qrCodeTooLong: string; qrCodeFailed: string; }>",
+            "value": null,
+            "description": "The labels the QR code family reads, with their English defaults."
+          },
+          {
             "name": "REPEATABLE_ROWS_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3098,6 +3105,7 @@
           "PaginationLabels",
           "PinFieldLabels",
           "ProseLabels",
+          "QrCodeLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
           "RichEditorLabels",

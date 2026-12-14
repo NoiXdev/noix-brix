@@ -109,7 +109,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **five** kinds of entry — **86**
+theme, in light and under both dark preludes. It holds **five** kinds of entry — **87**
 `pairs`, ink on a ground at 4.5:1, **67** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -791,7 +791,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 86 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 87 pairings
 over twenty-two inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -816,7 +816,7 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries seven of the 86: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries seven of the 87: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, an 8% wash over a card, and plain on a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -901,7 +901,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 86 entries and a gate that is
+Knowing this is the difference between a gate with 87 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

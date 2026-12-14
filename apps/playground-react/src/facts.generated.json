@@ -699,6 +699,18 @@
     "source": "brix",
     "tests": 2
   },
+  "qr-code": {
+    "composes": {
+      "icon": { "deps": [], "files": 71, "fixed": 0, "lines": 2292, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core", "uqr"],
+    "files": 8,
+    "fixed": 3,
+    "lines": 693,
+    "roles": 5,
+    "source": "brix",
+    "tests": 3
+  },
   "radio-group": {
     "composes": {},
     "deps": [],

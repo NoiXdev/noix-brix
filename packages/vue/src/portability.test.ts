@@ -91,6 +91,34 @@ describe('portability', () => {
     // markup. The suites pin the same strings by hand, which is the cross-check.
     const componentFiles = files.filter((file) => !file.endsWith('.test.ts'));
 
+    // ADR 0036: a component colours through roles, and the QR code's ink and plate are the one
+    // exception, because a scanner needs dark on light whatever the theme or mode. So no component
+    // outside `qr-code/` writes a hex colour as an arbitrary class value (`bg-[#…]`) or as an SVG
+    // `fill` or `stroke`, and `qr-code/` writes exactly its two. The code editor's lint glyph is
+    // taken out by name, once: it is a mask image, whose `#000` is read as alpha, never seen.
+    it('writes a hex colour only in the QR code, and there exactly its two', () => {
+        const MASK = 'stroke="#000"';
+        let masks = 0;
+        const fixed = new Set<string>();
+        for (const file of componentFiles) {
+            let source = read(file);
+            if (file.endsWith('code-editor/diagnostics.ts')) {
+                masks = source.split(MASK).length - 1;
+                source = source.replaceAll(MASK, '');
+            }
+            if (file.includes('/qr-code/')) {
+                for (const match of source.matchAll(/#[0-9a-f]{3,8}\b/gi)) fixed.add(match[0]);
+                continue;
+            }
+            expect(source, file).not.toMatch(/\[#[0-9a-f]{3,8}\b/i);
+            expect(source, file).not.toMatch(
+                /\b(?:fill|stroke)(?:=|:\s*)\{?\s*["'`]#[0-9a-f]{3,8}\b/i,
+            );
+        }
+        expect(masks).toBe(1);
+        expect([...fixed].sort()).toEqual(['#0E1117', '#FFFFFF']);
+    });
+
     /** Every `shadow-[…]` / `hover:shadow-[…]` arbitrary value in the components. */
     const shadowValues = (): { file: string; value: string }[] =>
         componentFiles.flatMap((file) =>

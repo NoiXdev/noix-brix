@@ -76,6 +76,7 @@ import DateRangePicker from './components/date-range-picker/DateRangePicker.vue'
 import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
 import FileUpload from './components/file-upload/FileUpload.vue';
 import Input from './components/input/Input.vue';
+import QrCode from './components/qr-code/QrCode.vue';
 import SearchField from './components/search-field/SearchField.vue';
 import FilterBar from './components/filter-bar/FilterBar.vue';
 import Textarea from './components/textarea/Textarea.vue';
@@ -2119,6 +2120,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'page-header':
         "Divs, a heading and a link drawn through the door; a consumer's listener lands on the wrapper, which has none of its own.",
     prose: 'A bare div around the content, and a bare div around a table: no listener of its own.',
+    'qr-code':
+        'One span around an svg, a skeleton or a sentence: no listener of its own, in any state.',
     'record-avatar':
         'A div with an image or initials: no listener on the element a consumer reaches.',
     'save-bar':
@@ -2330,6 +2333,15 @@ describe('where a part has no own handler', () => {
         prose: {
             prose: () => h(Prose, onAll(NO_OWN_EVENTS), () => h('p', 'x')),
             'prose-table': () => h(ProseTable, onAll(NO_OWN_EVENTS), () => h('table')),
+        },
+        'qr-code': {
+            code: () =>
+                h(QrCode, {
+                    value: 'https://example.test/pair',
+                    label: 'Code for the workshop app',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            loading: () => h(QrCode, { value: '', label: 'x', ...onAll(NO_OWN_EVENTS) }),
         },
         'record-avatar': {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
@@ -2766,6 +2778,7 @@ describe('the families', () => {
             'keycap',
             'page-header',
             'prose',
+            'qr-code',
             'record-avatar',
             'result-window',
             'save-bar',

@@ -335,3 +335,27 @@ is held by the editor's pins of its content class instead.
 **What it costs if it turns out wrong.** A later barrel family that wanted a door family's module
 would have to move the module out first, as this one did. The rule says so before anyone adds
 the exemption back.
+
+## Amendment (2026-12-14): the QR code door, one more optional peer in each package
+
+`@noix-dev/brix-vue/qr-code` and `@noix-dev/brix-react/qr-code` export `QrCode`, and neither
+barrel names it. Its library, `uqr` (`^0.1.3`), is declared in the same three places as the
+cropper, at the same range in both packages, and is the twentieth library of the React proof
+application. One module of the family, `qr-code/loadGenerator.ts`, names it, and only with
+`import()`, so an application that draws no code fetches no generator chunk. ADR 0036 records the
+rest of the decision.
+
+The proof holds it the two usual ways. Its first Vue application and its React application install
+`uqr`, render the door, and find the family's witness and the library's in the bundle. The two bare
+applications do not install it (asserted), and their module-graph checks fail on any module of
+`qr-code/`, on `uqr`, or on its stand-in.
+
+**Measured for this door.** I exported `QrCode` from the Vue barrel on purpose, and then from the
+React barrel. Each time, every check before the bare build stayed green. The bare build then
+failed on the graph check, which raised the build's first error. In Vue the check named the
+family's index, `QrCode.vue` and its script block, `loadGenerator.ts`, and the stand-in
+`__vite-optional-peer-dep:uqr:@noix-dev/brix-vue:false`. In React it named the family's five
+modules and `__vite-optional-peer-dep:uqr:@noix-dev/brix-react:false`. No run was made with the
+graph check taken out. Whether the build fails without it is not measured: the generator is
+reached by `import()` of a namespace, not a named binding, so the cropper's case is the likely
+one.

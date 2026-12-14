@@ -166,6 +166,7 @@ describe('the server suite itself', () => {
             'date-time-picker',
             'image-crop-dialog',
             'image-upload',
+            'qr-code',
             'rich-editor',
         ]);
         expect([...DOOR_FAMILIES].every((family) => exampleFamilies.includes(family))).toBe(true);
@@ -201,6 +202,7 @@ describe('the server suite itself', () => {
             'date-picker',
             'date-range-picker',
             'date-time-picker',
+            'qr-code',
             'rich-editor',
         ]);
         expect(Object.keys(DOORS_CLIENT_ONLY)).toEqual([

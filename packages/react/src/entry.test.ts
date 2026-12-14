@@ -311,6 +311,7 @@ describe('the image crop dialog door', () => {
             'cropperjs',
             'react-aria',
             'react-stately',
+            'uqr',
         ]);
     });
 
@@ -358,6 +359,7 @@ describe('the image upload door', () => {
             'cropperjs',
             'react-aria',
             'react-stately',
+            'uqr',
         ]);
     });
 
@@ -598,6 +600,7 @@ describe('the comment composer door', () => {
             'cropperjs',
             'react-aria',
             'react-stately',
+            'uqr',
         ]);
     });
 
@@ -930,5 +933,54 @@ describe('the calendar view door', () => {
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/calendar-view/);
         expect(Object.keys(barrel)).not.toContain('CalendarView');
+    });
+});
+
+// The QR code door, restated from the Vue package's own case (ADR 0036). Its generator, `uqr`, is
+// an optional peer that nothing else in the dependency tree pulls in, and the family loads it with
+// `import()` from one private module, so the door is the only way in and that module the only file
+// that names the library.
+describe('the QR code door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/qr-code/`;
+    const manifest = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+
+    it('exports exactly QrCode', async () => {
+        const door = await import('./components/qr-code');
+        expect(Object.keys(door)).toEqual(['QrCode']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(manifest().exports['./qr-code']).toBe('./src/components/qr-code/index.ts');
+    });
+
+    it('declares the generator as an optional peer, and as a dev dependency for the suites', () => {
+        const pkg = manifest();
+        expect(pkg.peerDependencies.uqr).toBe('^0.1.3');
+        expect(pkg.peerDependenciesMeta.uqr).toEqual({ optional: true });
+        expect(pkg.devDependencies.uqr).toBe('^0.1.3');
+        expect(pkg.dependencies.uqr).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/qr-?code|uqr/i);
+        expect(Object.keys(barrel)).not.toContain('QrCode');
+    });
+
+    it('names the generator in one module only, and only through import()', () => {
+        const naming = readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .filter((file) => /['"]uqr['"]/.test(readFileSync(`${directory}${file}`, 'utf8')));
+        expect(naming).toEqual(['loadGenerator.ts']);
+        const source = read('./components/qr-code/loadGenerator.ts');
+        expect(source).toMatch(/import\('uqr'\)/);
+        expect(source).not.toMatch(/from 'uqr'/);
     });
 });

@@ -18,6 +18,8 @@
 #                                        picker's calendar, as the range picker does
 #   @noix-dev/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
+#   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
+#                                        `import()` from one private module (ADR 0036)
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
 #                                        `vue-chartjs`, and the one that reaches `@noix-dev/brix-tokens`
 #                                        at run time through its `dependencies` entry
@@ -54,6 +56,7 @@
 #                                        and a DataTable
 #   @noix-dev/brix-react/image-crop-dialog   the React cropper dialog and the image field built on it:
 #   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
+#   @noix-dev/brix-react/qr-code             the QR code: the door that carries `uqr`, as the Vue one does
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
 #                                        reaches `@noix-dev/brix-tokens` at run time
 #   @noix-dev/brix-react/code-editor         the two editors, one subpath each: the doors that carry
@@ -175,6 +178,12 @@
 # `dateFieldGuard.tsx`) and four stand-ins: `@internationalized/date`, `react-aria/I18nProvider`,
 # `react-aria/useCalendar` and `react-stately/useCalendarState`. `DateRangePicker` reaches the
 # libraries only through `../date-picker`, and the check caught it there all the same.
+# And the QR code door, in this application and in the third: neither manifest has `uqr` (asserted
+# absent from the install), and both graph checks fail on a module of `qr-code/`, on `uqr`, and on
+# its stand-in (ADR 0036). Measured on 2026-12-14 by exporting `QrCode` from the Vue barrel, and
+# then from the React barrel, on purpose. Every check before the bare build stayed green, and the
+# graph check raised the build's first error. It named the family's modules and the stand-in
+# `__vite-optional-peer-dep:uqr:<package>:false`. No run was made with the check taken out.
 #
 # A TENTH is a Nuxt 4 application with server rendering (section 13), installing the three
 # Vue-side tarballs. It is built with `nuxt build`, served by its built server on a free port,
@@ -529,6 +538,7 @@ cat >"$APP/package.json" <<JSON
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
+    "uqr": "^0.1.3",
     "vue-chartjs": "^5.3.4",
     "vue": "^3.5.44"
   },
@@ -626,6 +636,10 @@ import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
 // The one door that carries no library of its own: it reaches tiptap only through the rich
 // editor's family, which is exactly why exporting it from the barrel reddens `pnpm proof`.
 import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
+// The QR code, through its own subpath: the door that carries `uqr`, installed in this application
+// (declared above); the scenario at the end does not declare it. The family loads the generator
+// with `import()`, so it arrives in a chunk of its own.
+import { QrCode } from '@noix-dev/brix-vue/qr-code';
 import { applyTableDensity } from '@noix-dev/brix-core/appearance';
 // The label catalogue, through the ONE exports entry that is a glob. A glob is the entry a
 // `files` list drops silently: `files: ["src"]` happens to carry it, and a narrower list that
@@ -705,6 +719,7 @@ createApp({
                 ],
             }),
             h('span', SYNTAX_ROLES.length),
+            h(QrCode, { value: 'https://example.test/pair', label: 'Code for the workshop app' }),
             // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
             // subpath, and used in a table built by hand, which is what they are published for.
             // A NAMED IMPORT is the real check: the bundler fails the build on a name the package
@@ -861,6 +876,23 @@ grep -q 'ProseMirror' "${JS_FILES[@]}" ||
     fail "built JS has no editor library: the tiptap packages did not reach the bundle through their door"
 grep -q 'comment-composer' "${JS_FILES[@]}" ||
     fail "built JS has no comment composer: @noix-dev/brix-vue/comment-composer did not carry the family"
+# The QR code door, with a witness from the family and one from its library. The family's is the
+# skeleton's `data-slot`, written in exactly one shipped file (checked on the source tree here); the
+# library's is a sentence `uqr` writes in its error for a value that is neither a string nor bytes,
+# written in no file of `packages/vue/src`. The generator arrives in a chunk of its own (it is
+# loaded with `import()`), which is why every emitted chunk is read.
+QR_FAMILY_WITNESS='qr-code-skeleton'
+QR_LIBRARY_WITNESS='only supports encoding string and binary data'
+writers="$(grep -rlF -- "$QR_FAMILY_WITNESS" "$REPO/packages/vue/src" | grep -v '\.test\.' | wc -l | tr -d ' ')"
+[ "$writers" = 1 ] ||
+    fail "the witness '$QR_FAMILY_WITNESS' is written in $writers shipped files of packages/vue/src, not one"
+if grep -rqF -- "$QR_LIBRARY_WITNESS" "$REPO/packages/vue/src"; then
+    fail "the library witness '$QR_LIBRARY_WITNESS' is written in packages/vue/src: it no longer proves the library"
+fi
+grep -qF -- "$QR_FAMILY_WITNESS" "${JS_FILES[@]}" ||
+    fail "built JS has no QR code: @noix-dev/brix-vue/qr-code did not carry the family"
+grep -qF -- "$QR_LIBRARY_WITNESS" "${JS_FILES[@]}" ||
+    fail "built JS has no QR generator: uqr did not reach the bundle through its door"
 # The rich editor's three presets load five more libraries with `import()`, each into a chunk of
 # its own, so every chunk is read. Each witness is a string the library itself writes, chosen in
 # its own `dist`: an attribute or option name, a class, or (for `@tiptap/pm`, which only re-exports)
@@ -1165,7 +1197,7 @@ mkdir -p "$BARE_APP/src"
 
 # Same dependency set as the first application, without the date library or the cropper declared.
 sed -e '/"@internationalized\/date"/d' -e '/"cropperjs"/d' -e '/"chart.js"/d' -e '/"vue-chartjs"/d' \
-    -e '/"codemirror"/d' -e '/"@codemirror\//d' -e '/"@lezer\//d' -e '/"@tiptap\//d' "$APP/package.json" |
+    -e '/"codemirror"/d' -e '/"@codemirror\//d' -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"uqr"/d' "$APP/package.json" |
     sed 's/"name": "brix-proof-app"/"name": "brix-proof-bare-app"/' >"$BARE_APP/package.json"
 grep -q 'internationalized' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names @internationalized/date"
@@ -1175,6 +1207,8 @@ grep -q 'chart' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names chart.js or vue-chartjs"
 grep -q 'codemirror\|@lezer/\|@tiptap/' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names one of the fourteen editor packages"
+grep -q '"uqr"' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names uqr"
 cp "$APP/index.html" "$BARE_APP/"
 cp "$APP/src/styles.css" "$BARE_APP/src/styles.css"
 
@@ -1208,6 +1242,10 @@ if [ -e "$BARE_APP/node_modules/chart.js" ] || [ -e "$BARE_APP/node_modules/vue-
 fi
 if [ -e "$BARE_APP/node_modules/cropperjs" ] || compgen -G "$BARE_APP/node_modules/.pnpm/cropperjs@*" >/dev/null; then
     fail "the bare application has cropperjs installed: the scenario proves nothing"
+fi
+# The QR code's generator, the same case: an optional peer, installed by nobody unasked.
+if [ -e "$BARE_APP/node_modules/uqr" ] || compgen -G "$BARE_APP/node_modules/.pnpm/uqr@*" >/dev/null; then
+    fail "the bare application has uqr installed: the scenario proves nothing"
 fi
 # The fourteen editor packages, the same case: every one of them is an optional peer, so nobody
 # installs them unasked, and the build below would say nothing about a consumer who did not.
@@ -1302,6 +1340,17 @@ const noDateLibraryFromBrix = {
                     editors.join('\n  '),
             );
         }
+        // The QR code, with the same shape of check: `uqr` is not installed here, and the family
+        // loads it with `import()`, which is in this graph like a static import; so the family's
+        // own directory, the library, or its optional-peer stand-in is what a leak leaves.
+        const qrCodes = [...this.getModuleIds()].filter((id) =>
+            /[\/]@noix-dev[\/]brix-vue[\/].*[\/]qr-code[\/]|(^|[\/\0:])uqr([\/?:]|$)/.test(id),
+        );
+        if (qrCodes.length > 0) {
+            throw new Error(
+                'the root barrel reaches the QR code family or uqr (ADR 0036):\n  ' + qrCodes.join('\n  '),
+            );
+        }
     },
 };
 
@@ -1360,6 +1409,7 @@ cat >"$REACT_APP/package.json" <<JSON
     "react-aria": "^3.54.0",
     "react-dom": "^19.3.1",
     "react-stately": "^3.52.0",
+    "uqr": "^0.1.3",
     "typescript": "~5.8.3"
   },
   "devDependencies": {
@@ -1471,6 +1521,9 @@ import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 // The calendar view, which reaches the date libraries only through the date picker's calendar.
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
+// The QR code, through its own subpath: the door that carries `uqr`, installed in this application;
+// section 10's application does not declare it. The generator is loaded with `import()`.
+import { QrCode } from '@noix-dev/brix-react/qr-code';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1578,6 +1631,7 @@ createRoot(document.getElementById('app')).render(
             ]}
         />
         <span>{SYNTAX_ROLES.length}</span>
+        <QrCode value="https://example.test/pair" label="Code for the workshop app" />
         {/* The date doors, used so a bundler resolves them. Every field starts closed, so no
             calendar is built, and nothing here is run anyway. */}
         <DatePicker defaultValue="2026-12-10" aria-label="Bike drop-off date" />
@@ -1812,7 +1866,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `components/date-time-picker/DateTimePicker.tsx`. The date picker's own `data-slot` would not do:
 # `date-picker` is written in nine shipped files, every one that names its directory included.
 # The calendar view's witness is its agenda day's `data-slot`, `calendar-view-agenda-day`, written
-# in `components/calendar-view/CalendarView.tsx` alone.
+# in `components/calendar-view/CalendarView.tsx` alone, and the QR code's its skeleton's
+# `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
@@ -1825,6 +1880,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'date-range-preset-|date-range-preset-|DateRangePicker|date-range-picker'
     'date-time-picker-times|date-time-picker-times|DateTimePicker|date-time-picker'
     'calendar-view-agenda-day|calendar-view-agenda-day|CalendarView|calendar-view'
+    'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     IFS='|' read -r source_form bundle_form family door <<<"$entry"
@@ -1855,6 +1911,9 @@ done
 # its witness is the shape only a definition has: `selectFocusedDate(){`, the method shorthand the
 # minifier writes where `useCalendarState` defines it, where `react-aria` writes the call
 # `selectFocusedDate()` (measured: one definition in the bundle).
+# The QR code's generator, `uqr`, is witnessed by its own error for a value that is neither a
+# string nor bytes, which it writes and no file of `packages/react/src` does. The generator is
+# loaded with `import()`, so it arrives in a chunk of its own.
 REACT_DOOR_LIBRARY_WITNESSES=(
     'chart.js|Canvas is already in use'
     'codemirror|cm-tooltip-autocomplete'
@@ -1869,6 +1928,7 @@ REACT_DOOR_LIBRARY_WITNESSES=(
     'react-aria|Click to start selecting date range'
     'react-stately|selectFocusedDate(){'
     '@internationalized/date|Invalid ISO 8601 date string'
+    'uqr|only supports encoding string and binary data'
 )
 for entry in "${REACT_DOOR_LIBRARY_WITNESSES[@]}"; do
     IFS='|' read -r library witness <<<"$entry"
@@ -1985,7 +2045,7 @@ mkdir -p "$BARE_REACT_APP/src"
 
 sed -e '/"cropperjs"/d' -e '/"chart\.js"/d' -e '/"codemirror"/d' -e '/"@codemirror\//d' \
     -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"react-aria"/d' -e '/"react-stately"/d' \
-    -e '/"@internationalized\//d' "$REACT_APP/package.json" |
+    -e '/"@internationalized\//d' -e '/"uqr"/d' "$REACT_APP/package.json" |
     sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-bare-react-app"/' >"$BARE_REACT_APP/package.json"
 grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names cropperjs"
@@ -1993,6 +2053,8 @@ grep -q 'chart\.js\|codemirror\|@lezer/\|@tiptap/' "$BARE_REACT_APP/package.json
     fail "the bare react application's manifest still names one of the fifteen chart and editor libraries"
 grep -q 'react-aria\|react-stately\|@internationalized/' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names one of the three date libraries"
+grep -q '"uqr"' "$BARE_REACT_APP/package.json" &&
+    fail "the bare react application's manifest still names uqr"
 cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
 cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
 
@@ -2023,7 +2085,7 @@ fi
 # library absent, because `reka-ui` depends on it and so every Vue consumer has it installed; in a
 # React tree nothing but the date doors' own peers brings it (`radix-ui` does not), so here it is
 # genuinely absent, and the install half holds for it as it does for the cropper.
-for door_library in chart.js codemirror @codemirror @lezer @tiptap react-aria react-stately @internationalized; do
+for door_library in chart.js codemirror @codemirror @lezer @tiptap react-aria react-stately @internationalized uqr; do
     if [ -e "$BARE_REACT_APP/node_modules/$door_library" ] ||
         compgen -G "$BARE_REACT_APP/node_modules/.pnpm/$door_library[@+]*" >/dev/null; then
         fail "the bare react application has $door_library installed: the scenario proves nothing"
@@ -2089,6 +2151,17 @@ const noDoorFamilyFromBarrel = {
             throw new Error(
                 'the React root barrel reaches a date family, react-aria, react-stately or @internationalized/date (ADR 0014):\n  ' +
                     dates.join('\n  '),
+            );
+        }
+        // The QR code door, the same shape again: no module of its directory, and neither `uqr`
+        // nor its stand-in. The family loads the generator with `import()`, which is in this graph
+        // like a static import.
+        const qrCodes = ids.filter((id) =>
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/]qr-code[\/]|(^|[\/\0:])uqr([\/?:]|$)/.test(id),
+        );
+        if (qrCodes.length > 0) {
+            throw new Error(
+                'the React root barrel reaches the QR code family or uqr (ADR 0036):\n  ' + qrCodes.join('\n  '),
             );
         }
     },
@@ -3481,6 +3554,8 @@ echo "     Both editor doors are there as well, with their fourteen packages ins
 echo "     door resolves, and both libraries reach the bundle through it and not around it)."
 echo "     The comment composer's door is there too (PROVES: a door that carries NO library of its"
 echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
+echo "     The QR code's door is there, with uqr installed (PROVES: the door resolves, the bundle"
+echo "     carries the family, and the generator reaches a chunk of its own through the door)."
 echo "     Vite's dev server then serves that application on a free port, and the page, the entry,"
 echo "     the optimized barrel the entry imports and two of the barrel's .vue modules answer 200"
 echo "     (PROVES: the dependency optimizer pre-bundles the packed barrel and the Vue plugin compiles"
@@ -3501,6 +3576,7 @@ echo "     The same graph check holds for the chart family, chart.js and vue-cha
 echo "     half asserts neither library is installed there."
 echo "     The same again for both editor families and all fourteen editor packages, which is what"
 echo "     makes ADR 0014's invariant proven for them rather than declared."
+echo "     The same for the QR code family and uqr, which is not installed there either."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
@@ -3519,7 +3595,9 @@ echo "     resolves and compiles, the bundle carries its families, and each libr
 echo "     bundle through a door and not around it). So are the three date subpaths, with"
 echo "     react-aria, react-stately and @internationalized/date installed, one copy each of the last"
 echo "     two (PROVES: each door resolves and compiles, the bundle carries the four date"
-echo "     components, and each of the three libraries reaches the bundle through a door)."
+echo "     components, and each of the three libraries reaches the bundle through a door). So is"
+echo "     the QR code's subpath, with uqr installed, the twentieth library (PROVES: the door"
+echo "     resolves, the bundle carries the family, and uqr reaches it through the door)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."
@@ -3531,7 +3609,8 @@ echo "     cropper family, nor cropperjs, nor a @cropper package is in the graph
 echo "     half that fails on such a regression. The same holds for the chart, code-editor and"
 echo "     rich-editor families, the comment composer and their fifteen libraries, none of which is"
 echo "     installed there, and for the three date families, react-aria, react-stately and"
-echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree)."
+echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree),"
+echo "     and for the QR code family and uqr."
 echo "  7. a seventh and an eighth install each package's editor doors WITHOUT the rich editor's five"
 echo "     preset libraries and @codemirror/lint, and render a rich editor given no preset and a code"
 echo "     editor given no diagnostics (PROVES: the six are optional; the install holds none of the"

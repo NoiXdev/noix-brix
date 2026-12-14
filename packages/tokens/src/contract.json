@@ -990,6 +990,14 @@
       "mix": 0.4,
       "min": 4.5,
       "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--popover",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "qr-code/QrCode.vue — the themed placeholder's sentence when the code sits in a dialog: --muted-foreground on its 40% --muted ground over --popover; 4.57 at worst, kingfisher light"
     }
   ],
   "indicators": [

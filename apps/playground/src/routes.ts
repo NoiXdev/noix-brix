@@ -295,6 +295,12 @@ export const routes = [
         component: () => import('./views/CopyView.vue'),
     },
     {
+        path: '/qr-code',
+        name: 'qr-code',
+        meta: { nav: 'QR code' },
+        component: () => import('./views/QrCodeView.vue'),
+    },
+    {
         path: '/keycap',
         name: 'keycap',
         meta: { nav: 'Keycap' },

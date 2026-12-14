@@ -45,6 +45,7 @@ import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
 import { PIN_FIELD_LABELS } from './labels/pin-field';
 import { PROSE_LABELS } from './labels/prose';
+import { QR_CODE_LABELS } from './labels/qr-code';
 import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { RICH_EDITOR_LABELS } from './labels/rich-editor';
@@ -1354,6 +1355,12 @@ export interface UiLabels {
     cronFieldNextRuns: string;
     /** A `CronField`'s preview when no run was found; `{years}` is how far it looked. */
     cronFieldNoRuns: string;
+    /** The visually hidden sentence a `QrCode` carries while its code is not drawn yet. */
+    qrCodeLoading: string;
+    /** What a `QrCode` shows when its value is too long to draw as a code at its size. */
+    qrCodeTooLong: string;
+    /** What a `QrCode` shows when the code could not be drawn for any other reason. */
+    qrCodeFailed: string;
 }
 
 /**
@@ -1367,6 +1374,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_RANGE_PICKER_LABELS,
     ...DATE_TIME_PICKER_LABELS,
     ...CRON_FIELD_LABELS,
+    ...QR_CODE_LABELS,
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,

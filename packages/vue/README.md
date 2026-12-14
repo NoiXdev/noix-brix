@@ -202,6 +202,22 @@ A preset whose packages are missing leaves the editor without the presets, repor
 without the presets; a value that holds a mention, a table or a picture is shown read-only and
 never reported back, so the next keystroke cannot save those away.
 
+The QR code is another. It draws its code with a small generator, which is an optional peer too:
+
+```bash
+pnpm add uqr
+```
+
+```vue
+<script setup lang="ts">
+import { QrCode } from '@noix-dev/brix-vue/qr-code';
+</script>
+```
+
+The generator is loaded only when a code is first drawn, so a server render draws the loading
+state. The code is drawn dark on a white plate in every theme and both modes, because a scanner
+reads dark on light.
+
 ## Repository
 
 <https://github.com/NoiXdev/noix-brix> — MIT.

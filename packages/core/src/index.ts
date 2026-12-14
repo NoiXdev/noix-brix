@@ -67,6 +67,7 @@ export * from './labels/notification-list';
 export * from './labels/pagination';
 export * from './labels/pin-field';
 export * from './labels/prose';
+export * from './labels/qr-code';
 export * from './labels/repeatable-rows';
 export * from './labels/result-window';
 export * from './labels/rich-editor';

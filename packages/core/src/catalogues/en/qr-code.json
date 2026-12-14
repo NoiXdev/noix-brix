@@ -1,0 +1,5 @@
+{
+  "qrCodeLoading": "Loading the code",
+  "qrCodeTooLong": "Too long to draw as a code.",
+  "qrCodeFailed": "The code could not be drawn."
+}

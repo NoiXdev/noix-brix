@@ -654,5 +654,8 @@
   "cronBuilderNoDay": "Choose at least one day.",
   "cronFieldApply": "Apply",
   "cronFieldNextRuns": "Next runs ({zone})",
-  "cronFieldNoRuns": "No run in the next {years} years."
+  "cronFieldNoRuns": "No run in the next {years} years.",
+  "qrCodeLoading": "Loading the code",
+  "qrCodeTooLong": "Too long to draw as a code.",
+  "qrCodeFailed": "The code could not be drawn."
 }

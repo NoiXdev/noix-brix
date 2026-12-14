@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "family": "qr-code",
+  "title": "QR code",
+  "group": "Display",
+  "summary": "A QR code drawn on a white plate, with loading and cannot-draw states, behind its own door.",
+  "playground": {
+    "vue": "/qr-code",
+    "react": "/qr-code"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/qr-code",
+    "peers": ["uqr"],
+    "components": [
+      {
+        "name": "QrCode",
+        "importPath": "@noix-dev/brix-vue/qr-code",
+        "peers": ["uqr"],
+        "description": "A QR code: near-black modules on a white plate in every theme and both modes, because a scanner reads dark on light and many cannot read the inverse. The plate is the quiet zone, four modules at least on every side, rounded at the theme's radius with a card's hairline edge; `size` is its outer size in CSS pixels (128, 160 or 200), and each module is a whole number of pixels.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the code encodes. Never written into the document.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The code's accessible name: what it is for (\"Code for the sign-in app\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "128 | 160 | 200",
+            "required": false,
+            "default": "160",
+            "description": "The plate's outer size in CSS pixels, quiet zone included.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "level",
+            "type": "'L' | 'M' | 'Q' | 'H'",
+            "required": false,
+            "default": "'M'",
+            "description": "The error correction level.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "'plate' | 'themed'",
+            "required": false,
+            "default": "'plate'",
+            "description": "Where loading and cannot-draw are drawn: on the white plate, or on a themed ground.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { groupText } from '@noix-dev/brix-core';\nimport { CopyField, Disclosure } from '@noix-dev/brix-vue';\nimport { QrCode } from '@noix-dev/brix-vue/qr-code';\n\n// A demo key for the workshop's sign-in app, and the link the app reads from the code.\nconst key = 'DEMO2345BIKE7ABC';\nconst link = `otpauth://totp/Workshop:mara?secret=${key}&issuer=Workshop`;\n</script>\n\n<template>\n    <QrCode :value=\"link\" label=\"Code for the sign-in app\" />\n    <p>Scan this code with the sign-in app on your phone.</p>\n    <Disclosure summary=\"Can't scan?\">\n        <p>Enter this key in the app instead.</p>\n        <CopyField :value=\"key\" :display=\"groupText(key, 4)\" label=\"Copy the key\" />\n    </Disclosure>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/qr-code",
+    "peers": ["uqr"],
+    "components": [
+      {
+        "name": "QrCode",
+        "importPath": "@noix-dev/brix-react/qr-code",
+        "peers": ["uqr"],
+        "description": "A QR code: near-black modules on a white plate in every theme and both modes, because a scanner reads dark on light and many cannot read the inverse. The plate is the quiet zone, four modules at least on every side, rounded at the theme's radius with a card's hairline edge; `size` is its outer size in CSS pixels (128, 160 or 200), and each module is a whole number of pixels.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the code encodes. Never written into the document.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The code's accessible name: what it is for (\"Code for the sign-in app\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "128 | 160 | 200",
+            "required": false,
+            "default": "160",
+            "description": "The plate's outer size in CSS pixels, quiet zone included.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "level",
+            "type": "'L' | 'M' | 'Q' | 'H'",
+            "required": false,
+            "default": "'M'",
+            "description": "The error correction level.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "'plate' | 'themed'",
+            "required": false,
+            "default": "'plate'",
+            "description": "Where loading and cannot-draw are drawn: on the white plate, or on a themed ground.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { groupText } from '@noix-dev/brix-core';\nimport { CopyField, Disclosure } from '@noix-dev/brix-react';\nimport { QrCode } from '@noix-dev/brix-react/qr-code';\n\n// A demo key for the workshop's sign-in app, and the link the app reads from the code.\nconst key = 'DEMO2345BIKE7ABC';\nconst link = `otpauth://totp/Workshop:mara?secret=${key}&issuer=Workshop`;\n\nexport function Example() {\n    return (\n        <>\n            <QrCode value={link} label=\"Code for the sign-in app\" />\n            <p>Scan this code with the sign-in app on your phone.</p>\n            <Disclosure summary=\"Can't scan?\">\n                <p>Enter this key in the app instead.</p>\n                <CopyField value={key} display={groupText(key, 4)} label=\"Copy the key\" />\n            </Disclosure>\n        </>\n    );\n}\n"
+  }
+}
