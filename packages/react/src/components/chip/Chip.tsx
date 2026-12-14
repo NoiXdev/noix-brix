@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { CHIP_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { stateToneClasses, type StateTone } from '../badge';
@@ -97,7 +97,7 @@ export function Chip({
     onClick,
     ...rest
 }: ChipProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CHIP_LABELS);
     const isToggle = kind === 'toggle';
     const showRemove = kind === 'removable' && !locked;
     const toneName: StateTone = Object.hasOwn(stateToneClasses, tone) ? tone : 'neutral';

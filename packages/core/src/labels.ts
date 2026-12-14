@@ -5,6 +5,7 @@ import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
 import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
+import { CHIP_LABELS } from './labels/chip';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COLOUR_PICKER_LABELS } from './labels/colour-picker';
 import { COMBOBOX_LABELS } from './labels/combobox';
@@ -1414,6 +1415,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...COLOUR_PICKER_LABELS,
     ...APPEARANCE_PICKER_LABELS,
     ...STEPPER_LABELS,
+    ...CHIP_LABELS,
     sparklineRangeText: '{min} to {max}',
     sparklineFlatText: '{value} throughout',
     sparklineEmpty: 'no data',
@@ -1461,8 +1463,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceRunning: 'Timer running',
     timerChipAnnouncePaused: 'Timer paused',
     timerChipAnnounceStopped: 'Timer stopped',
-    chipRemove: 'Remove {label}',
-    chipLocked: 'Locked',
     blockingRetry: 'Try now',
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',

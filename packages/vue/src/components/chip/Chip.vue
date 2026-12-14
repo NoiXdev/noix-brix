@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { CHIP_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { stateToneClasses, type StateTone } from '../badge';
 import { LockIcon, XIcon } from '../icon';
 import {
@@ -87,7 +87,7 @@ const model = latchedModel(() => props.pressed, false);
 const isPressed = computed(() => model.current.value === true);
 const attrs = useAttrs();
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CHIP_LABELS);
 
 const isToggle = computed(() => props.kind === 'toggle');
 const showRemove = computed(() => props.kind === 'removable' && !props.locked);

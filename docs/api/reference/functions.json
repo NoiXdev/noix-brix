@@ -2511,6 +2511,13 @@
             "description": "The labels the change diff family reads, with their English defaults."
           },
           {
+            "name": "CHIP_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ chipRemove: string; chipLocked: string; }>",
+            "value": null,
+            "description": "The labels the chip family reads, with their English defaults."
+          },
+          {
             "name": "cleanUiLabels",
             "kind": "function",
             "signature": "(overrides: Partial<UiLabels>) => Partial<UiLabels>",
@@ -2939,6 +2946,7 @@
           "BuildStampLabels",
           "CalloutLabels",
           "ChangeDiffLabels",
+          "ChipLabels",
           "CodeEditorLabels",
           "ColourPickerLabels",
           "ComboboxLabels",
