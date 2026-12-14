@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { formatBytes, formatLabel, safeHref as coreSafeHref } from '@noix-dev/brix-core';
+import {
+    COMMENTS_LABELS,
+    formatBytes,
+    formatLabel,
+    safeHref as coreSafeHref,
+} from '@noix-dev/brix-core';
 import { computed, watchEffect } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
 
@@ -59,7 +64,7 @@ function isAttachmentPreview(url: unknown): boolean {
     return isBlank(url) || coreSafeHref(url as string, 'picture') !== null;
 }
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMMENTS_LABELS);
 
 const safeHref = computed(() => isAttachmentHref(props.href));
 const preview = computed(() =>

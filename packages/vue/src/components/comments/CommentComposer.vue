@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -101,7 +101,7 @@ const emit = defineEmits<{
     (e: 'submit', payload: { body: string; level: string | undefined }): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMMENTS_LABELS);
 
 /**
  * The reach a reply may not exceed. `undefined` is a new comment; a **number** is the reach of the

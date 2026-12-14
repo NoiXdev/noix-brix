@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 
 /**
@@ -15,7 +16,7 @@ const props = defineProps<{
     class?: string;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMMENTS_LABELS);
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -98,7 +99,7 @@ const props = withDefaults(
     { density: 'card' },
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMMENTS_LABELS);
 
 const unreadText = computed(() => props.unreadLabel ?? labels.value.commentsUnread);
 

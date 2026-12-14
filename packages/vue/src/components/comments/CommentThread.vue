@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
@@ -102,7 +103,7 @@ const emit = defineEmits<{
     (e: 'update:filterLevel', value: string): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMMENTS_LABELS);
 
 /**
  * One option fewer than two is a control that cannot be used: a radio group offering "all levels"

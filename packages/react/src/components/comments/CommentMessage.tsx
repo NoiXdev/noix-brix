@@ -1,5 +1,6 @@
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
 import type { ComponentProps, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
 import { Badge, type Tone } from '../badge';
@@ -174,7 +175,7 @@ export function CommentMessage({
     className,
     ...rest
 }: CommentMessageProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMMENTS_LABELS);
     const unreadText = unreadLabel ?? labels.commentsUnread;
     /** The avatar shrinks for the row density and for an answer — two reasons, one size. */
     const small = density === 'row' || answer === true;

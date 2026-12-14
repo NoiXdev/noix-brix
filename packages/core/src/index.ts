@@ -22,6 +22,7 @@ export * from './jsonSearch';
 export * from './labels';
 export * from './labels/board';
 export * from './labels/combobox';
+export * from './labels/comments';
 export * from './labels/context-menu';
 export * from './labels/cron-field';
 export * from './labels/data-table';

@@ -1,6 +1,6 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -144,7 +144,7 @@ export function CommentComposer({
     className,
     ...rest
 }: CommentComposerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMMENTS_LABELS);
     const [body, setBody] = useControllableState<string>({
         value,
         defaultValue: defaultValue ?? '',

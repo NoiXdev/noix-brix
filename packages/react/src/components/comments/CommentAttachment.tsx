@@ -1,6 +1,6 @@
-import { formatBytes, formatLabel, safeHref } from '@noix-dev/brix-core';
+import { COMMENTS_LABELS, formatBytes, formatLabel, safeHref } from '@noix-dev/brix-core';
 import { type ComponentProps, useEffect } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
 
@@ -72,7 +72,7 @@ export function CommentAttachment({
     className,
     ...rest
 }: CommentAttachmentProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMMENTS_LABELS);
     const safeHref = isAttachmentHref(href);
     const given = previewUrl !== undefined && previewUrl !== null && previewUrl !== '';
     const preview = given && isAttachmentPreview(previewUrl) ? previewUrl : undefined;

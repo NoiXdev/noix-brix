@@ -1,5 +1,6 @@
 import { BOARD_LABELS } from './labels/board';
 import { COMBOBOX_LABELS } from './labels/combobox';
+import { COMMENTS_LABELS } from './labels/comments';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
 import { DATA_TABLE_LABELS } from './labels/data-table';
@@ -1354,6 +1355,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...IMAGE_CROP_DIALOG_LABELS,
     ...IMAGE_UPLOAD_LABELS,
     ...RICH_EDITOR_LABELS,
+    ...COMMENTS_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1369,18 +1371,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsCount: 'Notifications: {count}',
     notificationsShowing: 'Showing the latest {shown} of {total} unread.',
     notificationsShowingOne: 'Showing the latest of {total} unread.',
-    commentsUnread: 'Unread',
-    commentsLoading: 'Loading comments',
-    commentsEmpty: 'No comments yet',
-    commentsEmptyFiltered: 'No comments at this level',
-    commentsAllLevels: 'All levels',
-    commentsFilterName: 'Filter comments by level',
-    commentsLevelName: 'Who can read this',
-    commentsExternalWarning: 'Leaves the house. {label} sees this comment.',
-    commentsNoEscalation: 'An answer cannot reach further than the comment it answers.',
-    commentsSend: 'Send',
-    commentsSending: 'Sending…',
-    commentsBody: 'Comment',
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
     navMenu: 'Menu',
@@ -1640,8 +1630,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     codeEditorTabHintShort: '{tab} indents · {esc} then {tab} leaves',
     codeEditorTabHint: 'Tab indents. Press Escape, then Tab, to leave the editor.',
     codeEditorProblemsMore: 'and {count} more',
-    commentAttachments: 'Attachments',
-    commentAttachmentName: '{name}, {size}',
     sectionNavLabel: 'On this page',
     sectionNavCurrent: 'On this page: {section}',
     saveBarLabel: 'Unsaved changes',

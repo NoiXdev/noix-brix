@@ -1,5 +1,6 @@
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
 import type { ComponentProps, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
@@ -135,7 +136,7 @@ export function CommentThread({
     className,
     ...rest
 }: CommentThreadProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMMENTS_LABELS);
     const [filter, setFilter] = useControllableState<string>({
         value: filterLevel,
         defaultValue: defaultFilterLevel ?? '',

@@ -1,5 +1,6 @@
+import { COMMENTS_LABELS } from '@noix-dev/brix-core';
 import type { ComponentProps } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 
 type CommentAttachmentsProps = ComponentProps<'ul'> & {
@@ -20,7 +21,7 @@ export function CommentAttachments({
     children,
     ...rest
 }: CommentAttachmentsProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMMENTS_LABELS);
     return (
         <ul
             {...rest}

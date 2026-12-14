@@ -2483,6 +2483,13 @@
             "description": "The labels the combobox family reads, with their English defaults."
           },
           {
+            "name": "COMMENTS_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the comments family reads, with their English defaults."
+          },
+          {
             "name": "CONTEXT_MENU_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ tableActions: string; }>",
@@ -2724,6 +2731,7 @@
         "types": [
           "BoardLabels",
           "ComboboxLabels",
+          "CommentsLabels",
           "ContextMenuLabels",
           "CronFieldLabels",
           "DataTableLabels",

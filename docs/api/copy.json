@@ -42,15 +42,15 @@
         "models": [],
         "events": [
           {
-            "name": "copy-failed",
-            "payload": "",
-            "description": "The code could not be copied.",
-            "source": "brix"
-          },
-          {
             "name": "copied",
             "payload": "value: string",
             "description": "The code is on the clipboard: what was copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The code could not be copied.",
             "source": "brix"
           }
         ],
@@ -140,15 +140,15 @@
         "models": [],
         "events": [
           {
-            "name": "copy-failed",
-            "payload": "",
-            "description": "The text could not be copied.",
-            "source": "brix"
-          },
-          {
             "name": "copied",
             "payload": "value: string",
             "description": "The text is on the clipboard: what was copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The text could not be copied.",
             "source": "brix"
           }
         ],
@@ -211,15 +211,15 @@
         "models": ["v-model:revealed"],
         "events": [
           {
-            "name": "copy-failed",
-            "payload": "",
-            "description": "The value could not be copied.",
-            "source": "brix"
-          },
-          {
             "name": "copied",
             "payload": "value: string",
             "description": "The value is on the clipboard: what was copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The value could not be copied.",
             "source": "brix"
           },
           {
