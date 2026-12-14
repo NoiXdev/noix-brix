@@ -12,7 +12,8 @@ import {
     QR_PLATE_CLASS,
     QR_SKELETON_PLATE,
     QR_SKELETON_THEMED,
-    QR_SR_ONLY,
+    QR_SR_ONLY_PLATE,
+    QR_SR_ONLY_THEMED,
     QR_SVG,
     QR_THEMED_CLASS,
 } from './qrClasses';
@@ -132,7 +133,11 @@ export function QrCode({
                         aria-hidden="true"
                         className={placeholder === 'plate' ? QR_SKELETON_PLATE : QR_SKELETON_THEMED}
                     />
-                    <span className={QR_SR_ONLY}>{labels.qrCodeLoading}</span>
+                    <span
+                        className={placeholder === 'plate' ? QR_SR_ONLY_PLATE : QR_SR_ONLY_THEMED}
+                    >
+                        {labels.qrCodeLoading}
+                    </span>
                 </>
             ) : (
                 <span

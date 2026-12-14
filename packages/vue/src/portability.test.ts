@@ -51,6 +51,28 @@ function bareOptionalRoles(source: string, fallbacks: Map<string, string>): stri
     return found;
 }
 
+/**
+ * Every hex colour `source` writes in a place a colour is drawn from, as the text that leads to
+ * it: anywhere inside an arbitrary value (`bg-[#…]`, `bg-[color-mix(in_oklab,#…_8%,white)]`), an
+ * SVG `fill` or `stroke` however it is bound (`fill="#…"`, `:fill="'#…'"`, `fill={'#…'}`), a
+ * `style` value as a string or an object (`style="color:#…"`, `style={{ color: '#…' }}`,
+ * `:style="{ color: '#…' }"`), and a colour property of an object (`color: '#…'`). A reference to
+ * an id is not a colour, so a hex-looking id after `url(` is skipped, and an `href="#…"` never
+ * matches, because nothing here reads `href`.
+ */
+function rawHexColours(source: string): string[] {
+    const hex = String.raw`(?<!url\(\s*)#[0-9a-f]{3,8}(?![0-9a-z])`;
+    const shapes = [
+        String.raw`\[[^\]\s]*${hex}`,
+        String.raw`\b(?:fill|stroke)\s*[=:]\s*[{"'\`\s]*${hex}`,
+        String.raw`\bstyle\s*[=:]\s*(?:"[^"]*|'[^']*|\{[^}]*)${hex}`,
+        String.raw`\b(?:color|background(?:-?color)?|backgroundColor|border(?:-?color)?|borderColor|outline(?:-?color)?)\s*:\s*["'\`]?\s*${hex}`,
+    ];
+    return shapes.flatMap((shape) =>
+        [...source.matchAll(new RegExp(shape, 'gi'))].map((match) => match[0]),
+    );
+}
+
 describe('portability', () => {
     const files = sourceFiles('src');
 
@@ -96,6 +118,36 @@ describe('portability', () => {
     // outside `qr-code/` writes a hex colour as an arbitrary class value (`bg-[#…]`) or as an SVG
     // `fill` or `stroke`, and `qr-code/` writes exactly its two. The code editor's lint glyph is
     // taken out by name, once: it is a mask image, whose `#000` is read as alpha, never seen.
+    // The matcher above is only as wide as the shapes it is known to catch, so it is run over
+    // each shape here, and over the ones that are not a colour and must pass.
+    it('catches a raw hex colour in every shape a component could draw it in', () => {
+        const caught = [
+            'bg-[#123456]',
+            'bg-[color-mix(in_oklab,#123456_8%,white)]',
+            'shadow-[0_0_0_1px_#abc]',
+            'fill="#000"',
+            `:fill="'#000'"`,
+            `fill={'#000'}`,
+            'stroke={"#000"}',
+            'stroke={`#000`}',
+            'style="color:#123"',
+            `style={{ color: '#123' }}`,
+            `:style="{ color: '#123' }"`,
+            `const look = { backgroundColor: '#123456' };`,
+        ];
+        for (const sample of caught) expect(rawHexColours(sample), sample).not.toEqual([]);
+        const passed = [
+            'href="#top"',
+            'href="#abc"',
+            'mask-[url(#abc)]',
+            'fill="url(#abc)"',
+            'bg-[var(--primary)]',
+            'fill="currentColor"',
+            `style={{ width: '12px' }}`,
+        ];
+        for (const sample of passed) expect(rawHexColours(sample), sample).toEqual([]);
+    });
+
     it('writes a hex colour only in the QR code, and there exactly its two', () => {
         const MASK = 'stroke="#000"';
         let masks = 0;
@@ -107,13 +159,11 @@ describe('portability', () => {
                 source = source.replaceAll(MASK, '');
             }
             if (file.includes('/qr-code/')) {
-                for (const match of source.matchAll(/#[0-9a-f]{3,8}\b/gi)) fixed.add(match[0]);
+                for (const match of source.matchAll(/#[0-9a-f]{3,8}(?![0-9a-z])/gi))
+                    fixed.add(match[0]);
                 continue;
             }
-            expect(source, file).not.toMatch(/\[#[0-9a-f]{3,8}\b/i);
-            expect(source, file).not.toMatch(
-                /\b(?:fill|stroke)(?:=|:\s*)\{?\s*["'`]#[0-9a-f]{3,8}\b/i,
-            );
+            expect(rawHexColours(source), file).toEqual([]);
         }
         expect(masks).toBe(1);
         expect([...fixed].sort()).toEqual(['#0E1117', '#FFFFFF']);

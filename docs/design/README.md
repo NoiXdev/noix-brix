@@ -5790,10 +5790,11 @@ part wider than its box. **No code was scanned with a phone**, at any size or in
   the value renders the part at once and the plate does not jump.
 - **The loading state is a skeleton hidden from assistive technology and a visually hidden
   sentence** ("Loading the code") with `aria-busy` on the root, where the page draws the plate as
-  `role="img"` with a name: nothing is an image until there is a code. The walk reads that hidden
-  sentence on the white plate in its inherited page ink in dark mode, at 1.04 (kingfisher), 1.19
-  (graphite) and 1.18 (noix), seven times on the page, in both playgrounds; nothing paints it, so
-  no reader sees it, but the panel reports it (`docs/residuals.md`).
+  `role="img"` with a name: nothing is an image until there is a code. The hidden sentence takes
+  its ground's ink, never the page's: the module ink on the plate (`#0E1117`, 18.90:1 in every
+  theme and mode) and `--muted-foreground` on the themed ground, the pair that ground's message is
+  drawn in. Nothing paints it, but the contrast walk reads it, and in the page's own ink it read
+  1.04 to 1.19 on the plate in every dark mode.
 - **The too-long glyph is `FileTextIcon`** and the failed one `CircleAlertIcon`, because the page's
   three-line glyph is not in the icon family.
 - **The root is a `span`**, where the page draws a `div`, so the part can sit inside a line of text.

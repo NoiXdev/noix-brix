@@ -23,12 +23,17 @@ code, or it does not find the code at all.
 modes: 18.90:1, which no theme can move. They are not roles, because a role is a name every theme
 binds to its own value, and these must not follow a theme. They live as two private constants in
 `qr-code/qrClasses.ts` in each package, each with a comment saying why, and the class strings
-write them literally so Tailwind compiles them. They are not in `contract.json`, so `theme:check`
-does not see them; `portability.test.ts` in both packages holds the exception narrow instead: no
-component outside `qr-code/` writes a hex colour as an arbitrary class value or an SVG `fill` or
-`stroke`, and `qr-code/` writes exactly these two (the plate's skeleton is a `color-mix()` of the
-same two). The one other hex value in a component, the code editor's lint glyph, is a mask whose
-colour is read as alpha only, and is taken out of that rule by its exact string, once.
+write them literally so Tailwind compiles them, in that file and nowhere else (the plate, its
+skeleton, the message on the plate and the visually hidden loading sentence on it, which takes
+the module ink so that a contrast walk does not read it in the page's ink on the plate). They are
+not in `contract.json`, so `theme:check` does not see them; `portability.test.ts` in both packages
+holds the exception narrow instead: no component outside `qr-code/` writes a hex colour anywhere
+inside an arbitrary value (`bg-[#…]`, a `color-mix()` in one), as an SVG `fill` or `stroke` however
+it is bound, in a `style` value as a string or an object, or as an object's colour property, and
+`qr-code/` writes exactly these two (the plate's skeleton is a `color-mix()` of the same two). The
+suite runs that matcher over a sample of each shape, so its width is pinned. The one other hex
+value in a component, the code editor's lint glyph, is a mask whose colour is read as alpha only,
+and is taken out of that rule by its exact string, once.
 
 **The plate is the quiet zone.** The part is a plate of the given outer size (`128`, `160` or
 `200` CSS pixels), rounded at the theme's radius, with a card's `ring-1 ring-foreground/10`

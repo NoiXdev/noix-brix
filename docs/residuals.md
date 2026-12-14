@@ -625,11 +625,6 @@ the selection is not collapsed.
 - **No code was scanned with a phone**, at any size, in either mode, in either playground. The
   suites compare the drawing with `uqr`'s own matrix, so a generator that returned a wrong matrix
   would pass them.
-- **The contrast walk reads the hidden loading sentence.** The visually hidden "Loading the code"
-  inherits the page's ink, which in dark mode is light on the white plate: the walk reports it at
-  1.04 (kingfisher dark), 1.19 (graphite dark) and 1.18 (noix dark), seven times on the page, in
-  both playgrounds. Nothing paints it. **Repair:** the plate's ink on the hidden sentence, which
-  would make the walk read 18.90 there, or the instrument skipping visually hidden text.
 
 ### The stage 6 pages were seen in one browser
 

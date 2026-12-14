@@ -626,7 +626,9 @@ Figures are the gate's own, pair path, in all three themes and both dark prelude
 `--muted` ground over `--popover`, enforced at 4.5:1. Over the page and a card that ground was an
 entry already, the timer chip's. In house order it reads 4.57 6.50 5.41 6.80 5.34 7.21, kingfisher
 light the thinnest, the timer chip's figures over a card for the reason the pair above gives. The
-code itself is two fixed colours and no entry (ADR 0036). Figures are the gate's own, pair path, in
+part's visually hidden loading sentence takes the same ink on that ground, so a contrast walk reads
+it on a pair rather than in the page's ink. The code itself is two fixed colours and no entry, and
+on the plate that sentence takes the module ink (ADR 0036). Figures are the gate's own, pair path, in
 all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures

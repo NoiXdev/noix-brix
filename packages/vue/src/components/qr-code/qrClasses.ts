@@ -43,5 +43,11 @@ export const QR_GLYPH = 'size-[18px]';
 /** The code's svg, filling the plate. */
 export const QR_SVG = 'block size-full';
 
-/** The loading sentence, for a screen reader only. */
-export const QR_SR_ONLY = 'sr-only';
+/**
+ * The loading sentence on the plate, for a screen reader only, in the module ink: nothing paints
+ * it, but a contrast walk reads it, and the page's own ink is light on the plate in dark mode.
+ */
+export const QR_SR_ONLY_PLATE = 'sr-only text-[#0E1117]';
+
+/** The loading sentence on the themed ground, in the ink that ground's message is drawn in. */
+export const QR_SR_ONLY_THEMED = 'sr-only text-muted-foreground';

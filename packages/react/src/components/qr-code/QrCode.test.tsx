@@ -215,6 +215,13 @@ function expectLoading(el: HTMLElement, placeholder: 'plate' | 'themed'): void {
     }
     const hidden = el.querySelector('.sr-only')!;
     expect(hidden.textContent).toBe('Loading the code');
+    // The hidden sentence takes its ground's ink rather than the page's, so a contrast walk
+    // reads it on the plate in the module ink and on the themed ground in the role it pairs with.
+    if (placeholder === 'plate') {
+        expect(hidden.className).toBe('sr-only text-[#0E1117]');
+    } else {
+        expect(hidden.className).toBe('sr-only text-muted-foreground');
+    }
 }
 
 describe('QrCode, cannot draw', () => {

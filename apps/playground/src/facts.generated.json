@@ -699,9 +699,9 @@
     },
     "deps": ["@noix-dev/brix-core", "uqr"],
     "files": 8,
-    "fixed": 3,
-    "lines": 667,
-    "roles": 5,
+    "fixed": 4,
+    "lines": 683,
+    "roles": 6,
     "source": "brix",
     "tests": 3
   },
