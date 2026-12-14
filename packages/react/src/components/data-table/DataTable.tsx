@@ -103,8 +103,10 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // not a stop either (no `tabIndex`, no ring, the arrows walk past it), while in a tree
     // every row stays a stop. Its link, if `rowHref` gives one, is still a link of its own,
     // and its menu still opens from the kebab and a right-click, giving focus back to the
-    // kebab. A focused row that stops opening hands focus on as a row that left does. The
-    // function is called per row on every render, so it should be cheap and pure.
+    // kebab. A focused row that stops opening hands focus on as a row that left does. So
+    // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
+    // A menu open from the row stays open and gives focus back to the kebab when it closes.
+    // The function is called per row on every render, so it should be cheap and pure.
     rowActivatable?: RowActivatable<T>;
     /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;

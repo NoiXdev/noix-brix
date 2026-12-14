@@ -482,3 +482,65 @@ describe("DataTable's row menu on a row that does not open", () => {
         expect(document.activeElement).toBe(kebab());
     });
 });
+
+// A row that stops opening while something of it holds focus. The menu case is the owner's
+// ruling: a menu closing under the user is worse than a focus move that comes late.
+describe('DataTable when a row stops opening under its menu', () => {
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+    // Past the table's last retry of a focus move (a zero-delay timer, then 50ms).
+    const pastRetries = async (): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await flushPromises();
+    };
+    const escape = (): void => {
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+    };
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+    const opensAll = (): boolean => true;
+    const opensNotOne = (row: unknown): boolean => (row as Job).id !== 1;
+    const kebab = (): HTMLElement =>
+        document.querySelector<HTMLElement>('[data-testid="data-table-row-menu-1"]')!;
+    const rowOf = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`tbody tr[data-row-key="${id}"]`)!;
+
+    // Fails if: the menu closes when its row stops opening, or Escape then leaves focus anywhere
+    // but the row's kebab (the roving stop, say).
+    it('keeps the menu open and gives focus back to the kebab on Escape', async () => {
+        const wrapper = mountJobs({ rowActions, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        await wrapper.setProps({ rowActivatable: opensNotOne } as never);
+        await settle();
+        await pastRetries();
+        expect(rowOf(1).hasAttribute('tabindex')).toBe(false);
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        escape();
+        await settle();
+        await pastRetries();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+
+    // Fails if: focus stays on a control inside a row that is no longer a stop, instead of moving
+    // to the stop now at the row's position, as for a row that left.
+    it('moves focus from a control in the row to the stop at its position', async () => {
+        const wrapper = mountJobs({ rowActions, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        expect(document.activeElement).toBe(kebab());
+        await wrapper.setProps({ rowActivatable: opensNotOne } as never);
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(rowOf(2));
+        expect(rowOf(2).getAttribute('tabindex')).toBe('0');
+    });
+});

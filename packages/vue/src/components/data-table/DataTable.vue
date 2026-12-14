@@ -279,8 +279,10 @@ const props = withDefaults(
         // not a stop either (no `tabindex`, no ring, the arrows walk past it), while in a tree
         // every row stays a stop. Its link, if `rowHref` gives one, is still a link of its own,
         // and its menu still opens from the kebab and a right-click, giving focus back to the
-        // kebab. A focused row that stops opening hands focus on as a row that left does. The
-        // function is called per row on every render, so it should be cheap and pure.
+        // kebab. A focused row that stops opening hands focus on as a row that left does. So
+        // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
+        // A menu open from the row stays open and gives focus back to the kebab when it closes.
+        // The function is called per row on every render, so it should be cheap and pure.
         rowActivatable?: RowActivatable<T>;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -1332,13 +1334,14 @@ function heldRow(): HTMLElement | null {
     );
 }
 
-// A row that leaves the stops (it is not drawn any more, or no longer opens) hands the stop back for
-// good: it does not take it again if it comes back later. If a body row held focus (the row itself, an element inside it, or the menu
-// opened from it) when it left, focus goes to the row now at its position, or the last drawn row,
-// so a keyboard user does not lose their place to the document; with no body row left, focus is
-// left alone. A table that did not hold focus never takes it. If the row only MOVED (a sort), the
-// keyed diff re-inserts its element and the browser drops focus, so focus is put back. The watcher
-// runs before the render, so the DOM is still the old one when it looks.
+// A row that leaves the stops (it is not drawn any more, or no longer opens) hands the stop back
+// for good: it does not take it again if it comes back later. If a body row held focus (the row
+// itself, an element inside it, or the menu opened from it) when it left, focus goes to the row
+// now at its position, or the last drawn row, so a keyboard user does not lose their place to the
+// document; with no body row left, focus is left alone. A table that did not hold focus never
+// takes it. If the row only MOVED (a sort), the keyed diff re-inserts its element and the browser
+// drops focus, so focus is put back. The watcher runs before the render, so the DOM is still the
+// old one when it looks.
 watch(stopKeys, async (keys) => {
     const last = lastFocusedKey.value;
     const left = last !== null && !keys.includes(last);
