@@ -85,6 +85,14 @@ render would have none.
 - **A consumer who loads slices gains again**: the slice named after each family the application
   draws, spread into the provider, costs about 0.1 kB in the table above, where the whole
   `de.json` costs about 11.4 kB in Vue and 11.9 kB in React. The whole catalogue still works.
+- **A consumer who loads slices also loads the slices of the families drawn inside the ones it
+  uses.** A component reads its own family's words only, so the confirm dialog a pagination opens
+  draws its English default unless the confirm dialog's slice is loaded too. Which families each
+  family draws is listed in `docs/usage.md`, under "The families a family draws".
+- **`DEFAULT_UI_LABELS` lists its keys in the order of the family spreads**, the toast's first,
+  where it used to list them in the order the table was written in. The contents are equal; the
+  order shows only to code that iterates its keys (`useUiLabels()` and `mergeUiLabels({})` share
+  it), for example to build a template for a translation.
 - **`useUiLabels()` in application code costs the whole table**, about 8 kB gzipped in the table
   above, wherever it is called. It is the door for an application that wants every word; a
   component never uses it.

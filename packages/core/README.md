@@ -138,8 +138,9 @@ const labels = { ...dataTable, ...toast };
 ```
 
 A word several families share is in each of their slices. Load the slice of every family on the
-page, including one that another family draws for you: each component reads its own family's
-words, and a family without its slice draws the English default. The type of one family's labels
+page, including one that another family draws for you (the families each family draws are
+listed in the repository's `docs/usage.md`, under "The families a family draws"): each component
+reads its own family's words, and a family without its slice draws the English default. The type of one family's labels
 is exported beside its constant (`ToastLabels`, so a slice of your own can be typed
 `Partial<ToastLabels>`).
 

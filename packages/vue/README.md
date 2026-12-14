@@ -104,8 +104,9 @@ app.use(createUiLabels({ ...dataTable, ...toast }));
 ```
 
 A word several families share is in each of their slices. Load the slice of every family on the
-page, including one another family draws for you: a component reads its own family's words, and a
-family without its slice draws the English default.
+page, including one another family draws for you (the families each family draws are listed in
+the repository's `docs/usage.md`, under "The families a family draws"): a component reads its own
+family's words, and a family without its slice draws the English default.
 
 `useUiLabels()` returns every label in force. Called in your own code, it brings the whole table
 of English defaults into your bundle; the components never call it.

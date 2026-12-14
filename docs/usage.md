@@ -221,6 +221,47 @@ matter. A family that draws another family's component for you does not bring th
 words: a component reads its own family's, so load the slice of each family on the page,
 including one drawn inside another. A family whose slice is missing draws its English default.
 
+### The families a family draws
+
+These families draw components of other families inside them, and those components read their
+own family's words. Load the listed slices with the family's own. The list follows every family
+drawn on the way, so a row already includes what its drawn families draw in turn. A family that
+draws no other family's words is not listed.
+
+| Family                           | Also load the slices of                           |
+| -------------------------------- | ------------------------------------------------- |
+| `address-field`                  | `dialog`, `form-field`                            |
+| `autofill` (no words of its own) | `dialog`                                          |
+| `calendar-view`                  | `date-picker`, `empty-state`                      |
+| `chart`                          | `empty-state`                                     |
+| `comments`                       | `dialog`, `form-field`, `rich-editor`, `textarea` |
+| `context-menu`                   | `row-actions`                                     |
+| `cron-field`                     | `chip`, `dialog`, `form-field`, `select`          |
+| `data-table`                     | `row-actions`, `table`                            |
+| `date-range-picker`              | `date-picker`                                     |
+| `date-time-picker`               | `date-picker`                                     |
+| `description-list`               | `copy`                                            |
+| `diff-view`                      | `callout`                                         |
+| `filter-bar`                     | `chip`                                            |
+| `image-crop-dialog`              | `dialog`                                          |
+| `image-upload`                   | `dialog`, `file-upload`, `image-crop-dialog`      |
+| `json-viewer`                    | `copy`                                            |
+| `log-viewer`                     | `chip`, `copy`                                    |
+| `morph-select`                   | `combobox`                                        |
+| `multi-select`                   | `chip`                                            |
+| `nav`                            | `dialog`                                          |
+| `pagination`                     | `confirm-dialog`                                  |
+| `rich-editor`                    | `dialog`, `form-field`                            |
+| `session`                        | `dialog`                                          |
+| `tag-input`                      | `chip`                                            |
+| `time-zone-select`               | `search-select`                                   |
+| `timeline`                       | `empty-state`                                     |
+
+`confirm-dialog` is not listed beside `dialog`, nor the other way round. A dialog's discard
+question passes its own title and both button labels to the confirm dialog it opens, and a
+confirm dialog draws its dialog without the close button and without a discard question, so
+neither shows a word of the other's family.
+
 `useUiLabels()` returns every label in force. Calling it in your own code brings the whole table
 of English defaults into your bundle, wherever it is called; the components never call it.
 
