@@ -28,6 +28,7 @@ export * from './labels/data-table';
 export * from './labels/date-picker';
 export * from './labels/date-range-picker';
 export * from './labels/date-time-picker';
+export * from './labels/description-list';
 export * from './labels/filter-bar';
 export * from './labels/filter-check-menu';
 export * from './labels/icon-picker';

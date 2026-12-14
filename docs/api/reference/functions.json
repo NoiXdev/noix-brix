@@ -2532,6 +2532,13 @@
             "description": "The English wording of every label, frozen: what a key the application does not override reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it."
           },
           {
+            "name": "DESCRIPTION_LIST_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ descriptionEmpty: string; descriptionCopy: string; }>",
+            "value": null,
+            "description": "The labels the description list family reads, with their English defaults."
+          },
+          {
             "name": "FILTER_BAR_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ filterBarFold: string; filterBarFoldCount: string; filterRemove: string; filterReset: string; resultCount: string; }>",
@@ -2688,6 +2695,7 @@
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",
+          "DescriptionListLabels",
           "FilterBarLabels",
           "FilterCheckMenuLabels",
           "IconPickerLabels",

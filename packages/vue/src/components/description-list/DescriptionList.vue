@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { DESCRIPTION_LIST_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, useSlots } from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { CopyButton } from '../copy';
@@ -73,7 +73,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(DESCRIPTION_LIST_LABELS);
 
 const keyOf = (item: DescriptionItem, index: number): string =>
     item.key ?? `${index}-${item.label}`;

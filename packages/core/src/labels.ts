@@ -7,6 +7,7 @@ import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
+import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
@@ -1342,6 +1343,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SORTABLE_LIST_LABELS,
     ...REPEATABLE_ROWS_LABELS,
     ...BOARD_LABELS,
+    ...DESCRIPTION_LIST_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1444,8 +1446,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceStopped: 'Timer stopped',
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
-    descriptionEmpty: 'Not set',
-    descriptionCopy: 'Copy {label}',
     changeFrom: 'from',
     changeTo: 'to',
     changeEmpty: 'empty',

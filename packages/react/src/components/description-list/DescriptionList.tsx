@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { DESCRIPTION_LIST_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { CopyButton } from '../copy';
@@ -113,7 +113,7 @@ export function DescriptionList({
     className,
     ...rest
 }: DescriptionListProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DESCRIPTION_LIST_LABELS);
     const columned = layout === 'columns';
 
     return (
