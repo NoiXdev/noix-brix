@@ -43,6 +43,7 @@ import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
+import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
 
 /**
  * Every string the shared building blocks render, so an application can supply its own
@@ -1376,6 +1377,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DIALOG_LABELS,
     ...CONFIRM_DIALOG_LABELS,
     ...SESSION_LABELS,
+    ...UPDATE_NOTICE_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1453,9 +1455,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceStopped: 'Timer stopped',
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
-    updateTitle: 'New version available',
-    updateText: 'Reload to use it.',
-    updateReload: 'Reload',
     blockingRetry: 'Try now',
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',

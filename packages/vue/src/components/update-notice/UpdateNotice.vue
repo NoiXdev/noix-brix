@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { UPDATE_NOTICE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useAttrs } from 'vue';
 import { XIcon } from '../icon';
 import { type ClassValue, cn } from '../../lib/cn';
@@ -62,7 +63,7 @@ defineEmits<{
     dismiss: [];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(UPDATE_NOTICE_LABELS);
 </script>
 
 <template>

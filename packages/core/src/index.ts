@@ -64,6 +64,7 @@ export * from './labels/table';
 export * from './labels/tag-input';
 export * from './labels/time-zone-select';
 export * from './labels/toast';
+export * from './labels/update-notice';
 export * from './lineDiff';
 export * from './linkDoor';
 export * from './logView';

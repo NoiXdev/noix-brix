@@ -2796,6 +2796,13 @@
             "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
             "value": null,
             "description": "The labels the toast family reads, with their English defaults."
+          },
+          {
+            "name": "UPDATE_NOTICE_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ dismiss: string; updateTitle: string; updateText: string; updateReload: string; }>",
+            "value": null,
+            "description": "The labels the update notice family reads, with their English defaults."
           }
         ],
         "types": [
@@ -2842,7 +2849,8 @@
           "TagInputLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
-          "UiLabels"
+          "UiLabels",
+          "UpdateNoticeLabels"
         ]
       },
       {

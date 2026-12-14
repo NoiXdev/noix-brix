@@ -1,5 +1,6 @@
+import { UPDATE_NOTICE_LABELS } from '@noix-dev/brix-core';
 import type { ComponentProps, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { XIcon } from '../icon';
@@ -68,7 +69,7 @@ export function UpdateNotice({
     className,
     ...rest
 }: UpdateNoticeProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(UPDATE_NOTICE_LABELS);
 
     if (!available) {
         return null;
