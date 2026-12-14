@@ -2546,6 +2546,13 @@
             "description": "The labels the multi select family reads, with their English defaults."
           },
           {
+            "name": "SEARCH_FIELD_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ searchFieldClear: string; }>",
+            "value": null,
+            "description": "The labels the search field family reads, with their English defaults."
+          },
+          {
             "name": "SEARCH_SELECT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2582,6 +2589,7 @@
           "DateTimePickerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
+          "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",
           "TagInputLabels",

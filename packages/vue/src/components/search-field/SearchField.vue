@@ -9,7 +9,8 @@ import {
     watch,
     type HTMLAttributes,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { SEARCH_FIELD_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useTextFieldModel } from '../../lib/textFieldModel';
@@ -96,7 +97,7 @@ const emit = defineEmits<{
 
 const modelValue = useVModel(props, 'modelValue', emit, { passive: true, defaultValue: '' });
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(SEARCH_FIELD_LABELS);
 const input = ref<HTMLInputElement | null>(null);
 
 // The text model reads and writes `model` as a string or a number; this field only ever holds a

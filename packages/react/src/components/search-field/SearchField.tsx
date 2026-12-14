@@ -7,7 +7,8 @@ import type {
     ReactNode,
     Ref,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { SEARCH_FIELD_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { buttonVariants } from '../button';
@@ -106,7 +107,7 @@ export function SearchField({
     ref,
     ...rest
 }: SearchFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SEARCH_FIELD_LABELS);
     const [current, setCurrent] = useControllableState<string>({
         value,
         defaultValue: defaultValue ?? '',
