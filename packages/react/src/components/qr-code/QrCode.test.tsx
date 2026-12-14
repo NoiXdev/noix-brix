@@ -136,13 +136,89 @@ describe('QrCode, drawn', () => {
         for (const value of [PAIR, UMLAUT]) {
             const wrapper = draw({ value, 'data-job': '1042' });
             await flushPromises();
-            const el = root(wrapper);
-            expect(el.textContent).not.toContain(value);
-            for (const node of [el, ...el.querySelectorAll('*')]) {
-                for (const attr of node.attributes) expect(attr.value).not.toContain(value);
-            }
-            expect(el.outerHTML).not.toContain(value);
+            expectValueNowhere(root(wrapper), value);
         }
+    });
+
+    // Fails if: the value reaches a text node, an attribute or the console in a state other than
+    // the drawn one: loading, too long or failed.
+    it('writes the value nowhere in the loading, too-long and failed states', async () => {
+        const consoles = (['log', 'warn', 'error', 'info', 'debug'] as const).map((name) =>
+            vi.spyOn(console, name).mockImplementation(() => {}),
+        );
+        const states: [string, () => void][] = [
+            [
+                'loading',
+                () => vi.mocked(loadGenerator).mockImplementationOnce(() => new Promise(() => {})),
+            ],
+            [
+                'too-long',
+                () =>
+                    vi.mocked(loadGenerator).mockImplementationOnce(() =>
+                        generatorWith(() => {
+                            throw new RangeError('too long');
+                        }),
+                    ),
+            ],
+            [
+                'failed',
+                () =>
+                    vi
+                        .mocked(loadGenerator)
+                        .mockImplementationOnce(() => Promise.reject(new Error('offline'))),
+            ],
+            [
+                'failed',
+                () =>
+                    vi.mocked(loadGenerator).mockImplementationOnce(() =>
+                        generatorWith(() => {
+                            throw new Error('broken');
+                        }),
+                    ),
+            ],
+        ];
+        for (const value of [PAIR, UMLAUT]) {
+            for (const [state, arrange] of states) {
+                arrange();
+                const wrapper = draw({ value, 'data-job': '1042' });
+                await flushPromises();
+                expect(root(wrapper).dataset.state).toBe(state);
+                expectValueNowhere(root(wrapper), value);
+            }
+            for (const spy of consoles) {
+                expect(JSON.stringify(spy.mock.calls.map(String))).not.toContain(value);
+            }
+        }
+        consoles.forEach((spy) => spy.mockRestore());
+    });
+
+    // Fails if: a code with an empty or blank label, which has no accessible name, stays silent in
+    // development, or the warning carries the encoded value.
+    it('warns once in development when its label is empty or blank', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const label of ['', '   ']) {
+            draw({ label });
+            await flushPromises();
+        }
+        expect(warn).toHaveBeenCalledTimes(2);
+        for (const call of warn.mock.calls) {
+            expect(String(call[0])).toContain('`QrCode`');
+            expect(String(call[0])).not.toContain(PAIR);
+        }
+        draw({});
+        await flushPromises();
+        expect(warn).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
+    });
+
+    it('stays silent about an empty label in production', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.stubEnv('NODE_ENV', 'production');
+        draw({ label: '' });
+        await flushPromises();
+        expect(warn).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
+        warn.mockRestore();
     });
 
     it('names the svg by its label', async () => {
@@ -195,6 +271,15 @@ describe('QrCode, loading', () => {
         });
     }
 });
+
+/** The value is in no text node and no attribute of the part or anything under it. */
+function expectValueNowhere(el: HTMLElement, value: string): void {
+    expect(el.textContent).not.toContain(value);
+    for (const node of [el, ...el.querySelectorAll('*')]) {
+        for (const attr of node.attributes) expect(attr.value).not.toContain(value);
+    }
+    expect(el.outerHTML).not.toContain(value);
+}
 
 function expectLoading(el: HTMLElement, placeholder: 'plate' | 'themed'): void {
     expect(el.dataset.state).toBe('loading');

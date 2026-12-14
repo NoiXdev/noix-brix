@@ -67,6 +67,19 @@ export function QrCode({
     const [generator, setGenerator] = useState<Generator | null>(null);
     const [failed, setFailed] = useState(false);
 
+    // A code whose `label` is empty or blank has no name: its `role="img"` says nothing. Said once
+    // per mount in development, as `RadioGroup` says a missing name, and never with the value in it.
+    const named = label.trim() !== '';
+    useEffect(() => {
+        if (named || process.env.NODE_ENV === 'production') return;
+        console.warn(
+            'Warning: `QrCode` has no accessible name.\n\n' +
+                'Give it a `label` that says what the code is for.',
+        );
+        // Once per mount, as the Vue family's `onMounted`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     useEffect(() => {
         let live = true;
         loadGenerator().then(

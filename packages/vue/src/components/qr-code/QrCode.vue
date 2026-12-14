@@ -63,6 +63,16 @@ const generator = shallowRef<Generator | null>(null);
 const failed = shallowRef(false);
 let live = true;
 
+// A code whose `label` is empty or blank has no name: its `role="img"` says nothing. Said once per
+// mount in development, as `RadioGroup` says a missing name, and never with the value in it.
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production' || props.label.trim() !== '') return;
+    console.warn(
+        'Warning: `QrCode` has no accessible name.\n\n' +
+            'Give it a `label` that says what the code is for.',
+    );
+});
+
 onMounted(() => {
     loadGenerator().then(
         (loaded) => {
