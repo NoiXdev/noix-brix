@@ -2469,6 +2469,13 @@
             "description": "The labels the board family reads, with their English defaults."
           },
           {
+            "name": "BREADCRUMBS_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ breadcrumbsLabel: string; breadcrumbsMore: string; }>",
+            "value": null,
+            "description": "The labels the breadcrumbs family reads, with their English defaults."
+          },
+          {
             "name": "CALLOUT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; }>",
@@ -2835,6 +2842,7 @@
         ],
         "types": [
           "BoardLabels",
+          "BreadcrumbsLabels",
           "CalloutLabels",
           "ChangeDiffLabels",
           "CodeEditorLabels",

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
-import { formatLabel } from '@noix-dev/brix-core';
+import { BREADCRUMBS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import EngineChild from '../../lib/EngineChild.vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useLinkDoor } from '../../lib/routerLink';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
 import { EllipsisIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
@@ -61,7 +61,7 @@ const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(BREADCRUMBS_LABELS);
 const door = useLinkDoor();
 /** A crumb's link, or `null` (no `to`, or a route object no link can be drawn for). */
 const crumbLink = (index: number) => door(props.items[index]?.to);

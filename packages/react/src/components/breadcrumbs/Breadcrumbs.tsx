@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { BREADCRUMBS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
@@ -89,7 +89,7 @@ export function Breadcrumbs({
     ref,
     ...rest
 }: BreadcrumbsProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(BREADCRUMBS_LABELS);
     const linkDoor = useLinkDoor();
     const sig = trailKey(items);
 
