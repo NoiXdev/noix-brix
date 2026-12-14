@@ -2623,6 +2623,13 @@
             "description": "The labels the select family reads, with their English defaults."
           },
           {
+            "name": "SORTABLE_LIST_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the sortable list family reads, with their English defaults."
+          },
+          {
             "name": "SPLIT_BUTTON_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ moreActions: string; }>",
@@ -2677,6 +2684,7 @@
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",
+          "SortableListLabels",
           "SplitButtonLabels",
           "TableLabels",
           "TagInputLabels",

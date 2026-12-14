@@ -1,4 +1,5 @@
 import {
+    SORTABLE_LIST_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -17,7 +18,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
@@ -133,7 +134,7 @@ export function SortableList<T extends SortableItem>({
     ref,
     ...rest
 }: SortableListProps<T>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SORTABLE_LIST_LABELS);
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
     const list = useRef<HTMLUListElement | null>(null);

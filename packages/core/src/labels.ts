@@ -18,6 +18,7 @@ import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
+import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
 import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
@@ -1336,6 +1337,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...ROW_ACTIONS_LABELS,
     ...CONTEXT_MENU_LABELS,
     ...SPLIT_BUTTON_LABELS,
+    ...SORTABLE_LIST_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1677,8 +1679,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
-    sortableListMoveUp: 'Move {label} up',
-    sortableListMoveDown: 'Move {label} down',
     boardCount: '{count} cards',
     boardCountLimit: '{count} cards, limit {limit}',
     boardOverLimit: '{over} over the limit of {limit}',

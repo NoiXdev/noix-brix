@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends SortableItem">
 import {
+    SORTABLE_LIST_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -15,7 +16,7 @@ import {
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { Button } from '../button';
@@ -102,7 +103,7 @@ defineSlots<{
     item?(props: { item: T; index: number; lifted: boolean }): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SORTABLE_LIST_LABELS);
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
 
