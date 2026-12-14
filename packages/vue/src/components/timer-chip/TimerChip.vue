@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import {
+    TIMER_CHIP_LABELS,
     formatLabel,
     formatTimerElapsed,
     timerElapsedMs,
@@ -10,7 +11,7 @@ import {
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
@@ -96,7 +97,7 @@ const emit = defineEmits<{
     stop: [];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(TIMER_CHIP_LABELS);
 const door = useLinkDoor();
 const attrs = useAttrs();
 const listened = useListened();

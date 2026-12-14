@@ -1,4 +1,5 @@
 import {
+    TIMER_CHIP_LABELS,
     formatLabel,
     formatTimerElapsed,
     timerElapsedMs,
@@ -6,7 +7,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/linkDoor';
@@ -125,7 +126,7 @@ export function TimerChip({
     ref,
     ...rest
 }: TimerChipProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TIMER_CHIP_LABELS);
     const provided = useUiLanguage();
     const linkDoor = useLinkDoor();
     const [, setTick] = useState(0);

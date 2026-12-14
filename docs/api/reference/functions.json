@@ -2959,6 +2959,13 @@
             "description": "The labels the time zone select family reads, with their English defaults."
           },
           {
+            "name": "TIMER_CHIP_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the timer chip family reads, with their English defaults."
+          },
+          {
             "name": "TOAST_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
@@ -3046,6 +3053,7 @@
           "TagInputLabels",
           "TextareaLabels",
           "TimePickerLabels",
+          "TimerChipLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
           "UiLabels",

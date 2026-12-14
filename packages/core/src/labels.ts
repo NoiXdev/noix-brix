@@ -66,6 +66,7 @@ import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
+import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
 import { USER_MENU_LABELS } from './labels/user-menu';
@@ -1428,18 +1429,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
     ...STAT_TILE_LABELS,
-    timerChipRunning: 'Timer running on {label} since {time}',
-    timerChipRunningUnnamed: 'Timer running since {time}',
-    timerChipPausedName: 'Timer paused on {label}',
-    timerChipPausedUnnamed: 'Timer paused',
-    timerChipPausedWord: 'Paused',
-    timerChipStart: 'Start timer',
-    timerChipPause: 'Pause the timer',
-    timerChipResume: 'Resume the timer',
-    timerChipStop: 'Stop the timer',
-    timerChipAnnounceRunning: 'Timer running',
-    timerChipAnnouncePaused: 'Timer paused',
-    timerChipAnnounceStopped: 'Timer stopped',
+    ...TIMER_CHIP_LABELS,
     blockingRetry: 'Try now',
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',
