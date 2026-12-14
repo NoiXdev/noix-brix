@@ -1,4 +1,5 @@
 import { BOARD_LABELS } from './labels/board';
+import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COMBOBOX_LABELS } from './labels/combobox';
@@ -1378,6 +1379,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CONFIRM_DIALOG_LABELS,
     ...SESSION_LABELS,
     ...UPDATE_NOTICE_LABELS,
+    ...CALLOUT_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',

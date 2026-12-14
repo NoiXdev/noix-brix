@@ -2469,6 +2469,13 @@
             "description": "The labels the board family reads, with their English defaults."
           },
           {
+            "name": "CALLOUT_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ dismiss: string; }>",
+            "value": null,
+            "description": "The labels the callout family reads, with their English defaults."
+          },
+          {
             "name": "CHANGE_DIFF_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2807,6 +2814,7 @@
         ],
         "types": [
           "BoardLabels",
+          "CalloutLabels",
           "ChangeDiffLabels",
           "CodeEditorLabels",
           "ComboboxLabels",

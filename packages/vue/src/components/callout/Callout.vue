@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { CALLOUT_LABELS } from '@noix-dev/brix-core';
 import { computed, onMounted, useAttrs, useSlots } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { type CalloutSize, CALLOUT_SIZE } from './sizes';
@@ -69,7 +70,7 @@ import {
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CALLOUT_LABELS);
 
 const props = withDefaults(
     defineProps<{

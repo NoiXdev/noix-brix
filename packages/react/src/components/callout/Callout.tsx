@@ -1,6 +1,7 @@
+import { CALLOUT_LABELS } from '@noix-dev/brix-core';
 import { useEffect, useRef } from 'react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
 import { CALLOUT_SIZE } from './sizes';
@@ -111,7 +112,7 @@ export function Callout({
     children,
     ...rest
 }: CalloutProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CALLOUT_LABELS);
     const banner = variant === 'banner';
     // The size drawn: a banner takes none.
     const size = banner ? 'md' : askedSize;
