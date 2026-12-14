@@ -2616,6 +2616,13 @@
             "description": "The labels the image upload family reads, with their English defaults."
           },
           {
+            "name": "LOG_VIEWER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the log viewer family reads, with their English defaults."
+          },
+          {
             "name": "mergeFamilyLabels",
             "kind": "function",
             "signature": "<T extends Partial<UiLabels>>(defaults: Readonly<T>, overrides: Partial<UiLabels>) => T",
@@ -2769,6 +2776,7 @@
           "IconPickerLabels",
           "ImageCropDialogLabels",
           "ImageUploadLabels",
+          "LogViewerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "PaginationLabels",

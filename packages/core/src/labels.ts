@@ -18,6 +18,7 @@ import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
 import { IMAGE_CROP_DIALOG_LABELS } from './labels/image-crop-dialog';
 import { IMAGE_UPLOAD_LABELS } from './labels/image-upload';
+import { LOG_VIEWER_LABELS } from './labels/log-viewer';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
@@ -1362,6 +1363,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...PROSE_LABELS,
     ...CODE_EDITOR_LABELS,
     ...DIFF_VIEW_LABELS,
+    ...LOG_VIEWER_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1447,16 +1449,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     changeShowMore: 'Show more',
     changeShowLess: 'Show less',
     changeRest: 'and {count} more',
-    logViewerSearch: 'Search the log',
-    logViewerMatches: '{current} of {total}',
-    logViewerNoMatches: 'No matches',
-    logViewerPrevious: 'Previous match',
-    logViewerNext: 'Next match',
-    logViewerFollow: 'Follow',
-    logViewerCopy: 'Copy the whole log',
-    logViewerDownload: 'Download the log',
-    logViewerJump: 'Jump to latest',
-    logViewerNewLines: '{count} new',
     jsonViewerRoot: 'the document',
     jsonViewerCollapse: 'Collapse {path}',
     jsonViewerExpand: 'Expand {path}',
@@ -1492,8 +1484,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     jsonViewerFilterDepth: 'Too many nested parentheses, at position {position}.',
     copy: 'Copy',
     copyCode: 'Copy the code',
-    copied: 'Copied',
-    copyFailed: 'Copying did not work.',
     copyPressKeys: 'Press {keys} to copy.',
     copyRevealFirst: 'Show the value, then press {keys} to copy.',
     copyReveal: 'Show the value',

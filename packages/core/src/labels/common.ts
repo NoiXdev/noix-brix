@@ -97,3 +97,9 @@ export const uploadPreviewPending: UiLabels['uploadPreviewPending'] = 'Creating 
 
 /** The `close` label's English default. */
 export const close: UiLabels['close'] = 'Close';
+
+/** The `copied` label's English default. */
+export const copied: UiLabels['copied'] = 'Copied';
+
+/** The `copyFailed` label's English default. */
+export const copyFailed: UiLabels['copyFailed'] = 'Copying did not work.';

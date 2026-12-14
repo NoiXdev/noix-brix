@@ -2,6 +2,7 @@ import {
     formatLabel,
     formatLogTime,
     isLogHeading,
+    LOG_VIEWER_LABELS,
     logDisplayText,
     logLineText,
     logLineTime,
@@ -20,7 +21,7 @@ import {
 } from '@noix-dev/brix-core';
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button, buttonVariants } from '../button';
@@ -290,7 +291,7 @@ export function LogViewer({
     className,
     ...rest
 }: LogViewerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(LOG_VIEWER_LABELS);
     const [follow, setFollow] = useControllableState<boolean>({
         value: followProp,
         defaultValue: defaultFollow,

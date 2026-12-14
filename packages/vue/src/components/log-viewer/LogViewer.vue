@@ -3,6 +3,7 @@ import {
     formatLabel,
     formatLogTime,
     isLogHeading,
+    LOG_VIEWER_LABELS,
     logDisplayText,
     logLineText,
     logLineTime,
@@ -22,7 +23,7 @@ import {
 } from '@noix-dev/brix-core';
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { FunctionalComponent, HTMLAttributes } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button, buttonVariants } from '../button';
 import { Chip } from '../chip';
@@ -181,7 +182,7 @@ const LogPieces: FunctionalComponent<{ pieces: LogPiece[] }> = (pieceProps) =>
               : piece.text,
     );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(LOG_VIEWER_LABELS);
 
 const scroller = ref<HTMLElement | null>(null);
 const query = ref('');
