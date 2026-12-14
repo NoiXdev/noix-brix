@@ -103,3 +103,6 @@ export const copied: UiLabels['copied'] = 'Copied';
 
 /** The `copyFailed` label's English default. */
 export const copyFailed: UiLabels['copyFailed'] = 'Copying did not work.';
+
+/** The `changeTo` label's English default. */
+export const changeTo: UiLabels['changeTo'] = 'to';

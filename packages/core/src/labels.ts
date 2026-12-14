@@ -1,4 +1,5 @@
 import { BOARD_LABELS } from './labels/board';
+import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { COMMENTS_LABELS } from './labels/comments';
@@ -1368,6 +1369,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...LOG_VIEWER_LABELS,
     ...JSON_VIEWER_LABELS,
     ...COPY_LABELS,
+    ...CHANGE_DIFF_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1445,14 +1447,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceStopped: 'Timer stopped',
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
-    changeFrom: 'from',
-    changeTo: 'to',
-    changeEmpty: 'empty',
-    changeRemoved: 'removed',
-    changeAdded: 'added',
-    changeShowMore: 'Show more',
-    changeShowLess: 'Show less',
-    changeRest: 'and {count} more',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

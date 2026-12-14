@@ -21,6 +21,7 @@ export * from './jsonLines';
 export * from './jsonSearch';
 export * from './labels';
 export * from './labels/board';
+export * from './labels/change-diff';
 export * from './labels/code-editor';
 export * from './labels/combobox';
 export * from './labels/comments';

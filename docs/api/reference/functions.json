@@ -2469,6 +2469,13 @@
             "description": "The labels the board family reads, with their English defaults."
           },
           {
+            "name": "CHANGE_DIFF_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the change diff family reads, with their English defaults."
+          },
+          {
             "name": "cleanUiLabels",
             "kind": "function",
             "signature": "(overrides: Partial<UiLabels>) => Partial<UiLabels>",
@@ -2772,6 +2779,7 @@
         ],
         "types": [
           "BoardLabels",
+          "ChangeDiffLabels",
           "CodeEditorLabels",
           "ComboboxLabels",
           "CommentsLabels",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { CHANGE_DIFF_LABELS, formatLabel } from '@noix-dev/brix-core';
 import {
     computed,
     onBeforeUnmount,
@@ -11,7 +11,7 @@ import {
     useSlots,
 } from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { ArrowRightIcon } from '../icon';
@@ -96,7 +96,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CHANGE_DIFF_LABELS);
 const inline = computed(() => props.layout === 'inline');
 
 interface DrawnRow {

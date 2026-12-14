@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { CHANGE_DIFF_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { Fragment, useCallback, useId, useLayoutEffect, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { ArrowRightIcon } from '../icon';
@@ -72,7 +72,7 @@ function listItems(list: ChangeList): ListItem[] {
  * measured afresh; a row that leaves takes its state with it.
  */
 function Row({ row, inline }: { row: DrawnRow; inline: boolean }) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CHANGE_DIFF_LABELS);
     const clampable = !inline && !row.list;
     const [el, setEl] = useState<HTMLSpanElement | null>(null);
     const [cut, setCut] = useState(false);
@@ -236,7 +236,7 @@ export function ChangeDiff({
     className,
     ...rest
 }: ChangeDiffProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CHANGE_DIFF_LABELS);
     const inline = layout === 'inline';
 
     const drawn: DrawnRow[] = [];
