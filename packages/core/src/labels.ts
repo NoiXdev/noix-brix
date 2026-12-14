@@ -23,6 +23,7 @@ import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
+import { FORM_FIELD_LABELS } from './labels/form-field';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
 import { IMAGE_CROP_DIALOG_LABELS } from './labels/image-crop-dialog';
 import { IMAGE_UPLOAD_LABELS } from './labels/image-upload';
@@ -1400,6 +1401,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...ADDRESS_FIELD_LABELS,
     ...PIN_FIELD_LABELS,
     ...TEXTAREA_LABELS,
+    ...FORM_FIELD_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1504,7 +1506,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
-    formFieldOptional: '(optional)',
     durationFieldUnit: 'hours and minutes',
     durationFieldUnitShort: 'h',
     durationFieldReading: '= {duration} h',

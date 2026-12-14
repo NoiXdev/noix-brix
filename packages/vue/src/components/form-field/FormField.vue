@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { FormFieldLabelVariant, FormFieldSlotProps } from './types';
 import { computed, provide, useId, useSlots, watchEffect } from 'vue';
-import { useUiLabels } from '../../labels';
+import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Label } from '../label';
 import { FORM_FIELD_CONTEXT } from './formFieldContext';
@@ -142,7 +143,7 @@ provide(
     computed(() => ({ ...slotProps.value, label: props.label })),
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(FORM_FIELD_LABELS);
 /**
  * The space before "(optional)" is part of the label's own text, not of the word's span, so the
  * name reads "Frame number (optional)" in every name computation, which trim inside an element.

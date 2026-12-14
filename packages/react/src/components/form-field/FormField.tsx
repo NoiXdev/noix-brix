@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Label } from '../label';
 import { FormFieldContext } from './formFieldContext';
@@ -186,7 +187,7 @@ export function FormField({
         disabled,
         attrs,
     };
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(FORM_FIELD_LABELS);
 
     const warned = useRef(false);
     useEffect(() => {

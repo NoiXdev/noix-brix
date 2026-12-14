@@ -2644,6 +2644,13 @@
             "description": "The labels the filter check menu family reads, with their English defaults."
           },
           {
+            "name": "FORM_FIELD_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ formFieldOptional: string; }>",
+            "value": null,
+            "description": "The labels the form field family reads, with their English defaults."
+          },
+          {
             "name": "formatLabel",
             "kind": "function",
             "signature": "(template: string, values: Record<string, string | number>) => string",
@@ -2907,6 +2914,7 @@
           "FileUploadLabels",
           "FilterBarLabels",
           "FilterCheckMenuLabels",
+          "FormFieldLabels",
           "IconPickerLabels",
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",

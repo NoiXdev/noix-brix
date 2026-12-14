@@ -44,6 +44,7 @@ export * from './labels/empty-state';
 export * from './labels/file-upload';
 export * from './labels/filter-bar';
 export * from './labels/filter-check-menu';
+export * from './labels/form-field';
 export * from './labels/icon-picker';
 export * from './labels/image-crop-dialog';
 export * from './labels/image-upload';
