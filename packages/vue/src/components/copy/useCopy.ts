@@ -1,6 +1,6 @@
-import { copyShortcutKeys, formatLabel, writeToClipboard } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, formatLabel, writeToClipboard } from '@noix-dev/brix-core';
 import { onBeforeUnmount, ref, type Ref } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 /** How long a copy says so, in milliseconds. */
 export const COPIED_MS = 2000;
@@ -33,7 +33,7 @@ export function useCopy(options: CopyOptions): {
     status: Ref<string>;
     copy: () => Promise<boolean>;
 } {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COPY_LABELS);
     const copied = ref(false);
     const failed = ref(false);
     const status = ref('');

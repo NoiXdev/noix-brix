@@ -3,6 +3,7 @@ import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { COMMENTS_LABELS } from './labels/comments';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
+import { COPY_LABELS } from './labels/copy';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
 import { DATA_TABLE_LABELS } from './labels/data-table';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
@@ -1366,6 +1367,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DIFF_VIEW_LABELS,
     ...LOG_VIEWER_LABELS,
     ...JSON_VIEWER_LABELS,
+    ...COPY_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1451,15 +1453,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     changeShowMore: 'Show more',
     changeShowLess: 'Show less',
     changeRest: 'and {count} more',
-    copy: 'Copy',
-    copyCode: 'Copy the code',
-    copyPressKeys: 'Press {keys} to copy.',
-    copyRevealFirst: 'Show the value, then press {keys} to copy.',
-    copyReveal: 'Show the value',
-    copyMasked: 'Hidden value',
-    copyOnceTitle: 'Copy this value now.',
-    copyOnceText: 'It is shown once and cannot be shown again.',
-    codeSnippet: 'Code snippet',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

@@ -1,6 +1,7 @@
+import { COPY_LABELS } from '@noix-dev/brix-core';
 import { useState } from 'react';
 import type { ComponentPropsWithRef, MouseEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button';
 import { CheckIcon, CopyIcon } from '../icon';
@@ -83,7 +84,7 @@ export function CopyButton({
     onClick,
     ...rest
 }: CopyButtonProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COPY_LABELS);
     const name = label ?? labels.copy;
     const { copied, failed, status, copy } = useCopy({
         value,

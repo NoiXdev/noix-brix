@@ -1,7 +1,7 @@
-import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { buttonVariants } from '../button';
@@ -73,7 +73,7 @@ export function CopyField({
     className,
     ...rest
 }: CopyFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COPY_LABELS);
     const [shown, setShown] = useControllableState({
         value: revealed,
         defaultValue: defaultRevealed,

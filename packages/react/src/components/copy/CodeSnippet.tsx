@@ -1,7 +1,7 @@
-import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { CopyButton } from './CopyButton';
 import { CopyHint } from './CopyHint';
@@ -37,7 +37,7 @@ export function CodeSnippet({
     className,
     ...rest
 }: CodeSnippetProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COPY_LABELS);
     const codeEl = useRef<HTMLPreElement | null>(null);
     // The code a failed copy was for: the hint goes when the code changes.
     const [failedFor, setFailedFor] = useState<string | null>(null);

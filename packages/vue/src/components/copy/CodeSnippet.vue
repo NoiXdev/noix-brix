@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
 import { nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import CopyButton from './CopyButton.vue';
 import CopyHint from './CopyHint.vue';
 import { CODE_SNIPPET, CODE_SNIPPET_BUTTON, CODE_SNIPPET_CODE } from './copyClasses';
@@ -42,7 +42,7 @@ function rootAttrs(): Record<string, unknown> {
     delete rest.class;
     return rest;
 }
-const labels = useUiLabels();
+const labels = useFamilyLabels(COPY_LABELS);
 const codeEl = ref<HTMLElement | null>(null);
 const failed = ref(false);
 const keys = ref<string[]>([]);

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
 import { EyeIcon, EyeOffIcon, TriangleAlertIcon } from '../icon';
 import { Tooltip } from '../tooltip';
@@ -69,7 +69,7 @@ function rootAttrs(): Record<string, unknown> {
     delete rest.class;
     return rest;
 }
-const labels = useUiLabels();
+const labels = useFamilyLabels(COPY_LABELS);
 const valueEl = ref<HTMLElement | null>(null);
 const hidden = computed(() => props.masked && !revealed.value);
 const MASK = '•'.repeat(24);

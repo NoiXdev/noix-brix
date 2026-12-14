@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { COPY_LABELS } from '@noix-dev/brix-core';
 import { computed, ref, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
 import { CheckIcon, CopyIcon } from '../icon';
 import { Tooltip } from '../tooltip';
@@ -86,7 +87,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(COPY_LABELS);
 const name = computed(() => props.label ?? labels.value.copy);
 
 const { copied, failed, status, copy } = useCopy({

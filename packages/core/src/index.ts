@@ -25,6 +25,7 @@ export * from './labels/code-editor';
 export * from './labels/combobox';
 export * from './labels/comments';
 export * from './labels/context-menu';
+export * from './labels/copy';
 export * from './labels/cron-field';
 export * from './labels/data-table';
 export * from './labels/date-picker';

@@ -1,6 +1,6 @@
-import { copyShortcutKeys, formatLabel, writeToClipboard } from '@noix-dev/brix-core';
+import { COPY_LABELS, copyShortcutKeys, formatLabel, writeToClipboard } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 /** How long a copy says so, in milliseconds. */
 export const COPIED_MS = 2000;
@@ -33,7 +33,7 @@ export function useCopy(options: CopyOptions): {
     status: string;
     copy: () => Promise<boolean>;
 } {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COPY_LABELS);
     const [copied, setCopied] = useState(false);
     const [failed, setFailed] = useState(false);
     const [status, setStatus] = useState('');

@@ -2504,6 +2504,13 @@
             "description": "The labels the context menu family reads, with their English defaults."
           },
           {
+            "name": "COPY_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the copy family reads, with their English defaults."
+          },
+          {
             "name": "CRON_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2769,6 +2776,7 @@
           "ComboboxLabels",
           "CommentsLabels",
           "ContextMenuLabels",
+          "CopyLabels",
           "CronFieldLabels",
           "DataTableLabels",
           "DatePickerLabels",
