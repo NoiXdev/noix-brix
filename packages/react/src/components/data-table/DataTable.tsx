@@ -105,8 +105,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // and its menu still opens from the kebab and a right-click, giving focus back to the
     // kebab. A focused row that stops opening hands focus on as a row that left does. So
     // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
-    // A menu open from the row stays open and gives focus back to the kebab when it closes.
-    // The function is called per row on every render, so it should be cheap and pure.
+    // Only focus in the row itself moves: a menu open from the row stays open, whether the
+    // change came from outside or from its own item, and gives focus back to the kebab when
+    // it closes. A refused row that leaves the drawn rows while focus or its menu is in it
+    // hands focus to the stop now at its position, else the last stop. The function is
+    // called per row on every render, so it should be cheap and pure.
     rowActivatable?: RowActivatable<T>;
     /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;
@@ -354,6 +357,14 @@ function bodyRowsOf(tbody: Element): HTMLElement[] {
     return Array.from(tbody.children).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
     );
+}
+
+// The number of stops drawn before `row` in its `tbody`: after `row` leaves, the stop at that
+// index is the one that took the place of the next stop after it.
+function stopsBefore(tbody: Element, row: Element): number {
+    return bodyRowsOf(tbody).filter(
+        (el) => (el.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).length;
 }
 
 // Whether a menu opened from this row is open (focus is then in its panel, portalled out of it).
@@ -1261,6 +1272,7 @@ export function DataTable<T>({
 
     function openRowMenu(row: T, point: RowMenuPoint | null, rowEl: HTMLElement): void {
         setRowMenu({ key: rowKey(row), point, row: rowEl, open: true });
+        holdRefused(row, rowEl);
     }
 
     // The kebab's own toggles; an open from the kebab has no point and no row to go back to.
@@ -1326,42 +1338,78 @@ export function DataTable<T>({
         row: HTMLElement;
     } | null>(null);
     const lastFocusedKey = lastFocused?.key ?? null;
-    // The drawn rows that are stops, in order.
-    const stopKeys: (string | number)[] = showsRows
+    // The last row `rowActivatable` refuses that took focus or opened its menu. It is no stop, so
+    // it is not `lastFocused`, but focus can still sit in it (its kebab, a link, a control in a
+    // cell) or in its menu, and that focus must not fall to the document when it leaves.
+    const [heldRefused, setHeldRefused] = useState<{
+        key: string | number;
+        row: HTMLElement;
+    } | null>(null);
+    function holdRefused(row: T, element: HTMLElement): void {
+        if (isStop(row)) {
+            return;
+        }
+        const key = rowKey(row);
+        setHeldRefused((prev) =>
+            prev?.key === key && prev.row === element ? prev : { key, row: element },
+        );
+    }
+    const drawnRows: T[] = showsRows
         ? sections
               .filter((section) => section.key === null || !collapsed.has(section.key))
-              .flatMap((section) => section.rows.filter((row) => isStop(row)).map(rowKey))
+              .flatMap((section) => section.rows)
         : [];
-    // If a body row held focus (the row itself, or an element inside it) when it left the stops,
-    // focus goes to the row now at its position, or the last drawn row, so a keyboard user
-    // does not lose their place to the document; with no body row left, focus is left alone. A
-    // table that did not hold focus never takes it. The render still sees the old DOM, so this is
-    // where the position is read, from the row element the focus state holds; the layout effect
-    // below does the focusing once the rows are gone. A menu opened from the leaving row counts as
-    // the row holding focus: focus is then in the menu's panel, portalled out of the row.
+    // The drawn rows that are stops, in order, and every drawn row's key.
+    const stopKeys: (string | number)[] = drawnRows.filter((row) => isStop(row)).map(rowKey);
+    const drawnKeys: (string | number)[] = drawnRows.map(rowKey);
+    // If a drawn row held focus (the row itself, or an element inside it) when it left the drawn
+    // rows, focus goes to the stop now at its position, or the last stop, so a keyboard user does
+    // not lose their place to the document; with no stop left, focus is left alone. That holds for
+    // a row `rowActivatable` refuses too, which is no stop itself. A menu opened from the leaving
+    // row counts as the row holding focus: focus is then in the menu's panel, portalled out of the
+    // row. A row that stays drawn but stops opening moves focus on only if focus is in the row
+    // itself when the change is seen: with its menu open, nothing moves, and the menu gives focus
+    // back to the kebab when it closes. A table that did not hold focus never takes it. The render
+    // still sees the old DOM, so this is where the position is read, from the row element the
+    // focus state holds; the layout effect below does the focusing once the rows are gone.
     const [pending, setPending] = useState<{
         tbody: WeakRef<Element>;
         index: number;
         toKey: SelectionKey | null;
-        from: WeakRef<Element>;
+        from: WeakRef<Element> | null;
     } | null>(null);
     if (lastFocused !== null && !stopKeys.includes(lastFocused.key)) {
         const { row } = lastFocused;
         const tbody = row.parentElement;
-        if (tbody !== null && (row.contains(document.activeElement) || hasOpenMenu(row))) {
+        const gone = !drawnKeys.includes(lastFocused.key);
+        const inside = row.contains(document.activeElement);
+        if (tbody !== null && (inside || (gone && hasOpenMenu(row)))) {
             setPending({
                 tbody: new WeakRef(tbody),
-                index: bodyRowsOf(tbody).indexOf(row),
+                index: stopsBefore(tbody, row),
                 toKey: isTree ? drawnAncestor(lastFocused.key, stopKeys) : null,
-                from: new WeakRef(row),
+                from: inside ? new WeakRef(row) : null,
             });
         }
         setLastFocused(null);
     }
+    if (heldRefused !== null && !drawnKeys.includes(heldRefused.key)) {
+        const { row } = heldRefused;
+        const tbody = row.parentElement;
+        if (tbody !== null && (row.contains(document.activeElement) || hasOpenMenu(row))) {
+            setPending({
+                tbody: new WeakRef(tbody),
+                index: stopsBefore(tbody, row),
+                toKey: null,
+                from: null,
+            });
+        }
+        setHeldRefused(null);
+    }
     useLayoutEffect(() => {
         const tbody = pending?.tbody.deref();
         if (pending !== null && tbody !== undefined) {
-            settleFocus(tbody, pending.index, pending.toKey, pending.from.deref() ?? null);
+            settleFocus(tbody, pending.index, pending.toKey, pending.from?.deref() ?? null);
         }
     }, [pending]);
     const stopKey = rowStopKey(stopKeys, lastFocusedKey);
@@ -1668,7 +1716,12 @@ export function DataTable<T>({
                                                                 onRowKeyDown(event, row)
                                                             }
                                                             onFocus={(event) => {
-                                                                if (isStop(row)) {
+                                                                if (!isStop(row)) {
+                                                                    holdRefused(
+                                                                        row,
+                                                                        event.currentTarget,
+                                                                    );
+                                                                } else {
                                                                     // Read before the updater: it may
                                                                     // run in the render, after React
                                                                     // has cleared `currentTarget`.

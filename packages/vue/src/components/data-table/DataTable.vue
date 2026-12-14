@@ -281,8 +281,11 @@ const props = withDefaults(
         // and its menu still opens from the kebab and a right-click, giving focus back to the
         // kebab. A focused row that stops opening hands focus on as a row that left does. So
         // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
-        // A menu open from the row stays open and gives focus back to the kebab when it closes.
-        // The function is called per row on every render, so it should be cheap and pure.
+        // Only focus in the row itself moves: a menu open from the row stays open, whether the
+        // change came from outside or from its own item, and gives focus back to the kebab when
+        // it closes. A refused row that leaves the drawn rows while focus or its menu is in it
+        // hands focus to the stop now at its position, else the last stop. The function is
+        // called per row on every render, so it should be cheap and pure.
         rowActivatable?: RowActivatable<T>;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -1310,39 +1313,52 @@ function settleFocus(
     }
 }
 
-// The body row of this table that holds focus, or that holds the trigger of a menu that is open
-// (focus is then in the menu's panel, which is portalled out of the row).
+// The drawn row of this table (a stop or a row `rowActivatable` refuses) that holds focus, or
+// that holds the trigger of a menu that is open (focus is then in the menu's panel, which is
+// portalled out of the row). An expanded panel is another kind of row and is never it.
 function heldRow(): HTMLElement | null {
     const table = rootEl.value?.querySelector('table');
     const active = document.activeElement;
     if (!table) {
         return null;
     }
+    const drawn = 'tr[data-testid="data-table-row"][data-row-key]';
     const own = (row: Element | null): HTMLElement | null =>
-        row instanceof HTMLElement &&
-        row.hasAttribute('data-body-row') &&
-        row.closest('table') === table
-            ? row
-            : null;
-    const focused = active !== null && table.contains(active) ? own(active.closest('tr')) : null;
+        row instanceof HTMLElement && row.closest('table') === table ? row : null;
+    const focused = active !== null && table.contains(active) ? own(active.closest(drawn)) : null;
     return (
         focused ??
-        Array.from(table.querySelectorAll('tr[data-body-row]'))
+        Array.from(table.querySelectorAll(drawn))
             .map(own)
             .find((row) => row?.querySelector('[aria-haspopup][aria-expanded="true"]')) ??
         null
     );
 }
 
+// The number of stops drawn before `row` in its `tbody`: after `row` leaves, the stop at that
+// index is the one that took the place of the next stop after it.
+function stopsBefore(tbody: Element, row: Element): number {
+    return bodyRowsOf(tbody).filter(
+        (el) => (el.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).length;
+}
+
+const drawnKeys = computed<(string | number)[]>(() =>
+    drawnRows.value.map((row) => props.rowKey(row)),
+);
+
 // A row that leaves the stops (it is not drawn any more, or no longer opens) hands the stop back
-// for good: it does not take it again if it comes back later. If a body row held focus (the row
-// itself, an element inside it, or the menu opened from it) when it left, focus goes to the row
-// now at its position, or the last drawn row, so a keyboard user does not lose their place to the
-// document; with no body row left, focus is left alone. A table that did not hold focus never
-// takes it. If the row only MOVED (a sort), the keyed diff re-inserts its element and the browser
-// drops focus, so focus is put back. The watcher runs before the render, so the DOM is still the
-// old one when it looks.
-watch(stopKeys, async (keys) => {
+// for good: it does not take it again if it comes back later. If a drawn row held focus (the row
+// itself, an element inside it, or the menu opened from it) when it left the drawn rows, focus
+// goes to the stop now at its position, or the last stop, so a keyboard user does not lose their
+// place to the document; with no stop left, focus is left alone. That holds for a row
+// `rowActivatable` refuses too, which is no stop itself. A row that stays drawn but stops opening
+// moves focus on only if focus was in the row itself when the change was seen: with its menu
+// open, nothing moves, and the menu gives focus back to the kebab when it closes. A table that
+// did not hold focus never takes it. If the row only MOVED (a sort), the keyed diff re-inserts its
+// element and the browser drops focus, so focus is put back. The watcher runs before the render,
+// so the DOM is still the old one when it looks.
+watch([stopKeys, drawnKeys], async ([keys, drawn]) => {
     const last = lastFocusedKey.value;
     const left = last !== null && !keys.includes(last);
     if (left) {
@@ -1354,11 +1370,17 @@ watch(stopKeys, async (keys) => {
     if (!row || !tbody) {
         return;
     }
-    const index = bodyRowsOf(tbody).indexOf(row);
+    const key = row.getAttribute('data-row-key');
+    const gone = !drawn.some((k) => String(k) === key);
+    const stop = row.hasAttribute('data-body-row');
+    const inside = active !== null && row.contains(active);
+    const index = stopsBefore(tbody, row);
     await nextTick();
-    if (left) {
+    if (stop && left && (gone || inside)) {
         settleFocus(tbody, index, isTree.value ? drawnAncestor(last, keys) : null, row);
-    } else if (row.isConnected && atBody()) {
+    } else if (!stop && gone) {
+        settleFocus(tbody, index);
+    } else if (!left && row.isConnected && atBody()) {
         (active instanceof HTMLElement && row.contains(active) ? active : row).focus();
     }
 });

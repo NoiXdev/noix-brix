@@ -1983,6 +1983,12 @@ something still to decide or to do. **Probed** means what it means in the subsec
   `RowActions` menu whose entry removes the row. **Not tested:** a confirm dialog between the menu
   and the removal. That flow was not built as a case (it needs a dialog, a menu and a removal in
   one small harness), so where focus lands there is unknown.
+  A row `rowActivatable` refuses (flat tables only, where it is no stop) is followed the same way
+  when it leaves the drawn rows with focus or an open menu in it: focus goes to the stop now at its
+  position, else the last stop, and with no stop in the table it is left alone. A row that stays
+  drawn and stops opening moves focus on only if focus was in the row itself when the change was
+  seen; with its menu open nothing moves and the menu gives focus back to the kebab. Both pinned
+  in both packages, in jsdom only.
   **Not followed:** a focused
   row that moves to ANOTHER group is remounted under a different section and focus falls to the
   document with the stop still on its key; and focus inside an expanded panel whose row leaves

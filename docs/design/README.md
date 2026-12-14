@@ -5816,6 +5816,17 @@ part wider than its box. **No code was scanned with a phone**, at any size or in
 **Shipped without a mockup: a data table row that stops opening while its menu is open.** With
 `rowActivatable` given per row, a row that held focus and stops opening hands the tab stop on, and
 focus moves to the stop now at its position. The round's design said the same of a row whose menu
-was open. It does not happen there: the row's kebab is still drawn, so the menu stays open, focus
-stays in it, and it goes back to the kebab when the menu closes, as it does for any row. That is
-the owner's ruling: closing a menu under the user is worse than a focus move that comes late.
+was open. It does not happen there, and the rule is one: **focus moves to the stop only if it was
+in the row itself when the change was seen.** With the row's menu open, focus is in the menu's
+panel, so nothing moves: the menu stays open or closes as the user's own action decides, and when
+it closes focus goes back to the row's kebab. That holds whether the change came from outside or
+from the chosen menu item ("Archive", say), and however soon the menu closes after it; the final
+review measured the item case landing on the stop through the table's retry, which is what the rule
+closed. It is the owner's ruling: closing a menu under the user is worse than a focus move that
+comes late.
+
+**A row `rowActivatable` refuses that leaves the drawn rows hands focus on too.** It is no stop,
+but focus can sit in it (its kebab, a link, a control in a cell) or in the menu it opened. When it
+leaves (its own menu item takes it out of the data, say), focus goes to the stop now at its
+position, the one that took the place of the next stop after it, else the last stop; with no stop
+left in the table, focus is left where the browser puts it.

@@ -520,7 +520,8 @@ describe('DataTable when a row stops opening under its menu', () => {
         expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
         await wrapper.setProps({ rowActivatable: opensNotOne } as never);
         await settle();
-        await pastRetries();
+        // Escape comes before the table's retries have run: where focus lands must not depend
+        // on how long the menu stayed open.
         expect(rowOf(1).hasAttribute('tabindex')).toBe(false);
         expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
         escape();
@@ -542,5 +543,131 @@ describe('DataTable when a row stops opening under its menu', () => {
         await pastRetries();
         expect(document.activeElement).toBe(rowOf(2));
         expect(rowOf(2).getAttribute('tabindex')).toBe('0');
+    });
+
+    // Fails if: a menu item that turns its own row off sends focus to the roving stop once the
+    // menu closes, instead of back to the row's kebab. Focus was in the menu, not in the row,
+    // when the change was seen, so nothing moves.
+    it('gives focus back to the kebab when a menu item turns its row off', async () => {
+        let wrapper: VueWrapper | null = null;
+        const archive = () => [
+            {
+                label: 'Archive',
+                handler: () => {
+                    void wrapper!.setProps({ rowActivatable: opensNotOne } as never);
+                },
+            },
+        ];
+        wrapper = mountJobs({ rowActions: archive, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        await settle();
+        await pastRetries();
+        await pastRetries();
+        expect(rowOf(1).hasAttribute('tabindex')).toBe(false);
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+});
+
+// A row `rowActivatable` refuses is not a stop, but focus can still sit in it (its kebab, a link,
+// a control in a cell) or in the menu it opened. When it leaves the drawn rows, focus goes to the
+// stop now at its position: the one that took the place of the next stop after it, else the last.
+describe('DataTable when a refused row leaves', () => {
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+    // Well past the table's last retry of a focus move (a zero-delay timer, then 50ms).
+    const pastRetries = async (): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await flushPromises();
+    };
+    const without = (id: number): Job[] => jobs.filter((job) => job.id !== id);
+    const kebab = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`[data-testid="data-table-row-menu-${id}"]`)!;
+    const rowOf = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`tbody tr[data-row-key="${id}"]`)!;
+    const refuses =
+        (id: number) =>
+        (row: unknown): boolean =>
+            (row as Job).id !== id;
+
+    // Mounts a table whose row menu holds one item that takes its own row out of the data.
+    function mountRemoving(rowActivatable: unknown) {
+        let wrapper: VueWrapper | null = null;
+        const rowActions = (row: unknown) => [
+            {
+                label: 'Remove',
+                handler: () => {
+                    void wrapper!.setProps({ rows: without((row as Job).id) } as never);
+                },
+            },
+        ];
+        wrapper = mountJobs({ rowActions, rowActivatable });
+        return wrapper;
+    }
+
+    async function removeFromItsMenu(id: number): Promise<void> {
+        await settle();
+        kebab(id).focus();
+        kebab(id).click();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        await settle();
+        await pastRetries();
+    }
+
+    // Fails if: focus falls to the document when a refused row's own menu takes it out, or lands
+    // on any stop but the one now where the next stop after it was.
+    it('moves focus to the stop at its position when its own menu removes it', async () => {
+        mountRemoving(refuses(3));
+        await removeFromItsMenu(3);
+        expect(rowOf(3)).toBeNull();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(rowOf(4));
+    });
+
+    // Fails if: focus on a refused row's kebab falls to the document when the row is taken out
+    // of the data from outside.
+    it('moves focus to the stop at its position when it is removed from outside', async () => {
+        const wrapper = mountJobs({
+            rowActions: () => [{ label: 'Open', handler: () => undefined }],
+            rowActivatable: refuses(3),
+        });
+        await settle();
+        kebab(3).focus();
+        expect(document.activeElement).toBe(kebab(3));
+        await wrapper.setProps({ rows: without(3) } as never);
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(rowOf(4));
+    });
+
+    // Fails if: a refused last row hands focus to nothing, rather than the last stop.
+    it('moves focus to the last stop when no stop came after it', async () => {
+        mountRemoving(refuses(4));
+        await removeFromItsMenu(4);
+        expect(document.activeElement).toBe(rowOf(3));
+    });
+
+    // Fails if: a table with no stop at all takes focus somewhere when a row leaves; there is no
+    // stop to give it to, so it is left where the browser puts it.
+    it('leaves focus alone when the table has no stop', async () => {
+        mountRemoving(() => false);
+        await removeFromItsMenu(3);
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    // Fails if: an activatable row's own removal stops handing focus on as it did.
+    it('still moves focus on from an activatable row its menu removes', async () => {
+        mountRemoving(true);
+        await removeFromItsMenu(3);
+        expect(document.activeElement).toBe(rowOf(4));
     });
 });
