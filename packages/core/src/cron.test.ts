@@ -650,3 +650,29 @@ describe('the labels the cron helpers take', () => {
         expect(cronFieldName(4, CRON_FIELD_LABELS)).toBe(DEFAULT_UI_LABELS.cronFieldDayOfWeek);
     });
 });
+
+describe('the label shapes the cron helpers accepted before', () => {
+    // Type-level: the helpers took the whole label table, so a caller could hand them a literal
+    // built from it with any key of the contract written out. A narrowed parameter type would
+    // turn that literal's extra key into an excess-property error; `tsc` holds these calls.
+    it('still takes a literal of the whole table with an overridden key of another family', () => {
+        const schedule = parseCron('30 6 * * 1-5');
+        const error = parseCron('61 * * * *');
+        if (!schedule.ok || error.ok) throw new Error('the fixtures read as expected');
+
+        expect(
+            describeCron(schedule.schedule, {
+                locale: 'en',
+                labels: { ...DEFAULT_UI_LABELS, tableLoading: 'Loading rows' },
+            }),
+        ).toBe(describeCron(schedule.schedule, { locale: 'en' }));
+        expect(
+            describeCronError(error.error, {
+                labels: { ...DEFAULT_UI_LABELS, tableLoading: 'Loading rows' },
+            }),
+        ).toBe(describeCronError(error.error));
+        expect(cronFieldName(1, { ...DEFAULT_UI_LABELS, tableLoading: 'Loading rows' })).toBe(
+            cronFieldName(1),
+        );
+    });
+});

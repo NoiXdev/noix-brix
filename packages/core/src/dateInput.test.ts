@@ -748,3 +748,47 @@ describe('the labels the date and time placeholder takes', () => {
         );
     });
 });
+
+describe('the label shapes the date helpers accepted before', () => {
+    // Type-level: the three helpers took one shape of eight keys, so a caller wrote a literal
+    // with all eight. A narrowed parameter type would turn the keys a helper does not read into
+    // excess-property errors; `tsc` holds these calls.
+    it('still takes a literal with every key of the eight-key shape', () => {
+        expect(
+            datePlaceholderFor('MM/DD/YYYY', {
+                datePlaceholder: 'DD.MM.YYYY',
+                dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
+                dateInvalid: 'Not a date',
+                dateInvalidFormat: 'Write the date as {format}',
+                datePlaceholderDay: 'DD',
+                datePlaceholderMonth: 'MM',
+                datePlaceholderYear: 'YYYY',
+                datePlaceholderTime: 'HH:MM',
+            }),
+        ).toBe('MM/DD/YYYY');
+        expect(
+            dateTimePlaceholderFor('MM/DD/YYYY', {
+                datePlaceholder: 'DD.MM.YYYY',
+                dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
+                dateInvalid: 'Not a date',
+                dateInvalidFormat: 'Write the date as {format}',
+                datePlaceholderDay: 'DD',
+                datePlaceholderMonth: 'MM',
+                datePlaceholderYear: 'YYYY',
+                datePlaceholderTime: 'HH:MM',
+            }),
+        ).toBe('MM/DD/YYYY HH:MM');
+        expect(
+            dateInvalidFor('MM/DD/YYYY', {
+                datePlaceholder: 'DD.MM.YYYY',
+                dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
+                dateInvalid: 'Not a date',
+                dateInvalidFormat: 'Write the date as {format}',
+                datePlaceholderDay: 'DD',
+                datePlaceholderMonth: 'MM',
+                datePlaceholderYear: 'YYYY',
+                datePlaceholderTime: 'HH:MM',
+            }),
+        ).toBe('Write the date as MM/DD/YYYY');
+    });
+});

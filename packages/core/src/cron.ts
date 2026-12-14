@@ -507,8 +507,11 @@ function runsOf(values: readonly number[], next: (value: number) => number): num
     return groups;
 }
 
-/** The labels a field's name is read from. */
-type CronFieldNameLabels = Pick<
+/**
+ * The labels a field's name is read from: what `cronFieldName` reads. A wider object, the whole
+ * label table or the cron field family's constant among them, fits as it is.
+ */
+export type CronFieldNameLabels = Pick<
     UiLabels,
     | 'cronFieldMinute'
     | 'cronFieldHour'
@@ -517,8 +520,8 @@ type CronFieldNameLabels = Pick<
     | 'cronFieldDayOfWeek'
 >;
 
-/** The labels a schedule is described in. */
-type CronDescribeLabels = Pick<
+/** The labels a schedule is described in: what `describeCron` reads. */
+export type CronDescribeLabels = Pick<
     UiLabels,
     | 'cronEveryMinute'
     | 'cronEveryMinutes'
@@ -536,8 +539,11 @@ type CronDescribeLabels = Pick<
     | 'cronAny'
 >;
 
-/** The labels a refusal is described in, with the field names it names. */
-type CronErrorLabels = CronFieldNameLabels &
+/**
+ * The labels a refusal is described in, with the field names it names: what `describeCronError`
+ * reads.
+ */
+export type CronErrorLabels = CronFieldNameLabels &
     Pick<
         UiLabels,
         | 'cronErrorEmpty'
@@ -592,11 +598,11 @@ function capitalise(text: string, locale: string | undefined): string {
  * one or a few times of day on every day, on days of the week, on days of the month, or on
  * either, with the months added when they are restricted. Anything else is read field by field.
  */
-export function describeCron(
+export function describeCron<L extends CronDescribeLabels>(
     schedule: CronSchedule,
-    options: { locale?: string; labels?: CronDescribeLabels } = {},
+    options: { locale?: string; labels?: L } = {},
 ): string {
-    const labels = options.labels ?? CRON_FIELD_LABELS;
+    const labels: CronDescribeLabels = options.labels ?? CRON_FIELD_LABELS;
     const locale = wordingLocale(options.locale);
     const sentence = describeParts(schedule, labels, locale);
     return capitalise(sentence ?? fieldByField(schedule, labels), locale);
@@ -711,17 +717,15 @@ function describeParts(
 }
 
 /** The label contract's name of a field, by its index in a five-field expression. */
-export function cronFieldName(
-    index: number,
-    labels: CronFieldNameLabels = CRON_FIELD_LABELS,
-): string {
+export function cronFieldName<L extends CronFieldNameLabels>(index: number, labels?: L): string {
+    const read: CronFieldNameLabels = labels ?? CRON_FIELD_LABELS;
     return (
         [
-            labels.cronFieldMinute,
-            labels.cronFieldHour,
-            labels.cronFieldDayOfMonth,
-            labels.cronFieldMonth,
-            labels.cronFieldDayOfWeek,
+            read.cronFieldMinute,
+            read.cronFieldHour,
+            read.cronFieldDayOfMonth,
+            read.cronFieldMonth,
+            read.cronFieldDayOfWeek,
         ][index] ?? ''
     );
 }
@@ -731,11 +735,11 @@ export function cronFieldName(
  * given): the field's name and the reason, with the token and the field's range where they say
  * something. `Hour: 25 is outside 0 to 23.`
  */
-export function describeCronError(
+export function describeCronError<L extends CronErrorLabels>(
     error: CronError,
-    options: { labels?: CronErrorLabels } = {},
+    options: { labels?: L } = {},
 ): string {
-    const labels = options.labels ?? CRON_FIELD_LABELS;
+    const labels: CronErrorLabels = options.labels ?? CRON_FIELD_LABELS;
     const field =
         error.field !== null && error.field <= 4 ? cronFieldName(error.field, labels) : '';
     const range = error.field !== null ? CRON_FIELD_RANGES[error.field] : undefined;

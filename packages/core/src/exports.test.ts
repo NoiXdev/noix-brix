@@ -3,6 +3,17 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+    CRON_FIELD_LABELS,
+    DATE_PICKER_LABELS,
+    DATE_TIME_PICKER_LABELS,
+    type CronDescribeLabels,
+    type CronErrorLabels,
+    type CronFieldNameLabels,
+    type DateInvalidLabels,
+    type DatePlaceholderLabels,
+    type DateTimePlaceholderLabels,
+} from './index';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
@@ -17,6 +28,22 @@ describe('package exports', () => {
             const probe = target.includes('*') ? target.replace('*', 'de') : target;
             expect(existsSync(resolve(root, probe)), subpath).toBe(true);
         }
+    });
+
+    it('offers the label shapes the date and cron helpers name, from the barrel', () => {
+        // Type-level: a signature in the reference names no type a consumer cannot import.
+        const cron: [CronFieldNameLabels, CronDescribeLabels, CronErrorLabels] = [
+            CRON_FIELD_LABELS,
+            CRON_FIELD_LABELS,
+            CRON_FIELD_LABELS,
+        ];
+        const date: [DatePlaceholderLabels, DateInvalidLabels, DateTimePlaceholderLabels] = [
+            DATE_PICKER_LABELS,
+            DATE_PICKER_LABELS,
+            DATE_TIME_PICKER_LABELS,
+        ];
+        expect(cron).toHaveLength(3);
+        expect(date).toHaveLength(3);
     });
 
     it('offers the appearance entry and the catalogues beside the barrel', () => {

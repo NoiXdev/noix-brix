@@ -1770,7 +1770,7 @@
           {
             "name": "cronFieldName",
             "kind": "function",
-            "signature": "(index: number, labels?: CronFieldNameLabels) => string",
+            "signature": "<L extends CronFieldNameLabels>(index: number, labels?: L) => string",
             "value": null,
             "description": "The label contract's name of a field, by its index in a five-field expression."
           },
@@ -1798,14 +1798,14 @@
           {
             "name": "describeCron",
             "kind": "function",
-            "signature": "(schedule: CronSchedule, options?: { locale?: string; labels?: CronDescribeLabels; }) => string",
+            "signature": "<L extends CronDescribeLabels>(schedule: CronSchedule, options?: { locale?: string; labels?: L; }) => string",
             "value": null,
             "description": "The schedule in plain words, built only from the label contract's wording (`labels`, the English defaults when not given) and `Intl`'s names and times in `locale` (the document's language when not given). It knows every minute, every n minutes, every hour at a minute, and one or a few times of day on every day, on days of the week, on days of the month, or on either, with the months added when they are restricted. Anything else is read field by field."
           },
           {
             "name": "describeCronError",
             "kind": "function",
-            "signature": "(error: CronError, options?: { labels?: CronErrorLabels; }) => string",
+            "signature": "<L extends CronErrorLabels>(error: CronError, options?: { labels?: L; }) => string",
             "value": null,
             "description": "A refusal in plain words, from the label contract (`labels`, the English defaults when not given): the field's name and the reason, with the token and the field's range where they say something. `Hour: 25 is outside 0 to 23.`"
           },
@@ -1832,8 +1832,11 @@
           }
         ],
         "types": [
+          "CronDescribeLabels",
           "CronError",
+          "CronErrorLabels",
           "CronErrorReason",
+          "CronFieldNameLabels",
           "CronFieldRange",
           "CronParse",
           "CronPreset",
@@ -2048,21 +2051,21 @@
           {
             "name": "dateInvalidFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: DateInvalidLabels) => string",
+            "signature": "<L extends DateInvalidLabels>(format: DateFormatPattern, labels: L) => string",
             "value": null,
             "description": "The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder."
           },
           {
             "name": "datePlaceholderFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: DatePlaceholderLabels) => string",
+            "signature": "<L extends DatePlaceholderLabels>(format: DateFormatPattern, labels: L) => string",
             "value": null,
             "description": "The placeholder of a date field in `format`: the `datePlaceholder` label for the default format, so an override of it keeps working, and otherwise the three part labels in the format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`)."
           },
           {
             "name": "dateTimePlaceholderFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: DateTimePlaceholderLabels) => string",
+            "signature": "<L extends DateTimePlaceholderLabels>(format: DateFormatPattern, labels: L) => string",
             "value": null,
             "description": "The placeholder of a date and time field in `format`: the `dateTimePlaceholder` label for the default format, otherwise the date placeholder and the `datePlaceholderTime` label after a space."
           },
@@ -2153,8 +2156,11 @@
         ],
         "types": [
           "DateFormatPattern",
+          "DateInvalidLabels",
           "DateParse",
+          "DatePlaceholderLabels",
           "DateTimeParse",
+          "DateTimePlaceholderLabels",
           "RangeParse",
           "RangePresetKey",
           "Weekday",

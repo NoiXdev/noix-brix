@@ -329,18 +329,21 @@ export function formatIsoDate(
     return order.map((part) => value[part]).join(separator);
 }
 
-/** The labels a date placeholder is built from. */
-type DatePlaceholderLabels = Pick<
+/**
+ * The labels a date placeholder is built from: what `datePlaceholderFor` reads. A wider object,
+ * the whole label table or a family's constant among them, fits as it is.
+ */
+export type DatePlaceholderLabels = Pick<
     UiLabels,
     'datePlaceholder' | 'datePlaceholderDay' | 'datePlaceholderMonth' | 'datePlaceholderYear'
 >;
 
-/** The labels a date and time placeholder is built from. */
-type DateTimePlaceholderLabels = DatePlaceholderLabels &
+/** The labels a date and time placeholder is built from: what `dateTimePlaceholderFor` reads. */
+export type DateTimePlaceholderLabels = DatePlaceholderLabels &
     Pick<UiLabels, 'dateTimePlaceholder' | 'datePlaceholderTime'>;
 
-/** The labels a date field's refusal is built from. */
-type DateInvalidLabels = DatePlaceholderLabels &
+/** The labels a date field's refusal is built from: what `dateInvalidFor` reads. */
+export type DateInvalidLabels = DatePlaceholderLabels &
     Pick<UiLabels, 'dateInvalid' | 'dateInvalidFormat'>;
 
 /**
@@ -348,9 +351,9 @@ type DateInvalidLabels = DatePlaceholderLabels &
  * format, so an override of it keeps working, and otherwise the three part labels in the
  * format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`).
  */
-export function datePlaceholderFor(
+export function datePlaceholderFor<L extends DatePlaceholderLabels>(
     format: DateFormatPattern,
-    labels: DatePlaceholderLabels,
+    labels: L,
 ): string {
     if (format === DEFAULT_DATE_FORMAT) {
         return labels.datePlaceholder;
@@ -370,9 +373,9 @@ export function datePlaceholderFor(
  * The placeholder of a date and time field in `format`: the `dateTimePlaceholder` label for the
  * default format, otherwise the date placeholder and the `datePlaceholderTime` label after a space.
  */
-export function dateTimePlaceholderFor(
+export function dateTimePlaceholderFor<L extends DateTimePlaceholderLabels>(
     format: DateFormatPattern,
-    labels: DateTimePlaceholderLabels,
+    labels: L,
 ): string {
     return format === DEFAULT_DATE_FORMAT
         ? labels.dateTimePlaceholder
@@ -383,7 +386,10 @@ export function dateTimePlaceholderFor(
  * The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for
  * the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder.
  */
-export function dateInvalidFor(format: DateFormatPattern, labels: DateInvalidLabels): string {
+export function dateInvalidFor<L extends DateInvalidLabels>(
+    format: DateFormatPattern,
+    labels: L,
+): string {
     return format === DEFAULT_DATE_FORMAT
         ? labels.dateInvalid
         : formatLabel(labels.dateInvalidFormat, { format: datePlaceholderFor(format, labels) });
