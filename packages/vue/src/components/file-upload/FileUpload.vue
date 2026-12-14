@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     displayFileName,
+    FILE_UPLOAD_LABELS,
     fileIsImage,
     fileTooLarge,
     fileTypeLabel,
@@ -10,7 +11,7 @@ import {
     MAX_UPLOAD_BYTES,
     safeHref,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, ref, useAttrs, useId, watch, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
@@ -198,7 +199,7 @@ const emit = defineEmits<{
     (e: 'remove', file: StoredFile): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(FILE_UPLOAD_LABELS);
 const inputRef = ref<HTMLInputElement>();
 const isDragging = ref(false);
 /** One message per file of the last pick that was too large. */

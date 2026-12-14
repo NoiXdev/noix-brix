@@ -1,5 +1,6 @@
 import {
     displayFileName,
+    FILE_UPLOAD_LABELS,
     fileIsImage,
     fileTooLarge,
     fileTypeLabel,
@@ -22,7 +23,7 @@ import {
     type MouseEvent,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
@@ -240,7 +241,7 @@ export function FileUpload({
     'aria-describedby': hostDescribedBy,
     ...rest
 }: FileUploadProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(FILE_UPLOAD_LABELS);
     /**
      * Required is the host's `aria-required` when it gives one, else the prop. The dropzone is a
      * `role="button"`, which takes no `aria-required`, so the word goes into its description.

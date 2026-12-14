@@ -9,6 +9,7 @@ import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
 import { EMPTY_STATE_LABELS } from './labels/empty-state';
+import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
@@ -1346,6 +1347,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BOARD_LABELS,
     ...DESCRIPTION_LIST_LABELS,
     ...EMPTY_STATE_LABELS,
+    ...FILE_UPLOAD_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1543,27 +1545,12 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedAgainText: 'Everything on the page is as you left it.',
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
-    uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
-    uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadHintImages: 'JPG or PNG · max. {max}',
     uploadRecrop: 'Adjust crop',
     uploadRemove: 'Remove',
     uploadConverting: 'Converting PDF…',
     uploadConvertError: 'PDF conversion failed.',
     uploadPdfUnsupported: 'PDF files cannot be used here.',
-    uploadDropzone: 'Choose a file or drag it here',
-    uploadPreviewPending: 'Creating preview…',
-    uploadUploading: 'Uploading…',
-    uploadReplace: 'Replace the file',
-    uploadOpen: 'Open',
-    uploadOpenName: 'Open {name}, in a new tab',
-    uploadDownload: 'Download',
-    uploadDownloadName: 'Download {name}',
-    uploadRemoveName: 'Remove {name}',
-    uploadRemoved: '{name} removed',
-    uploadDone: 'Uploaded',
-    uploadUnnamed: 'File',
-    uploadRequired: 'Required',
     close: 'Close',
     confirm: 'Confirm',
     dialogDiscardTitle: 'Discard changes?',

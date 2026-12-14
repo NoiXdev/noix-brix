@@ -2546,6 +2546,13 @@
             "description": "The labels the empty state family reads, with their English defaults."
           },
           {
+            "name": "FILE_UPLOAD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the file upload family reads, with their English defaults."
+          },
+          {
             "name": "FILTER_BAR_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ filterBarFold: string; filterBarFoldCount: string; filterRemove: string; filterReset: string; resultCount: string; }>",
@@ -2704,6 +2711,7 @@
           "DateTimePickerLabels",
           "DescriptionListLabels",
           "EmptyStateLabels",
+          "FileUploadLabels",
           "FilterBarLabels",
           "FilterCheckMenuLabels",
           "IconPickerLabels",

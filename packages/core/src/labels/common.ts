@@ -91,3 +91,6 @@ export const sortableListKeySpace: UiLabels['sortableListKeySpace'] = 'Space';
 
 /** The `moreActions` label's English default. */
 export const moreActions: UiLabels['moreActions'] = 'More actions';
+
+/** The `uploadPreviewPending` label's English default. */
+export const uploadPreviewPending: UiLabels['uploadPreviewPending'] = 'Creating preview…';
