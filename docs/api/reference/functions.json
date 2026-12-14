@@ -2476,6 +2476,13 @@
             "description": "The labels the breadcrumbs family reads, with their English defaults."
           },
           {
+            "name": "BUILD_STAMP_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ buildStampTitle: string; buildStampDev: string; }>",
+            "value": null,
+            "description": "The labels the build stamp family reads, with their English defaults."
+          },
+          {
             "name": "CALLOUT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; }>",
@@ -2857,6 +2864,7 @@
         "types": [
           "BoardLabels",
           "BreadcrumbsLabels",
+          "BuildStampLabels",
           "CalloutLabels",
           "ChangeDiffLabels",
           "CodeEditorLabels",

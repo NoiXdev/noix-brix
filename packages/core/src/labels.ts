@@ -1,5 +1,6 @@
 import { BOARD_LABELS } from './labels/board';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
+import { BUILD_STAMP_LABELS } from './labels/build-stamp';
 import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
@@ -1392,8 +1393,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BREADCRUMBS_LABELS,
     ...SECTION_NAV_LABELS,
     ...SAVE_BAR_LABELS,
-    buildStampTitle: 'Build {version}',
-    buildStampDev: 'Development build, not a release',
+    ...BUILD_STAMP_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',

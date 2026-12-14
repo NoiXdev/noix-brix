@@ -22,6 +22,7 @@ export * from './jsonSearch';
 export * from './labels';
 export * from './labels/board';
 export * from './labels/breadcrumbs';
+export * from './labels/build-stamp';
 export * from './labels/callout';
 export * from './labels/change-diff';
 export * from './labels/code-editor';

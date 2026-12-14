@@ -1,7 +1,8 @@
+import { BUILD_STAMP_LABELS } from '@noix-dev/brix-core';
 import { type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 // `title` is omitted: it is derived, localised output (the build line from the label contract).
 type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
@@ -42,7 +43,7 @@ type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
  * or with a node that renders nothing, the markup is exactly the line above.
  */
 export function BuildStamp({ version, commit, status, className, ...rest }: BuildStampProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(BUILD_STAMP_LABELS);
 
     const title =
         version === undefined

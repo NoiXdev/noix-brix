@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { BUILD_STAMP_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { computed, useSlots } from 'vue';
@@ -49,7 +50,7 @@ const slots = useSlots();
 // see a slot that appears, changes or goes after mount.
 const grouped = () => hasContent(slots.status);
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(BUILD_STAMP_LABELS);
 
 const title = computed(() => {
     if (props.version === undefined) {
