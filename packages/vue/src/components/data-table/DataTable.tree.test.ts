@@ -673,7 +673,7 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         ).toBe(false);
     });
 
-    it('puts aria-labelledby on the treegrid too, and leaves a flat table as it was', async () => {
+    it('puts aria-labelledby on the treegrid too, and on a flat table once it is no tree', async () => {
         const wrapper = mount(DataTable, {
             attachTo: document.body,
             attrs: { 'aria-labelledby': 'shelf-heading' },
@@ -692,10 +692,10 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         const root = () => document.querySelector('[data-testid="data-table"]')!;
         expect(table().getAttribute('aria-labelledby')).toBe('shelf-heading');
         expect(root().hasAttribute('aria-labelledby')).toBe(false);
-        // A table that is not a tree keeps the name where it always landed: its outer box.
+        // A table that is not a tree is named on its table element too, never on its outer box.
         await wrapper.setProps({ parentKey: undefined } as never);
-        expect(root().getAttribute('aria-labelledby')).toBe('shelf-heading');
-        expect(table().hasAttribute('aria-labelledby')).toBe(false);
+        expect(table().getAttribute('aria-labelledby')).toBe('shelf-heading');
+        expect(root().hasAttribute('aria-labelledby')).toBe(false);
     });
 
     // Fails if: a tree table with no name says nothing in development.
@@ -708,6 +708,41 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         } finally {
             warn.mockRestore();
         }
+    });
+
+    // Fails if: the warning repeats on every update, or the treegrid loses its role once the name
+    // is rendered rather than written.
+    it('warns exactly once without a name, and keeps a named treegrid named', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            const wrapper = mountTree();
+            await flushPromises();
+            await wrapper.setProps({ openKeys: [1] } as never);
+            await flushPromises();
+            const calls = warn.mock.calls.filter((c) => String(c[0]).includes('treegrid'));
+            expect(calls).toHaveLength(1);
+        } finally {
+            warn.mockRestore();
+        }
+        const named = mount(DataTable, {
+            attachTo: document.body,
+            attrs: { 'aria-label': 'Parts on the shelf' },
+            props: {
+                columns,
+                rows: parts,
+                rowKey: (r: unknown) => (r as Part).id,
+                visibleKeys: ['name', 'stock'],
+                sort: null,
+                columnMenu: false,
+                parentKey: (r: unknown) => (r as Part).parent,
+            } as never,
+            slots: cellSlots as never,
+        });
+        mounted.push(named);
+        await flushPromises();
+        const grid = named.element.querySelector('table')!;
+        expect(grid.getAttribute('role')).toBe('treegrid');
+        expect(grid.getAttribute('aria-label')).toBe('Parts on the shelf');
     });
 
     // Fails if: the role is written round a skeleton or an empty row, which have no tree rows.

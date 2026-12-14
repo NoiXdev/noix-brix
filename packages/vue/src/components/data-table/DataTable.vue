@@ -198,8 +198,8 @@ defineOptions({ inheritAttrs: false });
  * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
  * on the row. With rows the table is a `treegrid`, every group folded too (on the `table`; a
  * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
- * table, which move there from the outer box (a table that is not a tree keeps them on its
- * outer box); a tree with neither warns once in development. Every
+ * table, which land on the table element, as a flat table's do; a tree with neither warns once
+ * in development. Every
  * body row is focusable as with `rowActivatable` and carries `aria-level`, `aria-setsize`,
  * `aria-posinset` and, with children, `aria-expanded`. On a row itself ArrowRight opens a closed
  * row or moves to its first child and ArrowLeft closes an open row or moves to its parent
@@ -1414,15 +1414,13 @@ function readingDir(element: Element): 'ltr' | 'rtl' {
     return dir === 'rtl' ? 'rtl' : 'ltr';
 }
 
-// The name a tree's grid is given: `aria-label` and `aria-labelledby` move from the outer box,
-// where every other attribute lands, to the element that carries the role. A table that is not a
-// tree keeps them on its outer box, where they always landed.
+// The table's name: `aria-label` and `aria-labelledby` never land on the outer box, where every
+// other attribute lands, but are handed to `Table`, which renders them on the table element, flat
+// or tree alike, so the name is in the server render too. An empty string, `null` or `false`
+// writes nothing.
 const GRID_NAMES = ['aria-label', 'aria-labelledby'] as const;
 
 function rootAttrs(): Record<string, unknown> {
-    if (!isTree.value) {
-        return attrs;
-    }
     const out: Record<string, unknown> = { ...attrs };
     for (const name of GRID_NAMES) {
         delete out[name];
@@ -1430,13 +1428,18 @@ function rootAttrs(): Record<string, unknown> {
     return out;
 }
 
-// The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
-// treegrid role and its name are written on the element itself, and taken off again when the
-// tree goes. The role follows the data: it is written while the table has rows to show, even
-// with every group folded, and not round a skeleton or the empty row. A tree with no name
-// warns once in development, as `Dialog` does.
+function gridName(name: (typeof GRID_NAMES)[number]): string | undefined {
+    const value = attrs[name];
+    return value === undefined || value === null || value === false || value === ''
+        ? undefined
+        : String(value);
+}
+
+// The table element is drawn by `Table`, so the treegrid role is written on the element itself,
+// and taken off again when the tree goes. The role follows the data: it is written while the
+// table has rows to show, even with every group folded, and not round a skeleton or the empty
+// row. A tree with no name warns once in development, as `Dialog` does.
 let wroteRole = false;
-let wroteNames = false;
 let warnedUnnamed = false;
 function syncRole(): void {
     const table = rootEl.value?.querySelector(':scope > [data-slot="table-container"] > table');
@@ -1451,16 +1454,7 @@ function syncRole(): void {
         wroteRole = false;
     }
     if (isTree.value) {
-        for (const name of GRID_NAMES) {
-            const value = attrs[name];
-            if (value === undefined || value === null || value === false || value === '') {
-                table.removeAttribute(name);
-            } else {
-                table.setAttribute(name, String(value));
-            }
-        }
-        wroteNames = true;
-        const named = GRID_NAMES.some((name) => table.hasAttribute(name));
+        const named = GRID_NAMES.some((name) => gridName(name) !== undefined);
         if (!named && !warnedUnnamed && process.env.NODE_ENV !== 'production') {
             warnedUnnamed = true;
             console.warn(
@@ -1468,11 +1462,6 @@ function syncRole(): void {
                     'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
             );
         }
-    } else if (wroteNames) {
-        for (const name of GRID_NAMES) {
-            table.removeAttribute(name);
-        }
-        wroteNames = false;
     }
 }
 onMounted(syncRole);
@@ -1527,6 +1516,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
         </div>
 
         <Table
+            :aria-label="gridName('aria-label')"
+            :aria-labelledby="gridName('aria-labelledby')"
             :loading="loading"
             :container-class="flush ? 'border-t border-border' : undefined"
             :class="

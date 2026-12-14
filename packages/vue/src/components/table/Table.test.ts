@@ -436,3 +436,37 @@ describe('Table', () => {
         });
     });
 });
+
+describe('Table names', () => {
+    function named(attrs: Record<string, unknown>) {
+        const wrapper = mount(Table, {
+            attrs,
+            slots: { default: () => h(TableBody, null, () => h(TableEmpty, null, () => 'None')) },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        return {
+            table: wrapper.get('table[data-slot="table"]').element,
+            container: wrapper.get('[data-slot="table-container"]').element,
+        };
+    }
+
+    // Fails if: the name lands on the scrolling box, where it names a generic box and not the table.
+    it('puts aria-label on the table element, not on its scrolling box', () => {
+        const { table, container } = named({
+            'aria-label': 'Parts on the shelf',
+            'data-testid': 'shelf',
+        });
+        expect(table.getAttribute('aria-label')).toBe('Parts on the shelf');
+        expect(container.hasAttribute('aria-label')).toBe(false);
+        // Every other attribute still lands on the container.
+        expect(container.getAttribute('data-testid')).toBe('shelf');
+        expect(table.hasAttribute('data-testid')).toBe(false);
+    });
+
+    it('puts aria-labelledby on the table element, not on its scrolling box', () => {
+        const { table, container } = named({ 'aria-labelledby': 'shelf-heading' });
+        expect(table.getAttribute('aria-labelledby')).toBe('shelf-heading');
+        expect(container.hasAttribute('aria-labelledby')).toBe(false);
+    });
+});

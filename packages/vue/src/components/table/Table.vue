@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
+import { useAttrs, type HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+
+defineOptions({ inheritAttrs: false });
 
 /**
  * A table and the box that scrolls it. The box is `overflow-x-auto`, and a scrolling axis
@@ -22,6 +24,10 @@ import { cn } from '../../lib/cn';
  * the right clip. There is no such table in the catalogue today; a container around one pays
  * `px-1 -mx-1` through `containerClass`, which is why that prop reaches this element.
  *
+ * `class` lands on the table, and so do `aria-label` and `aria-labelledby`, because they name the
+ * table and not the box that scrolls it; every other attribute lands on the container, the root
+ * element.
+ *
  * @slot default - - The table's parts: a `TableHeader`, a `TableBody` and an optional
  * `TableFooter` and `TableCaption`.
  */
@@ -36,15 +42,39 @@ const props = defineProps<{
      */
     loading?: boolean;
 }>();
+
+// The two names go to the table, which they name; everything else stays on the container, after
+// the container's own attributes, where a fallthrough attribute always landed. An empty string,
+// `null` or `false` writes nothing.
+const TABLE_NAMES = ['aria-label', 'aria-labelledby'] as const;
+const attrs = useAttrs();
+// A function, not a `computed`: the attributes object is not reactive, and the render that reads
+// it re-runs whenever it changes.
+function containerAttrs(): Record<string, unknown> {
+    const out: Record<string, unknown> = { ...attrs };
+    for (const name of TABLE_NAMES) {
+        delete out[name];
+    }
+    return out;
+}
+function tableName(name: (typeof TABLE_NAMES)[number]): string | undefined {
+    const value = attrs[name];
+    return value === undefined || value === null || value === false || value === ''
+        ? undefined
+        : String(value);
+}
 </script>
 
 <template>
     <div
         data-slot="table-container"
         :class="cn('relative -my-1 w-full overflow-x-auto py-1', props.containerClass)"
+        v-bind="containerAttrs()"
     >
         <table
             data-slot="table"
+            :aria-label="tableName('aria-label')"
+            :aria-labelledby="tableName('aria-labelledby')"
             :aria-busy="props.loading ? 'true' : undefined"
             :class="cn('w-full caption-bottom text-[12.5px]', props.class)"
         >

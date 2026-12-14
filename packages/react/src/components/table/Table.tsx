@@ -32,10 +32,20 @@ export type TableProps = ComponentProps<'div'> & {
  * the right clip. There is no such table in the catalogue today; a container around one pays
  * `px-1 -mx-1` through `containerClass`, which is why that prop reaches this element.
  *
- * `className` lands on the table; the other attributes land on the container, which is the
- * root element, exactly where the Vue family's fallthrough attributes land.
+ * `className` lands on the table, and so do `aria-label` and `aria-labelledby`, because they
+ * name the table and not the box that scrolls it; an empty one writes nothing. The other
+ * attributes land on the container, which is the root element, exactly where the Vue family's
+ * fallthrough attributes land.
  */
-export function Table({ className, containerClass, loading, children, ...rest }: TableProps) {
+export function Table({
+    className,
+    containerClass,
+    loading,
+    children,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
+    ...rest
+}: TableProps) {
     return (
         <div
             {...rest}
@@ -44,6 +54,8 @@ export function Table({ className, containerClass, loading, children, ...rest }:
         >
             <table
                 data-slot="table"
+                aria-label={ariaLabel === '' ? undefined : ariaLabel}
+                aria-labelledby={ariaLabelledby === '' ? undefined : ariaLabelledby}
                 aria-busy={loading ? 'true' : undefined}
                 className={cn('w-full caption-bottom text-[12.5px]', className)}
             >

@@ -416,7 +416,8 @@ const TREE_MUTED = 'text-muted-foreground shrink-0 whitespace-pre';
 // The path of a flat row: muted, and part of the label's own run of text, so it wraps or is cut
 // with the label and never pushes past its cell.
 const TREE_PATH = 'text-muted-foreground';
-// The name a tree's grid is given moves from the outer box to the element that carries the role.
+// The table's name never lands on the outer box: it is handed to `Table`, which renders it on the
+// table element, flat or tree alike.
 const GRID_NAMES = ['aria-label', 'aria-labelledby'] as const;
 
 // The reading direction of a row: the side arrows follow it.
@@ -557,8 +558,8 @@ class RowTargets<T> {
  * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
  * on the row. With rows the table is a `treegrid`, every group folded too (on the `table`; a
  * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
- * table, which move there from the outer box (a table that is not a tree keeps them on its
- * outer box); a tree with neither warns once in development. Every
+ * table, which land on the table element, as a flat table's do; a tree with neither warns once
+ * in development. Every
  * body row is focusable as with `rowActivatable` and carries `aria-level`, `aria-setsize`,
  * `aria-posinset` and, with children, `aria-expanded`. On a row itself ArrowRight opens a closed
  * row or moves to its first child and ArrowLeft closes an open row or moves to its parent
@@ -934,19 +935,13 @@ export function DataTable<T>({
         );
     }
 
-    // The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
-    // treegrid role and its name are written on the element itself, and taken off again when the
-    // tree goes. The role follows the data: it is written while the table has rows to show, even
-    // with every group folded, and not round a skeleton or the empty row. The name is the
-    // `aria-label` or `aria-labelledby` given to the table, which a tree keeps off its outer box
-    // (`rootProps`); a table that is not a tree keeps them there. A tree with no name warns once
-    // in development, as `Dialog` does.
-    const gridNames = GRID_NAMES.map((name) => rest[name]);
+    // The table's name, `aria-label` and `aria-labelledby`, is kept off the outer box and handed
+    // to `Table`, which renders it on the table element, flat or tree alike; an empty one writes
+    // nothing.
+    const gridNames = GRID_NAMES.map((name) => (rest[name] === '' ? undefined : rest[name]));
     const rootProps: Partial<typeof rest> = { ...rest };
-    if (isTree) {
-        for (const name of GRID_NAMES) {
-            delete rootProps[name];
-        }
+    for (const name of GRID_NAMES) {
+        delete rootProps[name];
     }
     const collapsed = new Set(collapsedGroups);
 
@@ -1074,8 +1069,11 @@ export function DataTable<T>({
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
 
+    // The table element is drawn by `Table`, so the treegrid role is written on the element
+    // itself, and taken off again when the tree goes. The role follows the data: it is written
+    // while the table has rows to show, even with every group folded, and not round a skeleton or
+    // the empty row. A tree with no name warns once in development, as `Dialog` does.
     const wroteRole = useRef(false);
-    const wroteNames = useRef(false);
     const warnedUnnamed = useRef(false);
     useLayoutEffect(() => {
         const table = rootEl.current?.querySelector(
@@ -1092,16 +1090,7 @@ export function DataTable<T>({
             wroteRole.current = false;
         }
         if (isTree) {
-            GRID_NAMES.forEach((name, i) => {
-                const value = gridNames[i];
-                if (value === undefined || value === '') {
-                    table.removeAttribute(name);
-                } else {
-                    table.setAttribute(name, String(value));
-                }
-            });
-            wroteNames.current = true;
-            const named = GRID_NAMES.some((name) => table.hasAttribute(name));
+            const named = gridNames.some((value) => value !== undefined);
             if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
                 warnedUnnamed.current = true;
                 console.warn(
@@ -1109,9 +1098,6 @@ export function DataTable<T>({
                         'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
                 );
             }
-        } else if (wroteNames.current) {
-            GRID_NAMES.forEach((name) => table.removeAttribute(name));
-            wroteNames.current = false;
         }
     });
 
@@ -1482,6 +1468,8 @@ export function DataTable<T>({
             ) : null}
 
             <Table
+                aria-label={gridNames[0]}
+                aria-labelledby={gridNames[1]}
                 loading={loading}
                 containerClass={flush ? 'border-t border-border' : undefined}
                 className={

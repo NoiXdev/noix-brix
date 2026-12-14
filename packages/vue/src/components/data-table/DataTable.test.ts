@@ -2779,3 +2779,60 @@ describe('DataTable stage 3', () => {
         });
     });
 });
+
+describe('DataTable names', () => {
+    function mountNamed(attrs: Record<string, unknown>) {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () => [
+                    h('h2', { id: 'bench-heading' }, 'Jobs on the bench'),
+                    h(
+                        DataTable,
+                        {
+                            ...attrs,
+                            columns,
+                            rows,
+                            rowKey: (r: unknown) => (r as Row).id,
+                            visibleKeys: ['name', 'city'],
+                            sort: null,
+                            columnMenu: false,
+                        } as never,
+                        cellSlots as never,
+                    ),
+                ],
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        return {
+            outer: document.querySelector('[data-testid="data-table"]')!,
+            container: document.querySelector('[data-slot="table-container"]')!,
+            table: document.querySelector('table')!,
+        };
+    }
+
+    // Fails if: a flat table keeps its name on the outer box, where it names no table at all.
+    it('puts aria-label on the table element of a flat table', () => {
+        const { outer, container, table } = mountNamed({ 'aria-label': 'Jobs on the bench' });
+        expect(table.getAttribute('aria-label')).toBe('Jobs on the bench');
+        expect(outer.hasAttribute('aria-label')).toBe(false);
+        expect(container.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('puts aria-labelledby on the table element, so a heading names the table', () => {
+        const { outer, container, table } = mountNamed({ 'aria-labelledby': 'bench-heading' });
+        const id = table.getAttribute('aria-labelledby');
+        expect(id).toBe('bench-heading');
+        expect(document.getElementById(id!)!.textContent).toBe('Jobs on the bench');
+        expect(outer.hasAttribute('aria-labelledby')).toBe(false);
+        expect(container.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    // Fails if: an empty name is written as an empty attribute, which names the table nothing.
+    it('writes nothing for an empty name', () => {
+        const { outer, container, table } = mountNamed({ 'aria-label': '' });
+        for (const el of [outer, container, table]) {
+            expect(el.hasAttribute('aria-label')).toBe(false);
+        }
+    });
+});

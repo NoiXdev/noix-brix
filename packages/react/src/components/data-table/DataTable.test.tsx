@@ -1745,7 +1745,9 @@ describe('DataTable', () => {
                 expect.arrayContaining(['flex', 'flex-col', 'gap-3', '[&_td]:whitespace-nowrap']),
             );
             expect(root.getAttribute('data-mark')).toBe('outer');
-            expect(root.getAttribute('aria-label')).toBe('Jobs');
+            // The name is the table's, not the outer element's.
+            expect(root.hasAttribute('aria-label')).toBe(false);
+            expect(get(view, 'table').getAttribute('aria-label')).toBe('Jobs');
         });
 
         it('keeps its own test id against a consumer value, even undefined', () => {
@@ -3501,5 +3503,58 @@ describe('DataTable stage 3', () => {
             await settle();
             expect(handler).toHaveBeenCalledTimes(1);
         });
+    });
+});
+
+describe('DataTable names', () => {
+    function renderNamed(names: { 'aria-label'?: string; 'aria-labelledby'?: string }) {
+        const view = render(
+            <>
+                <h2 id="bench-heading">Jobs on the bench</h2>
+                <DataTable<Row>
+                    {...names}
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name', 'city']}
+                    sort={null}
+                    columnMenu={false}
+                    cells={cells}
+                />
+            </>,
+        );
+        return {
+            view,
+            outer: document.querySelector('[data-testid="data-table"]')!,
+            container: document.querySelector('[data-slot="table-container"]')!,
+            table: document.querySelector('table')!,
+        };
+    }
+
+    // Fails if: a flat table keeps its name on the outer box, where it names no table at all.
+    it('puts aria-label on the table element of a flat table', () => {
+        const { view, outer, container, table } = renderNamed({
+            'aria-label': 'Jobs on the bench',
+        });
+        expect(view.getByRole('table', { name: 'Jobs on the bench' })).toBe(table);
+        expect(outer.hasAttribute('aria-label')).toBe(false);
+        expect(container.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('puts aria-labelledby on the table element, so a heading names the table', () => {
+        const { view, outer, container, table } = renderNamed({
+            'aria-labelledby': 'bench-heading',
+        });
+        expect(view.getByRole('table', { name: 'Jobs on the bench' })).toBe(table);
+        expect(outer.hasAttribute('aria-labelledby')).toBe(false);
+        expect(container.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    // Fails if: an empty name is written as an empty attribute, which names the table nothing.
+    it('writes nothing for an empty name', () => {
+        const { outer, container, table } = renderNamed({ 'aria-label': '' });
+        for (const el of [outer, container, table]) {
+            expect(el.hasAttribute('aria-label')).toBe(false);
+        }
     });
 });

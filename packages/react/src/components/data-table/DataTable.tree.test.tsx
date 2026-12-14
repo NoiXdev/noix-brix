@@ -1,5 +1,5 @@
 import type { DataTableColumn } from '@noix-dev/brix-core';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { DataTable } from './DataTable';
@@ -428,15 +428,15 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         ).toBe(false);
     });
 
-    it('puts aria-labelledby on the treegrid too, and leaves a flat table as it was', () => {
+    it('puts aria-labelledby on the treegrid too, and on a flat table once it is no tree', () => {
         const view = mountTree({ 'aria-labelledby': 'shelf-heading' });
         const root = () => document.querySelector('[data-testid="data-table"]')!;
         expect(table().getAttribute('aria-labelledby')).toBe('shelf-heading');
         expect(root().hasAttribute('aria-labelledby')).toBe(false);
-        // A table that is not a tree keeps the name where it always landed: its outer box.
+        // A table that is not a tree is named on its table element too, never on its outer box.
         view.update({ 'aria-labelledby': 'shelf-heading', parentKey: undefined });
-        expect(root().getAttribute('aria-labelledby')).toBe('shelf-heading');
-        expect(table().hasAttribute('aria-labelledby')).toBe(false);
+        expect(table().getAttribute('aria-labelledby')).toBe('shelf-heading');
+        expect(root().hasAttribute('aria-labelledby')).toBe(false);
     });
 
     // Fails if: a tree table with no name says nothing in development.
@@ -448,6 +448,23 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         } finally {
             warn.mockRestore();
         }
+    });
+
+    // Fails if: the warning repeats on every update, or the treegrid loses its role once the name
+    // is rendered rather than written.
+    it('warns exactly once without a name, and keeps a named treegrid named', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            const view = mountTree();
+            view.update({ openKeys: [1] });
+            const calls = warn.mock.calls.filter((c) => String(c[0]).includes('treegrid'));
+            expect(calls).toHaveLength(1);
+            view.unmount();
+        } finally {
+            warn.mockRestore();
+        }
+        mountTree({ 'aria-label': 'Parts on the shelf' });
+        expect(screen.getByRole('treegrid', { name: 'Parts on the shelf' })).toBe(table());
     });
 
     // Fails if: the role is written round a skeleton or an empty row, which have no tree rows.
