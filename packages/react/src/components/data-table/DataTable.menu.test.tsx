@@ -942,3 +942,142 @@ describe('DataTable when a refused row leaves', () => {
         expect(document.activeElement).toBe(rowOf(4));
     });
 });
+
+// A change that takes only a row's menu button away: the row stays drawn and stays what it was
+// (a stop, or a row `rowActivatable` refuses), and `rowActions` gives it nothing now. Focus that
+// was on the button, or in its menu, goes to the row if it is a stop, else to the stop at its
+// position; a table with no stop, and focus that was elsewhere, are left alone.
+describe('DataTable when a row loses its menu button', () => {
+    // Well past the table's last retry of a focus move (a zero-delay timer, then 50ms).
+    const pastRetries = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
+    const kebab = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`[data-testid="data-table-row-menu-${id}"]`)!;
+    const rowOf = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`tbody tr[data-row-key="${id}"]`)!;
+    const refuses =
+        (id: number) =>
+        (row: Job): boolean =>
+            row.id !== id;
+    const rowActions = (): RowMenuAction[] => [{ label: 'Open', handler: () => undefined }];
+    /** `rowActions` that give row `id` nothing. */
+    const allBut =
+        (id: number) =>
+        (row: Job): RowMenuAction[] =>
+            row.id === id ? [] : rowActions();
+    const table = (
+        actions: DataTableProps<Job>['rowActions'],
+        rowActivatable: DataTableProps<Job>['rowActivatable'],
+    ) => (
+        <DataTable<Job>
+            columns={columns}
+            rows={jobs}
+            rowKey={(job) => job.id}
+            visibleKeys={['customer', 'bike']}
+            sort={null}
+            columnMenu={false}
+            cells={cells}
+            rowActions={actions}
+            rowActivatable={rowActivatable}
+        />
+    );
+
+    for (const [what, rowActivatable, id, target] of [
+        ['a stop, to the row', true, 1, 1],
+        ['a refused row, to the stop at its position', refuses(3), 3, 4],
+    ] as const) {
+        // Fails if: a focused menu button that leaves with its row's actions drops focus to the
+        // document.
+        it(`moves focus from the focused button of ${what}`, async () => {
+            const view = render(table(rowActions, rowActivatable));
+            await settle();
+            act(() => kebab(id).focus());
+            expect(document.activeElement).toBe(kebab(id));
+            view.rerender(table(allBut(id), rowActivatable));
+            await settle();
+            await pastRetries();
+            expect(kebab(id)).toBeNull();
+            expect(document.activeElement).toBe(rowOf(target));
+        });
+
+        // Fails if: an open menu whose button leaves with its row's actions drops focus to the
+        // document.
+        it(`moves focus from the open menu of ${what}`, async () => {
+            const view = render(table(rowActions, rowActivatable));
+            await settle();
+            act(() => kebab(id).focus());
+            fireEvent.pointerDown(kebab(id), { button: 0, pointerType: 'mouse' });
+            await settle();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+            view.rerender(table(allBut(id), rowActivatable));
+            await settle();
+            await pastRetries();
+            expect(kebab(id)).toBeNull();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+            expect(document.activeElement).toBe(rowOf(target));
+        });
+    }
+
+    // Fails if: an item that turns its row off (focus goes back to the button) followed, after an
+    // awaited request, by the row's actions going, leaves focus on the document.
+    it('moves focus to the stop when the actions go after an item turned the row off', async () => {
+        function Host() {
+            const [off, setOff] = useState(false);
+            const [gone, setGone] = useState(false);
+            const archive = (): RowMenuAction[] => [
+                {
+                    label: 'Archive',
+                    handler: async () => {
+                        setOff(true);
+                        // The awaited request, past every retry of the table's own focus move.
+                        await new Promise((resolve) => setTimeout(resolve, 120));
+                        setGone(true);
+                    },
+                },
+            ];
+            return table(gone ? allBut(1) : archive, off ? refuses(1) : true);
+        }
+        render(<Host />);
+        await settle();
+        act(() => kebab(1).focus());
+        fireEvent.pointerDown(kebab(1), { button: 0, pointerType: 'mouse' });
+        await settle();
+        fireEvent.click(document.querySelector('[role="menuitem"]')!);
+        await settle();
+        expect(document.activeElement).toBe(kebab(1));
+        await pastRetries();
+        expect(kebab(1)).toBeNull();
+        expect(rowOf(1).hasAttribute('tabindex')).toBe(false);
+        expect(document.activeElement).toBe(rowOf(2));
+    });
+
+    // Fails if: a table with no stop at all takes focus somewhere when a button leaves.
+    it('leaves focus alone when the table has no stop', async () => {
+        const view = render(table(rowActions, false));
+        await settle();
+        act(() => kebab(3).focus());
+        view.rerender(table(allBut(3), false));
+        await settle();
+        await pastRetries();
+        expect(kebab(3)).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    // Fails if: the table takes focus from a field outside it, or from another row, when a
+    // button it did not hold focus on leaves.
+    it('leaves focus elsewhere where it is', async () => {
+        const field = document.createElement('input');
+        document.body.appendChild(field);
+        const view = render(table(rowActions, true));
+        await settle();
+        act(() => field.focus());
+        view.rerender(table(allBut(1), true));
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(field);
+        act(() => rowOf(3).focus());
+        view.rerender(table(allBut(3), true));
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(rowOf(3));
+    });
+});

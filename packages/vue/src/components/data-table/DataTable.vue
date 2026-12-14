@@ -1321,6 +1321,28 @@ function settleFocus(
     }
 }
 
+// A row's menu button that leaves the document while the row stays drawn (`rowActions` gives the
+// row nothing now). If focus was on the button or in its open menu, it goes to the row when the
+// row is a stop, else to the stop at the row's position, else the last stop; only from the
+// document, and only once the change is drawn. A row that left with its button is the watcher's.
+function onMenuCellLeave(node: unknown): void {
+    const cell = node instanceof Element ? node : null;
+    const row = cell?.closest('tr');
+    const tbody = row?.parentElement;
+    const active = document.activeElement;
+    const held =
+        (active !== null && cell?.contains(active)) ||
+        cell?.querySelector('[aria-haspopup][aria-expanded="true"]');
+    if (!row || !tbody || !held) {
+        return;
+    }
+    void nextTick(() => {
+        if (row.isConnected) {
+            settleFocus(tbody, stopsBefore(tbody, row), row.getAttribute('data-row-key'));
+        }
+    });
+}
+
 // The drawn row of this table (a stop or a row `rowActivatable` refuses) that holds focus, or
 // that holds the trigger of a menu that is open (focus is then in the menu's panel, which is
 // portalled out of the row). An expanded panel is another kind of row and is never it.
@@ -1863,6 +1885,9 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             v-if="items.length > 0"
                                             data-slot="row-actions"
                                             class="inline-flex"
+                                            @vue:before-unmount="
+                                                (vnode: VNode) => onMenuCellLeave(vnode.el)
+                                            "
                                         >
                                             <RowActionsMenu
                                                 :actions="items"

@@ -847,3 +847,130 @@ describe('DataTable when a refused row leaves', () => {
         expect(document.activeElement).toBe(rowOf(4));
     });
 });
+
+// A change that takes only a row's menu button away: the row stays drawn and stays what it was
+// (a stop, or a row `rowActivatable` refuses), and `rowActions` gives it nothing now. Focus that
+// was on the button, or in its menu, goes to the row if it is a stop, else to the stop at its
+// position; a table with no stop, and focus that was elsewhere, are left alone.
+describe('DataTable when a row loses its menu button', () => {
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+    // Well past the table's last retry of a focus move (a zero-delay timer, then 50ms).
+    const pastRetries = async (): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await flushPromises();
+    };
+    const kebab = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`[data-testid="data-table-row-menu-${id}"]`)!;
+    const rowOf = (id: number): HTMLElement =>
+        document.querySelector<HTMLElement>(`tbody tr[data-row-key="${id}"]`)!;
+    const refuses =
+        (id: number) =>
+        (row: unknown): boolean =>
+            (row as Job).id !== id;
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+    /** `rowActions` that give row `id` nothing. */
+    const allBut =
+        (id: number) =>
+        (row: unknown): { label: string; handler: () => void }[] =>
+            (row as Job).id === id ? [] : rowActions();
+
+    for (const [what, rowActivatable, id, target] of [
+        ['a stop, to the row', true, 1, 1],
+        ['a refused row, to the stop at its position', refuses(3), 3, 4],
+    ] as const) {
+        // Fails if: a focused menu button that leaves with its row's actions drops focus to the
+        // document.
+        it(`moves focus from the focused button of ${what}`, async () => {
+            const wrapper = mountJobs({ rowActions, rowActivatable });
+            await settle();
+            kebab(id).focus();
+            expect(document.activeElement).toBe(kebab(id));
+            await wrapper.setProps({ rowActions: allBut(id) } as never);
+            await settle();
+            await pastRetries();
+            expect(kebab(id)).toBeNull();
+            expect(document.activeElement).toBe(rowOf(target));
+        });
+
+        // Fails if: an open menu whose button leaves with its row's actions drops focus to the
+        // document.
+        it(`moves focus from the open menu of ${what}`, async () => {
+            const wrapper = mountJobs({ rowActions, rowActivatable });
+            await settle();
+            kebab(id).focus();
+            kebab(id).click();
+            await settle();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+            await wrapper.setProps({ rowActions: allBut(id) } as never);
+            await settle();
+            await pastRetries();
+            expect(kebab(id)).toBeNull();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+            expect(document.activeElement).toBe(rowOf(target));
+        });
+    }
+
+    // Fails if: an item that turns its row off (focus goes back to the button) followed, after an
+    // awaited request, by the row's actions going, leaves focus on the document.
+    it('moves focus to the stop when the actions go after an item turned the row off', async () => {
+        let wrapper: VueWrapper | null = null;
+        const archive = () => [
+            {
+                label: 'Archive',
+                handler: async () => {
+                    void wrapper!.setProps({ rowActivatable: refuses(1) } as never);
+                    // The awaited request, past every retry of the table's own focus move.
+                    await new Promise((resolve) => setTimeout(resolve, 120));
+                    await wrapper!.setProps({ rowActions: allBut(1) } as never);
+                },
+            },
+        ];
+        wrapper = mountJobs({ rowActions: archive, rowActivatable: true });
+        await settle();
+        kebab(1).focus();
+        kebab(1).click();
+        await settle();
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        await settle();
+        expect(document.activeElement).toBe(kebab(1));
+        await pastRetries();
+        expect(kebab(1)).toBeNull();
+        expect(rowOf(1).hasAttribute('tabindex')).toBe(false);
+        expect(document.activeElement).toBe(rowOf(2));
+    });
+
+    // Fails if: a table with no stop at all takes focus somewhere when a button leaves.
+    it('leaves focus alone when the table has no stop', async () => {
+        const wrapper = mountJobs({ rowActions, rowActivatable: false });
+        await settle();
+        kebab(3).focus();
+        await wrapper.setProps({ rowActions: allBut(3) } as never);
+        await settle();
+        await pastRetries();
+        expect(kebab(3)).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    // Fails if: the table takes focus from a field outside it, or from another row, when a
+    // button it did not hold focus on leaves.
+    it('leaves focus elsewhere where it is', async () => {
+        const field = document.createElement('input');
+        document.body.appendChild(field);
+        const wrapper = mountJobs({ rowActions, rowActivatable: true });
+        await settle();
+        field.focus();
+        await wrapper.setProps({ rowActions: allBut(1) } as never);
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(field);
+        rowOf(3).focus();
+        await wrapper.setProps({ rowActions: allBut(3) } as never);
+        await settle();
+        await pastRetries();
+        expect(document.activeElement).toBe(rowOf(3));
+    });
+});

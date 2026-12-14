@@ -1997,9 +1997,11 @@ something still to decide or to do. **Probed** means what it means in the subsec
   Shift+F10). If the change took the kebab away, focus goes to the stop. A change that
   arrives after the menu has closed (an item that changes the row after an awaited request) finds
   focus in the row, so it goes to the stop. All pinned in both packages, in jsdom only.
-  **Not followed:** a change that only takes a row's kebab away (no row leaves and none stops
-  opening) while that kebab or its open menu holds focus: focus falls to the document. Read from
-  the code, not probed.
+  A change that only takes a row's kebab away (no row leaves and none stops opening) while that
+  kebab or its open menu holds focus hands focus to the row when it is a stop, else to the stop at
+  its position, else the last stop, taking it only from the document; with no stop in the table it
+  is left alone, and focus elsewhere is never moved. That covers an item that turns its row off and,
+  after an awaited request, takes its actions away. Pinned in both packages, in jsdom only.
   **Not followed:** a focused
   row that moves to ANOTHER group is remounted under a different section and focus falls to the
   document with the stop still on its key; and focus inside an expanded panel whose row leaves

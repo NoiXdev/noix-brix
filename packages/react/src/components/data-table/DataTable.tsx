@@ -420,6 +420,31 @@ function settleFocus(
     }
 }
 
+// The ref of a row's menu cell. Its cleanup runs as the cell leaves, before it is taken out of the
+// document: when the row stays drawn (`rowActions` gives the row nothing now) and focus was on the
+// menu button or in its open menu, focus goes to the row when the row is a stop, else to the stop
+// at the row's position, else the last stop; only from the document, and only once the change is
+// committed. A row that left with its button is the table's row-focus state's to follow.
+function menuCellRef(cell: HTMLSpanElement | null): (() => void) | undefined {
+    if (cell === null) {
+        return undefined;
+    }
+    return () => {
+        const row = cell.closest('tr');
+        const tbody = row?.parentElement;
+        const active = document.activeElement;
+        const held = (active !== null && cell.contains(active)) || hasOpenMenu(cell);
+        if (!row || !tbody || !held) {
+            return;
+        }
+        queueMicrotask(() => {
+            if (row.isConnected) {
+                settleFocus(tbody, stopsBefore(tbody, row), row.getAttribute('data-row-key'));
+            }
+        });
+    };
+}
+
 // A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
 // `data-[state=selected]:bg-muted` (`cn` keeps the later of the two): `--muted-foreground` on
 // full `--muted` reads 4.34 in kingfisher light, under 4.5, and on the half wash over a card
@@ -1915,6 +1940,7 @@ export function DataTable<T>({
                                                                     {actions?.({ row })}
                                                                     {items.length > 0 ? (
                                                                         <span
+                                                                            ref={menuCellRef}
                                                                             data-slot="row-actions"
                                                                             className="inline-flex"
                                                                         >

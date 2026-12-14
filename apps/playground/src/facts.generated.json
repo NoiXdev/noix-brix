@@ -294,7 +294,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 21,
     "fixed": 0,
-    "lines": 10262,
+    "lines": 10414,
     "roles": 71,
     "source": "brix",
     "tests": 11
