@@ -22,6 +22,7 @@ export * from './jsonSearch';
 export * from './labels';
 export * from './labels/date-picker';
 export * from './labels/date-range-picker';
+export * from './labels/date-time-picker';
 export * from './labels/merge';
 export * from './labels/toast';
 export * from './lineDiff';

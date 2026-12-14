@@ -2062,7 +2062,7 @@
           {
             "name": "dateTimePlaceholderFor",
             "kind": "function",
-            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "signature": "(format: DateFormatPattern, labels: DateTimePlaceholderLabels) => string",
             "value": null,
             "description": "The placeholder of a date and time field in `format`: the `dateTimePlaceholder` label for the default format, otherwise the date placeholder and the `datePlaceholderTime` label after a space."
           },
@@ -2483,6 +2483,13 @@
             "description": "The labels the date range picker family reads, with their English defaults."
           },
           {
+            "name": "DATE_TIME_PICKER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the date and time picker family reads, with their English defaults."
+          },
+          {
             "name": "DEFAULT_UI_LABELS",
             "kind": "constant",
             "signature": "Readonly<UiLabels>",
@@ -2518,7 +2525,13 @@
             "description": "The labels the toast family reads, with their English defaults."
           }
         ],
-        "types": ["DatePickerLabels", "DateRangePickerLabels", "ToastLabels", "UiLabels"]
+        "types": [
+          "DatePickerLabels",
+          "DateRangePickerLabels",
+          "DateTimePickerLabels",
+          "ToastLabels",
+          "UiLabels"
+        ]
       },
       {
         "id": "line-diff",

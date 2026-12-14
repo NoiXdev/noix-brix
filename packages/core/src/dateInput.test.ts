@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import { DEFAULT_UI_LABELS, mergeUiLabels, type UiLabels } from './labels';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
+import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import {
     DEFAULT_DATE_FORMAT,
     RANGE_PRESETS,
@@ -730,6 +731,20 @@ describe('the labels a date helper takes', () => {
         );
         expect(dateInvalidFor('DD.MM.YYYY', DATE_PICKER_LABELS)).toBe(
             DEFAULT_UI_LABELS.dateInvalid,
+        );
+    });
+});
+
+describe('the labels the date and time placeholder takes', () => {
+    // Type-level as well: `tsc` holds that the whole table and the family's constant both fit.
+    it('accepts a complete label table and the date and time picker family’s constant alike', () => {
+        const whole: UiLabels = mergeUiLabels({});
+
+        expect(dateTimePlaceholderFor('MM/DD/YYYY', whole)).toBe(
+            dateTimePlaceholderFor('MM/DD/YYYY', DATE_TIME_PICKER_LABELS),
+        );
+        expect(dateTimePlaceholderFor('DD.MM.YYYY', DATE_TIME_PICKER_LABELS)).toBe(
+            DEFAULT_UI_LABELS.dateTimePlaceholder,
         );
     });
 });

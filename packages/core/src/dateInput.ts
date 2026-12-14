@@ -329,23 +329,15 @@ export function formatIsoDate(
     return order.map((part) => value[part]).join(separator);
 }
 
-type PlaceholderLabels = Pick<
-    UiLabels,
-    | 'datePlaceholder'
-    | 'dateTimePlaceholder'
-    | 'dateInvalid'
-    | 'dateInvalidFormat'
-    | 'datePlaceholderDay'
-    | 'datePlaceholderMonth'
-    | 'datePlaceholderYear'
-    | 'datePlaceholderTime'
->;
-
 /** The labels a date placeholder is built from. */
 type DatePlaceholderLabels = Pick<
     UiLabels,
     'datePlaceholder' | 'datePlaceholderDay' | 'datePlaceholderMonth' | 'datePlaceholderYear'
 >;
+
+/** The labels a date and time placeholder is built from. */
+type DateTimePlaceholderLabels = DatePlaceholderLabels &
+    Pick<UiLabels, 'dateTimePlaceholder' | 'datePlaceholderTime'>;
 
 /** The labels a date field's refusal is built from. */
 type DateInvalidLabels = DatePlaceholderLabels &
@@ -380,7 +372,7 @@ export function datePlaceholderFor(
  */
 export function dateTimePlaceholderFor(
     format: DateFormatPattern,
-    labels: PlaceholderLabels,
+    labels: DateTimePlaceholderLabels,
 ): string {
     return format === DEFAULT_DATE_FORMAT
         ? labels.dateTimePlaceholder

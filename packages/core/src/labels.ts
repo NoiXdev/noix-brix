@@ -2,6 +2,7 @@ import { COMMON_LABELS } from './labels/common';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
+import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
 import { TOAST_LABELS } from './labels/toast';
 
@@ -1298,6 +1299,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_FORMAT_LABELS,
     ...DATE_PICKER_LABELS,
     ...DATE_RANGE_PICKER_LABELS,
+    ...DATE_TIME_PICKER_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1568,10 +1570,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pagerNext: 'Next page',
     pagerPages: 'Pages',
     pagerPageButton: 'Page {page}',
-    dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
-    datePlaceholderTime: 'HH:MM',
-    dateTime: 'Time',
-    dateTimeZone: 'Times in {city}, {offset}',
     uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadHintImages: 'JPG or PNG · max. {max}',

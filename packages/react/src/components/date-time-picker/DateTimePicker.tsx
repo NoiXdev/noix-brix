@@ -1,4 +1,5 @@
 import {
+    DATE_TIME_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
     dateTimePlaceholderFor,
@@ -29,7 +30,7 @@ import {
     type CSSProperties,
     type KeyboardEvent,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -185,7 +186,7 @@ export function DateTimePicker({
     ref,
     ...rest
 }: DateTimePickerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_TIME_PICKER_LABELS);
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),
