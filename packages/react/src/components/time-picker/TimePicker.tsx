@@ -1,4 +1,5 @@
 import {
+    TIME_PICKER_LABELS,
     formatTime,
     hourOptions,
     minuteOptions,
@@ -14,7 +15,7 @@ import type {
     KeyboardEvent,
     ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -276,7 +277,7 @@ export function TimePicker(props: TimePickerProps) {
         onBlur: consumerOnBlur,
         ...rest
     } = withoutFieldWiring(props, field);
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(TIME_PICKER_LABELS);
     // Inside a field its label, required and disabled hold; the picker's own label and required
     // do not.
     const label = field ? field.label : ownLabel;

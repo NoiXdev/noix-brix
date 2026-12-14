@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
+    TIME_PICKER_LABELS,
     formatTime,
     hourOptions,
     minuteOptions,
     parseTime,
     parseTypedTime,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -195,7 +196,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const contract = useUiLabels();
+const contract = useFamilyLabels(TIME_PICKER_LABELS);
 /** The surrounding `FormField`, read once and hidden from everything inside the picker. */
 const field = injectFormField();
 provideNoFormField();

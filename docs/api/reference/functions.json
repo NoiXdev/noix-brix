@@ -2875,6 +2875,13 @@
             "description": "The labels the textarea family reads, with their English defaults."
           },
           {
+            "name": "TIME_PICKER_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ timePickerHour: string; timePickerMinute: string; timePickerChoose: string; timePickerClear: string; timePickerDone: string; }>",
+            "value": null,
+            "description": "The labels the time picker family reads, with their English defaults."
+          },
+          {
             "name": "TIME_ZONE_SELECT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2958,6 +2965,7 @@
           "TableLabels",
           "TagInputLabels",
           "TextareaLabels",
+          "TimePickerLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
           "UiLabels",

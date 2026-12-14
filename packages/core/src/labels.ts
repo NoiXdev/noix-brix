@@ -54,6 +54,7 @@ import { SPLIT_BUTTON_LABELS } from './labels/split-button';
 import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TEXTAREA_LABELS } from './labels/textarea';
+import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -1406,6 +1407,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...FORM_FIELD_LABELS,
     ...DURATION_FIELD_LABELS,
     ...MONEY_FIELD_LABELS,
+    ...TIME_PICKER_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1486,11 +1488,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearanceDensityNormal: 'Normal',
     appearanceDensityCompact: 'Compact',
     appearanceDensityDense: 'Dense',
-    timePickerHour: 'Hour',
-    timePickerMinute: 'Minute',
-    timePickerChoose: 'Choose a time',
-    timePickerClear: 'Clear',
-    timePickerDone: 'Done',
     colourPickerChoose: 'Choose a colour',
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',
