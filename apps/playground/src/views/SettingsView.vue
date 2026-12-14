@@ -2,13 +2,19 @@
 import {
     Badge,
     Button,
+    Dropdown,
+    EmptyState,
     Input,
+    SettingsBlock,
     SettingsCard,
     SettingsFigure,
+    SettingsList,
+    SettingsListItem,
     SettingsRow,
     Switch,
+    type DropdownItem,
 } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { h, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -19,6 +25,50 @@ const twoStep = ref(true);
 const reminders = ref(true);
 const staffTwoStep = ref(true);
 const pickupText = ref(false);
+const withoutPasskey = ref(true);
+
+// Line glyphs drawn inline, as the other pages draw theirs: a key, a plus and an ellipsis.
+const glyph = (...children: ReturnType<typeof h>[]) =>
+    h(
+        'svg',
+        {
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': 2,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'aria-hidden': 'true',
+        },
+        children,
+    );
+const KeyGlyph = () =>
+    glyph(
+        h('circle', { cx: 7.5, cy: 15.5, r: 5.5 }),
+        h('path', { d: 'm21 2-9.6 9.6' }),
+        h('path', { d: 'm15.5 7.5 3 3L22 7l-3-3' }),
+    );
+const PlusGlyph = () => glyph(h('path', { d: 'M5 12h14' }), h('path', { d: 'M12 5v14' }));
+const MoreGlyph = () =>
+    glyph(
+        h('circle', { cx: 12, cy: 12, r: 1 }),
+        h('circle', { cx: 19, cy: 12, r: 1 }),
+        h('circle', { cx: 5, cy: 12, r: 1 }),
+    );
+
+const passkeys = [
+    { id: 'laptop', name: 'Workshop laptop', meta: 'Added 12 March · last used today' },
+    { id: 'phone', name: "Hannah Voss's phone", meta: 'Added 2 April · last used yesterday' },
+    {
+        id: 'key',
+        name: 'Security key kept in the drawer under the second repair stand, next to the spoke tension gauge',
+        meta: 'Added 20 May · never used',
+    },
+];
+const tabletActions: DropdownItem[] = [
+    { kind: 'action', label: 'Rename', handler: () => {} },
+    { kind: 'action', label: 'Remove', handler: () => {} },
+];
 </script>
 
 <template>
@@ -155,6 +205,121 @@ const pickupText = ref(false);
                         <template #label-aside><Badge tone="info">New</Badge></template>
                     </SettingsRow>
                 </SettingsCard>
+            </DemoBlock>
+            <DemoBlock
+                title="A list under a row"
+                note="Items a setting holds, under the row they belong to. Rows (the default) draws
+                      each item as a row of the card under a rule, its glyph in a tile; tray draws
+                      them on a lighter tray inside the card's padding. Below `sm` the buttons go
+                      under the text; a lone menu stays at the end. A long title wraps."
+            >
+                <div class="grid max-w-3xl gap-4">
+                    <SettingsCard
+                        v-for="variant in ['rows', 'tray'] as const"
+                        :key="variant"
+                        title="Passkeys"
+                        description="Sign in to the workshop with a fingerprint, a face or a device PIN."
+                    >
+                        <SettingsRow :id="`passkeys-${variant}`" label="Your passkeys" align="end">
+                            <template #default="{ describedBy }">
+                                <Button variant="outline" :aria-describedby="describedBy"
+                                    ><PlusGlyph />Add passkey</Button
+                                >
+                            </template>
+                            <template #hint
+                                ><SettingsFigure>4</SettingsFigure> saved for this
+                                account.</template
+                            >
+                        </SettingsRow>
+                        <SettingsList
+                            :variant="variant"
+                            :aria-labelledby="`passkeys-${variant}-label`"
+                        >
+                            <SettingsListItem
+                                v-for="key in passkeys"
+                                :key="key.id"
+                                :title="key.name"
+                                :meta="key.meta"
+                            >
+                                <template #icon><KeyGlyph /></template>
+                                <template #actions>
+                                    <Button
+                                        v-if="key.id === 'phone'"
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="`Rename ${key.name}`"
+                                        >Rename</Button
+                                    >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="`Remove ${key.name}`"
+                                        >Remove</Button
+                                    >
+                                </template>
+                            </SettingsListItem>
+                            <SettingsListItem title="Front desk tablet">
+                                <template #icon><KeyGlyph /></template>
+                                <template #menu>
+                                    <Dropdown
+                                        label="More for Front desk tablet"
+                                        :items="tabletActions"
+                                        class="size-7 px-0"
+                                    >
+                                        <template #trigger><MoreGlyph /></template>
+                                    </Dropdown>
+                                </template>
+                            </SettingsListItem>
+                        </SettingsList>
+                        <SettingsRow label="Allow sign-in without a passkey" align="end">
+                            <template #default="{ attrs }">
+                                <Switch v-bind="attrs" v-model="withoutPasskey" />
+                            </template>
+                            <template #hint>A password and a code still work.</template>
+                        </SettingsRow>
+                    </SettingsCard>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A block of free content"
+                note="A note or an empty state under a rule, with a row's padding. The block sets no
+                      type; the note here is the caller's, at the description's size."
+            >
+                <div class="grid max-w-3xl gap-4">
+                    <SettingsCard title="Recovery codes">
+                        <SettingsRow label="Codes" align="end">
+                            <template #default="{ describedBy }">
+                                <Button variant="outline" :aria-describedby="describedBy"
+                                    >Make new codes</Button
+                                >
+                            </template>
+                            <template #hint
+                                ><SettingsFigure>3</SettingsFigure> of
+                                <SettingsFigure>10</SettingsFigure> left.</template
+                            >
+                        </SettingsRow>
+                        <SettingsBlock>
+                            <p class="text-muted-foreground max-w-[72ch] text-[12.5px]">
+                                Making new codes ends the old ones. Keep the new ones somewhere
+                                other than the phone that holds your sign-in app, so a lost phone
+                                does not take both.
+                            </p>
+                        </SettingsBlock>
+                    </SettingsCard>
+                    <SettingsCard title="Passkeys on the front desk">
+                        <SettingsRow label="Front desk passkeys" align="end">
+                            <Button variant="outline"><PlusGlyph />Add passkey</Button>
+                        </SettingsRow>
+                        <SettingsBlock>
+                            <EmptyState
+                                hide-title
+                                description="No passkeys yet. Add one to sign in without a password."
+                            >
+                                <template #icon><KeyGlyph /></template>
+                            </EmptyState>
+                        </SettingsBlock>
+                    </SettingsCard>
+                </div>
             </DemoBlock>
         </template>
 

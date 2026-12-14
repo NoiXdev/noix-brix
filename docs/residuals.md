@@ -547,6 +547,20 @@ handle (`focus()` exposed in Vue, `focusRef` in React) and takes `required` and 
   pickers above, which follow the field's opt-in `attrs`: it is the PIN field's own prop, and the
   field's `aria-required` is drawn as before beside it.
 
+### A settings list item with actions and a menu reads in another order below `sm`
+
+`SettingsListItem` (`packages/vue/src/components/settings/SettingsListItem.vue`,
+`packages/react/src/components/settings/SettingsListItem.tsx`) draws its parts in the DOM as icon,
+text, actions, menu, which is the focus order. Below `sm` the actions take a line of their own
+under the text, and when a `menu` is given too they carry `max-sm:order-last`, so the menu stays at
+the end of the first line and the actions are drawn after it. There, and only there, the visual
+order (menu, then actions) differs from the focus order (actions, then menu). It is the cost of
+keeping a lone kebab at the end of its line while the buttons wrap under the text.
+
+**Repair:** none in layout alone: any layout that keeps the menu on the first line and the actions
+under it draws them out of their DOM order. Drawing the menu first in the DOM moves the difference
+to `sm` and wider; which of the two is right is the owner's call.
+
 ## Tokens and themes
 
 ### Accent sets are measured by no gate

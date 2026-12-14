@@ -543,7 +543,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card"
     },
     {
       "text": "--background",
@@ -564,7 +564,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card"
     },
     {
       "text": "--destructive",
@@ -608,7 +608,7 @@
       "over": "--card",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the same chip on a card"
+      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the same chip on a card; settings/SettingsList.vue — a tray's meta lines and bare glyphs, on its 40% --muted wash over a card"
     },
     {
       "text": "--foreground",
@@ -624,7 +624,7 @@
       "over": "--card",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue — the paused chip's time on a card; copy/CopyField.vue — the same value where the field sits on a card; 13.34 at worst, graphite dark"
+      "site": "timer-chip/TimerChip.vue — the paused chip's time on a card; copy/CopyField.vue — the same value where the field sits on a card; settings/SettingsList.vue — a tray's item titles, on its 40% --muted wash over a card; 13.34 at worst, graphite dark"
     },
     {
       "text": "--foreground",
@@ -1351,7 +1351,7 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile"
     },
     {
       "ink": "--muted-foreground",

@@ -4,7 +4,10 @@ import { createCommentVNode, h } from 'vue';
 import Badge from '../badge/Badge.vue';
 import Switch from '../switch/Switch.vue';
 import SettingsCard from './SettingsCard.vue';
+import SettingsBlock from './SettingsBlock.vue';
 import SettingsFigure from './SettingsFigure.vue';
+import SettingsList from './SettingsList.vue';
+import SettingsListItem from './SettingsListItem.vue';
 import SettingsRow from './SettingsRow.vue';
 import type { SettingsRowSlotProps } from './types';
 
@@ -320,5 +323,203 @@ describe('SettingsCard', () => {
                 'Two-step sign-in',
             );
         });
+    });
+});
+
+const ROWS_LIST = ['list-none', 'm-0', 'p-0', '[&:first-child>li:first-child]:border-t-0'];
+const TRAY_LIST = ['list-none', 'mx-[18px]', '-mt-1', 'mb-3.5', 'rounded-lg', 'bg-muted/40', 'p-1'];
+const ROWS_ITEM = [
+    'border-border',
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-3',
+    'gap-y-2',
+    'border-t',
+    'px-[18px]',
+    'py-2.5',
+    'sm:flex-nowrap',
+];
+const TRAY_ITEM = [
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-2.5',
+    'gap-y-1.5',
+    'px-2',
+    'py-1.5',
+    'sm:flex-nowrap',
+];
+const ACTIONS = ['flex', 'shrink-0', 'items-center', 'gap-1.5', 'max-sm:basis-full'];
+
+function list(variant: 'rows' | 'tray' | undefined, items: () => unknown) {
+    return mount(SettingsList, {
+        props: variant ? { variant } : {},
+        attrs: { 'aria-label': 'Your passkeys', class: 'text-sm' },
+        slots: { default: items },
+    });
+}
+
+describe('SettingsList', () => {
+    it('draws a named list of rows by default', () => {
+        const wrapper = list(undefined, () => h(SettingsListItem, { title: 'Workshop laptop' }));
+        expect(wrapper.element.tagName).toBe('UL');
+        expect(wrapper.attributes('data-slot')).toBe('settings-list');
+        expect(wrapper.attributes('data-variant')).toBe('rows');
+        expect(wrapper.attributes('role')).toBe('list');
+        expect(wrapper.attributes('aria-label')).toBe('Your passkeys');
+        expect(wrapper.classes()).toEqual([...ROWS_LIST, 'text-sm']);
+        const item = wrapper.get('li');
+        expect(item.attributes('data-slot')).toBe('settings-list-item');
+        expect(item.classes()).toEqual(ROWS_ITEM);
+    });
+
+    it('draws a tray and tells its items', () => {
+        const wrapper = list('tray', () =>
+            h(SettingsListItem, { title: 'Workshop laptop' }, { icon: () => h('svg') }),
+        );
+        expect(wrapper.attributes('data-variant')).toBe('tray');
+        expect(wrapper.attributes('role')).toBe('list');
+        expect(wrapper.classes()).toEqual([...TRAY_LIST, 'text-sm']);
+        expect(wrapper.get('li').classes()).toEqual(TRAY_ITEM);
+        expect(wrapper.get('[data-slot="settings-list-item-icon"]').classes()).toEqual([
+            'grid',
+            'shrink-0',
+            'place-items-center',
+            'text-muted-foreground',
+            '[&_svg]:size-4',
+        ]);
+    });
+});
+
+describe('SettingsListItem', () => {
+    it('draws rows outside a list', () => {
+        const wrapper = mount(SettingsListItem, { props: { title: 'Workshop laptop' } });
+        expect(wrapper.element.tagName).toBe('LI');
+        expect(wrapper.classes()).toEqual(ROWS_ITEM);
+    });
+
+    it('draws its title and meta from props', () => {
+        const wrapper = mount(SettingsListItem, {
+            props: { title: 'Workshop laptop', meta: 'Added 12 March' },
+        });
+        const title = wrapper.get('[data-slot="settings-list-item-title"]');
+        const meta = wrapper.get('[data-slot="settings-list-item-meta"]');
+        expect(title.text()).toBe('Workshop laptop');
+        expect(title.classes()).toEqual([
+            'text-[13.5px]',
+            'leading-[1.35]',
+            'font-medium',
+            '[overflow-wrap:anywhere]',
+        ]);
+        expect(meta.text()).toBe('Added 12 March');
+        expect(meta.classes()).toEqual(['mt-px', 'text-xs', 'text-muted-foreground']);
+        expect(title.element.parentElement?.className).toBe('min-w-0 flex-1');
+    });
+
+    it('takes the title and the meta from slots, which win', () => {
+        const wrapper = mount(SettingsListItem, {
+            props: { title: 'Not drawn', meta: 'Not drawn either' },
+            slots: { title: () => h('b', 'Front desk tablet'), meta: () => 'Never used' },
+        });
+        expect(wrapper.get('[data-slot="settings-list-item-title"]').html()).toContain(
+            '<b>Front desk tablet</b>',
+        );
+        expect(wrapper.get('[data-slot="settings-list-item-meta"]').text()).toBe('Never used');
+    });
+
+    it('draws no meta, icon, actions or menu that is not given', () => {
+        const wrapper = mount(SettingsListItem, { props: { title: 'Workshop laptop' } });
+        for (const part of ['meta', 'icon', 'actions', 'menu']) {
+            expect(wrapper.find(`[data-slot="settings-list-item-${part}"]`).exists()).toBe(false);
+        }
+    });
+
+    it('puts icon, text, actions and menu in that order', () => {
+        const wrapper = mount(SettingsListItem, {
+            props: { title: 'Front desk tablet' },
+            slots: {
+                icon: () => h('svg'),
+                actions: () => h('button', 'Remove'),
+                menu: () => h('button', { 'aria-label': 'More for Front desk tablet' }),
+            },
+        });
+        const parts = [...wrapper.element.children].map(
+            (child) => child.getAttribute('data-slot') ?? child.className,
+        );
+        expect(parts).toEqual([
+            'settings-list-item-icon',
+            'min-w-0 flex-1',
+            'settings-list-item-actions',
+            'settings-list-item-menu',
+        ]);
+        const icon = wrapper.get('[data-slot="settings-list-item-icon"]');
+        expect(icon.attributes('aria-hidden')).toBe('true');
+        expect(icon.classes()).toEqual([
+            'grid',
+            'size-8',
+            'shrink-0',
+            'place-items-center',
+            'rounded-lg',
+            'bg-muted',
+            'text-muted-foreground',
+            '[&_svg]:size-4',
+        ]);
+        expect(wrapper.get('[data-slot="settings-list-item-actions"]').classes()).toEqual([
+            ...ACTIONS,
+            'max-sm:ps-11',
+            'max-sm:order-last',
+        ]);
+        expect(wrapper.get('[data-slot="settings-list-item-menu"]').classes()).toEqual([
+            'shrink-0',
+        ]);
+    });
+
+    it('indents the actions to the text', () => {
+        const actions = { actions: () => h('button', 'Remove') };
+        const bare = mount(SettingsListItem, {
+            props: { title: 'Workshop laptop' },
+            slots: actions,
+        });
+        expect(bare.get('[data-slot="settings-list-item-actions"]').classes()).toEqual(ACTIONS);
+        const tray = list('tray', () =>
+            h(SettingsListItem, { title: 'Workshop laptop' }, { icon: () => h('svg'), ...actions }),
+        );
+        expect(tray.get('[data-slot="settings-list-item-actions"]').classes()).toEqual([
+            ...ACTIONS,
+            'max-sm:ps-[26px]',
+        ]);
+    });
+
+    it('has no tab stop and no listener of its own', () => {
+        const wrapper = list('rows', () =>
+            h(
+                SettingsListItem,
+                { title: 'Workshop laptop', meta: 'Added 12 March' },
+                { icon: () => h('svg'), actions: () => 'x', menu: () => 'y' },
+            ),
+        );
+        expect(wrapper.find('[tabindex]').exists()).toBe(false);
+        expect(wrapper.html()).not.toMatch(/\son[a-z]+=/);
+    });
+});
+
+describe('SettingsBlock', () => {
+    it('draws its class string and its children', () => {
+        const wrapper = mount(SettingsBlock, {
+            attrs: { class: 'text-xs' },
+            slots: { default: () => h('p', 'Making new codes ends the old ones.') },
+        });
+        expect(wrapper.element.tagName).toBe('DIV');
+        expect(wrapper.attributes('data-slot')).toBe('settings-block');
+        expect(wrapper.classes()).toEqual([
+            'border-border',
+            'border-t',
+            'px-[18px]',
+            'py-3.5',
+            'first:border-t-0',
+            'text-xs',
+        ]);
+        expect(wrapper.text()).toBe('Making new codes ends the old ones.');
     });
 });

@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Badge } from '../badge';
 import { Switch } from '../switch';
 import { SettingsCard } from './SettingsCard';
+import { SettingsBlock } from './SettingsBlock';
 import { SettingsFigure } from './SettingsFigure';
+import { SettingsList } from './SettingsList';
+import { SettingsListItem } from './SettingsListItem';
 import { SettingsRow, type SettingsRowSlotProps } from './SettingsRow';
 
 afterEach(cleanup);
@@ -325,5 +328,211 @@ describe('SettingsCard', () => {
                 container.querySelector('[data-slot="settings-card-title-line"] h3')!.textContent,
             ).toBe('Two-step sign-in');
         });
+    });
+});
+
+const ROWS_LIST = ['list-none', 'm-0', 'p-0', '[&:first-child>li:first-child]:border-t-0'];
+const TRAY_LIST = ['list-none', 'mx-[18px]', '-mt-1', 'mb-3.5', 'rounded-lg', 'bg-muted/40', 'p-1'];
+const ROWS_ITEM = [
+    'border-border',
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-3',
+    'gap-y-2',
+    'border-t',
+    'px-[18px]',
+    'py-2.5',
+    'sm:flex-nowrap',
+];
+const TRAY_ITEM = [
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-2.5',
+    'gap-y-1.5',
+    'px-2',
+    'py-1.5',
+    'sm:flex-nowrap',
+];
+const ACTIONS = ['flex', 'shrink-0', 'items-center', 'gap-1.5', 'max-sm:basis-full'];
+
+function slotOf(root: Element, part: string): Element {
+    return root.querySelector(`[data-slot="settings-list-item-${part}"]`)!;
+}
+
+describe('SettingsList', () => {
+    it('draws a named list of rows by default', () => {
+        const { container } = render(
+            <SettingsList aria-label="Your passkeys" className="text-sm">
+                <SettingsListItem title="Workshop laptop" />
+            </SettingsList>,
+        );
+        const list = container.firstElementChild!;
+        expect(list.tagName).toBe('UL');
+        expect(list.getAttribute('data-slot')).toBe('settings-list');
+        expect(list.getAttribute('data-variant')).toBe('rows');
+        expect(list.getAttribute('role')).toBe('list');
+        expect(list.getAttribute('aria-label')).toBe('Your passkeys');
+        expect([...list.classList]).toEqual([...ROWS_LIST, 'text-sm']);
+        const item = list.querySelector('li')!;
+        expect(item.getAttribute('data-slot')).toBe('settings-list-item');
+        expect([...item.classList]).toEqual(ROWS_ITEM);
+    });
+
+    it('draws a tray and tells its items', () => {
+        const { container } = render(
+            <SettingsList variant="tray" aria-label="Your passkeys" className="text-sm">
+                <SettingsListItem title="Workshop laptop" icon={<svg />} />
+            </SettingsList>,
+        );
+        const list = container.firstElementChild!;
+        expect(list.getAttribute('data-variant')).toBe('tray');
+        expect(list.getAttribute('role')).toBe('list');
+        expect([...list.classList]).toEqual([...TRAY_LIST, 'text-sm']);
+        expect([...list.querySelector('li')!.classList]).toEqual(TRAY_ITEM);
+        expect([...slotOf(list, 'icon').classList]).toEqual([
+            'grid',
+            'shrink-0',
+            'place-items-center',
+            'text-muted-foreground',
+            '[&_svg]:size-4',
+        ]);
+    });
+});
+
+describe('SettingsListItem', () => {
+    it('draws rows outside a list', () => {
+        const { container } = render(<SettingsListItem title="Workshop laptop" />);
+        const item = container.firstElementChild!;
+        expect(item.tagName).toBe('LI');
+        expect([...item.classList]).toEqual(ROWS_ITEM);
+    });
+
+    it('draws its title and meta', () => {
+        const { container } = render(
+            <SettingsListItem title="Workshop laptop" meta="Added 12 March" />,
+        );
+        const title = slotOf(container, 'title');
+        const meta = slotOf(container, 'meta');
+        expect(title.textContent).toBe('Workshop laptop');
+        expect([...title.classList]).toEqual([
+            'text-[13.5px]',
+            'leading-[1.35]',
+            'font-medium',
+            '[overflow-wrap:anywhere]',
+        ]);
+        expect(meta.textContent).toBe('Added 12 March');
+        expect([...meta.classList]).toEqual(['mt-px', 'text-xs', 'text-muted-foreground']);
+        expect(title.parentElement?.className).toBe('min-w-0 flex-1');
+    });
+
+    it('takes the title and the meta as nodes', () => {
+        const { container } = render(
+            <SettingsListItem title={<b>Front desk tablet</b>} meta={<i>Never used</i>} />,
+        );
+        expect(slotOf(container, 'title').innerHTML).toBe('<b>Front desk tablet</b>');
+        expect(slotOf(container, 'meta').innerHTML).toBe('<i>Never used</i>');
+    });
+
+    it('draws no meta, icon, actions or menu that is not given', () => {
+        const { container } = render(
+            <SettingsListItem title="Workshop laptop" meta={null} icon={false} />,
+        );
+        for (const part of ['meta', 'icon', 'actions', 'menu']) {
+            expect(container.querySelector(`[data-slot="settings-list-item-${part}"]`)).toBeNull();
+        }
+    });
+
+    it('puts icon, text, actions and menu in that order', () => {
+        const { container } = render(
+            <SettingsListItem
+                title="Front desk tablet"
+                icon={<svg />}
+                actions={<button type="button">Remove</button>}
+                menu={<button type="button" aria-label="More for Front desk tablet" />}
+            />,
+        );
+        const item = container.firstElementChild!;
+        const parts = [...item.children].map(
+            (child) => child.getAttribute('data-slot') ?? child.className,
+        );
+        expect(parts).toEqual([
+            'settings-list-item-icon',
+            'min-w-0 flex-1',
+            'settings-list-item-actions',
+            'settings-list-item-menu',
+        ]);
+        const icon = slotOf(item, 'icon');
+        expect(icon.getAttribute('aria-hidden')).toBe('true');
+        expect([...icon.classList]).toEqual([
+            'grid',
+            'size-8',
+            'shrink-0',
+            'place-items-center',
+            'rounded-lg',
+            'bg-muted',
+            'text-muted-foreground',
+            '[&_svg]:size-4',
+        ]);
+        expect([...slotOf(item, 'actions').classList]).toEqual([
+            ...ACTIONS,
+            'max-sm:ps-11',
+            'max-sm:order-last',
+        ]);
+        expect([...slotOf(item, 'menu').classList]).toEqual(['shrink-0']);
+    });
+
+    it('indents the actions to the text', () => {
+        const actions = <button type="button">Remove</button>;
+        const bare = render(<SettingsListItem title="Workshop laptop" actions={actions} />);
+        expect([...slotOf(bare.container, 'actions').classList]).toEqual(ACTIONS);
+        cleanup();
+        const tray = render(
+            <SettingsList variant="tray" aria-label="Your passkeys">
+                <SettingsListItem title="Workshop laptop" icon={<svg />} actions={actions} />
+            </SettingsList>,
+        );
+        expect([...slotOf(tray.container, 'actions').classList]).toEqual([
+            ...ACTIONS,
+            'max-sm:ps-[26px]',
+        ]);
+    });
+
+    it('has no tab stop of its own', () => {
+        const { container } = render(
+            <SettingsList aria-label="Your passkeys">
+                <SettingsListItem
+                    title="Workshop laptop"
+                    meta="Added 12 March"
+                    icon={<svg />}
+                    actions="x"
+                    menu="y"
+                />
+            </SettingsList>,
+        );
+        expect(container.querySelector('[tabindex]')).toBeNull();
+    });
+});
+
+describe('SettingsBlock', () => {
+    it('draws its class string and its children', () => {
+        const { container } = render(
+            <SettingsBlock className="text-xs">
+                <p>Making new codes ends the old ones.</p>
+            </SettingsBlock>,
+        );
+        const block = container.firstElementChild!;
+        expect(block.tagName).toBe('DIV');
+        expect(block.getAttribute('data-slot')).toBe('settings-block');
+        expect([...block.classList]).toEqual([
+            'border-border',
+            'border-t',
+            'px-[18px]',
+            'py-3.5',
+            'first:border-t-0',
+            'text-xs',
+        ]);
+        expect(block.textContent).toBe('Making new codes ends the old ones.');
     });
 });

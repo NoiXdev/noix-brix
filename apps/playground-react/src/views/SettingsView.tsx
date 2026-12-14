@@ -1,15 +1,72 @@
 import {
     Badge,
     Button,
+    Dropdown,
+    EmptyState,
     Input,
+    SettingsBlock,
     SettingsCard,
     SettingsFigure,
+    SettingsList,
+    SettingsListItem,
     SettingsRow,
     Switch,
+    type DropdownItem,
 } from '@noix-dev/brix-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+
+// Line glyphs drawn inline, as the other pages draw theirs: a key, a plus and an ellipsis.
+function Glyph({ children }: { children: ReactNode }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            {children}
+        </svg>
+    );
+}
+const keyGlyph = (
+    <Glyph>
+        <circle cx={7.5} cy={15.5} r={5.5} />
+        <path d="m21 2-9.6 9.6" />
+        <path d="m15.5 7.5 3 3L22 7l-3-3" />
+    </Glyph>
+);
+const plusGlyph = (
+    <Glyph>
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+    </Glyph>
+);
+const moreGlyph = (
+    <Glyph>
+        <circle cx={12} cy={12} r={1} />
+        <circle cx={19} cy={12} r={1} />
+        <circle cx={5} cy={12} r={1} />
+    </Glyph>
+);
+
+const passkeys = [
+    { id: 'laptop', name: 'Workshop laptop', meta: 'Added 12 March · last used today' },
+    { id: 'phone', name: "Hannah Voss's phone", meta: 'Added 2 April · last used yesterday' },
+    {
+        id: 'key',
+        name: 'Security key kept in the drawer under the second repair stand, next to the spoke tension gauge',
+        meta: 'Added 20 May · never used',
+    },
+];
+const tabletActions: DropdownItem[] = [
+    { kind: 'action', label: 'Rename', handler: () => {} },
+    { kind: 'action', label: 'Remove', handler: () => {} },
+];
 
 export function SettingsView() {
     const [name, setName] = useState('Spoke & Chain');
@@ -19,6 +76,7 @@ export function SettingsView() {
     const [reminders, setReminders] = useState(true);
     const [staffTwoStep, setStaffTwoStep] = useState(true);
     const [pickupText, setPickupText] = useState(false);
+    const [withoutPasskey, setWithoutPasskey] = useState(true);
     return (
         <FamilyPage
             family="settings"
@@ -198,6 +256,152 @@ export function SettingsView() {
                                 )}
                             </SettingsRow>
                         </SettingsCard>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A list under a row"
+                        note="Items a setting holds, under the row they belong to. Rows (the default) draws
+                      each item as a row of the card under a rule, its glyph in a tile; tray draws
+                      them on a lighter tray inside the card's padding. Below `sm` the buttons go
+                      under the text; a lone menu stays at the end. A long title wraps."
+                    >
+                        <div className="grid max-w-3xl gap-4">
+                            {(['rows', 'tray'] as const).map((variant) => (
+                                <SettingsCard
+                                    key={variant}
+                                    title="Passkeys"
+                                    description="Sign in to the workshop with a fingerprint, a face or a device PIN."
+                                >
+                                    <SettingsRow
+                                        id={`passkeys-${variant}`}
+                                        label="Your passkeys"
+                                        align="end"
+                                        hint={
+                                            <>
+                                                <SettingsFigure>4</SettingsFigure> saved for this
+                                                account.
+                                            </>
+                                        }
+                                    >
+                                        {(field) => (
+                                            <Button
+                                                variant="outline"
+                                                aria-describedby={field.describedBy}
+                                            >
+                                                {plusGlyph}Add passkey
+                                            </Button>
+                                        )}
+                                    </SettingsRow>
+                                    <SettingsList
+                                        variant={variant}
+                                        aria-labelledby={`passkeys-${variant}-label`}
+                                    >
+                                        {passkeys.map((key) => (
+                                            <SettingsListItem
+                                                key={key.id}
+                                                title={key.name}
+                                                meta={key.meta}
+                                                icon={keyGlyph}
+                                                actions={
+                                                    <>
+                                                        {key.id === 'phone' ? (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                aria-label={`Rename ${key.name}`}
+                                                            >
+                                                                Rename
+                                                            </Button>
+                                                        ) : null}
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            aria-label={`Remove ${key.name}`}
+                                                        >
+                                                            Remove
+                                                        </Button>
+                                                    </>
+                                                }
+                                            />
+                                        ))}
+                                        <SettingsListItem
+                                            title="Front desk tablet"
+                                            icon={keyGlyph}
+                                            menu={
+                                                <Dropdown
+                                                    label="More for Front desk tablet"
+                                                    items={tabletActions}
+                                                    className="size-7 px-0"
+                                                    trigger={moreGlyph}
+                                                />
+                                            }
+                                        />
+                                    </SettingsList>
+                                    <SettingsRow
+                                        label="Allow sign-in without a passkey"
+                                        align="end"
+                                        hint="A password and a code still work."
+                                    >
+                                        {(field) => (
+                                            <Switch
+                                                {...field.attrs}
+                                                value={withoutPasskey}
+                                                onValueChange={setWithoutPasskey}
+                                            />
+                                        )}
+                                    </SettingsRow>
+                                </SettingsCard>
+                            ))}
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A block of free content"
+                        note="A note or an empty state under a rule, with a row's padding. The block sets no
+                      type; the note here is the caller's, at the description's size."
+                    >
+                        <div className="grid max-w-3xl gap-4">
+                            <SettingsCard title="Recovery codes">
+                                <SettingsRow
+                                    label="Codes"
+                                    align="end"
+                                    hint={
+                                        <>
+                                            <SettingsFigure>3</SettingsFigure> of{' '}
+                                            <SettingsFigure>10</SettingsFigure> left.
+                                        </>
+                                    }
+                                >
+                                    {(field) => (
+                                        <Button
+                                            variant="outline"
+                                            aria-describedby={field.describedBy}
+                                        >
+                                            Make new codes
+                                        </Button>
+                                    )}
+                                </SettingsRow>
+                                <SettingsBlock>
+                                    <p className="text-muted-foreground max-w-[72ch] text-[12.5px]">
+                                        Making new codes ends the old ones. Keep the new ones
+                                        somewhere other than the phone that holds your sign-in app,
+                                        so a lost phone does not take both.
+                                    </p>
+                                </SettingsBlock>
+                            </SettingsCard>
+                            <SettingsCard title="Passkeys on the front desk">
+                                <SettingsRow label="Front desk passkeys" align="end">
+                                    {() => (
+                                        <Button variant="outline">{plusGlyph}Add passkey</Button>
+                                    )}
+                                </SettingsRow>
+                                <SettingsBlock>
+                                    <EmptyState
+                                        hideTitle
+                                        description="No passkeys yet. Add one to sign in without a password."
+                                        icon={keyGlyph}
+                                    />
+                                </SettingsBlock>
+                            </SettingsCard>
+                        </div>
                     </DemoBlock>
                 </>
             }

@@ -182,8 +182,11 @@ export {
     type SectionNavScroller,
 } from './components/section-nav';
 export {
+    SettingsBlock,
     SettingsCard,
     SettingsFigure,
+    SettingsList,
+    SettingsListItem,
     SettingsRow,
     type SettingsRowSlotProps,
 } from './components/settings';
