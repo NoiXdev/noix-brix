@@ -8,6 +8,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
+import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
@@ -1344,6 +1345,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...REPEATABLE_ROWS_LABELS,
     ...BOARD_LABELS,
     ...DESCRIPTION_LIST_LABELS,
+    ...EMPTY_STATE_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1371,19 +1373,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     commentsSend: 'Send',
     commentsSending: 'Sending…',
     commentsBody: 'Comment',
-    emptyStateEmptyTitle: 'Nothing here yet',
-    emptyStateEmptyText: 'Entries appear here as soon as they are added.',
-    emptyStateNoResultsTitle: 'Nothing matches',
-    emptyStateNoResultsText: 'Nothing matches the current filters.',
-    emptyStateResetFilters: 'Reset filters',
-    emptyStateErrorTitle: 'This could not be loaded',
-    emptyStateErrorText: 'Something went wrong. Nothing that was open has changed.',
-    emptyStateRetry: 'Try again',
-    emptyStateNoAccessTitle: 'No access',
-    emptyStateNoAccessText: 'Ask whoever manages it to share it.',
-    emptyStateNotFoundTitle: 'Not found',
-    emptyStateNotFoundText: 'It may have been moved or deleted.',
-    skeletonLoading: 'Loading…',
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
     navMenu: 'Menu',

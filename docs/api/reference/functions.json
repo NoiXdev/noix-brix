@@ -2539,6 +2539,13 @@
             "description": "The labels the description list family reads, with their English defaults."
           },
           {
+            "name": "EMPTY_STATE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the empty state family reads, with their English defaults."
+          },
+          {
             "name": "FILTER_BAR_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ filterBarFold: string; filterBarFoldCount: string; filterRemove: string; filterReset: string; resultCount: string; }>",
@@ -2696,6 +2703,7 @@
           "DateRangePickerLabels",
           "DateTimePickerLabels",
           "DescriptionListLabels",
+          "EmptyStateLabels",
           "FilterBarLabels",
           "FilterCheckMenuLabels",
           "IconPickerLabels",

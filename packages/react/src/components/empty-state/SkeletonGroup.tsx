@@ -1,5 +1,6 @@
 import { type ComponentProps, useEffect, useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { EMPTY_STATE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 export type SkeletonGroupProps = ComponentProps<'div'> & {
     /** What is loading, as words. Unset or empty, the label contract's `skeletonLoading`. */
@@ -34,7 +35,7 @@ export function SkeletonGroup({ label, children, className, style, ...given }: S
     // `aria-busy` is the family's: a caller's is dropped, so the root is never busy.
     const rest = { ...given };
     delete rest['aria-busy'];
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(EMPTY_STATE_LABELS);
     const [announced, setAnnounced] = useState(false);
     useEffect(() => {
         const timer = setTimeout(() => setAnnounced(true), 0);

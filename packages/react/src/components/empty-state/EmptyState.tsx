@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { EMPTY_STATE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
 import { stateToneClasses } from '../badge';
@@ -70,7 +71,7 @@ export function EmptyState({
     className,
     ...rest
 }: EmptyStateProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(EMPTY_STATE_LABELS);
     const page = size === 'page';
     const Glyph = GLYPH[variant];
     const Title = titleAs ?? (page ? 'h1' : 'h3');

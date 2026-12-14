@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
-import { useUiLabels } from '../../labels';
+import { EMPTY_STATE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 
 /**
@@ -30,7 +31,7 @@ import { type ClassValue, cn } from '../../lib/cn';
  */
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(EMPTY_STATE_LABELS);
 const props = defineProps<{
     /** What is loading, as words. Unset or empty, the label contract's `skeletonLoading`. */
     label?: string;

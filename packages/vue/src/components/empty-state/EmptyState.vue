@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, useAttrs, useSlots } from 'vue';
-import { useUiLabels } from '../../labels';
+import { EMPTY_STATE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { stateToneClasses } from '../badge';
@@ -40,7 +41,7 @@ import { CircleAlertIcon, InboxIcon, LockIcon, RotateCcwIcon, SearchIcon } from 
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(EMPTY_STATE_LABELS);
 const instance = getCurrentInstance();
 
 const props = withDefaults(
