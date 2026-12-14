@@ -2560,6 +2560,13 @@
             "description": "The labels the multi select family reads, with their English defaults."
           },
           {
+            "name": "RESULT_WINDOW_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the result window family reads, with their English defaults."
+          },
+          {
             "name": "SEARCH_FIELD_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ searchFieldClear: string; }>",
@@ -2605,6 +2612,7 @@
           "FilterCheckMenuLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
+          "ResultWindowLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",

@@ -9,6 +9,7 @@ import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
+import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
@@ -1318,6 +1319,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEARCH_FIELD_LABELS,
     ...FILTER_BAR_LABELS,
     ...FILTER_CHECK_MENU_LABELS,
+    ...RESULT_WINDOW_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1356,19 +1358,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsCount: 'Notifications: {count}',
     notificationsShowing: 'Showing the latest {shown} of {total} unread.',
     notificationsShowingOne: 'Showing the latest of {total} unread.',
-    resultWindowName: 'Search and jump to',
-    resultWindowField: 'Search',
-    resultWindowPlaceholder: 'Type to search',
-    resultWindowEmpty: 'No results',
-    resultWindowFailed: 'The results could not be loaded',
-    resultWindowCount: 'Results: {count}',
-    resultWindowScope: 'Showing: {scope}',
-    resultWindowHintMove: 'Move',
-    resultWindowHintOpen: 'Open',
-    resultWindowHintClose: 'Close',
-    resultWindowMinQuery: 'Type at least {count} characters to search.',
-    resultWindowSearching: 'Searching…',
-    resultWindowRetry: 'Try again',
     commentsUnread: 'Unread',
     commentsLoading: 'Loading comments',
     commentsEmpty: 'No comments yet',

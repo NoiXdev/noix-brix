@@ -30,6 +30,7 @@ export * from './labels/filter-check-menu';
 export * from './labels/merge';
 export * from './labels/morph-select';
 export * from './labels/multi-select';
+export * from './labels/result-window';
 export * from './labels/search-field';
 export * from './labels/search-select';
 export * from './labels/select';

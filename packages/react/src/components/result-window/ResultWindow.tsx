@@ -1,4 +1,4 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { RESULT_WINDOW_LABELS, formatLabel } from '@noix-dev/brix-core';
 import {
     Fragment,
     useEffect,
@@ -8,7 +8,7 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -260,7 +260,7 @@ export function ResultWindow({
     className,
     ...rest
 }: ResultWindowProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(RESULT_WINDOW_LABELS);
     const uid = useId();
     const listId = `${uid}-list`;
     // Built from position, never from a consumer string (see the docblock).

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { RESULT_WINDOW_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
     h,
@@ -192,7 +192,7 @@ defineSlots<{
     magnifier?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(RESULT_WINDOW_LABELS);
 const listened = useListened();
 const fieldRef = useTemplateRef<{ $el: HTMLElement }>('field');
 
