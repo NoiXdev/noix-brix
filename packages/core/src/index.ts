@@ -35,6 +35,7 @@ export * from './labels/search-field';
 export * from './labels/search-select';
 export * from './labels/select';
 export * from './labels/tag-input';
+export * from './labels/time-zone-select';
 export * from './labels/toast';
 export * from './lineDiff';
 export * from './linkDoor';

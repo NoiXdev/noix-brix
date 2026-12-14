@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    TIME_ZONE_SELECT_LABELS,
     allTimeZones,
     deviceTimeZone,
     formatLabel,
@@ -9,9 +10,9 @@ import {
     sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
-import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
+import type { TimeZoneOption, TimeZoneSelectLabels } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import SearchSelect from '../search-select/SearchSelect.vue';
 import type { SearchSelectOption } from '../search-select/types';
@@ -94,10 +95,10 @@ const slots = defineSlots<{
     'clear-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(TIME_ZONE_SELECT_LABELS);
 
 /** The heading key of each group. */
-const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
+const HEADINGS: Record<TimeZoneOption['region'], keyof TimeZoneSelectLabels> = {
     device: 'timeZoneDevice',
     africa: 'timeZoneRegionAfrica',
     america: 'timeZoneRegionAmerica',
@@ -164,7 +165,7 @@ function toOption(zone: TimeZoneOption): SearchSelectOption {
         description: zone.genericName || undefined,
         hint: zone.offset,
         hintLabel: formatLabel(labels.value.timeZoneNow, { offset: zone.offset }),
-        group: labels.value[HEADINGS[zone.region]] as string,
+        group: labels.value[HEADINGS[zone.region]],
     };
 }
 

@@ -1,4 +1,5 @@
 import {
+    TIME_ZONE_SELECT_LABELS,
     allTimeZones,
     deviceTimeZone,
     formatLabel,
@@ -8,9 +9,9 @@ import {
     sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
-import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
+import type { TimeZoneOption, TimeZoneSelectLabels } from '@noix-dev/brix-core';
 import { useMemo, useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { useControllableState } from '../../lib/useControllableState';
 import { SearchSelect, type SearchSelectProps } from '../search-select/SearchSelect';
@@ -57,7 +58,7 @@ export type TimeZoneSelectProps = Omit<
 };
 
 /** The heading key of each group. */
-const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
+const HEADINGS: Record<TimeZoneOption['region'], keyof TimeZoneSelectLabels> = {
     device: 'timeZoneDevice',
     africa: 'timeZoneRegionAfrica',
     america: 'timeZoneRegionAmerica',
@@ -114,7 +115,7 @@ export function TimeZoneSelect({
     placeholder,
     ...rest
 }: TimeZoneSelectProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TIME_ZONE_SELECT_LABELS);
     const provided = useUiLanguage();
     const [model, setModel] = useControllableState<string | null>({
         value,
@@ -160,7 +161,7 @@ export function TimeZoneSelect({
             description: zone.genericName || undefined,
             hint: zone.offset,
             hintLabel: formatLabel(labels.timeZoneNow, { offset: zone.offset }),
-            group: labels[HEADINGS[zone.region]] as string,
+            group: labels[HEADINGS[zone.region]],
         });
         // While the list is shut only the chosen zone is drawn: it is all the trigger reads.
         if (!open || all === null) {

@@ -14,6 +14,7 @@ import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
+import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
 
 /**
@@ -1320,6 +1321,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...FILTER_BAR_LABELS,
     ...FILTER_CHECK_MENU_LABELS,
     ...RESULT_WINDOW_LABELS,
+    ...TIME_ZONE_SELECT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1649,21 +1651,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',
     colourPickerMix: 'Mix your own',
-    timeZoneDevice: 'On this device',
-    timeZoneSearch: 'Search a city or an offset',
-    timeZoneNow: 'currently {offset}',
-    timeZonePlaceholder: 'Choose a time zone',
-    timeZoneRegionAfrica: 'Africa',
-    timeZoneRegionAmerica: 'America',
-    timeZoneRegionAntarctica: 'Antarctica',
-    timeZoneRegionArctic: 'Arctic',
-    timeZoneRegionAsia: 'Asia',
-    timeZoneRegionAtlantic: 'Atlantic',
-    timeZoneRegionAustralia: 'Australia',
-    timeZoneRegionEurope: 'Europe',
-    timeZoneRegionIndian: 'Indian Ocean',
-    timeZoneRegionPacific: 'Pacific',
-    timeZoneRegionOther: 'Other',
     iconPickerChoose: 'Choose a symbol',
     iconPickerSearch: 'Search symbols',
     iconPickerCurrent: 'Currently chosen',

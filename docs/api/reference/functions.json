@@ -2595,6 +2595,13 @@
             "description": "The labels the tag input family reads, with their English defaults."
           },
           {
+            "name": "TIME_ZONE_SELECT_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the time zone select family reads, with their English defaults."
+          },
+          {
             "name": "TOAST_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
@@ -2617,6 +2624,7 @@
           "SearchSelectLabels",
           "SelectLabels",
           "TagInputLabels",
+          "TimeZoneSelectLabels",
           "ToastLabels",
           "UiLabels"
         ]
