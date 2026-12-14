@@ -1,4 +1,4 @@
-import { formatLabel } from './labels';
+import { formatLabel } from './labels/format';
 
 /**
  * The largest file any upload field takes: 100 MB. Checked before the upload starts, so a

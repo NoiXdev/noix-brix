@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 // The whole table of defaults reaches a bundle only through the modules that import it. These
 // cases hold the core side of that: no module of core's shipped source but the two that compose
-// and re-export the table imports it or the merge over it, and no module under `labels/` reaches
-// `labels.ts` at runtime. They read the source text, as the bundler would, never the types.
+// and re-export the table imports it or the merge over it, and none but those two reaches
+// `labels.ts` at runtime at all (a type-only import is allowed). They read the source text, as the
+// bundler would, never the types.
 
 const src = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -35,10 +36,17 @@ function runtimeNames(source: string): { name: string; from: string }[] {
     );
 }
 
-/** Whether a module's source reaches `labels.ts` at runtime, by any import that is not type-only. */
-function reachesTable(source: string): boolean {
-    const statements = /(?:import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s*)?['"]\.\.\/labels['"]/g;
-    return [...source.matchAll(statements)].some(([, typeOnly]) => !typeOnly);
+/**
+ * Whether the module at `file` (relative to `src`) reaches `labels.ts` at runtime: by any import
+ * or re-export of it that is not type-only, whatever the relative path it is written with.
+ */
+function reachesTable(source: string, file: string): boolean {
+    const statements =
+        /(?:import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]*)['"]/g;
+    const table = resolve(src, 'labels');
+    return [...source.matchAll(statements)].some(
+        ([, typeOnly, from]) => !typeOnly && resolve(src, dirname(file), from!) === table,
+    );
 }
 
 const WHOLE = ['DEFAULT_UI_LABELS', 'mergeUiLabels'];
@@ -53,9 +61,19 @@ describe('the reach of the whole table of defaults', () => {
         expect(runtimeNames("import { type UiLabels, mergeUiLabels } from './labels';")).toEqual([
             { name: 'mergeUiLabels', from: './labels' },
         ]);
-        expect(reachesTable("import type { UiLabels } from '../labels';")).toBe(false);
-        expect(reachesTable("import { DEFAULT_UI_LABELS } from '../labels';")).toBe(true);
-        expect(reachesTable("import '../labels';")).toBe(true);
+        expect(reachesTable("import type { UiLabels } from '../labels';", 'labels/x.ts')).toBe(
+            false,
+        );
+        expect(reachesTable("import { DEFAULT_UI_LABELS } from '../labels';", 'labels/x.ts')).toBe(
+            true,
+        );
+        expect(reachesTable("import '../labels';", 'labels/x.ts')).toBe(true);
+        expect(reachesTable("import { formatLabel } from './labels';", 'x.ts')).toBe(true);
+        expect(reachesTable("export * from './labels';", 'x.ts')).toBe(true);
+        expect(reachesTable("import { formatLabel } from './labels/format';", 'x.ts')).toBe(false);
+        expect(reachesTable("import { formatLabel } from '../labels';", 'dataTable/x.ts')).toBe(
+            true,
+        );
     });
 
     it('is imported, with the merge over it, by no shipped module but labels.ts and index.ts', () => {
@@ -73,14 +91,16 @@ describe('the reach of the whole table of defaults', () => {
         expect(offenders).toEqual([]);
     });
 
-    it('is reached at runtime by no module under labels/', () => {
-        const files = shipped(resolve(src, 'labels'));
+    it('is reached at runtime by no shipped module but labels.ts and index.ts', () => {
+        const files = shipped(src);
         expect(files).toContain('labels/common.ts');
+        expect(files).toContain('uploadLimit.ts');
 
-        const offenders = files.filter((file) =>
-            reachesTable(readFileSync(resolve(src, file), 'utf8')),
-        );
+        const offenders = files
+            .filter((file) => file !== 'labels.ts' && file !== 'index.ts')
+            .filter((file) => reachesTable(readFileSync(resolve(src, file), 'utf8'), file));
 
         expect(offenders).toEqual([]);
+        expect(reachesTable(readFileSync(resolve(src, 'index.ts'), 'utf8'), 'index.ts')).toBe(true);
     });
 });

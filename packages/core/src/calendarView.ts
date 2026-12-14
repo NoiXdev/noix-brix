@@ -10,7 +10,7 @@
  * the week (0 to 6) is Monday, the ISO week and the date defaults' own, and a zone `Intl` refuses
  * is the runtime's own.
  */
-import { formatLabel } from './labels';
+import { formatLabel } from './labels/format';
 import { instantToWall, isTimeZone } from './zonedTime';
 
 /** What the grid maths reads of an event; a caller's own fields ride along untouched. */
