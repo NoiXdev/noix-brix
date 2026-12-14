@@ -105,14 +105,14 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // and its menu still opens from the kebab and a right-click, giving focus back to the
     // kebab. A focused row that stops opening hands focus on as a row that left does. So
     // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
-    // Only focus in the row itself moves: a menu open from the row stays open. When the
-    // change is seen while the menu is open and its kebab is still there, focus goes back to
-    // the kebab when the menu closes. If the kebab is gone, focus goes to the stop. A menu
-    // item that changes the row after an awaited request does so after its menu has closed:
-    // focus is then in the row, so it goes to the stop. A refused row that leaves the drawn
-    // rows while focus or its menu is in it hands focus to the stop now at its position,
-    // else the last stop. The function is called per row on every render, so it should be
-    // cheap and pure.
+    // Only focus in the row itself moves: the row's open menu stays open. When the change is
+    // seen while the menu is open and its kebab is still there, focus goes back to the kebab
+    // when the menu closes, whether the menu opened from the kebab or from the row. If the
+    // kebab is gone, focus goes to the stop. A menu item that changes the row after an
+    // awaited request does so after its menu has closed: focus is then in the row, so it goes
+    // to the stop. A refused row that leaves the drawn rows while focus or its menu is in it
+    // hands focus to the stop now at its position, else the last stop. The function is called
+    // per row on every render, so it should be cheap and pure.
     rowActivatable?: RowActivatable<T>;
     /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;
@@ -1319,7 +1319,9 @@ export function DataTable<T>({
 
     function menuReturn(row: T): (() => HTMLElement | null) | undefined {
         const held = isMenuOf(row) ? (rowMenu?.row ?? null) : null;
-        return isStop(row) && held !== null ? () => (held.isConnected ? held : null) : undefined;
+        return isStop(row) && held !== null
+            ? () => (held.isConnected && held.hasAttribute('tabindex') ? held : null)
+            : undefined;
     }
 
     // A right-click on the body row opens its menu at the pointer, except where the browser's own

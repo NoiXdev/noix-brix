@@ -748,6 +748,85 @@ describe('DataTable when a row stops opening under its menu', () => {
         expect(row(1)).toBeNull();
         expect(document.activeElement).toBe(row(2));
     });
+
+    // A menu opened from the row itself: the keyboard's Shift+F10 on the focused row, or a
+    // right-click on one of its cells.
+    const shiftF10 = (): void => {
+        fireEvent.keyDown(row(1), { key: 'F10', shiftKey: true });
+    };
+    const rightClick = (): void => {
+        fireEvent.contextMenu(row(1).querySelector('td')!, { clientX: 5, clientY: 5 });
+    };
+    const escape = (): void => {
+        act(() => {
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        });
+    };
+
+    for (const [how, open] of [
+        ['Shift+F10', shiftF10],
+        ['a right-click', rightClick],
+    ] as const) {
+        // Fails if: a menu opened from a row that then stops opening gives focus back to the row,
+        // which takes none, so focus ends on the document instead of on the row's kebab.
+        it(`gives focus back to the kebab when the row stops opening under a menu opened by ${how}`, async () => {
+            const view = await mountJobs({ rowActions, rowActivatable: opensAll });
+            act(() => row(1).focus());
+            open();
+            await settle();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+            view.rerender(table(opensNotOne));
+            await settle();
+            await pastRetries();
+            expect(row(1).hasAttribute('tabindex')).toBe(false);
+            escape();
+            await settle();
+            await pastRetries();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+            expect(document.activeElement).toBe(kebab());
+        });
+
+        // Fails if: with no change, a menu opened from a row no longer gives focus back to the row.
+        it(`gives focus back to the row from a menu opened by ${how}`, async () => {
+            await mountJobs({ rowActions, rowActivatable: opensAll });
+            act(() => row(1).focus());
+            open();
+            await settle();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+            escape();
+            await settle();
+            await pastRetries();
+            expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+            expect(document.activeElement).toBe(row(1));
+        });
+    }
+
+    // Fails if: a row that leaves while a menu opened from it is open does not hand focus to the
+    // stop now at its position.
+    it('moves focus to the stop when a row leaves under a menu opened from it', async () => {
+        const view = await mountJobs({ rowActions, rowActivatable: opensAll });
+        act(() => row(1).focus());
+        shiftF10();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        view.rerender(
+            <DataTable<Job>
+                columns={columns}
+                rows={jobs.filter((job) => job.id !== 1)}
+                rowKey={(job) => job.id}
+                visibleKeys={['customer', 'bike']}
+                sort={null}
+                columnMenu={false}
+                cells={cells}
+                rowActions={rowActions}
+                rowActivatable={opensAll}
+            />,
+        );
+        await settle();
+        await pastRetries();
+        expect(row(1)).toBeNull();
+        expect(document.activeElement).toBe(row(2));
+    });
 });
 
 // A row `rowActivatable` refuses is not a stop, but focus can still sit in it (its kebab, a link,

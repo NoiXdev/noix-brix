@@ -1996,7 +1996,8 @@ something still to decide or to do. **Probed** means what it means in the subsec
   position, else the last stop, and with no stop in the table it is left alone. A row that stays
   drawn and stops opening moves focus on only if focus was in the row itself when the change was
   seen. With its menu open nothing moves, and the menu gives focus back to the kebab when the
-  kebab is still there. If the change took the kebab away, focus goes to the stop. A change that
+  kebab is still there, whether the menu opened from the kebab or from the row (a right-click,
+  Shift+F10). If the change took the kebab away, focus goes to the stop. A change that
   arrives after the menu has closed (an item that changes the row after an awaited request) finds
   focus in the row, so it goes to the stop. All pinned in both packages, in jsdom only.
   **Not followed:** a change that only takes a row's kebab away (no row leaves and none stops

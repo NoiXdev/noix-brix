@@ -5820,7 +5820,8 @@ was open. It does not happen there, and the rule is one: **focus moves to the st
 in the row itself when the change was seen.** With the row's menu open, focus is in the menu's
 panel, so nothing moves: the menu stays open or closes as the user's own action decides. When the
 change is seen while the menu is open and the kebab is still there, focus goes back to the kebab
-when the menu closes. That holds whether the change came from outside or from the chosen menu item
+when the menu closes. That holds whether the menu opened from the kebab or from the row (a
+right-click, Shift+F10), whether the change came from outside or from the chosen menu item
 ("Archive", say), as long as the item makes it before the menu closes, and however long the menu
 stays open. Two cases end on the stop instead. If the change takes the kebab away (the row has no
 actions left), the menu has no button to give focus back to, so focus goes to the stop; focus is
