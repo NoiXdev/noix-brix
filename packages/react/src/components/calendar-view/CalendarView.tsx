@@ -1,4 +1,5 @@
 import {
+    CALENDAR_VIEW_LABELS,
     addDays,
     calendarAgenda,
     calendarDate,
@@ -30,7 +31,7 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -411,7 +412,7 @@ export function CalendarView({
     className,
     ...rest
 }: CalendarViewProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
     const provided = useUiLanguage();
     const defaults = useDateDefaults();
 

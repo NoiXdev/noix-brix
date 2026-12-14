@@ -3,6 +3,7 @@ import { APPEARANCE_PICKER_LABELS } from './labels/appearance-picker';
 import { BOARD_LABELS } from './labels/board';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
+import { CALENDAR_VIEW_LABELS } from './labels/calendar-view';
 import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CHIP_LABELS } from './labels/chip';
@@ -1418,6 +1419,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...STEPPER_LABELS,
     ...CHIP_LABELS,
     ...STATUS_DOT_LABELS,
+    ...CALENDAR_VIEW_LABELS,
     sparklineRangeText: '{min} to {max}',
     sparklineFlatText: '{value} throughout',
     sparklineEmpty: 'no data',
@@ -1426,26 +1428,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     lineChartEmptyTitle: 'No data in this window',
     lineChartReadout: '{time}: {values}',
     segmentedBarPart: '{label}, {value}, {share}',
-    calendarViewTodayLabel: 'Today',
-    calendarViewToday: 'today',
-    calendarViewPreviousMonth: 'Previous month',
-    calendarViewNextMonth: 'Next month',
-    calendarViewPreviousWeek: 'Previous week',
-    calendarViewNextWeek: 'Next week',
-    calendarViewWeekNumber: 'Week {n}',
-    calendarViewViews: 'View',
-    calendarViewMonth: 'Month',
-    calendarViewWeek: 'Week',
-    calendarViewAgenda: 'Agenda',
-    calendarViewAllDay: 'All day',
-    calendarViewMore: '+{count} more',
-    calendarViewEvents: '{count} events',
-    calendarViewEvent: '1 event',
-    calendarViewEmptyTitle: 'Nothing planned',
-    calendarViewEmptyText: 'There are no events between {start} and {end}.',
-    calendarViewSpan: '{start} to {end}',
-    calendarViewContinued: 'continued',
-    calendarViewMoreName: '{count} more on {day}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

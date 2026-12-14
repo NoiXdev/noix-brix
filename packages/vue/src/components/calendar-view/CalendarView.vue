@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    CALENDAR_VIEW_LABELS,
     addDays,
     calendarAgenda,
     calendarDate,
@@ -30,7 +31,7 @@ import {
     useTemplateRef,
     watch,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { Badge } from '../badge';
@@ -210,7 +211,7 @@ defineSlots<{
 }>();
 
 const instance = getCurrentInstance();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
 const defaults = useDateDefaults();
 
 // --- the clock -------------------------------------------------------------------------------

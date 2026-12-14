@@ -25,6 +25,7 @@ export * from './labels/appearance-picker';
 export * from './labels/board';
 export * from './labels/breadcrumbs';
 export * from './labels/build-stamp';
+export * from './labels/calendar-view';
 export * from './labels/callout';
 export * from './labels/change-diff';
 export * from './labels/chip';

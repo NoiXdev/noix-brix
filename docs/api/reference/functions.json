@@ -2497,6 +2497,13 @@
             "description": "The labels the build stamp family reads, with their English defaults."
           },
           {
+            "name": "CALENDAR_VIEW_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the calendar view family reads, with their English defaults."
+          },
+          {
             "name": "CALLOUT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; }>",
@@ -2951,6 +2958,7 @@
           "BoardLabels",
           "BreadcrumbsLabels",
           "BuildStampLabels",
+          "CalendarViewLabels",
           "CalloutLabels",
           "ChangeDiffLabels",
           "ChipLabels",
