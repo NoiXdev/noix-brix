@@ -2868,6 +2868,13 @@
             "description": "The labels the split button family reads, with their English defaults."
           },
           {
+            "name": "STEPPER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the stepper family reads, with their English defaults."
+          },
+          {
             "name": "TABLE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ tableLoading: string; }>",
@@ -2978,6 +2985,7 @@
           "SessionLabels",
           "SortableListLabels",
           "SplitButtonLabels",
+          "StepperLabels",
           "TableLabels",
           "TagInputLabels",
           "TextareaLabels",

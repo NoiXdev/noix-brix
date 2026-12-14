@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { formatLabel, stepperPosition } from '@noix-dev/brix-core';
+import { STEPPER_LABELS, formatLabel, stepperPosition } from '@noix-dev/brix-core';
 import type { StepperState, StepperStep } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 
 /**
@@ -65,7 +65,7 @@ const emit = defineEmits<{
     'step-select': [index: number, step: StepperStep];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(STEPPER_LABELS);
 const listens = useListened();
 const listened = () => listens('onStepSelect');
 

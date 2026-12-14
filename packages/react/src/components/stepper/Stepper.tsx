@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import { formatLabel, stepperPosition } from '@noix-dev/brix-core';
+import { STEPPER_LABELS, formatLabel, stepperPosition } from '@noix-dev/brix-core';
 import type { StepperState, StepperStep } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { CheckIcon, CircleAlertIcon } from '../icon';
@@ -82,7 +82,7 @@ export function Stepper({
     ref,
     ...rest
 }: StepperProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(STEPPER_LABELS);
     const root = useRef<HTMLElement | null>(null);
     const rootRef = useComposedRef(root, ref as never);
     const [narrow, setNarrow] = useState(false);
