@@ -54,6 +54,7 @@ import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
+import { STATUS_DOT_LABELS } from './labels/status-dot';
 import { STEPPER_LABELS } from './labels/stepper';
 import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
@@ -1416,6 +1417,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...APPEARANCE_PICKER_LABELS,
     ...STEPPER_LABELS,
     ...CHIP_LABELS,
+    ...STATUS_DOT_LABELS,
     sparklineRangeText: '{min} to {max}',
     sparklineFlatText: '{value} throughout',
     sparklineEmpty: 'no data',
@@ -1477,11 +1479,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timelineShowEntriesOne: 'Show 1 entry',
     timelineHideEntries: 'Hide {count} entries',
     timelineHideEntriesOne: 'Hide 1 entry',
-    statusDotSuccess: 'reachable',
-    statusDotWarning: 'slow',
-    statusDotDanger: 'down',
-    statusDotNeutral: 'unknown',
-    statusDotInfo: 'active',
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

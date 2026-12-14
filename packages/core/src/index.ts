@@ -75,6 +75,7 @@ export * from './labels/select';
 export * from './labels/session';
 export * from './labels/sortable-list';
 export * from './labels/split-button';
+export * from './labels/status-dot';
 export * from './labels/stepper';
 export * from './labels/table';
 export * from './labels/tag-input';

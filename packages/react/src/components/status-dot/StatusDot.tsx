@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { STATUS_DOT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { stateToneDotClasses, type StateTone } from '../badge';
 import { Tooltip } from '../tooltip';
@@ -67,7 +68,7 @@ export function StatusDot({
     className,
     ...rest
 }: StatusDotProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(STATUS_DOT_LABELS);
     const tone: StateTone = Object.hasOwn(stateToneDotClasses, given) ? given : 'neutral';
     const words = {
         success: labels.statusDotSuccess,

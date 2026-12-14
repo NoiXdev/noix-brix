@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue';
-import { useUiLabels } from '../../labels';
+import { STATUS_DOT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { stateToneDotClasses, type StateTone } from '../badge';
 import { Tooltip } from '../tooltip';
@@ -44,7 +45,7 @@ import {
  */
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(STATUS_DOT_LABELS);
 
 const props = withDefaults(
     defineProps<{
