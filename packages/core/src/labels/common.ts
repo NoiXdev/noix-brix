@@ -41,3 +41,6 @@ export const searchIn: UiLabels['searchIn'] = 'Search {label}';
 
 /** The `variants` label's English default. */
 export const variants: UiLabels['variants'] = 'variants';
+
+/** The `tableLoading` label's English default. */
+export const tableLoading: UiLabels['tableLoading'] = 'Loading data…';

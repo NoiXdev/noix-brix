@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { useUiLabels } from '../../labels';
+import { TABLE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { TableCell } from './TableCell';
 import { TableRow } from './TableRow';
@@ -43,7 +44,7 @@ export function TableEmpty({
     children,
     ...rest
 }: TableEmptyProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TABLE_LABELS);
 
     return (
         <TableRow {...rest}>

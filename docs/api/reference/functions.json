@@ -2595,6 +2595,13 @@
             "description": "The labels the select family reads, with their English defaults."
           },
           {
+            "name": "TABLE_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ tableLoading: string; }>",
+            "value": null,
+            "description": "The labels the table family reads, with their English defaults."
+          },
+          {
             "name": "TAG_INPUT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2631,6 +2638,7 @@
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",
+          "TableLabels",
           "TagInputLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",

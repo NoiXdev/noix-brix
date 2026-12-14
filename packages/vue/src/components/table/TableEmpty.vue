@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { TABLE_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { reactiveOmit } from '@vueuse/core';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -44,7 +45,7 @@ const props = withDefaults(
     },
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(TABLE_LABELS);
 const delegatedProps = reactiveOmit(props, 'class', 'loading', 'loadingText');
 </script>
 

@@ -988,10 +988,10 @@
   },
   "table": {
     "composes": {},
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 11,
     "fixed": 0,
-    "lines": 770,
+    "lines": 771,
     "roles": 8,
     "source": "brix",
     "tests": 1

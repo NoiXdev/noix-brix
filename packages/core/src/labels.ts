@@ -14,6 +14,7 @@ import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
+import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
@@ -1324,7 +1325,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...RESULT_WINDOW_LABELS,
     ...TIME_ZONE_SELECT_LABELS,
     ...ICON_PICKER_LABELS,
-    tableLoading: 'Loading data…',
+    ...TABLE_LABELS,
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
     tableCollapseRow: 'Collapse',
