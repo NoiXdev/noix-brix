@@ -12,6 +12,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
+import { DIALOG_LABELS } from './labels/dialog';
 import { DIFF_VIEW_LABELS } from './labels/diff-view';
 import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
@@ -1370,6 +1371,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...JSON_VIEWER_LABELS,
     ...COPY_LABELS,
     ...CHANGE_DIFF_LABELS,
+    ...DIALOG_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1474,9 +1476,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
     confirm: 'Confirm',
-    dialogDiscardTitle: 'Discard changes?',
-    dialogDiscardKeep: 'Keep editing',
-    dialogDiscardConfirm: 'Discard',
     appearanceTitle: 'Appearance',
     appearanceOpen: 'Appearance settings: {theme}',
     appearanceTheme: 'Theme',

@@ -2567,6 +2567,13 @@
             "description": "The labels the description list family reads, with their English defaults."
           },
           {
+            "name": "DIALOG_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ close: string; dialogDiscardTitle: string; dialogDiscardKeep: string; dialogDiscardConfirm: string; }>",
+            "value": null,
+            "description": "The labels the dialog family reads, with their English defaults."
+          },
+          {
             "name": "DIFF_VIEW_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2791,6 +2798,7 @@
           "DateRangePickerLabels",
           "DateTimePickerLabels",
           "DescriptionListLabels",
+          "DialogLabels",
           "DiffViewLabels",
           "EmptyStateLabels",
           "FileUploadLabels",

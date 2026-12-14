@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { focusDialogTarget } from '@noix-dev/brix-core';
+import { DIALOG_LABELS, focusDialogTarget } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { PortalTargetProvider } from '../../portalTarget';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -149,7 +149,7 @@ export function Dialog({
     onDiscard,
     ...consumer
 }: DialogProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DIALOG_LABELS);
     // The surface's own two, which the dialog sets itself; a value that arrives anyway is dropped.
     const rest: Record<string, unknown> = { ...consumer };
     delete rest.label;

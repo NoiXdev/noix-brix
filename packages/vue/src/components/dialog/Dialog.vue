@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { focusDialogTarget, type PortalTarget } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { DIALOG_LABELS, focusDialogTarget, type PortalTarget } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { onBeforeUnmount, onMounted, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
@@ -220,7 +220,7 @@ const emits = defineEmits<{
     (e: 'discard'): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DIALOG_LABELS);
 const fullscreen = useDialogFullscreen(props);
 const bodyEl = useTemplateRef<HTMLElement>('body');
 const closeButton = useTemplateRef<{ $el: HTMLElement }>('close');
