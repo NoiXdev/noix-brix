@@ -151,6 +151,7 @@ describe('the root barrel', () => {
             'SelectValue',
             'SessionDialogs',
             'SettingsCard',
+            'SettingsFigure',
             'SettingsRow',
             'Skeleton',
             'SkeletonGroup',

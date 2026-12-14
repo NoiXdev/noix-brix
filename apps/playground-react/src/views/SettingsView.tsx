@@ -1,4 +1,12 @@
-import { Badge, Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-react';
+import {
+    Badge,
+    Button,
+    Input,
+    SettingsCard,
+    SettingsFigure,
+    SettingsRow,
+    Switch,
+} from '@noix-dev/brix-react';
 import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -9,6 +17,8 @@ export function SettingsView() {
     const [closing, setClosing] = useState('25:30');
     const [twoStep, setTwoStep] = useState(true);
     const [reminders, setReminders] = useState(true);
+    const [staffTwoStep, setStaffTwoStep] = useState(true);
+    const [pickupText, setPickupText] = useState(false);
     return (
         <FamilyPage
             family="settings"
@@ -130,6 +140,64 @@ export function SettingsView() {
                                 </SettingsCard>
                             </div>
                         </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="An aside and a figure"
+                        note="A badge after a row's label, outside it, so the control's name stays the label
+                      alone. A hint that carries a figure draws it in tabular numerals, in the
+                      stronger ink."
+                    >
+                        <SettingsCard
+                            title="Staff sign-in"
+                            description="Applies to every account at the workshop."
+                            className="max-w-3xl"
+                        >
+                            <SettingsRow
+                                label="Two-step sign-in"
+                                hint="Every staff account signs in with a second step."
+                                align="end"
+                                labelAside={<Badge tone="neutral">Required</Badge>}
+                            >
+                                {(field) => (
+                                    <Switch
+                                        {...field.attrs}
+                                        value={staffTwoStep}
+                                        onValueChange={setStaffTwoStep}
+                                    />
+                                )}
+                            </SettingsRow>
+                            <SettingsRow
+                                label="Recovery codes"
+                                align="end"
+                                hint={
+                                    <>
+                                        <SettingsFigure>3</SettingsFigure> of{' '}
+                                        <SettingsFigure>10</SettingsFigure> left. Each code works
+                                        once.
+                                    </>
+                                }
+                            >
+                                {(field) => (
+                                    <Button variant="outline" aria-describedby={field.describedBy}>
+                                        Make new codes
+                                    </Button>
+                                )}
+                            </SettingsRow>
+                            <SettingsRow
+                                label="Send a text message to the customer when the bike is ready for pickup at the front desk"
+                                hint="Uses the number on the repair job."
+                                align="end"
+                                labelAside={<Badge tone="info">New</Badge>}
+                            >
+                                {(field) => (
+                                    <Switch
+                                        {...field.attrs}
+                                        value={pickupText}
+                                        onValueChange={setPickupText}
+                                    />
+                                )}
+                            </SettingsRow>
+                        </SettingsCard>
                     </DemoBlock>
                 </>
             }

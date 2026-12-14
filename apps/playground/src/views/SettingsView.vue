@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Badge, Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';
+import {
+    Badge,
+    Button,
+    Input,
+    SettingsCard,
+    SettingsFigure,
+    SettingsRow,
+    Switch,
+} from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -9,6 +17,8 @@ const saturdays = ref(true);
 const closing = ref('25:30');
 const twoStep = ref(true);
 const reminders = ref(true);
+const staffTwoStep = ref(true);
+const pickupText = ref(false);
 </script>
 
 <template>
@@ -101,6 +111,50 @@ const reminders = ref(true);
                         </SettingsCard>
                     </div>
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="An aside and a figure"
+                note="A badge after a row's label, outside it, so the control's name stays the label
+                      alone. A hint that carries a figure draws it in tabular numerals, in the
+                      stronger ink."
+            >
+                <SettingsCard
+                    title="Staff sign-in"
+                    description="Applies to every account at the workshop."
+                    class="max-w-3xl"
+                >
+                    <SettingsRow
+                        label="Two-step sign-in"
+                        hint="Every staff account signs in with a second step."
+                        align="end"
+                    >
+                        <template #default="{ attrs }">
+                            <Switch v-bind="attrs" v-model="staffTwoStep" />
+                        </template>
+                        <template #label-aside><Badge tone="neutral">Required</Badge></template>
+                    </SettingsRow>
+                    <SettingsRow label="Recovery codes" align="end">
+                        <template #default="{ describedBy }">
+                            <Button variant="outline" :aria-describedby="describedBy"
+                                >Make new codes</Button
+                            >
+                        </template>
+                        <template #hint>
+                            <SettingsFigure>3</SettingsFigure> of
+                            <SettingsFigure>10</SettingsFigure> left. Each code works once.
+                        </template>
+                    </SettingsRow>
+                    <SettingsRow
+                        label="Send a text message to the customer when the bike is ready for pickup at the front desk"
+                        hint="Uses the number on the repair job."
+                        align="end"
+                    >
+                        <template #default="{ attrs }">
+                            <Switch v-bind="attrs" v-model="pickupText" />
+                        </template>
+                        <template #label-aside><Badge tone="info">New</Badge></template>
+                    </SettingsRow>
+                </SettingsCard>
             </DemoBlock>
         </template>
 

@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import type { FormFieldSlotProps } from '../form-field';
 import { Label } from '../label';
 
@@ -24,8 +25,13 @@ export interface SettingsRowSlotProps {
 export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & {
     /** The setting's name. */
     label: string;
-    /** A line under the label that says what the setting does. */
-    hint?: string;
+    /**
+     * A line under the label that says what the setting does: text, or a node with a
+     * `SettingsFigure` in it.
+     */
+    hint?: ReactNode;
+    /** A short note after the label, outside it: a `Badge`. */
+    labelAside?: ReactNode;
     /** An error under the control. The row is invalid while it is set. */
     error?: string;
     /** `end` puts the control at the row's end. */
@@ -39,6 +45,9 @@ export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & 
 const ROW =
     'border-border grid grid-cols-1 items-start gap-x-8 gap-y-2 border-t px-[18px] py-3.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]';
 const LABEL = 'text-[13.5px] font-medium';
+const LABEL_LINE = 'flex flex-wrap items-center gap-x-2 gap-y-1';
+const LABEL_BESIDE_ASIDE = 'min-w-0 text-[13.5px] font-medium';
+const ASIDE = 'shrink-0';
 const HINT = 'text-muted-foreground mt-0.5 text-xs';
 const ERROR = 'text-destructive mt-1 text-xs';
 const CONTROL = 'flex min-w-0 items-center gap-2';
@@ -57,12 +66,19 @@ const CONTROL_COLUMN = 'min-w-0';
  * `describedBy` names the hint, then the error; both stay drawn while the error shows. The hint is
  * named, suffixed (`-hint`) and sized (12px) as `FormField`'s hint is, so the two read as one rule.
  *
+ * `labelAside` puts a short note after the label, outside it (a `Badge`, "Required"), so the
+ * control's name stays the label alone; a label that wraps takes its line and the aside goes under
+ * it. `hint` takes a node as well as text, which is how a `SettingsFigure` goes in it; it keeps the
+ * hint's id and stays the first `aria-describedby` target. An aside or a hint that is nothing
+ * (`null`, `false`, an empty fragment) draws the row as it is without one.
+ *
  * `align="end"` puts the control at the row's end, the place for a switch. The other props and
  * `className` land on the row.
  */
 export function SettingsRow({
     label,
     hint,
+    labelAside,
     error,
     align = 'fill',
     id,
@@ -76,8 +92,10 @@ export function SettingsRow({
     const hintId = `${controlId}-hint`;
     const errorId = `${controlId}-error`;
     const invalid = Boolean(error);
+    // A string hint is drawn while it is truthy, as it always was; a node while it holds content.
+    const hasHint = typeof hint === 'string' ? Boolean(hint) : hasContent(hint);
     const describedBy =
-        [hint ? hintId : undefined, invalid ? errorId : undefined].filter(Boolean).join(' ') ||
+        [hasHint ? hintId : undefined, invalid ? errorId : undefined].filter(Boolean).join(' ') ||
         undefined;
     const attrs: SettingsRowSlotProps['attrs'] = { id: controlId, 'aria-labelledby': labelId };
     if (describedBy) attrs['aria-describedby'] = describedBy;
@@ -86,10 +104,21 @@ export function SettingsRow({
     return (
         <div {...rest} data-slot="settings-row" className={cn(ROW, className)}>
             <div>
-                <Label id={labelId} htmlFor={controlId} className={LABEL}>
-                    {label}
-                </Label>
-                {hint ? (
+                {hasContent(labelAside) ? (
+                    <div data-slot="settings-row-label-line" className={LABEL_LINE}>
+                        <Label id={labelId} htmlFor={controlId} className={LABEL_BESIDE_ASIDE}>
+                            {label}
+                        </Label>
+                        <span data-slot="settings-row-aside" className={ASIDE}>
+                            {labelAside}
+                        </span>
+                    </div>
+                ) : (
+                    <Label id={labelId} htmlFor={controlId} className={LABEL}>
+                        {label}
+                    </Label>
+                )}
+                {hasHint ? (
                     <p id={hintId} className={HINT}>
                         {hint}
                     </p>

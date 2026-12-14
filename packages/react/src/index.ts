@@ -219,7 +219,7 @@ export { TagInput } from './components/tag-input';
 export { BlockingScreen } from './components/blocking-screen';
 export { SectionNav } from './components/section-nav';
 export type { SectionNavEntry, SectionNavScroller } from './components/section-nav';
-export { SettingsCard, SettingsRow } from './components/settings';
+export { SettingsCard, SettingsFigure, SettingsRow } from './components/settings';
 export type { SettingsRowSlotProps } from './components/settings';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';

@@ -3,7 +3,7 @@
   "family": "settings",
   "title": "Settings",
   "group": "Controls",
-  "summary": "Settings: a row with its label, hint and error beside the control, and a card of rows.",
+  "summary": "Settings: a row with its label, hint and error beside the control, a card of rows, and a figure for a row's hint.",
   "playground": {
     "vue": "/settings",
     "react": "/settings"
@@ -79,6 +79,24 @@
         "exposed": []
       },
       {
+        "name": "SettingsFigure",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A figure inside a settings row's hint, drawn in monospace tabular numerals so a count that changes does not move the words around it.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The figure."
+          }
+        ],
+        "exposed": []
+      },
+      {
         "name": "SettingsRow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
@@ -99,7 +117,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "A line under the label that says what the setting does.",
+            "description": "A line under the label that says what the setting does. The `hint` slot wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -138,6 +156,16 @@
             "name": "default",
             "props": "SettingsRowSlotProps",
             "description": "The control."
+          },
+          {
+            "name": "label-aside",
+            "props": "",
+            "description": "A short note after the label, outside it: a `Badge`."
+          },
+          {
+            "name": "hint",
+            "props": "",
+            "description": "The hint, in place of the `hint` prop: text with a `SettingsFigure` in it."
           }
         ],
         "exposed": []
@@ -246,6 +274,18 @@
         "exposed": []
       },
       {
+        "name": "SettingsFigure",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A figure inside a settings row's hint, drawn in monospace tabular numerals so a count that changes does not move the words around it.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
         "name": "SettingsRow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
@@ -263,11 +303,20 @@
           },
           {
             "name": "hint",
-            "type": "string",
+            "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "A line under the label that says what the setting does.",
-            "kind": "prop",
+            "description": "A line under the label that says what the setting does: text, or a node with a `SettingsFigure` in it.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "labelAside",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A short note after the label, outside it: a `Badge`.",
+            "kind": "render",
             "source": "brix"
           },
           {

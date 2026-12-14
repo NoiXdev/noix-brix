@@ -564,7 +564,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads)"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card"
     },
     {
       "text": "--destructive",

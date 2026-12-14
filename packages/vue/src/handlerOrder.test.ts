@@ -103,6 +103,7 @@ import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
+import SettingsFigure from './components/settings/SettingsFigure.vue';
 import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
@@ -2127,7 +2128,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'section-nav':
         "A consumer's listener lands on the nav, which has none of its own: the links' and the narrow trigger's are inside it.",
     settings:
-        "A row and a card around the slots; a consumer's listener lands on the root of each, which has none of its own.",
+        "A row, a card and a figure around the slots; a consumer's listener lands on the root of each, which has none of its own.",
     sparkline: 'One svg with no listener of its own; a consumer listener is its only one.',
     spinner: 'One svg, or a status span around it and its words: no listener of its own on either.',
     table: "The table's parts are bare table elements: no listener of their own.",
@@ -2362,6 +2363,7 @@ describe('where a part has no own handler', () => {
         settings: {
             row: () => h(SettingsRow, { label: 'x', ...onAll(NO_OWN_EVENTS) }, () => 'x'),
             card: () => h(SettingsCard, { title: 'x', ...onAll(NO_OWN_EVENTS) }),
+            figure: () => h(SettingsFigure, { ...onAll(NO_OWN_EVENTS) }, () => '3'),
         },
         sparkline: { sparkline: () => h(Sparkline, { values: [1, 2], ...onAll(NO_OWN_EVENTS) }) },
         spinner: {

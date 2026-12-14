@@ -891,10 +891,10 @@
   "settings": {
     "composes": {},
     "deps": [],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 430,
-    "roles": 4,
+    "lines": 592,
+    "roles": 5,
     "source": "brix",
     "tests": 1
   },

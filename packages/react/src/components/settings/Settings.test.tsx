@@ -1,8 +1,10 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Badge } from '../badge';
 import { Switch } from '../switch';
 import { SettingsCard } from './SettingsCard';
+import { SettingsFigure } from './SettingsFigure';
 import { SettingsRow, type SettingsRowSlotProps } from './SettingsRow';
 
 afterEach(cleanup);
@@ -98,6 +100,111 @@ describe('SettingsRow', () => {
         const id = container.querySelector('input')!.id;
         expect(id).toBeTruthy();
         expect(container.querySelector('label')!.getAttribute('for')).toBe(id);
+    });
+});
+
+describe('SettingsRow, a label aside and a hint node', () => {
+    const plain = (labelAside?: ReactNode) => (
+        <SettingsRow
+            label="Recovery codes"
+            hint="Each code works once."
+            id="codes"
+            labelAside={labelAside}
+        >
+            {(field) => <input {...field.attrs} />}
+        </SettingsRow>
+    );
+
+    it("draws exactly today's markup with no aside and a string hint", () => {
+        const { container } = render(plain());
+        expect(container.innerHTML).toMatchInlineSnapshot(
+            `"<div data-slot="settings-row" class="border-border grid grid-cols-1 items-start gap-x-8 gap-y-2 border-t px-[18px] py-3.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"><div><label id="codes-label" for="codes" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[13.5px] font-medium">Recovery codes</label><p id="codes-hint" class="text-muted-foreground mt-0.5 text-xs">Each code works once.</p></div><div class="min-w-0"><div class="flex min-w-0 items-center gap-2"><input id="codes" aria-labelledby="codes-label" aria-describedby="codes-hint"></div></div></div>"`,
+        );
+    });
+
+    it('draws the same markup for an aside that is nothing', () => {
+        const before = render(plain()).container.innerHTML;
+        cleanup();
+        const empty = render(plain(null)).container.innerHTML;
+        expect(empty).toBe(before);
+        expect(empty).not.toContain('settings-row-label-line');
+    });
+
+    it('puts the aside beside the label, outside it', () => {
+        const { container } = render(
+            <SettingsRow
+                label="Two-step sign-in"
+                id="two-step"
+                labelAside={<Badge tone="neutral">Required</Badge>}
+            >
+                {(field) => <input {...field.attrs} />}
+            </SettingsRow>,
+        );
+        const line = container.querySelector('[data-slot="settings-row-label-line"]')!;
+        expect([...line.classList]).toEqual([
+            'flex',
+            'flex-wrap',
+            'items-center',
+            'gap-x-2',
+            'gap-y-1',
+        ]);
+        const label = line.querySelector('label')!;
+        const aside = line.querySelector('[data-slot="settings-row-aside"]')!;
+        expect(label.classList.contains('min-w-0')).toBe(true);
+        expect(label.nextElementSibling).toBe(aside);
+        expect([...aside.classList]).toEqual(['shrink-0']);
+        expect(label.contains(aside)).toBe(false);
+        expect(aside.textContent).toBe('Required');
+        expect(screen.getByRole('textbox', { name: 'Two-step sign-in' })).toBe(
+            container.querySelector('input'),
+        );
+    });
+
+    it('draws a hint given as a node', () => {
+        const { container } = render(
+            <SettingsRow
+                label="Recovery codes"
+                error="Make new codes first."
+                id="codes"
+                hint={
+                    <>
+                        <SettingsFigure>3</SettingsFigure> of <SettingsFigure>10</SettingsFigure>{' '}
+                        left.
+                    </>
+                }
+            >
+                {(field) => <input {...field.attrs} />}
+            </SettingsRow>,
+        );
+        const hint = container.querySelector('#codes-hint')!;
+        expect(hint.textContent).toBe('3 of 10 left.');
+        expect(hint.querySelectorAll('[data-slot="settings-figure"]')).toHaveLength(2);
+        expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+            'codes-hint codes-error',
+        );
+    });
+});
+
+describe('SettingsFigure', () => {
+    it('draws its class string and its children, and merges a class', () => {
+        const { container } = render(
+            <SettingsFigure className="ms-1" title="Codes left">
+                3
+            </SettingsFigure>,
+        );
+        const figure = container.firstElementChild!;
+        expect(figure.tagName).toBe('SPAN');
+        expect(figure.getAttribute('data-slot')).toBe('settings-figure');
+        expect(figure.getAttribute('title')).toBe('Codes left');
+        expect([...figure.classList]).toEqual([
+            'font-mono',
+            'text-[11.5px]',
+            'font-semibold',
+            'tabular-nums',
+            'text-foreground',
+            'ms-1',
+        ]);
+        expect(figure.textContent).toBe('3');
     });
 });
 

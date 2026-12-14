@@ -885,10 +885,10 @@
   "settings": {
     "composes": {},
     "deps": [],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 413,
-    "roles": 4,
+    "lines": 595,
+    "roles": 5,
     "source": "brix",
     "tests": 1
   },

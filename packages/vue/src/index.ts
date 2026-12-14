@@ -181,7 +181,12 @@ export {
     type SectionNavEntry,
     type SectionNavScroller,
 } from './components/section-nav';
-export { SettingsCard, SettingsRow, type SettingsRowSlotProps } from './components/settings';
+export {
+    SettingsCard,
+    SettingsFigure,
+    SettingsRow,
+    type SettingsRowSlotProps,
+} from './components/settings';
 export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
 export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-group';
 export {
