@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { CODE_EDITOR_LABELS, formatLabel } from '@noix-dev/brix-core';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { HTMLAttributes } from 'vue';
@@ -14,7 +14,7 @@ import {
     useId,
     watch,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import {
     type CodeDiagnostic,
@@ -246,7 +246,7 @@ function hasLoadErrorListener(): boolean {
     return Boolean(given && (given.onLoadError || given.onLoadErrorOnce));
 }
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(CODE_EDITOR_LABELS);
 const host = ref<HTMLElement | null>(null);
 // True while the focus is inside the editor, for the Tab hint.
 const focused = ref(false);

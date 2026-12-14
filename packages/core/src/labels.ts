@@ -1,4 +1,5 @@
 import { BOARD_LABELS } from './labels/board';
+import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { COMMENTS_LABELS } from './labels/comments';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
@@ -1358,6 +1359,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...RICH_EDITOR_LABELS,
     ...COMMENTS_LABELS,
     ...PROSE_LABELS,
+    ...CODE_EDITOR_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1622,14 +1624,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
-    codeEditorProblemsCount: 'Problems: {count}',
-    codeEditorProblem: 'Line {line}, column {column}, {severity}: {message}',
-    codeEditorError: 'error',
-    codeEditorWarning: 'warning',
-    codeEditorHint: 'hint',
-    codeEditorTabHintShort: '{tab} indents · {esc} then {tab} leaves',
-    codeEditorTabHint: 'Tab indents. Press Escape, then Tab, to leave the editor.',
-    codeEditorProblemsMore: 'and {count} more',
     sectionNavLabel: 'On this page',
     sectionNavCurrent: 'On this page: {section}',
     saveBarLabel: 'Unsaved changes',

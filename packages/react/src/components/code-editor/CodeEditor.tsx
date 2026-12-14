@@ -1,4 +1,4 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { CODE_EDITOR_LABELS, formatLabel } from '@noix-dev/brix-core';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import {
@@ -10,7 +10,7 @@ import {
     useRef,
     useState,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import {
@@ -330,7 +330,7 @@ export function CodeEditor({
         onLoadError,
     });
 
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CODE_EDITOR_LABELS);
     // True while the focus is inside the editor, for the Tab hint.
     const [focused, setFocused] = useState(false);
     // The diagnostics, placed in the text as it is when they change BY CONTENT: an equal array
