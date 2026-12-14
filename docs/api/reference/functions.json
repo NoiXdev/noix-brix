@@ -2469,6 +2469,13 @@
             "description": "The given overrides without the keys whose value is `undefined`. An explicit `undefined` must not win over a default: it would render as the text \"undefined\". The providers carry what this returns, and every merge lays it over the defaults."
           },
           {
+            "name": "COMBOBOX_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ search: string; clearSelection: string; loadingResults: string; noMatches: string; createOption: string; }>",
+            "value": null,
+            "description": "The labels the combobox family reads, with their English defaults."
+          },
+          {
             "name": "CRON_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2533,6 +2540,7 @@
           }
         ],
         "types": [
+          "ComboboxLabels",
           "CronFieldLabels",
           "DatePickerLabels",
           "DateRangePickerLabels",

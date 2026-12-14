@@ -11,3 +11,18 @@ export const dismiss: UiLabels['dismiss'] = 'Dismiss notice';
 
 /** The `cancel` label's English default. */
 export const cancel: UiLabels['cancel'] = 'Cancel';
+
+/** The `search` label's English default. */
+export const search: UiLabels['search'] = 'Search…';
+
+/** The `clearSelection` label's English default. */
+export const clearSelection: UiLabels['clearSelection'] = 'Clear selection';
+
+/** The `loadingResults` label's English default. */
+export const loadingResults: UiLabels['loadingResults'] = 'Loading…';
+
+/** The `noMatches` label's English default. */
+export const noMatches: UiLabels['noMatches'] = 'No matches';
+
+/** The `createOption` label's English default. */
+export const createOption: UiLabels['createOption'] = 'Create “{term}”';

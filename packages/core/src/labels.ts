@@ -1,3 +1,4 @@
+import { COMBOBOX_LABELS } from './labels/combobox';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
@@ -1300,6 +1301,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_RANGE_PICKER_LABELS,
     ...DATE_TIME_PICKER_LABELS,
     ...CRON_FIELD_LABELS,
+    ...COMBOBOX_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1600,7 +1602,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moreActions: 'More actions',
     revealMore: 'Show more',
     hideMore: 'Show fewer',
-    search: 'Search…',
     searchIn: 'Search {label}',
     nothingFound: 'Nothing found.',
     variants: 'variants',
@@ -1646,10 +1647,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearanceDensityDense: 'Dense',
     textLimitReached: 'Limit reached.',
     textLimitOver: 'Over the limit by {excess}. It cannot be saved like this.',
-    clearSelection: 'Clear selection',
-    loadingResults: 'Loading…',
-    noMatches: 'No matches',
-    createOption: 'Create “{term}”',
     entryLabel: 'Entry',
     entryPlaceholder: 'Find an entry…',
     typePlaceholder: 'Choose a type…',

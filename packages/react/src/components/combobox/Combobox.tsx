@@ -1,4 +1,4 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { COMBOBOX_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type {
     ChangeEvent,
@@ -7,7 +7,7 @@ import type {
     KeyboardEvent,
     ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
@@ -115,7 +115,7 @@ export function Combobox<T extends string | number = number>({
     onKeyDown,
     ...rest
 }: ComboboxProps<T>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(COMBOBOX_LABELS);
     const [model, setModel] = useControllableState<T | null>({
         value,
         defaultValue: defaultValue ?? null,

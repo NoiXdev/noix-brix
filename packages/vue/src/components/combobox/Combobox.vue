@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends string | number = number">
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { COMBOBOX_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -89,7 +89,7 @@ defineSlots<{
     'clear-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(COMBOBOX_LABELS);
 const attrs = useAttrs();
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
 const inputAttrs = computed(() =>
