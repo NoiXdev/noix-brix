@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { SESSION_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ComponentPublicInstance, computed, nextTick, ref, useSlots, watch } from 'vue';
 import {
     SESSION_WARNING_MS,
@@ -126,7 +127,7 @@ defineSlots<{
     default?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SESSION_LABELS);
 const slots = useSlots();
 
 /** A component ref, so the element is behind `$el`. */

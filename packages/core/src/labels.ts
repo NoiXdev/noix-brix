@@ -36,6 +36,7 @@ import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
+import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
 import { TABLE_LABELS } from './labels/table';
@@ -1374,6 +1375,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHANGE_DIFF_LABELS,
     ...DIALOG_LABELS,
     ...CONFIRM_DIALOG_LABELS,
+    ...SESSION_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1454,29 +1456,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',
-    idleTimerPrefix: 'Signing out in',
-    idleTimerTitle: 'Sign-out after inactivity',
-    idleTimerMinutes: 'min',
-    idleTimerSeconds: 's',
-    warningTitle: 'Signing out soon',
-    warningText:
-        'Your session is about to end because of inactivity. Unsaved changes will be lost.',
-    warningLogout: 'Sign out now',
-    warningStay: 'Stay signed in',
-    endedTitle: 'Signed out',
-    endedIdle: 'Your session ended because of inactivity. Sign in again to continue.',
-    endedExpired: 'Your session has expired. Sign in again to continue.',
-    endedElsewhere: 'You were signed out in another window. Sign in again to continue.',
-    endedSignIn: 'Sign in again',
     blockingRetry: 'Try now',
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',
     blockingConnected: 'Connected',
-    endedSignOut: 'Sign out',
-    endedAgainTitle: 'You are signed in again',
-    endedAgainText: 'Everything on the page is as you left it.',
-    warningChecking: 'Checking whether you are still signed in…',
-    warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
     appearanceTitle: 'Appearance',
     appearanceOpen: 'Appearance settings: {theme}',
     appearanceTheme: 'Theme',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { SESSION_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMonitor';
 
@@ -43,7 +44,7 @@ const props = defineProps<{
     warnFromMs?: number;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SESSION_LABELS);
 
 const warn = computed(() => props.remainingMs <= (props.warnFromMs ?? IDLE_TIMER_ORANGE_MS));
 const shown = computed(() => formatIdleRemaining(props.remainingMs));

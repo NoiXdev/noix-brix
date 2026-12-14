@@ -1,5 +1,6 @@
+import { SESSION_LABELS } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../sessionMonitor';
 
@@ -57,7 +58,7 @@ export function IdleTimer({
     title,
     ...rest
 }: IdleTimerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SESSION_LABELS);
 
     const warn = remainingMs <= warnFromMs;
     const shown = formatIdleRemaining(remainingMs);

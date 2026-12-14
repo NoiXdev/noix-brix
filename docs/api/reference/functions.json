@@ -2749,6 +2749,13 @@
             "description": "The labels the select family reads, with their English defaults."
           },
           {
+            "name": "SESSION_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the session family reads, with their English defaults."
+          },
+          {
             "name": "SORTABLE_LIST_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2828,6 +2835,7 @@
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",
+          "SessionLabels",
           "SortableListLabels",
           "SplitButtonLabels",
           "TableLabels",

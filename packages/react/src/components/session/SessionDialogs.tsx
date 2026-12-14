@@ -1,6 +1,7 @@
+import { SESSION_LABELS } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     SESSION_WARNING_MS,
     formatRemaining,
@@ -143,7 +144,7 @@ export function SessionDialogs({
     hideLogout,
     onAcknowledge,
 }: SessionDialogsProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SESSION_LABELS);
     const stay = useRef<HTMLButtonElement>(null);
     const acknowledgeButton = useRef<HTMLButtonElement>(null);
     const endedBody = useRef<HTMLDivElement>(null);
