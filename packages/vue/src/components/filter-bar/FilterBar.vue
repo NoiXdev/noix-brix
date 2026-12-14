@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, type BreakpointName } from '@noix-dev/brix-core';
+import { FILTER_BAR_LABELS, formatLabel, type BreakpointName } from '@noix-dev/brix-core';
 import {
     computed,
     onBeforeUpdate,
@@ -12,7 +12,7 @@ import {
     useSlots,
     type HTMLAttributes,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useBreakpoint } from '../../lib/useBreakpoint';
@@ -96,7 +96,7 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(FILTER_BAR_LABELS);
 const wide = useBreakpoint(() => props.foldBelow);
 const open = ref(false);
 const regionId = useId();

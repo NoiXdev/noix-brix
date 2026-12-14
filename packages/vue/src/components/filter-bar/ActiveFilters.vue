@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { FILTER_BAR_LABELS, formatLabel } from '@noix-dev/brix-core';
 import {
     inject,
     nextTick,
@@ -10,7 +10,7 @@ import {
     watch,
     type HTMLAttributes,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Chip } from '../chip';
 import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP } from './filterBarClasses';
@@ -44,7 +44,7 @@ const emit = defineEmits<{
     (e: 'remove', id: string): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(FILTER_BAR_LABELS);
 const bar = inject(FILTER_BAR, null);
 const root = ref<HTMLElement | null>(null);
 

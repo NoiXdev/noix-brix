@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { FILTER_BAR_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { RESULT_COUNT, RESULT_COUNT_SHOWN } from './filterBarClasses';
 import { countParts } from './countParts';
@@ -34,7 +35,7 @@ export type ResultCountProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 
  * `className` and every other prop land on its root.
  */
 export function ResultCount({ shown, total, noun, label, className, ...rest }: ResultCountProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(FILTER_BAR_LABELS);
     // Inside the bar's status region the region is the bar's, and it is already there.
     const inBarStatus = useContext(InBarStatusContext);
     const [mounted, setMounted] = useState(inBarStatus);

@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { FILTER_BAR_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Chip } from '../chip';
 import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP } from './filterBarClasses';
@@ -32,7 +32,7 @@ export type ActiveFiltersProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
  * `className` and every other prop land on it.
  */
 export function ActiveFilters({ filters, onRemove, className, ref, ...rest }: ActiveFiltersProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(FILTER_BAR_LABELS);
     const bar = useContext(FilterBarContext);
     const heldFocus = useRef(false);
     const rootNode = useRef<HTMLDivElement | null>(null);

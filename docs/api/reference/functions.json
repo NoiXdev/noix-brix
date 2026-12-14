@@ -2511,6 +2511,13 @@
             "description": "The English wording of every label, frozen: what a key the application does not override reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it."
           },
           {
+            "name": "FILTER_BAR_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ filterBarFold: string; filterBarFoldCount: string; filterRemove: string; filterReset: string; resultCount: string; }>",
+            "value": null,
+            "description": "The labels the filter bar family reads, with their English defaults."
+          },
+          {
             "name": "formatLabel",
             "kind": "function",
             "signature": "(template: string, values: Record<string, string | number>) => string",
@@ -2587,6 +2594,7 @@
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",
+          "FilterBarLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "SearchFieldLabels",

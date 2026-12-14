@@ -1,7 +1,7 @@
-import { formatLabel, type BreakpointName } from '@noix-dev/brix-core';
+import { FILTER_BAR_LABELS, formatLabel, type BreakpointName } from '@noix-dev/brix-core';
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useBreakpoint } from '../../lib/useBreakpoint';
@@ -95,7 +95,7 @@ export function FilterBar({
     ref,
     ...rest
 }: FilterBarProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(FILTER_BAR_LABELS);
     const wide = useBreakpoint(foldBelow);
     const [open, setOpen] = useState(false);
     const regionId = useId();

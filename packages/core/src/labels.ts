@@ -4,6 +4,7 @@ import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
+import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
@@ -1314,6 +1315,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SELECT_LABELS,
     ...MORPH_SELECT_LABELS,
     ...SEARCH_FIELD_LABELS,
+    ...FILTER_BAR_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1452,11 +1454,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceStopped: 'Timer stopped',
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
-    filterBarFold: 'Filter',
-    filterBarFoldCount: 'Filter, {count} active',
-    filterRemove: 'Remove filter {label}',
-    filterReset: 'Reset filters',
-    resultCount: '{shown} of {total} {noun}',
     descriptionEmpty: 'Not set',
     descriptionCopy: 'Copy {label}',
     changeFrom: 'from',
