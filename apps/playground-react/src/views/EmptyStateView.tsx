@@ -43,7 +43,8 @@ export function EmptyStateView() {
                       ink. The built-in button is drawn only when the page listens for it: Reset
                       filters for no results, Try again for an error. The caller's own actions
                       come after it. The words are generic; a page passes its own through `title`
-                      and `description`."
+                      and `description`. With `hideTitle` no heading is drawn at all, for a card
+                      whose own title already says what is empty."
                 >
                     <div className="grid max-w-5xl gap-3 md:grid-cols-3">
                         <Card className="py-0">
@@ -74,6 +75,15 @@ export function EmptyStateView() {
                             <p className="text-muted-foreground pb-3 text-center text-xs">
                                 Try again pressed {retries} times
                             </p>
+                        </Card>
+                        <Card className="gap-0 py-0">
+                            <p className="border-border border-b px-4 py-2.5 text-sm font-semibold">
+                                Parts on order
+                            </p>
+                            <EmptyState
+                                hideTitle
+                                description="No parts are on order for this bike."
+                            />
                         </Card>
                     </div>
                 </DemoBlock>

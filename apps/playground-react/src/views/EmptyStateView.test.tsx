@@ -26,6 +26,15 @@ describe('the empty state page', () => {
         expect(sizes).toContain('page');
     });
 
+    it('draws one state without a title inside a card', () => {
+        const { container } = render(<EmptyStateView />);
+        const state = [...container.querySelectorAll('[data-slot="empty-state"]')].find((el) =>
+            el.textContent?.includes('No parts are on order'),
+        )!;
+        expect(state.querySelector('[data-slot="empty-state-title"]')).toBeNull();
+        expect(state.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    });
+
     it('counts a reset and a retry the page listens for', () => {
         const { container } = render(<EmptyStateView />);
         const press = (label: string) =>

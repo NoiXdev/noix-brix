@@ -255,4 +255,58 @@ describe('EmptyState', () => {
         expect(root(container).getAttribute('data-testid')).toBe('mine');
         expect(root(container).getAttribute('role')).toBe('status');
     });
+
+    describe('hideTitle', () => {
+        const HEADINGS = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
+
+        for (const size of ['block', 'page'] as const) {
+            it(`draws no title and no heading at ${size} size, whatever asks for one`, () => {
+                const { container } = render(
+                    <EmptyState
+                        size={size}
+                        hideTitle
+                        title={<span>No bikes on the bench</span>}
+                        titleAs="h2"
+                        description="Booked repairs land here."
+                        onReset={() => {}}
+                        actions={<a href="#">Book a repair</a>}
+                    />,
+                );
+                expect(part(container, 'title')).toBeNull();
+                expect(container.querySelector(HEADINGS)).toBeNull();
+                expect(container.textContent).not.toContain('No bikes on the bench');
+                expect(part(container, 'tile')).not.toBeNull();
+                expect(part(container, 'description')!.textContent).toBe(
+                    'Booked repairs land here.',
+                );
+                expect(part(container, 'actions')!.querySelector('a')!.textContent).toBe(
+                    'Book a repair',
+                );
+            });
+        }
+
+        it("draws the built-in button and the variant's description without a title", () => {
+            const { container } = render(
+                <EmptyState variant="error" hideTitle onRetry={() => {}} />,
+            );
+            expect(part(container, 'title')).toBeNull();
+            expect(part(container, 'description')!.textContent).toBe(
+                'Something went wrong. Nothing that was open has changed.',
+            );
+            expect(part(container, 'actions')!.querySelector('button')!.textContent).toBe(
+                'Try again',
+            );
+        });
+
+        it("still draws the variant's title for a blank title without hideTitle", () => {
+            for (const title of ['', false] as const) {
+                const { container } = render(<EmptyState title={title} />);
+                expect(part(container, 'title')!.tagName).toBe('H3');
+                expect(part(container, 'title')!.textContent).toBe('Nothing here yet');
+                cleanup();
+            }
+            const { container } = render(<EmptyState title="" hideTitle={false} />);
+            expect(part(container, 'title')!.textContent).toBe('Nothing here yet');
+        });
+    });
 });

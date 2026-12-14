@@ -18,6 +18,7 @@ import { CircleAlertIcon, InboxIcon, LockIcon, RotateCcwIcon, SearchIcon } from 
  * `size="block"` is for a card or a table body; `size="page"` is for the whole page area, with
  * more room, a larger tile and title, and solid built-in buttons. The title is an `h3` at `block`
  * and an `h1` at `page`; `titleAs` names another level, and the look does not follow it.
+ * `hideTitle` draws no title and no heading at all.
  *
  * The words are the label contract's (`emptyState*` keys); `title` and `description` (or the
  * slots of the same name, which win) replace them, and the error's message goes in the
@@ -54,6 +55,13 @@ const props = withDefaults(
         title?: string;
         /** The element the title is drawn as; `h3` at `block`, `h1` at `page`. */
         titleAs?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        /**
+         * Draws no title at all: no heading element, whatever `title`, the `title` slot or
+         * `titleAs` say, so the state adds nothing to the page outline. The tile, the description
+         * and the actions are unchanged. A caller who needs the state announced adds
+         * `role="status"` to it.
+         */
+        hideTitle?: boolean;
         /** The description, in place of the variant's words. The error's message goes here. */
         description?: string;
     }>(),
@@ -62,6 +70,7 @@ const props = withDefaults(
         size: 'block',
         title: undefined,
         titleAs: undefined,
+        hideTitle: false,
         description: undefined,
     },
 );
@@ -149,6 +158,7 @@ const buttonSize = computed(() => (page.value ? 'default' : 'sm'));
         </span>
         <component
             :is="heading"
+            v-if="!props.hideTitle"
             data-slot="empty-state-title"
             :class="
                 cn(

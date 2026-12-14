@@ -57,6 +57,15 @@
             "source": "brix"
           },
           {
+            "name": "hideTitle",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no title at all: no heading element, whatever `title`, the `title` slot or `titleAs` say, so the state adds nothing to the page outline. The tile, the description and the actions are unchanged. A caller who needs the state announced adds `role=\"status\"` to it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "description",
             "type": "string",
             "required": false,
@@ -222,6 +231,15 @@
             "required": false,
             "default": null,
             "description": "The element the title is drawn as; `h3` at `block`, `h1` at `page`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideTitle",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no title at all: no heading element, whatever `title`, the `title` slot or `titleAs` say, so the state adds nothing to the page outline. The tile, the description and the actions are unchanged. A caller who needs the state announced adds `role=\"status\"` to it.",
             "kind": "prop",
             "source": "brix"
           },

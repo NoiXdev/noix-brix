@@ -33,6 +33,15 @@ describe('the empty state page', () => {
         expect(sizes).toContain('page');
     });
 
+    it('draws one state without a title inside a card', async () => {
+        const page = await mounted();
+        const state = page
+            .findAll('[data-slot="empty-state"]')
+            .find((el) => el.text().includes('No parts are on order'))!;
+        expect(state.find('[data-slot="empty-state-title"]').exists()).toBe(false);
+        expect(state.find('h1, h2, h3, h4, h5, h6').exists()).toBe(false);
+    });
+
     it('counts a reset and a retry the page listens for', async () => {
         const page = await mounted();
         const reset = page.findAll('button').find((b) => b.text() === 'Reset filters')!;

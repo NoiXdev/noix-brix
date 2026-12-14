@@ -359,4 +359,50 @@ describe('EmptyState', () => {
         expect(wrapper.attributes('data-testid')).toBe('mine');
         expect(wrapper.attributes('role')).toBe('status');
     });
+
+    describe('hideTitle', () => {
+        const HEADINGS = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
+
+        for (const size of ['block', 'page'] as const) {
+            it(`draws no title and no heading at ${size} size, whatever asks for one`, () => {
+                const wrapper = mount(EmptyState, {
+                    props: {
+                        size,
+                        hideTitle: true,
+                        title: 'No bikes on the bench',
+                        titleAs: 'h2',
+                        description: 'Booked repairs land here.',
+                        onReset: () => {},
+                    },
+                    slots: { title: 'Slot title', actions: '<a href="#">Book a repair</a>' },
+                });
+                expect(part(wrapper, 'title').exists()).toBe(false);
+                expect(wrapper.find(HEADINGS).exists()).toBe(false);
+                expect(wrapper.text()).not.toContain('No bikes on the bench');
+                expect(wrapper.text()).not.toContain('Slot title');
+                expect(part(wrapper, 'tile').exists()).toBe(true);
+                expect(part(wrapper, 'description').text()).toBe('Booked repairs land here.');
+                expect(part(wrapper, 'actions').find('a').text()).toBe('Book a repair');
+            });
+        }
+
+        it("draws the built-in button and the variant's description without a title", () => {
+            const wrapper = mount(EmptyState, {
+                props: { variant: 'error', hideTitle: true, onRetry: () => {} },
+            });
+            expect(part(wrapper, 'title').exists()).toBe(false);
+            expect(part(wrapper, 'description').text()).toBe(
+                'Something went wrong. Nothing that was open has changed.',
+            );
+            expect(part(wrapper, 'actions').find('button').text()).toBe('Try again');
+        });
+
+        it("still draws the variant's title for a blank title without hideTitle", () => {
+            const wrapper = mount(EmptyState, { props: { title: '' } });
+            expect(part(wrapper, 'title').element.tagName).toBe('H3');
+            expect(part(wrapper, 'title').text()).toBe('Nothing here yet');
+            const off = mount(EmptyState, { props: { title: '', hideTitle: false } });
+            expect(part(off, 'title').text()).toBe('Nothing here yet');
+        });
+    });
 });
