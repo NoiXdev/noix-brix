@@ -1,5 +1,6 @@
 import { ADDRESS_FIELD_LABELS } from './labels/address-field';
 import { APPEARANCE_PICKER_LABELS } from './labels/appearance-picker';
+import { BLOCKING_SCREEN_LABELS } from './labels/blocking-screen';
 import { BOARD_LABELS } from './labels/board';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
@@ -1432,10 +1433,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...STAT_TILE_LABELS,
     ...TIMER_CHIP_LABELS,
     ...TIMELINE_LABELS,
-    blockingRetry: 'Try now',
-    blockingRetryIn: 'Trying again in {seconds} s',
-    blockingReconnecting: 'Reconnecting…',
-    blockingConnected: 'Connected',
+    ...BLOCKING_SCREEN_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

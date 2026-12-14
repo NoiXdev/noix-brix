@@ -2476,6 +2476,13 @@
             "description": "The labels the appearance picker family reads, with their English defaults."
           },
           {
+            "name": "BLOCKING_SCREEN_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ blockingRetry: string; blockingRetryIn: string; blockingReconnecting: string; blockingConnected: string; }>",
+            "value": null,
+            "description": "The labels named for the blocking screen family, with their English defaults. The family draws none of them itself: the caller passes them as its action, its countdown and its `announce`."
+          },
+          {
             "name": "BOARD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2997,6 +3004,7 @@
         "types": [
           "AddressFieldUiLabels",
           "AppearancePickerLabels",
+          "BlockingScreenLabels",
           "BoardLabels",
           "BreadcrumbsLabels",
           "BuildStampLabels",
