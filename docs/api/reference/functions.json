@@ -2574,6 +2574,13 @@
             "description": "The labels the multi select family reads, with their English defaults."
           },
           {
+            "name": "PAGINATION_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the pagination family reads, with their English defaults."
+          },
+          {
             "name": "RESULT_WINDOW_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2642,6 +2649,7 @@
           "IconPickerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
+          "PaginationLabels",
           "ResultWindowLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",

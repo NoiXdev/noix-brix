@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="S extends number = PageSize">
 import {
+    PAGINATION_LABELS,
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
@@ -7,7 +8,7 @@ import {
     type PageSize,
     SHOW_ALL_LIMIT,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, type FunctionalComponent, h, nextTick, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -180,7 +181,7 @@ defineSlots<{
     'next-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(PAGINATION_LABELS);
 
 /** There is always a last page, even for an empty result: "page 1 of 1", never "0 / 0". */
 const last = computed(() => Math.max(1, props.lastPage));

@@ -1,4 +1,5 @@
 import {
+    PAGINATION_LABELS,
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
@@ -15,7 +16,7 @@ import {
     type ComponentPropsWithRef,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
@@ -215,7 +216,7 @@ export function Pagination<S extends number = PageSize>({
     className,
     ...rest
 }: PaginationProps<S>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(PAGINATION_LABELS);
     // The number last pressed and the row it was pressed in, kept until the row re-renders.
     const pressed = useRef<{ page: number; row: Element | null } | null>(null);
 

@@ -11,6 +11,7 @@ import { ICON_PICKER_LABELS } from './labels/icon-picker';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
+import { PAGINATION_LABELS } from './labels/pagination';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
@@ -1328,6 +1329,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...ICON_PICKER_LABELS,
     ...TABLE_LABELS,
     ...DATA_TABLE_LABELS,
+    ...PAGINATION_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1540,22 +1542,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedAgainText: 'Everything on the page is as you left it.',
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
-    pagerRange: '{from}–{to} of {total}',
-    pagerEmpty: '0 entries',
-    pagerPerPage: '{size} per page',
-    pagerPerPageName: 'Entries per page',
-    pagerShowAll: 'Show all (max. 500)',
-    pagerShowAllActive: 'All (max. 500)',
-    pagerShowAllTitle: 'Show all entries?',
-    pagerShowAllText: 'Up to 500 entries are loaded at once. This can take a little longer.',
-    pagerShowAllConfirm: 'Load all',
-    pagerShowAllCancel: 'Cancel',
-    pagerShowAllHint: 'At most 500 entries are shown at once – continue with ›.',
-    pagerPage: 'Page {current} / {last}',
-    pagerPrevious: 'Previous page',
-    pagerNext: 'Next page',
-    pagerPages: 'Pages',
-    pagerPageButton: 'Page {page}',
     uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadHintImages: 'JPG or PNG · max. {max}',
