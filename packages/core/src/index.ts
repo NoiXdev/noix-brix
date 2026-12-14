@@ -26,6 +26,7 @@ export * from './labels/date-picker';
 export * from './labels/date-range-picker';
 export * from './labels/date-time-picker';
 export * from './labels/merge';
+export * from './labels/morph-select';
 export * from './labels/multi-select';
 export * from './labels/search-select';
 export * from './labels/select';

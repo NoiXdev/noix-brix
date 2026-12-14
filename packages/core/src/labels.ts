@@ -5,6 +5,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
+import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
@@ -1310,6 +1311,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...MULTI_SELECT_LABELS,
     ...TAG_INPUT_LABELS,
     ...SELECT_LABELS,
+    ...MORPH_SELECT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1655,9 +1657,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearanceDensityDense: 'Dense',
     textLimitReached: 'Limit reached.',
     textLimitOver: 'Over the limit by {excess}. It cannot be saved like this.',
-    entryLabel: 'Entry',
-    entryPlaceholder: 'Find an entry…',
-    typePlaceholder: 'Choose a type…',
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',

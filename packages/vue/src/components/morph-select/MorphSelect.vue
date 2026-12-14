@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number = number">
-import { useUiLabels } from '../../labels';
+import { MORPH_SELECT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { Combobox } from '../combobox';
@@ -68,7 +69,7 @@ const emit = defineEmits<{
     (e: 'create', value: { type: string; term: string }): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(MORPH_SELECT_LABELS);
 const attrs = useAttrs();
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
 const triggerAttrs = computed(() =>

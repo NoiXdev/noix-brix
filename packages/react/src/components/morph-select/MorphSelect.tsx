@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { MORPH_SELECT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Combobox } from '../combobox';
@@ -125,7 +126,7 @@ export function MorphSelect<T extends string | number = number>({
     style,
     ...rest
 }: MorphSelectProps<T>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(MORPH_SELECT_LABELS);
     const [model, setModel] = useControllableState<Related<T> | null | undefined>({
         value,
         defaultValue: defaultValue ?? null,
