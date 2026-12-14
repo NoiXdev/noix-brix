@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { safeHref } from '@noix-dev/brix-core';
+import { safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import EngineChild from '../../lib/EngineChild.vue';
 import { useLinkDoor } from '../../lib/routerLink';
 import type { DrawnLink } from '../../lib/routerLink';
@@ -215,7 +215,7 @@ function linkOf(item: LinkRow): DrawnLink & { rel?: string } {
     return { ...none, bind: href === null ? {} : { href, ...download } };
 }
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(USER_MENU_LABELS);
 const row = computed(() => props.trigger === 'row');
 /** The quiet line's id, which a row trigger is described by. */
 const secondaryId = `${uid}-secondary`;

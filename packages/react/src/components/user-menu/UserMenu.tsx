@@ -1,6 +1,6 @@
-import { safeHref } from '@noix-dev/brix-core';
+import { safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
 import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
@@ -211,7 +211,7 @@ export function UserMenu({
         onOpenChange?.(next);
     };
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(USER_MENU_LABELS);
     const linkDoor = useLinkDoor();
     const row = trigger === 'row';
     /** The quiet line's id, which a row trigger is described by. */

@@ -47,6 +47,7 @@ import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
+import { USER_MENU_LABELS } from './labels/user-menu';
 
 /**
  * Every string the shared building blocks render, so an application can supply its own
@@ -1384,11 +1385,11 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CALLOUT_LABELS,
     ...NOTIFICATION_LIST_LABELS,
     ...NAV_LABELS,
+    ...USER_MENU_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
-    menuLinkNewTab: 'opens in a new tab',
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',

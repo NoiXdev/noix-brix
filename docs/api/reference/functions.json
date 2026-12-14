@@ -2824,6 +2824,13 @@
             "signature": "Readonly<{ dismiss: string; updateTitle: string; updateText: string; updateReload: string; }>",
             "value": null,
             "description": "The labels the update notice family reads, with their English defaults."
+          },
+          {
+            "name": "USER_MENU_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ menuLinkNewTab: string; }>",
+            "value": null,
+            "description": "The labels the user menu family reads, with their English defaults."
           }
         ],
         "types": [
@@ -2874,7 +2881,8 @@
           "TimeZoneSelectLabels",
           "ToastLabels",
           "UiLabels",
-          "UpdateNoticeLabels"
+          "UpdateNoticeLabels",
+          "UserMenuLabels"
         ]
       },
       {
