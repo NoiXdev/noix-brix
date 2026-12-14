@@ -33,5 +33,8 @@ const imageCropDialog = {
 /** The labels the image crop dialog family reads, with their English defaults. */
 export const IMAGE_CROP_DIALOG_LABELS = Object.freeze(imageCropDialog);
 
-/** The image crop dialog family's labels. */
-export type ImageCropDialogLabels = typeof IMAGE_CROP_DIALOG_LABELS;
+/**
+ * The image crop dialog family's labels, named apart because the component packages export
+ * `ImageCropDialogLabels` for the `labels` prop.
+ */
+export type ImageCropDialogUiLabels = typeof IMAGE_CROP_DIALOG_LABELS;

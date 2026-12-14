@@ -17,5 +17,8 @@ const imageUpload = {
 /** The labels the image upload family reads, with their English defaults. */
 export const IMAGE_UPLOAD_LABELS = Object.freeze(imageUpload);
 
-/** The image upload family's labels. */
-export type ImageUploadLabels = typeof IMAGE_UPLOAD_LABELS;
+/**
+ * The image upload family's labels, named apart because the component packages export
+ * `ImageUploadLabels` for the `labels` prop.
+ */
+export type ImageUploadUiLabels = typeof IMAGE_UPLOAD_LABELS;
