@@ -2462,6 +2462,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "BOARD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the board family reads, with their English defaults."
+          },
+          {
             "name": "cleanUiLabels",
             "kind": "function",
             "signature": "(overrides: Partial<UiLabels>) => Partial<UiLabels>",
@@ -2673,6 +2680,7 @@
           }
         ],
         "types": [
+          "BoardLabels",
           "ComboboxLabels",
           "ContextMenuLabels",
           "CronFieldLabels",

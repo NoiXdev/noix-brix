@@ -1,3 +1,4 @@
+import { BOARD_LABELS } from './labels/board';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
@@ -1340,6 +1341,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SPLIT_BUTTON_LABELS,
     ...SORTABLE_LIST_LABELS,
     ...REPEATABLE_ROWS_LABELS,
+    ...BOARD_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1681,23 +1683,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
-    boardCount: '{count} cards',
-    boardCountLimit: '{count} cards, limit {limit}',
-    boardOverLimit: '{over} over the limit of {limit}',
-    boardOverLimitMove: '{column} is over its limit of {limit}.',
-    boardPickedUp: '{card} picked up, {column}, position {position} of {count}.',
-    boardMovedTo: '{column}, position {position} of {count}.',
-    boardDropped: '{card} dropped in {column}, position {position} of {count}.',
-    boardCancelled: 'Cancelled. {card} is back in {column}.',
-    boardRemoved: '{card} was removed.',
-    boardRefused: '{card} was not moved: {reason}',
-    boardRefusedLine: '{card} cannot go here: {reason}',
-    boardCollapse: 'Collapse {column}',
-    boardCollapsed: '{column}, {count}, collapsed',
-    boardEmpty: 'No cards here yet.',
-    boardInstructions:
-        'Press Space to pick up. Arrow keys move. Space drops. Escape cancels. Enter opens.',
-    boardHandle: 'Move {card}',
     formFieldOptional: '(optional)',
     durationFieldUnit: 'hours and minutes',
     durationFieldUnitShort: 'h',

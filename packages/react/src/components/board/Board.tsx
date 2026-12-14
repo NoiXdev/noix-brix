@@ -1,4 +1,5 @@
 import {
+    BOARD_LABELS,
     boardTarget,
     carryEscapeGuard,
     carryPlaceOf,
@@ -21,7 +22,7 @@ import type {
     PointerEvent as ReactPointerEvent,
     ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -240,7 +241,7 @@ export function Board<C extends BoardCard>({
     ref,
     ...rest
 }: BoardProps<C>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(BOARD_LABELS);
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
     /** The pointer drag, for the calls made before it is declared below. */

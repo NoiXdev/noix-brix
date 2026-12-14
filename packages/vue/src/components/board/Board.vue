@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="C extends BoardCard">
 import {
+    BOARD_LABELS,
     boardTarget,
     carryEscapeGuard,
     carryPlaceOf,
@@ -13,7 +14,7 @@ import {
     type DragTarget,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
@@ -135,7 +136,7 @@ defineSlots<{
     card?(props: { card: C; column: BoardColumn; index: number; lifted: boolean }): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(BOARD_LABELS);
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
 
