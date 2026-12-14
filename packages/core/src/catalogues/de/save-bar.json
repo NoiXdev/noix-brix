@@ -1,0 +1,10 @@
+{
+  "saveBarLabel": "Ungespeicherte Änderungen",
+  "saveBarSaving": "Wird gespeichert…",
+  "saveBarSaved": "Gespeichert",
+  "saveBarError": "Nicht gespeichert: {error}",
+  "saveBarSave": "Speichern",
+  "saveBarSaveClose": "Speichern und schließen",
+  "saveBarDiscard": "Verwerfen",
+  "saveBarRetry": "Erneut versuchen"
+}

@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "TT.MM.JJJJ",
+  "dateRangePlaceholder": "Zeitraum wählen",
+  "dateInvalid": "Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).",
+  "dateInvalidFormat": "Bitte ein gültiges Datum eingeben ({format}).",
+  "datePlaceholderDay": "TT",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "JJJJ",
+  "dateRangeFrom": "ab {date}",
+  "dateRangeTo": "bis {date}",
+  "dateRangePickEnd": "Jetzt das Ende wählen",
+  "datePresetToday": "Heute",
+  "datePresetThisWeek": "Diese Woche",
+  "datePresetThisMonth": "Dieser Monat",
+  "datePresetLastMonth": "Letzter Monat",
+  "datePresetLast30Days": "Letzte 30 Tage",
+  "datePresetThisYear": "Dieses Jahr",
+  "datePresetLastYear": "Letztes Jahr"
+}

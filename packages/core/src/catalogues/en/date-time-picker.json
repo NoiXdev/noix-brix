@@ -1,0 +1,12 @@
+{
+  "datePlaceholder": "DD.MM.YYYY",
+  "dateTimePlaceholder": "DD.MM.YYYY HH:MM",
+  "dateInvalid": "Enter a valid date (DD.MM.YYYY).",
+  "dateInvalidFormat": "Enter a valid date ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "YYYY",
+  "datePlaceholderTime": "HH:MM",
+  "dateTime": "Time",
+  "dateTimeZone": "Times in {city}, {offset}"
+}

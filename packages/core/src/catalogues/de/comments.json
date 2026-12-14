@@ -1,0 +1,16 @@
+{
+  "commentAttachments": "Anhänge",
+  "commentAttachmentName": "{name}, {size}",
+  "commentsUnread": "Ungelesen",
+  "commentsLoading": "Kommentare werden geladen",
+  "commentsEmpty": "Noch keine Kommentare",
+  "commentsEmptyFiltered": "Keine Kommentare auf dieser Stufe",
+  "commentsAllLevels": "Alle Stufen",
+  "commentsFilterName": "Kommentare nach Stufe filtern",
+  "commentsLevelName": "Wer das lesen kann",
+  "commentsExternalWarning": "Verlässt das Haus. {label} sieht diesen Kommentar.",
+  "commentsNoEscalation": "Eine Antwort kann nicht weiter reichen als der Kommentar, auf den sie antwortet.",
+  "commentsSend": "Senden",
+  "commentsSending": "Wird gesendet…",
+  "commentsBody": "Kommentar"
+}

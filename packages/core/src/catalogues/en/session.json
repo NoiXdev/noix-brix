@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Signing out in",
+  "idleTimerTitle": "Sign-out after inactivity",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "Signing out soon",
+  "warningText": "Your session is about to end because of inactivity. Unsaved changes will be lost.",
+  "warningLogout": "Sign out now",
+  "warningStay": "Stay signed in",
+  "endedTitle": "Signed out",
+  "endedIdle": "Your session ended because of inactivity. Sign in again to continue.",
+  "endedExpired": "Your session has expired. Sign in again to continue.",
+  "endedElsewhere": "You were signed out in another window. Sign in again to continue.",
+  "endedSignIn": "Sign in again",
+  "endedSignOut": "Sign out",
+  "endedAgainTitle": "You are signed in again",
+  "endedAgainText": "Everything on the page is as you left it.",
+  "warningChecking": "Checking whether you are still signed in…",
+  "warningCheckFailed": "The session could not be checked. It is checked again shortly.",
+  "close": "Close"
+}

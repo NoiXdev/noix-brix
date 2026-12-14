@@ -1,0 +1,16 @@
+{
+  "sortableListHandle": "{label} verschieben, Position {position} von {count}",
+  "sortableListInstructions": "Mit Leertaste oder Enter aufnehmen. Pfeiltasten verschieben. Leertaste oder Enter legt ab. Escape bricht ab.",
+  "sortableListFixed": "{label}, fest an seinem Platz",
+  "sortableListPickedUp": "{label} aufgenommen, Position {position} von {count}.",
+  "sortableListMoved": "Position {position} von {count}.",
+  "sortableListDropped": "{label} abgelegt an Position {position} von {count}.",
+  "sortableListCancelled": "Abgebrochen. {label} ist zurück an Position {position} von {count}.",
+  "sortableListRemoved": "{label} wurde entfernt.",
+  "sortableListMoveUp": "{label} nach oben",
+  "sortableListMoveDown": "{label} nach unten",
+  "sortableListHintMove": "verschieben",
+  "sortableListHintDrop": "ablegen",
+  "sortableListHintCancel": "abbrechen",
+  "sortableListKeySpace": "Leertaste"
+}

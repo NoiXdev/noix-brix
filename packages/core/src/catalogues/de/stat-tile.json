@@ -1,0 +1,9 @@
+{
+  "statTileNoValue": "Keine Daten",
+  "statTileLoading": "{label} wird geladen",
+  "statTileError": "Dieser Wert konnte nicht geladen werden",
+  "statTileRetry": "Erneut versuchen",
+  "statTileUp": "Gestiegen",
+  "statTileDown": "Gefallen",
+  "statTileFlat": "Unverändert"
+}

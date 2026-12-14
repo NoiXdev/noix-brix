@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Suchen und springen zu",
+  "resultWindowField": "Suche",
+  "resultWindowPlaceholder": "Suchbegriff eingeben",
+  "resultWindowEmpty": "Keine Ergebnisse",
+  "resultWindowFailed": "Die Ergebnisse konnten nicht geladen werden",
+  "resultWindowCount": "Ergebnisse: {count}",
+  "resultWindowScope": "Angezeigt: {scope}",
+  "resultWindowHintMove": "Bewegen",
+  "resultWindowHintOpen": "Öffnen",
+  "resultWindowHintClose": "Schließen",
+  "resultWindowMinQuery": "Mindestens {count} Zeichen eingeben.",
+  "resultWindowSearching": "Wird gesucht…",
+  "resultWindowRetry": "Erneut versuchen"
+}

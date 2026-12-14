@@ -1,0 +1,13 @@
+{
+  "changeTo": "zu",
+  "timelineToday": "Heute",
+  "timelineYesterday": "Gestern",
+  "timelineLoadMore": "Ältere Aktivität laden",
+  "timelineMoreLoaded": "{count} weitere Einträge",
+  "timelineEmptyTitle": "Noch keine Aktivität",
+  "timelineEmptyText": "Änderungen werden hier aufgeführt.",
+  "timelineShowEntries": "{count} Einträge zeigen",
+  "timelineShowEntriesOne": "1 Eintrag zeigen",
+  "timelineHideEntries": "{count} Einträge verbergen",
+  "timelineHideEntriesOne": "1 Eintrag verbergen"
+}

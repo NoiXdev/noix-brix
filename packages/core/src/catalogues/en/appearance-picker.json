@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Appearance",
+  "appearanceOpen": "Appearance settings: {theme}",
+  "appearanceTheme": "Theme",
+  "appearanceThemeText": "The colour palette used across the whole application.",
+  "appearanceMode": "Mode",
+  "appearanceModeText": "Follow the system setting, or pin light or dark.",
+  "appearanceModeLight": "Light",
+  "appearanceModeDark": "Dark",
+  "appearanceModeSystem": "System",
+  "appearanceDensity": "Density",
+  "appearanceTableDensity": "Table density",
+  "appearanceTableDensityText": "How much room each table row takes.",
+  "appearancePageDensity": "Page density",
+  "appearancePageDensityText": "How tightly record and form pages are packed.",
+  "appearanceDensityTables": "Tables",
+  "appearanceDensityPages": "Pages",
+  "appearanceDensityComfortable": "Comfortable",
+  "appearanceDensityNormal": "Normal",
+  "appearanceDensityCompact": "Compact",
+  "appearanceDensityDense": "Dense"
+}

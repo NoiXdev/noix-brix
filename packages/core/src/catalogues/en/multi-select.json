@@ -1,0 +1,16 @@
+{
+  "search": "Search…",
+  "loadingResults": "Loading…",
+  "noMatches": "No matches",
+  "createOption": "Create “{term}”",
+  "multiSelectListLabel": "Chosen",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count} more",
+  "multiSelectShowMore": "Show {count} more chosen",
+  "multiSelectShowFewer": "Show fewer",
+  "multiSelectMaxReason": "Up to {max}. Remove one to choose another.",
+  "multiSelectLimitReached": "Limit reached",
+  "multiSelectAdded": "{label} added. {count} chosen.",
+  "multiSelectRemoved": "{label} removed. {count} chosen.",
+  "multiSelectUnfolded": "All {count} chosen are shown. Backspace again removes {label}."
+}

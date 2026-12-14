@@ -1,0 +1,18 @@
+{
+  "boardCount": "{count} Karten",
+  "boardCountLimit": "{count} Karten, Grenze {limit}",
+  "boardOverLimit": "{over} über der Grenze von {limit}",
+  "boardOverLimitMove": "{column} ist über der Grenze von {limit}.",
+  "boardPickedUp": "{card} aufgenommen, {column}, Position {position} von {count}.",
+  "boardMovedTo": "{column}, Position {position} von {count}.",
+  "boardDropped": "{card} abgelegt in {column}, Position {position} von {count}.",
+  "boardCancelled": "Abgebrochen. {card} ist zurück in {column}.",
+  "boardRemoved": "{card} wurde entfernt.",
+  "boardRefused": "{card} wurde nicht verschoben: {reason}",
+  "boardRefusedLine": "{card} kann nicht hierher: {reason}",
+  "boardCollapse": "{column} einklappen",
+  "boardCollapsed": "{column}, {count}, eingeklappt",
+  "boardEmpty": "Noch keine Karten.",
+  "boardInstructions": "Mit Leertaste aufnehmen. Pfeiltasten verschieben. Leertaste legt ab. Escape bricht ab. Enter öffnet.",
+  "boardHandle": "{card} verschieben"
+}

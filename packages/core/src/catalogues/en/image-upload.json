@@ -1,0 +1,9 @@
+{
+  "uploadHintImages": "JPG or PNG · max. {max}",
+  "uploadRecrop": "Adjust crop",
+  "uploadRemove": "Remove",
+  "uploadConverting": "Converting PDF…",
+  "uploadConvertError": "PDF conversion failed.",
+  "uploadPdfUnsupported": "PDF files cannot be used here.",
+  "uploadPreviewPending": "Creating preview…"
+}

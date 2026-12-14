@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Darstellung",
+  "appearanceOpen": "Darstellung einstellen: {theme}",
+  "appearanceTheme": "Farbthema",
+  "appearanceThemeText": "Die Farbpalette für die gesamte Anwendung.",
+  "appearanceMode": "Modus",
+  "appearanceModeText": "Der Systemeinstellung folgen oder hell bzw. dunkel festlegen.",
+  "appearanceModeLight": "Hell",
+  "appearanceModeDark": "Dunkel",
+  "appearanceModeSystem": "System",
+  "appearanceDensity": "Dichte",
+  "appearanceTableDensity": "Tabellendichte",
+  "appearanceTableDensityText": "Wie viel Platz eine Tabellenzeile einnimmt.",
+  "appearancePageDensity": "Seitendichte",
+  "appearancePageDensityText": "Wie kompakt Datensatz- und Formularseiten aufgebaut sind.",
+  "appearanceDensityTables": "Tabellen",
+  "appearanceDensityPages": "Seiten",
+  "appearanceDensityComfortable": "Komfortabel",
+  "appearanceDensityNormal": "Normal",
+  "appearanceDensityCompact": "Kompakt",
+  "appearanceDensityDense": "Dicht"
+}

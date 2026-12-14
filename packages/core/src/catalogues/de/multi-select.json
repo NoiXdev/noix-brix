@@ -1,0 +1,16 @@
+{
+  "search": "Suchen…",
+  "loadingResults": "Lädt…",
+  "noMatches": "Keine Treffer",
+  "createOption": "„{term}“ anlegen",
+  "multiSelectListLabel": "Ausgewählt",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count} weitere",
+  "multiSelectShowMore": "{count} weitere ausgewählte zeigen",
+  "multiSelectShowFewer": "Weniger zeigen",
+  "multiSelectMaxReason": "Höchstens {max}. Entfernen Sie einen, um einen anderen zu wählen.",
+  "multiSelectLimitReached": "Grenze erreicht",
+  "multiSelectAdded": "{label} hinzugefügt. {count} ausgewählt.",
+  "multiSelectRemoved": "{label} entfernt. {count} ausgewählt.",
+  "multiSelectUnfolded": "Alle {count} ausgewählten werden gezeigt. Noch einmal Rücktaste entfernt {label}."
+}

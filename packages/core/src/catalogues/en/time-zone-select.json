@@ -1,0 +1,17 @@
+{
+  "timeZoneDevice": "On this device",
+  "timeZoneSearch": "Search a city or an offset",
+  "timeZoneNow": "currently {offset}",
+  "timeZonePlaceholder": "Choose a time zone",
+  "timeZoneRegionAfrica": "Africa",
+  "timeZoneRegionAmerica": "America",
+  "timeZoneRegionAntarctica": "Antarctica",
+  "timeZoneRegionArctic": "Arctic",
+  "timeZoneRegionAsia": "Asia",
+  "timeZoneRegionAtlantic": "Atlantic",
+  "timeZoneRegionAustralia": "Australia",
+  "timeZoneRegionEurope": "Europe",
+  "timeZoneRegionIndian": "Indian Ocean",
+  "timeZoneRegionPacific": "Pacific",
+  "timeZoneRegionOther": "Other"
+}

@@ -24,6 +24,8 @@
     "facts:check": "node scripts/family-facts.mjs --check",
     "api": "node scripts/component-api.mjs",
     "api:check": "node scripts/component-api.mjs --check",
+    "labels": "node scripts/label-slices.mjs",
+    "labels:check": "node scripts/label-slices.mjs --check",
     "census": "node scripts/prop-census.mjs",
     "proof": "bash scripts/tarball-proof.sh"
   },

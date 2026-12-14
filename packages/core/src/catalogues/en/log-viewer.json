@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Search the log",
+  "logViewerMatches": "{current} of {total}",
+  "logViewerNoMatches": "No matches",
+  "logViewerPrevious": "Previous match",
+  "logViewerNext": "Next match",
+  "logViewerFollow": "Follow",
+  "logViewerCopy": "Copy the whole log",
+  "logViewerDownload": "Download the log",
+  "logViewerJump": "Jump to latest",
+  "logViewerNewLines": "{count} new",
+  "copied": "Copied",
+  "copyFailed": "Copying did not work."
+}

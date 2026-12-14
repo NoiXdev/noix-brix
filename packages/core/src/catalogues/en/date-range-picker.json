@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "DD.MM.YYYY",
+  "dateRangePlaceholder": "Select a period",
+  "dateInvalid": "Enter a valid date (DD.MM.YYYY).",
+  "dateInvalidFormat": "Enter a valid date ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "YYYY",
+  "dateRangeFrom": "from {date}",
+  "dateRangeTo": "to {date}",
+  "dateRangePickEnd": "Now pick the end date",
+  "datePresetToday": "Today",
+  "datePresetThisWeek": "This week",
+  "datePresetThisMonth": "This month",
+  "datePresetLastMonth": "Last month",
+  "datePresetLast30Days": "Last 30 days",
+  "datePresetThisYear": "This year",
+  "datePresetLastYear": "Last year"
+}

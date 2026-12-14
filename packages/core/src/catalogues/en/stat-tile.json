@@ -1,0 +1,9 @@
+{
+  "statTileNoValue": "No data",
+  "statTileLoading": "Loading {label}",
+  "statTileError": "This figure could not be loaded",
+  "statTileRetry": "Try again",
+  "statTileUp": "Up",
+  "statTileDown": "Down",
+  "statTileFlat": "No change"
+}

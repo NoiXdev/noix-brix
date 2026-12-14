@@ -1,0 +1,17 @@
+{
+  "datePlaceholder": "DD.MM.YYYY",
+  "dateOpen": "Open calendar",
+  "dateCalendar": "Calendar",
+  "dateClear": "Clear",
+  "dateToday": "Today",
+  "dateOpenEnd": "until today",
+  "dateInvalid": "Enter a valid date (DD.MM.YYYY).",
+  "dateInvalidFormat": "Enter a valid date ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "YYYY",
+  "datePrevMonth": "Previous month",
+  "dateNextMonth": "Next month",
+  "dateMonth": "Month",
+  "dateYear": "Year"
+}

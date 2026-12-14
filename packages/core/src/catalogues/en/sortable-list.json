@@ -1,0 +1,16 @@
+{
+  "sortableListHandle": "Reorder {label}, position {position} of {count}",
+  "sortableListInstructions": "Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels.",
+  "sortableListFixed": "{label}, fixed in place",
+  "sortableListPickedUp": "{label} picked up, position {position} of {count}.",
+  "sortableListMoved": "Position {position} of {count}.",
+  "sortableListDropped": "{label} dropped at position {position} of {count}.",
+  "sortableListCancelled": "Cancelled. {label} is back at position {position} of {count}.",
+  "sortableListRemoved": "{label} was removed.",
+  "sortableListMoveUp": "Move {label} up",
+  "sortableListMoveDown": "Move {label} down",
+  "sortableListHintMove": "move",
+  "sortableListHintDrop": "drop",
+  "sortableListHintCancel": "cancel",
+  "sortableListKeySpace": "Space"
+}

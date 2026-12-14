@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Search and jump to",
+  "resultWindowField": "Search",
+  "resultWindowPlaceholder": "Type to search",
+  "resultWindowEmpty": "No results",
+  "resultWindowFailed": "The results could not be loaded",
+  "resultWindowCount": "Results: {count}",
+  "resultWindowScope": "Showing: {scope}",
+  "resultWindowHintMove": "Move",
+  "resultWindowHintOpen": "Open",
+  "resultWindowHintClose": "Close",
+  "resultWindowMinQuery": "Type at least {count} characters to search.",
+  "resultWindowSearching": "Searching…",
+  "resultWindowRetry": "Try again"
+}

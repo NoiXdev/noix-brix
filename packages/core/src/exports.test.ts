@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +22,15 @@ describe('package exports', () => {
     it('offers the appearance entry and the catalogues beside the barrel', () => {
         expect(manifest.exports['./appearance']).toBe('./src/appearance.ts');
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
+    });
+
+    it('reaches a catalogue slice through the catalogues pattern', () => {
+        // Resolved by the package's own name, so through its `exports` map: a subpath the map does
+        // not reach throws rather than resolving to the file beside it.
+        const resolved = createRequire(import.meta.url).resolve(
+            '@noix-dev/brix-core/catalogues/de/toast.json',
+        );
+        expect(resolved).toBe(resolve(root, 'src/catalogues/de/toast.json'));
     });
 
     it('offers the content width helpers from the barrel and the appearance entry', async () => {

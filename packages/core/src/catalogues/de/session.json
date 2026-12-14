@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Abmeldung in",
+  "idleTimerTitle": "Abmeldung bei Inaktivität",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "Gleich abgemeldet",
+  "warningText": "Wegen Inaktivität endet die Sitzung in Kürze. Nicht gespeicherte Eingaben gehen dabei verloren.",
+  "warningLogout": "Jetzt abmelden",
+  "warningStay": "Angemeldet bleiben",
+  "endedTitle": "Abgemeldet",
+  "endedIdle": "Die Sitzung wurde wegen Inaktivität beendet. Bitte neu anmelden, um weiterzuarbeiten.",
+  "endedExpired": "Die Sitzung ist abgelaufen. Bitte neu anmelden, um weiterzuarbeiten.",
+  "endedElsewhere": "In einem anderen Fenster abgemeldet. Bitte neu anmelden, um weiterzuarbeiten.",
+  "endedSignIn": "Neu anmelden",
+  "endedSignOut": "Abmelden",
+  "endedAgainTitle": "Wieder angemeldet",
+  "endedAgainText": "Die Seite ist unverändert.",
+  "warningChecking": "Anmeldung wird geprüft…",
+  "warningCheckFailed": "Die Anmeldung konnte nicht geprüft werden. Sie wird gleich erneut geprüft.",
+  "close": "Schließen"
+}

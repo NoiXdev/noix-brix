@@ -1,0 +1,22 @@
+{
+  "calendarViewTodayLabel": "Heute",
+  "calendarViewToday": "heute",
+  "calendarViewPreviousMonth": "Vorheriger Monat",
+  "calendarViewNextMonth": "Nächster Monat",
+  "calendarViewPreviousWeek": "Vorherige Woche",
+  "calendarViewNextWeek": "Nächste Woche",
+  "calendarViewWeekNumber": "KW {n}",
+  "calendarViewViews": "Ansicht",
+  "calendarViewMonth": "Monat",
+  "calendarViewWeek": "Woche",
+  "calendarViewAgenda": "Liste",
+  "calendarViewAllDay": "Ganztägig",
+  "calendarViewMore": "+{count} weitere",
+  "calendarViewEvents": "{count} Termine",
+  "calendarViewEvent": "1 Termin",
+  "calendarViewEmptyTitle": "Nichts geplant",
+  "calendarViewEmptyText": "Zwischen {start} und {end} gibt es keine Termine.",
+  "calendarViewSpan": "{start} bis {end}",
+  "calendarViewContinued": "Fortsetzung",
+  "calendarViewMoreName": "{count} weitere am {day}"
+}

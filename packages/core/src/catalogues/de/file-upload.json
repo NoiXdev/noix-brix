@@ -1,0 +1,17 @@
+{
+  "uploadTooLarge": "„{name}“ ist zu groß ({size}) – erlaubt sind max. {max}.",
+  "uploadHint": "JPG, PNG oder PDF · max. {max}",
+  "uploadDropzone": "Datei wählen oder hierher ziehen",
+  "uploadPreviewPending": "Vorschau wird erstellt…",
+  "uploadUploading": "Wird hochgeladen…",
+  "uploadReplace": "Datei ersetzen",
+  "uploadOpen": "Öffnen",
+  "uploadOpenName": "{name} in einem neuen Tab öffnen",
+  "uploadDownload": "Herunterladen",
+  "uploadDownloadName": "{name} herunterladen",
+  "uploadRemoveName": "{name} entfernen",
+  "uploadRemoved": "{name} entfernt",
+  "uploadDone": "Hochgeladen",
+  "uploadUnnamed": "Datei",
+  "uploadRequired": "Erforderlich"
+}

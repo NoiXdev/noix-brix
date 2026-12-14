@@ -1,0 +1,8 @@
+{
+  "pinFieldGroup": "Sicherheitscode",
+  "pinFieldDigit": "Ziffer {position} von {total}",
+  "pinFieldFilled": "{filled} von {total} Ziffern eingegeben",
+  "pinFieldRepeat": "PIN wiederholen",
+  "pinFieldMatch": "Die PINs stimmen überein",
+  "pinFieldMismatch": "Die PINs stimmen nicht überein. Gib sie noch einmal ein."
+}

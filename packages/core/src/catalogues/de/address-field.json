@@ -1,0 +1,14 @@
+{
+  "cancel": "Abbrechen",
+  "addressFieldTitle": "Adresse",
+  "addressFieldEmpty": "Noch keine Adresse",
+  "addressFieldEdit": "Ändern",
+  "addressFieldAdd": "Hinzufügen",
+  "addressFieldStreet": "Straße",
+  "addressFieldHouseNumber": "Nummer",
+  "addressFieldPostalCode": "Postleitzahl",
+  "addressFieldCity": "Ort",
+  "addressFieldCountry": "Land",
+  "addressFieldSave": "Speichern",
+  "addressFieldAddition": "Adresszusatz"
+}

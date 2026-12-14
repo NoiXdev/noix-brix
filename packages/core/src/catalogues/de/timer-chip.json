@@ -1,0 +1,14 @@
+{
+  "timerChipRunning": "Zeit läuft für {label} seit {time}",
+  "timerChipRunningUnnamed": "Zeit läuft seit {time}",
+  "timerChipPausedName": "Zeit pausiert für {label}",
+  "timerChipPausedUnnamed": "Zeit pausiert",
+  "timerChipPausedWord": "Pausiert",
+  "timerChipStart": "Zeit starten",
+  "timerChipPause": "Zeit pausieren",
+  "timerChipResume": "Zeit fortsetzen",
+  "timerChipStop": "Zeit stoppen",
+  "timerChipAnnounceRunning": "Zeit läuft",
+  "timerChipAnnouncePaused": "Zeit pausiert",
+  "timerChipAnnounceStopped": "Zeit gestoppt"
+}

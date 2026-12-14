@@ -1,0 +1,9 @@
+{
+  "stepperDone": "Done: ",
+  "stepperCurrent": "Current: ",
+  "stepperUpcoming": "Upcoming: ",
+  "stepperError": "Needs attention: ",
+  "stepperErrorWord": "Needs attention.",
+  "stepperCount": "Step {current} of {total}",
+  "stepperLabel": "Progress"
+}

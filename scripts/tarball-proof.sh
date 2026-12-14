@@ -487,6 +487,12 @@ for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
         fail "$(basename "$tgz") contains examples"
     fi
 done
+# The catalogue slices (`src/catalogues/<lang>/<family>.json`) ship beside the whole catalogues:
+# one directory further down than the glob's first use, so a `files` list could drop them alone.
+for slice in de/toast.json en/toast.json de/cron-field.json; do
+    tar -tzf "$CORE_TGZ" | grep -qxF "package/src/catalogues/$slice" ||
+        fail "$(basename "$CORE_TGZ") lacks the catalogue slice src/catalogues/$slice"
+done
 
 # 2. Scaffold. Versions follow the playground's, which is what the repository tests with.
 # `typescript` is deliberately NOT listed: @noix-dev/brix-vue declares it as a peer dependency
@@ -3281,6 +3287,13 @@ stop_servers
 # came along. Measured once with the toast reading the whole table instead: both were in each
 # bundle. The application that imports the whole German catalogue (the first) is left as it is,
 # as the proof that the old path works.
+#
+# Both applications also load the toast's German catalogue slice
+# (`@noix-dev/brix-core/catalogues/de/toast.json`, through the glob entry) into the provider, with
+# the inline override merged over it. The bundle must hold the slice's German link wording and
+# must NOT hold the German text of the cron field's empty-schedule message: that text is in the
+# whole German catalogue and in the cron field's slice, and in no slice these applications import,
+# so finding it means the whole catalogue came along instead of the slice.
 step "building a Vue and a React application that draw the toast alone, and reading their label defaults"
 LABEL_WITNESS_OWN='Open →'
 LABEL_WITNESS_FOREIGN=('Enter a schedule.' 'There are no events between')
@@ -3306,6 +3319,35 @@ for witness in "${LABEL_WITNESS_FOREIGN[@]}"; do
     label_witness_source "$witness"
 done
 
+# The German witnesses are catalogue data, copied here from the whole German catalogue (the
+# repository's English rule has that one carve-out). `toastOpen`'s text and `cronErrorEmpty`'s.
+LABEL_SLICE_OWN='Öffnen →'
+LABEL_SLICE_FOREIGN='Geben Sie einen Zeitplan ein.'
+
+# label_slice_witness <witness> <slice> <in|out>: fails unless exactly one value of the whole German
+# catalogue holds the witness, no shipped source file of the four packages writes it, and the
+# imported slice holds it (in) or does not (out). So the witness can reach a bundle only through
+# a catalogue file, and only through the slice when it is "in".
+label_slice_witness() {
+    local witness="$1" slice="$2" want="$3" catalogue writers
+    catalogue="$REPO/packages/core/src/catalogues/de.json"
+    python3 -c '
+import json, sys
+values = json.load(open(sys.argv[1], encoding="utf-8")).values()
+sys.exit(0 if sum(sys.argv[2] in v for v in values) == 1 else 1)' "$catalogue" "$witness" ||
+        fail "the slice witness '$witness' is not held by exactly one value of de.json"
+    writers="$(grep -rlF --include='*.ts' --include='*.tsx' --include='*.vue' -- "$witness" \
+        "$REPO"/packages/*/src | grep -vE '\.test(-d)?\.(ts|tsx)$' || true)"
+    [ -z "$writers" ] || fail "the slice witness '$witness' is written in shipped source:"$'\n'"$writers"
+    if grep -qF -- "$witness" "$REPO/packages/core/src/catalogues/$slice"; then
+        [ "$want" = in ] || fail "the slice witness '$witness' is in $slice, which the applications import"
+    else
+        [ "$want" = out ] || fail "the slice witness '$witness' is not in $slice: it proves nothing"
+    fi
+}
+label_slice_witness "$LABEL_SLICE_OWN" de/toast.json in
+label_slice_witness "$LABEL_SLICE_FOREIGN" de/toast.json out
+
 # assert_label_witnesses <name> <dir>: the built JavaScript holds the toast's default and the
 # inline override, and neither foreign default. Prints the entry chunk's size, gzipped.
 assert_label_witnesses() {
@@ -3316,6 +3358,11 @@ assert_label_witnesses() {
         fail "the $name bundle lacks the toast's default '$LABEL_WITNESS_OWN': the witness proves nothing"
     grep -qF -- 'Close the notice' "${files[@]}" ||
         fail "the $name bundle lacks the provider's inline override"
+    grep -qF -- "$LABEL_SLICE_OWN" "${files[@]}" ||
+        fail "the $name bundle lacks the toast slice's German '$LABEL_SLICE_OWN': the slice did not reach it"
+    if grep -lF -- "$LABEL_SLICE_FOREIGN" "${files[@]}" >&2; then
+        fail "the $name bundle holds '$LABEL_SLICE_FOREIGN', the cron field's German text: the whole catalogue came along instead of the toast's slice (the files are named above)"
+    fi
     for witness in "${LABEL_WITNESS_FOREIGN[@]}"; do
         if grep -lF -- "$witness" "${files[@]}" >&2; then
             fail "the $name bundle holds '$witness', a default of a family it does not draw: the whole table of defaults came along (the files are named above)"
@@ -3323,7 +3370,7 @@ assert_label_witnesses() {
     done
     entry="$(grep -o 'src="/assets/[^"]*\.js"' "$dir/dist/index.html" | head -n 1 | sed 's#src="/##; s#"$##')"
     [ -n "$entry" ] && [ -f "$dir/dist/$entry" ] || fail "the $name build's page names no entry chunk"
-    echo "$name: the toast's default is in the bundle, neither foreign default is; entry chunk $(wc -c <"$dir/dist/$entry" | tr -d ' ') bytes, $(gzip -c "$dir/dist/$entry" | wc -c | tr -d ' ') gzipped"
+    echo "$name: the toast's default and its German slice are in the bundle, no foreign default or German text is; entry chunk $(wc -c <"$dir/dist/$entry" | tr -d ' ') bytes, $(gzip -c "$dir/dist/$entry" | wc -c | tr -d ' ') gzipped"
 }
 
 LABELS_VUE_APP="$WORK/labels-vue-app"
@@ -3363,9 +3410,10 @@ cp "$APP/index.html" "$LABELS_VUE_APP/index.html"
 cat >"$LABELS_VUE_APP/src/main.js" <<'JS'
 import { createApp, h } from 'vue';
 import { ToastHost, createUiLabels } from '@noix-dev/brix-vue';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
 
 createApp({ render: () => h(ToastHost) })
-    .use(createUiLabels({ dismiss: 'Close the notice' }))
+    .use(createUiLabels({ ...toast, dismiss: 'Close the notice' }))
     .mount('#app');
 JS
 
@@ -3403,10 +3451,11 @@ JS
 cp "$REACT_APP/index.html" "$LABELS_REACT_APP/index.html"
 cat >"$LABELS_REACT_APP/src/main.jsx" <<'JS'
 import { ToastHost, UiLabelsProvider } from '@noix-dev/brix-react';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
 import { createRoot } from 'react-dom/client';
 
 createRoot(document.getElementById('app')).render(
-    <UiLabelsProvider labels={{ dismiss: 'Close the notice' }}>
+    <UiLabelsProvider labels={{ ...toast, dismiss: 'Close the notice' }}>
         <ToastHost />
     </UiLabelsProvider>,
 );
@@ -3520,4 +3569,7 @@ echo " 10. an eleventh and a twelfth, one Vue and one React application from the
 echo "     label provider with one inline override and the toast host and nothing else that reads a"
 echo "     label (PROVES: the bundle holds the toast's own default and the override, and neither the"
 echo "     cron field's nor the calendar view's default, each written only in the whole table: a"
-echo "     family's labels reach a bundle without the whole table of defaults)."
+echo "     family's labels reach a bundle without the whole table of defaults). Both load the toast's"
+echo "     German catalogue slice into the provider (PROVES: catalogues/de/toast.json resolves from the"
+echo "     tarball through the glob, its German text reaches the bundle, and the cron field's German"
+echo "     text, which only the whole catalogue and the cron field's slice hold, does not)."

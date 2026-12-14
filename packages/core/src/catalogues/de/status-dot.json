@@ -1,0 +1,7 @@
+{
+  "statusDotSuccess": "erreichbar",
+  "statusDotWarning": "langsam",
+  "statusDotDanger": "nicht erreichbar",
+  "statusDotNeutral": "unbekannt",
+  "statusDotInfo": "aktiv"
+}

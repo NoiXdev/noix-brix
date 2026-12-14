@@ -1,0 +1,15 @@
+{
+  "emptyStateEmptyTitle": "Nothing here yet",
+  "emptyStateEmptyText": "Entries appear here as soon as they are added.",
+  "emptyStateNoResultsTitle": "Nothing matches",
+  "emptyStateNoResultsText": "Nothing matches the current filters.",
+  "emptyStateResetFilters": "Reset filters",
+  "emptyStateErrorTitle": "This could not be loaded",
+  "emptyStateErrorText": "Something went wrong. Nothing that was open has changed.",
+  "emptyStateRetry": "Try again",
+  "emptyStateNoAccessTitle": "No access",
+  "emptyStateNoAccessText": "Ask whoever manages it to share it.",
+  "emptyStateNotFoundTitle": "Not found",
+  "emptyStateNotFoundText": "It may have been moved or deleted.",
+  "skeletonLoading": "Loading…"
+}

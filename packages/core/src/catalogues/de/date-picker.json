@@ -1,0 +1,17 @@
+{
+  "datePlaceholder": "TT.MM.JJJJ",
+  "dateOpen": "Kalender öffnen",
+  "dateCalendar": "Kalender",
+  "dateClear": "Leeren",
+  "dateToday": "Heute",
+  "dateOpenEnd": "bis heute",
+  "dateInvalid": "Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).",
+  "dateInvalidFormat": "Bitte ein gültiges Datum eingeben ({format}).",
+  "datePlaceholderDay": "TT",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "JJJJ",
+  "datePrevMonth": "Vorheriger Monat",
+  "dateNextMonth": "Nächster Monat",
+  "dateMonth": "Monat",
+  "dateYear": "Jahr"
+}

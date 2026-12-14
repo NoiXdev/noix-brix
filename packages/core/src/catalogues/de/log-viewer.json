@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Im Protokoll suchen",
+  "logViewerMatches": "{current} von {total}",
+  "logViewerNoMatches": "Keine Treffer",
+  "logViewerPrevious": "Vorheriger Treffer",
+  "logViewerNext": "Nächster Treffer",
+  "logViewerFollow": "Mitlaufen",
+  "logViewerCopy": "Das ganze Protokoll kopieren",
+  "logViewerDownload": "Das Protokoll herunterladen",
+  "logViewerJump": "Zum Neuesten",
+  "logViewerNewLines": "{count} neu",
+  "copied": "Kopiert",
+  "copyFailed": "Kopieren hat nicht geklappt."
+}

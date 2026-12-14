@@ -1,0 +1,18 @@
+{
+  "pagerRange": "{from}–{to} von {total}",
+  "pagerEmpty": "0 Einträge",
+  "pagerPerPage": "{size} pro Seite",
+  "pagerPerPageName": "Einträge pro Seite",
+  "pagerShowAll": "Alle anzeigen (max. 500)",
+  "pagerShowAllActive": "Alle (max. 500)",
+  "pagerShowAllTitle": "Alle Einträge anzeigen?",
+  "pagerShowAllText": "Es werden bis zu 500 Einträge auf einmal geladen. Das kann etwas länger dauern.",
+  "pagerShowAllConfirm": "Alle laden",
+  "pagerShowAllCancel": "Abbrechen",
+  "pagerShowAllHint": "Es werden höchstens 500 Einträge auf einmal angezeigt – weiter mit ›.",
+  "pagerPage": "Seite {current} / {last}",
+  "pagerPrevious": "Vorherige Seite",
+  "pagerNext": "Nächste Seite",
+  "pagerPages": "Seiten",
+  "pagerPageButton": "Seite {page}"
+}

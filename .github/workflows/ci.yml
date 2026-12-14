@@ -99,3 +99,6 @@ jobs:
       # The component API data under docs/api/, which the documentation renders, against the
       # source it is generated from (scripts/component-api.mjs).
       - run: pnpm api:check
+      # The catalogue slices under packages/core/src/catalogues/<lang>/, against the whole
+      # catalogues and the family constants they are generated from (scripts/label-slices.mjs).
+      - run: pnpm labels:check

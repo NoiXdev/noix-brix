@@ -1,0 +1,15 @@
+{
+  "notificationsName": "Benachrichtigungen",
+  "notificationsNameUnread": "Benachrichtigungen ({count} ungelesen)",
+  "notificationsReadAll": "Alle als gelesen markieren",
+  "notificationsReadOne": "Als gelesen markieren",
+  "notificationsUnreadOne": "Als ungelesen markieren",
+  "notificationsDismissOne": "Verwerfen",
+  "notificationsError": "Benachrichtigungen konnten nicht geladen werden.",
+  "notificationsRetry": "Erneut versuchen",
+  "notificationsEmpty": "Keine Benachrichtigungen",
+  "notificationsLoading": "Benachrichtigungen werden geladen",
+  "notificationsCount": "Benachrichtigungen: {count}",
+  "notificationsShowing": "Die neuesten {shown} von {total} ungelesenen werden angezeigt.",
+  "notificationsShowingOne": "Die neueste von {total} ungelesenen wird angezeigt."
+}
