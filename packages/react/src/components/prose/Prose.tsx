@@ -1,4 +1,4 @@
-import { enhanceProse, type ProseEnhancement } from '@noix-dev/brix-core';
+import { enhanceProse, PROSE_LABELS, type ProseEnhancement } from '@noix-dev/brix-core';
 import {
     type ComponentProps,
     type Ref,
@@ -7,7 +7,7 @@ import {
     useLayoutEffect,
     useRef,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
 
@@ -62,7 +62,7 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
  * rendered as given and read once the container is mounted.
  */
 export function Prose({ headingOffset = 0, className, ref, children, ...rest }: ProseProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(PROSE_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const enhancement = useRef<ProseEnhancement | undefined>(undefined);
     const setRoot = useCallback(

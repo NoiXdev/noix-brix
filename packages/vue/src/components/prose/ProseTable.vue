@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { enhanceProseTable, type ProseTableEnhancement } from '@noix-dev/brix-core';
+import { enhanceProseTable, PROSE_LABELS, type ProseTableEnhancement } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 /**
  * The scroll box for a table written as a child of `Prose`, so that a wide table scrolls inside
@@ -21,7 +21,7 @@ defineSlots<{
     default?(): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(PROSE_LABELS);
 const root = ref<HTMLElement>();
 let stop: ProseTableEnhancement | undefined;
 

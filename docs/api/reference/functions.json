@@ -2637,6 +2637,13 @@
             "description": "The labels the pagination family reads, with their English defaults."
           },
           {
+            "name": "PROSE_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ proseTable: string; proseCode: string; }>",
+            "value": null,
+            "description": "The labels the prose family reads, with their English defaults."
+          },
+          {
             "name": "REPEATABLE_ROWS_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2749,6 +2756,7 @@
           "MorphSelectLabels",
           "MultiSelectLabels",
           "PaginationLabels",
+          "ProseLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
           "RichEditorLabels",

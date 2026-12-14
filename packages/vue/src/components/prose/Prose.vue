@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { enhanceProse, type ProseEnhancement } from '@noix-dev/brix-core';
+import { enhanceProse, PROSE_LABELS, type ProseEnhancement } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
 
@@ -60,7 +60,7 @@ defineSlots<{
     default?(): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(PROSE_LABELS);
 const attrs = useAttrs();
 const root = ref<HTMLElement>();
 let enhancement: ProseEnhancement | undefined;

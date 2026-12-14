@@ -1,6 +1,6 @@
-import { enhanceProseTable, type ProseTableEnhancement } from '@noix-dev/brix-core';
+import { enhanceProseTable, PROSE_LABELS, type ProseTableEnhancement } from '@noix-dev/brix-core';
 import { type ComponentProps, type Ref, useCallback, useEffect, useRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 
 function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
     if (typeof ref === 'function') ref(node);
@@ -21,7 +21,7 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
  * as a plain table and left alone. Other props, `className` and a ref land on the box.
  */
 export function ProseTable({ ref, ...rest }: ComponentProps<'div'>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(PROSE_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const stop = useRef<ProseTableEnhancement | undefined>(undefined);
     const setRoot = useCallback(

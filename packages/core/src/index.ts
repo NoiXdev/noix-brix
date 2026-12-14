@@ -41,6 +41,7 @@ export * from './labels/merge';
 export * from './labels/morph-select';
 export * from './labels/multi-select';
 export * from './labels/pagination';
+export * from './labels/prose';
 export * from './labels/repeatable-rows';
 export * from './labels/result-window';
 export * from './labels/rich-editor';

@@ -20,6 +20,7 @@ import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { PAGINATION_LABELS } from './labels/pagination';
+import { PROSE_LABELS } from './labels/prose';
 import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { RICH_EDITOR_LABELS } from './labels/rich-editor';
@@ -1356,6 +1357,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...IMAGE_UPLOAD_LABELS,
     ...RICH_EDITOR_LABELS,
     ...COMMENTS_LABELS,
+    ...PROSE_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1620,8 +1622,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
-    proseTable: 'Table',
-    proseCode: 'Code',
     codeEditorProblemsCount: 'Problems: {count}',
     codeEditorProblem: 'Line {line}, column {column}, {severity}: {message}',
     codeEditorError: 'error',
