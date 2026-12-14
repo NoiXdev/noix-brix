@@ -2693,6 +2693,13 @@
             "description": "The labels the multi select family reads, with their English defaults."
           },
           {
+            "name": "NAV_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ navMenu: string; navMenuWaiting: string; navCloseMenu: string; }>",
+            "value": null,
+            "description": "The labels the navigation family reads, with their English defaults."
+          },
+          {
             "name": "NOTIFICATION_LIST_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2848,6 +2855,7 @@
           "LogViewerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
+          "NavLabels",
           "NotificationListLabels",
           "PaginationLabels",
           "ProseLabels",

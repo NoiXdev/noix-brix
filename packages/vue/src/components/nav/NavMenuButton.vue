@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatLabel, isNavCount } from '@noix-dev/brix-core';
+import { formatLabel, isNavCount, NAV_LABELS } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, useAttrs } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { MenuIcon } from '../icon';
@@ -31,7 +31,7 @@ const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(NAV_LABELS);
 const attrs = useAttrs();
 const shown = computed(() => isNavCount(props.waiting));
 // Functions called on render: attrs are not reactive.

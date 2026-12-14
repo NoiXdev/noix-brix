@@ -49,6 +49,7 @@ export * from './labels/log-viewer';
 export * from './labels/merge';
 export * from './labels/morph-select';
 export * from './labels/multi-select';
+export * from './labels/nav';
 export * from './labels/notification-list';
 export * from './labels/pagination';
 export * from './labels/prose';

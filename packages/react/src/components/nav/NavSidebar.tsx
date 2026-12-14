@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
+import { NAV_LABELS, navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { Button } from '../button';
@@ -259,7 +259,7 @@ export function NavSidebar({
     }, [open]);
 
     const footed = footer !== undefined && footer !== null && footer !== false;
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(NAV_LABELS);
     const branded = !!drawer && brand !== undefined && brand !== null && brand !== false;
     // A wrapper around the `<nav>` where something that is not navigation sits beside it.
     const framed = footed || branded;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
-import { navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
+import { NAV_LABELS, navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes, Ref, StyleValue } from 'vue';
 import {
@@ -14,7 +14,7 @@ import {
     useSlots,
     watch,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { XIcon } from '../icon';
@@ -299,7 +299,7 @@ watch(
     { immediate: true },
 );
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(NAV_LABELS);
 
 // What waits in the column: the markup door's mounted rows tell it, the object door is summed.
 provide(

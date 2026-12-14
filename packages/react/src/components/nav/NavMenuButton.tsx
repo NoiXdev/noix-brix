@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
-import { formatLabel, isNavCount } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { formatLabel, isNavCount, NAV_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { MenuIcon } from '../icon';
@@ -32,7 +32,7 @@ export function NavMenuButton({
     'aria-label': ownLabel,
     ...rest
 }: NavMenuButtonProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(NAV_LABELS);
     const shown = isNavCount(waiting);
     const base = ownLabel?.trim() ? ownLabel : labels.navMenu;
     const name = shown
