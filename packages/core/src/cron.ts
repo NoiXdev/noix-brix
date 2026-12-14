@@ -12,7 +12,9 @@
  * and `@hourly` are read as their five fields. What is refused, each with a reason of its own:
  * seconds (six fields), a year (seven), `L`, `W`, `#` and `?`, and `@reboot`.
  */
-import { DEFAULT_UI_LABELS, formatLabel, type UiLabels } from './labels';
+import type { UiLabels } from './labels';
+import { CRON_FIELD_LABELS } from './labels/cron-field';
+import { formatLabel } from './labels/format';
 import { instantToWall, isTimeZone, wallToInstant } from './zonedTime';
 
 /** Why an expression or a field was refused. Stable: a consumer may key its own wording on it. */
@@ -505,11 +507,62 @@ function runsOf(values: readonly number[], next: (value: number) => number): num
     return groups;
 }
 
+/** The labels a field's name is read from. */
+type CronFieldNameLabels = Pick<
+    UiLabels,
+    | 'cronFieldMinute'
+    | 'cronFieldHour'
+    | 'cronFieldDayOfMonth'
+    | 'cronFieldMonth'
+    | 'cronFieldDayOfWeek'
+>;
+
+/** The labels a schedule is described in. */
+type CronDescribeLabels = Pick<
+    UiLabels,
+    | 'cronEveryMinute'
+    | 'cronEveryMinutes'
+    | 'cronHourlyAt'
+    | 'cronAt'
+    | 'cronEveryDay'
+    | 'cronMonthDays'
+    | 'cronDayOfMonth'
+    | 'cronDaysOr'
+    | 'cronDayRange'
+    | 'cronSentenceAt'
+    | 'cronSentenceEvery'
+    | 'cronInMonths'
+    | 'cronFieldByField'
+    | 'cronAny'
+>;
+
+/** The labels a refusal is described in, with the field names it names. */
+type CronErrorLabels = CronFieldNameLabels &
+    Pick<
+        UiLabels,
+        | 'cronErrorEmpty'
+        | 'cronErrorFieldCount'
+        | 'cronErrorInvalid'
+        | 'cronErrorOutOfRange'
+        | 'cronErrorBadStep'
+        | 'cronErrorBadRange'
+        | 'cronErrorUnknownName'
+        | 'cronErrorUnknownMacro'
+        | 'cronErrorSeconds'
+        | 'cronErrorYear'
+        | 'cronErrorLast'
+        | 'cronErrorWeekday'
+        | 'cronErrorNth'
+        | 'cronErrorAny'
+        | 'cronErrorReboot'
+        | 'cronErrorNeverRuns'
+    >;
+
 function namesList(
     values: readonly number[],
     name: (value: number) => string,
     next: (value: number) => number,
-    labels: UiLabels,
+    labels: CronDescribeLabels,
     locale: string | undefined,
 ): string {
     const parts = runsOf(values, next).flatMap((group) =>
@@ -541,15 +594,15 @@ function capitalise(text: string, locale: string | undefined): string {
  */
 export function describeCron(
     schedule: CronSchedule,
-    options: { locale?: string; labels?: UiLabels } = {},
+    options: { locale?: string; labels?: CronDescribeLabels } = {},
 ): string {
-    const labels = options.labels ?? DEFAULT_UI_LABELS;
+    const labels = options.labels ?? CRON_FIELD_LABELS;
     const locale = wordingLocale(options.locale);
     const sentence = describeParts(schedule, labels, locale);
     return capitalise(sentence ?? fieldByField(schedule, labels), locale);
 }
 
-function fieldByField(schedule: CronSchedule, labels: UiLabels): string {
+function fieldByField(schedule: CronSchedule, labels: CronDescribeLabels): string {
     const [minute, hour, day, month, weekday] = schedule.fields;
     const shown = (text: string) => (text === '*' ? labels.cronAny : text);
     return formatLabel(labels.cronFieldByField, {
@@ -563,7 +616,7 @@ function fieldByField(schedule: CronSchedule, labels: UiLabels): string {
 
 function describeParts(
     schedule: CronSchedule,
-    labels: UiLabels,
+    labels: CronDescribeLabels,
     locale: string | undefined,
 ): string | null {
     const { minutes, hours, days, months, weekdays } = schedule;
@@ -658,7 +711,10 @@ function describeParts(
 }
 
 /** The label contract's name of a field, by its index in a five-field expression. */
-export function cronFieldName(index: number, labels: UiLabels = DEFAULT_UI_LABELS): string {
+export function cronFieldName(
+    index: number,
+    labels: CronFieldNameLabels = CRON_FIELD_LABELS,
+): string {
     return (
         [
             labels.cronFieldMinute,
@@ -675,8 +731,11 @@ export function cronFieldName(index: number, labels: UiLabels = DEFAULT_UI_LABEL
  * given): the field's name and the reason, with the token and the field's range where they say
  * something. `Hour: 25 is outside 0 to 23.`
  */
-export function describeCronError(error: CronError, options: { labels?: UiLabels } = {}): string {
-    const labels = options.labels ?? DEFAULT_UI_LABELS;
+export function describeCronError(
+    error: CronError,
+    options: { labels?: CronErrorLabels } = {},
+): string {
+    const labels = options.labels ?? CRON_FIELD_LABELS;
     const field =
         error.field !== null && error.field <= 4 ? cronFieldName(error.field, labels) : '';
     const range = error.field !== null ? CRON_FIELD_RANGES[error.field] : undefined;

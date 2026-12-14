@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    CRON_FIELD_LABELS,
     BREAKPOINTS,
     CRON_FIELD_RANGES,
     CRON_PRESET_KINDS,
@@ -21,7 +22,7 @@ import {
     type CronValidity,
 } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -138,7 +139,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CRON_FIELD_LABELS);
 const errorId = useId();
 const describeId = useId();
 const buttonWordsId = useId();

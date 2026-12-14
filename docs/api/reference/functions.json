@@ -1770,7 +1770,7 @@
           {
             "name": "cronFieldName",
             "kind": "function",
-            "signature": "(index: number, labels?: UiLabels) => string",
+            "signature": "(index: number, labels?: CronFieldNameLabels) => string",
             "value": null,
             "description": "The label contract's name of a field, by its index in a five-field expression."
           },
@@ -1798,14 +1798,14 @@
           {
             "name": "describeCron",
             "kind": "function",
-            "signature": "(schedule: CronSchedule, options?: { locale?: string; labels?: UiLabels; }) => string",
+            "signature": "(schedule: CronSchedule, options?: { locale?: string; labels?: CronDescribeLabels; }) => string",
             "value": null,
             "description": "The schedule in plain words, built only from the label contract's wording (`labels`, the English defaults when not given) and `Intl`'s names and times in `locale` (the document's language when not given). It knows every minute, every n minutes, every hour at a minute, and one or a few times of day on every day, on days of the week, on days of the month, or on either, with the months added when they are restricted. Anything else is read field by field."
           },
           {
             "name": "describeCronError",
             "kind": "function",
-            "signature": "(error: CronError, options?: { labels?: UiLabels; }) => string",
+            "signature": "(error: CronError, options?: { labels?: CronErrorLabels; }) => string",
             "value": null,
             "description": "A refusal in plain words, from the label contract (`labels`, the English defaults when not given): the field's name and the reason, with the token and the field's range where they say something. `Hour: 25 is outside 0 to 23.`"
           },
@@ -2469,6 +2469,13 @@
             "description": "The given overrides without the keys whose value is `undefined`. An explicit `undefined` must not win over a default: it would render as the text \"undefined\". The providers carry what this returns, and every merge lays it over the defaults."
           },
           {
+            "name": "CRON_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the cron field family reads, with their English defaults."
+          },
+          {
             "name": "DATE_PICKER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2520,12 +2527,13 @@
           {
             "name": "TOAST_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ toastOpen: string; writeError: string; dismiss: string; }>",
+            "signature": "Readonly<{ toastOpen: string; writeError: string; dismiss: string; cancel: string; }>",
             "value": null,
             "description": "The labels the toast family reads, with their English defaults."
           }
         ],
         "types": [
+          "CronFieldLabels",
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",

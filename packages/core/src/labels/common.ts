@@ -5,6 +5,7 @@ import type { UiLabels } from '../labels';
 // Declared first, so its values are typed `string` rather than their literal wording.
 const common = {
     dismiss: 'Dismiss notice',
+    cancel: 'Cancel',
 } satisfies Partial<UiLabels>;
 
 /**

@@ -1,4 +1,5 @@
 import {
+    CRON_FIELD_LABELS,
     BREAKPOINTS,
     CRON_FIELD_RANGES,
     CRON_PRESET_KINDS,
@@ -21,7 +22,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -154,7 +155,7 @@ export function CronField({
     onChange,
     ...rest
 }: CronFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CRON_FIELD_LABELS);
     const errorId = useId();
     const describeId = useId();
     const buttonWordsId = useId();

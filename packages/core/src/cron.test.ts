@@ -5,6 +5,7 @@ import {
     CRON_PREVIEW_MAX,
     CRON_SEARCH_YEARS,
     checkCronField,
+    cronFieldName,
     cronFromPreset,
     cronPresetOf,
     cronValidity,
@@ -16,7 +17,8 @@ import {
     type CronError,
     type CronSchedule,
 } from './cron';
-import { DEFAULT_UI_LABELS, mergeUiLabels } from './labels';
+import { DEFAULT_UI_LABELS, mergeUiLabels, type UiLabels } from './labels';
+import { CRON_FIELD_LABELS } from './labels/cron-field';
 
 const german = mergeUiLabels(de);
 
@@ -623,5 +625,28 @@ describe('the helpers', () => {
         expect(
             formatCronRun(new Date('2031-05-05T08:00:00Z'), { locale: 'en-GB', timeZone: 'UTC' }),
         ).toBe('Mon 05/05, 08:00');
+    });
+});
+
+describe('the labels the cron helpers take', () => {
+    // Type-level as well: each helper asks for the keys it reads, so the whole table and the
+    // family's own constant both fit, and both give the same text. `tsc` holds the calls.
+    it('accepts a complete label table and the cron field family’s constant alike', () => {
+        const whole: UiLabels = mergeUiLabels({});
+        const schedule = parseCron('30 6 * * 1-5');
+        const error = parseCron('61 * * * *');
+        if (!schedule.ok || error.ok) throw new Error('the fixtures read as expected');
+
+        expect(describeCron(schedule.schedule, { locale: 'en', labels: whole })).toBe(
+            describeCron(schedule.schedule, { locale: 'en', labels: CRON_FIELD_LABELS }),
+        );
+        expect(describeCron(schedule.schedule, { locale: 'en' })).toBe(
+            describeCron(schedule.schedule, { locale: 'en', labels: whole }),
+        );
+        expect(describeCronError(error.error, { labels: whole })).toBe(
+            describeCronError(error.error),
+        );
+        expect(cronFieldName(4, whole)).toBe(cronFieldName(4));
+        expect(cronFieldName(4, CRON_FIELD_LABELS)).toBe(DEFAULT_UI_LABELS.cronFieldDayOfWeek);
     });
 });
