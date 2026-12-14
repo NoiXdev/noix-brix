@@ -10,8 +10,8 @@ import type {
     Ref,
     SyntheticEvent,
 } from 'react';
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { PIN_FIELD_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import {
@@ -285,7 +285,7 @@ export function PinField(props: PinFieldProps) {
         style,
         ...rest
     } = withoutFieldWiring(props, field);
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(PIN_FIELD_LABELS);
     const disabled = ownDisabled || Boolean(field?.disabled);
     const warnedInField = useRef(false);
     useEffect(() => {

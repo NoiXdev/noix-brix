@@ -34,6 +34,7 @@ import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
+import { PIN_FIELD_LABELS } from './labels/pin-field';
 import { PROSE_LABELS } from './labels/prose';
 import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
@@ -1396,6 +1397,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SAVE_BAR_LABELS,
     ...BUILD_STAMP_LABELS,
     ...ADDRESS_FIELD_LABELS,
+    ...PIN_FIELD_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1487,12 +1489,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',
     colourPickerMix: 'Mix your own',
-    pinFieldGroup: 'Security code',
-    pinFieldDigit: 'Digit {position} of {total}',
-    pinFieldFilled: '{filled} of {total} digits entered',
-    pinFieldRepeat: 'Repeat the PIN',
-    pinFieldMatch: 'The PINs match',
-    pinFieldMismatch: 'The PINs do not match. Enter it again.',
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',

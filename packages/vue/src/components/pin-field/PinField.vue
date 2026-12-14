@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { PIN_FIELD_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
     nextTick,
@@ -281,7 +281,7 @@ watchEffect(() => {
             'The field draws it; the PIN field ignores its own. Give it to the field.',
     );
 });
-const contract = useUiLabels();
+const contract = useFamilyLabels(PIN_FIELD_LABELS);
 
 const text = computed<PinFieldLabels>(() => ({
     pinFieldGroup: contract.value.pinFieldGroup,

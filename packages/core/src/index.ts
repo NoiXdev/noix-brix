@@ -55,6 +55,7 @@ export * from './labels/multi-select';
 export * from './labels/nav';
 export * from './labels/notification-list';
 export * from './labels/pagination';
+export * from './labels/pin-field';
 export * from './labels/prose';
 export * from './labels/repeatable-rows';
 export * from './labels/result-window';

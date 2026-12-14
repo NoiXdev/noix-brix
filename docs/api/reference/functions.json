@@ -2735,6 +2735,13 @@
             "description": "The labels the pagination family reads, with their English defaults."
           },
           {
+            "name": "PIN_FIELD_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ pinFieldGroup: string; pinFieldDigit: string; pinFieldFilled: string; pinFieldRepeat: string; pinFieldMatch: string; pinFieldMismatch: string; }>",
+            "value": null,
+            "description": "The labels the PIN field family reads, with their English defaults."
+          },
+          {
             "name": "PROSE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ proseTable: string; proseCode: string; }>",
@@ -2903,6 +2910,7 @@
           "NavLabels",
           "NotificationListLabels",
           "PaginationLabels",
+          "PinFieldLabels",
           "ProseLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
