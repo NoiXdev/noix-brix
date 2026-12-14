@@ -2714,6 +2714,13 @@
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
           },
           {
+            "name": "MONEY_FIELD_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ moneyFieldNegative: string; moneyFieldAtMost: string; moneyFieldAtLeast: string; moneyFieldUnreadable: string; }>",
+            "value": null,
+            "description": "The labels the money field family reads, with their English defaults."
+          },
+          {
             "name": "MORPH_SELECT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ entryLabel: string; entryPlaceholder: string; typePlaceholder: string; }>",
@@ -2928,6 +2935,7 @@
           "ImageUploadUiLabels",
           "JsonViewerLabels",
           "LogViewerLabels",
+          "MoneyFieldLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "NavLabels",

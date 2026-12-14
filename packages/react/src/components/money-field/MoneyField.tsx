@@ -1,4 +1,5 @@
 import {
+    MONEY_FIELD_LABELS,
     formatLabel,
     formatMoney,
     formatMoneyAmount,
@@ -8,7 +9,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, FocusEvent, KeyboardEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -106,7 +107,7 @@ export function MoneyField({
     onKeyDown,
     ...rest
 }: MoneyFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(MONEY_FIELD_LABELS);
     const provided = useUiLanguage();
     const nameId = useId();
     // The document's language when the field mounts, as the Vue field and the date fields read

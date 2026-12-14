@@ -52,6 +52,7 @@ export * from './labels/image-upload';
 export * from './labels/json-viewer';
 export * from './labels/log-viewer';
 export * from './labels/merge';
+export * from './labels/money-field';
 export * from './labels/morph-select';
 export * from './labels/multi-select';
 export * from './labels/nav';

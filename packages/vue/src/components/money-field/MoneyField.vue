@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    MONEY_FIELD_LABELS,
     formatLabel,
     formatMoney,
     formatMoneyAmount,
@@ -17,7 +18,7 @@ import {
     watchEffect,
     type HTMLAttributes,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -113,7 +114,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(MONEY_FIELD_LABELS);
 const nameId = useId();
 
 // The page's language, read as the date fields read it: the provided language, else the

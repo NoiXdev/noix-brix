@@ -31,6 +31,7 @@ import { IMAGE_UPLOAD_LABELS } from './labels/image-upload';
 import { JSON_VIEWER_LABELS } from './labels/json-viewer';
 import { LOG_VIEWER_LABELS } from './labels/log-viewer';
 import { cleanUiLabels } from './labels/merge';
+import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { NAV_LABELS } from './labels/nav';
@@ -1404,6 +1405,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TEXTAREA_LABELS,
     ...FORM_FIELD_LABELS,
     ...DURATION_FIELD_LABELS,
+    ...MONEY_FIELD_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1508,10 +1510,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
-    moneyFieldNegative: 'The amount cannot be negative.',
-    moneyFieldAtMost: 'At most {amount}.',
-    moneyFieldAtLeast: 'At least {amount}.',
-    moneyFieldUnreadable: 'Type an amount such as {example}.',
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the
