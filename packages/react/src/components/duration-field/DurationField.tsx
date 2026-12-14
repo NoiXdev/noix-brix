@@ -1,7 +1,12 @@
-import { formatDuration, formatLabel, parseDuration } from '@noix-dev/brix-core';
+import {
+    DURATION_FIELD_LABELS,
+    formatDuration,
+    formatLabel,
+    parseDuration,
+} from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, FocusEvent, KeyboardEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT, FIELD_STATUS } from './fieldBoxClasses';
@@ -91,7 +96,7 @@ export function DurationField({
     onKeyDown,
     ...rest
 }: DurationFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DURATION_FIELD_LABELS);
     const unitId = useId();
     const statusId = useId();
     const [current, setCurrent] = useControllableState<number | null>({

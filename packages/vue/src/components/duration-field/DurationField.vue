@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { formatDuration, formatLabel, parseDuration } from '@noix-dev/brix-core';
+import {
+    DURATION_FIELD_LABELS,
+    formatDuration,
+    formatLabel,
+    parseDuration,
+} from '@noix-dev/brix-core';
 import {
     computed,
     onBeforeUnmount,
@@ -10,7 +15,7 @@ import {
     watchEffect,
     type HTMLAttributes,
 } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
@@ -93,7 +98,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(DURATION_FIELD_LABELS);
 const unitId = useId();
 const statusId = useId();
 

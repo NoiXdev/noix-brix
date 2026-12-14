@@ -40,6 +40,7 @@ export * from './labels/date-time-picker';
 export * from './labels/description-list';
 export * from './labels/dialog';
 export * from './labels/diff-view';
+export * from './labels/duration-field';
 export * from './labels/empty-state';
 export * from './labels/file-upload';
 export * from './labels/filter-bar';

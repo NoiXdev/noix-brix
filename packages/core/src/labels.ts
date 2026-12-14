@@ -19,6 +19,7 @@ import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
 import { DIALOG_LABELS } from './labels/dialog';
 import { DIFF_VIEW_LABELS } from './labels/diff-view';
+import { DURATION_FIELD_LABELS } from './labels/duration-field';
 import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
@@ -1402,6 +1403,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...PIN_FIELD_LABELS,
     ...TEXTAREA_LABELS,
     ...FORM_FIELD_LABELS,
+    ...DURATION_FIELD_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1506,13 +1508,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
-    durationFieldUnit: 'hours and minutes',
-    durationFieldUnitShort: 'h',
-    durationFieldReading: '= {duration} h',
-    durationFieldRounded: 'Rounded up to the next {step} minutes (typed {typed}).',
-    durationFieldAtMost: 'At most {max} h.',
-    durationFieldAtLeast: 'At least {min} h.',
-    durationFieldUnreadable: 'Type a duration such as 1:30, 1,5 or 90m.',
     moneyFieldNegative: 'The amount cannot be negative.',
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',

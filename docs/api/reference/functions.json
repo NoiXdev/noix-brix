@@ -2616,6 +2616,13 @@
             "description": "The labels the diff view family reads, with their English defaults."
           },
           {
+            "name": "DURATION_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the duration field family reads, with their English defaults."
+          },
+          {
             "name": "EMPTY_STATE_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2910,6 +2917,7 @@
           "DescriptionListLabels",
           "DialogLabels",
           "DiffViewLabels",
+          "DurationFieldLabels",
           "EmptyStateLabels",
           "FileUploadLabels",
           "FilterBarLabels",
