@@ -216,6 +216,17 @@ const keyVisible = ref(defaultVisibleKeys(keyColumns));
 const keyRows = repairJobs.slice(0, 6);
 const keyOpened = ref('nothing yet');
 
+// The per-row section: the same jobs, where a job already collected does not open.
+const PER_ROW = 'datatable-per-row';
+const perRowColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'stage', label: 'Stage' },
+];
+const perRowVisible = ref(defaultVisibleKeys(perRowColumns));
+const opensJob = (job: RepairJob): boolean => job.stage !== 'collected';
+const perRowOpened = ref('nothing yet');
+
 /**
  * What the page hands the contrast instrument on top of the resting page. Each surface here
  * exists only after an interaction, and each carries a pairing nothing else measures; see
@@ -517,6 +528,46 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     </Card>
                     <p class="text-muted-foreground mt-2 text-sm">
                         Opened: <b class="text-foreground">{{ keyOpened }}</b>
+                    </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Rows that open per row"
+                note="`rowActivatable` also takes a function, asked per row. Here a job that was
+                      already collected does not open: it has no pointer, takes no press and no
+                      Enter, and is no tab stop, so the arrows walk past it. Its button still
+                      works."
+            >
+                <div :data-testid="PER_ROW" class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:visible-keys="perRowVisible"
+                            :sort="noSort"
+                            :row-activatable="opensJob"
+                            :columns="perRowColumns"
+                            :rows="keyRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            @row-activate="(job: RepairJob) => (perRowOpened = `row ${job.id}`)"
+                        >
+                            <template #cell:id="{ row }">
+                                <span class="font-medium">{{ row.id }}</span>
+                            </template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:stage="{ row }">{{ stageLabels[row.stage] }}</template>
+                            <template #actions="{ row }">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="perRowOpened = `button ${row.id}`"
+                                    >Note</Button
+                                >
+                            </template>
+                        </DataTable>
+                    </Card>
+                    <p class="text-muted-foreground mt-2 text-sm">
+                        Opened: <b class="text-foreground">{{ perRowOpened }}</b>
                     </p>
                 </div>
             </DemoBlock>

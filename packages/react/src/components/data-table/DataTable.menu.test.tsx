@@ -482,3 +482,45 @@ describe("DataTable's target row, with a row menu", () => {
         expect(panels()).toHaveLength(0);
     });
 });
+
+// A row `rowActivatable` refuses keeps its menu: the kebab and a right-click open it, and focus
+// goes back to the kebab, because the row itself is not a stop.
+describe("DataTable's row menu on a row that does not open", () => {
+    const props: Partial<DataTableProps<Job>> = {
+        rowActions: () => [{ label: 'Open', handler: () => undefined }],
+        rowActivatable: (row) => row.id !== 3,
+    };
+    const kebab = (): HTMLElement =>
+        document.querySelector<HTMLElement>('[data-testid="data-table-row-menu-3"]')!;
+    const escape = async (): Promise<void> => {
+        act(() => {
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        });
+        await settle();
+    };
+
+    // Fails if: the kebab of a refused row does not open its menu, or Escape leaves focus elsewhere.
+    it('opens from the kebab and gives focus back to it', async () => {
+        await mountJobs(props);
+        act(() => kebab().focus());
+        fireEvent.pointerDown(kebab(), { button: 0, pointerType: 'mouse' });
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        await escape();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+
+    // Fails if: a right-click menu on a refused row returns focus to the row, which takes none.
+    it('opens from a right-click and gives focus back to the kebab', async () => {
+        await mountJobs(props);
+        fireEvent.contextMenu(document.querySelector('tbody tr[data-row-key="3"] td')!, {
+            clientX: 0,
+            clientY: 0,
+        });
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        await escape();
+        expect(document.activeElement).toBe(kebab());
+    });
+});

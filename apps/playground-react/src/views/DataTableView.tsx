@@ -123,6 +123,15 @@ const keyColumns: DataTableColumn[] = [
 ];
 const keyRows = repairJobs.slice(0, 6);
 
+// The per-row section: the same jobs, where a job already collected does not open.
+const PER_ROW = 'datatable-per-row';
+const perRowColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'stage', label: 'Stage' },
+];
+const opensJob = (job: RepairJob): boolean => job.stage !== 'collected';
+
 /** Two short timers: React commits a handler's state after the event returns. */
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -440,6 +449,8 @@ export function DataTableView() {
     const filteredJobs = stageFilter === null ? repairJobs.slice(0, 2) : emptyRows;
     const [keyVisible, setKeyVisible] = useState(() => defaultVisibleKeys(keyColumns));
     const [keyOpened, setKeyOpened] = useState('nothing yet');
+    const [perRowVisible, setPerRowVisible] = useState(() => defaultVisibleKeys(perRowColumns));
+    const [perRowOpened, setPerRowOpened] = useState('nothing yet');
     const [shelfVisible, setShelfVisible] = useState(() => defaultVisibleKeys(shelfColumns));
     const [shelfOpen, setShelfOpen] = useState<(string | number)[]>([
         'brakes',
@@ -677,6 +688,47 @@ export function DataTableView() {
                             </Card>
                             <p className="text-muted-foreground mt-2 text-sm">
                                 Opened: <b className="text-foreground">{keyOpened}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Rows that open per row"
+                        note="`rowActivatable` also takes a function, asked per row. Here a job that was
+                      already collected does not open: it has no pointer, takes no press and no
+                      Enter, and is no tab stop, so the arrows walk past it. Its button still
+                      works."
+                    >
+                        <div data-testid={PER_ROW} className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={perRowVisible}
+                                    onVisibleKeysChange={setPerRowVisible}
+                                    sort={noSort}
+                                    rowActivatable={opensJob}
+                                    columns={perRowColumns}
+                                    rows={keyRows}
+                                    rowKey={(job) => job.id}
+                                    onRowActivate={(job) => setPerRowOpened(`row ${job.id}`)}
+                                    cells={{
+                                        id: ({ row }) => (
+                                            <span className="font-medium">{row.id}</span>
+                                        ),
+                                        customer: ({ row }) => customerOf(row)?.name,
+                                        stage: ({ row }) => stageLabels[row.stage],
+                                    }}
+                                    actions={({ row }) => (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => setPerRowOpened(`button ${row.id}`)}
+                                        >
+                                            Note
+                                        </Button>
+                                    )}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Opened: <b className="text-foreground">{perRowOpened}</b>
                             </p>
                         </div>
                     </DemoBlock>

@@ -205,6 +205,7 @@ describe('the root barrel', () => {
             'formatRemaining',
             'headSelection',
             'isBlankBody',
+            'isRowActivatable',
             'isRowActivationTarget',
             'levelByKey',
             'levelOptions',

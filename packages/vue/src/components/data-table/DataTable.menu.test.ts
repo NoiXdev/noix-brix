@@ -427,3 +427,58 @@ describe("DataTable's target row, with a row menu", () => {
         expect(panels()).toHaveLength(0);
     });
 });
+
+// A row `rowActivatable` refuses keeps its menu: the kebab and a right-click open it, and focus
+// goes back to the kebab, because the row itself is not a stop.
+describe("DataTable's row menu on a row that does not open", () => {
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+    const escape = (): void => {
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+    };
+    const props = {
+        rowActions: () => [{ label: 'Open', handler: () => undefined }],
+        rowActivatable: (row: unknown) => (row as Job).id !== 3,
+    };
+    const kebab = (): HTMLElement =>
+        document.querySelector<HTMLElement>('[data-testid="data-table-row-menu-3"]')!;
+
+    // Fails if: the kebab of a refused row does not open its menu, or Escape leaves focus elsewhere.
+    it('opens from the kebab and gives focus back to it', async () => {
+        mountJobs(props);
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        escape();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+
+    // Fails if: a right-click menu on a refused row returns focus to the row, which takes none.
+    it('opens from a right-click and gives focus back to the kebab', async () => {
+        mountJobs(props);
+        await settle();
+        const cell = document.querySelector('tbody tr[data-row-key="3"] td')!;
+        cell.dispatchEvent(
+            new MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: 0,
+                clientY: 0,
+            }),
+        );
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        escape();
+        await settle();
+        expect(document.activeElement).toBe(kebab());
+    });
+});

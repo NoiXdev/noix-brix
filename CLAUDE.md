@@ -1590,7 +1590,8 @@ invariant 3 above. Earlier revisions of this section counted five kinds, twenty-
 thirty-eight, and had missed it.
 
 **The seventh kind is one declaration in one family**: the body row of an activatable
-`data-table/DataTable` (`ROW_FOCUS_RING`, on the `tr` of a table with `rowActivatable` and on
+`data-table/DataTable` (`ROW_FOCUS_RING`, on the `tr` of an activatable row of a flat table, which
+is every row with `rowActivatable` and the rows its predicate accepts when it is a function, and on
 every body row of a tree, `parentKey` without `treeFlat`, and on no other). The row takes focus so that a keyboard user can reach it and open it (one tab stop for the
 table, the arrows, `Home`, `End`, `Enter`), and it stays inset for the reason the sort head
 gives: the table's box scrolls sideways and clips the inline axis, so an outset ring and its gap

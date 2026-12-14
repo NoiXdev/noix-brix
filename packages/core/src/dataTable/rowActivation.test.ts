@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     holdKeyContextmenu,
+    isRowActivatable,
     isRowActivationTarget,
     opensRowMenu,
     rowMenuPoint,
@@ -379,5 +380,22 @@ describe('holdKeyContextmenu', () => {
             vi.advanceTimersByTime(1);
             expect(contextmenu().defaultPrevented).toBe(false);
         });
+    });
+});
+
+describe('isRowActivatable', () => {
+    it('says no when the setting is absent or false', () => {
+        expect(isRowActivatable(undefined, { open: true })).toBe(false);
+        expect(isRowActivatable(false, { open: true })).toBe(false);
+    });
+
+    it('says yes for every row when the setting is true', () => {
+        expect(isRowActivatable(true, { open: false })).toBe(true);
+    });
+
+    it('asks a predicate about each row', () => {
+        const opens = (row: { open: boolean }) => row.open;
+        expect(isRowActivatable(opens, { open: false })).toBe(false);
+        expect(isRowActivatable(opens, { open: true })).toBe(true);
     });
 });

@@ -172,10 +172,10 @@
           },
           {
             "name": "rowActivatable",
-            "type": "boolean",
+            "type": "RowActivatable<T>",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.",
+            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops. A function is asked per row, and only the rows it answers `true` for open. A row it refuses has no pointer cursor and takes no press and no Enter; in a flat table it is not a stop either (no `tabindex`, no ring, the arrows walk past it), while in a tree every row stays a stop. Its link, if `rowHref` gives one, is still a link of its own, and its menu still opens from the kebab and a right-click, giving focus back to the kebab. A focused row that stops opening hands focus on as a row that left does. The function is called per row on every render, so it should be cheap and pure.",
             "kind": "prop",
             "source": "brix"
           },
@@ -624,7 +624,14 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "SortCycle", "TableSort"],
+    "types": [
+      "DataTableColumn",
+      "DataTableSortChoice",
+      "RowActivatable",
+      "SelectionKey",
+      "SortCycle",
+      "TableSort"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: DataTableColumn[] = [\n    { key: 'tag', label: 'Tag' },\n    { key: 'job', label: 'Job' },\n];\nconst rows = [\n    { tag: 'W-1043', job: 'New chain' },\n    { tag: 'W-1044', job: 'Tyre change' },\n];\nconst visibleKeys = ref(['tag', 'job']);\nconst sort = ref<TableSort>(null);\n</script>\n\n<template>\n    <DataTable\n        v-model:visible-keys=\"visibleKeys\"\n        v-model:sort=\"sort\"\n        :columns=\"columns\"\n        :rows=\"rows\"\n        :row-key=\"(row) => row.tag\"\n    >\n        <template #cell:tag=\"{ row }\">{{ row.tag }}</template>\n        <template #cell:job=\"{ row }\">{{ row.job }}</template>\n    </DataTable>\n</template>\n"
   },
   "react": {
@@ -987,10 +994,10 @@
           },
           {
             "name": "rowActivatable",
-            "type": "boolean",
+            "type": "RowActivatable<T>",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to call `onRowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.",
+            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to call `onRowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops. A function is asked per row, and only the rows it answers `true` for open. A row it refuses has no pointer cursor and takes no press and no Enter; in a flat table it is not a stop either (no `tabIndex`, no ring, the arrows walk past it), while in a tree every row stays a stop. Its link, if `rowHref` gives one, is still a link of its own, and its menu still opens from the kebab and a right-click, giving focus back to the kebab. A focused row that stops opening hands focus on as a row that left does. The function is called per row on every render, so it should be cheap and pure.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1503,7 +1510,14 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "SortCycle", "TableSort"],
+    "types": [
+      "DataTableColumn",
+      "DataTableSortChoice",
+      "RowActivatable",
+      "SelectionKey",
+      "SortCycle",
+      "TableSort"
+    ],
     "example": "import { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst columns: DataTableColumn[] = [\n    { key: 'tag', label: 'Tag' },\n    { key: 'job', label: 'Job' },\n];\nconst rows = [\n    { tag: 'W-1043', job: 'New chain' },\n    { tag: 'W-1044', job: 'Tyre change' },\n];\n\nexport function Example() {\n    const [visibleKeys, setVisibleKeys] = useState(['tag', 'job']);\n    const [sort, setSort] = useState<TableSort>(null);\n\n    return (\n        <DataTable\n            columns={columns}\n            rows={rows}\n            rowKey={(row) => row.tag}\n            visibleKeys={visibleKeys}\n            onVisibleKeysChange={setVisibleKeys}\n            sort={sort}\n            onSortChange={setSort}\n            cells={{\n                tag: ({ row }) => row.tag,\n                job: ({ row }) => row.job,\n            }}\n        />\n    );\n}\n"
   }
 }

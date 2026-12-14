@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Component, defineComponent, h } from 'vue';
+import { type Component, defineComponent, h, ref } from 'vue';
 import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
@@ -2834,5 +2834,181 @@ describe('DataTable names', () => {
         for (const el of [outer, container, table]) {
             expect(el.hasAttribute('aria-label')).toBe(false);
         }
+    });
+});
+
+// `rowActivatable` as a predicate: a row it refuses is not a stop in a flat table, takes no press
+// and no Enter, and hands the tab stop on; the rest of the table behaves as with `true`.
+describe('DataTable rows that open per row', () => {
+    interface Bike {
+        id: number;
+        name: string;
+        status: 'waiting' | 'collected';
+    }
+    const bikes: Bike[] = [
+        { id: 1, name: 'Tourer', status: 'collected' },
+        { id: 2, name: 'Fixie', status: 'waiting' },
+        { id: 3, name: 'Cargo', status: 'collected' },
+        { id: 4, name: 'Gravel', status: 'waiting' },
+    ];
+    const opens = (row: unknown): boolean => (row as Bike).status !== 'collected';
+
+    function mountBikes(props: Record<string, unknown> = {}) {
+        const wrapper = mount(DataTable, {
+            attachTo: document.body,
+            props: {
+                columns: [
+                    { key: 'name', label: 'Bike' },
+                    { key: 'status', label: 'Status' },
+                ],
+                rows: bikes,
+                rowKey: (row: unknown) => (row as Bike).id,
+                visibleKeys: ['name', 'status'],
+                sort: null,
+                columnMenu: false,
+                rowActivatable: opens,
+                ...props,
+            } as never,
+            slots: {
+                'cell:name': ({ row }: { row: Bike }) => h('span', row.name),
+                'cell:status': ({ row }: { row: Bike }) => h('span', row.status),
+            } as never,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+
+    const rowOf = (id: number): HTMLTableRowElement =>
+        document.querySelector<HTMLTableRowElement>(`tbody tr[data-row-key="${id}"]`)!;
+    const stops = (): (string | null)[] =>
+        Array.from(document.querySelectorAll('tbody tr[data-row-key]')).map((tr) =>
+            tr.getAttribute('tabindex'),
+        );
+    const focusedKey = (): string | null =>
+        document.activeElement?.getAttribute('data-row-key') ?? null;
+    const press = (target: Element, name: string): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event;
+    };
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+
+    // Fails if: a refused row keeps any mark of a stop or of a row that opens.
+    it('draws a refused row with no stop, no pointer and no ring', () => {
+        mountBikes({ rowActions: () => [{ label: 'Tag', handler: () => undefined }] });
+        const refused = rowOf(1);
+        expect(refused.hasAttribute('tabindex')).toBe(false);
+        expect(refused.hasAttribute('data-body-row')).toBe(false);
+        expect(refused.hasAttribute('aria-haspopup')).toBe(false);
+        expect(refused.className).not.toContain('cursor-pointer');
+        expect(refused.className).not.toContain('ring-inset');
+        const open = rowOf(2);
+        expect(open.getAttribute('tabindex')).toBe('0');
+        expect(open.hasAttribute('data-body-row')).toBe(true);
+        expect(open.getAttribute('aria-haspopup')).toBe('menu');
+        expect(open.className).toContain('cursor-pointer');
+        expect(open.className).toContain('focus-visible:ring-inset');
+    });
+
+    // Fails if: the stop stays on the first drawn row although it does not open.
+    it('puts the tab stop on the first row that opens', () => {
+        mountBikes();
+        expect(stops()).toEqual([null, '0', null, '-1']);
+    });
+
+    // Fails if: the arrows, Home or End land on a refused row.
+    it('walks past a refused row with the arrows, Home and End', async () => {
+        mountBikes();
+        rowOf(2).focus();
+        press(rowOf(2), 'ArrowDown');
+        await flushPromises();
+        expect(focusedKey()).toBe('4');
+        press(rowOf(4), 'ArrowUp');
+        await flushPromises();
+        expect(focusedKey()).toBe('2');
+        press(rowOf(2), 'End');
+        await flushPromises();
+        expect(focusedKey()).toBe('4');
+        press(rowOf(4), 'Home');
+        await flushPromises();
+        expect(focusedKey()).toBe('2');
+    });
+
+    // Fails if: a press or Enter on a refused row emits rowActivate.
+    it('emits nothing for a press or Enter on a refused row', async () => {
+        const wrapper = mountBikes();
+        rowOf(1).querySelector('td')!.click();
+        const enter = press(rowOf(1), 'Enter');
+        await flushPromises();
+        expect(enter.defaultPrevented).toBe(false);
+        expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        rowOf(2).querySelector('td')!.click();
+        expect(wrapper.emitted('rowActivate')).toEqual([[bikes[1]]]);
+    });
+
+    // Fails if: every row refused still leaves a tab stop, or a key effect.
+    it('leaves no tab stop when no row opens', () => {
+        mountBikes({ rowActivatable: () => false });
+        expect(stops()).toEqual([null, null, null, null]);
+        expect(document.querySelectorAll('tbody [tabindex="0"]')).toHaveLength(0);
+    });
+
+    // Fails if (Review focus 1): the predicate is not asked again when state it reads outside
+    // the row changes while the rows array stays the same.
+    it('asks the predicate again when state it reads changes, rows unchanged', async () => {
+        const held = ref<number[]>([]);
+        const wrapper = mountBikes({
+            rowActivatable: (row: unknown) => !held.value.includes((row as Bike).id),
+        });
+        expect(stops()).toEqual(['0', '-1', '-1', '-1']);
+        expect(rowOf(3).className).toContain('cursor-pointer');
+        held.value = [1, 3];
+        await flushPromises();
+        expect(stops()).toEqual([null, '0', null, '-1']);
+        expect(rowOf(3).className).not.toContain('cursor-pointer');
+        rowOf(3).querySelector('td')!.click();
+        expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        held.value = [];
+        await flushPromises();
+        expect(stops()).toEqual(['0', '-1', '-1', '-1']);
+    });
+
+    // Fails if: a focused row that stops opening keeps the focus it can no longer take, or the
+    // stop stays with it.
+    it('hands focus to the stop at its position when the focused row stops opening', async () => {
+        const held = ref<number[]>([]);
+        mountBikes({ rowActivatable: (row: unknown) => !held.value.includes((row as Bike).id) });
+        rowOf(2).focus();
+        await flushPromises();
+        expect(focusedKey()).toBe('2');
+        held.value = [2];
+        await settle();
+        expect(focusedKey()).toBe('3');
+        expect(stops()).toEqual(['-1', null, '0', '-1']);
+        held.value = [];
+        await settle();
+        expect(stops()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    // Fails if: a refused row's link stops being a link, or a press on its plain cells follows it.
+    it("keeps a refused row's link a link and follows it from no plain cell", async () => {
+        const followed = vi.fn((event: Event) => event.preventDefault());
+        const wrapper = mountBikes({ rowHref: (row: unknown) => `/bikes/${(row as Bike).id}` });
+        const anchor = rowOf(1).querySelector<HTMLAnchorElement>(
+            'a[data-slot="data-table-row-link"]',
+        )!;
+        expect(anchor.getAttribute('href')).toBe('/bikes/1');
+        anchor.addEventListener('click', followed);
+        rowOf(1).querySelectorAll('td')[1]!.click();
+        press(rowOf(1), 'Enter');
+        await flushPromises();
+        expect(followed).not.toHaveBeenCalled();
+        expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        anchor.click();
+        expect(followed).toHaveBeenCalledTimes(1);
     });
 });

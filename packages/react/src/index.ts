@@ -253,6 +253,7 @@ export {
     defaultVisibleKeys,
     ExpandCaret,
     headSelection,
+    isRowActivatable,
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
@@ -270,6 +271,7 @@ export {
 export type {
     DataTableColumn,
     DataTableSortChoice,
+    RowActivatable,
     SelectionKey,
     SortCycle,
     TableSort,

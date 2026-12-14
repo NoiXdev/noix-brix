@@ -60,14 +60,17 @@ const NAMES = [
     'withRowSelected',
 ];
 
+// Names the door gained after the sixteen parts: the per-row activation rule.
+const LATER = ['isRowActivatable'];
+
 describe('the public surface', () => {
     it('lets the sixteen parts out of the family door, with the two it already had', () => {
         expect(Object.keys(door).sort()).toEqual(
-            ['DataTable', 'defaultVisibleKeys', ...NAMES].sort(),
+            ['DataTable', 'defaultVisibleKeys', ...NAMES, ...LATER].sort(),
         );
     });
 
-    it.each(NAMES)('reaches the root barrel: %s', (name) => {
+    it.each([...NAMES, ...LATER])('reaches the root barrel: %s', (name) => {
         expect((barrel as Record<string, unknown>)[name]).toBeDefined();
         expect((barrel as Record<string, unknown>)[name]).toBe(
             (door as Record<string, unknown>)[name],

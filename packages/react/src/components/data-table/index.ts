@@ -13,6 +13,8 @@ export { ColumnMenu } from './ColumnMenu';
 export { TableLoadingRow } from './TableLoadingRow';
 export { TableProgressRow } from './TableProgressRow';
 export { nextSort, isRowActivationTarget, opensRowMenu, orderedColumns } from '@noix-dev/brix-core';
+export { isRowActivatable } from '@noix-dev/brix-core';
+export type { RowActivatable } from '@noix-dev/brix-core';
 export {
     PINNED_CELL,
     PINNED_CELL_WASH,

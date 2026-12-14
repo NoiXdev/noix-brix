@@ -61,12 +61,13 @@ describe('the data table page', () => {
         expect(card.querySelectorAll('[data-testid="data-table-row"]')).toHaveLength(2);
     });
 
-    it('renders its sections and its twelve data tables', () => {
+    it('renders its sections and its thirteen data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
         expect(text).toContain('A listing with every part');
         expect(text).toContain('Rows from the keyboard');
+        expect(text).toContain('Rows that open per row');
         expect(text).toContain('Rows that are links');
         expect(text).toContain('Parts on the shelf, as a tree');
         expect(text).toContain('Your own columns');
@@ -76,7 +77,7 @@ describe('the data table page', () => {
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(12);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(13);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -249,6 +250,26 @@ describe('the table of rows from the keyboard', () => {
         expect(scope.textContent).toBe(before);
         fireEvent.keyDown(rows[2]!, { key: 'Enter' });
         expect(scope.textContent).toContain(`row ${rows[2]!.getAttribute('data-row-key')}`);
+    });
+});
+
+describe('the table of rows that open per row', () => {
+    // Fails if: the collected job still opens, or is still a stop.
+    it('leaves the collected job unopenable and opens the others', () => {
+        render(<DataTableView />);
+        const scope = document.querySelector('[data-testid="datatable-per-row"]')!;
+        const row = (id: string) =>
+            scope.querySelector<HTMLElement>(
+                `[data-testid="data-table-row"][data-row-key="${id}"]`,
+            )!;
+        expect(row('W-1045').hasAttribute('tabindex')).toBe(false);
+        expect(row('W-1045').className).not.toContain('cursor-pointer');
+        fireEvent.click(row('W-1045').querySelector('td')!);
+        expect(scope.textContent).toContain('nothing yet');
+        const first = scope.querySelector<HTMLElement>('[data-testid="data-table-row"]')!;
+        expect(first.getAttribute('tabindex')).toBe('0');
+        fireEvent.click(first.querySelector('td')!);
+        expect(scope.textContent).toContain(`row ${first.getAttribute('data-row-key')}`);
     });
 });
 

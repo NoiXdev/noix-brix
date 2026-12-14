@@ -43,6 +43,7 @@ import {
     formatLabel,
     headSelection,
     holdKeyContextmenu,
+    isRowActivatable,
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
@@ -51,11 +52,13 @@ import {
     rowKeyAction,
     rowMenuPoint,
     rowPanelId,
+    rowStopKey,
     treeKeyAction,
     treeRows,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
+    type RowActivatable,
     type SelectionKey,
     type SortCycle,
     type TableSort,
@@ -97,6 +100,15 @@ defineOptions({ inheritAttrs: false });
  * row draws the inset focus ring. Without `rowActivatable`, and outside a tree (below), no row
  * has a `tabindex`, a key handler's effect or a ring. No role is added: this is not a grid (a
  * tree is, below).
+ *
+ * PER ROW. `rowActivatable` may be a function (`RowActivatable`, `isRowActivatable`), asked per
+ * row on every render, so it should be cheap and pure. A row it refuses has no pointer cursor and
+ * takes no press and no Enter; in a flat table it is no stop either (no `tabindex`, no
+ * `data-body-row`, no `aria-haspopup`, no ring), so the arrows, `Home` and `End` walk past it and
+ * the tab stop is the first row that opens, or none. In a tree every row stays a stop. Its link
+ * stays a link of its own, followed from no plain cell, and its menu opens from the kebab and a
+ * right-click and gives focus back to the kebab. A row that stops opening while it holds focus is
+ * treated as a row that left (below), and no attribute marks a refused row.
  *
  * WHERE FOCUS GOES. If the row that holds focus, an element in it, or a menu opened from it
  * leaves the drawn rows (removed, filtered out, paged away, in a folded group), focus moves to
@@ -262,7 +274,14 @@ const props = withDefaults(
         // emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or
         // Shift is ignored. A key pressed inside a control in the row belongs to that control.
         // Group headings, panels and progress rows are not stops.
-        rowActivatable?: boolean;
+        // A function is asked per row, and only the rows it answers `true` for open. A row it
+        // refuses has no pointer cursor and takes no press and no Enter; in a flat table it is
+        // not a stop either (no `tabindex`, no ring, the arrows walk past it), while in a tree
+        // every row stays a stop. Its link, if `rowHref` gives one, is still a link of its own,
+        // and its menu still opens from the kebab and a right-click, giving focus back to the
+        // kebab. A focused row that stops opening hands focus on as a row that left does. The
+        // function is called per row on every render, so it should be cheap and pure.
+        rowActivatable?: RowActivatable<T>;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
         // A key for a row that is not on this page is kept as it is, so paging away and
@@ -475,8 +494,14 @@ function toggleRow(row: T): void {
 // TREE ROWS. A tree is drawn with `parentKey`, unless `treeFlat` lays it out as a plain list.
 const isTree = computed(() => props.parentKey !== undefined && !props.treeFlat);
 const isFlatTree = computed(() => props.parentKey !== undefined && props.treeFlat);
-// The rows a keyboard reaches: an activatable table's, and every tree's.
-const rowsFocusable = computed(() => props.rowActivatable || isTree.value);
+// Whether a row opens: `rowActivatable` for the whole table, or its answer for this row.
+function activates(row: T): boolean {
+    return isRowActivatable(props.rowActivatable, row);
+}
+// Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat table.
+function isStop(row: T): boolean {
+    return isTree.value || activates(row);
+}
 
 // The open rows the table holds itself while `openKeys` is unbound.
 const ownOpen = ref<(string | number)[]>([]);
@@ -1169,9 +1194,7 @@ onBeforeUnmount(() => {
 
 function menuReturn(row: T): (() => HTMLElement | null) | undefined {
     const held = isMenuOf(row) ? rowMenu.value!.row : null;
-    return rowsFocusable.value && held !== null
-        ? () => (held.isConnected ? held : null)
-        : undefined;
+    return isStop(row) && held !== null ? () => (held.isConnected ? held : null) : undefined;
 }
 
 // A right-click on the body row opens its menu at the pointer, except where the browser's own
@@ -1193,7 +1216,7 @@ function onRowContextmenu(event: MouseEvent, row: T): void {
 // button + its menu items, form fields) and the trailing actions cell keep their own
 // click, so only a click on the plain cells activates the row.
 function onRowClick(event: MouseEvent, row: T): void {
-    if (!props.rowActivatable || !isRowActivationTarget(event)) {
+    if (!activates(row) || !isRowActivationTarget(event)) {
         return;
     }
     if (linkOf(row) !== undefined) {
@@ -1213,29 +1236,33 @@ function onRowClick(event: MouseEvent, row: T): void {
     emit('rowActivate', row);
 }
 
-// ROWS FROM THE KEYBOARD (`rowActivatable` only). The table keeps ONE tab stop: the row that
-// last held focus, or the first drawn body row when that row is not drawn any more (it left the
-// data, or sits in a folded group). The key of the last row to take focus is the state; which
-// row is the stop is derived from it each render, so a row that leaves needs no clean-up.
+// ROWS FROM THE KEYBOARD (`rowActivatable` and trees only). The table keeps ONE tab stop: the
+// row that last held focus, or the first stop when that row is not a stop any more (it left the
+// data, sits in a folded group, or no longer opens). The key of the last row to take focus is the
+// state; which row is the stop is derived from it each render, so a row that leaves needs no
+// clean-up.
 const lastFocusedKey = ref<string | number | null>(null);
 
-const drawnKeys = computed<(string | number)[]>(() => {
+const drawnRows = computed<T[]>(() => {
     if (!showsRows.value) {
         return [];
     }
     return sections.value
         .filter((section) => section.key === null || !collapsed.value.has(section.key))
-        .flatMap((section) => section.rows.map((row) => props.rowKey(row)));
+        .flatMap((section) => section.rows);
 });
 
-const stopKey = computed(() => {
-    const last = lastFocusedKey.value;
-    return last !== null && drawnKeys.value.includes(last) ? last : (drawnKeys.value[0] ?? null);
-});
+// The drawn rows that are stops, in order. A predicate that reads state outside the row is asked
+// again here when that state changes, so the stop follows it with the rows unchanged.
+const stopKeys = computed<(string | number)[]>(() =>
+    drawnRows.value.filter((row) => isStop(row)).map((row) => props.rowKey(row)),
+);
+
+const stopKey = computed(() => rowStopKey(stopKeys.value, lastFocusedKey.value));
 
 // The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a
 // progress row are other kinds of row and are not among them, and a row of a folded group is not in the
-// document. The attribute is written on the rows of a `rowActivatable` table, for this.
+// document. The attribute is written on the rows that are stops, for this.
 function bodyRowsOf(tbody: Element): HTMLElement[] {
     return Array.from(tbody.children).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
@@ -1250,10 +1277,18 @@ const atBody = (): boolean =>
 // Puts focus on the body row now at `index` (else the last), if focus is nowhere. A menu opened
 // from the leaving row returns focus to its trigger, which has left the document, AFTER the rows
 // have changed, so the move is tried again on the next task and once more shortly after. A tree
-// row that left under a closed ancestor names that ancestor (`toKey`), which is taken first.
-function settleFocus(tbody: Element, index: number, toKey: string | number | null = null): void {
+// row that left under a closed ancestor names that ancestor (`toKey`), which is taken first. A row
+// that is still drawn but stopped being a stop (`from`) may still hold the focus it can no longer
+// take, or an element inside it may; that focus is moved too.
+function settleFocus(
+    tbody: Element,
+    index: number,
+    toKey: string | number | null = null,
+    from: Element | null = null,
+): void {
     const go = (): boolean => {
-        if (!tbody.isConnected || !atBody()) {
+        const stranded = from !== null && from.isConnected && from.contains(document.activeElement);
+        if (!tbody.isConnected || !(atBody() || stranded)) {
             return false;
         }
         const rows = bodyRowsOf(tbody);
@@ -1297,14 +1332,14 @@ function heldRow(): HTMLElement | null {
     );
 }
 
-// A row that leaves the drawn rows hands the stop back for good: it does not take it again if it
-// comes back later. If a body row held focus (the row itself, an element inside it, or the menu
+// A row that leaves the stops (it is not drawn any more, or no longer opens) hands the stop back for
+// good: it does not take it again if it comes back later. If a body row held focus (the row itself, an element inside it, or the menu
 // opened from it) when it left, focus goes to the row now at its position, or the last drawn row,
 // so a keyboard user does not lose their place to the document; with no body row left, focus is
 // left alone. A table that did not hold focus never takes it. If the row only MOVED (a sort), the
 // keyed diff re-inserts its element and the browser drops focus, so focus is put back. The watcher
 // runs before the render, so the DOM is still the old one when it looks.
-watch(drawnKeys, async (keys) => {
+watch(stopKeys, async (keys) => {
     const last = lastFocusedKey.value;
     const left = last !== null && !keys.includes(last);
     if (left) {
@@ -1319,21 +1354,21 @@ watch(drawnKeys, async (keys) => {
     const index = bodyRowsOf(tbody).indexOf(row);
     await nextTick();
     if (left) {
-        settleFocus(tbody, index, isTree.value ? drawnAncestor(last, keys) : null);
+        settleFocus(tbody, index, isTree.value ? drawnAncestor(last, keys) : null, row);
     } else if (row.isConnected && atBody()) {
         (active instanceof HTMLElement && row.contains(active) ? active : row).focus();
     }
 });
 
 function rowTabindex(row: T): 0 | -1 | undefined {
-    if (!rowsFocusable.value) {
+    if (!isStop(row)) {
         return undefined;
     }
     return props.rowKey(row) === stopKey.value ? 0 : -1;
 }
 
 function onRowFocusin(row: T): void {
-    if (rowsFocusable.value) {
+    if (isStop(row)) {
         lastFocusedKey.value = props.rowKey(row);
     }
 }
@@ -1343,7 +1378,7 @@ function onRowFocusin(row: T): void {
 // are not among them, and a row of a folded group is not in the document.
 function onRowKeydown(event: KeyboardEvent, row: T): void {
     const element = event.currentTarget;
-    if (!rowsFocusable.value || !(element instanceof HTMLElement)) {
+    if (!isStop(row) || !(element instanceof HTMLElement)) {
         return;
     }
     // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab, and hold
@@ -1389,8 +1424,8 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         return;
     }
     const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
-    // A tree row without `rowActivatable` moves, and Enter does nothing.
-    if (action === null || (action.type === 'activate' && !props.rowActivatable)) {
+    // A tree row that does not open moves, and Enter does nothing.
+    if (action === null || (action.type === 'activate' && !activates(row))) {
         return;
     }
     event.preventDefault();
@@ -1619,7 +1654,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 <TableRow
                                     :ref="(el) => menuTarget(el, row, items)"
                                     data-testid="data-table-row"
-                                    :data-body-row="rowsFocusable ? '' : undefined"
+                                    :data-body-row="isStop(row) ? '' : undefined"
                                     :data-row-key="rowKey(row)"
                                     :data-state="
                                         hasSelection && isChosen(row) ? 'selected' : undefined
@@ -1628,12 +1663,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     v-bind="treeRowAttrs(row)"
                                     :data-menu-open="menuOpen(row) ? '' : undefined"
                                     :aria-haspopup="
-                                        rowsFocusable && items.length > 0 ? 'menu' : undefined
+                                        isStop(row) && items.length > 0 ? 'menu' : undefined
                                     "
                                     :class="
                                         cn(
-                                            rowActivatable && 'cursor-pointer',
-                                            rowsFocusable && ROW_FOCUS_RING,
+                                            activates(row) && 'cursor-pointer',
+                                            isStop(row) && ROW_FOCUS_RING,
                                             hasExpansion && isExpanded(row) && 'border-b-0',
                                             hasSelection && SELECTED_ROW_WASH,
                                             menuOpen(row) && MENU_OPEN_ROW_WASH,

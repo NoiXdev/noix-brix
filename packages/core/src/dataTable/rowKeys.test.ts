@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowKeyAction } from './rowKeys';
+import { rowKeyAction, rowStopKey } from './rowKeys';
 
 const row = document.createElement('tr');
 const link = document.createElement('a');
@@ -60,5 +60,21 @@ describe('rowKeyAction', () => {
 
     it('does nothing when no row is drawn', () => {
         expect(rowKeyAction(press('Enter'), 0, 0)).toBeNull();
+    });
+});
+
+describe('rowStopKey', () => {
+    it('keeps the remembered stop while it is among the stops', () => {
+        expect(rowStopKey([1, 2, 3], 2)).toBe(2);
+    });
+
+    it('falls back to the first stop when the remembered key is no longer a stop', () => {
+        expect(rowStopKey([1, 3], 2)).toBe(1);
+        expect(rowStopKey([1, 3], null)).toBe(1);
+    });
+
+    it('is null when there is no stop', () => {
+        expect(rowStopKey([], 2)).toBeNull();
+        expect(rowStopKey([], null)).toBeNull();
     });
 });

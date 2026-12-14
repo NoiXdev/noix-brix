@@ -911,3 +911,30 @@ describe('DataTable tree rows, second fix round', () => {
         }
     });
 });
+
+describe('DataTable tree rows that open per row', () => {
+    // Fails if: a tree row the predicate refuses stops being a stop, or Enter opens it anyway.
+    it('keeps every row a stop and opens only the rows the predicate allows', async () => {
+        const wrapper = mountTree({
+            openKeys: [1],
+            rowActivatable: (r: unknown) => (r as Part).stock > 0,
+        });
+        expect(bodyRows().map((tr) => tr.getAttribute('tabindex'))).toEqual([
+            '0',
+            '-1',
+            '-1',
+            '-1',
+        ]);
+        expect(bodyRows().every((tr) => tr.hasAttribute('data-body-row'))).toBe(true);
+        expect(row('Rim brakes').className).toContain('focus-visible:ring-inset');
+        expect(row('Rim brakes').className).not.toContain('cursor-pointer');
+        row('Rim brakes').focus();
+        key(row('Rim brakes'), 'Enter');
+        expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        key(row('Rim brakes'), 'ArrowDown');
+        await flushPromises();
+        expect(document.activeElement).toBe(row('Drivetrain'));
+        key(row('Drivetrain'), 'Enter');
+        expect(emitted(wrapper, 'rowActivate')).toEqual([[parts[5]]]);
+    });
+});

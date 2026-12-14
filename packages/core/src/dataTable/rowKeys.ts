@@ -69,3 +69,15 @@ export function rowKeyAction(
             return null;
     }
 }
+
+/**
+ * The roving tab stop of a table's body rows: `last` when it is among `stops`, else the first stop,
+ * else `null`. `stops` are the keys of the drawn rows that take focus, in order, and `last` is the
+ * key of the row that held focus last, or `null`.
+ */
+export function rowStopKey<K>(stops: readonly K[], last: K | null): K | null {
+    if (last !== null && stops.includes(last)) {
+        return last;
+    }
+    return stops[0] ?? null;
+}

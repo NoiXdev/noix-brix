@@ -279,10 +279,11 @@ describe('the data table page, stage 3 sections', () => {
             'Your own columns',
             'Small table',
             'Right-click a row',
+            'Rows that open per row',
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(12);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(13);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
@@ -322,5 +323,28 @@ describe('the data table page, stage 3 sections', () => {
         await flushPromises();
         expect(shelf().querySelector('table')!.hasAttribute('role')).toBe(false);
         expect(shelf().querySelectorAll('tbody tr[data-row-key]')).toHaveLength(16);
+    });
+});
+
+describe('the table of rows that open per row', () => {
+    // Fails if: the collected job still opens, or is still a stop.
+    it('leaves the collected job unopenable and opens the others', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const scope = document.querySelector('[data-testid="datatable-per-row"]')!;
+        const row = (id: string) =>
+            scope.querySelector<HTMLElement>(
+                `[data-testid="data-table-row"][data-row-key="${id}"]`,
+            )!;
+        expect(row('W-1045').hasAttribute('tabindex')).toBe(false);
+        expect(row('W-1045').className).not.toContain('cursor-pointer');
+        row('W-1045').querySelector('td')!.click();
+        await flushPromises();
+        expect(scope.textContent).toContain('nothing yet');
+        const first = scope.querySelector<HTMLElement>('[data-testid="data-table-row"]')!;
+        expect(first.getAttribute('tabindex')).toBe('0');
+        first.querySelector('td')!.click();
+        await flushPromises();
+        expect(scope.textContent).toContain(`row ${first.getAttribute('data-row-key')}`);
     });
 });

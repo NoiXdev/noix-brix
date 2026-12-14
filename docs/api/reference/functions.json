@@ -433,6 +433,13 @@
             "description": "What the header box draws for this page and this list."
           },
           {
+            "name": "isRowActivatable",
+            "kind": "function",
+            "signature": "<T>(setting: RowActivatable<T> | undefined, row: T) => boolean",
+            "value": null,
+            "description": "Whether `row` opens under `setting`; `undefined` and `false` say no, `true` says yes for every row, and a predicate is asked about this row. A data table calls it per row on every render, so a predicate should be cheap and pure."
+          },
+          {
             "name": "isRowActivationTarget",
             "kind": "function",
             "signature": "(event: Event, row?: Node) => boolean",
@@ -1036,6 +1043,13 @@
             "signature": "(pageKeys: readonly SelectionKey[], selected: readonly SelectionKey[]) => { checked: boolean | \"indeterminate\"; disabled: boolean; }",
             "value": null,
             "description": "What the header box draws for this page and this list."
+          },
+          {
+            "name": "isRowActivatable",
+            "kind": "function",
+            "signature": "<T>(setting: RowActivatable<T> | undefined, row: T) => boolean",
+            "value": null,
+            "description": "Whether `row` opens under `setting`; `undefined` and `false` say no, `true` says yes for every row, and a predicate is asked about this row. A data table calls it per row on every render, so a predicate should be cheap and pure."
           },
           {
             "name": "isRowActivationTarget",
@@ -1947,6 +1961,13 @@
             "description": "Holds the `contextmenu` event the platform may still raise for a key press that has already opened a row's menu itself. Armed from the keydown of the ContextMenu key or Shift+F10 that opened the menu, it cancels the first `contextmenu` that reaches `doc` and stops it in the capture phase, so neither the browser's own menu nor a second open of the row's menu follows, whether the platform raises it on the keydown or on the keyup and wherever focus has gone in between (the menu's panel is portalled out of the row, so no row handler would hear it there)."
           },
           {
+            "name": "isRowActivatable",
+            "kind": "function",
+            "signature": "<T>(setting: RowActivatable<T> | undefined, row: T) => boolean",
+            "value": null,
+            "description": "Whether `row` opens under `setting`; `undefined` and `false` say no, `true` says yes for every row, and a predicate is asked about this row. A data table calls it per row on every render, so a predicate should be cheap and pure."
+          },
+          {
             "name": "isRowActivationTarget",
             "kind": "function",
             "signature": "(event: Event, row?: Node) => boolean",
@@ -1996,6 +2017,13 @@
             "description": "The id of the panel a row opens, built from a scope that is unique to the table and the row's key, so rows keyed `1` and `'1'`, and rows of two tables on one page, get ids of their own. The scope is the framework's own id for the table instance; Vue counts those per application, so two separately mounted Vue applications on one page give equal scopes unless each sets `app.config.idPrefix`."
           },
           {
+            "name": "rowStopKey",
+            "kind": "function",
+            "signature": "<K>(stops: readonly K[], last: K | null) => K | null",
+            "value": null,
+            "description": "The roving tab stop of a table's body rows: `last` when it is among `stops`, else the first stop, else `null`. `stops` are the keys of the drawn rows that take focus, in order, and `last` is the key of the row that held focus last, or `null`."
+          },
+          {
             "name": "treeKeyAction",
             "kind": "function",
             "signature": "(key: string, row: TreeRow<unknown>, dir?: \"ltr\" | \"rtl\") => TreeKeyAction | null",
@@ -2027,6 +2055,7 @@
         "types": [
           "DataTableColumn",
           "DataTableSortChoice",
+          "RowActivatable",
           "RowKeyAction",
           "SelectionKey",
           "SortCycle",

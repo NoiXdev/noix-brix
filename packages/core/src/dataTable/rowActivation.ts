@@ -1,5 +1,20 @@
 import { keepsBrowserMenu } from '../rowMenu';
 
+/** Whether rows open: one answer for the table, or one per row. */
+export type RowActivatable<T> = boolean | ((row: T) => boolean);
+
+/**
+ * Whether `row` opens under `setting`; `undefined` and `false` say no, `true` says yes for every
+ * row, and a predicate is asked about this row. A data table calls it per row on every render, so
+ * a predicate should be cheap and pure.
+ */
+export function isRowActivatable<T>(setting: RowActivatable<T> | undefined, row: T): boolean {
+    if (typeof setting === 'function') {
+        return setting(row);
+    }
+    return setting === true;
+}
+
 /**
  * Whether a click on a body row should activate the row (open it, expand it): true for a click on
  * the plain cells, false for one on a genuine control, in the trailing actions cell or the
