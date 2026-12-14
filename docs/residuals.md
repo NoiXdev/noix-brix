@@ -615,6 +615,10 @@ which is a new public export and the owner's call.
 A collapsed selection, and a `display` with no text, are left to the browser (pinned in both
 packages): an empty `display=""` no longer writes `value` on a copy.
 
+Select All on a page whose only text is the field forms a selection whose text is the field's
+`display`, so it copies the plain `value`, as a triple-click does. That is accepted: the page then
+holds nothing else to copy.
+
 **Repair:** a browser test of the copy event, by triple-click and by drag, over a whole and over a
 truncated value.
 
@@ -1991,8 +1995,13 @@ something still to decide or to do. **Probed** means what it means in the subsec
   when it leaves the drawn rows with focus or an open menu in it: focus goes to the stop now at its
   position, else the last stop, and with no stop in the table it is left alone. A row that stays
   drawn and stops opening moves focus on only if focus was in the row itself when the change was
-  seen; with its menu open nothing moves and the menu gives focus back to the kebab. Both pinned
-  in both packages, in jsdom only.
+  seen. With its menu open nothing moves, and the menu gives focus back to the kebab when the
+  kebab is still there. If the change took the kebab away, focus goes to the stop. A change that
+  arrives after the menu has closed (an item that changes the row after an awaited request) finds
+  focus in the row, so it goes to the stop. All pinned in both packages, in jsdom only.
+  **Not followed:** a change that only takes a row's kebab away (no row leaves and none stops
+  opening) while that kebab or its open menu holds focus: focus falls to the document. Read from
+  the code, not probed.
   **Not followed:** a focused
   row that moves to ANOTHER group is remounted under a different section and focus falls to the
   document with the stop still on its key; and focus inside an expanded panel whose row leaves

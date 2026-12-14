@@ -571,6 +571,101 @@ describe('DataTable when a row stops opening under its menu', () => {
         expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
         expect(document.activeElement).toBe(kebab());
     });
+
+    // Fails if: Escape after the menu stayed open well past every retry of the table leaves
+    // focus anywhere but the row's kebab.
+    it('gives focus back to the kebab on Escape after the menu stayed open long', async () => {
+        const wrapper = mountJobs({ rowActions, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        await wrapper.setProps({ rowActivatable: opensNotOne } as never);
+        await settle();
+        await pastRetries();
+        await pastRetries();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        escape();
+        await settle();
+        await pastRetries();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+
+    // The row's actions for row 1 are gone with the change, so its kebab leaves the document.
+    const turnsOneOff = {
+        rowActivatable: opensNotOne,
+        rowActions: (row: unknown) => ((row as Job).id === 1 ? [] : rowActions()),
+    };
+
+    // Fails if: a menu item that turns its row off AND takes away the row's kebab leaves focus on
+    // the document; the menu has no button to give it back to, so it goes to the stop.
+    it('moves focus to the stop when a menu item turns its row off and its kebab goes', async () => {
+        let wrapper: VueWrapper | null = null;
+        const archive = () => [
+            {
+                label: 'Archive',
+                handler: () => {
+                    void wrapper!.setProps(turnsOneOff as never);
+                },
+            },
+        ];
+        wrapper = mountJobs({ rowActions: archive, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        await settle();
+        await pastRetries();
+        expect(kebab()).toBeNull();
+        expect(document.activeElement).toBe(rowOf(2));
+    });
+
+    // Fails if: an outside change that turns the row off and takes away its kebab, under the
+    // open menu, leaves focus on the document.
+    it('moves focus to the stop when an outside change takes the kebab away', async () => {
+        const wrapper = mountJobs({ rowActions, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        await wrapper.setProps(turnsOneOff as never);
+        await settle();
+        await pastRetries();
+        expect(kebab()).toBeNull();
+        expect(document.activeElement).toBe(rowOf(2));
+    });
+
+    // Fails if: a row that stopped opening under its open menu, and is then taken out by that
+    // menu's item, drops focus to the document instead of handing it to the stop at its place.
+    it('moves focus to the stop when its menu then removes the row', async () => {
+        let wrapper: VueWrapper | null = null;
+        const remove = (row: unknown) => [
+            {
+                label: 'Remove',
+                handler: () => {
+                    void wrapper!.setProps({
+                        rows: jobs.filter((job) => job.id !== (row as Job).id),
+                    } as never);
+                },
+            },
+        ];
+        wrapper = mountJobs({ rowActions: remove, rowActivatable: opensAll });
+        await settle();
+        kebab().focus();
+        kebab().click();
+        await settle();
+        await wrapper.setProps({ rowActivatable: opensNotOne } as never);
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        await settle();
+        await pastRetries();
+        expect(rowOf(1)).toBeNull();
+        expect(document.activeElement).toBe(rowOf(2));
+    });
 });
 
 // A row `rowActivatable` refuses is not a stop, but focus can still sit in it (its kebab, a link,

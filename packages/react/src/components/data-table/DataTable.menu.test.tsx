@@ -622,6 +622,132 @@ describe('DataTable when a row stops opening under its menu', () => {
         expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
         expect(document.activeElement).toBe(kebab());
     });
+
+    // Fails if: Escape after the menu stayed open well past every retry of the table leaves
+    // focus anywhere but the row's kebab.
+    it('gives focus back to the kebab on Escape after the menu stayed open long', async () => {
+        const view = await mountJobs({ rowActions, rowActivatable: opensAll });
+        act(() => kebab().focus());
+        fireEvent.pointerDown(kebab(), { button: 0, pointerType: 'mouse' });
+        await settle();
+        view.rerender(table(opensNotOne));
+        await settle();
+        await pastRetries();
+        await pastRetries();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        act(() => {
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        });
+        await settle();
+        await pastRetries();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+        expect(document.activeElement).toBe(kebab());
+    });
+
+    // The row's actions for row 1 are gone with the change, so its kebab leaves the document.
+    const noneForOne = (job: Job): RowMenuAction[] => (job.id === 1 ? [] : rowActions());
+
+    // Fails if: a menu item that turns its row off AND takes away the row's kebab leaves focus on
+    // the document; the menu has no button to give it back to, so it goes to the stop.
+    it('moves focus to the stop when a menu item turns its row off and its kebab goes', async () => {
+        function Host() {
+            const [off, setOff] = useState(false);
+            return (
+                <DataTable<Job>
+                    columns={columns}
+                    rows={jobs}
+                    rowKey={(job) => job.id}
+                    visibleKeys={['customer', 'bike']}
+                    sort={null}
+                    columnMenu={false}
+                    cells={cells}
+                    rowActions={
+                        off ? noneForOne : () => [{ label: 'Archive', handler: () => setOff(true) }]
+                    }
+                    rowActivatable={off ? opensNotOne : opensAll}
+                />
+            );
+        }
+        render(<Host />);
+        await settle();
+        act(() => kebab().focus());
+        fireEvent.pointerDown(kebab(), { button: 0, pointerType: 'mouse' });
+        await settle();
+        fireEvent.click(document.querySelector('[role="menuitem"]')!);
+        await settle();
+        await pastRetries();
+        expect(kebab()).toBeNull();
+        expect(document.activeElement).toBe(row(2));
+    });
+
+    // Fails if: an outside change that turns the row off and takes away its kebab, under the
+    // open menu, leaves focus on the document.
+    it('moves focus to the stop when an outside change takes the kebab away', async () => {
+        const view = await mountJobs({ rowActions, rowActivatable: opensAll });
+        act(() => kebab().focus());
+        fireEvent.pointerDown(kebab(), { button: 0, pointerType: 'mouse' });
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        view.rerender(
+            <DataTable<Job>
+                columns={columns}
+                rows={jobs}
+                rowKey={(job) => job.id}
+                visibleKeys={['customer', 'bike']}
+                sort={null}
+                columnMenu={false}
+                cells={cells}
+                rowActions={noneForOne}
+                rowActivatable={opensNotOne}
+            />,
+        );
+        await settle();
+        await pastRetries();
+        expect(kebab()).toBeNull();
+        expect(document.activeElement).toBe(row(2));
+    });
+
+    // Fails if: a row that stopped opening under its open menu, and is then taken out by that
+    // menu's item, drops focus to the document instead of handing it to the stop at its place.
+    it('moves focus to the stop when its menu then removes the row', async () => {
+        let turnOff: () => void = () => undefined;
+        function Host() {
+            const [rows, setRows] = useState(jobs);
+            const [off, setOff] = useState(false);
+            turnOff = () => setOff(true);
+            return (
+                <DataTable<Job>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(job) => job.id}
+                    visibleKeys={['customer', 'bike']}
+                    sort={null}
+                    columnMenu={false}
+                    cells={cells}
+                    rowActions={(job) => [
+                        {
+                            label: 'Remove',
+                            handler: () => setRows((all) => all.filter((one) => one.id !== job.id)),
+                        },
+                    ]}
+                    rowActivatable={off ? opensNotOne : opensAll}
+                />
+            );
+        }
+        render(<Host />);
+        await settle();
+        act(() => kebab().focus());
+        fireEvent.pointerDown(kebab(), { button: 0, pointerType: 'mouse' });
+        await settle();
+        act(() => turnOff());
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        fireEvent.click(document.querySelector('[role="menuitem"]')!);
+        await settle();
+        await pastRetries();
+        expect(row(1)).toBeNull();
+        expect(document.activeElement).toBe(row(2));
+    });
 });
 
 // A row `rowActivatable` refuses is not a stop, but focus can still sit in it (its kebab, a link,

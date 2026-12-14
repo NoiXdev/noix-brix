@@ -5818,12 +5818,16 @@ part wider than its box. **No code was scanned with a phone**, at any size or in
 focus moves to the stop now at its position. The round's design said the same of a row whose menu
 was open. It does not happen there, and the rule is one: **focus moves to the stop only if it was
 in the row itself when the change was seen.** With the row's menu open, focus is in the menu's
-panel, so nothing moves: the menu stays open or closes as the user's own action decides, and when
-it closes focus goes back to the row's kebab. That holds whether the change came from outside or
-from the chosen menu item ("Archive", say), and however soon the menu closes after it; the final
-review measured the item case landing on the stop through the table's retry, which is what the rule
-closed. It is the owner's ruling: closing a menu under the user is worse than a focus move that
-comes late.
+panel, so nothing moves: the menu stays open or closes as the user's own action decides. When the
+change is seen while the menu is open and the kebab is still there, focus goes back to the kebab
+when the menu closes. That holds whether the change came from outside or from the chosen menu item
+("Archive", say), as long as the item makes it before the menu closes, and however long the menu
+stays open. Two cases end on the stop instead. If the change takes the kebab away (the row has no
+actions left), the menu has no button to give focus back to, so focus goes to the stop; focus is
+never left on the document while the table has a stop. If the change arrives after the menu has
+closed (an item that changes the row after an awaited request), focus is back in the row, so it
+goes to the stop as for any focused row. It is the owner's ruling: closing a menu under the user is
+worse than a focus move that comes late.
 
 **A row `rowActivatable` refuses that leaves the drawn rows hands focus on too.** It is no stop,
 but focus can sit in it (its kebab, a link, a control in a cell) or in the menu it opened. When it

@@ -281,11 +281,14 @@ const props = withDefaults(
         // and its menu still opens from the kebab and a right-click, giving focus back to the
         // kebab. A focused row that stops opening hands focus on as a row that left does. So
         // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
-        // Only focus in the row itself moves: a menu open from the row stays open, whether the
-        // change came from outside or from its own item, and gives focus back to the kebab when
-        // it closes. A refused row that leaves the drawn rows while focus or its menu is in it
-        // hands focus to the stop now at its position, else the last stop. The function is
-        // called per row on every render, so it should be cheap and pure.
+        // Only focus in the row itself moves: a menu open from the row stays open. When the
+        // change is seen while the menu is open and its kebab is still there, focus goes back to
+        // the kebab when the menu closes. If the kebab is gone, focus goes to the stop. A menu
+        // item that changes the row after an awaited request does so after its menu has closed:
+        // focus is then in the row, so it goes to the stop. A refused row that leaves the drawn
+        // rows while focus or its menu is in it hands focus to the stop now at its position,
+        // else the last stop. The function is called per row on every render, so it should be
+        // cheap and pure.
         rowActivatable?: RowActivatable<T>;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -1284,16 +1287,19 @@ const atBody = (): boolean =>
 // have changed, so the move is tried again on the next task and once more shortly after. A tree
 // row that left under a closed ancestor names that ancestor (`toKey`), which is taken first. A row
 // that is still drawn but stopped being a stop (`from`) may still hold the focus it can no longer
-// take, or an element inside it may; that focus is moved too.
+// take, or an element inside it may; that focus is moved too. While the button of a menu still
+// open on such a row (`button`) is in the document, nothing moves: the menu gives focus back to
+// it when it closes.
 function settleFocus(
     tbody: Element,
     index: number,
     toKey: string | number | null = null,
     from: Element | null = null,
+    button: Element | null = null,
 ): void {
     const go = (): boolean => {
         const stranded = from !== null && from.isConnected && from.contains(document.activeElement);
-        if (!tbody.isConnected || !(atBody() || stranded)) {
+        if (!tbody.isConnected || button?.isConnected || !(atBody() || stranded)) {
             return false;
         }
         const rows = bodyRowsOf(tbody);
@@ -1354,8 +1360,9 @@ const drawnKeys = computed<(string | number)[]>(() =>
 // place to the document; with no stop left, focus is left alone. That holds for a row
 // `rowActivatable` refuses too, which is no stop itself. A row that stays drawn but stops opening
 // moves focus on only if focus was in the row itself when the change was seen: with its menu
-// open, nothing moves, and the menu gives focus back to the kebab when it closes. A table that
-// did not hold focus never takes it. If the row only MOVED (a sort), the keyed diff re-inserts its
+// open, nothing moves, and the menu gives focus back to the kebab when it closes. If the kebab
+// left with the change, focus goes to the stop instead. A table that did not hold focus never
+// takes it. If the row only MOVED (a sort), the keyed diff re-inserts its
 // element and the browser drops focus, so focus is put back. The watcher runs before the render,
 // so the DOM is still the old one when it looks.
 watch([stopKeys, drawnKeys], async ([keys, drawn]) => {
@@ -1375,9 +1382,20 @@ watch([stopKeys, drawnKeys], async ([keys, drawn]) => {
     const stop = row.hasAttribute('data-body-row');
     const inside = active !== null && row.contains(active);
     const index = stopsBefore(tbody, row);
+    // With the row's menu open and the row still drawn, the move only takes focus from the
+    // document, where it lands when the menu's button left with the change. While that button is
+    // there, the menu gives focus back to it.
+    const button =
+        gone || inside ? null : row.querySelector('[aria-haspopup][aria-expanded="true"]');
     await nextTick();
-    if (stop && left && (gone || inside)) {
-        settleFocus(tbody, index, isTree.value ? drawnAncestor(last, keys) : null, row);
+    if (stop && left) {
+        settleFocus(
+            tbody,
+            index,
+            isTree.value ? drawnAncestor(last, keys) : null,
+            gone || inside ? row : null,
+            button,
+        );
     } else if (!stop && gone) {
         settleFocus(tbody, index);
     } else if (!left && row.isConnected && atBody()) {

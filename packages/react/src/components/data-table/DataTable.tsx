@@ -105,11 +105,14 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // and its menu still opens from the kebab and a right-click, giving focus back to the
     // kebab. A focused row that stops opening hands focus on as a row that left does. So
     // does a control in that row, its kebab say, that holds focus: focus moves to the stop.
-    // Only focus in the row itself moves: a menu open from the row stays open, whether the
-    // change came from outside or from its own item, and gives focus back to the kebab when
-    // it closes. A refused row that leaves the drawn rows while focus or its menu is in it
-    // hands focus to the stop now at its position, else the last stop. The function is
-    // called per row on every render, so it should be cheap and pure.
+    // Only focus in the row itself moves: a menu open from the row stays open. When the
+    // change is seen while the menu is open and its kebab is still there, focus goes back to
+    // the kebab when the menu closes. If the kebab is gone, focus goes to the stop. A menu
+    // item that changes the row after an awaited request does so after its menu has closed:
+    // focus is then in the row, so it goes to the stop. A refused row that leaves the drawn
+    // rows while focus or its menu is in it hands focus to the stop now at its position,
+    // else the last stop. The function is called per row on every render, so it should be
+    // cheap and pure.
     rowActivatable?: RowActivatable<T>;
     /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;
@@ -367,9 +370,15 @@ function stopsBefore(tbody: Element, row: Element): number {
     ).length;
 }
 
-// Whether a menu opened from this row is open (focus is then in its panel, portalled out of it).
+// The button of a menu opened from this row that is open (focus is then in its panel, portalled
+// out of the row), if there is one.
+function openMenuButton(row: Element): Element | null {
+    return row.querySelector('[aria-haspopup][aria-expanded="true"]');
+}
+
+// Whether a menu opened from this row is open.
 function hasOpenMenu(row: Element): boolean {
-    return row.querySelector('[aria-haspopup][aria-expanded="true"]') !== null;
+    return openMenuButton(row) !== null;
 }
 
 // Puts focus on the body row now at `index` (else the last), if focus is nowhere. A menu opened
@@ -377,18 +386,21 @@ function hasOpenMenu(row: Element): boolean {
 // have changed, so the move is tried again on the next task and once more shortly after. A tree
 // row that left under a closed ancestor names that ancestor (`toKey`), which is taken first. A row
 // that is still drawn but stopped being a stop (`from`) may still hold the focus it can no longer
-// take, or an element inside it may; that focus is moved too.
+// take, or an element inside it may; that focus is moved too. While the button of a menu still
+// open on such a row (`button`) is in the document, nothing moves: the menu gives focus back to
+// it when it closes.
 function settleFocus(
     tbody: Element,
     index: number,
     toKey: SelectionKey | null,
     from: Element | null = null,
+    button: Element | null = null,
 ): void {
     const atBody = (): boolean =>
         document.activeElement === null || document.activeElement === document.body;
     const go = (): boolean => {
         const stranded = from !== null && from.isConnected && from.contains(document.activeElement);
-        if (!tbody.isConnected || !(atBody() || stranded)) {
+        if (!tbody.isConnected || button?.isConnected || !(atBody() || stranded)) {
             return false;
         }
         const rows = bodyRowsOf(tbody);
@@ -1369,7 +1381,8 @@ export function DataTable<T>({
     // row counts as the row holding focus: focus is then in the menu's panel, portalled out of the
     // row. A row that stays drawn but stops opening moves focus on only if focus is in the row
     // itself when the change is seen: with its menu open, nothing moves, and the menu gives focus
-    // back to the kebab when it closes. A table that did not hold focus never takes it. The render
+    // back to the kebab when it closes. If the kebab left with the change, focus goes to the stop
+    // instead. A table that did not hold focus never takes it. The render
     // still sees the old DOM, so this is where the position is read, from the row element the
     // focus state holds; the layout effect below does the focusing once the rows are gone.
     const [pending, setPending] = useState<{
@@ -1377,19 +1390,30 @@ export function DataTable<T>({
         index: number;
         toKey: SelectionKey | null;
         from: WeakRef<Element> | null;
+        button: WeakRef<Element> | null;
     } | null>(null);
     if (lastFocused !== null && !stopKeys.includes(lastFocused.key)) {
         const { row } = lastFocused;
         const tbody = row.parentElement;
         const gone = !drawnKeys.includes(lastFocused.key);
         const inside = row.contains(document.activeElement);
-        if (tbody !== null && (inside || (gone && hasOpenMenu(row)))) {
+        // With the row's menu open and the row still drawn, the move only takes focus from the
+        // document, where it lands when the menu's button left with the change. While that
+        // button is there, the menu gives focus back to it.
+        const button = inside || gone ? null : openMenuButton(row);
+        if (tbody !== null && (inside || hasOpenMenu(row))) {
             setPending({
                 tbody: new WeakRef(tbody),
                 index: stopsBefore(tbody, row),
                 toKey: isTree ? drawnAncestor(lastFocused.key, stopKeys) : null,
                 from: inside ? new WeakRef(row) : null,
+                button: button === null ? null : new WeakRef(button),
             });
+        }
+        // A row that is still drawn is now one `rowActivatable` refuses: it is held as such, so
+        // focus in it or in its menu still moves on when it leaves later.
+        if (!gone) {
+            setHeldRefused({ key: lastFocused.key, row });
         }
         setLastFocused(null);
     }
@@ -1402,6 +1426,7 @@ export function DataTable<T>({
                 index: stopsBefore(tbody, row),
                 toKey: null,
                 from: null,
+                button: null,
             });
         }
         setHeldRefused(null);
@@ -1409,7 +1434,13 @@ export function DataTable<T>({
     useLayoutEffect(() => {
         const tbody = pending?.tbody.deref();
         if (pending !== null && tbody !== undefined) {
-            settleFocus(tbody, pending.index, pending.toKey, pending.from?.deref() ?? null);
+            settleFocus(
+                tbody,
+                pending.index,
+                pending.toKey,
+                pending.from?.deref() ?? null,
+                pending.button?.deref() ?? null,
+            );
         }
     }, [pending]);
     const stopKey = rowStopKey(stopKeys, lastFocusedKey);
