@@ -5,6 +5,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
+import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { TOAST_LABELS } from './labels/toast';
 
 /**
@@ -1302,6 +1303,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_TIME_PICKER_LABELS,
     ...CRON_FIELD_LABELS,
     ...COMBOBOX_LABELS,
+    ...SEARCH_SELECT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1650,8 +1652,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     entryLabel: 'Entry',
     entryPlaceholder: 'Find an entry…',
     typePlaceholder: 'Choose a type…',
-    selectPlaceholder: 'Select…',
-    selectUnavailable: 'Unavailable',
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',

@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import {
+    SEARCH_SELECT_LABELS,
+    formatLabel,
+    matchesOption,
+    optionSections,
+} from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, h, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { CSSProperties, FunctionalComponent, HTMLAttributes, VNode, VNodeChild } from 'vue';
@@ -200,7 +205,7 @@ function triggerAttrs(): Record<string, unknown> {
     return rest;
 }
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SEARCH_SELECT_LABELS);
 
 const listId = useId();
 const root = ref<HTMLElement | null>(null);

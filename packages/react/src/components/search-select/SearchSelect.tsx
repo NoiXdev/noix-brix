@@ -1,4 +1,9 @@
-import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
+import {
+    SEARCH_SELECT_LABELS,
+    formatLabel,
+    matchesOption,
+    optionSections,
+} from '@noix-dev/brix-core';
 import {
     Fragment,
     useCallback,
@@ -16,7 +21,7 @@ import type {
     MouseEvent,
     ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { hasContent } from '../../lib/slotContent';
@@ -290,7 +295,7 @@ export function SearchSelect({
     onKeyDown,
     ...rest
 }: SearchSelectProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SEARCH_SELECT_LABELS);
     const [model, setModel] = useControllableState<string | number | null>({
         value,
         defaultValue: defaultValue ?? null,

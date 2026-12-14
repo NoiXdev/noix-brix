@@ -26,3 +26,6 @@ export const noMatches: UiLabels['noMatches'] = 'No matches';
 
 /** The `createOption` label's English default. */
 export const createOption: UiLabels['createOption'] = 'Create “{term}”';
+
+/** The `selectPlaceholder` label's English default. */
+export const selectPlaceholder: UiLabels['selectPlaceholder'] = 'Select…';

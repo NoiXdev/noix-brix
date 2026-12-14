@@ -2532,6 +2532,13 @@
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
           },
           {
+            "name": "SEARCH_SELECT_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the search select family reads, with their English defaults."
+          },
+          {
             "name": "TOAST_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
@@ -2545,6 +2552,7 @@
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",
+          "SearchSelectLabels",
           "ToastLabels",
           "UiLabels"
         ]
