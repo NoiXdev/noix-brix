@@ -1,5 +1,6 @@
+import { RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import { type KeyboardEvent, useRef, useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
@@ -56,7 +57,7 @@ export function RichEditorLinkDialog({
     accept,
     onCloseAutoFocus,
 }: RichEditorLinkDialogProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const [url, setUrl] = useState(SCHEME);
     const [refused, setRefused] = useState(false);
     const body = useRef<HTMLDivElement>(null);

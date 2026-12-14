@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/vue-3';
 import { computed, ref } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { TableIcon } from '../icon';
@@ -47,7 +47,7 @@ const props = defineProps<{
     toolClass: string;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(RICH_EDITOR_LABELS);
 
 /** The cell the pointer or the focus is on, as `[columns, rows]`; none outside the grid. */
 const pointed = ref<[number, number] | undefined>();

@@ -1,8 +1,9 @@
 import {
+    RICH_EDITOR_LABELS,
     type RichEditorFeature,
+    type RichEditorLabels,
     richEditorKitOptions,
     richEditorToolbar,
-    type UiLabels,
 } from '@noix-dev/brix-core';
 import { type AnyExtension, type Editor, Extension } from '@tiptap/core';
 import {
@@ -18,7 +19,7 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
@@ -405,7 +406,7 @@ export function RichEditor({
     className,
     ...rest
 }: RichEditorProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const [linkOpen, setLinkOpen] = useState(false);
 
     // Read once, at the first render, for the schema and the toolbar alike, so the two never
@@ -476,7 +477,7 @@ export function RichEditor({
     // A plain holder rather than a ref: the callbacks are built once, at the first render, and
     // read it only when they run, after a layout effect below has filled it.
     const [live] = useState(() =>
-        holder<{ running: () => Editor | null; labels: UiLabels }>({
+        holder<{ running: () => Editor | null; labels: RichEditorLabels }>({
             running: () => null,
             labels,
         }),

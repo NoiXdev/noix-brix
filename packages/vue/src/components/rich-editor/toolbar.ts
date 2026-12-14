@@ -1,4 +1,4 @@
-import { formatLabel, type RichEditorFeature, type UiLabels } from '@noix-dev/brix-core';
+import { formatLabel, type RichEditorFeature, type RichEditorLabels } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/vue-3';
 import type { Component } from 'vue';
 import {
@@ -31,7 +31,7 @@ export interface ToolbarTool {
     /** The button's `data-testid`, `rich-editor-<suffix>`. */
     testId: string;
     /** The accessible name, from the label contract. */
-    label: (labels: UiLabels) => string;
+    label: (labels: RichEditorLabels) => string;
     /** The default glyph. */
     icon: Component;
     /** The slot that replaces the glyph; only today's six have one. */

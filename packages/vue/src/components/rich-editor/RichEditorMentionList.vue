@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
@@ -40,7 +40,7 @@ const props = defineProps<{
     announce: (text: string) => void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(RICH_EDITOR_LABELS);
 // The application's portal target, where one is provided; `body` otherwise.
 const portal = usePortalBinding();
 const state = shallowRef<MentionListState>(props.bridge.state());

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { ref, useTemplateRef, watch } from 'vue';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -55,7 +56,7 @@ const emit = defineEmits<{
     (e: 'closeAutoFocus', event: Event): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(RICH_EDITOR_LABELS);
 
 /**
  * The scheme the field opens with, as the approved design draws it. It is a starting point and

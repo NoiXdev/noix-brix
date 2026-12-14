@@ -1,4 +1,4 @@
-import { formatLabel, type UiLabels } from '@noix-dev/brix-core';
+import { formatLabel, type RichEditorLabels } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/core';
 import type { RichEditorUpload } from './presets';
 
@@ -168,7 +168,7 @@ export interface UploadOptions {
     upload: RichEditorUpload;
     /** The running editor, or nothing before it is built and once it is destroyed. */
     editor: () => Editor | undefined;
-    labels: () => UiLabels;
+    labels: () => RichEditorLabels;
     /** Says a line through the family's polite region. */
     announce: (text: string) => void;
     /**

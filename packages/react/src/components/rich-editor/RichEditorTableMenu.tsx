@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { TableIcon } from '../icon';
@@ -50,7 +50,7 @@ export function RichEditorTableMenu({
     /** The toolbar button's look, the family's. */
     toolClass: string;
 }) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     /** The cell the pointer or the focus is on, as `[columns, rows]`; none outside the grid. */
     const [pointed, setPointed] = useState<[number, number] | undefined>();
 

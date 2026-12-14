@@ -2644,6 +2644,13 @@
             "description": "The labels the result window family reads, with their English defaults."
           },
           {
+            "name": "RICH_EDITOR_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the rich editor family reads, with their English defaults."
+          },
+          {
             "name": "ROW_ACTIONS_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ moreActions: string; }>",
@@ -2736,6 +2743,7 @@
           "PaginationLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
+          "RichEditorLabels",
           "RowActionsLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",

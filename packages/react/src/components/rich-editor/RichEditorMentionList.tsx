@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
@@ -40,7 +40,7 @@ export function RichEditorMentionList({
     /** Says a line through the family's polite region. */
     announce: (text: string) => void;
 }) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const state = useSyncExternalStore(bridge.subscribe, bridge.state, bridge.state);
     const count = state.open ? state.items.length : 0;
     const said = useRef(0);

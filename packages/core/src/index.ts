@@ -42,6 +42,7 @@ export * from './labels/multi-select';
 export * from './labels/pagination';
 export * from './labels/repeatable-rows';
 export * from './labels/result-window';
+export * from './labels/rich-editor';
 export * from './labels/row-actions';
 export * from './labels/search-field';
 export * from './labels/search-select';

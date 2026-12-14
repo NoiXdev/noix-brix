@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {
     type RichEditorFeature,
+    RICH_EDITOR_LABELS,
     richEditorKitOptions,
     richEditorToolbar,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type AnyExtension, Editor, EditorContent, Extension } from '@tiptap/vue-3';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
@@ -229,7 +230,7 @@ const emit = defineEmits<{
     (e: 'submit', event: KeyboardEvent): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(RICH_EDITOR_LABELS);
 
 /**
  * What the editable area draws: its own box, then the content rules a viewer reads too
