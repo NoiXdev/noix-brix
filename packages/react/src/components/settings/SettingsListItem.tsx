@@ -39,8 +39,9 @@ export type SettingsListItemProps = Omit<ComponentProps<'li'>, 'title'> & {
  * `menu` holds one menu trigger (a `Dropdown`, a kebab) and stays at the end of the first line at
  * every width; with both given, below `sm` the actions are drawn after the menu, so the visual
  * order differs from the focus order there. An action whose name has to say which item it acts on
- * (a kebab, "More for Workshop laptop") is the caller's to name. The glyph is decoration and is
- * hidden from assistive technology; the title carries the meaning.
+ * (a kebab, "More for Workshop laptop") is the caller's to name. The icon's container is hidden
+ * from assistive technology, so a glyph is decoration: what it would say belongs in the title or
+ * the meta line.
  *
  * Nothing here is focusable and nothing listens: the controls are the caller's. The other props
  * and `className` land on the `li`.

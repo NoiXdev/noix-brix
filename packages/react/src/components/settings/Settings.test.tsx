@@ -401,6 +401,49 @@ describe('SettingsList', () => {
     });
 });
 
+// The rule above a list's first item is taken off by one variant on the list,
+// `[&:first-child>li:first-child]:border-t-0`, which the browser reads as
+// `ul:first-child > li:first-child`. jsdom draws no CSS, so these hold the class and the DOM
+// positions the selector depends on.
+describe("SettingsList's first-item rule", () => {
+    const RULE_OFF = '[&:first-child>li:first-child]:border-t-0';
+    const passkeys = (
+        <SettingsList aria-label="Your passkeys">
+            <SettingsListItem title="Workshop laptop" />
+            <SettingsListItem title="Front desk tablet" />
+        </SettingsList>
+    );
+    const listIn = (root: Element): Element => root.querySelector('[data-slot="settings-list"]')!;
+
+    it("draws no rule above the first item of a list that is the card body's first child", () => {
+        const { container } = render(<SettingsCard title="Passkeys">{passkeys}</SettingsCard>);
+        const list = listIn(container);
+        expect(list.classList).toContain(RULE_OFF);
+        expect(list.matches(':first-child')).toBe(true);
+        expect(list.parentElement!.querySelector(':scope > ul:first-child > li:first-child')).toBe(
+            list.firstElementChild,
+        );
+    });
+
+    it('keeps the rule above the first item of a list after a settings row', () => {
+        const { container } = render(
+            <SettingsCard title="Passkeys">
+                <SettingsRow label="Allow passkeys">
+                    {(field) => <input {...field.attrs} />}
+                </SettingsRow>
+                {passkeys}
+            </SettingsCard>,
+        );
+        const list = listIn(container);
+        expect(list.classList).toContain(RULE_OFF);
+        expect(list.matches(':first-child')).toBe(false);
+        expect(list.parentElement!.querySelector(':scope > ul:first-child > li:first-child')).toBe(
+            null,
+        );
+        expect(list.firstElementChild!.classList).toContain('border-t');
+    });
+});
+
 describe('SettingsListItem', () => {
     it('draws rows outside a list', () => {
         const { container } = render(<SettingsListItem title="Workshop laptop" />);

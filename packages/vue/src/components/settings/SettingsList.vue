@@ -15,7 +15,8 @@ import { SETTINGS_LIST_VARIANT } from './settingsList';
  * The caller names the list: `aria-label`, or `aria-labelledby` pointing at its row's label, so
  * the count of its items is announced under that name. It carries `role="list"`, because a
  * browser is known to drop the list role of a list drawn with `list-style: none` (not verified
- * here). The attributes you pass and `class` land on the `ul`.
+ * here). Buttons a caller puts in a `tray` item sit on the tray's wash, and that pairing is the
+ * caller's to check. The attributes you pass and `class` land on the `ul`.
  *
  * @slot default - - The `SettingsListItem`s.
  */

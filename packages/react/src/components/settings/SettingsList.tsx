@@ -19,7 +19,8 @@ export type SettingsListProps = ComponentProps<'ul'> & {
  * The caller names the list: `aria-label`, or `aria-labelledby` pointing at its row's label, so
  * the count of its items is announced under that name. It carries `role="list"`, because a
  * browser is known to drop the list role of a list drawn with `list-style: none` (not verified
- * here). The other props and `className` land on the `ul`.
+ * here). Buttons a caller puts in a `tray` item sit on the tray's wash, and that pairing is the
+ * caller's to check. The other props and `className` land on the `ul`.
  */
 export function SettingsList({
     variant = 'rows',
