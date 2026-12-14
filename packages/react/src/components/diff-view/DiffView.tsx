@@ -1,4 +1,5 @@
 import {
+    DIFF_VIEW_LABELS,
     diffHunks,
     diffLines,
     formatHunkHeader,
@@ -11,7 +12,7 @@ import {
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -142,7 +143,7 @@ export function DiffView({
     className,
     ...rest
 }: DiffViewProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DIFF_VIEW_LABELS);
     const [layout, setLayout] = useControllableState<DiffLayout>({
         value: layoutProp,
         defaultValue: defaultLayout,

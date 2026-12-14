@@ -2553,6 +2553,13 @@
             "description": "The labels the description list family reads, with their English defaults."
           },
           {
+            "name": "DIFF_VIEW_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the diff view family reads, with their English defaults."
+          },
+          {
             "name": "EMPTY_STATE_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2754,6 +2761,7 @@
           "DateRangePickerLabels",
           "DateTimePickerLabels",
           "DescriptionListLabels",
+          "DiffViewLabels",
           "EmptyStateLabels",
           "FileUploadLabels",
           "FilterBarLabels",

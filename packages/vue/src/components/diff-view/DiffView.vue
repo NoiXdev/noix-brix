@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    DIFF_VIEW_LABELS,
     diffHunks,
     diffLines,
     formatHunkHeader,
@@ -12,7 +13,7 @@ import {
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -122,7 +123,7 @@ const props = withDefaults(
 /** The layout the reader chose: `unified` (the default) or `split`. */
 const layout = defineModel<DiffLayout>('layout', { default: 'unified' });
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DIFF_VIEW_LABELS);
 const open = reactive(new Set<string>());
 /** How many rows a press of Show all or Show more has lifted the limit to; `null` before any. */
 const reach = ref<number | null>(null);

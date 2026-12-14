@@ -10,6 +10,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
+import { DIFF_VIEW_LABELS } from './labels/diff-view';
 import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
@@ -1360,6 +1361,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...COMMENTS_LABELS,
     ...PROSE_LABELS,
     ...CODE_EDITOR_LABELS,
+    ...DIFF_VIEW_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1445,26 +1447,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     changeShowMore: 'Show more',
     changeShowLess: 'Show less',
     changeRest: 'and {count} more',
-    diffViewRemoved: 'removed',
-    diffViewAdded: 'added',
-    diffViewShowUnchanged: 'Show {count} unchanged lines',
-    diffViewLinesShown: '{count} lines shown',
-    diffViewShowing: 'Showing {shown} of {total} lines.',
-    diffViewShowAll: 'Show all',
-    diffViewTooLarge: 'This diff is too large to show',
-    diffViewTooLargeText: '{total} changed lines, more than {max}. The full texts are unchanged.',
-    diffViewNoChanges: 'No changes',
-    diffViewLayout: 'Layout',
-    diffViewUnified: 'Unified',
-    diffViewSplit: 'Split',
-    diffViewCounts: '{removed} removed, {added} added',
-    diffViewShowMore: 'Show {count} more',
-    diffViewSimplified: 'The comparison was simplified',
-    diffViewSimplifiedText:
-        'Past the common start and end, the changed lines are shown as one removed block and one added block.',
-    diffViewOld: 'old',
-    diffViewNew: 'new',
-    diffViewBoth: 'old and new',
     logViewerSearch: 'Search the log',
     logViewerMatches: '{current} of {total}',
     logViewerNoMatches: 'No matches',
