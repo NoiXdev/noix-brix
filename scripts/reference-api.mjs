@@ -47,6 +47,8 @@ import {
 // CORE is read from its barrel alone, which is nothing but `export * from './module'` lines: each
 // line is one group, in the barrel's order, its `id` the module name in kebab case and its `title`
 // the same words in sentence case, with no family and `@noix-dev/brix-core` as its import path.
+// A line one directory down (`./labels/merge`) is read only for a directory a `MODULES` entry
+// takes, and its names join that entry's group, so the label modules print as one "Labels" group.
 // Its entries are the module's runtime exports (never `component`), its `types` the rest. Any
 // other statement in that barrel is an error rather than a guess. Of core's other export-map
 // entries, `./appearance` is a TypeScript door onto a module the barrel already re-exports whole,
@@ -62,9 +64,13 @@ export const SCHEMA = 1;
 export const REFERENCE_FILE = 'reference/functions.json';
 const MAX_SIGNATURE = 160;
 
-/** The non-family modules, in the order their groups print, by path below `src/`. */
+/**
+ * The non-family modules, in the order their groups print, by path below `src/`. A module's
+ * `dirs` are directories below `src/` whose every module belongs to the same group: the label
+ * defaults are split per family into `labels/<family>`, and they are one "Labels" group still.
+ */
 const MODULES = [
-    { id: 'labels', title: 'Labels', paths: ['labels'] },
+    { id: 'labels', title: 'Labels', paths: ['labels'], dirs: ['labels'] },
     { id: 'language', title: 'Language', paths: ['language'] },
     { id: 'toasts', title: 'Toasts', paths: ['toasts'] },
     { id: 'update-check', title: 'Update check', paths: ['lib/updateCheck'] },
@@ -119,8 +125,15 @@ function placeOf(root, config, file, entry) {
     const path = relative(src, target)
         .replace(/\.tsx?$/, '')
         .replace(/\/index$/, '');
-    const module = MODULES.find((m) => m.paths.includes(path));
+    const module = moduleAt(path);
     return module ? { module } : {};
+}
+
+/** The `MODULES` entry a path below `src/` belongs to: by its path, or by a directory it is in. */
+function moduleAt(path) {
+    return MODULES.find(
+        (m) => m.paths.includes(path) || (m.dirs ?? []).some((dir) => path.startsWith(`${dir}/`)),
+    );
 }
 
 /** A constant's literal as written: a string in single quotes, a number, a boolean; else null. */
@@ -315,7 +328,10 @@ export const sentence = (name) => {
     return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** The `./module` specifiers core's barrel re-exports whole, in its order. */
+/**
+ * The `./module` specifiers core's barrel re-exports whole, in its order. A specifier one
+ * directory down (`./labels/merge`) is read only where a `MODULES` entry takes that directory.
+ */
 function coreModules(barrel) {
     const source = ts.createSourceFile(barrel, read(barrel), ts.ScriptTarget.Latest, true);
     return source.statements.map((statement) => {
@@ -324,7 +340,7 @@ function coreModules(barrel) {
             statement.exportClause !== undefined ||
             statement.isTypeOnly ||
             !statement.moduleSpecifier ||
-            !/^\.\/[A-Za-z0-9]+$/.test(statement.moduleSpecifier.text)
+            !barrelSpecifier(statement.moduleSpecifier.text)
         ) {
             throw new Error(
                 `${barrel}: only \`export * from './module'\` is read here, not ` +
@@ -333,6 +349,13 @@ function coreModules(barrel) {
         }
         return statement.moduleSpecifier.text;
     });
+}
+
+/** Whether core's barrel may re-export a module: `./name`, or `./dir/name` in a grouped dir. */
+function barrelSpecifier(text) {
+    if (/^\.\/[A-Za-z0-9]+$/.test(text)) return true;
+    const nested = /^\.\/([A-Za-z0-9]+)\/[A-Za-z0-9]+$/.exec(text);
+    return nested !== null && MODULES.some((m) => (m.dirs ?? []).includes(nested[1]));
 }
 
 /** Core's program, compiled with its own tsconfig from its barrel. */
@@ -369,20 +392,26 @@ function coreReference(root, runtime) {
         }
     }
     const { program, checker } = coreProgram(root);
-    const groups = [];
+    const groups = new Map();
     specifiers.forEach((specifier, index) => {
         const name = specifier.slice(2);
         const source = program.getSourceFile(files[index]);
         const moduleSymbol = source && checker.getSymbolAtLocation(source);
         if (!moduleSymbol) throw new Error(`${files[index]}: not in the program`);
-        const group = {
-            id: kebab(name),
-            title: sentence(name),
-            family: null,
-            importPath: manifest.name,
-            entries: [],
-            types: [],
-        };
+        // A module one directory down joins its directory's group, which keeps its first place.
+        const grouped = name.includes('/') ? moduleAt(name) : undefined;
+        const id = grouped ? grouped.id : kebab(name);
+        if (!groups.has(id)) {
+            groups.set(id, {
+                id,
+                title: grouped ? grouped.title : sentence(name),
+                family: null,
+                importPath: manifest.name,
+                entries: [],
+                types: [],
+            });
+        }
+        const group = groups.get(id);
         for (const exported of checker.getExportsOfModule(moduleSymbol)) {
             const symbol =
                 exported.flags & ts.SymbolFlags.Alias
@@ -395,12 +424,15 @@ function coreReference(root, runtime) {
             runtime.push({ framework: 'core', name: exported.name, importPath: manifest.name });
             group.entries.push(readEntry(checker, exported.name, symbol, 'core'));
         }
-        if (group.entries.length === 0 && group.types.length === 0) return;
+    });
+    const kept = [...groups.values()].filter(
+        (group) => group.entries.length > 0 || group.types.length > 0,
+    );
+    for (const group of kept) {
         group.entries.sort((a, b) => byName(a.name, b.name));
         group.types.sort(byName);
-        groups.push(group);
-    });
-    return { package: manifest.name, groups };
+    }
+    return { package: manifest.name, groups: kept };
 }
 
 /**

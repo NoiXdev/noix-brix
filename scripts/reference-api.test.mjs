@@ -1,7 +1,15 @@
 import { after, describe, it } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -258,6 +266,49 @@ describe('referenceApi, over core', () => {
             barrel,
             `${readFileSync(barrel, 'utf8')}export { WHEEL_SIZES as SIZES } from './wheelSize';\n`,
         );
+        assert.throws(() => referenceApi(copy, componentApi(copy)), /only `export \* from/);
+    });
+
+    it('folds a module under labels/ into the one Labels group', () => {
+        const copy = fixtureCopy();
+        const src = join(copy, 'packages/core/src');
+        mkdirSync(join(src, 'labels'));
+        writeFileSync(
+            join(src, 'labels.ts'),
+            '/** Says what a rim is called. */\nexport const RIM_LABEL = "Rim";\n',
+        );
+        writeFileSync(
+            join(src, 'labels/spokes.ts'),
+            '/** Says what a spoke is called. */\nexport const SPOKE_LABEL = "Spoke";\n' +
+                'export interface SpokeLabels {\n    spoke: string;\n}\n',
+        );
+        const barrel = join(src, 'index.ts');
+        writeFileSync(
+            barrel,
+            `${readFileSync(barrel, 'utf8')}export * from './labels';\n` +
+                `export * from './labels/spokes';\n`,
+        );
+        const api = referenceApi(copy, componentApi(copy));
+        assert.deepEqual(
+            api.core.groups.map((g) => g.id),
+            ['shelf', 'wheel-size', 'labels'],
+        );
+        const labels = api.core.groups.find((g) => g.id === 'labels');
+        assert.equal(labels.title, 'Labels');
+        assert.deepEqual(
+            labels.entries.map((e) => e.name),
+            ['RIM_LABEL', 'SPOKE_LABEL'],
+        );
+        assert.deepEqual(labels.types, ['SpokeLabels']);
+    });
+
+    it('refuses a core barrel line onto a directory no group takes', () => {
+        const copy = fixtureCopy();
+        const src = join(copy, 'packages/core/src');
+        mkdirSync(join(src, 'rims'));
+        writeFileSync(join(src, 'rims/size.ts'), 'export const RIM = 1;\n');
+        const barrel = join(src, 'index.ts');
+        writeFileSync(barrel, `${readFileSync(barrel, 'utf8')}export * from './rims/size';\n`);
         assert.throws(() => referenceApi(copy, componentApi(copy)), /only `export \* from/);
     });
 

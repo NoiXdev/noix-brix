@@ -1,3 +1,5 @@
+import { cleanUiLabels } from './labels/merge';
+
 /**
  * Every string the shared building blocks render, so an application can supply its own
  * wording. The defaults are English; `catalogues/en.json` mirrors them and
@@ -1957,18 +1959,11 @@ export function formatLabel(template: string, values: Record<string, string | nu
     );
 }
 
-/** An explicit \`undefined\` must not win over a default: it would render as the text "undefined". */
-function withoutUndefined(labels: Partial<UiLabels>): Partial<UiLabels> {
-    return Object.fromEntries(
-        Object.entries(labels).filter(([, value]) => value !== undefined),
-    ) as Partial<UiLabels>;
-}
-
 /**
  * The defaults with the given overrides laid over them. Only the given keys are replaced, and a
  * key whose value is `undefined` is ignored. A component package wraps this in its own
  * framework's provider and reader; the merge itself is framework-free.
  */
 export function mergeUiLabels(overrides: Partial<UiLabels>): UiLabels {
-    return { ...DEFAULT_UI_LABELS, ...withoutUndefined(overrides) };
+    return { ...DEFAULT_UI_LABELS, ...cleanUiLabels(overrides) };
 }

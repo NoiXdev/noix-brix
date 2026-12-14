@@ -2462,6 +2462,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "cleanUiLabels",
+            "kind": "function",
+            "signature": "(overrides: Partial<UiLabels>) => Partial<UiLabels>",
+            "value": null,
+            "description": "The given overrides without the keys whose value is `undefined`. An explicit `undefined` must not win over a default: it would render as the text \"undefined\". The providers carry what this returns, and every merge lays it over the defaults."
+          },
+          {
             "name": "DEFAULT_UI_LABELS",
             "kind": "constant",
             "signature": "Readonly<UiLabels>",
@@ -2474,6 +2481,13 @@
             "signature": "(template: string, values: Record<string, string | number>) => string",
             "value": null,
             "description": "Fills `{name}` placeholders in a label template; an unknown placeholder stays as written."
+          },
+          {
+            "name": "mergeFamilyLabels",
+            "kind": "function",
+            "signature": "<T extends Partial<UiLabels>>(defaults: Readonly<T>, overrides: Partial<UiLabels>) => T",
+            "value": null,
+            "description": "One family's defaults with the overrides in force laid over them: an object with exactly the keys of `defaults`, an override winning where it is not `undefined`. A key of `overrides` the family does not read is left out, so a component never carries words it does not draw."
           },
           {
             "name": "mergeUiLabels",

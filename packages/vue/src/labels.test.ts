@@ -189,7 +189,9 @@ describe('labels installed once with createUiLabels', () => {
             global: { plugins: [createUiLabels({ copy: 'Kopieren' })] },
         });
         const provides = wrapper.vm.$.appContext.provides as Record<symbol, unknown>;
-        const seen = provides[Symbol.for('noix.brix.ui-labels')] as { value: UiLabels };
+        const seen = provides[Symbol.for('noix.brix.ui-label-overrides')] as {
+            value: Partial<UiLabels>;
+        };
 
         expect(seen.value.copy).toBe('Kopieren');
     });
@@ -207,8 +209,8 @@ describe('the injection key', () => {
             setup() {
                 // What another copy of this module would provide under.
                 provide(
-                    Symbol.for('noix.brix.ui-labels'),
-                    computed(() => ({ ...DEFAULT_UI_LABELS, dismiss: 'Provided elsewhere' })),
+                    Symbol.for('noix.brix.ui-label-overrides'),
+                    computed(() => ({ dismiss: 'Provided elsewhere' })),
                 );
 
                 return () => h(Reader);
@@ -239,7 +241,7 @@ describe('the injection key', () => {
     });
 
     it('uses the registry symbol, so two copies of the package share one key', () => {
-        const source = readFileSync(resolve(__dirname, 'labels.ts'), 'utf8');
-        expect(source).toContain("Symbol.for('noix.brix.ui-labels')");
+        const source = readFileSync(resolve(__dirname, 'lib/labelOverrides.ts'), 'utf8');
+        expect(source).toContain("Symbol.for('noix.brix.ui-label-overrides')");
     });
 });

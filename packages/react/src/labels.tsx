@@ -1,27 +1,6 @@
-import { mergeUiLabels, type UiLabels } from '@noix-dev/brix-core';
-import {
-    createContext,
-    useContext,
-    useMemo,
-    type Context,
-    type ReactElement,
-    type ReactNode,
-} from 'react';
-
-/**
- * The context an application provides labels through and a component reads them from. It is
- * created once and kept on `globalThis` under a registry symbol, on purpose: the contract only
- * works if the provider and the consumer hold the same context. If the dependency tree ever
- * resolves two copies of this package, a module-level `createContext()` would give each copy
- * its own, `useContext` would silently return the defaults, and the application's wording would
- * vanish with no error anywhere. A registry symbol is the same slot in every copy.
- */
-const LABELS_KEY = Symbol.for('noix.brix.ui-labels.react');
-
-const store = globalThis as unknown as Record<symbol, Context<UiLabels> | undefined>;
-const LabelsContext: Context<UiLabels> = (store[LABELS_KEY] ??= createContext<UiLabels>(
-    mergeUiLabels({}),
-));
+import { cleanUiLabels, mergeUiLabels, type UiLabels } from '@noix-dev/brix-core';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { LabelOverridesContext, useLabelOverrides } from './lib/labelOverrides';
 
 /**
  * Overrides the English defaults for everything below it. Only the given keys are replaced;
@@ -34,6 +13,10 @@ const LabelsContext: Context<UiLabels> = (store[LABELS_KEY] ??= createContext<Ui
  * Rendered once at the root of the tree, it is the install-once form, the counterpart of the Vue
  * package's `createUiLabels` plugin: React has no application plugin, and a locale switch is a
  * state change that re-renders this provider with other labels.
+ *
+ * What it provides is the overrides alone, with every key given as `undefined` dropped, through
+ * the context kept under `Symbol.for('noix.brix.ui-label-overrides.react')`; each component lays
+ * them over its own family's defaults.
  */
 export function UiLabelsProvider({
     labels,
@@ -45,12 +28,19 @@ export function UiLabelsProvider({
     // Keyed on the content, so an inline object literal does not re-render every consumer.
     const key = JSON.stringify(labels);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `labels`
-    const value = useMemo(() => mergeUiLabels(labels), [key]);
+    const value = useMemo(() => cleanUiLabels(labels), [key]);
 
-    return <LabelsContext value={value}>{children}</LabelsContext>;
+    return <LabelOverridesContext value={value}>{children}</LabelOverridesContext>;
 }
 
-/** The defaults merged with whatever an ancestor provided. */
+/**
+ * The defaults merged with whatever an ancestor provided.
+ *
+ * It returns every key of the table and merges the overrides over the whole table where it is
+ * called, so a caller brings the whole table of English defaults into its bundle.
+ */
 export function useUiLabels(): UiLabels {
-    return useContext(LabelsContext);
+    const overrides = useLabelOverrides();
+
+    return useMemo(() => mergeUiLabels(overrides), [overrides]);
 }

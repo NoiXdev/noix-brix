@@ -35,7 +35,7 @@ describe('ui labels in a component tree', () => {
     });
 
     it('keeps one context on globalThis under a registry symbol', async () => {
-        const key = Symbol.for('noix.brix.ui-labels.react');
+        const key = Symbol.for('noix.brix.ui-label-overrides.react');
         expect((globalThis as Record<symbol, unknown>)[key]).toBeDefined();
 
         // A second copy of the module, as a duplicated install would load it.

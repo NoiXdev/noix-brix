@@ -1,31 +1,21 @@
-import { mergeUiLabels, type UiLabels } from '@noix-dev/brix-core';
+import { cleanUiLabels, mergeUiLabels, type UiLabels } from '@noix-dev/brix-core';
 import {
     computed,
-    inject,
     provide,
     toValue,
     type ComputedRef,
-    type InjectionKey,
     type MaybeRefOrGetter,
     type Plugin,
 } from 'vue';
-
-/**
- * The key an application provides labels under and a component injects them from. It comes
- * from the global symbol registry on purpose: the contract only works if the provider and the
- * consumer, which live in different packages, hold the same key. If the dependency tree ever
- * resolves two copies of this package (two versions hoisted differently, a `link:` in one
- * place and a registry install in another), a plain `Symbol()` would give each copy its own
- * key, `inject` would silently return the defaults, and the application's wording would
- * vanish with no error anywhere. A registry symbol is the same key in every copy.
- *
- * Module-private: callers go through `createUiLabels`, `provideUiLabels` and `useUiLabels`.
- */
-const LABELS_KEY: InjectionKey<ComputedRef<UiLabels>> = Symbol.for('noix.brix.ui-labels');
+import { LABEL_OVERRIDES_KEY, useLabelOverrides } from './lib/labelOverrides';
 
 /**
  * Overrides the English defaults for everything below the calling component. Only the given
  * keys are replaced; the source may be reactive.
+ *
+ * What it provides is the overrides alone, with every key given as `undefined` dropped, under
+ * the registry key `Symbol.for('noix.brix.ui-label-overrides')`; each component lays them over
+ * its own family's defaults.
  *
  * A nested provider merges against the defaults, not against its parent's overrides, so it
  * drops whatever an outer provider set, the labels `createUiLabels` installed for the whole
@@ -34,8 +24,8 @@ const LABELS_KEY: InjectionKey<ComputedRef<UiLabels>> = Symbol.for('noix.brix.ui
  */
 export function provideUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): void {
     provide(
-        LABELS_KEY,
-        computed(() => mergeUiLabels(toValue(labels))),
+        LABEL_OVERRIDES_KEY,
+        computed(() => cleanUiLabels(toValue(labels))),
     );
 }
 
@@ -50,23 +40,29 @@ export function provideUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): vo
  * A `provideUiLabels` below it replaces these labels for its subtree: it merges its own over the
  * defaults, not over the application's, exactly as a nested `provideUiLabels` does. Nothing
  * here touches `window` or `document`, so it installs on a server-rendered application too.
+ *
+ * What it installs is the overrides alone, as `provideUiLabels` provides them; the merge with
+ * the defaults happens where a label is read.
  */
 export function createUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): Plugin {
     return {
         install(app) {
             app.provide(
-                LABELS_KEY,
-                computed(() => mergeUiLabels(toValue(labels))),
+                LABEL_OVERRIDES_KEY,
+                computed(() => cleanUiLabels(toValue(labels))),
             );
         },
     };
 }
 
-/** The defaults merged with whatever an ancestor provided. */
+/**
+ * The defaults merged with whatever an ancestor provided.
+ *
+ * It returns every key of the table and merges the overrides over the whole table where it is
+ * called, so a caller brings the whole table of English defaults into its bundle.
+ */
 export function useUiLabels(): ComputedRef<UiLabels> {
-    return inject(
-        LABELS_KEY,
-        computed(() => mergeUiLabels({})),
-        true,
-    );
+    const overrides = useLabelOverrides();
+
+    return computed(() => mergeUiLabels(overrides.value));
 }
