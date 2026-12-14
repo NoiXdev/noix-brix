@@ -2847,6 +2847,13 @@
             "description": "The labels the tag input family reads, with their English defaults."
           },
           {
+            "name": "TEXTAREA_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ textLimitReached: string; textLimitOver: string; }>",
+            "value": null,
+            "description": "The labels the textarea family reads, with their English defaults."
+          },
+          {
             "name": "TIME_ZONE_SELECT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2926,6 +2933,7 @@
           "SplitButtonLabels",
           "TableLabels",
           "TagInputLabels",
+          "TextareaLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
           "UiLabels",

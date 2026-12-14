@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { createNumberFormat, formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { TEXTAREA_LABELS, createNumberFormat, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -45,7 +45,7 @@ const props = withDefaults(
     },
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(TEXTAREA_LABELS);
 const state = computed(() => textLimitState(props.count, props.limit));
 const language = useUiLanguage();
 const format = (n: number) => createNumberFormat(props.locale ?? language.value).format(n);

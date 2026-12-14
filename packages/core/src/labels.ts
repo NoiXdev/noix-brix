@@ -50,6 +50,7 @@ import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
 import { TABLE_LABELS } from './labels/table';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
+import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -1398,6 +1399,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BUILD_STAMP_LABELS,
     ...ADDRESS_FIELD_LABELS,
     ...PIN_FIELD_LABELS,
+    ...TEXTAREA_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1478,8 +1480,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearanceDensityNormal: 'Normal',
     appearanceDensityCompact: 'Compact',
     appearanceDensityDense: 'Dense',
-    textLimitReached: 'Limit reached.',
-    textLimitOver: 'Over the limit by {excess}. It cannot be saved like this.',
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',

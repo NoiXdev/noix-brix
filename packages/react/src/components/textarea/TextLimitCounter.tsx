@@ -1,6 +1,6 @@
-import { createNumberFormat, formatLabel } from '@noix-dev/brix-core';
+import { TEXTAREA_LABELS, createNumberFormat, formatLabel } from '@noix-dev/brix-core';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';
@@ -56,7 +56,7 @@ export function TextLimitCounter({
     className,
     ...rest
 }: TextLimitCounterProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TEXTAREA_LABELS);
     const state = textLimitState(count, limit);
     const provided = useUiLanguage();
     const format = (n: number) => createNumberFormat(locale ?? provided).format(n);
