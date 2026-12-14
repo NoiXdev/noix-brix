@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useUiLabels } from '../../labels';
+import { SELECT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Select } from './Select';
 import { SelectContent } from './SelectContent';
@@ -62,7 +63,7 @@ export function SelectField({
     className,
     ...rest
 }: SelectFieldProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SELECT_LABELS);
     const drawn = options.filter((option) => option.value !== '');
     const placeholderText = placeholder ?? labels.selectPlaceholder;
 

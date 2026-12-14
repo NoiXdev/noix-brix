@@ -28,6 +28,7 @@ export * from './labels/date-time-picker';
 export * from './labels/merge';
 export * from './labels/multi-select';
 export * from './labels/search-select';
+export * from './labels/select';
 export * from './labels/tag-input';
 export * from './labels/toast';
 export * from './lineDiff';

@@ -871,7 +871,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 2368,
+    "lines": 2369,
     "roles": 21,
     "source": "brix",
     "tests": 3

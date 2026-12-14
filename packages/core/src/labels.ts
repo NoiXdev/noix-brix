@@ -7,6 +7,7 @@ import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
+import { SELECT_LABELS } from './labels/select';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TOAST_LABELS } from './labels/toast';
 
@@ -1308,6 +1309,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,
     ...TAG_INPUT_LABELS,
+    ...SELECT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',

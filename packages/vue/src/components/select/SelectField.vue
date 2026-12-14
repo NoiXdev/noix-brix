@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useUiLabels } from '../../labels';
+import { SELECT_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import Select from './Select.vue';
 import SelectContent from './SelectContent.vue';
@@ -56,7 +57,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SELECT_LABELS);
 const drawn = computed(() => props.options.filter((option) => option.value !== ''));
 
 function onChange(value: unknown): void {

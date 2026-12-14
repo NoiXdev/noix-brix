@@ -2546,6 +2546,13 @@
             "description": "The labels the search select family reads, with their English defaults."
           },
           {
+            "name": "SELECT_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ selectPlaceholder: string; }>",
+            "value": null,
+            "description": "The labels the select family reads, with their English defaults."
+          },
+          {
             "name": "TAG_INPUT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2568,6 +2575,7 @@
           "DateTimePickerLabels",
           "MultiSelectLabels",
           "SearchSelectLabels",
+          "SelectLabels",
           "TagInputLabels",
           "ToastLabels",
           "UiLabels"
