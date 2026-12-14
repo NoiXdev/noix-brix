@@ -7,6 +7,7 @@ import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
+import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TOAST_LABELS } from './labels/toast';
 
 /**
@@ -1306,6 +1307,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,
+    ...TAG_INPUT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1729,15 +1731,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorBlockquote: 'Quote',
     editorCodeBlock: 'Code block',
     editorClearFormatting: 'Remove formatting',
-    tagInputListLabel: 'Tags',
-    tagInputRemove: 'Remove tag {tag}',
-    tagInputAdded: 'Tag {tag} added',
-    tagInputRemoved: 'Tag {tag} removed',
-    tagInputDuplicate: '{tag} is already a tag.',
-    tagInputPasted: '{added} tags added, {refused} refused',
-    tagInputPasteDropped: '{count} more not read: one paste adds at most {max}.',
-    tagInputCount: '{count} of {max} tags',
-    tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',

@@ -1,4 +1,4 @@
-import { formatLabel, matchesOption } from '@noix-dev/brix-core';
+import { TAG_INPUT_LABELS, formatLabel, matchesOption } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
     ChangeEvent,
@@ -10,7 +10,7 @@ import type {
     KeyboardEvent,
     MouseEvent,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
@@ -212,7 +212,7 @@ export function TagInput({
     onCompositionEnd,
     ...rest
 }: TagInputProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TAG_INPUT_LABELS);
     const [tags, setTags] = useControllableState<string[]>({
         value,
         defaultValue: defaultValue ?? [],

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { formatLabel, matchesOption } from '@noix-dev/brix-core';
+import { TAG_INPUT_LABELS, formatLabel, matchesOption } from '@noix-dev/brix-core';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { takeListEscape } from '../../lib/escapeHold';
@@ -170,7 +170,7 @@ const emit = defineEmits<{
 defineOptions({ inheritAttrs: false });
 
 const attrs = useAttrs();
-const labels = useUiLabels();
+const labels = useFamilyLabels(TAG_INPUT_LABELS);
 
 const baseId = useId();
 const listId = `${baseId}-list`;

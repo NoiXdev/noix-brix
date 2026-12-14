@@ -2546,6 +2546,13 @@
             "description": "The labels the search select family reads, with their English defaults."
           },
           {
+            "name": "TAG_INPUT_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the tag input family reads, with their English defaults."
+          },
+          {
             "name": "TOAST_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
@@ -2561,6 +2568,7 @@
           "DateTimePickerLabels",
           "MultiSelectLabels",
           "SearchSelectLabels",
+          "TagInputLabels",
           "ToastLabels",
           "UiLabels"
         ]
