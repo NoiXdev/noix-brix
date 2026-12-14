@@ -1,4 +1,3 @@
-import { COMMON_LABELS } from './labels/common';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
@@ -1295,7 +1294,6 @@ export interface UiLabels {
  * reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it.
  */
 export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
-    ...COMMON_LABELS,
     ...TOAST_LABELS,
     ...DATE_FORMAT_LABELS,
     ...DATE_PICKER_LABELS,

@@ -2527,7 +2527,7 @@
           {
             "name": "TOAST_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ toastOpen: string; writeError: string; dismiss: string; cancel: string; }>",
+            "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
             "value": null,
             "description": "The labels the toast family reads, with their English defaults."
           }

@@ -2,14 +2,12 @@
 // module that holds the whole table of defaults.
 import type { UiLabels } from '../labels';
 
-// Declared first, so its values are typed `string` rather than their literal wording.
-const common = {
-    dismiss: 'Dismiss notice',
-    cancel: 'Cancel',
-} satisfies Partial<UiLabels>;
+// The words several families read, one constant each, named like the key and typed as it, with the
+// English default written once. A family names each word it reads in its own constant
+// (`{ dismiss, … }`), so it never carries a word it does not read. Not exported from the barrel.
 
-/**
- * The labels several families read, with their English defaults. Each such family spreads this
- * group into its own constant; the group is not exported from the barrel.
- */
-export const COMMON_LABELS = Object.freeze(common);
+/** The `dismiss` label's English default. */
+export const dismiss: UiLabels['dismiss'] = 'Dismiss notice';
+
+/** The `cancel` label's English default. */
+export const cancel: UiLabels['cancel'] = 'Cancel';

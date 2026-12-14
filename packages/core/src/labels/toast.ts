@@ -1,11 +1,11 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
-import { COMMON_LABELS } from './common';
+import { dismiss } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const toast = {
-    ...COMMON_LABELS,
+    dismiss,
     toastOpen: 'Open →',
     writeError: 'Something went wrong. Please try again.',
 } satisfies Partial<UiLabels>;
