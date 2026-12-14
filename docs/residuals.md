@@ -603,11 +603,12 @@ wants the recommendation to be one.
   to leave in Chromium; no browser was used to see how a real triple-click, or a drag, forms its
   range, and over a value the field truncates a browser's `Selection.toString()` has not been read
   either, so whether a whole-value selection matches there is not known.
-- **jsdom answers `containsNode(node, true)` with `true` for a range wholly after the node**
-  (measured: a range over a paragraph after the field), so in the suites a selection elsewhere whose
-  text equals the value's would pass the location half of the rule. What a browser answers there
-  was not checked; the case is not pinned anywhere, and the text half still refuses every other
-  selection elsewhere.
+- **jsdom answers `containsNode(node, true)` with `true` for a range wholly before or after the
+  node** (measured: a range over a paragraph after the field; read from its source for one before),
+  so in the suites a selection elsewhere whose text equals the value's would pass the location half
+  of the rule. The DOM standard asks for a range that intersects the node, so a browser that follows
+  it answers `false` there and the gap is the suites' alone; no browser was used to check it. The
+  case is not pinned anywhere, and the text half still refuses every other selection elsewhere.
 
 A collapsed selection, and a `display` with no text, are left to the browser (pinned in both
 packages): an empty `display=""` no longer writes `value` on a copy.
