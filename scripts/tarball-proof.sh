@@ -498,8 +498,10 @@ for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
 done
 # The catalogue slices (`src/catalogues/<lang>/<family>.json`) ship beside the whole catalogues:
 # one directory further down than the glob's first use, so a `files` list could drop them alone.
+# Not `grep -q`: it exits at the first match, GNU tar then dies of the closed pipe, and under
+# `pipefail` a slice that IS there reads as missing (the release runner, not bsdtar on a Mac).
 for slice in de/toast.json en/toast.json de/cron-field.json; do
-    tar -tzf "$CORE_TGZ" | grep -qxF "package/src/catalogues/$slice" ||
+    tar -tzf "$CORE_TGZ" | grep -xF "package/src/catalogues/$slice" >/dev/null ||
         fail "$(basename "$CORE_TGZ") lacks the catalogue slice src/catalogues/$slice"
 done
 
