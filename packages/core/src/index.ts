@@ -28,6 +28,7 @@ export * from './labels/build-stamp';
 export * from './labels/calendar-view';
 export * from './labels/callout';
 export * from './labels/change-diff';
+export * from './labels/chart';
 export * from './labels/chip';
 export * from './labels/code-editor';
 export * from './labels/colour-picker';

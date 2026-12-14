@@ -2518,6 +2518,13 @@
             "description": "The labels the change diff family reads, with their English defaults."
           },
           {
+            "name": "CHART_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ lineChartSummary: string; lineChartSeries: string; lineChartEmptyTitle: string; lineChartReadout: string; }>",
+            "value": null,
+            "description": "The labels the chart family reads, with their English defaults."
+          },
+          {
             "name": "CHIP_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ chipRemove: string; chipLocked: string; }>",
@@ -2961,6 +2968,7 @@
           "CalendarViewLabels",
           "CalloutLabels",
           "ChangeDiffLabels",
+          "ChartLabels",
           "ChipLabels",
           "CodeEditorLabels",
           "ColourPickerLabels",

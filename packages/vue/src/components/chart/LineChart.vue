@@ -29,6 +29,7 @@ export interface LineThreshold {
 <script setup lang="ts">
 import type { ChartData, ChartOptions, Scale } from 'chart.js';
 import {
+    CHART_LABELS,
     formatLabel,
     formatTimePoint,
     formatTimeTick,
@@ -44,7 +45,7 @@ import { computed, ref, useId, useSlots } from 'vue';
 import { Line } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import EmptyState from '../empty-state/EmptyState.vue';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
@@ -152,7 +153,7 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(CHART_LABELS);
 const summaryId = useId();
 
 const own = ref<string[]>([]);

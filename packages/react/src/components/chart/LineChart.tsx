@@ -1,6 +1,7 @@
 import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
 import { Chart, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
 import {
+    CHART_LABELS,
     formatLabel,
     formatTimePoint,
     formatTimeTick,
@@ -24,7 +25,7 @@ import {
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { EmptyState } from '../empty-state';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
@@ -209,7 +210,7 @@ export function LineChart({
     className,
     ...rest
 }: LineChartProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CHART_LABELS);
     const summaryId = useId();
     const [hidden, setHidden] = useControllableState({
         value: hiddenSeries,

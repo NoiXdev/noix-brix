@@ -6,6 +6,7 @@ import { BUILD_STAMP_LABELS } from './labels/build-stamp';
 import { CALENDAR_VIEW_LABELS } from './labels/calendar-view';
 import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
+import { CHART_LABELS } from './labels/chart';
 import { CHIP_LABELS } from './labels/chip';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COLOUR_PICKER_LABELS } from './labels/colour-picker';
@@ -1420,13 +1421,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHIP_LABELS,
     ...STATUS_DOT_LABELS,
     ...CALENDAR_VIEW_LABELS,
+    ...CHART_LABELS,
     sparklineRangeText: '{min} to {max}',
     sparklineFlatText: '{value} throughout',
     sparklineEmpty: 'no data',
-    lineChartSummary: '{start} to {end}, {count} series',
-    lineChartSeries: 'Series',
-    lineChartEmptyTitle: 'No data in this window',
-    lineChartReadout: '{time}: {values}',
     segmentedBarPart: '{label}, {value}, {share}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
