@@ -2532,6 +2532,13 @@
             "description": "Fills `{name}` placeholders in a label template; an unknown placeholder stays as written."
           },
           {
+            "name": "ICON_PICKER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the icon picker family reads, with their English defaults."
+          },
+          {
             "name": "mergeFamilyLabels",
             "kind": "function",
             "signature": "<T extends Partial<UiLabels>>(defaults: Readonly<T>, overrides: Partial<UiLabels>) => T",
@@ -2617,6 +2624,7 @@
           "DateTimePickerLabels",
           "FilterBarLabels",
           "FilterCheckMenuLabels",
+          "IconPickerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "ResultWindowLabels",

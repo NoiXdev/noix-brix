@@ -1,8 +1,8 @@
-import { resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
-import type { IconEntry, IconGroup, UiLabels } from '@noix-dev/brix-core';
+import { ICON_PICKER_LABELS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import type { IconEntry, IconGroup, IconPickerLabels } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -27,18 +27,7 @@ const GROUP_LABEL = {
     food: 'iconPickerGroupFood',
     nature: 'iconPickerGroupNature',
     symbols: 'iconPickerGroupSymbols',
-} as const satisfies Record<IconGroup, keyof UiLabels>;
-
-const LABEL_KEYS = [
-    'iconPickerChoose',
-    'iconPickerSearch',
-    'iconPickerCurrent',
-    'iconPickerNone',
-    'noMatches',
-    ...Object.values(GROUP_LABEL),
-] as const;
-
-type IconPickerLabels = Record<(typeof LABEL_KEYS)[number], string>;
+} as const satisfies Record<IconGroup, keyof IconPickerLabels>;
 
 export type IconPickerProps = Omit<
     ComponentPropsWithRef<'button'>,
@@ -318,7 +307,7 @@ export function IconPicker(props: IconPickerProps) {
         'aria-invalid': consumerInvalid,
         ...rest
     } = withoutFieldWiring(props, field);
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(ICON_PICKER_LABELS);
     // Inside a field its label, required and disabled hold; the picker's own label and required
     // do not.
     const label = field ? field.label : ownLabel;
@@ -337,7 +326,7 @@ export function IconPicker(props: IconPickerProps) {
         );
     }, [field, ownGiven]);
     const text = {
-        ...Object.fromEntries(LABEL_KEYS.map((key) => [key, contract[key]])),
+        ...contract,
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
         ...Object.fromEntries(Object.entries(labels ?? {}).filter(([, v]) => v !== undefined)),
     } as IconPickerLabels;

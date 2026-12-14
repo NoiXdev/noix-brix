@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
-import type { IconEntry, IconGroup, UiLabels } from '@noix-dev/brix-core';
+import { ICON_PICKER_LABELS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
+import type { IconEntry, IconGroup, IconPickerLabels } from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -174,18 +174,7 @@ const GROUP_LABEL = {
     food: 'iconPickerGroupFood',
     nature: 'iconPickerGroupNature',
     symbols: 'iconPickerGroupSymbols',
-} as const satisfies Record<IconGroup, keyof UiLabels>;
-
-const LABEL_KEYS = [
-    'iconPickerChoose',
-    'iconPickerSearch',
-    'iconPickerCurrent',
-    'iconPickerNone',
-    'noMatches',
-    ...Object.values(GROUP_LABEL),
-] as const;
-
-type IconPickerLabels = Record<(typeof LABEL_KEYS)[number], string>;
+} as const satisfies Record<IconGroup, keyof IconPickerLabels>;
 
 const props = withDefaults(
     defineProps<{
@@ -285,12 +274,12 @@ watchEffect(() => {
             'its own. Give them to the field.',
     );
 });
-const contract = useUiLabels();
+const contract = useFamilyLabels(ICON_PICKER_LABELS);
 
 const text = computed(
     () =>
         ({
-            ...Object.fromEntries(LABEL_KEYS.map((key) => [key, contract.value[key]])),
+            ...contract.value,
             // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
             ...Object.fromEntries(
                 Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined),
