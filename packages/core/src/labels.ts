@@ -13,6 +13,7 @@ import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { PAGINATION_LABELS } from './labels/pagination';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
+import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SELECT_LABELS } from './labels/select';
@@ -1330,6 +1331,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TABLE_LABELS,
     ...DATA_TABLE_LABELS,
     ...PAGINATION_LABELS,
+    ...ROW_ACTIONS_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1568,7 +1570,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     dialogDiscardTitle: 'Discard changes?',
     dialogDiscardKeep: 'Keep editing',
     dialogDiscardConfirm: 'Discard',
-    moreActions: 'More actions',
     cropTitle: 'Crop image',
     cropZoomIn: 'Zoom in',
     cropZoomOut: 'Zoom out',

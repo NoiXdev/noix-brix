@@ -2588,6 +2588,13 @@
             "description": "The labels the result window family reads, with their English defaults."
           },
           {
+            "name": "ROW_ACTIONS_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ moreActions: string; }>",
+            "value": null,
+            "description": "The labels the row actions family reads, with their English defaults."
+          },
+          {
             "name": "SEARCH_FIELD_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ searchFieldClear: string; }>",
@@ -2651,6 +2658,7 @@
           "MultiSelectLabels",
           "PaginationLabels",
           "ResultWindowLabels",
+          "RowActionsLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",

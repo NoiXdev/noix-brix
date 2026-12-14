@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    ROW_ACTIONS_LABELS,
     claimRowMenu,
     focusBeforeRowMenu,
     holdFocusReturn,
@@ -7,7 +8,7 @@ import {
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
@@ -99,7 +100,7 @@ defineSlots<{
     'kebab-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(ROW_ACTIONS_LABELS);
 const anchorDoor = useAnchorDoor();
 /** This instance's prefix for hint ids, so two rows on a page never share one. */
 const uid = useId();

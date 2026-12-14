@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+    ROW_ACTIONS_LABELS,
     claimRowMenu,
     focusBeforeRowMenu,
     holdFocusReturn,
@@ -18,7 +19,7 @@ import {
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
@@ -169,7 +170,7 @@ export function RowActionsMenu({
     kebab = true,
     kebabTooltip = false,
 }: RowActionsMenuProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(ROW_ACTIONS_LABELS);
     const linkDoor = useLinkDoor();
     const cursorOpen = open && point !== null;
     /** This instance's prefix for hint ids, so two rows on a page never share one. */

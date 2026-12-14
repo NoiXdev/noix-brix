@@ -88,3 +88,6 @@ export const sortableListHintCancel: UiLabels['sortableListHintCancel'] = 'cance
 
 /** The `sortableListKeySpace` label's English default. */
 export const sortableListKeySpace: UiLabels['sortableListKeySpace'] = 'Space';
+
+/** The `moreActions` label's English default. */
+export const moreActions: UiLabels['moreActions'] = 'More actions';
