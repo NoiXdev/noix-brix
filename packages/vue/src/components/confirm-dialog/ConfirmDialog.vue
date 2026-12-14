@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
+import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ComponentPublicInstance, computed, mergeProps, ref, useAttrs, watch } from 'vue';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
@@ -112,7 +113,7 @@ const emit = defineEmits<{
     (e: 'confirm'): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
 
 /** The whole percentage of a measured line, `null` while it is indeterminate. */
 const percent = computed<number | null>(() => {

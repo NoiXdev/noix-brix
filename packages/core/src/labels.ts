@@ -3,6 +3,7 @@ import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { COMMENTS_LABELS } from './labels/comments';
+import { CONFIRM_DIALOG_LABELS } from './labels/confirm-dialog';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
 import { COPY_LABELS } from './labels/copy';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
@@ -1372,6 +1373,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...COPY_LABELS,
     ...CHANGE_DIFF_LABELS,
     ...DIALOG_LABELS,
+    ...CONFIRM_DIALOG_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1475,7 +1477,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedAgainText: 'Everything on the page is as you left it.',
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
-    confirm: 'Confirm',
     appearanceTitle: 'Appearance',
     appearanceOpen: 'Appearance settings: {theme}',
     appearanceTheme: 'Theme',

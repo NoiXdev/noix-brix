@@ -2504,6 +2504,13 @@
             "description": "The labels the comments family reads, with their English defaults."
           },
           {
+            "name": "CONFIRM_DIALOG_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ cancel: string; confirm: string; }>",
+            "value": null,
+            "description": "The labels the confirm dialog family reads, with their English defaults."
+          },
+          {
             "name": "CONTEXT_MENU_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ tableActions: string; }>",
@@ -2790,6 +2797,7 @@
           "CodeEditorLabels",
           "ComboboxLabels",
           "CommentsLabels",
+          "ConfirmDialogLabels",
           "ContextMenuLabels",
           "CopyLabels",
           "CronFieldLabels",

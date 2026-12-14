@@ -1,6 +1,7 @@
+import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
 import { createConfirmGuard } from '../../lib/confirmGuard';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -144,7 +145,7 @@ export function ConfirmDialog({
     onOpenAutoFocus,
     ...rest
 }: ConfirmDialogProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
     const cancel = useRef<HTMLButtonElement>(null);
 
     const percent =

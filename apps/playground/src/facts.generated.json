@@ -235,10 +235,10 @@
   },
   "confirm-dialog": {
     "composes": {},
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 680,
+    "lines": 681,
     "roles": 11,
     "source": "brix",
     "tests": 1
