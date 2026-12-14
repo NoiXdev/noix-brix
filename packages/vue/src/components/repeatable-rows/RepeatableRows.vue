@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T">
 import {
+    REPEATABLE_ROWS_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -17,7 +18,7 @@ import {
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { Button } from '../button';
@@ -148,7 +149,7 @@ defineSlots<{
     }): unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
 

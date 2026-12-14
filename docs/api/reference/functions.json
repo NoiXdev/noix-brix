@@ -2588,6 +2588,13 @@
             "description": "The labels the pagination family reads, with their English defaults."
           },
           {
+            "name": "REPEATABLE_ROWS_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the repeatable rows family reads, with their English defaults."
+          },
+          {
             "name": "RESULT_WINDOW_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2679,6 +2686,7 @@
           "MorphSelectLabels",
           "MultiSelectLabels",
           "PaginationLabels",
+          "RepeatableRowsLabels",
           "ResultWindowLabels",
           "RowActionsLabels",
           "SearchFieldLabels",

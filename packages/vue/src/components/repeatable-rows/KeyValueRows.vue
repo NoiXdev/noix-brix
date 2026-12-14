@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { REPEATABLE_ROWS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { computed } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Input } from '../input';
 import { formatKeyValue, keyValueEmpty, parseKeyValue } from './keyValue';
 import RepeatableRows from './RepeatableRows.vue';
@@ -69,7 +69,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', rows: KeyValueRow[]): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
 const columns = computed(() => [
     { key: 'key', label: props.keyLabel ?? labels.value.keyValueRowsKey },
     { key: 'value', label: props.valueLabel ?? labels.value.keyValueRowsValue },

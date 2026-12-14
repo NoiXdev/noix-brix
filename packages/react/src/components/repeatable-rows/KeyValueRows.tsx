@@ -1,5 +1,5 @@
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { REPEATABLE_ROWS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { Input } from '../input';
 import { formatKeyValue, keyValueEmpty, parseKeyValue } from './keyValue';
 import { RepeatableRows, type RepeatableRowsProps } from './RepeatableRows';
@@ -35,7 +35,7 @@ export function KeyValueRows({
     disabled = false,
     ...rest
 }: KeyValueRowsProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
     const columns = [
         { key: 'key', label: keyLabel ?? labels.keyValueRowsKey },
         { key: 'value', label: valueLabel ?? labels.keyValueRowsValue },

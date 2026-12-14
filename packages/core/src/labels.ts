@@ -13,6 +13,7 @@ import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { PAGINATION_LABELS } from './labels/pagination';
+import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
@@ -1338,6 +1339,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CONTEXT_MENU_LABELS,
     ...SPLIT_BUTTON_LABELS,
     ...SORTABLE_LIST_LABELS,
+    ...REPEATABLE_ROWS_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1696,24 +1698,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     boardInstructions:
         'Press Space to pick up. Arrow keys move. Space drops. Escape cancels. Enter opens.',
     boardHandle: 'Move {card}',
-    repeatableRowsAdd: 'Add a row',
-    repeatableRowsCount: '{count} of {max}',
-    repeatableRowsAtLeast: ' (at least {min})',
-    repeatableRowsRemove: 'Remove row {index}',
-    repeatableRowsRemoveNamed: 'Remove row {index}: {label}',
-    repeatableRowsAdded: 'Row {index} added',
-    repeatableRowsRemoved: 'Row {index} removed',
-    repeatableRowsRow: 'Row {index} of {count}',
-    repeatableRowsFieldName: '{column}, row {index}',
-    repeatableRowsReorder: 'Reorder row {index}',
-    repeatableRowsEmpty: 'No rows yet.',
-    repeatableRowsViewRows: 'Rows',
-    repeatableRowsViewText: 'Text',
-    repeatableRowsViewLabel: 'Edit {label} as',
-    repeatableRowsTextName: '{label} as text',
-    keyValueRowsKey: 'Name',
-    keyValueRowsValue: 'Value',
-    keyValueRowsLineError: 'Line {line}: a row needs a = between the name and the value.',
     formFieldOptional: '(optional)',
     durationFieldUnit: 'hours and minutes',
     durationFieldUnitShort: 'h',

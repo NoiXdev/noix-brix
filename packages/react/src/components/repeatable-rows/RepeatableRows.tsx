@@ -1,4 +1,5 @@
 import {
+    REPEATABLE_ROWS_LABELS,
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
@@ -19,7 +20,7 @@ import {
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
@@ -191,7 +192,7 @@ export function RepeatableRows<T>({
     ref,
     ...rest
 }: RepeatableRowsProps<T>) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
 

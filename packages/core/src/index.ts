@@ -34,6 +34,7 @@ export * from './labels/merge';
 export * from './labels/morph-select';
 export * from './labels/multi-select';
 export * from './labels/pagination';
+export * from './labels/repeatable-rows';
 export * from './labels/result-window';
 export * from './labels/row-actions';
 export * from './labels/search-field';
