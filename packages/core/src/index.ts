@@ -27,6 +27,7 @@ export * from './labels/build-stamp';
 export * from './labels/callout';
 export * from './labels/change-diff';
 export * from './labels/code-editor';
+export * from './labels/colour-picker';
 export * from './labels/combobox';
 export * from './labels/comments';
 export * from './labels/confirm-dialog';

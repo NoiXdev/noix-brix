@@ -2518,6 +2518,13 @@
             "description": "The labels the code editor family reads, with their English defaults."
           },
           {
+            "name": "COLOUR_PICKER_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ colourPickerChoose: string; colourPickerNone: string; colourPickerCustom: string; colourPickerMix: string; }>",
+            "value": null,
+            "description": "The labels the colour picker family reads, with their English defaults."
+          },
+          {
             "name": "COMBOBOX_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ search: string; clearSelection: string; loadingResults: string; noMatches: string; createOption: string; }>",
@@ -2918,6 +2925,7 @@
           "CalloutLabels",
           "ChangeDiffLabels",
           "CodeEditorLabels",
+          "ColourPickerLabels",
           "ComboboxLabels",
           "CommentsLabels",
           "ConfirmDialogLabels",

@@ -1,8 +1,8 @@
-import { normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
+import { COLOUR_PICKER_LABELS, normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
 import type { ColourSwatch, HexCase } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -257,7 +257,7 @@ export function ColourPicker(props: ColourPickerProps) {
         'aria-invalid': consumerInvalid,
         ...rest
     } = withoutFieldWiring(props, field);
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(COLOUR_PICKER_LABELS);
     // Inside a field its label, required and disabled hold; the picker's own label and required
     // do not.
     const label = field ? field.label : ownLabel;

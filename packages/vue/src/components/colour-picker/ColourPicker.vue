@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
+import { COLOUR_PICKER_LABELS, normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
 import type { ColourSwatch, HexCase } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -220,7 +220,7 @@ watchEffect(() => {
             'its own. Give them to the field.',
     );
 });
-const contract = useUiLabels();
+const contract = useFamilyLabels(COLOUR_PICKER_LABELS);
 
 const text = computed<ColourPickerLabels>(() => ({
     colourPickerChoose: contract.value.colourPickerChoose,

@@ -5,6 +5,7 @@ import { BUILD_STAMP_LABELS } from './labels/build-stamp';
 import { CALLOUT_LABELS } from './labels/callout';
 import { CHANGE_DIFF_LABELS } from './labels/change-diff';
 import { CODE_EDITOR_LABELS } from './labels/code-editor';
+import { COLOUR_PICKER_LABELS } from './labels/colour-picker';
 import { COMBOBOX_LABELS } from './labels/combobox';
 import { COMMENTS_LABELS } from './labels/comments';
 import { CONFIRM_DIALOG_LABELS } from './labels/confirm-dialog';
@@ -1408,6 +1409,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DURATION_FIELD_LABELS,
     ...MONEY_FIELD_LABELS,
     ...TIME_PICKER_LABELS,
+    ...COLOUR_PICKER_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1488,10 +1490,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearanceDensityNormal: 'Normal',
     appearanceDensityCompact: 'Compact',
     appearanceDensityDense: 'Dense',
-    colourPickerChoose: 'Choose a colour',
-    colourPickerNone: 'No colour',
-    colourPickerCustom: 'Custom colour',
-    colourPickerMix: 'Mix your own',
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',
