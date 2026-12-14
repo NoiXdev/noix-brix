@@ -74,6 +74,38 @@ function findings(file: string, text: string): string[] {
     );
 }
 
+/** The constant a family directory's files read: `components/data-table/…` → `DATA_TABLE_LABELS`. */
+function ownConstant(file: string): string | null {
+    const match = /^components\/([^/]+)\//.exec(file);
+
+    return match ? `${match[1]!.toUpperCase().replaceAll('-', '_')}_LABELS` : null;
+}
+
+/**
+ * What a family file reads of the label constants: how many `useFamilyLabels` calls name a
+ * constant, and each breach as `file: …`: a call that names another family's constant or no
+ * constant at all, and any other family's `…_LABELS` the file names in code, for whatever use.
+ * The whole table is the other rule's, above.
+ */
+function familyReads(file: string, text: string): { calls: number; breaches: string[] } {
+    const own = ownConstant(file);
+    if (own === null) return { calls: 0, breaches: [] };
+    const body = code(text);
+    const breaches: string[] = [];
+    let calls = 0;
+    for (const call of body.matchAll(/\buseFamilyLabels\s*\(\s*([A-Za-z_$][\w$]*)?/g)) {
+        const named = call[1];
+        if (named === own) calls += 1;
+        else breaches.push(`${file}: useFamilyLabels(${named ?? '…'})`);
+    }
+    const names = new Set(body.match(/\b[A-Z][A-Z0-9_]*_LABELS\b/g) ?? []);
+    for (const name of names) {
+        if (name !== own && name !== 'DEFAULT_UI_LABELS') breaches.push(`${file}: ${name}`);
+    }
+
+    return { calls, breaches };
+}
+
 describe('the reach of the whole table of labels', () => {
     it('reads files to check', () => {
         const files = sources(src);
@@ -110,5 +142,42 @@ describe('the reach of the whole table of labels', () => {
             .flatMap((file) => findings(file, readFileSync(join(src, file), 'utf8')));
 
         expect(offenders).toEqual([]);
+    });
+});
+
+describe('a family and its own labels', () => {
+    it('holds a call to its directory’s constant, and names a foreign one wherever it is used', () => {
+        const file = 'components/data-table/DataTable.tsx';
+        expect(familyReads(file, 'const labels = useFamilyLabels(DATA_TABLE_LABELS);')).toEqual({
+            calls: 1,
+            breaches: [],
+        });
+        expect(familyReads(file, 'const labels = useFamilyLabels(TABLE_LABELS);').breaches).toEqual(
+            [`${file}: useFamilyLabels(TABLE_LABELS)`, `${file}: TABLE_LABELS`],
+        );
+        expect(familyReads(file, 'const labels = useFamilyLabels(words);').breaches).toEqual([
+            `${file}: useFamilyLabels(words)`,
+        ]);
+        expect(familyReads(file, 'const close = COPY_LABELS.copied;').breaches).toEqual([
+            `${file}: COPY_LABELS`,
+        ]);
+        expect(familyReads(file, '// reads COPY_LABELS through the copy button').breaches).toEqual(
+            [],
+        );
+        expect(familyReads('lib/x.ts', 'useFamilyLabels(TABLE_LABELS);')).toEqual({
+            calls: 0,
+            breaches: [],
+        });
+    });
+
+    it('reads only its own family’s constant, in every component directory', () => {
+        const reads = sources(src).map((file) =>
+            familyReads(file, readFileSync(join(src, file), 'utf8')),
+        );
+        const calls = reads.reduce((sum, read) => sum + read.calls, 0);
+
+        // A scan that finds no call has read nothing, which is not a pass.
+        expect(calls).toBeGreaterThan(50);
+        expect(reads.flatMap((read) => read.breaches)).toEqual([]);
     });
 });
