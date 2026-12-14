@@ -1,4 +1,9 @@
-import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
+import {
+    MULTI_SELECT_LABELS,
+    formatLabel,
+    matchesOption,
+    optionSections,
+} from '@noix-dev/brix-core';
 import {
     Fragment,
     useCallback,
@@ -16,7 +21,7 @@ import type {
     KeyboardEvent,
     MouseEvent,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
@@ -203,7 +208,7 @@ export function MultiSelect({
     onChange,
     ...rest
 }: MultiSelectProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(MULTI_SELECT_LABELS);
     const [model, setModel] = useControllableState<string[]>({
         value,
         defaultValue: defaultValue ?? [],

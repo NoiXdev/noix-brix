@@ -2532,6 +2532,13 @@
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
           },
           {
+            "name": "MULTI_SELECT_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the multi select family reads, with their English defaults."
+          },
+          {
             "name": "SEARCH_SELECT_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2552,6 +2559,7 @@
           "DatePickerLabels",
           "DateRangePickerLabels",
           "DateTimePickerLabels",
+          "MultiSelectLabels",
           "SearchSelectLabels",
           "ToastLabels",
           "UiLabels"

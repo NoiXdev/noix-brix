@@ -5,6 +5,7 @@ import { DATE_PICKER_LABELS } from './labels/date-picker';
 import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { cleanUiLabels } from './labels/merge';
+import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { TOAST_LABELS } from './labels/toast';
 
@@ -1304,6 +1305,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CRON_FIELD_LABELS,
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
+    ...MULTI_SELECT_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1727,16 +1729,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorBlockquote: 'Quote',
     editorCodeBlock: 'Code block',
     editorClearFormatting: 'Remove formatting',
-    multiSelectListLabel: 'Chosen',
-    multiSelectListName: '{label}: {count}',
-    multiSelectMore: '+{count} more',
-    multiSelectShowMore: 'Show {count} more chosen',
-    multiSelectShowFewer: 'Show fewer',
-    multiSelectMaxReason: 'Up to {max}. Remove one to choose another.',
-    multiSelectLimitReached: 'Limit reached',
-    multiSelectAdded: '{label} added. {count} chosen.',
-    multiSelectRemoved: '{label} removed. {count} chosen.',
-    multiSelectUnfolded: 'All {count} chosen are shown. Backspace again removes {label}.',
     tagInputListLabel: 'Tags',
     tagInputRemove: 'Remove tag {tag}',
     tagInputAdded: 'Tag {tag} added',

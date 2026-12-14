@@ -29,3 +29,6 @@ export const createOption: UiLabels['createOption'] = 'Create “{term}”';
 
 /** The `selectPlaceholder` label's English default. */
 export const selectPlaceholder: UiLabels['selectPlaceholder'] = 'Select…';
+
+/** The `multiSelectListName` label's English default. */
+export const multiSelectListName: UiLabels['multiSelectListName'] = '{label}: {count}';
