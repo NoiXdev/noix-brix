@@ -1,5 +1,8 @@
 > Amended by [0020](0020-core-has-no-framework.md): the key now lives in `@noix-dev/brix-vue`.
 
+> Amended by [0035](0035-labels-per-family.md) on 2026-12-14: the context carries the overrides only, under
+> `Symbol.for('noix.brix.ui-label-overrides')` (Vue) and `Symbol.for('noix.brix.ui-label-overrides.react')` (React).
+
 # 0008 — The label injection key comes from the global symbol registry
 
 ## Context

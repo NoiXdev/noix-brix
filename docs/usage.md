@@ -88,7 +88,9 @@ Requires React 19.
 
 - `UiLabelsProvider` takes `labels`, a partial `UiLabels`, and overrides the English defaults
   for everything below it. A nested provider drops what an outer one set.
-- `useUiLabels` returns the labels in force.
+- `useUiLabels` returns the labels in force, and brings the whole table of English defaults into
+  the bundle of whoever calls it. To load a translation per family, see "Wording: a catalogue per
+  family" below.
 - `UiLanguageProvider` takes `language`, a BCP 47 tag, and is the language of every family below
   it that writes dates, times, numbers, money or time zones (the families the Vue package's
   `createUiLanguage` reaches) when the family is given no `locale` of its own. A nested provider
@@ -188,6 +190,39 @@ and keep the same defaults: month and weekday names follow `locale`, else the la
 when that is empty or refused (`en_US`), the typed format is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM`
 with a time), the week starts on Monday, the time list is 24-hour, and the range field reads its
 own labels' words back.
+
+## Wording: a catalogue per family
+
+Every word a component draws of its own has an English default, and an application replaces
+them through `createUiLabels` or `provideUiLabels` (Vue) or `UiLabelsProvider` (React). A bundle
+carries the English defaults only of the families it draws, with nothing to configure
+([ADR 0035](decisions/0035-labels-per-family.md)).
+
+The German and English catalogues come whole, `@noix-dev/brix-core/catalogues/de.json`, and in
+one slice per family, `@noix-dev/brix-core/catalogues/de/<family>.json`, named after the family
+in lowercase with dashes (`toast`, `data-table`, `date-picker`, …). The whole catalogue still works, and it
+brings every family's wording into your bundle. To ship only what you draw, import the slice of
+each family you use and spread them into the provider:
+
+```ts
+import { createUiLabels } from '@noix-dev/brix-vue';
+import dataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
+
+app.use(createUiLabels({ ...dataTable, ...toast }));
+```
+
+```tsx
+<UiLabelsProvider labels={{ ...dataTable, ...toast }}>{children}</UiLabelsProvider>
+```
+
+A word several families share is in each of their slices, so the order of the spread does not
+matter. A family that draws another family's component for you does not bring that family's
+words: a component reads its own family's, so load the slice of each family on the page,
+including one drawn inside another. A family whose slice is missing draws its English default.
+
+`useUiLabels()` returns every label in force. Calling it in your own code brings the whole table
+of English defaults into your bundle, wherever it is called; the components never call it.
 
 ## Server rendering
 

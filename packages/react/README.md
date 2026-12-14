@@ -132,7 +132,7 @@ An application that never imports the paths installs and builds without the libr
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
-- `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
+- `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree, see "Wording" below.
 - `UiLanguageProvider` and `useUiLanguage`: the language for a subtree, see "The language" below.
 - `useToasts`: the live toasts from the core store.
 - `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
@@ -900,6 +900,33 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   or an `apply*` call, because it reads the state through `subscribeAppearance`. `layout` is
   `rows` (a settings card) or `popover` (one trigger and a panel, `align` picks the edge). The
   panel is not teleported, so an ancestor with `overflow: hidden` clips it.
+
+## Wording
+
+Every word a component draws of its own comes from one label contract, English by default, and a
+bundle carries the English defaults only of the families it draws. Give your wording once, at the
+root. The whole catalogue works and brings every family's wording; to ship only yours, import the
+slice named after each family you use and spread them together:
+
+```tsx
+import { UiLabelsProvider } from '@noix-dev/brix-react';
+import dataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
+
+const labels = { ...dataTable, ...toast };
+
+<UiLabelsProvider labels={labels}>{app}</UiLabelsProvider>;
+```
+
+Only the keys you give are replaced. A nested provider replaces an outer one's wording for its
+subtree, so restate every key the subtree needs. A word several families share is in each of
+their slices. Load the slice of every family on the page, including one another family draws for
+you: a component reads its own family's words, and a family without its slice draws the English
+default. The whole catalogue is `@noix-dev/brix-core/catalogues/de.json`.
+
+`useUiLabels()` returns every label in force. Called in your own code, it brings the whole table
+of English defaults into your bundle; the components never call it. It is not the Vue package's
+provider: a Vue `createUiLabels` does not reach a React tree.
 
 ## Links through your router
 

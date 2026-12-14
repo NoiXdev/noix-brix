@@ -3,6 +3,10 @@
 Amends [0001](0001-three-package-split.md) (Vue as an optional peer of core) and
 [0008](0008-symbol-for-label-key.md) (where the label key lives).
 
+Amended by [0035](0035-labels-per-family.md) on 2026-12-14: the defaults are composed from one module per
+family, and the providers carry the overrides only, under `Symbol.for('noix.brix.ui-label-overrides')`
+(Vue) and `Symbol.for('noix.brix.ui-label-overrides.react')` (React).
+
 ## Context
 
 `@noix-dev/brix-core` was framework-free except for two things: `provideUiLabels` and

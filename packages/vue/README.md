@@ -91,6 +91,25 @@ updates every component without a remount. `provideUiLabels(labels)` in a compon
 the wording for that subtree instead, and wins there: it merges its own keys over the defaults,
 not over the application's, so restate every key the subtree needs.
 
+A bundle carries the English defaults only of the families it draws. The whole catalogue above
+brings every family's wording; to ship only yours, import the slice named after each family you
+use, one file per family beside the whole catalogue, and spread them together:
+
+```ts
+import { createUiLabels } from '@noix-dev/brix-vue';
+import dataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
+
+app.use(createUiLabels({ ...dataTable, ...toast }));
+```
+
+A word several families share is in each of their slices. Load the slice of every family on the
+page, including one another family draws for you: a component reads its own family's words, and a
+family without its slice draws the English default.
+
+`useUiLabels()` returns every label in force. Called in your own code, it brings the whole table
+of English defaults into your bundle; the components never call it.
+
 ## Links through your router
 
 Every family that draws a `to` link draws it through one link door. With none, it draws your

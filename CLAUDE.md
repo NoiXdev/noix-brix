@@ -25,7 +25,8 @@ survives being addressed in another language, which is exactly when it gets brok
 
 The carve-out is label **data**, and it is not confined to one file. The German catalogue
 (`packages/core/src/catalogues/de.json`) is data, not prose: its values are user-facing
-wording, while its keys and the code around it stay English. The same holds for the German
+wording, while its keys and the code around it stay English. Its per-family slices under
+`catalogues/de/` are generated from it and are the same data. The same holds for the German
 label values inside `packages/vue/src/components/appearance-picker/AppearancePicker.test.ts`
 (the case "takes every word from the label contract"): they stand for an application's own
 wording, and a value in another language is the one kind that cannot satisfy that assertion
@@ -1152,11 +1153,17 @@ them resolves to nothing.
 
 ### 7. The label injection key is `Symbol.for`, deliberately
 
-`packages/vue/src/labels.ts` takes the key from the global symbol registry (core holds the
-label contract and `mergeUiLabels`, and no framework; ADR 0020). The contract
+The key is `Symbol.for('noix.brix.ui-label-overrides')`, taken from the global symbol registry
+in the private module `packages/vue/src/lib/labelOverrides.ts` (core holds the label contract,
+the family constants and the merges, and no framework; ADR 0020). What it carries is the
+overrides alone, with every `undefined` key dropped, never a merged table: each component lays
+them over its own family's defaults (ADR 0035). The contract
 only works if the provider and the consumer — which live in different packages — hold the
-same key. The React package keeps its own key and does not meet this one (see "For React
-contributors"). If the dependency tree ever resolves two copies of the package (two versions
+same key. The React package keeps its own key,
+`Symbol.for('noix.brix.ui-label-overrides.react')` in its `lib/labelOverrides.ts`, and does not
+meet this one (see "For React contributors"). Both keys replaced the older `noix.brix.ui-labels`
+ones when the content changed shape, so a copy of a package from before that change and one from
+after it do not see each other's overrides. If the dependency tree ever resolves two copies of the package (two versions
 hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
 each copy its own key, `inject` falls back to the English defaults, and the application's
 own wording disappears with no error anywhere. Do not "modernise" it. The language provider
@@ -1209,7 +1216,8 @@ else — the three packages whose suites live inside `src` exclude them there �
 `exports` map points straight at source: `.css` (the entry; `./wiring.css`, the wiring without Tailwind's entry and without the page rules; `./shadow.css`, Tailwind's registered properties for a shadow root only, beside the ordinary entry; the themes; the fonts; ADR 0032), `.ts` (the colour maths, the theme check, the runtime accent; ADR 0033) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check`, as `src/readings.ts` is only through `./theme-check` and `./accent` and `src/accentGrounds.ts` only through `./accent`, which re-exports its function, and `src/base.css`, the entry's page rules, ships and is imported by the entry alone — `.ts`, `.tsx` and `.css`
 in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
 components), and in `core` both `.ts` and the label catalogues as
-`./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus
+`./catalogues/*.json` (`de.json` and `en.json` are public API, not internals, and so are the
+per-family slices the same pattern reaches, `catalogues/<lang>/<family>.json`; ADR 0035), plus
 `./package.json` in all four. So the consuming application's own bundler compiles the
 components and its own Tailwind compiles the classes. That is what lets a theme, a mode and
 an accent set all change the same utility at runtime.
@@ -2177,7 +2185,8 @@ code:
   and the Vue twin is `useAnchorDoor`). The door's component must pass the class, the attributes
   and the listeners it is given on to its anchor.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
-  under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
+  under `Symbol.for('noix.brix.ui-label-overrides.react')` (`lib/labelOverrides.ts`), for the
+  reason invariant 7 gives, and like the Vue key it carries the overrides only. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).
 - **The language provider is the label context's twin.** `UiLanguageProvider` and
   `useUiLanguage` (`src/language.tsx`) keep one context on `globalThis` under
@@ -2284,6 +2293,18 @@ code:
   fails `pnpm test`; the `TYPECHECK_ONLY` list in those suites is pinned by name and must stay
   empty unless the owner decides otherwise. A new family ships its example in its own commit.
 
+- **A family that reads a label has a module in core's `labels/`** (ADR 0035):
+  `packages/core/src/labels/<family>.ts`, named after the component directory, exported from
+  core's barrel, with a frozen `<FAMILY>_LABELS` holding exactly the keys the family reads and
+  their English defaults, and its type `<Family>Labels` — `<Family>UiLabels` where a component
+  package already names its `labels` prop's type `<Family>Labels` (the address field, the crop
+  dialog and the image upload). Its components read through the private
+  `useFamilyLabels(<FAMILY>_LABELS)` (`lib/familyLabels.ts` in each package), never through
+  `useUiLabels()`, which brings the whole table into the bundle; `labelReach.test.ts` in each
+  package holds that, and core's `labels/reach.test.ts` holds that no other core module reaches
+  the whole table. A word several families read is defined once, in `labels/common.ts`, and
+  named by each family that reads it. When a family's keys change, run `pnpm labels` and commit
+  the slices it writes; `pnpm labels:check` holds them.
 - **Density is a user preference, never a theme property.** A theme says what the
   application looks like; density says how much of it fits on a screen. No theme file
   touches `data-brix-table-density` or `data-brix-page-density`.
@@ -2322,6 +2343,7 @@ pnpm facts:check      # both playgrounds' generated facts bars, against the sour
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
 pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; every family has an example of at most 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
+pnpm labels:check     # every family's catalogue slices against de.json, en.json and its label constant (`pnpm labels` writes them)
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one, a framework-free one and a Nuxt one among them, and serves two with a dev server
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)

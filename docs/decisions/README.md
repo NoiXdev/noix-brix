@@ -43,6 +43,7 @@ The repository's own files are the long version. These say _why_.
 | [0032](0032-shadow-root-wrapper.md)                 | Inside a shadow root, an inner wrapper carries the theme, and no theme has `:host`   |
 | [0033](0033-runtime-accent.md)                      | An accent from one colour is derived at run time by the tokens package, as a sheet   |
 | [0034](0034-vue-server-rendering.md)                | The Vue barrel and five doors render under a server and hydrate without a warning    |
+| [0035](0035-labels-per-family.md)                   | Each family reads its own labels; a provider carries only the overrides              |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

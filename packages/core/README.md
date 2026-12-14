@@ -18,7 +18,10 @@ applications. Nine things, no dependencies:
 - **The label contract.** A typed set of interface strings an application fills
   with its own wording, with German and English catalogues to start from, so the
   components carry no hard-coded text. `mergeUiLabels` lays an application's
-  wording over the defaults.
+  wording over the defaults. Each family's defaults are a constant of their own
+  (`TOAST_LABELS`, `DATA_TABLE_LABELS`, …), so a bundle carries the words only of the
+  families it draws. The catalogues come whole (`catalogues/de.json`) and in one
+  slice per family (`catalogues/de/toast.json`); see "Wording" below.
 - **The toast store.** `toast.success` and `toast.error` queue a message, and each takes a
   per-toast `duration`. `toast.task` returns a handle that reports progress and then settles in
   place, `toast.promise` does the same for a promise, and a running task is never dropped by the
@@ -118,6 +121,30 @@ The functions read and write the document directly, so call them in a browser.
 
 The roles these attributes bind live in `@noix-dev/brix-tokens`; without that
 stylesheet there is nothing for `data-brix-theme` to select.
+
+## Wording
+
+The catalogues are plain JSON, a partial label set each, handed to the component package's
+provider (`createUiLabels` in `@noix-dev/brix-vue`, `UiLabelsProvider` in
+`@noix-dev/brix-react`). The whole catalogue, `catalogues/de.json`, still works and brings every
+family's wording. To ship only the families you draw, import the slice named after each of them
+and spread them together:
+
+```ts
+import dataTable from '@noix-dev/brix-core/catalogues/de/data-table.json';
+import toast from '@noix-dev/brix-core/catalogues/de/toast.json';
+
+const labels = { ...dataTable, ...toast };
+```
+
+A word several families share is in each of their slices. Load the slice of every family on the
+page, including one that another family draws for you: each component reads its own family's
+words, and a family without its slice draws the English default. The type of one family's labels
+is exported beside its constant (`ToastLabels`, so a slice of your own can be typed
+`Partial<ToastLabels>`).
+
+`useUiLabels()` in either component package returns every label in force, and calling it in
+application code brings the whole table of English defaults into the bundle.
 
 ## Repository
 
