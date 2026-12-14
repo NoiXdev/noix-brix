@@ -66,6 +66,7 @@ import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
+import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -1430,20 +1431,11 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEGMENTED_BAR_LABELS,
     ...STAT_TILE_LABELS,
     ...TIMER_CHIP_LABELS,
+    ...TIMELINE_LABELS,
     blockingRetry: 'Try now',
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',
     blockingConnected: 'Connected',
-    timelineToday: 'Today',
-    timelineYesterday: 'Yesterday',
-    timelineLoadMore: 'Load older activity',
-    timelineMoreLoaded: '{count} more entries',
-    timelineEmptyTitle: 'No activity yet',
-    timelineEmptyText: 'Changes will be listed here.',
-    timelineShowEntries: 'Show {count} entries',
-    timelineShowEntriesOne: 'Show 1 entry',
-    timelineHideEntries: 'Hide {count} entries',
-    timelineHideEntriesOne: 'Hide 1 entry',
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

@@ -87,6 +87,7 @@ export * from './labels/tag-input';
 export * from './labels/textarea';
 export * from './labels/time-picker';
 export * from './labels/time-zone-select';
+export * from './labels/timeline';
 export * from './labels/timer-chip';
 export * from './labels/toast';
 export * from './labels/update-notice';

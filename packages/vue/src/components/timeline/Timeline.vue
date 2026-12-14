@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
+import {
+    TIMELINE_LABELS,
+    formatLabel,
+    timelineDayHeading,
+    timelineDays,
+} from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { hasContent } from '../../lib/slotContent';
@@ -90,7 +95,7 @@ import {
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(TIMELINE_LABELS);
 // The provided language, else the document's once the timeline has mounted, else the runtime's.
 const locale = useLanguageOrRuntime(() => props.locale);
 

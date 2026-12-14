@@ -1,4 +1,9 @@
-import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
+import {
+    TIMELINE_LABELS,
+    formatLabel,
+    timelineDayHeading,
+    timelineDays,
+} from '@noix-dev/brix-core';
 import {
     Fragment,
     memo,
@@ -10,7 +15,7 @@ import {
     useState,
 } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -177,7 +182,7 @@ export function Timeline({
     ref,
     ...rest
 }: TimelineProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TIMELINE_LABELS);
     const provided = useUiLanguage();
     const uid = useId();
     const rootRef = useRef<HTMLDivElement | null>(null);

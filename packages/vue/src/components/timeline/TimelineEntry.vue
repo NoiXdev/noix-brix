@@ -14,6 +14,7 @@ const CHILD_TIME: InjectionKey<(item: Item) => typeof CLOCK_TIME | typeof DATED_
 </script>
 
 <script setup lang="ts">
+import { TIMELINE_LABELS } from '@noix-dev/brix-core';
 import {
     computed,
     h,
@@ -28,7 +29,7 @@ import {
     type Slot,
 } from 'vue';
 import TimelineEntry from './TimelineEntry.vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge';
@@ -122,7 +123,7 @@ import {
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
-const labels = useUiLabels();
+const labels = useFamilyLabels(TIMELINE_LABELS);
 
 const props = withDefaults(
     defineProps<{

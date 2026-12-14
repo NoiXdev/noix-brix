@@ -2959,6 +2959,13 @@
             "description": "The labels the time zone select family reads, with their English defaults."
           },
           {
+            "name": "TIMELINE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the timeline family reads, with their English defaults."
+          },
+          {
             "name": "TIMER_CHIP_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3052,6 +3059,7 @@
           "TableLabels",
           "TagInputLabels",
           "TextareaLabels",
+          "TimelineLabels",
           "TimePickerLabels",
           "TimerChipLabels",
           "TimeZoneSelectLabels",

@@ -1,3 +1,4 @@
+import { TIMELINE_LABELS } from '@noix-dev/brix-core';
 import {
     createContext,
     useCallback,
@@ -8,7 +9,7 @@ import {
     useState,
 } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge';
@@ -179,7 +180,7 @@ export function TimelineEntry({
     className,
     ...rest
 }: TimelineEntryProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(TIMELINE_LABELS);
     const compact = density === 'compact';
     const tone = timelineTone(item.tone);
     // A group's child draws its clock time (dated on another day than the first child's); every
