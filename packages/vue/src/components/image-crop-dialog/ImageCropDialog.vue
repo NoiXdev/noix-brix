@@ -5,6 +5,7 @@ import {
     clampRect,
     fitRectToRatio,
     formatLabel,
+    IMAGE_CROP_DIALOG_LABELS,
     mirrorRect,
     parseAspectRatio,
     resolveSelection,
@@ -19,7 +20,7 @@ import {
     type Quarter,
 } from '@noix-dev/brix-core';
 import { withoutDiscard } from '../dialog/discardAttrs';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import Cropper, { type CropperCanvas, type CropperImage, type CropperSelection } from 'cropperjs';
 import { computed, mergeProps, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
@@ -296,7 +297,7 @@ const emit = defineEmits<{
     (e: 'cancel'): void;
 }>();
 
-const contract = useUiLabels();
+const contract = useFamilyLabels(IMAGE_CROP_DIALOG_LABELS);
 
 const text = computed<ImageCropDialogLabels>(() => ({
     close: contract.value.close,

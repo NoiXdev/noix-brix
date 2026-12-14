@@ -94,3 +94,6 @@ export const moreActions: UiLabels['moreActions'] = 'More actions';
 
 /** The `uploadPreviewPending` label's English default. */
 export const uploadPreviewPending: UiLabels['uploadPreviewPending'] = 'Creating preview…';
+
+/** The `close` label's English default. */
+export const close: UiLabels['close'] = 'Close';

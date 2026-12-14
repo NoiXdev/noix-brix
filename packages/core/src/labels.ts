@@ -13,6 +13,7 @@ import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
+import { IMAGE_CROP_DIALOG_LABELS } from './labels/image-crop-dialog';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
@@ -1348,6 +1349,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DESCRIPTION_LIST_LABELS,
     ...EMPTY_STATE_LABELS,
     ...FILE_UPLOAD_LABELS,
+    ...IMAGE_CROP_DIALOG_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1551,31 +1553,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadConverting: 'Converting PDF…',
     uploadConvertError: 'PDF conversion failed.',
     uploadPdfUnsupported: 'PDF files cannot be used here.',
-    close: 'Close',
     confirm: 'Confirm',
     dialogDiscardTitle: 'Discard changes?',
     dialogDiscardKeep: 'Keep editing',
     dialogDiscardConfirm: 'Discard',
-    cropTitle: 'Crop image',
-    cropZoomIn: 'Zoom in',
-    cropZoomOut: 'Zoom out',
-    cropRotateLeft: 'Rotate left',
-    cropRotateRight: 'Rotate right',
-    cropFlip: 'Flip horizontally',
-    cropProcessing: 'Processing…',
-    cropApply: 'Apply',
-    cropLoadError: 'The image could not be loaded.',
-    cropLoadErrorHint: 'Close the dialog and try again.',
-    cropVariants: 'Variants',
-    cropAspectRatio: 'Aspect ratio',
-    cropRatioOnly: 'Only {ratio}',
-    cropRatioFree: 'Free',
-    cropVariantAuto: 'auto',
-    cropVariantsStatus: '{set} of {total} set',
-    cropVariantsPending: 'Not set: {names}. Each is cropped centred.',
-    cropApplyAll: 'Apply {count} crops',
-    cropUseOriginal: 'Use as is',
-    cropUseOriginalHint: 'Keeps the whole picture, without turning or mirroring it.',
     appearanceTitle: 'Appearance',
     appearanceOpen: 'Appearance settings: {theme}',
     appearanceTheme: 'Theme',

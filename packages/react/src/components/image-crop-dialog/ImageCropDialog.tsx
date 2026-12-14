@@ -4,6 +4,7 @@ import {
     clampRect,
     fitRectToRatio,
     formatLabel,
+    IMAGE_CROP_DIALOG_LABELS,
     mirrorRect,
     parseAspectRatio,
     resolveSelection,
@@ -27,7 +28,7 @@ import {
     useSyncExternalStore,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
@@ -1566,7 +1567,7 @@ export function ImageCropDialog({
     resetIcon,
     ...rest
 }: ImageCropDialogProps) {
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(IMAGE_CROP_DIALOG_LABELS);
     const [session] = useState(createCropSession);
     const state = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
     /** The stage's `<img>`, a state rather than a ref so that its arrival runs the effect below. */

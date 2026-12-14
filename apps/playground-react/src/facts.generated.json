@@ -508,7 +508,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
     "fixed": 4,
-    "lines": 5890,
+    "lines": 5891,
     "roles": 32,
     "source": "brix",
     "tests": 3

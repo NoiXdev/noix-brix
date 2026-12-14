@@ -34,6 +34,7 @@ export * from './labels/file-upload';
 export * from './labels/filter-bar';
 export * from './labels/filter-check-menu';
 export * from './labels/icon-picker';
+export * from './labels/image-crop-dialog';
 export * from './labels/merge';
 export * from './labels/morph-select';
 export * from './labels/multi-select';

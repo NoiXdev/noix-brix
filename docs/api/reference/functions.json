@@ -2581,6 +2581,13 @@
             "description": "The labels the icon picker family reads, with their English defaults."
           },
           {
+            "name": "IMAGE_CROP_DIALOG_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the image crop dialog family reads, with their English defaults."
+          },
+          {
             "name": "mergeFamilyLabels",
             "kind": "function",
             "signature": "<T extends Partial<UiLabels>>(defaults: Readonly<T>, overrides: Partial<UiLabels>) => T",
@@ -2715,6 +2722,7 @@
           "FilterBarLabels",
           "FilterCheckMenuLabels",
           "IconPickerLabels",
+          "ImageCropDialogLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "PaginationLabels",
