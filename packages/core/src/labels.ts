@@ -1,4 +1,5 @@
 import { ADDRESS_FIELD_LABELS } from './labels/address-field';
+import { APPEARANCE_PICKER_LABELS } from './labels/appearance-picker';
 import { BOARD_LABELS } from './labels/board';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
@@ -1410,6 +1411,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...MONEY_FIELD_LABELS,
     ...TIME_PICKER_LABELS,
     ...COLOUR_PICKER_LABELS,
+    ...APPEARANCE_PICKER_LABELS,
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',
@@ -1470,26 +1472,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',
     blockingConnected: 'Connected',
-    appearanceTitle: 'Appearance',
-    appearanceOpen: 'Appearance settings: {theme}',
-    appearanceTheme: 'Theme',
-    appearanceThemeText: 'The colour palette used across the whole application.',
-    appearanceMode: 'Mode',
-    appearanceModeText: 'Follow the system setting, or pin light or dark.',
-    appearanceModeLight: 'Light',
-    appearanceModeDark: 'Dark',
-    appearanceModeSystem: 'System',
-    appearanceDensity: 'Density',
-    appearanceTableDensity: 'Table density',
-    appearanceTableDensityText: 'How much room each table row takes.',
-    appearancePageDensity: 'Page density',
-    appearancePageDensityText: 'How tightly record and form pages are packed.',
-    appearanceDensityTables: 'Tables',
-    appearanceDensityPages: 'Pages',
-    appearanceDensityComfortable: 'Comfortable',
-    appearanceDensityNormal: 'Normal',
-    appearanceDensityCompact: 'Compact',
-    appearanceDensityDense: 'Dense',
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',

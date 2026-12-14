@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { PageDensity, TableDensity, ThemePreference } from '@noix-dev/brix-core';
 import {
+    APPEARANCE_PICKER_LABELS,
     applyTableDensity,
     applyPageDensity,
     applyTheme,
@@ -22,7 +23,7 @@ import {
     readAppearance,
     subscribeAppearance,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { LockIcon } from '../icon';
@@ -345,7 +346,7 @@ export function AppearancePicker({
     ref,
     ...rest
 }: AppearancePickerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(APPEARANCE_PICKER_LABELS);
 
     /**
      * The names actually worth offering: trimmed, blanks dropped, each one once. A blank entry

@@ -9,6 +9,7 @@ import type {
 import type { PageDensity, TableDensity, ThemePreference } from '@noix-dev/brix-core';
 import type { ComponentPublicInstance, HTMLAttributes } from 'vue';
 import {
+    APPEARANCE_PICKER_LABELS,
     applyTableDensity,
     applyPageDensity,
     applyTheme,
@@ -20,7 +21,7 @@ import {
     readAppearance,
     subscribeAppearance,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
     nextTick,
@@ -178,7 +179,7 @@ const emit = defineEmits<{
     'persist-error': [error: unknown, change: AppearanceChange];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(APPEARANCE_PICKER_LABELS);
 
 /**
  * The names actually worth offering: trimmed, blanks dropped, each one once. A blank entry

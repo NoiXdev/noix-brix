@@ -2469,6 +2469,13 @@
             "description": "The labels the address field family reads, with their English defaults."
           },
           {
+            "name": "APPEARANCE_PICKER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the appearance picker family reads, with their English defaults."
+          },
+          {
             "name": "BOARD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2919,6 +2926,7 @@
         ],
         "types": [
           "AddressFieldUiLabels",
+          "AppearancePickerLabels",
           "BoardLabels",
           "BreadcrumbsLabels",
           "BuildStampLabels",

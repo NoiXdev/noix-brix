@@ -21,6 +21,7 @@ export * from './jsonLines';
 export * from './jsonSearch';
 export * from './labels';
 export * from './labels/address-field';
+export * from './labels/appearance-picker';
 export * from './labels/board';
 export * from './labels/breadcrumbs';
 export * from './labels/build-stamp';
