@@ -2623,6 +2623,13 @@
             "description": "The labels the select family reads, with their English defaults."
           },
           {
+            "name": "SPLIT_BUTTON_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ moreActions: string; }>",
+            "value": null,
+            "description": "The labels the split button family reads, with their English defaults."
+          },
+          {
             "name": "TABLE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ tableLoading: string; }>",
@@ -2670,6 +2677,7 @@
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SelectLabels",
+          "SplitButtonLabels",
           "TableLabels",
           "TagInputLabels",
           "TimeZoneSelectLabels",

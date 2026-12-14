@@ -5,7 +5,8 @@ import {
     type ComponentPropsWithRef,
     type ReactNode,
 } from 'react';
-import { useUiLabels } from '../../labels';
+import { SPLIT_BUTTON_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button, buttonVariants } from '../button';
@@ -135,7 +136,7 @@ export function SplitButton({
     className,
     ...rest
 }: SplitButtonProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SPLIT_BUTTON_LABELS);
     const hasItems = items.length > 0;
     /** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
     const reason = reasonOf(disabledReason);

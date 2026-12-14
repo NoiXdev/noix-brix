@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { computed, h, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { useUiLabels } from '../../labels';
+import { SPLIT_BUTTON_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { reasonButtonClass, reasonOf } from '../button/busy';
@@ -115,7 +116,7 @@ defineSlots<{
     'trigger-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SPLIT_BUTTON_LABELS);
 
 /** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
 const reason = computed(() => reasonOf(props.disabledReason));

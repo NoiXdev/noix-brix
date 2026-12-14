@@ -39,6 +39,7 @@ export * from './labels/row-actions';
 export * from './labels/search-field';
 export * from './labels/search-select';
 export * from './labels/select';
+export * from './labels/split-button';
 export * from './labels/table';
 export * from './labels/tag-input';
 export * from './labels/time-zone-select';
