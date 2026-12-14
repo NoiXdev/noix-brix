@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { formatLabel, NOTIFICATION_LIST_LABELS } from '@noix-dev/brix-core';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, h, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
@@ -243,7 +243,7 @@ defineSlots<{
     'head-action'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(NOTIFICATION_LIST_LABELS);
 const slots = useSlots();
 const attrs = useAttrs();
 const uid = useId();

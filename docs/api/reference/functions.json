@@ -2693,6 +2693,13 @@
             "description": "The labels the multi select family reads, with their English defaults."
           },
           {
+            "name": "NOTIFICATION_LIST_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the notification list family reads, with their English defaults."
+          },
+          {
             "name": "PAGINATION_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2841,6 +2848,7 @@
           "LogViewerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
+          "NotificationListLabels",
           "PaginationLabels",
           "ProseLabels",
           "RepeatableRowsLabels",

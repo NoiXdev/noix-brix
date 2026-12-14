@@ -28,6 +28,7 @@ import { LOG_VIEWER_LABELS } from './labels/log-viewer';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
+import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
 import { PROSE_LABELS } from './labels/prose';
 import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
@@ -1380,21 +1381,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SESSION_LABELS,
     ...UPDATE_NOTICE_LABELS,
     ...CALLOUT_LABELS,
+    ...NOTIFICATION_LIST_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
-    notificationsName: 'Notifications',
-    notificationsNameUnread: 'Notifications ({count} unread)',
-    notificationsReadAll: 'Mark all as read',
-    notificationsReadOne: 'Mark as read',
-    notificationsUnreadOne: 'Mark as unread',
-    notificationsDismissOne: 'Dismiss',
-    notificationsError: 'Notifications could not be loaded.',
-    notificationsRetry: 'Try again',
-    notificationsEmpty: 'No notifications',
-    notificationsLoading: 'Loading notifications',
-    notificationsCount: 'Notifications: {count}',
-    notificationsShowing: 'Showing the latest {shown} of {total} unread.',
-    notificationsShowingOne: 'Showing the latest of {total} unread.',
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
     navMenu: 'Menu',

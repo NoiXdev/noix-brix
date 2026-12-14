@@ -1,7 +1,7 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, NOTIFICATION_LIST_LABELS } from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
@@ -306,7 +306,7 @@ export function NotificationList({
     ...consumer
 }: NotificationListProps) {
     const rest = defined(consumer);
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(NOTIFICATION_LIST_LABELS);
     const uid = useId();
 
     // The unread items among `items`, or the application's own count when it gives one.
