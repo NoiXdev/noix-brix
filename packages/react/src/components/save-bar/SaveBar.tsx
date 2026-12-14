@@ -1,4 +1,4 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, SAVE_BAR_LABELS } from '@noix-dev/brix-core';
 import {
     useEffect,
     useLayoutEffect,
@@ -9,7 +9,7 @@ import {
     type Ref,
 } from 'react';
 import { cn } from '../../lib/cn';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useComposedRef } from '../../lib/Slot';
 import { Button } from '../button';
 import { CheckIcon, CircleAlertIcon } from '../icon';
@@ -97,7 +97,7 @@ export function SaveBar({
     ref,
     ...rest
 }: SaveBarProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SAVE_BAR_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const rootRef = useComposedRef(root, ref as Ref<HTMLElement> | undefined);
     const closeSubmitter = useRef<HTMLButtonElement | null>(null);

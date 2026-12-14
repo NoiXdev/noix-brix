@@ -58,6 +58,7 @@ export * from './labels/repeatable-rows';
 export * from './labels/result-window';
 export * from './labels/rich-editor';
 export * from './labels/row-actions';
+export * from './labels/save-bar';
 export * from './labels/search-field';
 export * from './labels/search-select';
 export * from './labels/section-nav';

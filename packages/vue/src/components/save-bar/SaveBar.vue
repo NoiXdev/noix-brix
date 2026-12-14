@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, SAVE_BAR_LABELS } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import Button from '../button/Button.vue';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 import Spinner from '../spinner/Spinner.vue';
@@ -98,7 +98,7 @@ const emit = defineEmits<{
     discard: [];
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SAVE_BAR_LABELS);
 const expired = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 

@@ -2756,6 +2756,13 @@
             "description": "The labels the row actions family reads, with their English defaults."
           },
           {
+            "name": "SAVE_BAR_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the save bar family reads, with their English defaults."
+          },
+          {
             "name": "SEARCH_FIELD_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ searchFieldClear: string; }>",
@@ -2885,6 +2892,7 @@
           "ResultWindowLabels",
           "RichEditorLabels",
           "RowActionsLabels",
+          "SaveBarLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
           "SectionNavLabels",

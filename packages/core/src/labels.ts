@@ -37,6 +37,7 @@ import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { RICH_EDITOR_LABELS } from './labels/rich-editor';
 import { ROW_ACTIONS_LABELS } from './labels/row-actions';
+import { SAVE_BAR_LABELS } from './labels/save-bar';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
@@ -1390,6 +1391,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...USER_MENU_LABELS,
     ...BREADCRUMBS_LABELS,
     ...SECTION_NAV_LABELS,
+    ...SAVE_BAR_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     stepperDone: 'Done: ',
@@ -1527,14 +1529,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
-    saveBarLabel: 'Unsaved changes',
-    saveBarSaving: 'Saving…',
-    saveBarSaved: 'Saved',
-    saveBarError: 'Could not save: {error}',
-    saveBarSave: 'Save',
-    saveBarSaveClose: 'Save and close',
-    saveBarDiscard: 'Discard',
-    saveBarRetry: 'Try again',
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the
