@@ -5,6 +5,7 @@ import {
     formatJsonPath,
     formatLabel,
     initialCollapsed,
+    JSON_VIEWER_LABELS,
     jsonLines,
     jsonSearch,
     jsonText,
@@ -23,7 +24,7 @@ import {
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { nextRegionId } from '../../lib/regionId';
@@ -178,7 +179,7 @@ export function JsonViewer({
     style,
     ...rest
 }: JsonViewerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(JSON_VIEWER_LABELS);
     const [search, setSearch] = useControllableState<string>({
         value: searchProp,
         defaultValue: defaultSearch,

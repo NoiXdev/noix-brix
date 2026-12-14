@@ -39,6 +39,7 @@ export * from './labels/filter-check-menu';
 export * from './labels/icon-picker';
 export * from './labels/image-crop-dialog';
 export * from './labels/image-upload';
+export * from './labels/json-viewer';
 export * from './labels/log-viewer';
 export * from './labels/merge';
 export * from './labels/morph-select';

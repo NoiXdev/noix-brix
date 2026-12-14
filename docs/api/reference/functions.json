@@ -2616,6 +2616,13 @@
             "description": "The labels the image upload family reads, with their English defaults."
           },
           {
+            "name": "JSON_VIEWER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the JSON viewer family reads, with their English defaults."
+          },
+          {
             "name": "LOG_VIEWER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -2776,6 +2783,7 @@
           "IconPickerLabels",
           "ImageCropDialogLabels",
           "ImageUploadLabels",
+          "JsonViewerLabels",
           "LogViewerLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",

@@ -6,6 +6,7 @@ import {
     formatJsonPath,
     formatLabel,
     initialCollapsed,
+    JSON_VIEWER_LABELS,
     jsonLines,
     jsonSearch,
     jsonText,
@@ -25,7 +26,7 @@ import {
 } from '@noix-dev/brix-core';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { nextRegionId } from '../../lib/regionId';
@@ -163,7 +164,7 @@ const emit = defineEmits<{
     (e: 'filter-state', state: JsonViewerFilterState): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(JSON_VIEWER_LABELS);
 
 const patterns = computed(() => (props.maskedPaths ?? []).map((path) => parseJsonPath(path)));
 
