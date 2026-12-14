@@ -1,11 +1,12 @@
 import type { ComponentPropsWithRef } from 'react';
 import {
+    SPARKLINE_LABELS,
     formatLabel,
     sparklineGeometry,
     sparklineRange,
     SPARKLINE_VIEWBOX,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 
@@ -80,7 +81,7 @@ export function Sparkline({
     style,
     ...rest
 }: SparklineProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(SPARKLINE_LABELS);
     const provided = useUiLanguage();
     const ink = /^--[\w-]+$/.test(color) ? color : '--series-1';
     const geometry = sparklineGeometry(values, domain);

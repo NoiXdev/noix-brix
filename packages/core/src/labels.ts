@@ -55,6 +55,7 @@ import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
+import { SPARKLINE_LABELS } from './labels/sparkline';
 import { SPLIT_BUTTON_LABELS } from './labels/split-button';
 import { STATUS_DOT_LABELS } from './labels/status-dot';
 import { STEPPER_LABELS } from './labels/stepper';
@@ -1422,9 +1423,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...STATUS_DOT_LABELS,
     ...CALENDAR_VIEW_LABELS,
     ...CHART_LABELS,
-    sparklineRangeText: '{min} to {max}',
-    sparklineFlatText: '{value} throughout',
-    sparklineEmpty: 'no data',
+    ...SPARKLINE_LABELS,
     segmentedBarPart: '{label}, {value}, {share}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',

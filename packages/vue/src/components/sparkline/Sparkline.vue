@@ -2,13 +2,14 @@
 import type { HTMLAttributes } from 'vue';
 import { computed } from 'vue';
 import {
+    SPARKLINE_LABELS,
     formatLabel,
     sparklineGeometry,
     sparklineRange,
     SPARKLINE_VIEWBOX,
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 
 /**
@@ -56,7 +57,7 @@ const props = withDefaults(
     { color: '--series-1', decorative: false },
 );
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(SPARKLINE_LABELS);
 
 const ink = computed(() => (/^--[\w-]+$/.test(props.color) ? props.color : '--series-1'));
 const geometry = computed(() => sparklineGeometry(props.values, props.domain));

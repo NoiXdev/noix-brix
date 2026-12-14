@@ -2882,6 +2882,13 @@
             "description": "The labels the sortable list family reads, with their English defaults."
           },
           {
+            "name": "SPARKLINE_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ sparklineRangeText: string; sparklineFlatText: string; sparklineEmpty: string; }>",
+            "value": null,
+            "description": "The labels the sparkline family reads, with their English defaults."
+          },
+          {
             "name": "SPLIT_BUTTON_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ moreActions: string; }>",
@@ -3015,6 +3022,7 @@
           "SelectLabels",
           "SessionLabels",
           "SortableListLabels",
+          "SparklineLabels",
           "SplitButtonLabels",
           "StatusDotLabels",
           "StepperLabels",
