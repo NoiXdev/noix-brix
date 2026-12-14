@@ -2588,6 +2588,13 @@
             "description": "The labels the image crop dialog family reads, with their English defaults."
           },
           {
+            "name": "IMAGE_UPLOAD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the image upload family reads, with their English defaults."
+          },
+          {
             "name": "mergeFamilyLabels",
             "kind": "function",
             "signature": "<T extends Partial<UiLabels>>(defaults: Readonly<T>, overrides: Partial<UiLabels>) => T",
@@ -2723,6 +2730,7 @@
           "FilterCheckMenuLabels",
           "IconPickerLabels",
           "ImageCropDialogLabels",
+          "ImageUploadLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "PaginationLabels",

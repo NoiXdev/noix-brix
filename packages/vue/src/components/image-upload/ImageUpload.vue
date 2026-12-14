@@ -2,12 +2,13 @@
 import {
     formatLabel,
     formatMegabytes,
+    IMAGE_UPLOAD_LABELS,
     MAX_UPLOAD_BYTES,
     type AspectRatioText,
     type CropResult,
     type CropVariant,
 } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -175,7 +176,7 @@ const props = withDefaults(
     },
 );
 
-const contract = useUiLabels();
+const contract = useFamilyLabels(IMAGE_UPLOAD_LABELS);
 const text = computed(() => ({
     recrop: props.labels?.recrop ?? contract.value.uploadRecrop,
     remove: props.labels?.remove ?? contract.value.uploadRemove,

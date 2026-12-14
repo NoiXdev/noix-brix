@@ -14,6 +14,7 @@ import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
 import { IMAGE_CROP_DIALOG_LABELS } from './labels/image-crop-dialog';
+import { IMAGE_UPLOAD_LABELS } from './labels/image-upload';
 import { cleanUiLabels } from './labels/merge';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
@@ -1350,6 +1351,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...EMPTY_STATE_LABELS,
     ...FILE_UPLOAD_LABELS,
     ...IMAGE_CROP_DIALOG_LABELS,
+    ...IMAGE_UPLOAD_LABELS,
     buildStampTitle: 'Build {version}',
     buildStampDev: 'Development build, not a release',
     notificationsName: 'Notifications',
@@ -1547,12 +1549,6 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedAgainText: 'Everything on the page is as you left it.',
     warningChecking: 'Checking whether you are still signed in…',
     warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
-    uploadHintImages: 'JPG or PNG · max. {max}',
-    uploadRecrop: 'Adjust crop',
-    uploadRemove: 'Remove',
-    uploadConverting: 'Converting PDF…',
-    uploadConvertError: 'PDF conversion failed.',
-    uploadPdfUnsupported: 'PDF files cannot be used here.',
     confirm: 'Confirm',
     dialogDiscardTitle: 'Discard changes?',
     dialogDiscardKeep: 'Keep editing',

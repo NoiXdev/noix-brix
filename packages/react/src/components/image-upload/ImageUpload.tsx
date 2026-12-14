@@ -1,13 +1,14 @@
 import {
     formatLabel,
     formatMegabytes,
+    IMAGE_UPLOAD_LABELS,
     MAX_UPLOAD_BYTES,
     type AspectRatioText,
     type CropResult,
     type CropVariant,
 } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -216,7 +217,7 @@ export function ImageUpload({
     className,
     ...rest
 }: ImageUploadProps) {
-    const contract = useUiLabels();
+    const contract = useFamilyLabels(IMAGE_UPLOAD_LABELS);
     const text = {
         recrop: labels?.recrop ?? contract.uploadRecrop,
         remove: labels?.remove ?? contract.uploadRemove,
