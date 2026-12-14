@@ -3,6 +3,25 @@ import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { LabelOverridesContext, useLabelOverrides } from './lib/labelOverrides';
 
 /**
+ * The whole table per overrides object, so every caller under one provider value shares one
+ * merge (a table with many rows would otherwise merge the whole table once per cell). Keyed on
+ * the object's identity: a provider whose value changes hands its readers a new object, which
+ * misses here, and an object nothing holds any more is dropped with its entry. No module state
+ * a nested or reactive provider could make stale.
+ */
+const WHOLE_TABLES = new WeakMap<Partial<UiLabels>, UiLabels>();
+
+function wholeTable(overrides: Partial<UiLabels>): UiLabels {
+    let table = WHOLE_TABLES.get(overrides);
+    if (table === undefined) {
+        table = mergeUiLabels(overrides);
+        WHOLE_TABLES.set(overrides, table);
+    }
+
+    return table;
+}
+
+/**
  * Overrides the English defaults for everything below it. Only the given keys are replaced;
  * a key given as `undefined` keeps its default.
  *
@@ -40,7 +59,5 @@ export function UiLabelsProvider({
  * called, so a caller brings the whole table of English defaults into its bundle.
  */
 export function useUiLabels(): UiLabels {
-    const overrides = useLabelOverrides();
-
-    return useMemo(() => mergeUiLabels(overrides), [overrides]);
+    return wholeTable(useLabelOverrides());
 }

@@ -10,6 +10,25 @@ import {
 import { LABEL_OVERRIDES_KEY, useLabelOverrides } from './lib/labelOverrides';
 
 /**
+ * The whole table per overrides object, so every caller under one provider value shares one
+ * merge (a table with many rows would otherwise merge the whole table once per cell). Keyed on
+ * the object's identity: a provider whose value changes hands its readers a new object, which
+ * misses here, and an object nothing holds any more is dropped with its entry. No module state
+ * a nested or reactive provider could make stale.
+ */
+const WHOLE_TABLES = new WeakMap<Partial<UiLabels>, UiLabels>();
+
+function wholeTable(overrides: Partial<UiLabels>): UiLabels {
+    let table = WHOLE_TABLES.get(overrides);
+    if (table === undefined) {
+        table = mergeUiLabels(overrides);
+        WHOLE_TABLES.set(overrides, table);
+    }
+
+    return table;
+}
+
+/**
  * Overrides the English defaults for everything below the calling component. Only the given
  * keys are replaced; the source may be reactive.
  *
@@ -64,5 +83,5 @@ export function createUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): Plu
 export function useUiLabels(): ComputedRef<UiLabels> {
     const overrides = useLabelOverrides();
 
-    return computed(() => mergeUiLabels(overrides.value));
+    return computed(() => wholeTable(overrides.value));
 }

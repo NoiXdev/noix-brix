@@ -120,3 +120,61 @@ describe('useLabelOverrides', () => {
         expect(seen).toEqual({ toastOpen: 'Show' });
     });
 });
+
+describe('useUiLabels, merged once per provider value', () => {
+    function probes(count: number) {
+        const seen: UiLabels[] = [];
+        const Probe = defineComponent({
+            setup() {
+                const labels = useUiLabels();
+
+                return () => {
+                    seen.push(labels.value);
+
+                    return h('p', labels.value.toastOpen);
+                };
+            },
+        });
+        const Many = defineComponent({
+            setup() {
+                return () =>
+                    h(
+                        'div',
+                        Array.from({ length: count }, () => h(Probe)),
+                    );
+            },
+        });
+
+        return { seen, Many };
+    }
+
+    it('hands two callers under one provider the identical object', () => {
+        const { seen, Many } = probes(2);
+        mount(under({ toastOpen: 'Show' }, Many));
+        expect(seen).toHaveLength(2);
+        expect(seen[0]).toBe(seen[1]);
+    });
+
+    it('hands callers with no provider one shared object', () => {
+        const { seen, Many } = probes(2);
+        mount(Many);
+        expect(seen[0]).toBe(seen[1]);
+        expect(seen[0]).toEqual(DEFAULT_UI_LABELS);
+    });
+
+    it('gives a new object when the provider value changes', async () => {
+        const source = ref<Partial<UiLabels>>({ toastOpen: 'Show' });
+        const { seen, Many } = probes(2);
+        const wrapper = mount(under(source, Many));
+        const before = seen[0];
+
+        source.value = { toastOpen: 'View' };
+        await nextTick();
+        expect(wrapper.text()).toBe('ViewView');
+        const after = seen.slice(2);
+        expect(after).toHaveLength(2);
+        expect(after[0]).not.toBe(before);
+        expect(after[0]).toBe(after[1]);
+        expect(after[0]?.toastOpen).toBe('View');
+    });
+});

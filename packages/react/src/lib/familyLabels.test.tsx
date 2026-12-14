@@ -116,3 +116,62 @@ describe('useLabelOverrides', () => {
         expect((globalThis as Record<symbol, unknown>)[key]).toBeDefined();
     });
 });
+
+describe('useUiLabels, merged once per provider value', () => {
+    function collect() {
+        const seen: UiLabels[] = [];
+        function Probe() {
+            const labels = useUiLabels();
+            seen.push(labels);
+
+            return <p>{labels.toastOpen}</p>;
+        }
+
+        return { seen, Probe };
+    }
+
+    it('hands two callers under one provider the identical object', () => {
+        const { seen, Probe } = collect();
+        render(
+            <UiLabelsProvider labels={{ toastOpen: 'Show' }}>
+                <Probe />
+                <Probe />
+            </UiLabelsProvider>,
+        );
+        expect(seen).toHaveLength(2);
+        expect(seen[0]).toBe(seen[1]);
+    });
+
+    it('hands callers with no provider one shared object', () => {
+        const { seen, Probe } = collect();
+        render(
+            <>
+                <Probe />
+                <Probe />
+            </>,
+        );
+        expect(seen[0]).toBe(seen[1]);
+        expect(seen[0]).toEqual(DEFAULT_UI_LABELS);
+    });
+
+    it('gives a new object when the provider value changes', () => {
+        const { seen, Probe } = collect();
+        const { rerender, container } = render(
+            <UiLabelsProvider labels={{ toastOpen: 'Show' }}>
+                <Probe />
+                <Probe />
+            </UiLabelsProvider>,
+        );
+        const before = seen[0];
+        rerender(
+            <UiLabelsProvider labels={{ toastOpen: 'View' }}>
+                <Probe />
+                <Probe />
+            </UiLabelsProvider>,
+        );
+        expect(container.textContent).toBe('ViewView');
+        const after = seen.slice(-2);
+        expect(after[0]).not.toBe(before);
+        expect(after[0]).toBe(after[1]);
+    });
+});

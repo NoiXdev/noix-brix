@@ -2,17 +2,16 @@ import type { UiLabels } from '@noix-dev/brix-core';
 import { createContext, useContext, type Context } from 'react';
 
 /**
- * The context an application provides labels through and a component reads them from. It is
- * created once and kept on `globalThis` under a registry symbol, on purpose: the contract only
- * works if the provider and the consumer hold the same context. If the dependency tree ever
+ * The context `UiLabelsProvider` fills and every label reader in this package takes from: the
+ * cleaned overrides in force (`Partial<UiLabels>`), never a merged table, so a reader merges only
+ * the keys it draws; its default is an empty object. It is not a door for applications, which
+ * set labels through `UiLabelsProvider` and read them through `useUiLabels`.
+ *
+ * It is created once and kept on `globalThis` under a registry symbol, on purpose: the contract
+ * only works if the provider and the consumer hold the same context. If the dependency tree ever
  * resolves two copies of this package, a module-level `createContext()` would give each copy
  * its own, `useContext` would silently return the defaults, and the application's wording would
  * vanish with no error anywhere. A registry symbol is the same slot in every copy.
- *
- * What it carries is the cleaned overrides in force (`Partial<UiLabels>`), never a merged table,
- * so a reader merges only the keys it draws; its default is an empty object.
- *
- * Private: an application goes through `UiLabelsProvider` and `useUiLabels`.
  */
 const REGISTRY_KEY = Symbol.for('noix.brix.ui-label-overrides.react');
 
