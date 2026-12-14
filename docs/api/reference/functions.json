@@ -2476,6 +2476,13 @@
             "description": "The labels the date picker family reads, with their English defaults."
           },
           {
+            "name": "DATE_RANGE_PICKER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the date range picker family reads, with their English defaults."
+          },
+          {
             "name": "DEFAULT_UI_LABELS",
             "kind": "constant",
             "signature": "Readonly<UiLabels>",
@@ -2511,7 +2518,7 @@
             "description": "The labels the toast family reads, with their English defaults."
           }
         ],
-        "types": ["DatePickerLabels", "ToastLabels", "UiLabels"]
+        "types": ["DatePickerLabels", "DateRangePickerLabels", "ToastLabels", "UiLabels"]
       },
       {
         "id": "line-diff",

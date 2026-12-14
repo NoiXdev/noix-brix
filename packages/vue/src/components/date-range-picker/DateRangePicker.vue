@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    DATE_RANGE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
     formatRange,
@@ -10,11 +11,11 @@ import {
     zoneToday,
     type DateFormatPattern,
     type RangePresetKey,
-    type UiLabels,
+    type DateRangePickerLabels,
     type WeekStart,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -116,7 +117,7 @@ const emit = defineEmits<{
     (e: 'update:range', value: DateRange): void;
 }>();
 
-const labels = useUiLabels();
+const labels = useFamilyLabels(DATE_RANGE_PICKER_LABELS);
 const defaults = useDateDefaults();
 const pageLanguage = usePageLanguage();
 
@@ -264,7 +265,7 @@ function reset(): void {
 }
 
 const presetLabels = computed<Record<RangePresetKey, string>>(() => {
-    const l: UiLabels = labels.value;
+    const l: DateRangePickerLabels = labels.value;
     return {
         today: l.datePresetToday,
         thisWeek: l.datePresetThisWeek,

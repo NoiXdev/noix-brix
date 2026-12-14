@@ -1,6 +1,7 @@
 import { COMMON_LABELS } from './labels/common';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
+import { DATE_RANGE_PICKER_LABELS } from './labels/date-range-picker';
 import { cleanUiLabels } from './labels/merge';
 import { TOAST_LABELS } from './labels/toast';
 
@@ -1296,6 +1297,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TOAST_LABELS,
     ...DATE_FORMAT_LABELS,
     ...DATE_PICKER_LABELS,
+    ...DATE_RANGE_PICKER_LABELS,
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
@@ -1567,20 +1569,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pagerPages: 'Pages',
     pagerPageButton: 'Page {page}',
     dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
-    dateRangePlaceholder: 'Select a period',
     datePlaceholderTime: 'HH:MM',
     dateTime: 'Time',
     dateTimeZone: 'Times in {city}, {offset}',
-    dateRangeFrom: 'from {date}',
-    dateRangeTo: 'to {date}',
-    dateRangePickEnd: 'Now pick the end date',
-    datePresetToday: 'Today',
-    datePresetThisWeek: 'This week',
-    datePresetThisMonth: 'This month',
-    datePresetLastMonth: 'Last month',
-    datePresetLast30Days: 'Last 30 days',
-    datePresetThisYear: 'This year',
-    datePresetLastYear: 'Last year',
     uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadHintImages: 'JPG or PNG · max. {max}',

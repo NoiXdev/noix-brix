@@ -1,4 +1,5 @@
 import {
+    DATE_RANGE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
     formatRange,
@@ -13,7 +14,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
-import { useUiLabels } from '../../labels';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -140,7 +141,7 @@ export function DateRangePicker({
     ref,
     ...rest
 }: DateRangePickerProps) {
-    const labels = useUiLabels();
+    const labels = useFamilyLabels(DATE_RANGE_PICKER_LABELS);
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),
