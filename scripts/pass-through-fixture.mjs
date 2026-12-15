@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // relative-time
-    'RelativeTime',
     // repeatable-rows
     'KeyValueRows',
     'RepeatableRows',

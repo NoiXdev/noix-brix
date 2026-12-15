@@ -87,6 +87,7 @@ import {
     RadioGroup,
     Rating,
     RecordAvatar,
+    RelativeTime,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -542,6 +543,10 @@ function noop(): void {}
     <RecordAvatar v-bind="need(RecordAvatar)" title="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" @click="noop" />
     <RecordAvatar v-bind="need(RecordAvatar)" @focus="noop" />
+    <RelativeTime v-bind="need(RelativeTime)" id="x" />
+    <RelativeTime v-bind="need(RelativeTime)" title="x" />
+    <RelativeTime v-bind="need(RelativeTime)" @click="noop" />
+    <RelativeTime v-bind="need(RelativeTime)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />
