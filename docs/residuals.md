@@ -33,8 +33,8 @@ applications; a consumer who keeps it on gets the five errors from the package's
 in `examples/` do not ship). `Input`'s model type was left as it is by decision (ADR 0037).
 
 **Repair:** make `Input` and `Textarea` generic over their model type (or narrow it to `string`),
-`SegmentedChoice` generic over its options' values, and `Slider` typed by its `range` prop, which
-changes public types; then turn `strictVModel` back on.
+`SegmentedChoice` generic over its options' values, and `Slider` generic over its value (or given
+a new prop that says it is a range), which changes public types; then turn `strictVModel` back on.
 
 ### Most families reject a strict consumer's `id`, `title` and listeners
 
@@ -6016,8 +6016,12 @@ a sidebar, then a look in the three themes and both modes, at both sizes, and in
 ## Slider
 
 Shipped in both packages and held by `Slider.test.*`, `sliderCascade.test.*`, core's
-`slider.test.ts`, the reach suites and the token suites, in jsdom and on the stylesheet's text
-only. **Not seen in a browser**, in no theme and no mode, at neither control size.
+`slider.test.ts`, the reach suites and the token suites, in jsdom and on the stylesheet's text.
+**Seen in one browser, in one theme and one mode**: in Chromium, on the Vue playground's slider
+page, in the noix theme in light mode, every variant on the page draws, the arrows step the value,
+the focus ring shows, a range's two thumbs are named From and To, and a caption held at the
+track's start is flush with it. **Not seen**: dark mode, the other two themes, the touch size,
+right-to-left, the React playground, Safari and Firefox.
 
 - **Where the thumb lands is the engine's, and where the marker and the ticks land is the
   family's.** Both use the same formula, a thumb's centre running from half a thumb in from the
@@ -6031,8 +6035,9 @@ only. **Not seen in a browser**, in no theme and no mode, at neither control siz
   is not seen until the next resize; nothing is measured on a server, where every label is drawn
   and the caption is centred under its marker until the first layout holds it to an end. Where the
   caption lands is asserted only on mocked boxes in jsdom: that it sits flush with the track's
-  edge, in either direction, is seen only in a browser. The caption is held logically; the marker,
-  the ticks and the end labels still use physical sides.
+  edge was seen at the start only, in the one browser above, and not at the end or right-to-left.
+  The caption is held logically; the marker, the ticks and the end labels still use physical
+  sides.
 - **Focus after the family overrides the engine.** Where the engine moves focus to the other thumb
   (a range's thumb pushed onto the other, or Home and End), the family focuses the held thumb back
   with `focus()`. Whether the browser keeps `:focus-visible` on it after a keyboard press is not
@@ -6041,9 +6046,9 @@ only. **Not seen in a browser**, in no theme and no mode, at neither control siz
   field's label under `compact` and `dense`, and nothing names `form-field-label-end`, so on a dense
   form the value keeps the label's normal size beside a smaller label.
 - **A Vue slider in a `FormField` draws no value on a server.** The slider gives the field its text
-  in its own setup, after the field has rendered, so the server's markup has an empty label line
-  end and the value appears on mount. The hydration suites pass, because the end is not drawn
-  until it has text.
+  in its own setup, after the field has rendered, so the server's markup draws the label alone,
+  with no label line and no value, and the line with the value is drawn on mount. The hydration
+  suites pass, because the field draws no label line until the slider has given it text.
 - **The hover and drag washes are recorded, not enforced** (`contract.json`, 1.24 to 1.62): they
   are decoration round the thumb, whose edge carries it.
 - **The marker's tick over the filled part is recorded, not enforced** (`contract.json`,
@@ -6051,6 +6056,6 @@ only. **Not seen in a browser**, in no theme and no mode, at neither control siz
   tick lies on the fill, and only its ends past the track read against the page or the card.
 
 **Repair:** both playgrounds' slider pages in the three themes and both modes, at both control
-sizes, by pointer and by keyboard: a thumb on the marker, a marker near each end with a long
-caption, two thumbs met and dragged apart in each direction, and Home and End on each thumb of a
-range.
+sizes, right-to-left and in Safari and Firefox, by pointer and by keyboard: a thumb on the marker,
+a marker near each end with a long caption, two thumbs met and dragged apart in each direction,
+and Home and End on each thumb of a range.
