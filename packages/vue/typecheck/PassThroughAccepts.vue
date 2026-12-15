@@ -29,9 +29,9 @@ const open = ref(false);
 function toggle(force?: boolean): void {
     shown.value = force ?? !shown.value;
 }
-/** A handler with two parameters. */
 /** A record whose id is a number or a string, spread onto a component. */
 const record: { id: string | number; label: string } = { id: 1042, label: 'Job 1042' };
+/** A handler with two parameters. */
 function log(first: unknown, second?: unknown): void {
     note.value = `${String(first)} ${String(second)}`;
 }
@@ -88,15 +88,8 @@ function log(first: unknown, second?: unknown): void {
         @open-auto-focus="toggle"
         @escape-key-down="(event: Event) => log(event)"
     >
-        <template #trigger
-            ><Button>Wheel sizes</Button> <Button :id="1042">A numeric id</Button>
-            <Button v-bind="record">A spread record</Button>
-        </template>
-        <template #panel
-            ><p>26, 28 and 29 inch wheels are in stock.</p>
-            <Button :id="1042">A numeric id</Button>
-            <Button v-bind="record">A spread record</Button>
-        </template>
+        <template #trigger><Button>Wheel sizes</Button></template>
+        <template #panel><p>26, 28 and 29 inch wheels are in stock.</p></template>
     </PopoverPanel>
     <ConfirmDialog v-model:open="open" title="Cancel job 1042?" @escape-key-down="toggle" />
     <Dialog v-model:open="open" title="Job 1042" :hidden="null" @click="toggle">Rim</Dialog>

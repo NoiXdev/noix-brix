@@ -149,5 +149,7 @@ shape fails at its call rather than passing unchecked.
 If this turns out wrong: the four probes stand for the common case and prove nothing about the
 rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.
 
-The `id` is the one attribute typed wider than Vue's own type: it also takes a number, because a
-record spread with `v-bind` carries a numeric id that Vue renders and that compiled before.
+A value type is widened beyond Vue's own for the cases an untyped attribute took. `null` is accepted
+everywhere, a button's `type` takes a link's free text beside the button's three values, and
+`autocomplete` is any string. The `id` also takes a number, because a record spread with `v-bind`
+carries a numeric id that Vue renders and that compiled before.
