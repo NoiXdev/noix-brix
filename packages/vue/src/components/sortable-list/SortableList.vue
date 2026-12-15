@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends SortableItem">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import {
     SORTABLE_LIST_LABELS,
     carryEscapeGuard,
@@ -79,17 +80,19 @@ import {
  * line is said on the drop, before the caller applies the order.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The items in their current order. The caller owns it and takes the new one from `reorder`. */
-        items: readonly T[];
-        /** Names the list for a screen reader. */
-        label: string;
-        /** The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`. */
-        surface?: 'card' | 'popover';
-        /** Draws a move-up and a move-down button at the end of every free row. */
-        moveButtons?: boolean;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /** The items in their current order. The caller owns it and takes the new one from `reorder`. */
+            items: readonly T[];
+            /** Names the list for a screen reader. */
+            label: string;
+            /** The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`. */
+            surface?: 'card' | 'popover';
+            /** Draws a move-up and a move-down button at the end of every free row. */
+            moveButtons?: boolean;
+            class?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { surface: 'card', moveButtons: false, class: undefined },
 );
 

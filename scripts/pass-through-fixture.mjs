@@ -58,8 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // sortable-list
-    'SortableList',
     // sparkline
     'Sparkline',
     // spinner

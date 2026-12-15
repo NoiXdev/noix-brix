@@ -126,6 +126,7 @@ import {
     Skeleton,
     SkeletonGroup,
     Slider,
+    SortableList,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -695,6 +696,10 @@ function noop(): void {}
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />
     <Slider v-bind="need(Slider)" @focus="noop" />
+    <SortableList v-bind="need(SortableList)" id="x" />
+    <SortableList v-bind="need(SortableList)" title="x" />
+    <SortableList v-bind="need(SortableList)" @click="noop" />
+    <SortableList v-bind="need(SortableList)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
