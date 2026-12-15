@@ -68,6 +68,7 @@ import {
     MenuContent,
     MenuItem,
     MenuSubContent,
+    MoneyField,
     PopoverPanel,
     ResultCount,
     ResultWindowTrigger,
@@ -443,6 +444,10 @@ function noop(): void {}
     <MenuSubContent v-bind="need(MenuSubContent)" title="x" />
     <MenuSubContent v-bind="need(MenuSubContent)" @click="noop" />
     <MenuSubContent v-bind="need(MenuSubContent)" @focus="noop" />
+    <MoneyField v-bind="need(MoneyField)" id="x" />
+    <MoneyField v-bind="need(MoneyField)" title="x" />
+    <MoneyField v-bind="need(MoneyField)" @click="noop" />
+    <MoneyField v-bind="need(MoneyField)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />

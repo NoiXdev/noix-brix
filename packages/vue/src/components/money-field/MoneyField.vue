@@ -24,6 +24,7 @@ import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
 import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT } from './fieldBoxClasses';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -72,32 +73,34 @@ defineOptions({ inheritAttrs: false });
  * reaches it.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The amount in whole minor units, `null` when empty. Leave it out and the field keeps
-         * its own.
-         */
-        modelValue?: number | null;
-        /** The currency, an ISO 4217 code such as `EUR`. */
-        currency: string;
-        /** How many minor digits the value carries: what your backend stores. Else ISO 4217's. */
-        fractionDigits?: number;
-        /**
-         * A BCP 47 tag, such as `de-DE`; else the provided language, else the document's `lang`.
-         */
-        locale?: string;
-        /** Takes a negative amount (a credit); refused otherwise. */
-        allowNegative?: boolean;
-        /** The smallest amount taken, in minor units; a smaller one is refused. */
-        min?: number;
-        /** The largest amount taken, in minor units; a larger one is refused. */
-        max?: number;
-        /** Shown while the field is empty. */
-        placeholder?: string;
-        /** Greys the field out. */
-        disabled?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /**
+             * The amount in whole minor units, `null` when empty. Leave it out and the field keeps
+             * its own.
+             */
+            modelValue?: number | null;
+            /** The currency, an ISO 4217 code such as `EUR`. */
+            currency: string;
+            /** How many minor digits the value carries: what your backend stores. Else ISO 4217's. */
+            fractionDigits?: number;
+            /**
+             * A BCP 47 tag, such as `de-DE`; else the provided language, else the document's `lang`.
+             */
+            locale?: string;
+            /** Takes a negative amount (a credit); refused otherwise. */
+            allowNegative?: boolean;
+            /** The smallest amount taken, in minor units; a smaller one is refused. */
+            min?: number;
+            /** The largest amount taken, in minor units; a larger one is refused. */
+            max?: number;
+            /** Shown while the field is empty. */
+            placeholder?: string;
+            /** Greys the field out. */
+            disabled?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'min' | 'max' | 'disabled'>
+    >(),
     {
         modelValue: undefined,
         fractionDigits: undefined,
