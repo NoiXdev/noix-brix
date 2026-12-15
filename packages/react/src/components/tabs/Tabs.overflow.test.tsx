@@ -367,3 +367,68 @@ describe('Tabs, the menu across the breakpoint', () => {
         expect(document.activeElement).toBe(menuButton());
     });
 });
+
+describe('Tabs, the bar hook', () => {
+    const bar = (container: HTMLElement) =>
+        container.querySelector<HTMLElement>('[data-slot="tabs-bar"]');
+    const classes = (element: HTMLElement | null) =>
+        (element?.getAttribute('class') ?? '').split(' ').filter(Boolean);
+
+    it('names the bar in both variants, around the tab list', () => {
+        const underline = render(<Tabs items={jobTabs} value="work" listLabel="Job sections" />);
+        expect(bar(underline.container)).not.toBeNull();
+        expect(bar(underline.container)!.querySelector('[data-slot="tabs-list"]')).not.toBeNull();
+        expect(classes(bar(underline.container))).toEqual(['border-border', 'border-b']);
+        cleanup();
+        const pill = render(
+            <Tabs items={jobTabs} value="work" listLabel="Job sections" variant="pill" />,
+        );
+        expect(bar(pill.container)).not.toBeNull();
+        expect(classes(bar(pill.container))).toEqual([]);
+    });
+
+    it('merges barClassName after its own classes', () => {
+        const underline = render(
+            <Tabs items={jobTabs} value="work" listLabel="Job sections" barClassName="mb-3" />,
+        );
+        expect(classes(bar(underline.container))).toEqual(['border-border', 'border-b', 'mb-3']);
+        cleanup();
+        const pill = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                variant="pill"
+                barClassName="mb-3"
+            />,
+        );
+        expect(classes(bar(pill.container))).toEqual(['mb-3']);
+    });
+
+    it('lets a consumer class replace the rule', () => {
+        const { container } = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                barClassName="border-b-0"
+            />,
+        );
+        expect(classes(bar(container))).toEqual(['border-border', 'border-b-0']);
+    });
+
+    it('draws no bar and applies no class in the menu', () => {
+        stubMatchMedia(false);
+        const { container } = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                barClassName="mb-3"
+            />,
+        );
+        expect(bar(container)).toBeNull();
+        expect(document.body.querySelector('.mb-3')).toBeNull();
+    });
+});

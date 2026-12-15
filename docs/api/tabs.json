@@ -109,6 +109,15 @@
             "description": "With `overflow=\"menu\"`, the breakpoint below which the bar is a menu. `md` when absent.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "barClass",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Classes for the bar, the `div` around the tab list (`data-slot=\"tabs-bar\"`), merged after its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While `overflow=\"menu\"` draws the menu button there is no bar, and the class is not applied.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -268,6 +277,15 @@
             "required": false,
             "default": null,
             "description": "With `overflow=\"menu\"`, the breakpoint below which the bar is a menu. `md` when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "barClassName",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Classes for the bar, the `div` around the tab list (`data-slot=\"tabs-bar\"`), merged after its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While `overflow=\"menu\"` draws the menu button there is no bar, and the class is not applied.",
             "kind": "prop",
             "source": "brix"
           }

@@ -155,6 +155,12 @@ const props = defineProps<{
     overflow?: 'scroll' | 'wrap' | 'menu';
     /** With `overflow="menu"`, the breakpoint below which the bar is a menu. `md` when absent. */
     menuBelow?: BreakpointName;
+    /**
+     * Classes for the bar, the `div` around the tab list (`data-slot="tabs-bar"`), merged after
+     * its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While
+     * `overflow="menu"` draws the menu button there is no bar, and the class is not applied.
+     */
+    barClass?: string;
     class?: string;
 }>();
 
@@ -421,7 +427,11 @@ const countClass = computed(() =>
                 </MenuRadioGroup>
             </MenuContent>
         </MenuRoot>
-        <div v-else :class="pill ? undefined : 'border-border border-b'">
+        <div
+            v-else
+            data-slot="tabs-bar"
+            :class="cn(pill ? undefined : 'border-border border-b', props.barClass)"
+        >
             <component
                 :is="links ? 'nav' : TabsList"
                 data-slot="tabs-list"

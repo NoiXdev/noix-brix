@@ -88,6 +88,12 @@ export type TabsProps = Omit<
     overflow?: 'scroll' | 'wrap' | 'menu';
     /** With `overflow="menu"`, the breakpoint below which the bar is a menu. `md` when absent. */
     menuBelow?: BreakpointName;
+    /**
+     * Classes for the bar, the `div` around the tab list (`data-slot="tabs-bar"`), merged after
+     * its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While
+     * `overflow="menu"` draws the menu button there is no bar, and the class is not applied.
+     */
+    barClassName?: string;
 };
 
 /**
@@ -211,6 +217,7 @@ export function Tabs({
     onNavigate,
     overflow,
     menuBelow,
+    barClassName,
     className,
     ...consumer
 }: TabsProps) {
@@ -480,7 +487,12 @@ export function Tabs({
     return (
         <Root {...rest} {...rootProps} className={cn('flex flex-col', className)}>
             {menu ?? (
-                <div className={pill ? undefined : 'border-border border-b'}>
+                <div
+                    data-slot="tabs-bar"
+                    className={
+                        cn(pill ? undefined : 'border-border border-b', barClassName) || undefined
+                    }
+                >
                     <List
                         {...listProps}
                         data-slot="tabs-list"

@@ -332,3 +332,37 @@ describe('Tabs, the menu across the breakpoint', () => {
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 });
+
+describe('Tabs, the bar hook', () => {
+    const bar = (wrapper: VueWrapper) => wrapper.find('[data-slot="tabs-bar"]');
+
+    it('names the bar in both variants, around the tab list', () => {
+        const underline = mountTabs();
+        expect(bar(underline).exists()).toBe(true);
+        expect(bar(underline).find('[data-slot="tabs-list"]').exists()).toBe(true);
+        expect(bar(underline).classes()).toEqual(['border-border', 'border-b']);
+        const pill = mountTabs({ variant: 'pill' });
+        expect(bar(pill).exists()).toBe(true);
+        expect(bar(pill).classes()).toEqual([]);
+    });
+
+    it('merges barClass after its own classes', () => {
+        const underline = mountTabs({ barClass: 'mb-3' });
+        expect(bar(underline).classes()).toEqual(['border-border', 'border-b', 'mb-3']);
+        const pill = mountTabs({ variant: 'pill', barClass: 'mb-3' });
+        expect(bar(pill).classes()).toEqual(['mb-3']);
+    });
+
+    it('lets a consumer class replace the rule', () => {
+        const wrapper = mountTabs({ barClass: 'border-b-0' });
+        expect(bar(wrapper).classes()).toEqual(['border-border', 'border-b-0']);
+    });
+
+    it('draws no bar and applies no class in the menu', async () => {
+        stubMatchMedia(false);
+        const wrapper = mountTabs({ overflow: 'menu', barClass: 'mb-3' });
+        await flushPromises();
+        expect(bar(wrapper).exists()).toBe(false);
+        expect(document.body.querySelector('.mb-3')).toBeNull();
+    });
+});
