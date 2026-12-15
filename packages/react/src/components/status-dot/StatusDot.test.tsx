@@ -135,6 +135,13 @@ describe('StatusDot, bare', () => {
         expect(root.getAttribute('aria-label')).toBe('overdue');
     });
 
+    it('falls back to the contract word for a blank state', () => {
+        for (const state of ['', '   ']) {
+            const root = part(bare({ tone: 'danger', state }), 'status-dot');
+            expect(root.getAttribute('aria-label')).toBe('down');
+        }
+    });
+
     it('prints no label and no state word, and ignores the label', () => {
         const root = render(<StatusDot bare label="Server" tone="warning" />).container;
         expect(root.querySelector('[data-slot="status-dot-label"]')).toBeNull();

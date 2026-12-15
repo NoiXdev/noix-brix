@@ -145,6 +145,13 @@ describe('StatusDot, bare', () => {
         expect(root.attributes('aria-label')).toBe('overdue');
     });
 
+    it('falls back to the contract word for a blank state', () => {
+        for (const state of ['', '   ']) {
+            const root = part(draw({ tone: 'danger', state, bare: true }), 'status-dot');
+            expect(root.attributes('aria-label')).toBe('down');
+        }
+    });
+
     it('prints no label and no state word, and ignores the label', () => {
         const wrapper = draw({ tone: 'warning', bare: true });
         expect(wrapper.find('[data-slot="status-dot-label"]').exists()).toBe(false);
