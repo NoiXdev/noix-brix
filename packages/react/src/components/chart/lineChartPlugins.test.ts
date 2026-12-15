@@ -164,3 +164,50 @@ describe('washOf', () => {
         expect(washOf('#aa6600', 0.08)).toBe('rgba(170, 102, 0, 0.08)');
     });
 });
+
+describe('close threshold labels', () => {
+    const baseLine = { line: '#c00', ink: '#800', wash: 'w' };
+
+    it('separates two close threshold labels so their vertical boxes do not intersect', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 80, label: 'Warn 80', band: 'above', tone: 'warning', ...baseLine },
+                { value: 86, label: 'Danger 86', band: 'above', tone: 'danger', ...baseLine },
+            ],
+        });
+        const textCalls = calls.filter((c) => c[0] === 'fillText');
+        expect(textCalls).toHaveLength(2);
+
+        const boxes = textCalls.map((c, idx) => {
+            const baselineCall = calls
+                .slice(0, calls.indexOf(c))
+                .reverse()
+                .find((prev) => prev[0] === 'set textBaseline');
+            const y = c[3] as number;
+            const isTop = baselineCall?.[1] === 'top';
+            return {
+                label: c[1],
+                top: isTop ? y : y - 11,
+                bottom: isTop ? y + 11 : y,
+                idx,
+            };
+        });
+        const [a, b] = boxes[0]!.top <= boxes[1]!.top ? [boxes[0]!, boxes[1]!] : [boxes[1]!, boxes[0]!];
+        expect(a.bottom).toBeLessThanOrEqual(b.top);
+    });
+
+    it('omits the lower-priority warning label when neither fits inside a tight plot', () => {
+        const { chart, calls } = fakeChart([]);
+        chart.chartArea = { left: 0, right: 100, top: 0, bottom: 20 };
+        chart.scales.y = { getPixelForValue: (v: number) => 20 - v } as never;
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 10, label: 'Warn', band: 'above', tone: 'warning', ...baseLine },
+                { value: 11, label: 'Danger', band: 'above', tone: 'danger', ...baseLine },
+            ],
+        });
+        const textCalls = calls.filter((c) => c[0] === 'fillText');
+        expect(textCalls.map((c) => c[1])).toEqual(['Danger']);
+    });
+});
