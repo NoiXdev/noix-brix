@@ -43,8 +43,6 @@ export const PENDING = Object.freeze([
     'SortableHead',
     'TableLoadingRow',
     'TableProgressRow',
-    // date-time-picker
-    'DateTimePicker',
     // description-list
     'DescriptionList',
     // detail-layout

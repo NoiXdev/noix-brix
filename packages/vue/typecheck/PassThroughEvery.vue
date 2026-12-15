@@ -69,6 +69,7 @@ import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
 import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
 import { DateRangePicker } from '../src/components/date-range-picker/index';
+import { DateTimePicker } from '../src/components/date-time-picker/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -289,6 +290,10 @@ function noop(): void {}
     <DateRangePicker v-bind="need(DateRangePicker)" title="x" />
     <DateRangePicker v-bind="need(DateRangePicker)" @click="noop" />
     <DateRangePicker v-bind="need(DateRangePicker)" @focus="noop" />
+    <DateTimePicker v-bind="need(DateTimePicker)" id="x" />
+    <DateTimePicker v-bind="need(DateTimePicker)" title="x" />
+    <DateTimePicker v-bind="need(DateTimePicker)" @click="noop" />
+    <DateTimePicker v-bind="need(DateTimePicker)" @focus="noop" />
     <Dialog v-bind="need(Dialog)" id="x" />
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />
