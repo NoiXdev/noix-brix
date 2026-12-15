@@ -31,7 +31,9 @@ import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import {
     crosshairPlugin,
+    thresholdDash,
     thresholdPlugin,
+    thresholdRank,
     washOf,
     type CrosshairOptions,
     type ThresholdOptions,
@@ -53,13 +55,22 @@ export interface LineSeries {
     role?: string;
 }
 
-/** A level drawn across the chart as a dashed line with a label. */
+/** A level drawn across the chart as a line with a label. */
 export interface LineThreshold {
     value: number;
     label: string;
-    tone: 'warning' | 'danger';
-    /** An 8% band of the tone on the side of the line it names. */
+    /**
+     * `warning` and `danger` are alert levels in their state tone; `muted` is a reference level
+     * (a target, a baseline, the value an alert clears at) in `--muted-foreground`, with no band.
+     */
+    tone: 'warning' | 'danger' | 'muted';
+    /** An 8% band of the tone on the side of the line it names. Ignored for `muted`. */
     band?: 'above' | 'below';
+    /**
+     * The line's pattern, 1.5px in every style: `dashed` (6 on, 4 off; the default), `dotted`
+     * (2 on, 3 off) or `solid`. Any other value is dashed.
+     */
+    lineStyle?: 'dashed' | 'dotted' | 'solid';
 }
 
 type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -155,7 +166,8 @@ const LEGEND_BUTTON =
  * COLOUR. Series `i` takes the `i % 5`th series role, dashed from the sixth on; a series' `role`
  * replaces the colour. A series keeps its slot when another is hidden, so colours never move.
  * Grid in `--border`, ticks and crosshair in `--muted-foreground`, thresholds in `--warning` or
- * `--destructive` with their labels in the tone's on-wash ink, all read for the canvas over
+ * `--destructive` with their labels in the tone's on-wash ink, a `muted` one line and label in
+ * `--muted-foreground`, all read for the canvas over
  * `ground` and again whenever the appearance changes.
  *
  * READING. The plot is one tab stop, `role="img"` named by `label` and described by `summary`
@@ -368,17 +380,24 @@ export function LineChart({
     const crosshairIndex = activeIndex === -1 ? null : activeIndex;
     const chartOptions = useMemo<ChartOptions<'line'>>(() => {
         const thresholdLines = thresholds.flatMap((threshold) => {
-            const tone = threshold.tone === 'danger' ? colours?.danger : colours?.warning;
+            const muted = threshold.tone === 'muted';
+            const tone = muted
+                ? colours && { line: colours.tick, ink: colours.tick }
+                : threshold.tone === 'danger'
+                  ? colours?.danger
+                  : colours?.warning;
             if (!tone) return [];
             return [
                 {
                     value: threshold.value,
                     label: threshold.label,
-                    band: threshold.band,
+                    // A muted level is a reference, not a region to avoid: it takes no band.
+                    band: muted ? undefined : threshold.band,
                     line: tone.line,
+                    dash: thresholdDash(threshold.lineStyle),
                     ink: tone.ink,
                     wash: washOf(tone.line, 0.08),
-                    rank: threshold.tone === 'danger' ? 0 : 1,
+                    rank: thresholdRank(threshold.tone),
                 },
             ];
         });

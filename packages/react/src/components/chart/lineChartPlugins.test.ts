@@ -1,6 +1,12 @@
 import type { Chart } from 'chart.js';
 import { describe, expect, it } from 'vitest';
-import { crosshairPlugin, thresholdPlugin, washOf } from './lineChartPlugins';
+import {
+    crosshairPlugin,
+    thresholdDash,
+    thresholdPlugin,
+    thresholdRank,
+    washOf,
+} from './lineChartPlugins';
 
 // A chart stand-in: a 100 x 100 area where x and y map one to one, and a context that records
 // what it was asked to draw.
@@ -333,6 +339,87 @@ describe('the threshold plugin with labels close together', () => {
         });
         expect(written(calls)).toEqual([]);
         expect(calls.filter((call) => call[0] === 'lineTo')).toHaveLength(1);
+    });
+});
+
+describe('the threshold plugin with a line style and a muted tone', () => {
+    const muted = { line: '#666666', ink: '#666666', wash: 'm', rank: 2 };
+    const dashes = (calls: [string, ...unknown[]][]) =>
+        calls.filter((call) => call[0] === 'setLineDash').map((call) => call[1]);
+
+    it('strokes each style with its own dash and puts the dash back after the line', () => {
+        for (const [dash, expected] of [
+            [
+                [6, 4],
+                [6, 4],
+            ],
+            [
+                [2, 3],
+                [2, 3],
+            ],
+            [[], []],
+        ] as const) {
+            const { chart, calls } = fakeChart([]);
+            run(thresholdPlugin.beforeDatasetsDraw, chart, {
+                lines: [{ value: 50, label: 'Level', dash, ...muted }],
+            });
+            expect(dashes(calls)).toEqual([expected, []]);
+            expect(calls).toContainEqual(['set lineWidth', 1.5]);
+        }
+    });
+
+    it('dashes a line that names no dash, as every line was before the styles', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 50, label: 'Level', ...muted }],
+        });
+        expect(dashes(calls)).toEqual([[6, 4], []]);
+    });
+
+    it('draws a muted line as the component hands it over: no band, its label above it', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 70, label: 'Clears at 70', dash: [2, 3], ...muted }],
+        });
+        expect(calls.filter((call) => call[0] === 'fillRect')).toEqual([]);
+        expect(calls).toContainEqual(['set strokeStyle', '#666666']);
+        expect(calls).toContainEqual(['set textBaseline', 'bottom']);
+        expect(calls).toContainEqual(['fillText', 'Clears at 70', 96, 26]);
+    });
+
+    it('settles a muted label after a danger and a warning label, though it is given first', () => {
+        const danger = { value: 50, label: 'Danger', line: '#c00', ink: '#800', wash: 'd' };
+        const warning = { value: 48, label: 'Warning', line: '#a60', ink: '#630', wash: 'w' };
+        const level = { value: 49, label: 'Muted', ...muted };
+        const alone = (threshold: object) => {
+            const { chart, calls } = fakeChart([]);
+            run(thresholdPlugin.beforeDatasetsDraw, chart, { lines: [threshold] });
+            return calls.find((call) => call[0] === 'fillText');
+        };
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [level, { ...warning, rank: 1 }, { ...danger, rank: 0 }],
+        });
+        const texts = calls.filter((call) => call[0] === 'fillText');
+        // The danger label keeps its own place; the muted one, ranked last, is the one that moves.
+        expect(texts).toContainEqual(alone({ ...danger, rank: 0 }));
+        expect(texts).not.toContainEqual(alone(level));
+        expect(thresholdRank('danger')).toBeLessThan(thresholdRank('warning'));
+        expect(thresholdRank('warning')).toBeLessThan(thresholdRank('muted'));
+    });
+});
+
+describe('thresholdDash and thresholdRank', () => {
+    it('gives each line style its dash, and any other value the dashed one', () => {
+        expect(thresholdDash('dashed')).toEqual([6, 4]);
+        expect(thresholdDash('dotted')).toEqual([2, 3]);
+        expect(thresholdDash('solid')).toEqual([]);
+        expect(thresholdDash(undefined)).toEqual([6, 4]);
+        expect(thresholdDash('wavy')).toEqual([6, 4]);
+    });
+
+    it('ranks danger 0, warning 1 and muted 2', () => {
+        expect(['danger', 'warning', 'muted'].map(thresholdRank)).toEqual([0, 1, 2]);
     });
 });
 

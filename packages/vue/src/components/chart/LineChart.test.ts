@@ -322,6 +322,64 @@ describe('LineChart', () => {
         expect(lines.map((line) => line.rank)).toEqual([1, 0]);
     });
 
+    it('draws a muted threshold in the muted ink, with no band, ranked after the others', () => {
+        const wrapper = mountChart({
+            thresholds: [
+                {
+                    value: 7,
+                    label: 'Clears at 7',
+                    tone: 'muted',
+                    band: 'above',
+                    lineStyle: 'dotted',
+                },
+            ],
+        });
+        const lines = options(wrapper).plugins.brixThresholds.lines as unknown as {
+            label: string;
+            line: string;
+            ink: string;
+            band?: string;
+            dash: number[];
+            rank: number;
+        }[];
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatchObject({
+            label: 'Clears at 7',
+            line: '#666666',
+            ink: '#666666',
+            dash: [2, 3],
+            rank: 2,
+        });
+        expect(lines[0]!.band).toBeUndefined();
+    });
+
+    it('dashes a threshold by default and for a line style it does not know', () => {
+        const wrapper = mountChart({
+            thresholds: [
+                { value: 12, label: 'Default', tone: 'warning' },
+                { value: 11, label: 'Solid', tone: 'danger', lineStyle: 'solid' },
+                {
+                    value: 10,
+                    label: 'Unknown',
+                    tone: 'warning',
+                    lineStyle: 'wavy' as unknown as 'dashed',
+                },
+            ],
+        });
+        const lines = options(wrapper).plugins.brixThresholds.lines as unknown as {
+            dash: number[];
+        }[];
+        expect(lines.map((line) => line.dash)).toEqual([[6, 4], [], [6, 4]]);
+    });
+
+    it('widens the value axis to a muted level as to any other', () => {
+        const wrapper = mountChart({
+            thresholds: [{ value: 20, label: 'Target 20', tone: 'muted' }],
+        });
+        // The values run from 2 to 8: the level at 20 gets a third of the range 2..20 above it.
+        expect(options(wrapper).scales!.y).toMatchObject({ suggestedMax: 26 });
+    });
+
     it('takes the room above a threshold from the shown series only', async () => {
         const wrapper = mountChart({
             series: [

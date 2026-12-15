@@ -26,21 +26,41 @@ export interface ThresholdLine {
     value: number;
     label: string;
     band?: 'above' | 'below';
-    /** The dashed line's colour (`--warning` or `--destructive`). */
+    /** The line's colour (`--warning`, `--destructive` or `--muted-foreground`). */
     line: string;
-    /** The label's ink (the tone's on-wash ink). */
+    /** The line's dash, from its style (`thresholdDash`); a line given none is dashed. */
+    dash: number[];
+    /** The label's ink (the tone's on-wash ink; the line's own colour for `muted`). */
     ink: string;
     /** The band's fill, the line's colour at 8%. */
     wash: string;
     /**
-     * Which label keeps its place when two would meet: the lower wins (`danger` 0, `warning` 1),
-     * and labels of one rank are settled in the given order.
+     * Which label keeps its place when two would meet: the lower wins (`danger` 0, `warning` 1,
+     * `muted` 2; `thresholdRank`), and labels of one rank are settled in the given order.
      */
     rank: number;
 }
 
 export interface ThresholdOptions {
     lines: ThresholdLine[];
+}
+
+/** The dash of the line styles: `dashed`, `dotted` and `solid`; any other value is dashed. */
+const DASHED = [6, 4];
+const DOTTED = [2, 3];
+
+/** The dash a threshold's line style strokes with: dashed unless it names another style. */
+export function thresholdDash(style: string | undefined): number[] {
+    if (style === 'dotted') return [...DOTTED];
+    if (style === 'solid') return [];
+    return [...DASHED];
+}
+
+/** A tone's rank among the labels: `danger` 0, `muted` 2, and `warning` (or any other) 1. */
+export function thresholdRank(tone: string): number {
+    if (tone === 'danger') return 0;
+    if (tone === 'muted') return 2;
+    return 1;
 }
 
 /** The height a label takes on the canvas, at 11px, and its distance from its line. */
@@ -187,7 +207,7 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
             if (!inside) continue;
             ctx.strokeStyle = threshold.line;
             ctx.lineWidth = 1.5;
-            ctx.setLineDash([6, 4]);
+            ctx.setLineDash(threshold.dash ?? DASHED);
             ctx.beginPath();
             ctx.moveTo(chartArea.left, y);
             ctx.lineTo(chartArea.right, y);

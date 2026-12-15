@@ -536,14 +536,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page"
     },
     {
       "text": "--muted-foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card"
     },
     {
       "text": "--background",
@@ -1323,13 +1323,13 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page"
     },
     {
       "ink": "--destructive",

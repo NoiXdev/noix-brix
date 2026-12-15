@@ -3685,27 +3685,29 @@ Object]`. A caller formats such a value first.
 ## LineChart: what the work did not see
 
 - **Not seen in a browser.** The work was done without one: the canvas drawing (the gap, the ringed
-  point, the dashes, the threshold band and label, the crosshair and its points), the readout's
-  position and the legend's swatches are read from the code and the suites' stand-ins, which
-  record what chart.js is handed and what the plugins ask a fake context to draw.
+  point, the dashes, the threshold band and label, a threshold's dotted and solid styles, the
+  crosshair and its points), the readout's position and the legend's swatches are read from the code
+  and the suites' stand-ins, which record what chart.js is handed and what the plugins ask a fake
+  context to draw.
 - **The pointer path is not tested.** `pointermove` asks chart.js's x scale for the value under the
   pointer and snaps to `nearestIndex`; the suites drive the crosshair by keys only.
 - **Inside a `Card` the plot's outset focus ring is clipped** by the card's `overflow-hidden`
   (invariant 10's ancestor); the playground passes `overflow-visible` on the card.
-- **A threshold label with no band** sits on the bare card, which no pair measures. For a label on
-  its own band the washed pairs are the worst case, because the wash lowers the ground's contrast
-  with the ink in both modes; that stops holding once close thresholds move a label (below), which
-  can then sit on another threshold's band, or on two or more bands laid over one another, and
-  no contract entry measures a label on another tone's wash or on a double wash.
+- **A warning or danger threshold label with no band** sits on the bare card, which no pair measures
+  (a muted label is `--muted-foreground` plain on a card, which is an entry). For a label on its own
+  band the washed pairs are the worst case, because the wash lowers the ground's contrast with the
+  ink in both modes; that stops holding once close thresholds move a label (below), which can then
+  sit on another threshold's band, or on two or more bands laid over one another, and no contract
+  entry measures a label on another tone's wash or on a double wash.
 - **A threshold is in neither the legend nor the chart's description**, so a label that close
-  thresholds leave no room for is said nowhere. The plugin places every label before it writes
-  one, a danger label before a warning one and then in the given order: the first label of the
-  lowest rank keeps its place, and every later one, a second danger label included, tries the
-  other side of its line and then moves along the axis past the labels it meets. A label that
-  fits nowhere inside the plot is not written, though its line and band are. Two 11px labels fit
-  a plot of ordinary height, so leaving one out takes a plot only a few labels high. A lone label
-  whose line leaves it room on neither side is pulled inside the plot, where it was written
-  across the plot's edge before, and in a plot lower than one label it is not written.
+  thresholds leave no room for is said nowhere. The plugin places every label before it writes one,
+  a danger label before a warning one, a warning label before a muted one, and then in the given
+  order: the first label of the lowest rank keeps its place, and every later one, a second danger
+  label included, tries the other side of its line and then moves along the axis past the labels it
+  meets. A label that fits nowhere inside the plot is not written, though its line and band are. Two
+  11px labels fit a plot of ordinary height, so leaving one out takes a plot only a few labels high.
+  A lone label whose line leaves it room on neither side is pulled inside the plot, where it was
+  written across the plot's edge before, and in a plot lower than one label it is not written.
 - **A moved label can sit far from its line, and in the reverse order of the lines.** Moving along
   the axis takes a label past every label it meets, so it can land below other thresholds' lines
   with nothing tying it to its own but its ink, which two thresholds of one tone share. Three
