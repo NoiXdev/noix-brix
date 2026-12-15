@@ -91,6 +91,7 @@ import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index
 import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
+import { ImageUpload } from '../src/components/image-upload/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -403,6 +404,10 @@ function noop(): void {}
     <ImageCropDialog v-bind="need(ImageCropDialog)" title="x" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" @click="noop" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" @focus="noop" />
+    <ImageUpload v-bind="need(ImageUpload)" id="x" />
+    <ImageUpload v-bind="need(ImageUpload)" title="x" />
+    <ImageUpload v-bind="need(ImageUpload)" @click="noop" />
+    <ImageUpload v-bind="need(ImageUpload)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />

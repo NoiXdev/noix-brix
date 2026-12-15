@@ -14,6 +14,7 @@ import { Button } from '../button';
 import { FilePreview } from '../file-preview';
 import { FileUpload } from '../file-upload';
 import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialog';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * Pick an image or a PDF, crop it, and hand both the crop and the original on: a dropzone
@@ -121,54 +122,56 @@ export interface ImageUploadLabels {
 }
 
 const props = withDefaults(
-    defineProps<{
-        /** The stored picture's thumbnail address, or `null` while there is none yet. */
-        previewUrl: string | null;
-        /**
-         * The address of the stored original that "adjust crop" opens the dialog on; `null`
-         * disables that action.
-         */
-        recropUrl: string | null;
-        /**
-         * Whether a file is stored: the thumbnail and its actions are drawn in place of the
-         * dropzone.
-         */
-        hasFile: boolean;
-        /**
-         * Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free
-         * when not given. Handed to the dialog as given.
-         */
-        aspectRatio?: number | AspectRatioText;
-        /**
-         * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
-         * default with `convertPdf`, images only without it.
-         */
-        accept?: string;
-        /** Blocks picking, adjusting and removing. */
-        disabled?: boolean;
-        /** The caller is saving: every action is blocked until it falls back to false. */
-        busy?: boolean;
-        /** Circular avatar-style preview and dropzone. The crop itself is unaffected: `aspectRatio` still drives it. */
-        round?: boolean;
-        /** Dropzone headline. When set it wins over `labels.fileLabel`. */
-        label?: string;
-        /** Dropzone helper line; `''` hides it. When set it wins over `labels.hint`. */
-        hint?: string;
-        /** Overrides the contract's wording member by member. */
-        labels?: Partial<ImageUploadLabels>;
-        /** The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos). */
-        outputType?: 'image/jpeg' | 'image/png';
-        /**
-         * Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is
-         * refused with `error`.
-         */
-        convertPdf?: (file: File) => Promise<File>;
-        /**
-         * Named crop shapes cut from the one photograph, handed to the dialog as given. `select` and
-         * `recrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
-         */
-        variants?: CropVariant[];
-    }>(),
+    defineProps<
+        {
+            /** The stored picture's thumbnail address, or `null` while there is none yet. */
+            previewUrl: string | null;
+            /**
+             * The address of the stored original that "adjust crop" opens the dialog on; `null`
+             * disables that action.
+             */
+            recropUrl: string | null;
+            /**
+             * Whether a file is stored: the thumbnail and its actions are drawn in place of the
+             * dropzone.
+             */
+            hasFile: boolean;
+            /**
+             * Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free
+             * when not given. Handed to the dialog as given.
+             */
+            aspectRatio?: number | AspectRatioText;
+            /**
+             * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
+             * default with `convertPdf`, images only without it.
+             */
+            accept?: string;
+            /** Blocks picking, adjusting and removing. */
+            disabled?: boolean;
+            /** The caller is saving: every action is blocked until it falls back to false. */
+            busy?: boolean;
+            /** Circular avatar-style preview and dropzone. The crop itself is unaffected: `aspectRatio` still drives it. */
+            round?: boolean;
+            /** Dropzone headline. When set it wins over `labels.fileLabel`. */
+            label?: string;
+            /** Dropzone helper line; `''` hides it. When set it wins over `labels.hint`. */
+            hint?: string;
+            /** Overrides the contract's wording member by member. */
+            labels?: Partial<ImageUploadLabels>;
+            /** The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos). */
+            outputType?: 'image/jpeg' | 'image/png';
+            /**
+             * Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is
+             * refused with `error`.
+             */
+            convertPdf?: (file: File) => Promise<File>;
+            /**
+             * Named crop shapes cut from the one photograph, handed to the dialog as given. `select` and
+             * `recrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
+             */
+            variants?: CropVariant[];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         accept: undefined,
         round: false,

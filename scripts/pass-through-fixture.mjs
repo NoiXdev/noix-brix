@@ -45,8 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // image-upload
-    'ImageUpload',
     // json-viewer
     'JsonViewer',
     // keycap
