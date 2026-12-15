@@ -167,6 +167,10 @@ const GAP = 4;
 /** No actions, one array, so a select given none keeps one value across renders. */
 const NO_ACTIONS: readonly SearchSelectAction[] = [];
 
+/** No option's highlight is waiting for loading to end. */
+const NOTHING_PARKED = Symbol('nothing parked');
+type Parked = SearchSelectOption['value'] | typeof NOTHING_PARKED;
+
 /**
  * The options in the order they are drawn: grouped, groups in the order of their first option,
  * the ungrouped ones as one run at the place of the first of them. Without a group the list is
@@ -500,35 +504,65 @@ export function SearchSelect({
 
     // Keep the highlight on the same entry when new results arrive, and drop it if it is gone.
     // Adjusted while rendering, from the list the highlight was last placed in, so no frame
-    // draws the highlight on the wrong row.
-    const [seen, setSeen] = useState({ drawn, start: actionStart });
-    if (seen.drawn !== drawn || seen.start !== actionStart) {
-        setSeen({ drawn, start: actionStart });
+    // draws the highlight on the wrong row. `parked` is an option's highlight that loading took
+    // away while actions were drawn, kept by its value so that it is put back on the same option
+    // once the list is drawn again, as it is without actions.
+    const [seen, setSeen] = useState<{
+        drawn: readonly SearchSelectOption[];
+        start: number;
+        actions: number;
+        parked: Parked;
+    }>({ drawn, start: actionStart, actions: actionList.length, parked: NOTHING_PARKED });
+    if (seen.drawn !== drawn || seen.start !== actionStart || seen.actions !== actionList.length) {
         const seenFiltered = seen.drawn;
-        if (actionList.length > 0 && activeIndex >= seen.start) {
+        let parked = seen.parked;
+        let next = activeIndex;
+        if (seen.actions > 0 && activeIndex >= seen.start) {
             // An action row sits past everything else, so its index moves with the list and with
-            // the loading line: it keeps its place among the actions.
+            // the loading line: it keeps its place among the actions. Actions that shrank under
+            // it leave it on the last row that is still there.
             const offset = activeIndex - seen.start;
-            setActiveIndex(offset < actionList.length ? actionStart + offset : -1);
-        } else if (seenFiltered !== drawn) {
-            // The create row sits one past the last option, so its index moves with the list.
-            // Left alone, a highlight on it became a highlight on whichever option took that
-            // index — under `serverFilter` with `creatable`, a late result list could leave the
-            // keyboard on a real option the user never highlighted, and Enter would choose it
-            // instead of creating.
-            let next = activeIndex;
-            if (activeIndex === seenFiltered.length) {
-                next = showCreate ? drawn.length : -1;
-            } else if (activeIndex >= 0 && activeIndex < seenFiltered.length) {
-                const kept = seenFiltered[activeIndex]?.value;
-                next = drawn.findIndex((o) => o.value === kept);
+            next = offset < actionList.length ? actionStart + offset : nextIndex(rowCount, -1);
+            parked = NOTHING_PARKED;
+        } else {
+            if (seenFiltered !== drawn) {
+                // The create row sits one past the last option, so its index moves with the
+                // list. Left alone, a highlight on it became a highlight on whichever option took
+                // that index — under `serverFilter` with `creatable`, a late result list could
+                // leave the keyboard on a real option the user never highlighted, and Enter would
+                // choose it instead of creating.
+                if (activeIndex === seenFiltered.length) {
+                    next = showCreate ? drawn.length : -1;
+                } else if (activeIndex >= 0 && activeIndex < seenFiltered.length) {
+                    const kept = seenFiltered[activeIndex]?.value;
+                    next = drawn.findIndex((o) => o.value === kept);
+                }
+                // While loading an option's highlight would name an action: it is dropped.
+                if (actionList.length > 0 && next >= actionStart) next = -1;
+            } else if (actionList.length > 0 && activeIndex >= actionStart) {
+                // Only the actions moved (the loading line came): an option's highlight is
+                // dropped and its value kept.
+                const option = seenFiltered[activeIndex];
+                if (option) parked = option.value;
+                next = -1;
             }
-            // While loading an option's highlight would name an action: it is dropped.
-            setActiveIndex(actionList.length > 0 && next >= actionStart ? -1 : next);
-        } else if (actionList.length > 0 && activeIndex >= actionStart) {
-            // Only the actions moved (the loading line came): an option's highlight is dropped.
-            setActiveIndex(-1);
+            // Once loading ends, a parked highlight goes back on its option, if nothing took
+            // its place.
+            if (!loading && parked !== NOTHING_PARKED) {
+                const value = parked;
+                if (next < 0) next = drawn.findIndex((o) => o.value === value);
+                parked = NOTHING_PARKED;
+            }
         }
+        setSeen({ drawn, start: actionStart, actions: actionList.length, parked });
+        if (next !== activeIndex) setActiveIndex(next);
+    }
+
+    /** Forgets a parked highlight: the user moved on (opened, closed or typed). */
+    function unpark(): void {
+        setSeen((current) =>
+            current.parked === NOTHING_PARKED ? current : { ...current, parked: NOTHING_PARKED },
+        );
     }
 
     // The debounced call reads the latest render, so a search still waiting for a term that is
@@ -632,6 +666,7 @@ export function SearchSelect({
         // Open over a value and the highlight starts on it, so the keyboard and the screen reader
         // begin where the choice is. A kept value no option holds highlights nothing.
         setActiveIndex(drawOrder(options).findIndex((o) => o.value === model));
+        unpark();
         scrollToActive.current = true;
         position();
         if (serverFilter && searchOnOpen) {
@@ -649,6 +684,7 @@ export function SearchSelect({
         }
         setTerm('');
         setActiveIndex(-1);
+        unpark();
         if (restoreFocus) {
             triggerRef.current?.focus();
         }
@@ -1038,6 +1074,7 @@ export function SearchSelect({
                                 const typed = event.target.value;
                                 setTerm(typed);
                                 setActiveIndex(-1);
+                                unpark();
                                 if (serverFilter) {
                                     emitSearch(typed);
                                 }

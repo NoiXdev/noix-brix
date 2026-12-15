@@ -250,17 +250,110 @@ describe('SearchSelect actions', () => {
         expect(list[1]!.onSelect).toHaveBeenCalledTimes(1);
     });
 
-    it('drops a highlighted option while loading rather than moving it onto an action', () => {
+    it('drops a highlighted option while loading and puts it back by its value afterwards', () => {
         const list = actions();
-        const { rerender } = setup({ actions: list, serverFilter: true });
-        open();
-        key('ArrowDown');
-        rerender(
-            <SearchSelect value={null} options={options} actions={list} serverFilter loading />,
+        const draw = (props: Partial<Props>) => (
+            <SearchSelect
+                value={2}
+                options={options}
+                actions={list}
+                serverFilter
+                onValueChange={() => {}}
+                {...props}
+            />
         );
+        const option = (value: number) => screen.getByTestId(`search-select-option-${value}`);
+        const { rerender } = render(draw({}));
+        open();
+        expect(activeId()).toBe(option(2).id);
 
+        rerender(draw({ loading: true }));
         expect(activeId()).toBeNull();
         expect(actionRows().some((row) => row.getAttribute('data-active') === '')).toBe(false);
+
+        rerender(draw({}));
+        expect(activeId()).toBe(option(2).id);
+
+        rerender(draw({ loading: true }));
+        rerender(draw({ options: [options[2]!, options[1]!] }));
+        expect(activeId()).toBe(option(2).id);
+        expect(option(2).getAttribute('data-active')).toBe('');
+    });
+
+    it('keeps the highlight on a row when the actions shrink under it', () => {
+        const draw = (list: SearchSelectAction[]) => (
+            <SearchSelect value={null} options={options} actions={list} onValueChange={() => {}} />
+        );
+        const option = (value: number) => screen.getByTestId(`search-select-option-${value}`);
+        const { rerender } = render(draw(actions()));
+        open();
+        key('End');
+
+        rerender(draw([actions()[0]!]));
+        expect(activeId()).toBe(actionRows()[0]!.id);
+        key('ArrowUp');
+        expect(activeId()).toBe(option(3).id);
+
+        key('End');
+        rerender(draw([]));
+        expect(activeId()).toBe(option(3).id);
+        key('ArrowUp');
+        expect(activeId()).toBe(option(2).id);
+    });
+
+    it('passes over a disabled option in the walk across options, create row and actions', () => {
+        setup({
+            actions: actions(),
+            creatable: true,
+            options: [options[0]!, { ...options[1]!, disabled: true }, options[2]!],
+        });
+        open();
+        type('i');
+        const ids = Array.from(list().querySelectorAll('[role="option"]')).map((el) => el.id);
+        expect(ids).toHaveLength(6);
+        const walk = [ids[0], ids[2], ids[3], ids[4], ids[5]];
+
+        for (const id of walk) {
+            key('ArrowDown');
+            expect(activeId()).toBe(id);
+        }
+        for (const id of walk.slice().reverse().slice(1)) {
+            key('ArrowUp');
+            expect(activeId()).toBe(id);
+        }
+    });
+
+    it('keeps a highlighted action while the create row comes and goes', () => {
+        const list = actions();
+        const onValueChange = vi.fn();
+        const draw = (given: typeof options) => (
+            <SearchSelect
+                value={null}
+                options={given}
+                actions={list}
+                creatable
+                serverFilter
+                onValueChange={onValueChange}
+                onCreate={() => {}}
+            />
+        );
+        const { rerender } = render(draw([]));
+        open();
+        type('Ines Kowalski');
+        expect(shape()).toEqual(['create', 'rule', 'action:new', 'action:import']);
+        key('End');
+        expect(activeId()).toBe(actionRows()[1]!.id);
+
+        rerender(draw([options[0]!]));
+        expect(shape()).toEqual(['option', 'rule', 'action:new', 'action:import']);
+        expect(activeId()).toBe(actionRows()[1]!.id);
+
+        rerender(draw([]));
+        expect(shape()).toEqual(['create', 'rule', 'action:new', 'action:import']);
+        expect(activeId()).toBe(actionRows()[1]!.id);
+        key('Enter');
+        expect(onValueChange).not.toHaveBeenCalled();
+        expect(list[1]!.onSelect).toHaveBeenCalledTimes(1);
     });
 
     it('draws today’s list without actions or with an empty array', () => {

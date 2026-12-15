@@ -233,6 +233,11 @@ const open = ref(false);
 const term = ref('');
 const activeIndex = ref(-1);
 
+// An option's highlight that loading took away while actions were drawn, kept by its value so
+// that it is put back on the same option once the list is drawn again, as it is without actions.
+const NOTHING_PARKED = Symbol('nothing parked');
+let parked: SearchSelectOption['value'] | typeof NOTHING_PARKED = NOTHING_PARKED;
+
 /**
  * The strings around the list come from the shared label contract, which is this package's
  * only i18n mechanism; `searchPlaceholder` and `emptyText` beat it for one call site. The
@@ -717,6 +722,7 @@ function openMenu(): void {
     // Open over a value and the highlight starts on it, so the keyboard and the screen reader
     // begin where the choice is. A kept value no option holds highlights nothing.
     activeIndex.value = drawOrder(props.options).findIndex((o) => o.value === props.modelValue);
+    parked = NOTHING_PARKED;
     if (props.serverFilter && props.searchOnOpen) {
         emit('search', '');
     }
@@ -740,6 +746,7 @@ function closeMenu(restoreFocus = false): void {
     open.value = false;
     term.value = '';
     activeIndex.value = -1;
+    parked = NOTHING_PARKED;
     untrack();
     if (restoreFocus) {
         triggerEl.value?.focus();
@@ -759,6 +766,7 @@ function toggle(): void {
 function onInput(event: Event): void {
     term.value = (event.target as HTMLInputElement).value;
     activeIndex.value = -1;
+    parked = NOTHING_PARKED;
     if (props.serverFilter) {
         void emitSearch(term.value);
     }
@@ -991,39 +999,61 @@ function onTriggerKeydown(event: KeyboardEvent): void {
     }
 }
 
+/** The last row that can be highlighted, or -1 when there is none. */
+function lastRow(): number {
+    return nextIndex(rowCount.value, -1);
+}
+
 // Keep the highlight on the same entry when new results arrive, and drop it if it is gone.
-watch([drawn, actionStart], ([next, start], [previous, previousStart]) => {
-    // An action row sits past everything else, so its index moves with the list and with the
-    // loading line: it keeps its place among the actions.
-    if (actionList.value.length > 0 && activeIndex.value >= previousStart) {
-        const offset = activeIndex.value - previousStart;
-        activeIndex.value = offset < actionList.value.length ? start + offset : -1;
-        return;
-    }
-    if (next === previous) {
-        // Only the actions moved (the loading line came or went): an option's highlight would
-        // now name an action while loading, so it is dropped.
+watch(
+    [drawn, actionStart, () => actionList.value.length],
+    ([next, start], [previous, previousStart, previousActions]) => {
+        // An action row sits past everything else, so its index moves with the list and with the
+        // loading line: it keeps its place among the actions. Actions that shrank under it leave
+        // it on the last row that is still there.
+        if (previousActions > 0 && activeIndex.value >= previousStart) {
+            const offset = activeIndex.value - previousStart;
+            activeIndex.value = offset < actionList.value.length ? start + offset : lastRow();
+            parked = NOTHING_PARKED;
+            return;
+        }
+        if (next === previous) {
+            // Only the actions moved (the loading line came or went): an option's highlight would
+            // now name an action while loading, so it is dropped and its value kept.
+            if (actionList.value.length > 0 && activeIndex.value >= start) {
+                const option = previous[activeIndex.value];
+                if (option) parked = option.value;
+                activeIndex.value = -1;
+            }
+            restoreParked(next);
+            return;
+        }
+        // The create row sits one past the last option, so its index moves with the list. Left
+        // alone, a highlight on it became a highlight on whichever option took that index — under
+        // `serverFilter` with `creatable`, a late result list could leave the keyboard on a real
+        // option the user never highlighted, and Enter would choose it instead of creating.
+        if (activeIndex.value === previous.length) {
+            activeIndex.value = showCreate.value ? next.length : -1;
+        } else {
+            const kept = previous[activeIndex.value]?.value;
+            if (activeIndex.value >= 0 && activeIndex.value < previous.length) {
+                activeIndex.value = next.findIndex((o) => o.value === kept);
+            }
+        }
         if (actionList.value.length > 0 && activeIndex.value >= start) {
             activeIndex.value = -1;
         }
-        return;
-    }
-    // The create row sits one past the last option, so its index moves with the list. Left
-    // alone, a highlight on it became a highlight on whichever option took that index — under
-    // `serverFilter` with `creatable`, a late result list could leave the keyboard on a real
-    // option the user never highlighted, and Enter would choose it instead of creating.
-    if (activeIndex.value === previous.length) {
-        activeIndex.value = showCreate.value ? next.length : -1;
-    } else {
-        const kept = previous[activeIndex.value]?.value;
-        if (activeIndex.value >= 0 && activeIndex.value < previous.length) {
-            activeIndex.value = next.findIndex((o) => o.value === kept);
-        }
-    }
-    if (actionList.value.length > 0 && activeIndex.value >= start) {
-        activeIndex.value = -1;
-    }
-});
+        restoreParked(next);
+    },
+);
+
+/** Once loading ends, puts a parked highlight back on its option, if nothing took its place. */
+function restoreParked(next: readonly SearchSelectOption[]): void {
+    if (props.loading || parked === NOTHING_PARKED) return;
+    const value = parked;
+    parked = NOTHING_PARKED;
+    if (activeIndex.value < 0) activeIndex.value = next.findIndex((o) => o.value === value);
+}
 
 watch(
     () => props.modelValue,

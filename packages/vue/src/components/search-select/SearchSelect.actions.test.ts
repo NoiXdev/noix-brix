@@ -236,14 +236,97 @@ describe('SearchSelect actions', () => {
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 
-    it('drops a highlighted option while loading rather than moving it onto an action', async () => {
-        const wrapper = mountInDocument({ actions: actions(), serverFilter: true });
+    it('drops a highlighted option while loading and puts it back by its value afterwards', async () => {
+        const wrapper = mountInDocument({ actions: actions(), serverFilter: true, modelValue: 2 });
+        const option = (value: number) =>
+            wrapper.get(`[data-testid="search-select-option-${value}"]`);
         await trigger(wrapper).trigger('click');
-        await press(wrapper, 'ArrowDown');
-        await wrapper.setProps({ loading: true });
+        expect(activeId(wrapper)).toBe(option(2).attributes('id'));
 
+        await wrapper.setProps({ loading: true });
         expect(activeId(wrapper)).toBeUndefined();
         expect(actionRows(wrapper).some((row) => row.attributes('data-active') === '')).toBe(false);
+
+        await wrapper.setProps({ loading: false });
+        await nextTick();
+        expect(activeId(wrapper)).toBe(option(2).attributes('id'));
+
+        await wrapper.setProps({ loading: true });
+        await wrapper.setProps({ loading: false, options: [options[2]!, options[1]!] });
+        await nextTick();
+        expect(activeId(wrapper)).toBe(option(2).attributes('id'));
+        expect(option(2).attributes('data-active')).toBe('');
+    });
+
+    it('keeps the highlight on a row when the actions shrink under it', async () => {
+        const wrapper = mountInDocument({ actions: actions() });
+        const option = (value: number) =>
+            wrapper.get(`[data-testid="search-select-option-${value}"]`);
+        await trigger(wrapper).trigger('click');
+        await press(wrapper, 'End');
+
+        await wrapper.setProps({ actions: [actions()[0]!] });
+        await nextTick();
+        expect(activeId(wrapper)).toBe(actionRows(wrapper)[0]!.attributes('id'));
+        await press(wrapper, 'ArrowUp');
+        expect(activeId(wrapper)).toBe(option(3).attributes('id'));
+
+        await press(wrapper, 'End');
+        await wrapper.setProps({ actions: [] });
+        await nextTick();
+        expect(activeId(wrapper)).toBe(option(3).attributes('id'));
+        await press(wrapper, 'ArrowUp');
+        expect(activeId(wrapper)).toBe(option(2).attributes('id'));
+    });
+
+    it('passes over a disabled option in the walk across options, create row and actions', async () => {
+        const wrapper = mountInDocument({
+            actions: actions(),
+            creatable: true,
+            options: [options[0]!, { ...options[1]!, disabled: true }, options[2]!],
+        });
+        await trigger(wrapper).trigger('click');
+        await search(wrapper).setValue('i');
+        const ids = Array.from(list(wrapper).element.querySelectorAll('[role="option"]')).map(
+            (el) => el.id,
+        );
+        expect(ids).toHaveLength(6);
+        const walk = [ids[0], ids[2], ids[3], ids[4], ids[5]];
+
+        for (const id of walk) {
+            await press(wrapper, 'ArrowDown');
+            expect(activeId(wrapper)).toBe(id);
+        }
+        for (const id of walk.slice().reverse().slice(1)) {
+            await press(wrapper, 'ArrowUp');
+            expect(activeId(wrapper)).toBe(id);
+        }
+    });
+
+    it('keeps a highlighted action while the create row comes and goes', async () => {
+        const wrapper = mountInDocument({
+            actions: actions(),
+            creatable: true,
+            serverFilter: true,
+            options: [],
+        });
+        await trigger(wrapper).trigger('click');
+        await search(wrapper).setValue('Ines Kowalski');
+        expect(shape(wrapper)).toEqual(['create', 'rule', 'action:new', 'action:import']);
+        await press(wrapper, 'End');
+        expect(activeId(wrapper)).toBe(actionRows(wrapper)[1]!.attributes('id'));
+
+        await wrapper.setProps({ options: [options[0]!] });
+        await nextTick();
+        expect(shape(wrapper)).toEqual(['option', 'rule', 'action:new', 'action:import']);
+        expect(activeId(wrapper)).toBe(actionRows(wrapper)[1]!.attributes('id'));
+
+        await wrapper.setProps({ options: [] });
+        await nextTick();
+        expect(shape(wrapper)).toEqual(['create', 'rule', 'action:new', 'action:import']);
+        expect(activeId(wrapper)).toBe(actionRows(wrapper)[1]!.attributes('id'));
+        await press(wrapper, 'Enter');
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 
     it('draws today’s list without actions or with an empty array', async () => {
