@@ -22,6 +22,10 @@ import {
     SWITCH_FIELD_SMALL,
 } from './switchClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type SwitchFieldProps = Omit<SwitchProps, 'className' | 'style'> & {
     /** The visible name of the switch. Leave it out only for a switch named by `aria-label`. */
     label?: string;

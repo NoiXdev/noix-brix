@@ -59,6 +59,10 @@ import { SortableHead } from './SortableHead';
 import { TableLoadingRow } from './TableLoadingRow';
 import { TableProgressRow } from './TableProgressRow';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     /** Every column the table knows, in order: its key, label, alignment and whether it sorts. */
     columns: DataTableColumn[];

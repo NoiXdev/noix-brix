@@ -29,6 +29,10 @@ import {
 } from '../menu';
 import type { TabItem, TabsChange } from './tabItem';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type TabsProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role' | 'dir'

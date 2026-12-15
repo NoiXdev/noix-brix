@@ -15,6 +15,10 @@ import {
     XIcon,
 } from '../icon';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type CalloutProps = Omit<ComponentProps<'div'>, 'title'> & {
     /** Which of the five states the notice is in. */
     tone?: StateTone;

@@ -5,6 +5,10 @@ import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
     /** The page's name: words, or a node where the name needs markup. */
     title?: ReactNode;

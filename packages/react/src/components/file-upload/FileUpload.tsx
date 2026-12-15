@@ -53,6 +53,10 @@ import {
 } from './readout';
 import type { StoredFile } from './readout';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     /** Handed on, one file at a time, for every file that fits `maxBytes`. */
     onSelect?: (file: File) => void;

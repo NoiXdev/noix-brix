@@ -31,6 +31,10 @@ import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance } from './useEditorInstance';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** What the presets' run time module holds; reached by `import()` only. */
 type PresetRuntime = typeof import('./presetRuntime');
 

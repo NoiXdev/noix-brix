@@ -10,6 +10,10 @@ import { Skeleton } from '../empty-state';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleAlertIcon, MinusIcon } from '../icon';
 import type { StatTileState, StatTileTrend } from './types';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type StatTileProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onClick' | 'ref'> & {
     /** The root element: a `div`, a link or a button, by what the tile is. */
     ref?: Ref<HTMLElement>;

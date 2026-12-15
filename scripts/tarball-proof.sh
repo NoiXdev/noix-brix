@@ -2194,6 +2194,8 @@ echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') byte
 #     packages ship source, so the consumer's checker reads every module of both families and
 #     resolves every `import()` it sees. A type or a specifier of an absent library is an error
 #     there, whatever `skipLibCheck` says;
+#     the React one without Node's types, so a shipped file there that reads `process` and does
+#     not declare it fails it;
 #   - BUILD, with each preset library (or its stand-in) reached by `import()` only: Vite stands an
 #     absent optional peer in with a virtual module, so the stand-ins ARE in the graph, and what
 #     fails a consumer's load is a static import of one;
@@ -2366,8 +2368,13 @@ assert_no_lint_code "$PLAIN_APP"
 
 PLAIN_REACT_APP="$WORK/plain-editor-react-app"
 mkdir -p "$PLAIN_REACT_APP/src"
+# With no Node types, as a browser application's check usually runs: a shipped file that reads
+# `process` declares it itself, and this check is where a consumer would meet one that does not.
 plain_manifest "$REACT_APP/package.json" brix-proof-react-app brix-proof-plain-editor-react-app \
-    ', "@types/react": "^19.3.3", "@types/react-dom": "^19.3.0"' >"$PLAIN_REACT_APP/package.json"
+    ', "@types/react": "^19.3.3", "@types/react-dom": "^19.3.0"' |
+    sed 's|, "@types/node": "^26.6.6"||' >"$PLAIN_REACT_APP/package.json"
+grep -qF '@types/node' "$PLAIN_REACT_APP/package.json" &&
+    fail "the plain editor react manifest still declares Node's types"
 cp "$REACT_APP/index.html" "$PLAIN_REACT_APP/index.html"
 sed -i.bak 's|/src/main.jsx|/src/main.tsx|' "$PLAIN_REACT_APP/index.html" && rm "$PLAIN_REACT_APP/index.html.bak"
 cp "$REACT_APP/src/styles.css" "$PLAIN_REACT_APP/src/styles.css"
@@ -2384,7 +2391,10 @@ createRoot(document.getElementById('app')!).render(
     </>,
 );
 JS
-printf '%s\n' "${PLAIN_TSCONFIG/JSX_MODE/react-jsx}" >"$PLAIN_REACT_APP/tsconfig.json"
+PLAIN_REACT_TSCONFIG="${PLAIN_TSCONFIG/JSX_MODE/react-jsx}"
+printf '%s\n' "${PLAIN_REACT_TSCONFIG/\"vite\/client\", \"node\"/\"vite/client\"}" >"$PLAIN_REACT_APP/tsconfig.json"
+grep -qF '"types": ["vite/client"]' "$PLAIN_REACT_APP/tsconfig.json" ||
+    fail "the plain editor react tsconfig still names Node's types"
 {
     echo "import tailwindcss from '@tailwindcss/vite';"
     echo "import react from '@vitejs/plugin-react';"
@@ -2397,7 +2407,7 @@ printf '%s\n' "${PLAIN_TSCONFIG/JSX_MODE/react-jsx}" >"$PLAIN_REACT_APP/tsconfig
 assert_tarball_pins "$PLAIN_REACT_APP"
 assert_no_presets "$PLAIN_REACT_APP"
 (cd "$PLAIN_REACT_APP" && pnpm exec tsc --noEmit -p tsconfig.json) ||
-    fail "the plain editor react type check failed: a consumer without the optional libraries cannot type-check the editor doors"
+    fail "the plain editor react type check failed: a consumer without the optional libraries or Node's types cannot type-check the editor doors"
 (cd "$PLAIN_REACT_APP" && pnpm exec vite build) ||
     fail "the plain editor react build failed: a preset library was imported statically, or a preset module reached the entry chunk"
 grep -qF 'ProseMirror' "$PLAIN_REACT_APP"/dist/assets/*.js ||

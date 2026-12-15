@@ -46,6 +46,10 @@ import {
 import { CropRatioRow } from './CropRatioRow';
 import { CropVariantStrip } from './CropVariantStrip';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** Every button and aria string of the dialog except the heading, which stays the `title` prop. */
 export interface ImageCropDialogLabels {
     close: string;

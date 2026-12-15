@@ -48,6 +48,10 @@ import {
 } from './diffClasses';
 import type { DiffLayout } from './diffLayout';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type DiffViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /** The old text; the family computes a line diff against `after`. */
     before?: string;

@@ -22,6 +22,10 @@ import {
 import { CheckIcon } from '../icon';
 import { Label } from '../label';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 interface PinFieldLabels {
     pinFieldGroup: string;
     pinFieldDigit: string;

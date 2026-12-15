@@ -3,6 +3,10 @@ import { useLayoutEffect, useState, type ReactNode, type SyntheticEvent } from '
 import { useProvidedPortalTarget } from '../portalTarget';
 import { portalBoundaryProps, type PortalBoundaryEvent } from './portalBoundary';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Where a part's overlay goes, decided: `body` is the engine's own portal to `document.body`,
  * `in-place` is no portal, and `target` a portal into `container`, which is `null` while a

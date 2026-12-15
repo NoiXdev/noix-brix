@@ -1,5 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** Why a session ended; it picks the logged-out message. */
 export type SessionEndReason = 'idle' | 'expired' | 'elsewhere';
 export type SessionPhase = 'stopped' | 'active' | 'warning' | 'ended';

@@ -14,6 +14,10 @@ import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP } from './dialogEdges';
 import { useDialogFullscreen } from './dialogPhone';
 import { DialogSurface, type DialogSurfaceProps } from './DialogSurface';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 export type DialogProps = Omit<
     DialogSurfaceProps,
     'label' | 'described' | 'title' | 'open' | 'defaultOpen' | 'onOpenChange'

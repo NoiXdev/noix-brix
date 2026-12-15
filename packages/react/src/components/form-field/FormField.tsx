@@ -5,6 +5,10 @@ import { cn } from '../../lib/cn';
 import { Label } from '../label';
 import { FormFieldContext } from './formFieldContext';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * `default` is the sentence-case label of a dense screen. `caps` is the small uppercase label of
  * an entry surface.

@@ -60,6 +60,10 @@ import {
     type TimelineItem,
 } from './timelineItem';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** What an entry's render props are called with. */
 export interface TimelineSlotContext {
     item: TimelineItem;

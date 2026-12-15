@@ -28,6 +28,10 @@ import {
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 type ContentProps = ComponentPropsWithRef<typeof DialogPrimitive.Content>;
 
 export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & {

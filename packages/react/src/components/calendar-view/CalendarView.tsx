@@ -113,6 +113,10 @@ import {
     toneParts,
 } from './calendarClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 type Heading = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {

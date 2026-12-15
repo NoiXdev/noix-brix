@@ -37,6 +37,10 @@ import type {
     AppearanceLayout,
 } from './index';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The theme names on offer, in order. A name is a `data-brix-theme` value. */
     themes: string[];

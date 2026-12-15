@@ -10,6 +10,10 @@ import { BellIcon, CheckIcon, ChevronDownIcon, MailDotIcon, XIcon } from '../ico
 import { PopoverPanel } from '../popover-panel';
 import type { Notification, NotificationFilter } from './notifications';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'onChange'> & {
     /** The notifications to list, in order; the unread count on the trigger is taken from them. */
     items: Notification[];
