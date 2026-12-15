@@ -58,9 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // session
-    'IdleTimer',
-    'SessionDialogs',
     // settings
     'SettingsBlock',
     'SettingsCard',
@@ -123,6 +120,10 @@ export const PENDING = Object.freeze([
  * promise what is dropped; each row says why.
  */
 export const DROPS_ATTRIBUTES = Object.freeze([
+    {
+        name: 'SessionDialogs',
+        reason: 'two `Dialog` roots and no `$attrs` binding, so Vue drops every attribute a consumer passes',
+    },
     {
         name: 'Select',
         reason: "its only root is the engine's `SelectRoot`, a provider that draws no element, so an attribute falls onto nothing",

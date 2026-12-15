@@ -61,6 +61,7 @@ import {
     FrameSidebar,
     FrameSplit,
     IconPicker,
+    IdleTimer,
     Input,
     JsonViewer,
     KeyValueRows,
@@ -656,6 +657,10 @@ function noop(): void {}
     <SelectValue v-bind="need(SelectValue)" title="x" />
     <SelectValue v-bind="need(SelectValue)" @click="noop" />
     <SelectValue v-bind="need(SelectValue)" @focus="noop" />
+    <IdleTimer v-bind="need(IdleTimer)" id="x" />
+    <IdleTimer v-bind="need(IdleTimer)" title="x" />
+    <IdleTimer v-bind="need(IdleTimer)" @click="noop" />
+    <IdleTimer v-bind="need(IdleTimer)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />

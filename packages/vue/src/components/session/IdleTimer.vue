@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { SESSION_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
@@ -35,14 +36,16 @@ import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMoni
  *   and recorded in the contract as an unenforced pair, a palette decision left to the
  *   decision that owns it; the resting chip is within AA on the page and on a card.
  */
-const props = defineProps<{
-    /** Milliseconds until the client deadline. */
-    remainingMs: number;
-    /** Puts the unit under the number instead of beside it. */
-    collapsed?: boolean;
-    /** The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent. */
-    warnFromMs?: number;
-}>();
+const props = defineProps<
+    {
+        /** Milliseconds until the client deadline. */
+        remainingMs: number;
+        /** Puts the unit under the number instead of beside it. */
+        collapsed?: boolean;
+        /** The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent. */
+        warnFromMs?: number;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const labels = useFamilyLabels(SESSION_LABELS);
 
