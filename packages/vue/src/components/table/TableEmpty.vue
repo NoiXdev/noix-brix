@@ -6,6 +6,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import TableCell from './TableCell.vue';
 import TableRow from './TableRow.vue';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The one row a table draws when it has no rows, and the one it draws while the rows are
@@ -23,21 +24,23 @@ import TableRow from './TableRow.vue';
  * @slot default - - The message shown when there are no rows; replaced while `loading`.
  */
 const props = withDefaults(
-    defineProps<{
-        class?: HTMLAttributes['class'];
-        /** The number of columns the table draws, which the row spans. */
-        colspan?: number;
-        /**
-         * The rows are on their way: the row says so with the contract's `tableLoading` in place
-         * of the message.
-         */
-        loading?: boolean;
-        /**
-         * Overrides the contract's `tableLoading` for one call site, and only while `loading`.
-         * Omitted, the contract's sentence is what is shown.
-         */
-        loadingText?: string;
-    }>(),
+    defineProps<
+        {
+            class?: HTMLAttributes['class'];
+            /** The number of columns the table draws, which the row spans. */
+            colspan?: number;
+            /**
+             * The rows are on their way: the row says so with the contract's `tableLoading` in place
+             * of the message.
+             */
+            loading?: boolean;
+            /**
+             * Overrides the contract's `tableLoading` for one call site, and only while `loading`.
+             * Omitted, the contract's sentence is what is shown.
+             */
+            loadingText?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         colspan: 1,
         loading: false,

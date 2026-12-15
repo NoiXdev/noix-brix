@@ -136,7 +136,14 @@ import {
     Stepper,
     Switch,
     SwitchField,
+    Table,
+    TableBody,
+    TableCaption,
     TableCell,
+    TableEmpty,
+    TableFooter,
+    TableHead,
+    TableHeader,
     TableRow,
     Tabs,
     TagInput,
@@ -755,10 +762,38 @@ function noop(): void {}
     <SwitchField v-bind="need(SwitchField)" title="x" />
     <SwitchField v-bind="need(SwitchField)" @click="noop" />
     <SwitchField v-bind="need(SwitchField)" @focus="noop" />
+    <Table v-bind="need(Table)" id="x" />
+    <Table v-bind="need(Table)" title="x" />
+    <Table v-bind="need(Table)" @click="noop" />
+    <Table v-bind="need(Table)" @focus="noop" />
+    <TableBody v-bind="need(TableBody)" id="x" />
+    <TableBody v-bind="need(TableBody)" title="x" />
+    <TableBody v-bind="need(TableBody)" @click="noop" />
+    <TableBody v-bind="need(TableBody)" @focus="noop" />
+    <TableCaption v-bind="need(TableCaption)" id="x" />
+    <TableCaption v-bind="need(TableCaption)" title="x" />
+    <TableCaption v-bind="need(TableCaption)" @click="noop" />
+    <TableCaption v-bind="need(TableCaption)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
     <TableCell v-bind="need(TableCell)" @focus="noop" />
+    <TableEmpty v-bind="need(TableEmpty)" id="x" />
+    <TableEmpty v-bind="need(TableEmpty)" title="x" />
+    <TableEmpty v-bind="need(TableEmpty)" @click="noop" />
+    <TableEmpty v-bind="need(TableEmpty)" @focus="noop" />
+    <TableFooter v-bind="need(TableFooter)" id="x" />
+    <TableFooter v-bind="need(TableFooter)" title="x" />
+    <TableFooter v-bind="need(TableFooter)" @click="noop" />
+    <TableFooter v-bind="need(TableFooter)" @focus="noop" />
+    <TableHead v-bind="need(TableHead)" id="x" />
+    <TableHead v-bind="need(TableHead)" title="x" />
+    <TableHead v-bind="need(TableHead)" @click="noop" />
+    <TableHead v-bind="need(TableHead)" @focus="noop" />
+    <TableHeader v-bind="need(TableHeader)" id="x" />
+    <TableHeader v-bind="need(TableHeader)" title="x" />
+    <TableHeader v-bind="need(TableHeader)" @click="noop" />
+    <TableHeader v-bind="need(TableHeader)" @focus="noop" />
     <TableRow v-bind="need(TableRow)" id="x" />
     <TableRow v-bind="need(TableRow)" title="x" />
     <TableRow v-bind="need(TableRow)" @click="noop" />

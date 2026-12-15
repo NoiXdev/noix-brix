@@ -58,14 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // table
-    'Table',
-    'TableBody',
-    'TableCaption',
-    'TableEmpty',
-    'TableFooter',
-    'TableHead',
-    'TableHeader',
     // textarea
     'LimitedTextarea',
 ]);
