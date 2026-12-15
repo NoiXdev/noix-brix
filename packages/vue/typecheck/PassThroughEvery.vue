@@ -61,6 +61,7 @@ import {
     FrameSplit,
     IconPicker,
     Input,
+    JsonViewer,
     Label,
     MenuContent,
     MenuItem,
@@ -412,6 +413,10 @@ function noop(): void {}
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
     <Input v-bind="need(Input)" @focus="noop" />
+    <JsonViewer v-bind="need(JsonViewer)" id="x" />
+    <JsonViewer v-bind="need(JsonViewer)" title="x" />
+    <JsonViewer v-bind="need(JsonViewer)" @click="noop" />
+    <JsonViewer v-bind="need(JsonViewer)" @focus="noop" />
     <Label v-bind="need(Label)" id="x" />
     <Label v-bind="need(Label)" title="x" />
     <Label v-bind="need(Label)" @click="noop" />
