@@ -3,6 +3,7 @@ import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
 import { BREADCRUMBS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import EngineChild from '../../lib/EngineChild.vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -51,15 +52,17 @@ import type { BreadcrumbItem, FoldStage } from './trail';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The levels of the trail, in order. The last one is the current page. */
-    items: BreadcrumbItem[];
-    /** The `nav`'s accessible name. */
-    label?: string;
-    /** Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2. */
-    maxItems?: number;
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The levels of the trail, in order. The last one is the current page. */
+        items: BreadcrumbItem[];
+        /** The `nav`'s accessible name. */
+        label?: string;
+        /** Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2. */
+        maxItems?: number;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const labels = useFamilyLabels(BREADCRUMBS_LABELS);
 const door = useLinkDoor();

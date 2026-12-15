@@ -13,6 +13,7 @@ import {
     Badge,
     BlockingScreen,
     Board,
+    Breadcrumbs,
     Button,
     ConfirmDialog,
     Dialog,
@@ -75,6 +76,10 @@ function noop(): void {}
     <Board v-bind="need(Board)" title="x" />
     <Board v-bind="need(Board)" @click="noop" />
     <Board v-bind="need(Board)" @focus="noop" />
+    <Breadcrumbs v-bind="need(Breadcrumbs)" id="x" />
+    <Breadcrumbs v-bind="need(Breadcrumbs)" title="x" />
+    <Breadcrumbs v-bind="need(Breadcrumbs)" @click="noop" />
+    <Breadcrumbs v-bind="need(Breadcrumbs)" @focus="noop" />
     <Button v-bind="need(Button)" id="x" />
     <Button v-bind="need(Button)" title="x" />
     <Button v-bind="need(Button)" @click="noop" />
