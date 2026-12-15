@@ -2,6 +2,7 @@
 import { computed, provide, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { cardRegionKey, createCardRegion } from './cardRegion';
 
 /**
@@ -26,13 +27,15 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  */
 
 const props = withDefaults(
-    defineProps<{
-        class?: HTMLAttributes['class'];
-        /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
-        size?: 'default' | 'sm';
-        /** Makes the card a region named by its title. */
-        region?: boolean;
-    }>(),
+    defineProps<
+        {
+            class?: HTMLAttributes['class'];
+            /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
+            size?: 'default' | 'sm';
+            /** Makes the card a region named by its title. */
+            region?: boolean;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         size: 'default',
         region: false,

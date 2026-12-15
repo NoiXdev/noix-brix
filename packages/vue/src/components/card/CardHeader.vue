@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The top of a card, holding its title, description and action.
@@ -8,9 +9,11 @@ import { cn } from '../../lib/cn';
  * @slot default - - The title, the description and the action.
  */
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 </script>
 
 <template>

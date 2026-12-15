@@ -17,6 +17,13 @@ import {
     BuildStamp,
     Button,
     Callout,
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
     ChangeDiff,
     ConfirmDialog,
     Dialog,
@@ -100,6 +107,34 @@ function noop(): void {}
     <Callout v-bind="need(Callout)" title="x" />
     <Callout v-bind="need(Callout)" @click="noop" />
     <Callout v-bind="need(Callout)" @focus="noop" />
+    <Card v-bind="need(Card)" id="x" />
+    <Card v-bind="need(Card)" title="x" />
+    <Card v-bind="need(Card)" @click="noop" />
+    <Card v-bind="need(Card)" @focus="noop" />
+    <CardAction v-bind="need(CardAction)" id="x" />
+    <CardAction v-bind="need(CardAction)" title="x" />
+    <CardAction v-bind="need(CardAction)" @click="noop" />
+    <CardAction v-bind="need(CardAction)" @focus="noop" />
+    <CardContent v-bind="need(CardContent)" id="x" />
+    <CardContent v-bind="need(CardContent)" title="x" />
+    <CardContent v-bind="need(CardContent)" @click="noop" />
+    <CardContent v-bind="need(CardContent)" @focus="noop" />
+    <CardDescription v-bind="need(CardDescription)" id="x" />
+    <CardDescription v-bind="need(CardDescription)" title="x" />
+    <CardDescription v-bind="need(CardDescription)" @click="noop" />
+    <CardDescription v-bind="need(CardDescription)" @focus="noop" />
+    <CardFooter v-bind="need(CardFooter)" id="x" />
+    <CardFooter v-bind="need(CardFooter)" title="x" />
+    <CardFooter v-bind="need(CardFooter)" @click="noop" />
+    <CardFooter v-bind="need(CardFooter)" @focus="noop" />
+    <CardHeader v-bind="need(CardHeader)" id="x" />
+    <CardHeader v-bind="need(CardHeader)" title="x" />
+    <CardHeader v-bind="need(CardHeader)" @click="noop" />
+    <CardHeader v-bind="need(CardHeader)" @focus="noop" />
+    <CardTitle v-bind="need(CardTitle)" id="x" />
+    <CardTitle v-bind="need(CardTitle)" title="x" />
+    <CardTitle v-bind="need(CardTitle)" @click="noop" />
+    <CardTitle v-bind="need(CardTitle)" @focus="noop" />
     <ChangeDiff v-bind="need(ChangeDiff)" id="x" />
     <ChangeDiff v-bind="need(ChangeDiff)" title="x" />
     <ChangeDiff v-bind="need(ChangeDiff)" @click="noop" />

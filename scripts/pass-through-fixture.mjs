@@ -37,14 +37,6 @@ export const PROBES = Object.freeze([
  * four probes failed under `strictTemplates`. The list only shrinks.
  */
 export const PENDING = Object.freeze([
-    // card
-    'Card',
-    'CardAction',
-    'CardContent',
-    'CardDescription',
-    'CardFooter',
-    'CardHeader',
-    'CardTitle',
     // chart
     'BarChart',
     'LineChart',
