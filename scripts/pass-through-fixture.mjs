@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // morph-select
-    'MorphSelect',
     // multi-select
     'MultiSelect',
     // nav
