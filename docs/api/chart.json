@@ -249,7 +249,7 @@
             "type": "LineThreshold[]",
             "required": false,
             "default": "() => []",
-            "description": "Levels drawn across the chart.",
+            "description": "Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger` is an alert level and can take a band above or below its line; `muted` is a reference level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -544,7 +544,7 @@
             "type": "LineThreshold[]",
             "required": false,
             "default": "NO_THRESHOLDS",
-            "description": "Levels drawn across the chart.",
+            "description": "Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger` is an alert level and can take a band above or below its line; `muted` is a reference level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.",
             "kind": "prop",
             "source": "brix"
           },

@@ -5917,3 +5917,5 @@ What each section proposes:
   ignores its presses the same way.
 - **A split paste that is refused leaves the input as it was before the paste**: the parts are
   still on the clipboard, and text with a separator in it cannot stand in the input as one tag.
+- **The muted threshold and the line styles (P3) and the data table's expanded panel (P6) ship as
+  the page draws them**, with no deviation to record.

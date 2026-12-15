@@ -96,7 +96,11 @@ type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     formatValue?: (value: number) => string;
     /** A fixed `[low, high]` for the y axis; automatic from the shown series otherwise. */
     yDomain?: [number, number];
-    /** Levels drawn across the chart. */
+    /**
+     * Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger`
+     * is an alert level and can take a band above or below its line; `muted` is a reference
+     * level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.
+     */
     thresholds?: LineThreshold[];
     /** The ids of the series that are hidden. */
     hiddenSeries?: string[];
