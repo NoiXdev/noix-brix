@@ -40,6 +40,7 @@ import {
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
 import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navRegistry';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over
@@ -175,43 +176,45 @@ import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navReg
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    // ADR 0017.
+const props = defineProps<
+    {
+        // ADR 0017.
 
-    /** Whether the column is folded to its narrow rail. The consumer owns it. */
-    collapsed?: boolean;
-    /** The drawer. Absent means the column is in the page, not over it. */
-    drawer?: boolean;
-    /** Whether the drawer is open. The consumer owns it. */
-    open?: boolean;
-    /** The object door. Absent means the markup door. */
-    items?: NavNode[];
-    /** The object door's current page, matched against a node's `to` (a route object by content). */
-    current?: LinkTarget;
-    /**
-     * In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the
-     * drawer stays open until it is dismissed.
-     */
-    closeOnNavigate?: boolean;
-    /**
-     * In a drawer, ask for `update:open(false)` when the viewport reaches this breakpoint while
-     * the drawer is open. Absent, a widening window leaves the drawer as it is.
-     */
-    closeAbove?: BreakpointName;
-    /** How high a row's visible count may read: above it the count reads `cap+`. */
-    countCap?: number;
-    /**
-     * Outside a drawer, draw `#brand` as a head row at the top of the column, at the height of the
-     * frame's bar. Absent, `#brand` is drawn in a drawer only.
-     */
-    columnBrand?: boolean;
-    /**
-     * The other half of `v-model:waiting`: the column reads nothing from it and writes it nowhere
-     * (it reports through `update:waiting`). Declared so that the binding is not an attribute.
-     */
-    waiting?: number;
-    class?: HTMLAttributes['class'];
-}>();
+        /** Whether the column is folded to its narrow rail. The consumer owns it. */
+        collapsed?: boolean;
+        /** The drawer. Absent means the column is in the page, not over it. */
+        drawer?: boolean;
+        /** Whether the drawer is open. The consumer owns it. */
+        open?: boolean;
+        /** The object door. Absent means the markup door. */
+        items?: NavNode[];
+        /** The object door's current page, matched against a node's `to` (a route object by content). */
+        current?: LinkTarget;
+        /**
+         * In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the
+         * drawer stays open until it is dismissed.
+         */
+        closeOnNavigate?: boolean;
+        /**
+         * In a drawer, ask for `update:open(false)` when the viewport reaches this breakpoint while
+         * the drawer is open. Absent, a widening window leaves the drawer as it is.
+         */
+        closeAbove?: BreakpointName;
+        /** How high a row's visible count may read: above it the count reads `cap+`. */
+        countCap?: number;
+        /**
+         * Outside a drawer, draw `#brand` as a head row at the top of the column, at the height of the
+         * frame's bar. Absent, `#brand` is drawn in a drawer only.
+         */
+        columnBrand?: boolean;
+        /**
+         * The other half of `v-model:waiting`: the column reads nothing from it and writes it nowhere
+         * (it reports through `update:waiting`). Declared so that the binding is not an attribute.
+         */
+        waiting?: number;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 const emit = defineEmits<{
     /**
      * Asked for through the `toggle` the `#top` slot is handed; nothing inside the column toggles

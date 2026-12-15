@@ -10,6 +10,7 @@ import {
     navSectionTitleClass,
 } from './navClasses';
 import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A band of the navigation column: an uppercase header over the rows and groups it holds.
@@ -60,13 +61,15 @@ import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The band's title, drawn as its uppercase header. */
-    title?: string;
-    /** An accent name, put on a `data-brix-accent` attribute for the theme to read. */
-    accent?: string;
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The band's title, drawn as its uppercase header. */
+        title?: string;
+        /** An accent name, put on a `data-brix-accent` attribute for the theme to read. */
+        accent?: string;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+>();
 
 const slots = useSlots();
 const accent = computed(() => props.accent?.trim() || undefined);

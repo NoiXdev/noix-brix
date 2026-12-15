@@ -49,6 +49,7 @@ import {
     followsInPlace,
 } from './navRegistry';
 import type { NavEntry } from './navRegistry';
+import type { ButtonPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -120,21 +121,23 @@ declare const process: { env: { NODE_ENV?: string } };
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The destination, a path or a route object. With it the row is a link; without it a `div`. */
-    to?: LinkTarget;
-    /** The current page: drawn as the current row and announced as `aria-current="page"`. */
-    current?: boolean;
-    /** The row's name, where its content is not plain text; required for such a row in a rail. */
-    label?: string;
-    /** What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing. */
-    count?: number;
-    /** The count's tone. */
-    countTone?: NavCountTone;
-    /** What a screen reader hears for the count, in place of the number ("3 unread"). */
-    countLabel?: string;
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The destination, a path or a route object. With it the row is a link; without it a `div`. */
+        to?: LinkTarget;
+        /** The current page: drawn as the current row and announced as `aria-current="page"`. */
+        current?: boolean;
+        /** The row's name, where its content is not plain text; required for such a row in a rail. */
+        label?: string;
+        /** What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing. */
+        count?: number;
+        /** The count's tone. */
+        countTone?: NavCountTone;
+        /** What a screen reader hears for the count, in place of the number ("3 unread"). */
+        countLabel?: string;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ButtonPassThrough
+>();
 
 const slots = useSlots();
 const attrs = useAttrs();

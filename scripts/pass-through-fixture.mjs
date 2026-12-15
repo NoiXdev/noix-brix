@@ -56,12 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // nav
-    'NavGroup',
-    'NavItem',
-    'NavMenuButton',
-    'NavSection',
-    'NavSidebar',
     // notification-list
     'NotificationList',
     // page-header

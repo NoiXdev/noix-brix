@@ -71,6 +71,11 @@ import {
     MoneyField,
     MorphSelect,
     MultiSelect,
+    NavGroup,
+    NavItem,
+    NavMenuButton,
+    NavSection,
+    NavSidebar,
     PopoverPanel,
     ResultCount,
     ResultWindowTrigger,
@@ -458,6 +463,26 @@ function noop(): void {}
     <MultiSelect v-bind="need(MultiSelect)" title="x" />
     <MultiSelect v-bind="need(MultiSelect)" @click="noop" />
     <MultiSelect v-bind="need(MultiSelect)" @focus="noop" />
+    <NavGroup v-bind="need(NavGroup)" id="x" />
+    <NavGroup v-bind="need(NavGroup)" title="x" />
+    <NavGroup v-bind="need(NavGroup)" @click="noop" />
+    <NavGroup v-bind="need(NavGroup)" @focus="noop" />
+    <NavItem v-bind="need(NavItem)" id="x" />
+    <NavItem v-bind="need(NavItem)" title="x" />
+    <NavItem v-bind="need(NavItem)" @click="noop" />
+    <NavItem v-bind="need(NavItem)" @focus="noop" />
+    <NavMenuButton v-bind="need(NavMenuButton)" id="x" />
+    <NavMenuButton v-bind="need(NavMenuButton)" title="x" />
+    <NavMenuButton v-bind="need(NavMenuButton)" @click="noop" />
+    <NavMenuButton v-bind="need(NavMenuButton)" @focus="noop" />
+    <NavSection v-bind="need(NavSection)" id="x" />
+    <NavSection v-bind="need(NavSection)" title="x" />
+    <NavSection v-bind="need(NavSection)" @click="noop" />
+    <NavSection v-bind="need(NavSection)" @focus="noop" />
+    <NavSidebar v-bind="need(NavSidebar)" id="x" />
+    <NavSidebar v-bind="need(NavSidebar)" title="x" />
+    <NavSidebar v-bind="need(NavSidebar)" @click="noop" />
+    <NavSidebar v-bind="need(NavSidebar)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />
