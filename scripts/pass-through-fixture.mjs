@@ -58,8 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // spinner
-    'Spinner',
     // split-button
     'SplitButton',
     // stat-tile

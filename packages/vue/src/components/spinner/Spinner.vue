@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes, VNode } from 'vue';
 import { Comment, Fragment, Text, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
@@ -37,11 +38,13 @@ import { cn } from '../../lib/cn';
  * @slot default - - The words beside the spinner. Given, they make the spinner a status line.
  */
 const props = withDefaults(
-    defineProps<{
-        /** `sm` (14px) or `default` (16px, alone). */
-        size?: 'sm' | 'default';
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** `sm` (14px) or `default` (16px, alone). */
+            size?: 'sm' | 'default';
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { size: 'default' },
 );
 

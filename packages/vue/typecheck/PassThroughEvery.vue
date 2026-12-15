@@ -128,6 +128,7 @@ import {
     Slider,
     SortableList,
     Sparkline,
+    Spinner,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -705,6 +706,10 @@ function noop(): void {}
     <Sparkline v-bind="need(Sparkline)" title="x" />
     <Sparkline v-bind="need(Sparkline)" @click="noop" />
     <Sparkline v-bind="need(Sparkline)" @focus="noop" />
+    <Spinner v-bind="need(Spinner)" id="x" />
+    <Spinner v-bind="need(Spinner)" title="x" />
+    <Spinner v-bind="need(Spinner)" @click="noop" />
+    <Spinner v-bind="need(Spinner)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
