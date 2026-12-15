@@ -20,6 +20,10 @@ import type { DialogSize } from './dialogSizes';
 import DialogSurface from './DialogSurface.vue';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close
  * button. Controlled — `open` in, `update:open` out — and it has no trigger of its own, so the

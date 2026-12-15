@@ -38,6 +38,10 @@ import {
 import CropRatioRow from './CropRatioRow.vue';
 import CropVariantStrip from './CropVariantStrip.vue';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A modal that crops, rotates, flips and zooms an image and hands the result back as a File.
  * Controlled, like `Dialog`: `open` and `src` in, `apply` (with the cropped file) and `cancel`

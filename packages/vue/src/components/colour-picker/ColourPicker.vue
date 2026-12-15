@@ -14,6 +14,10 @@ import {
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
  * disclosure for typing a hex of one's own, and an entry for no colour at all. The model is

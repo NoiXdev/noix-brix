@@ -1,3 +1,7 @@
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * `success`, `error` and `task` as before; `warning`, something the person should know that did
  * not fail; `neutral`, a plain notice that is neither good nor bad news.

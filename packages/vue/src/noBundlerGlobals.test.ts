@@ -71,3 +71,35 @@ describe('shipped source and the bundler', () => {
         expect([...PROSE_MENTIONS].filter((line) => !live.has(line))).toEqual([]);
     });
 });
+
+/**
+ * A development warning reads `process.env.NODE_ENV`, which the consumer's bundler replaces. The
+ * type of `process` is Node's, and a consumer's program need not have Node's types (a browser
+ * application's usually has not), where reading the global is "Cannot find name 'process'" in the
+ * package's own files (ADR 0037). So a shipped file that reads it declares it itself, at module
+ * scope, which leaves the emitted code as it was.
+ */
+describe('shipped source and Node’s types', () => {
+    const DECLARED = /^declare const process: \{ env: \{ NODE_ENV\?: string \} \};$/m;
+    const reads = (text: string): boolean => /process\.env|typeof process/.test(code(text));
+    /** The text without its comments, line and block, which is enough for these two names. */
+    const code = (text: string): string =>
+        text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+    it('finds the files that read it', () => {
+        expect(roots.flatMap(sources).filter((f) => reads(readFileSync(f, 'utf8'))).length).toBe(
+            35,
+        );
+    });
+
+    it('declares `process` in every shipped file that reads it', () => {
+        const missing = roots
+            .flatMap((root) => sources(root))
+            .filter((file) => {
+                const text = readFileSync(file, 'utf8');
+                return reads(text) && !DECLARED.test(text);
+            })
+            .map((file) => relative(packages, file));
+        expect(missing).toEqual([]);
+    });
+});

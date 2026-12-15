@@ -42,6 +42,10 @@ import { LockIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import AppearanceSegment from './AppearanceSegment.vue';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 // The attributes are bound by hand on either layout: the popover's own Escape handler goes behind
 // a consumer's, and the rows layout has none.
 defineOptions({ inheritAttrs: false });

@@ -20,6 +20,10 @@ import {
 } from './qrClasses';
 import { qrModule, qrPath } from './qrGeometry';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A QR code: near-black modules on a white plate in every theme and both modes, because a scanner
  * reads dark on light and many cannot read the inverse. The plate is the quiet zone, four modules

@@ -21,6 +21,10 @@ import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
 import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT, FIELD_STATUS } from './fieldBoxClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 defineOptions({ inheritAttrs: false });
 
 /**

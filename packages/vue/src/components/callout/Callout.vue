@@ -15,6 +15,10 @@ import {
     XIcon,
 } from '../icon';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A notice inside a page, in the five state tones the badge draws: a 10% wash of the state role
  * under that role's on-wash ink, with an edge of the role at 40% (`neutral`: the muted ground

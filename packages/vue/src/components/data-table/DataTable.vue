@@ -1,3 +1,10 @@
+<script lang="ts">
+// The bundler replaces `process.env.NODE_ENV`; declared here, outside the generic setup block
+// (which the checker reads as a function body), so that a program without Node's types reads
+// this file.
+declare const process: { env: { NODE_ENV?: string } };
+</script>
+
 <script setup lang="ts" generic="T">
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {

@@ -13,6 +13,10 @@ import { Skeleton } from '../empty-state';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleAlertIcon, MinusIcon } from '../icon';
 import type { StatTileState, StatTileTrend } from './types';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A number that matters, with its label: a card with a 28px value in tabular figures, an optional
  * unit, an optional trend and state, and a slot for a chart. The caller formats `value`; `null`

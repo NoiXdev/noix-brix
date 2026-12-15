@@ -42,6 +42,10 @@ import {
 } from './readout';
 import type { StoredFile } from './readout';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
  * accepted file on through `select` — once per file, never as a list — and says under itself

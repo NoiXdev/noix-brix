@@ -20,6 +20,10 @@ import { ClockIcon } from '../icon';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Whether Enter and blur read the forms people type as well as a whole time: on blur `14.45` and
  * `14,45`, on Enter also `19:7` and `14`. On by default (stage 3, decision O3); `false` here

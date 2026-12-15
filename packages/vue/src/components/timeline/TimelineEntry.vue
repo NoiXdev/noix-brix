@@ -2,6 +2,10 @@
 import type { InjectionKey } from 'vue';
 import type { CLOCK_TIME, DATED_TIME, TimelineItem as Item } from './timelineItem';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /** The ids of the groups' lists, across every entry. */
 let groupIds = 0;
 

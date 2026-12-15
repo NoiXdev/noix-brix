@@ -101,6 +101,10 @@ import {
     toneParts,
 } from './calendarClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A read-only display of the caller's events: a month grid, a week of hours, or an agenda of the
  * week's days. The range is the caller's: `date` (any day in it) and `view` are models, Today,

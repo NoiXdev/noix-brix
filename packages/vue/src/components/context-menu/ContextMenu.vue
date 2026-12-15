@@ -22,6 +22,10 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 // The attributes are the target's: they go onto the one element of the default slot.
 defineOptions({ inheritAttrs: false });
 

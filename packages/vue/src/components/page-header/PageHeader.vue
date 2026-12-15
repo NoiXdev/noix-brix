@@ -7,6 +7,10 @@ import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useLinkDoor } from '../../lib/routerLink';
 import { hasContent } from '../../lib/slotContent';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * The head of a record or settings page: a back link, the page's heading with badges beside it, a
  * description line, the page's actions, and its tabs under it.

@@ -24,6 +24,10 @@ import {
     SWITCH_FIELD_SMALL,
 } from './switchClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 defineOptions({ inheritAttrs: false });
 
 /**

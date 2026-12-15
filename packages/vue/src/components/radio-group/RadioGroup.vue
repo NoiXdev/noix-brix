@@ -16,6 +16,10 @@ import {
     RADIO_OPTION,
 } from './radioClasses';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * One of a few options as a list, each a filled circle with a label and, where it helps, a line of
  * description under it. Use it where seeing the alternatives is part of the choice and each one

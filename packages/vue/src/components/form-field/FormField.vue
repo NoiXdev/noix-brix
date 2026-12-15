@@ -7,6 +7,10 @@ import { cn } from '../../lib/cn';
 import { Label } from '../label';
 import { FORM_FIELD_CONTEXT } from './formFieldContext';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A label and its control. The root carries `data-slot="form-field"` and the label
  * `data-slot="label"`: the page-density rules in the token package address the pair by those

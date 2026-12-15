@@ -24,6 +24,10 @@ import {
 import { CheckIcon } from '../icon';
 import { Label } from '../label';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A code field, one box per digit. The model is the digits as a string, dense from the left:
  * `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can

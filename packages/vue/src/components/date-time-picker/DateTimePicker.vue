@@ -31,6 +31,10 @@ import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from '../date-picker/useDateField';
 import { cn } from '../../lib/cn';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Whether typed ISO (`2026-03-05T14:30`, `2026-03-05 14:30`) is read whatever `format` is. On by
  * default (stage 3, decision O3); `false` here makes it opt-in again in one line.

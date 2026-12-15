@@ -1,3 +1,7 @@
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Whether the application can reach its server, and when it next asks: a framework-free store a
  * blocking screen is wired to. It holds no component and draws nothing; the application tells it

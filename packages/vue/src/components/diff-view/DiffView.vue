@@ -48,6 +48,10 @@ import {
 } from './diffClasses';
 import type { DiffLayout } from './diffLayout';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Two versions of a text, line by line, on the code surface: the old and the new line numbers, a
  * marker that is part of the text, removed and added lines on a 10% wash of `--destructive` and

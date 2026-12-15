@@ -10,6 +10,10 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * One file a message carries, as a box: a 1px `--border` edge, a 28px picture (`previewUrl`) or a
  * 16px file glyph in `--muted-foreground`, the name as a link in `--primary-on-wash`, cut when it

@@ -50,6 +50,10 @@ import {
 } from './navRegistry';
 import type { NavEntry } from './navRegistry';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * One row of the navigation column. With `to` it is a link drawn through the application's link
  * door (`createLinkDoor`, `provideLinkDoor`): the door's component, which must pass the row's

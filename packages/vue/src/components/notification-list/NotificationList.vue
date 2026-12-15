@@ -10,6 +10,10 @@ import { BellIcon, CheckIcon, ChevronDownIcon, MailDotIcon, XIcon } from '../ico
 import { PopoverPanel } from '../popover-panel';
 import type { Notification, NotificationFilter } from './notifications';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * The notification bell and the panel it opens: a trigger carrying an unread count, a row of
  * filter chips, the rows, a status line, a mark-one-read affordance and a mark-all. Items arrive

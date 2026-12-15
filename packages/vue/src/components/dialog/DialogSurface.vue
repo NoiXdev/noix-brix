@@ -30,6 +30,10 @@ import {
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * The overlay composition with nothing on it: a panel over a scrim, and no padding, no grid, no
  * gap, no header row and no close button. `Dialog` is this plus its chrome; a surface that wants

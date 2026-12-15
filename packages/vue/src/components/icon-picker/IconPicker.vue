@@ -14,6 +14,10 @@ import {
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * A symbol field: the chosen symbol in the field, and a panel with a search field above the
  * symbols, which are laid out in GROUPS, each under its own heading, with an entry for no
