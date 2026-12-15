@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // rating
-    'Rating',
     // record-avatar
     'RecordAvatar',
     // relative-time

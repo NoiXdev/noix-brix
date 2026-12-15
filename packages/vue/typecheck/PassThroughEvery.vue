@@ -85,6 +85,7 @@ import {
     Prose,
     ProseTable,
     RadioGroup,
+    Rating,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -532,6 +533,10 @@ function noop(): void {}
     <RadioGroup v-bind="need(RadioGroup)" title="x" />
     <RadioGroup v-bind="need(RadioGroup)" @click="noop" />
     <RadioGroup v-bind="need(RadioGroup)" @focus="noop" />
+    <Rating v-bind="need(Rating)" id="x" />
+    <Rating v-bind="need(Rating)" title="x" />
+    <Rating v-bind="need(Rating)" @click="noop" />
+    <Rating v-bind="need(Rating)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />
