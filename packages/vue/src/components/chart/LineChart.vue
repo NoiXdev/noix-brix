@@ -53,6 +53,7 @@ import {
 import { computed, ref, useId, useSlots } from 'vue';
 import { Line } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { hasContent } from '../../lib/slotContent';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import EmptyState from '../empty-state/EmptyState.vue';
@@ -109,43 +110,45 @@ import {
  * @slot empty - - What the box shows when there is no data; an empty state by default.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The x position of every value, shared by every series, ascending. */
-        timestamps: (number | string | Date)[];
-        /** The lines, in order. */
-        series: LineSeries[];
-        /** The chart's name. */
-        label: string;
-        /** Replaces the computed description ("06:00 to 22:00, 3 series"). */
-        summary?: string;
-        /** The zone the axis and the readout are written in; the runtime's own when not given. */
-        timeZone?: string;
-        /** The locale of the times and the values; the runtime's own when not given. */
-        locale?: string;
-        /** The caller's own x ticks, in epoch ms, in place of the computed ones. */
-        ticks?: number[];
-        /** Writes a time, for the ticks and the readout alike. */
-        formatTime?: (ms: number) => string;
-        /** Text after every value in the readout, such as a unit. */
-        yUnit?: string;
-        /** Writes a value, for the y ticks and the readout. */
-        formatValue?: (value: number) => string;
-        /** A fixed `[low, high]` for the y axis; automatic from the shown series otherwise. */
-        yDomain?: [number, number];
-        /**
-         * Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger`
-         * is an alert level and can take a band above or below its line; `muted` is a reference
-         * level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.
-         */
-        thresholds?: LineThreshold[];
-        /** The ids of the series that are hidden. */
-        hiddenSeries?: string[];
-        /** Draw the legend of toggle buttons below the plot. */
-        legend?: boolean;
-        /** The opaque role the chart sits on, which the canvas colours are read against. */
-        ground?: string;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /** The x position of every value, shared by every series, ascending. */
+            timestamps: (number | string | Date)[];
+            /** The lines, in order. */
+            series: LineSeries[];
+            /** The chart's name. */
+            label: string;
+            /** Replaces the computed description ("06:00 to 22:00, 3 series"). */
+            summary?: string;
+            /** The zone the axis and the readout are written in; the runtime's own when not given. */
+            timeZone?: string;
+            /** The locale of the times and the values; the runtime's own when not given. */
+            locale?: string;
+            /** The caller's own x ticks, in epoch ms, in place of the computed ones. */
+            ticks?: number[];
+            /** Writes a time, for the ticks and the readout alike. */
+            formatTime?: (ms: number) => string;
+            /** Text after every value in the readout, such as a unit. */
+            yUnit?: string;
+            /** Writes a value, for the y ticks and the readout. */
+            formatValue?: (value: number) => string;
+            /** A fixed `[low, high]` for the y axis; automatic from the shown series otherwise. */
+            yDomain?: [number, number];
+            /**
+             * Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger`
+             * is an alert level and can take a band above or below its line; `muted` is a reference
+             * level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.
+             */
+            thresholds?: LineThreshold[];
+            /** The ids of the series that are hidden. */
+            hiddenSeries?: string[];
+            /** Draw the legend of toggle buttons below the plot. */
+            legend?: boolean;
+            /** The opaque role the chart sits on, which the canvas colours are read against. */
+            ground?: string;
+            class?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         summary: undefined,
         timeZone: undefined,

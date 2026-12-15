@@ -12,6 +12,7 @@ import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { computed } from 'vue';
 import { Bar } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor } from './chartColor';
 
@@ -23,33 +24,35 @@ import { readRoleColor } from './chartColor';
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The category of each bar, in order. */
-        labels: string[];
-        /** The value of each bar, in the order of `labels`. */
-        values: number[];
-        /**
-         * The colour role the bars take, as the custom property's own name (`--primary`). A
-         * role and never a value, so the bars follow the theme; a consumer's theme may declare
-         * roles brix does not.
-         */
-        color?: string;
-        /**
-         * The opaque role the grid is composited over, since a translucent grid colour has
-         * nothing to blend with on a canvas. Name what the chart sits on.
-         */
-        ground?: string;
-        /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
-        valueSuffix?: string;
-        /**
-         * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-         * runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who
-         * supplies a catalogue in their language should not get American digit grouping
-         * beside it. A caller who wants a fixed grouping names it here.
-         */
-        locale?: string;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /** The category of each bar, in order. */
+            labels: string[];
+            /** The value of each bar, in the order of `labels`. */
+            values: number[];
+            /**
+             * The colour role the bars take, as the custom property's own name (`--primary`). A
+             * role and never a value, so the bars follow the theme; a consumer's theme may declare
+             * roles brix does not.
+             */
+            color?: string;
+            /**
+             * The opaque role the grid is composited over, since a translucent grid colour has
+             * nothing to blend with on a canvas. Name what the chart sits on.
+             */
+            ground?: string;
+            /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+            valueSuffix?: string;
+            /**
+             * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
+             * runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who
+             * supplies a catalogue in their language should not get American digit grouping
+             * beside it. A caller who wants a fixed grouping names it here.
+             */
+            locale?: string;
+            class?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         color: '--primary',
         ground: '--card',

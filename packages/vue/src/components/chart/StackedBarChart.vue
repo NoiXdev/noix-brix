@@ -20,6 +20,7 @@ import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { computed } from 'vue';
 import { Bar } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 
@@ -43,25 +44,27 @@ interface StackDataset {
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The category of each column, in order. */
-        labels: string[];
-        /**
-         * The series stacked in each column, bottom first: a `label`, one value per column and an
-         * optional colour role.
-         */
-        datasets: StackDataset[];
-        /** The opaque role the grid is composited over: name what the chart sits on. */
-        ground?: string;
-        /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
-        valueSuffix?: string;
-        /**
-         * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-         * runtime's own locale, as in the other numeric families.
-         */
-        locale?: string;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /** The category of each column, in order. */
+            labels: string[];
+            /**
+             * The series stacked in each column, bottom first: a `label`, one value per column and an
+             * optional colour role.
+             */
+            datasets: StackDataset[];
+            /** The opaque role the grid is composited over: name what the chart sits on. */
+            ground?: string;
+            /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+            valueSuffix?: string;
+            /**
+             * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
+             * runtime's own locale, as in the other numeric families.
+             */
+            locale?: string;
+            class?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { ground: '--card', valueSuffix: undefined, locale: undefined, class: undefined },
 );
 

@@ -43,6 +43,7 @@ import {
     TimeZoneSelect,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
+import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -139,6 +140,18 @@ function noop(): void {}
     <ChangeDiff v-bind="need(ChangeDiff)" title="x" />
     <ChangeDiff v-bind="need(ChangeDiff)" @click="noop" />
     <ChangeDiff v-bind="need(ChangeDiff)" @focus="noop" />
+    <BarChart v-bind="need(BarChart)" id="x" />
+    <BarChart v-bind="need(BarChart)" title="x" />
+    <BarChart v-bind="need(BarChart)" @click="noop" />
+    <BarChart v-bind="need(BarChart)" @focus="noop" />
+    <LineChart v-bind="need(LineChart)" id="x" />
+    <LineChart v-bind="need(LineChart)" title="x" />
+    <LineChart v-bind="need(LineChart)" @click="noop" />
+    <LineChart v-bind="need(LineChart)" @focus="noop" />
+    <StackedBarChart v-bind="need(StackedBarChart)" id="x" />
+    <StackedBarChart v-bind="need(StackedBarChart)" title="x" />
+    <StackedBarChart v-bind="need(StackedBarChart)" @click="noop" />
+    <StackedBarChart v-bind="need(StackedBarChart)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />
