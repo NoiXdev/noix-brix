@@ -58,8 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // status-dot
-    'StatusDot',
     // stepper
     'Stepper',
     // switch

@@ -132,6 +132,7 @@ import {
     SplitButton,
     StatSummary,
     StatTile,
+    StatusDot,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -725,6 +726,10 @@ function noop(): void {}
     <StatTile v-bind="need(StatTile)" title="x" />
     <StatTile v-bind="need(StatTile)" @click="noop" />
     <StatTile v-bind="need(StatTile)" @focus="noop" />
+    <StatusDot v-bind="need(StatusDot)" id="x" />
+    <StatusDot v-bind="need(StatusDot)" title="x" />
+    <StatusDot v-bind="need(StatusDot)" @click="noop" />
+    <StatusDot v-bind="need(StatusDot)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
