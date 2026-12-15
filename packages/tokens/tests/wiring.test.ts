@@ -10,7 +10,7 @@ import { loadStylesheet, NO_PREFLIGHT_ENTRY, srcDir } from './tailwind';
  * application that imports the entry gets what it always got, and so does a shadow root, whose
  * entry adds `shadow.css`. One that cannot take Tailwind's Preflight (a page it does not own)
  * imports Tailwind's theme and utilities itself and then the wiring alone, which must therefore
- * carry nothing that styles a page.
+ * carry nothing of a page reset. The one thing it sets on a page is the mode's `color-scheme`.
  */
 const read = (file: string): string => readFileSync(resolve(srcDir, file), 'utf8');
 const withoutComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

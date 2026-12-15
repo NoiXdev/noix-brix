@@ -856,8 +856,9 @@ ink and font. Two recipes cover a widget drawn where those rules do not fit
   utilities, the variants, the density and control-size rules, the dark variant and
   the `color-scheme` of the mode, without Tailwind's entry and without the page rules.
   It sets nothing on the page but that scheme: `light` on the root, `dark` on a `dark`
-  element. An unlayered rule of your own that comes later, on `:root` or `.dark`, wins;
-  one in a cascade layer or on a bare `html` does not. The components are not promised
+  element. An unlayered rule of your own wins when it is more specific (`html.dark`) or as
+  specific and later (`:root`, `.dark`), and so does any `!important` one; a plain one in a
+  cascade layer or on a bare `html` does not. The components are not promised
   to look right there (below).
 
 **Inside a shadow root.** One file, adopted by the root:
