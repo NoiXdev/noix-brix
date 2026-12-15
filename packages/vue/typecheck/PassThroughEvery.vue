@@ -47,6 +47,7 @@ import {
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
+import { CodeEditor } from '../src/components/code-editor/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -167,6 +168,10 @@ function noop(): void {}
     <ChipGroup v-bind="need(ChipGroup)" title="x" />
     <ChipGroup v-bind="need(ChipGroup)" @click="noop" />
     <ChipGroup v-bind="need(ChipGroup)" @focus="noop" />
+    <CodeEditor v-bind="need(CodeEditor)" id="x" />
+    <CodeEditor v-bind="need(CodeEditor)" title="x" />
+    <CodeEditor v-bind="need(CodeEditor)" @click="noop" />
+    <CodeEditor v-bind="need(CodeEditor)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />
