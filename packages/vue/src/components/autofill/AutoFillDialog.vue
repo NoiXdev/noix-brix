@@ -8,7 +8,7 @@ import { Dialog } from '../dialog';
 import { withoutDiscard } from '../dialog/discardAttrs';
 import { Input } from '../input';
 import type { AutoFillDialogHandle } from './handle';
-import type { ElementPassThrough } from '../../lib/passThrough';
+import type { DialogPassThrough } from '../../lib/passThrough';
 
 /**
  * The one dialog behind every "take over" button: a searchable list of entries the person
@@ -79,7 +79,7 @@ const props = defineProps<
         emptyLabel: string;
         /** The close button's accessible name; unset keeps the Dialog's own default. */
         closeLabel?: string;
-    } & /* @vue-ignore */ ElementPassThrough
+    } & /* @vue-ignore */ Omit<DialogPassThrough, 'title'>
 >();
 const emit = defineEmits<{
     /**
