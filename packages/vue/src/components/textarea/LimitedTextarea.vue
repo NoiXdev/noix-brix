@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import Textarea from './Textarea.vue';
 import TextLimitCounter from './TextLimitCounter.vue';
 import { textLength, textLimitFieldClass, textLimitState } from './textLimit';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 /**
  * A `Textarea` with a limit it shows but does not enforce: the value stays whole past the
@@ -13,24 +14,26 @@ import { textLength, textLimitFieldClass, textLimitState } from './textLimit';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The field's text. */
-    modelValue?: string | number;
-    /**
-     * How many characters the text may have, counted after trimming; `null` for no limit and no
-     * counter.
-     */
-    limit: number | null;
-    /** Overrides the label contract's `textLimitReached`. */
-    reachedText?: string;
-    /** Overrides the label contract's `textLimitOver`; receives the excess. */
-    overText?: (excess: number) => string;
-    /**
-     * The locale the count is grouped in. Left out, the provided language (`createUiLanguage`),
-     * else the runtime's own locale.
-     */
-    locale?: string;
-}>();
+const props = defineProps<
+    {
+        /** The field's text. */
+        modelValue?: string | number;
+        /**
+         * How many characters the text may have, counted after trimming; `null` for no limit and no
+         * counter.
+         */
+        limit: number | null;
+        /** Overrides the label contract's `textLimitReached`. */
+        reachedText?: string;
+        /** Overrides the label contract's `textLimitOver`; receives the excess. */
+        overText?: (excess: number) => string;
+        /**
+         * The locale the count is grouped in. Left out, the provided language (`createUiLanguage`),
+         * else the runtime's own locale.
+         */
+        locale?: string;
+    } & /* @vue-ignore */ FieldPassThrough
+>();
 
 const emit = defineEmits<{
     /** Called with the field's text after every change, whole even past the limit. */

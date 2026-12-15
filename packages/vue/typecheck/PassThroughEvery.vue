@@ -67,6 +67,7 @@ import {
     KeyValueRows,
     Keycap,
     Label,
+    LimitedTextarea,
     LogViewer,
     MenuContent,
     MenuItem,
@@ -806,6 +807,10 @@ function noop(): void {}
     <TagInput v-bind="need(TagInput)" title="x" />
     <TagInput v-bind="need(TagInput)" @click="noop" />
     <TagInput v-bind="need(TagInput)" @focus="noop" />
+    <LimitedTextarea v-bind="need(LimitedTextarea)" id="x" />
+    <LimitedTextarea v-bind="need(LimitedTextarea)" title="x" />
+    <LimitedTextarea v-bind="need(LimitedTextarea)" @click="noop" />
+    <LimitedTextarea v-bind="need(LimitedTextarea)" @focus="noop" />
     <Textarea v-bind="need(Textarea)" id="x" />
     <Textarea v-bind="need(Textarea)" title="x" />
     <Textarea v-bind="need(Textarea)" @click="noop" />
