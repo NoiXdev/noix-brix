@@ -8,6 +8,7 @@
  */
 import {
     AddressField,
+    AppearancePicker,
     Badge,
     Button,
     ConfirmDialog,
@@ -51,6 +52,10 @@ function noop(): void {}
     <AddressField v-bind="need(AddressField)" title="x" />
     <AddressField v-bind="need(AddressField)" @click="noop" />
     <AddressField v-bind="need(AddressField)" @focus="noop" />
+    <AppearancePicker v-bind="need(AppearancePicker)" id="x" />
+    <AppearancePicker v-bind="need(AppearancePicker)" title="x" />
+    <AppearancePicker v-bind="need(AppearancePicker)" @click="noop" />
+    <AppearancePicker v-bind="need(AppearancePicker)" @focus="noop" />
     <Badge v-bind="need(Badge)" id="x" />
     <Badge v-bind="need(Badge)" title="x" />
     <Badge v-bind="need(Badge)" @click="noop" />
