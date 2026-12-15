@@ -39,14 +39,6 @@ export const PROBES = Object.freeze([
 export const PENDING = Object.freeze([
     // comments
     'CommentMessage',
-    // containers
-    'Box',
-    'Section',
-    'SectionAction',
-    'SectionContent',
-    'SectionDescription',
-    'SectionHeader',
-    'SectionTitle',
     // context-menu
     'ContextMenu',
     // copy

@@ -28,10 +28,13 @@
  */
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 </script>
 
 <template>

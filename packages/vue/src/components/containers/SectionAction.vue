@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A control placed at the end of a section's header, beside the title.
@@ -8,9 +9,11 @@ import { cn } from '../../lib/cn';
  * @slot default - - The control, such as a button or a menu.
  */
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 </script>
 
 <template>

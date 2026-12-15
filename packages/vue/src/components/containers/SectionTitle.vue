@@ -3,6 +3,7 @@ import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch } f
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { sectionRegionKey } from './sectionRegion';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The heading of a section. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
@@ -16,14 +17,16 @@ import { sectionRegionKey } from './sectionRegion';
  */
 
 const props = withDefaults(
-    defineProps<{
-        class?: HTMLAttributes['class'];
-        /**
-         * The element the title is drawn as. The default is a `div`, so no existing page changes; a page
-         * that wants real headings picks the level its outline needs. The look does not depend on it.
-         */
-        as?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-    }>(),
+    defineProps<
+        {
+            class?: HTMLAttributes['class'];
+            /**
+             * The element the title is drawn as. The default is a `div`, so no existing page changes; a page
+             * that wants real headings picks the level its outline needs. The look does not depend on it.
+             */
+            as?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { class: undefined, as: 'div' },
 );
 

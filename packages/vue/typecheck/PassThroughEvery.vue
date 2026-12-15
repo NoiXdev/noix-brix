@@ -13,6 +13,7 @@ import {
     Badge,
     BlockingScreen,
     Board,
+    Box,
     Breadcrumbs,
     BuildStamp,
     Button,
@@ -43,6 +44,12 @@ import {
     MenuSubContent,
     PopoverPanel,
     ResultWindowTrigger,
+    Section,
+    SectionAction,
+    SectionContent,
+    SectionDescription,
+    SectionHeader,
+    SectionTitle,
     Slider,
     TableCell,
     TableRow,
@@ -206,6 +213,34 @@ function noop(): void {}
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @focus="noop" />
+    <Box v-bind="need(Box)" id="x" />
+    <Box v-bind="need(Box)" title="x" />
+    <Box v-bind="need(Box)" @click="noop" />
+    <Box v-bind="need(Box)" @focus="noop" />
+    <Section v-bind="need(Section)" id="x" />
+    <Section v-bind="need(Section)" title="x" />
+    <Section v-bind="need(Section)" @click="noop" />
+    <Section v-bind="need(Section)" @focus="noop" />
+    <SectionAction v-bind="need(SectionAction)" id="x" />
+    <SectionAction v-bind="need(SectionAction)" title="x" />
+    <SectionAction v-bind="need(SectionAction)" @click="noop" />
+    <SectionAction v-bind="need(SectionAction)" @focus="noop" />
+    <SectionContent v-bind="need(SectionContent)" id="x" />
+    <SectionContent v-bind="need(SectionContent)" title="x" />
+    <SectionContent v-bind="need(SectionContent)" @click="noop" />
+    <SectionContent v-bind="need(SectionContent)" @focus="noop" />
+    <SectionDescription v-bind="need(SectionDescription)" id="x" />
+    <SectionDescription v-bind="need(SectionDescription)" title="x" />
+    <SectionDescription v-bind="need(SectionDescription)" @click="noop" />
+    <SectionDescription v-bind="need(SectionDescription)" @focus="noop" />
+    <SectionHeader v-bind="need(SectionHeader)" id="x" />
+    <SectionHeader v-bind="need(SectionHeader)" title="x" />
+    <SectionHeader v-bind="need(SectionHeader)" @click="noop" />
+    <SectionHeader v-bind="need(SectionHeader)" @focus="noop" />
+    <SectionTitle v-bind="need(SectionTitle)" id="x" />
+    <SectionTitle v-bind="need(SectionTitle)" title="x" />
+    <SectionTitle v-bind="need(SectionTitle)" @click="noop" />
+    <SectionTitle v-bind="need(SectionTitle)" @focus="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" id="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />
