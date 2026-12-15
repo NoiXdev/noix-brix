@@ -58,8 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // section-nav
-    'SectionNav',
     // segmented-bar
     'SegmentedBar',
     // segmented-choice

@@ -101,6 +101,7 @@ import {
     SectionContent,
     SectionDescription,
     SectionHeader,
+    SectionNav,
     SectionTitle,
     Skeleton,
     SkeletonGroup,
@@ -586,6 +587,10 @@ function noop(): void {}
     <SearchSelect v-bind="need(SearchSelect)" title="x" />
     <SearchSelect v-bind="need(SearchSelect)" @click="noop" />
     <SearchSelect v-bind="need(SearchSelect)" @focus="noop" />
+    <SectionNav v-bind="need(SectionNav)" id="x" />
+    <SectionNav v-bind="need(SectionNav)" title="x" />
+    <SectionNav v-bind="need(SectionNav)" @click="noop" />
+    <SectionNav v-bind="need(SectionNav)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />
