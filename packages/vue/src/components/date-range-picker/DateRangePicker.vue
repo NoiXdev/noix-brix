@@ -25,6 +25,7 @@ import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefault
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from '../date-picker/useDateField';
 import { resolveTodayZone } from '../date-picker/todayZone';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 /**
  * Whether typed ISO (`2026-03-05`, at either end) is read whatever `format` is. On by default
@@ -66,38 +67,40 @@ const READ_TYPED_ISO = true;
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start. */
-        from: string;
-        /** The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end. */
-        to: string;
-        /** Greys the field out; it cannot be typed into and the calendar does not open. */
-        disabled?: boolean;
-        /**
-         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
-         * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
-         * the field has mounted, German when that is empty or refused.
-         */
-        locale?: string;
-        /**
-         * The order and separator each end is typed and shown in, or `'locale'` for the one the
-         * language writes; `'DD.MM.YYYY'` when not given.
-         */
-        format?: 'locale' | DateFormatPattern;
-        /**
-         * The calendar's first column and the first day of "This week", or `'locale'` for the
-         * language's own; Monday when not given.
-         */
-        weekStart?: WeekStart;
-        /**
-         * The IANA zone whose date is today: the calendar's ring, the presets and the one the open
-         * calendar marks, and the century of a typed two-digit year. The browser's own zone when not
-         * given; a zone the browser does not know is the browser's own too, with a development
-         * warning.
-         */
-        timeZone?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start. */
+            from: string;
+            /** The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end. */
+            to: string;
+            /** Greys the field out; it cannot be typed into and the calendar does not open. */
+            disabled?: boolean;
+            /**
+             * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+             * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
+             * the field has mounted, German when that is empty or refused.
+             */
+            locale?: string;
+            /**
+             * The order and separator each end is typed and shown in, or `'locale'` for the one the
+             * language writes; `'DD.MM.YYYY'` when not given.
+             */
+            format?: 'locale' | DateFormatPattern;
+            /**
+             * The calendar's first column and the first day of "This week", or `'locale'` for the
+             * language's own; Monday when not given.
+             */
+            weekStart?: WeekStart;
+            /**
+             * The IANA zone whose date is today: the calendar's ring, the presets and the one the open
+             * calendar marks, and the century of a typed two-digit year. The browser's own zone when not
+             * given; a zone the browser does not know is the browser's own too, with a development
+             * warning.
+             */
+            timeZone?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ FieldPassThrough
+    >(),
     {
         disabled: false,
         locale: undefined,

@@ -67,6 +67,7 @@ import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/in
 import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
 import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
+import { DateRangePicker } from '../src/components/date-range-picker/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -279,6 +280,10 @@ function noop(): void {}
     <UntilDatePicker v-bind="need(UntilDatePicker)" title="x" />
     <UntilDatePicker v-bind="need(UntilDatePicker)" @click="noop" />
     <UntilDatePicker v-bind="need(UntilDatePicker)" @focus="noop" />
+    <DateRangePicker v-bind="need(DateRangePicker)" id="x" />
+    <DateRangePicker v-bind="need(DateRangePicker)" title="x" />
+    <DateRangePicker v-bind="need(DateRangePicker)" @click="noop" />
+    <DateRangePicker v-bind="need(DateRangePicker)" @focus="noop" />
     <Dialog v-bind="need(Dialog)" id="x" />
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />
