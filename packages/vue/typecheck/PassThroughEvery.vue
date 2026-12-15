@@ -146,6 +146,7 @@ import {
     TimeZoneSelect,
     Timeline,
     TimelineEntry,
+    TimerChip,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
@@ -790,4 +791,8 @@ function noop(): void {}
     <TimelineEntry v-bind="need(TimelineEntry)" title="x" />
     <TimelineEntry v-bind="need(TimelineEntry)" @click="noop" />
     <TimelineEntry v-bind="need(TimelineEntry)" @focus="noop" />
+    <TimerChip v-bind="need(TimerChip)" id="x" />
+    <TimerChip v-bind="need(TimerChip)" title="x" />
+    <TimerChip v-bind="need(TimerChip)" @click="noop" />
+    <TimerChip v-bind="need(TimerChip)" @focus="noop" />
 </template>
