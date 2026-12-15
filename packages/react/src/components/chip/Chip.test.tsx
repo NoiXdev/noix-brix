@@ -328,4 +328,32 @@ describe('Chip', () => {
         fireEvent.click(chip(container));
         expect(order).toEqual(['consumer:false', 'own']);
     });
+
+    it('keeps a busy chip at full strength, with a spinner in its focused remove button', () => {
+        const onRemove = vi.fn();
+        const { container } = render(
+            <Chip label="rush" kind="removable" busy onRemove={onRemove} />,
+        );
+        const button = slot(container, 'chip-remove') as HTMLButtonElement;
+        button.focus();
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.disabled).toBe(false);
+        const spinner = button.querySelector('[data-slot="spinner"]')!;
+        expect(spinner.getAttribute('class')).toContain('size-[11px]');
+        expect(spinner.getAttribute('class')).not.toContain('size-3.5');
+        expect(button.querySelectorAll('svg')).toHaveLength(1);
+        fireEvent.click(button);
+        fireEvent.keyDown(button, { key: 'Delete' });
+        expect(onRemove).not.toHaveBeenCalled();
+        expect(chip(container).hasAttribute('data-disabled')).toBe(false);
+        expect(chip(container).className).not.toContain('opacity-50');
+        expect(document.activeElement).toBe(button);
+    });
+
+    it('draws a chip that is not busy as it always has', () => {
+        const a = render(<Chip label="rush" kind="removable" />).container.innerHTML;
+        cleanup();
+        const b = render(<Chip label="rush" kind="removable" busy={false} />).container.innerHTML;
+        expect(b).toBe(a);
+    });
 });

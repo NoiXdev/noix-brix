@@ -345,4 +345,39 @@ describe('Chip', () => {
         expect(root.classes()).not.toContain('max-w-full');
         expect(root.classes()).not.toContain('px-2.5');
     });
+
+    it('keeps a busy chip at full strength, with a spinner in its focused remove button', async () => {
+        const removes: number[] = [];
+        const wrapper = mountChip(Chip, {
+            props: {
+                label: 'rush',
+                kind: 'removable',
+                busy: true,
+                onRemove: () => removes.push(1),
+            },
+            attachTo: document.body,
+        });
+        const button = wrapper.get<HTMLButtonElement>('[data-slot="chip-remove"]');
+        button.element.focus();
+        expect(button.attributes('aria-disabled')).toBe('true');
+        expect(button.element.disabled).toBe(false);
+        const spinner = button.get('[data-slot="spinner"]');
+        expect(spinner.classes()).toContain('size-[11px]');
+        expect(spinner.classes()).not.toContain('size-3.5');
+        expect(button.findAll('svg')).toHaveLength(1);
+        await button.trigger('click');
+        await button.trigger('keydown', { key: 'Delete' });
+        expect(removes).toEqual([]);
+        expect(wrapper.get('[data-slot="chip"]').attributes('data-disabled')).toBeUndefined();
+        expect(wrapper.get('[data-slot="chip"]').classes()).not.toContain('opacity-50');
+        expect(document.activeElement).toBe(button.element);
+    });
+
+    it('draws a chip that is not busy as it always has', () => {
+        const a = mountChip(Chip, { props: { label: 'rush', kind: 'removable' } }).html();
+        const b = mountChip(Chip, {
+            props: { label: 'rush', kind: 'removable', busy: false },
+        }).html();
+        expect(b).toBe(a);
+    });
 });

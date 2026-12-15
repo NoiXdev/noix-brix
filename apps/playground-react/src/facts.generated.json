@@ -174,7 +174,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 726,
+    "lines": 767,
     "roles": 11,
     "source": "brix",
     "tests": 2
@@ -1023,12 +1023,12 @@
   "tag-input": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 1863,
-    "roles": 18,
+    "lines": 2394,
+    "roles": 19,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "textarea": {
     "composes": {},

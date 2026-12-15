@@ -1017,6 +1017,12 @@ export interface UiLabels {
     tagInputCount: string;
     /** The foot of a tag input's suggestion panel; `{term}` is the text as typed. */
     tagInputSuggestionHint: string;
+    /** What a tag input announces when its caller refuses to add a tag; `{tag}` is the tag. */
+    tagInputNotAdded: string;
+    /** What a tag input announces when its caller refuses to remove a tag; `{tag}` is the tag. */
+    tagInputNotRemoved: string;
+    /** What a tag input announces when its caller refuses a change of more than one tag. */
+    tagInputNotSaved: string;
     /** The heading of the day run that falls on today, in a timeline. */
     timelineToday: string;
     /** The heading of the day run that falls on the day before today, in a timeline. */

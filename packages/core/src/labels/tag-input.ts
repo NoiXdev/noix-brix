@@ -16,6 +16,9 @@ const tagInput = {
     tagInputPasteDropped: '{count} more not read: one paste adds at most {max}.',
     tagInputCount: '{count} of {max} tags',
     tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
+    tagInputNotAdded: 'Tag {tag} was not added',
+    tagInputNotRemoved: 'Tag {tag} was not removed',
+    tagInputNotSaved: 'The tags were not saved',
 } satisfies Partial<UiLabels>;
 
 /** The labels the tag input family reads, with their English defaults. */

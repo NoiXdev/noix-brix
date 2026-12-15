@@ -36,6 +36,12 @@ export const TAG_CHIP_ITEM = 'flex max-w-full min-w-0';
 export const TAG_DUPLICATE =
     'motion-safe:ring-2 motion-safe:ring-warning motion-safe:ring-offset-2 motion-safe:ring-offset-background';
 
+/**
+ * The spinner at the box's end while the caller's commit for an addition waits, in the field's
+ * secondary ink: `--muted-foreground` against the page or a card, an enforced indicator.
+ */
+export const TAG_BUSY = 'grid h-[26px] w-5 place-items-center text-muted-foreground';
+
 /** The free-text input after the last chip. */
 export const TAG_INPUT =
     'min-w-[8ch] flex-[1_1_8ch] bg-transparent ps-1.5 leading-[26px] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed';

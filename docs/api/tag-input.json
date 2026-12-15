@@ -181,6 +181,15 @@
             "description": "The input's placeholder. At `max` it counts the tags instead.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "commit",
+            "type": "( next: string[], change: { added: string[]; removed: string[] }, ) => void | Promise<void | string>",
+            "required": false,
+            "default": "undefined",
+            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -418,6 +427,15 @@
             "required": false,
             "default": null,
             "description": "Lands on the root, around the box and the status line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commit",
+            "type": "( next: string[], change: { added: string[]; removed: string[] }, ) => void | Promise<void | string>",
+            "required": false,
+            "default": null,
+            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused.",
             "kind": "prop",
             "source": "brix"
           }

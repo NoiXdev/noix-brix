@@ -17,6 +17,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { Chip } from '../chip';
+import { Spinner } from '../spinner';
 import type { SearchSelectOption } from '../search-select';
 import {
     OPTION_DESCRIPTION,
@@ -34,6 +35,7 @@ import {
     TAG_BOX,
     TAG_BOX_DISABLED,
     TAG_BOX_READONLY,
+    TAG_BUSY,
     TAG_CHIPS,
     TAG_CHIP_ITEM,
     TAG_DUPLICATE,
@@ -99,6 +101,16 @@ export type TagInputProps = Omit<
     placeholder?: string;
     /** Lands on the root, around the box and the status line. */
     className?: string;
+    /**
+     * Called with every change the field itself accepts, before it is reported: `next` is the
+     * whole list, `change` the tags added and removed. Returning nothing, the change is reported
+     * at once, as without it. Returning a promise, the field is busy until it settles: resolved
+     * with nothing, the change is reported; rejected, or resolved with a string, it is refused.
+     */
+    commit?: (
+        next: string[],
+        change: { added: string[]; removed: string[] },
+    ) => void | Promise<void | string>;
 };
 
 const GAP = 4;
@@ -112,6 +124,30 @@ interface Placed {
     left: number;
     top: number;
     width: number;
+}
+
+/** A change handed to `commit`, and what reporting or refusing it does. */
+interface Write {
+    next: string[];
+    change: { added: string[]; removed: string[] };
+    /** What is said, and the refusal's message failing one of the caller's, on a refusal. */
+    words: string;
+    /** Reports the change as today, after the value: `waited` when the caller's promise did. */
+    done: (waited: boolean) => void;
+    /** The tag a removal takes; its chip draws the spinner while the commit waits. */
+    removing?: string;
+    /** Runs after a refusal. */
+    refused?: () => void;
+}
+
+/** The message of a refusal's error, when it has one to give. */
+function messageOf(error: unknown): string | undefined {
+    const message = (error as { message?: unknown } | null | undefined)?.message;
+    return typeof message === 'string' && message !== '' ? message : undefined;
+}
+
+function isThenable(value: unknown): value is PromiseLike<void | string> {
+    return typeof (value as PromiseLike<unknown> | null | undefined)?.then === 'function';
 }
 
 type Outcome =
@@ -179,6 +215,21 @@ function hasParts(option: SearchSelectOption): boolean {
  * input closes the panel and goes to the last remove button, and ArrowLeft and ArrowRight move
  * between the buttons. Escape on a chip while the panel is open closes the panel.
  * Additions, removals, duplicates and pastes are announced in a polite live region in the root.
+ *
+ * `commit(next, change)` is called with every change the field accepts itself, after `validate`
+ * and the duplicate check, and before the change is reported. When it returns a promise, the field
+ * waits: the box is `aria-busy`, the input is read only and keeps its text, the panel is shut, a
+ * spinner sits at the box's end (or, for a removal, in the chip's remove button, which keeps its
+ * place and focus), and nothing fades. Every other commit, by any key, paste, blur or button, is
+ * ignored meanwhile, and a plain Enter is cancelled; Tab and blur are free to move focus on, and a
+ * commit they started still settles. Resolved with nothing, the change is reported, the text is
+ * cleared and announced as without `commit`. Rejected, or resolved with a string, nothing is
+ * reported: the text and the chips stay, the box takes the invalid edge, `onRefusalChange` gets the
+ * string, else the error's `message`, else the words announced ("Tag {tag} was not added", "Tag
+ * {tag} was not removed", or "The tags were not saved" for a change of more than one tag), and the
+ * next keystroke clears it. A split paste that is refused leaves the input as it was before the
+ * paste. After a refused removal by its button, focus is on that button. A result that arrives
+ * after the field is gone is ignored.
  */
 export function TagInput({
     value,
@@ -203,6 +254,7 @@ export function TagInput({
     readonly = false,
     placeholder,
     className,
+    commit: commitChange,
     ref,
     onKeyDown,
     onChange,
@@ -255,6 +307,17 @@ export function TagInput({
     // True through the task of a Tab that judged the text or a suggestion and added nothing, so
     // the blur that Tab causes does not judge again (one refusal, one announcement per keystroke).
     const tabJudged = useRef(false);
+    // A commit the caller's promise holds: `removing` names the tag a removal takes. The ref
+    // answers within one task, before the state is drawn.
+    const [busy, setBusy] = useState<{ removing?: string } | null>(null);
+    const busyRef = useRef(false);
+    const alive = useRef(true);
+    useEffect(() => {
+        alive.current = true;
+        return () => {
+            alive.current = false;
+        };
+    }, []);
     const markTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(
@@ -295,7 +358,8 @@ export function TagInput({
         return fresh.filter((s) => matchesOption(s, term));
     }, [suggestions, taken, compared, serverFilter, term]);
     const rowCount = loading ? 0 : shown.length;
-    const panelOpen = open && hasSuggestions && !shut && (loading || shown.length > 0);
+    const panelOpen =
+        open && hasSuggestions && !shut && busy === null && (loading || shown.length > 0);
     const rowId = (index: number): string => `${baseId}-row-${index}`;
     const active = activeIndex < rowCount ? activeIndex : -1;
     const activeDescendant = panelOpen && active >= 0 ? rowId(active) : undefined;
@@ -333,15 +397,71 @@ export function TagInput({
         return { kind: 'added', tag };
     }
 
-    /** Commits `text` as one tag. Answers whether the text was used up (added). */
-    function commit(text: string): boolean {
-        if (shut) return false;
+    /** Refuses a change the caller turned down: the message, else the words said. */
+    function refuse(message: string | undefined, write: Write): void {
+        setRefusal(message ?? write.words);
+        announce(write.words);
+        write.refused?.();
+    }
+
+    /**
+     * Hands a change to `commit` and reports it, at once or once the caller's promise resolves.
+     * Answers `'done'` when it was reported and `'pending'` while it waits.
+     */
+    function write(change: Write): 'done' | 'pending' {
+        const result = commitChange?.(change.next, change.change);
+        if (!isThenable(result)) {
+            setTags(change.next);
+            change.done(false);
+            return 'done';
+        }
+        busyRef.current = true;
+        setBusy({ removing: change.removing });
+        closeMenu();
+        const settle = (): boolean => {
+            if (!alive.current) return false;
+            busyRef.current = false;
+            setBusy(null);
+            return true;
+        };
+        result.then(
+            (value) => {
+                if (!settle()) return;
+                if (typeof value === 'string') {
+                    refuse(value === '' ? undefined : value, change);
+                    return;
+                }
+                setTags(change.next);
+                change.done(true);
+            },
+            (error: unknown) => {
+                if (settle()) refuse(messageOf(error), change);
+            },
+        );
+        return 'pending';
+    }
+
+    /**
+     * Commits `text` as one tag; `added` runs once it is reported. Answers `'added'` when it was,
+     * `'pending'` while the caller's commit waits, else `false`.
+     */
+    function commitOne(text: string, added: () => void): 'added' | 'pending' | false {
+        if (shut || busyRef.current) return false;
         const outcome = judge(text, taken, tags.length);
         switch (outcome.kind) {
-            case 'added':
-                setTags([...tags, outcome.tag]);
-                announce(formatLabel(labels.tagInputAdded, { tag: outcome.tag }));
-                return true;
+            case 'added': {
+                const tag = outcome.tag;
+                const result = write({
+                    next: [...tags, tag],
+                    change: { added: [tag], removed: [] },
+                    words: formatLabel(labels.tagInputNotAdded, { tag }),
+                    done: () => {
+                        announce(formatLabel(labels.tagInputAdded, { tag }));
+                        added();
+                    },
+                });
+                return result === 'done' ? 'added' : 'pending';
+            }
             case 'refused':
                 setRefusal(outcome.message);
                 return false;
@@ -363,10 +483,10 @@ export function TagInput({
     }
 
     function commitText(text: string): void {
-        if (commit(text)) {
+        commitOne(text, () => {
             setTerm('');
             closeMenu();
-        }
+        });
     }
 
     function splitParts(text: string): string[] {
@@ -382,18 +502,27 @@ export function TagInput({
     }
 
     /**
-     * Splits `text` on the separators and newlines, committing every part in order, and answers
-     * the text left in the input: the first part refused, else nothing. One part is committed as
-     * the keys commit it, with the same announcement; the count is for two or more. At most
-     * `PASTE_MAX` parts are added, and the parts after that are not read, which is announced.
+     * Splits `text` on the separators and newlines, committing every part in order, and hands
+     * `place` the text left in the input: the first part refused, else nothing. One part is
+     * committed as the keys commit it, with the same announcement; the count is for two or more.
+     * At most `PASTE_MAX` parts are added, and the parts after that are not read, which is
+     * announced. While the caller's commit waits the input shows one part as it was typed, and
+     * two or more as `before`, the text it held before them; a refusal leaves it so.
      */
-    function commitMany(text: string): string {
-        if (shut) return text;
+    function commitMany(text: string, before: string, place: (kept: string) => void): void {
+        if (busyRef.current) return;
+        if (shut) {
+            place(text);
+            return;
+        }
         const parts = splitParts(text).filter((part) => part.trim() !== '');
         if (parts.length === 1) {
             const part = parts[0]!;
             closeMenu();
-            return commit(part) ? '' : part.trim();
+            const result = commitOne(part, () => place(''));
+            if (result === false) place(part.trim());
+            else if (result === 'pending') setTerm(part.trim());
+            return;
         }
         const next = [...tags];
         const keys = new Set(taken);
@@ -420,37 +549,88 @@ export function TagInput({
                 first = outcome;
             }
         }
-        if (added > 0) setTags(next);
-        if (first?.kind === 'refused') setRefusal(first.message);
-        if (first?.kind === 'duplicate') {
-            setStatus(formatLabel(labels.tagInputDuplicate, { tag: first.tag }));
-            markDuplicate(first.tag);
-        }
-        if (added + refusedCount > 0) {
-            const pasted = formatLabel(labels.tagInputPasted, { added, refused: refusedCount });
-            const unread = formatLabel(labels.tagInputPasteDropped, {
-                count: dropped,
-                max: PASTE_MAX,
+        const report = (): void => {
+            if (first?.kind === 'refused') setRefusal(first.message);
+            if (first?.kind === 'duplicate') {
+                setStatus(formatLabel(labels.tagInputDuplicate, { tag: first.tag }));
+                markDuplicate(first.tag);
+            }
+            if (added + refusedCount > 0) {
+                const pasted = formatLabel(labels.tagInputPasted, { added, refused: refusedCount });
+                const unread = formatLabel(labels.tagInputPasteDropped, {
+                    count: dropped,
+                    max: PASTE_MAX,
+                });
+                announce(dropped > 0 ? `${pasted}. ${unread}` : pasted);
+            }
+            place(kept ?? '');
+        };
+        if (added > 0) {
+            const fresh = next.slice(tags.length);
+            const result = write({
+                next,
+                change: { added: fresh, removed: [] },
+                words:
+                    fresh.length === 1
+                        ? formatLabel(labels.tagInputNotAdded, { tag: fresh[0]! })
+                        : labels.tagInputNotSaved,
+                done: report,
             });
-            announce(dropped > 0 ? `${pasted}. ${unread}` : pasted);
+            if (result === 'pending') setTerm(before);
+        } else {
+            report();
         }
         closeMenu();
-        return kept ?? '';
     }
 
-    function removeAt(index: number): boolean {
+    /**
+     * Removes the tag at `index`; `removed` runs once it is reported, `refused` after a refusal.
+     * Answers whether a removal was asked for.
+     */
+    function removeAt(
+        index: number,
+        removed?: (waited: boolean) => void,
+        refused?: () => void,
+    ): boolean {
+        if (busyRef.current) return false;
         const tag = tags[index];
         if (tag === undefined || locked(tag)) return false;
-        setTags(tags.filter((_, i) => i !== index));
-        announce(formatLabel(labels.tagInputRemoved, { tag }));
+        write({
+            next: tags.filter((_, i) => i !== index),
+            change: { added: [], removed: [tag] },
+            words: formatLabel(labels.tagInputNotRemoved, { tag }),
+            removing: tag,
+            done: (waited) => {
+                announce(formatLabel(labels.tagInputRemoved, { tag }));
+                removed?.(waited);
+            },
+            refused,
+        });
         return true;
     }
 
     function removeFromChip(index: number): void {
-        if (!removable) return;
+        if (!removable || busyRef.current) return;
         const place = tags.slice(0, index).filter((tag) => !locked(tag)).length;
-        pendingFocus.current = { place, from: tags };
-        if (!removeAt(index)) pendingFocus.current = null;
+        const from = tags;
+        const button = chipsRef.current
+            ?.querySelectorAll('li')
+            [index]?.querySelector<HTMLButtonElement>('button');
+        // Once the caller's commit has waited, focus moves on only from where it was left: the
+        // chip's button, or nowhere.
+        const held = (): boolean => {
+            const active = document.activeElement;
+            return active === null || active === document.body || active === button;
+        };
+        removeAt(
+            index,
+            (waited) => {
+                if (!waited || held()) pendingFocus.current = { place, from };
+            },
+            () => {
+                if (held()) button?.focus();
+            },
+        );
     }
 
     // A chip went by its remove button: once the list is drawn without it, focus the remove
@@ -548,16 +728,18 @@ export function TagInput({
         if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
             return false;
         }
-        if (shut) return false;
+        if (shut || busyRef.current) return false;
         const option = panelOpen && active >= 0 ? shown[active] : undefined;
         const text = option !== undefined ? String(option.value) : term;
         if (option === undefined && text.trim() === '') return false;
         if (option?.disabled) return false;
-        if (commit(text)) {
+        const result = commitOne(text, () => {
             setTerm('');
             closeMenu();
-            return true;
-        }
+        });
+        if (result === 'added') return true;
+        // A commit that waits lets the Tab move on; it settles all the same.
+        if (result === 'pending') return false;
         tabJudged.current = true;
         setTimeout(() => {
             tabJudged.current = false;
@@ -600,6 +782,11 @@ export function TagInput({
                     event.preventDefault();
                     return;
                 }
+                // While a commit waits, an Enter neither adds nor submits.
+                if (busyRef.current) {
+                    event.preventDefault();
+                    return;
+                }
                 if (shut) return;
                 const picking = panelOpen && active >= 0;
                 if (!picking && term.trim() === '') return;
@@ -614,7 +801,7 @@ export function TagInput({
             }
             case 'ArrowDown':
             case 'ArrowUp': {
-                if (!hasSuggestions || shut) return;
+                if (!hasSuggestions || shut || busyRef.current) return;
                 event.preventDefault();
                 setOpen(true);
                 const down = event.key === 'ArrowDown';
@@ -659,6 +846,8 @@ export function TagInput({
 
     function onInputChange(event: ChangeEvent<HTMLInputElement>): void {
         onChange?.(event);
+        // The input is read only while a commit waits; its text is kept.
+        if (busyRef.current) return;
         clearNotes();
         const next = event.target.value;
         // While an input method composes, the text is the method's: it is kept as it is, and
@@ -672,13 +861,13 @@ export function TagInput({
 
     /** Takes the input's text: splits it where a separator arrived without its key. */
     function takeText(next: string): void {
+        if (busyRef.current) return;
         // A separator that reached the text without its key (a phone keyboard, an IME): split.
         if (holdsSeparator(next)) {
             const parts = splitParts(next);
             const tail = parts.pop() ?? '';
-            const kept = commitMany(parts.join('\n'));
             // What follows the last separator is still being typed; a refused part, if any, wins.
-            setTerm(kept === '' ? tail : kept);
+            commitMany(parts.join('\n'), term, (kept) => setTerm(kept === '' ? tail : kept));
             return;
         }
         setTerm(next);
@@ -705,10 +894,14 @@ export function TagInput({
     function onInputPaste(event: ClipboardEvent<HTMLInputElement>): void {
         onPaste?.(event);
         const text = event.clipboardData?.getData('text') ?? '';
+        if (busyRef.current) {
+            event.preventDefault();
+            return;
+        }
         if (!holdsSeparator(text) || shut) return;
         event.preventDefault();
         clearNotes();
-        setTerm(commitMany(`${term}${text}`));
+        commitMany(`${term}${text}`, term, setTerm);
     }
 
     function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
@@ -767,6 +960,7 @@ export function TagInput({
                 ref={boxRef}
                 data-slot="tag-input-box"
                 aria-invalid={invalid}
+                aria-busy={busy !== null ? 'true' : undefined}
                 className={cn(TAG_BOX, readonly && TAG_BOX_READONLY, disabled && TAG_BOX_DISABLED)}
                 onClick={onBoxClick}
                 onKeyDown={onBoxKeyDown}
@@ -791,6 +985,7 @@ export function TagInput({
                                         locked={locked(tag)}
                                         lockedReason={locked(tag) ? lockedReason?.(tag) : undefined}
                                         removeLabel={formatLabel(labels.tagInputRemove, { tag })}
+                                        busy={busy?.removing === tag ? true : undefined}
                                         className={
                                             compared(tag) === marked ? TAG_DUPLICATE : undefined
                                         }
@@ -815,7 +1010,7 @@ export function TagInput({
                     aria-invalid={invalid}
                     aria-describedby={described}
                     disabled={disabled}
-                    readOnly={readonly || atMax}
+                    readOnly={readonly || atMax || busy !== null}
                     placeholder={inputPlaceholder}
                     value={term}
                     className={TAG_INPUT}
@@ -826,6 +1021,11 @@ export function TagInput({
                     onCompositionEnd={onInputCompositionEnd}
                     onBlur={onInputBlur}
                 />
+                {busy !== null && busy.removing === undefined ? (
+                    <span data-slot="tag-input-busy" className={TAG_BUSY}>
+                        <Spinner size="sm" />
+                    </span>
+                ) : null}
             </div>
             {status ? (
                 <span id={statusId} data-slot="tag-input-status" className={TAG_STATUS}>

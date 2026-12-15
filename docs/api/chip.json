@@ -93,6 +93,15 @@
             "source": "brix"
           },
           {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy is not unavailable. Removable chips only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "pressed",
             "type": "boolean",
             "required": false,
@@ -239,6 +248,15 @@
             "required": false,
             "default": null,
             "description": "The remove button's whole name, in place of \"Remove {label}\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy is not unavailable. Removable chips only.",
             "kind": "prop",
             "source": "brix"
           },

@@ -5899,3 +5899,21 @@ What each section proposes:
   highlight is on another row. The row the pointer moves over becomes the highlighted one, and
   `hover:bg-muted` outranks `bg-accent`, so that row draws `--accent-foreground` on `--muted`, the
   existing option rows' pointer pairing, which is not an entry.
+- **A tag being removed keeps its remove button**, `aria-disabled`, with the spinner in place of
+  its cross and its presses ignored, where the page draws a hidden `span` there: the button keeps
+  its place in the tab order and the focus it holds, so a refusal finds the focus where it was.
+  The look is the page's. It is the chip's own new `busy` prop, so `Chip` draws it in both
+  packages; the 11px is the cross's own `CHIP_REMOVE_ICON` (`size-[11px]`) laid over `Spinner`'s
+  `sm`, and `Spinner` gets no new size.
+- **The box's spinner is `TAG_BUSY`**, the page's `.tbs` as utilities,
+  `grid h-[26px] w-5 place-items-center text-muted-foreground`, after the input. It is drawn for an
+  addition only; a removal draws its spinner in the chip, as the page's removing pane does.
+- **The refusal's message takes the shipped route**, `onRefusalChange` / `refusal-change` to the
+  caller's `FormField` error, as the page draws it (the page's second open question). The live
+  region says "Tag {tag} was not added", "Tag {tag} was not removed" or, for a change of more than
+  one tag, "The tags were not saved".
+- **A plain Enter while a commit waits is cancelled**, so it neither adds nor submits the form
+  around the field; the page's third question answered "no second commit", and a busy button
+  ignores its presses the same way.
+- **A split paste that is refused leaves the input as it was before the paste**: the parts are
+  still on the clipboard, and text with a separator in it cannot stand in the input as one tag.

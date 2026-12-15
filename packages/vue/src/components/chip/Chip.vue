@@ -7,6 +7,7 @@ import { latchedModel } from '../../lib/latchedModel';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { stateToneClasses, type StateTone } from '../badge';
 import { LockIcon, XIcon } from '../icon';
+import { Spinner } from '../spinner';
 import {
     CHIP_BASE,
     CHIP_COUNT,
@@ -57,6 +58,12 @@ const props = withDefaults(
         /** The remove button's whole name, in place of "Remove {label}". */
         removeLabel?: string;
         /**
+         * A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner
+         * in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy
+         * is not unavailable. Removable chips only.
+         */
+        busy?: boolean;
+        /**
          * Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given
          * the chip keeps its own state, starting unpressed. Once a value has been given the parent
          * owns it, and a later `undefined` is drawn as not pressed.
@@ -71,6 +78,7 @@ const props = withDefaults(
         locked: false,
         lockedReason: undefined,
         removeLabel: undefined,
+        busy: false,
         pressed: undefined,
     },
 );
@@ -119,7 +127,7 @@ function rootAttrs(): Record<string, unknown> {
 }
 
 function remove(): void {
-    if (props.disabled) return;
+    if (props.disabled || props.busy) return;
     emit('remove');
 }
 
@@ -195,12 +203,14 @@ onBeforeUnmount(() => {
             type="button"
             data-slot="chip-remove"
             :aria-label="removeName"
+            :aria-disabled="props.busy ? true : undefined"
             :disabled="props.disabled"
             :class="CHIP_REMOVE"
             @click="remove"
             @keydown="onRemoveKeydown"
         >
-            <XIcon :class="CHIP_REMOVE_ICON" stroke-width="2.6" />
+            <Spinner v-if="props.busy" size="sm" :class="CHIP_REMOVE_ICON" />
+            <XIcon v-else :class="CHIP_REMOVE_ICON" stroke-width="2.6" />
         </button>
         <span v-if="props.locked" data-slot="chip-locked-reason" :class="CHIP_LOCKED_REASON">{{
             reason

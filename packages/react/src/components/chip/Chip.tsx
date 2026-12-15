@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { stateToneClasses, type StateTone } from '../badge';
 import { LockIcon, XIcon } from '../icon';
+import { Spinner } from '../spinner';
 import {
     CHIP_BASE,
     CHIP_COUNT,
@@ -38,6 +39,12 @@ export type ChipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'color'
     lockedReason?: string;
     /** The remove button's whole name, in place of "Remove {label}". */
     removeLabel?: string;
+    /**
+     * A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner in
+     * place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy is not
+     * unavailable. Removable chips only.
+     */
+    busy?: boolean;
     /**
      * Whether a toggle chip is pressed. Toggle only. Once a value has been given the caller owns
      * it, and a later `undefined` is drawn as not pressed.
@@ -87,6 +94,7 @@ export function Chip({
     locked = false,
     lockedReason,
     removeLabel,
+    busy = false,
     pressed,
     defaultPressed = false,
     onPressedChange,
@@ -143,7 +151,7 @@ export function Chip({
     );
 
     const remove = (): void => {
-        if (disabled) return;
+        if (disabled || busy) return;
         onRemove?.();
     };
     const onRemoveKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
@@ -174,12 +182,17 @@ export function Chip({
                     type="button"
                     data-slot="chip-remove"
                     aria-label={removeLabel ?? formatLabel(labels.chipRemove, { label })}
+                    aria-disabled={busy ? true : undefined}
                     disabled={disabled}
                     className={CHIP_REMOVE}
                     onClick={remove}
                     onKeyDown={onRemoveKeyDown}
                 >
-                    <XIcon className={CHIP_REMOVE_ICON} strokeWidth="2.6" />
+                    {busy ? (
+                        <Spinner size="sm" className={CHIP_REMOVE_ICON} />
+                    ) : (
+                        <XIcon className={CHIP_REMOVE_ICON} strokeWidth="2.6" />
+                    )}
                 </button>
             ) : null}
             {locked ? (
