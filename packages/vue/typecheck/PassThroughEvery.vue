@@ -77,6 +77,7 @@ import {
     NavSection,
     NavSidebar,
     NotificationList,
+    PageHeader,
     PopoverPanel,
     ResultCount,
     ResultWindowTrigger,
@@ -488,6 +489,10 @@ function noop(): void {}
     <NotificationList v-bind="need(NotificationList)" title="x" />
     <NotificationList v-bind="need(NotificationList)" @click="noop" />
     <NotificationList v-bind="need(NotificationList)" @focus="noop" />
+    <PageHeader v-bind="need(PageHeader)" id="x" />
+    <PageHeader v-bind="need(PageHeader)" title="x" />
+    <PageHeader v-bind="need(PageHeader)" @click="noop" />
+    <PageHeader v-bind="need(PageHeader)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />

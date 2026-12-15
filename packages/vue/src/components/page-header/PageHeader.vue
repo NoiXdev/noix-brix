@@ -5,6 +5,7 @@ import { computed, useSlots, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useLinkDoor } from '../../lib/routerLink';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { hasContent } from '../../lib/slotContent';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -59,19 +60,21 @@ declare const process: { env: { NODE_ENV?: string } };
  * @slot tabs - - The page's tabs, under the head.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The page's name. The `title` slot replaces it. */
-        title?: string;
-        /** The heading's element. */
-        titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-        /** A line under the heading. The `description` slot replaces it. */
-        description?: string;
-        /** The back link's destination, a path or a route object, through the link door. */
-        backTo?: LinkTarget;
-        /** The back link's words. Needed with `backTo`. */
-        backLabel?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The page's name. The `title` slot replaces it. */
+            title?: string;
+            /** The heading's element. */
+            titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            /** A line under the heading. The `description` slot replaces it. */
+            description?: string;
+            /** The back link's destination, a path or a route object, through the link door. */
+            backTo?: LinkTarget;
+            /** The back link's words. Needed with `backTo`. */
+            backLabel?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+    >(),
     {
         title: undefined,
         titleAs: 'h1',

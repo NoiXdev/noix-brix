@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // page-header
-    'PageHeader',
     // pagination
     'Pagination',
     // pin-field
