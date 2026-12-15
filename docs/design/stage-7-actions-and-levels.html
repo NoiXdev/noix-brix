@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 7, actions and levels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 7 mockups — a bare status dot, action rows in the search select, a
+   muted threshold, a tag input that waits for its caller, an action on a
+   settings card's title line. A PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role. Each shipped part is restated from its class
+   strings at the theme's own radius:
+   `status-dot/statusDotClasses.ts` (STATUS_DOT_*), `badge/index.ts`
+   (stateToneDotClasses, stateToneClasses), `tooltip/Tooltip.vue` (TIP, POINTER),
+   `page-header/PageHeader.vue` (HEADING_LINE, HEADING),
+   `search-select/optionRowClasses.ts` (OPTION_*), `search-select/SearchSelect.vue`
+   (the search row), `menu/MenuSeparator.vue` (the hairline),
+   `chart/lineChartPlugins.ts` (thresholdPlugin) and `chart/LineChart.vue`
+   (series, grid, ticks), `tag-input/tagInputClasses.ts` (TAG_*),
+   `chip/chipClasses.ts` (CHIP_*), `spinner/Spinner.vue`,
+   `form-field/FormField.vue` (label, error), `settings/SettingsCard.vue`
+   (TITLE_LINE, TITLE_BESIDE, TITLE_LINE_INLINE, TITLE_INLINE, BADGE_INLINE),
+   `settings/settingsClasses.ts` (SETTINGS_ITEM_*), `card/Card.vue`,
+   `button/index.ts` (outline sm, ghost icon-sm).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself (the second dark prelude every theme
+   writes), filled from the light pane by the script.
+
+   Parts that are NEW carry `data-new`, which the review bar outlines in a
+   dashed warning edge. The outline is a review aid and not part of the design.
+   Hovered, highlighted and open states are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:96ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.lo{font-weight:700}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(384px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.cols3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols3>*{min-width:0}
+.stk{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.stk>*{min-width:0}
+.vr{display:grid;gap:8px}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:flex;flex-direction:column;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ---- Badge: inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold */
+.bd{display:inline-flex;align-items:center;gap:6px;flex:none;border-radius:99px;padding:2px 8px;font-size:10.5px;line-height:1.5;font-weight:700;white-space:nowrap}
+.bd.t-neutral{background:var(--muted);color:var(--foreground)}
+.bd.t-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bd.t-warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+
+/* ---- Button: buttonVariants restated (outline sm, ghost icon-sm) ----------- */
+.b{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;background-clip:padding-box;color:var(--foreground);font:inherit;font-size:.8rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer}
+.b .ic{width:14px;height:14px}
+.b.o{border-color:var(--border);background-color:var(--background)}
+.b.o.ii{padding-inline-start:6px}
+.dark .b.o{border-color:var(--input);background-color:color-mix(in oklab,var(--input) 30%,transparent)}
+.b.o:hover,.b.g:hover{background-color:var(--muted)}
+.dark .b.g:hover{background-color:color-mix(in oklab,var(--muted) 50%,transparent)}
+.b.i{width:28px;padding:0}
+.b.mf{color:var(--muted-foreground)}
+
+/* ---- Spinner: a 25% track and a 15/100 arc on a 16 grid, currentColor ----- */
+.spn{display:block;flex:none;width:14px;height:14px;animation:spin .8s linear infinite}
+.spn circle{fill:none;stroke:currentColor;stroke-width:2.5}
+.spn .tr{opacity:.25}
+.spn .ar{stroke-dasharray:15 100;stroke-linecap:round}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spn{animation:none}}
+
+/* ======================= P1 · StatusDot ==================================== */
+/* STATUS_DOT_ROOT: inline-flex items-center gap-[5px] whitespace-nowrap */
+.sd{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+/* STATUS_DOT_DOT size-[7px] / STATUS_DOT_DOT_SM size-1.5; NEW lg size-2.5 */
+.dt{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%}
+.dt.sm{width:6px;height:6px}
+.dt.lg{width:10px;height:10px}
+/* stateToneDotClasses */
+.dt.t-success{background:var(--success)}
+.dt.t-warning{background:var(--warning)}
+.dt.t-danger{background:var(--destructive)}
+.dt.t-info{background:var(--info,var(--primary))}
+/* STATUS_DOT_HOLLOW: bg-transparent shadow-[inset_0_0_0_1.5px_var(--muted-foreground)] */
+.dt.t-neutral{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+.dt.t-neutral.r2{box-shadow:inset 0 0 0 2px var(--muted-foreground)}
+/* the bare dot as the tooltip's trigger: a box the pointer can find, the recipe's ring on it */
+.bare{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:3px}
+/* a list of jobs, one per line */
+.jl{margin:0;padding:0;list-style:none}
+.jl>li{display:flex;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--border);font-size:14px}
+.jl>li:first-child{border-top:0}
+.jl .mt{margin-inline-start:auto;font-size:12px;color:var(--muted-foreground)}
+/* TIP: rounded-md bg-foreground px-[9px] py-[5px] text-xs leading-[1.35] font-medium text-background; POINTER 12x6 */
+.tip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:2;width:max-content;max-width:240px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;white-space:nowrap}
+.tip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+/* a compact line, the build stamp's size */
+.cl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 14px;font-size:11px;color:var(--muted-foreground)}
+/* PageHeader: HEAD p-3.5 sm:px-[18px] sm:py-4; HEADING_LINE flex flex-wrap items-center gap-x-2.5 gap-y-1.5;
+   HEADING text-foreground font-heading text-[19px] sm:text-[22px] leading-tight font-bold */
+.phd{padding:16px 18px;border-top:1px solid var(--border)}
+.phd:first-child{border-top:0}
+.phl{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:6px}
+.phh{margin:0;color:var(--foreground);font-family:var(--font-heading);font-size:22px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.phd>p{margin-top:4px;max-width:70ch;font-size:13.5px;color:var(--muted-foreground)}
+/* the neutral ring, enlarged to compare its width (drawn at 4x, same proportions) */
+.zoom{display:flex;gap:28px;align-items:flex-end;padding:14px 18px}
+.zoom figure{display:grid;gap:8px;justify-items:center;margin:0;font-size:var(--t-xs);color:var(--muted-foreground)}
+.zoom .z{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 6px var(--muted-foreground)}
+.zoom .z.r2{box-shadow:inset 0 0 0 8px var(--muted-foreground)}
+/* the summary line */
+.sum{padding:14px 18px;font-size:13.5px}
+.sum .dt{margin-inline-end:5px;vertical-align:1px}
+
+/* ======================= P2 · SearchSelect action rows ===================== */
+/* OPTION_PANEL: rounded-md border border-border bg-popover shadow-lg; drawn in flow here */
+.ssp{width:300px;max-width:100%;overflow:hidden;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--popover);color:var(--popover-foreground);box-shadow:0 10px 15px -3px color-mix(in oklab,black 10%,transparent),0 4px 6px -4px color-mix(in oklab,black 10%,transparent)}
+/* the search row: flex items-center gap-2 border-b border-border px-2.5 py-2 */
+.ssp-s{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:14px}
+.ssp-s .ic{color:var(--muted-foreground)}
+.ssp-s .ph{color:var(--muted-foreground)}
+/* OPTION_LIST: max-h-56 overflow-auto p-1 */
+.ssp-l{max-height:224px;overflow:auto;margin:0;padding:4px;list-style:none}
+/* OPTION_ROW: cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted */
+.or{cursor:pointer;border-radius:4px;padding:6px 8px;font-size:14px;line-height:20px}
+.or:hover{background:var(--muted)}
+/* OPTION_ROW_CHOSEN: bg-muted font-semibold */
+.or.ch{background:var(--muted);font-weight:600}
+/* OPTION_ROW_ACTIVE: bg-accent text-accent-foreground ring-2 ring-ring ring-inset */
+.or.ac{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+/* OPTION_EMPTY: px-2 py-1.5 text-xs text-muted-foreground */
+.oe{padding:6px 8px;font-size:12px;color:var(--muted-foreground)}
+/* OPTION_CREATE: m-1 flex items-center gap-2 rounded border border-dashed border-primary/35 bg-primary/5 px-2.5 py-2 text-sm font-medium text-primary-on-wash */
+.oc{display:flex;align-items:center;gap:8px;margin:4px;padding:8px 10px;border:1px dashed color-mix(in oklab,var(--primary) 35%,transparent);border-radius:4px;background:color-mix(in oklab,var(--primary) 5%,transparent);font-size:14px;line-height:20px;font-weight:500;color:var(--primary-on-wash);cursor:pointer}
+.oc b{font-weight:700}
+/* NEW: the rule, MenuSeparator's bg-border -mx-1 my-1 h-px, running to the panel's edge */
+.osep{height:1px;margin:4px -4px;background:var(--border)}
+/* NEW: an action row. OPTION_ROW + flex items-center gap-2 */
+.oa{display:flex;align-items:center;gap:8px}
+/* A: the option's ink, the glyph muted (OPTION_MARK_GLYPH's inks) */
+.oa.va .ic{color:var(--muted-foreground)}
+.oa.va.ac .ic{color:var(--accent-foreground)}
+/* B: label and glyph in --primary-on-wash at font-medium; highlighted, OPTION_ROW_ACTIVE's ink wins */
+.oa.vb{font-weight:500;color:var(--primary-on-wash)}
+.oa.vb.ac{color:var(--accent-foreground)}
+
+/* ======================= P3 · LineChart thresholds ========================= */
+/* LineChart's box: relative h-64 w-full, on a card */
+.chc{padding:14px 16px 10px}
+.chc>p{margin:0 0 6px;font-size:13px;font-weight:600}
+.chart{display:block;width:100%;height:auto;font-family:var(--font-sans)}
+.chart .grid{stroke:var(--border);stroke-width:1;shape-rendering:crispEdges}
+.chart .tick{fill:var(--muted-foreground);font-size:12px}
+/* series: borderWidth 2, round caps and joins, --series-1 */
+.chart .ser{fill:none;stroke:var(--series-1);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* thresholdPlugin: 1.5px, dash [6,4]; band the line's colour at 8% */
+.chart .th{fill:none;stroke-width:1.5}
+.chart .dash{stroke-dasharray:6 4}
+.chart .dot{stroke-dasharray:2 3}
+.chart .th.w{stroke:var(--warning)}
+.chart .band.w{fill:color-mix(in oklab,var(--warning) 8%,transparent)}
+/* labels: 600 11px, right-aligned 4px from the plot's end, 4px off the line */
+.chart .tl{font-size:11px;font-weight:600;text-anchor:end}
+.chart .tl.w{fill:var(--warning-on-wash)}
+/* NEW: the muted tone: line and label in --muted-foreground, no band */
+.chart .th.m{stroke:var(--muted-foreground)}
+.chart .tl.m{fill:var(--muted-foreground)}
+
+/* ======================= P4 · TagInput ===================================== */
+/* FormField: grid gap-1.5; the label text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase */
+.ff{display:grid;gap:6px}
+.ff>.fl{font-size:10.5px;line-height:1;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+/* FormField's error: text-destructive text-sm */
+.ff>.fe{font-size:14px;color:var(--destructive)}
+/* TAG_BOX: flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 md:text-sm dark:bg-input/30 */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;min-width:0;min-height:32px;padding:2px 4px 2px 2px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px}
+.dark .tb{background:color-mix(in oklab,var(--input) 30%,transparent)}
+/* aria-invalid:border-destructive aria-invalid:ring-3 ring-destructive/20 dark:ring-destructive/40 */
+.tb.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .tb.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+/* TAG_INPUT: min-w-[8ch] flex-[1_1_8ch] bg-transparent ps-1.5 leading-[26px] */
+.ti{min-width:8ch;flex:1 1 8ch;padding-inline-start:6px;line-height:26px;color:var(--foreground)}
+.ti .ph{color:var(--muted-foreground)}
+/* NEW: the busy spinner at the field's end, in the field's secondary ink */
+.tbs{display:grid;place-items:center;width:20px;height:26px;color:var(--muted-foreground)}
+/* CHIP_BASE + CHIP_FILLED + neutral tone (bg-muted text-foreground) */
+.chp{display:inline-flex;max-width:100%;align-items:center;gap:6px;padding:3px 10px;border:1px solid transparent;border-radius:99px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:18px;white-space:nowrap}
+/* CHIP_REMOVE: -me-[5px] grid size-4 place-items-center rounded-full; CHIP_REMOVE_ICON size-[11px], stroke 2.6 */
+.chx{display:grid;place-items:center;width:16px;height:16px;margin-inline-end:-5px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.chx .ic{width:11px;height:11px;stroke-width:2.6}
+.chx .spn{width:11px;height:11px}
+/* NEW, variant B: the pending chip, a dashed --border edge on no fill */
+.chp.pend{border-style:dashed;border-color:var(--border);background:transparent}
+
+/* ======================= P5 · SettingsCard action ========================== */
+/* SettingsCard: TITLE_LINE flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5; TITLE_BESIDE min-w-0 text-[15px] font-semibold */
+.sc-th{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px;padding:14px 18px 0}
+.sc-t{margin:0;min-width:0;font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0;line-height:1.5;overflow-wrap:anywhere}
+/* NEW: the action, at the line's end (ms-auto); wrapped, at the start of a line of its own */
+.sc-ac{display:flex;flex:none;align-items:center;gap:6px;margin-inline-start:auto}
+.nr .sc-ac{flex-basis:100%;margin-inline-start:0}
+/* DESCRIPTION: text-muted-foreground px-[18px] pt-0.5 text-[12.5px]; ROWS mt-2 */
+.sc-d{padding:2px 18px 0;font-size:12.5px;color:var(--muted-foreground)}
+.sc-rows{margin-top:8px}
+/* inline layout: TITLE_LINE_INLINE px-[18px] pt-3.5, TITLE_INLINE inline, BADGE_INLINE ms-2 align-[2px].
+   NEW: the flowing title and its badge take the line's first item, the action its end */
+.sc-ti{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px;padding:14px 18px 0}
+.sc-ti>.fl{min-width:0;flex:1 1 12ch;line-height:1.5}
+.sc-ti .sc-t{display:inline}
+.sc-ti .bd{margin-inline-start:8px;vertical-align:2px}
+/* SETTINGS_ITEM_ROWS: border-t px-[18px] py-2.5 flex items-center gap-x-3; ICON size-8 rounded-lg bg-muted */
+.sl{margin:0;padding:0;list-style:none}
+.sl>li{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid var(--border)}
+.sl-g{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:var(--radius);background:var(--muted);color:var(--muted-foreground)}
+.sl-b{min-width:0;flex:1}
+.sl-tt{font-size:13.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.sl-m{margin-top:1px;font-size:12px;color:var(--muted-foreground)}
+.sl-a{display:flex;flex:none;align-items:center;gap:6px}
+.fr{width:280px;max-width:100%}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-uplus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"/><path d="M5 20V4"/><circle cx="12" cy="9" r="2.5"/><path d="M8.5 15a3.5 3.5 0 0 1 7 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 7 — actions and levels</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> Five looks that do not exist yet, drawn for the owner before their code is written: a <b>bare status dot</b> with a size step for a page heading, <b>action rows</b> that stay in a search select's list, a <b>muted threshold</b> with a choice of line style, a <b>tag input that waits</b> while its caller saves a tag, and an <b>action on a settings card's title line</b>. A sixth item, the data table's expanded panel, changes no look and is described in words.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns the outline off). Each is drawn once in light and once in dark; the review bar switches the theme. Figures quoted here are the contract's own, as CLAUDE.md records them; no new figure was computed for this page, and the pairings that would be new are named as unmeasured. The demo world is the bicycle workshop: its customers, the repair jobs on the bench, the parts on the shelf and the staff.</p>
+<p class="toc"><a class="lk" href="#p1">P1 Status dot</a><a class="lk" href="#p2">P2 Search select actions</a><a class="lk" href="#p3">P3 Muted threshold</a><a class="lk" href="#p4">P4 Tag input that waits</a><a class="lk" href="#p5">P5 Settings card action</a><a class="lk" href="#p6">P6 Expanded panel</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= P1. STATUS DOT, BARE ======================= -->
+<section class="sec" id="p1">
+  <header>
+    <p class="n">Stage 7 · P1</p>
+    <h2>P1 — Status dot: a bare dot, and a 10px step <span class="prop">proposed</span></h2>
+    <p>A dot with no printed words: its accessible name is the state word (<code>role="img"</code>), and a pointer tooltip shows the same word. A <code>decorative</code> form is hidden from assistive technology, for a dot beside words that already say the state. A new size, <code>lg</code> at 10px, puts the dot beside a page heading.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="colh" style="margin:0">(a) Default, 7px <span>· one bare dot per job; the second row's tooltip is open</span></p>
+        <div class="cd">
+          <ul class="jl" aria-label="Repair jobs on the bench">
+            <li><span class="bare" data-new role="img" aria-label="ready"><span class="dt t-success"></span></span>Job 1042 · city bike, brake service<span class="mt">Hannah Voss</span></li>
+            <li><span class="bare" data-new role="img" aria-label="waiting for parts" tabindex="0"><span class="dt t-warning"></span><span class="tip" aria-hidden="true">waiting for parts</span></span>Job 1043 · gravel bike, new chainring<span class="mt">Jonas Albrecht</span></li>
+            <li><span class="bare" data-new role="img" aria-label="overdue"><span class="dt t-danger"></span></span>Job 1038 · cargo bike, wheel rebuild<span class="mt">Mira Okafor</span></li>
+            <li><span class="bare" data-new role="img" aria-label="not checked in"><span class="dt t-neutral"></span></span>Job 1047 · kids' bike, safety check<span class="mt">Lena Brandt</span></li>
+            <li><span class="bare" data-new role="img" aria-label="on the bench"><span class="dt t-info"></span></span>Job 1045 · road bike, full service<span class="mt">Tomas Reiter</span></li>
+          </ul>
+        </div>
+        <p class="lab">Tones, top to bottom: success, warning, danger, neutral (the hollow ring), info. The tooltip is the shipped <code>Tooltip</code>'s TIP and POINTER, drawn statically; its text is the state word, the same string as the dot's name.</p>
+      </div>
+      <div class="vr">
+        <p class="colh" style="margin:0">(b) <code>sm</code>, 6px <span>· a compact line at the build stamp's size</span></p>
+        <div class="cd">
+          <p class="cl"><span class="sd"><span class="dt sm t-success" data-new role="img" aria-label="ready"></span>Bench 1</span><span class="sd"><span class="dt sm t-warning" data-new role="img" aria-label="waiting for parts"></span>Bench 2</span><span class="sd"><span class="dt sm t-danger" data-new role="img" aria-label="overdue"></span>Bench 3</span><span class="sd"><span class="dt sm t-neutral" data-new role="img" aria-label="not checked in"></span>Wash bay</span><span class="sd"><span class="dt sm t-info" data-new role="img" aria-label="in use"></span>Truing stand</span></p>
+        </div>
+
+        <p class="colh" style="margin:14px 0 0">(d) Decorative <span>· the words carry the state; the dots are hidden</span></p>
+        <div class="cd">
+          <p class="sum"><span class="dt t-danger" data-new aria-hidden="true"></span>2 overdue, <span class="dt t-warning" data-new aria-hidden="true"></span>1 waiting</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:26px">(c) <code>lg</code>, 10px, before a page heading <span>· PageHeader's HEADING_LINE and HEADING, one per tone</span></p>
+    <div class="cols">
+      <div class="cd">
+        <div class="phd"><div class="phl"><span class="dt lg t-success" data-new role="img" aria-label="ready"></span><h3 class="phh">Job 1042 · city bike</h3></div><p>Brake service for Hannah Voss.</p></div>
+        <div class="phd"><div class="phl"><span class="dt lg t-warning" data-new role="img" aria-label="waiting for parts"></span><h3 class="phh">Job 1043 · gravel bike</h3></div></div>
+        <div class="phd"><div class="phl"><span class="dt lg t-danger" data-new role="img" aria-label="overdue"></span><h3 class="phh">Job 1038 · cargo bike</h3></div></div>
+        <div class="phd"><div class="phl"><span class="dt lg t-info" data-new role="img" aria-label="on the bench"></span><h3 class="phh">Job 1045 · road bike</h3></div></div>
+      </div>
+      <div class="stk">
+        <div class="cd">
+          <div class="phd"><p class="lab" style="margin:0 0 8px">A · the neutral ring at 1.5px (recommended)</p><div class="phl"><span class="dt lg t-neutral" data-new role="img" aria-label="not checked in"></span><h3 class="phh">Job 1047 · kids' bike</h3></div></div>
+          <div class="phd"><p class="lab" style="margin:0 0 8px">B · the neutral ring at 2px</p><div class="phl"><span class="dt lg t-neutral r2" data-new role="img" aria-label="not checked in"></span><h3 class="phh">Job 1047 · kids' bike</h3></div></div>
+          <div class="zoom" aria-hidden="true"><figure><span class="z"></span>A, at 4x</figure><figure><span class="z r2"></span>B, at 4x</figure></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A bare form</b> (spelling open, for example <code>bare</code>, or the form a dot takes when it is given no <code>label</code>): the dot alone, <code>role="img"</code>, named by the state word, which is the label contract's word for the tone or <code>state</code>. The tooltip shows the same word on pointer hover.</li>
+    <li><b>A <code>decorative</code> form</b>: <code>aria-hidden</code>, no name, no tooltip, for a dot beside words that already say the state, as in (d).</li>
+    <li><b>A size step <code>lg</code></b>, <code>size-2.5</code> (10px), for a dot beside the 22px page heading, centred on its line by the heading line's <code>items-center</code>, at the heading line's <code>gap-x-2.5</code>.</li>
+    <li><b>The neutral ring at 10px</b>: A keeps the shipped <code>inset 1.5px</code>, recommended, because one ring width across the three sizes is one rule, and at 10px the 1.5px ring still leaves a 7px hole that reads as hollow; B's 2px ring makes the 10px dot read closer to a filled grey dot, which is the confusion the hollow shape exists to prevent.</li>
+    <li><b>The dots are existing indicators</b>: against the page and a card, at 3:1, every tone is an entry (warning 5.02, danger 4.90, success 5.48, info 5.79, the ring's <code>--muted-foreground</code> 4.74 at worst). The tooltip is <code>--background</code> on <code>--foreground</code>, 15.29 at worst. A dot on a popover or a hovered row stays the host's to measure, as today.</li>
+  </ul>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>Neutral ring at <code>lg</code>: A (1.5px, recommended) or B (2px).</b></li>
+    <li><b>Whether the bare dot is a tab stop.</b> A tooltip on pointer hover alone leaves a sighted keyboard user with colour only (and shape, for neutral); a tab stop per dot in a long list is costly. The proposal: a bare dot is a tab stop only when it is given a <code>title</code>, as the shipped item is, and a caller who uses it in a list says the state in words somewhere else (a column, the row's detail).</li>
+    <li><b>Where the <code>lg</code> dot goes in <code>PageHeader</code>.</b> The heading line has a <code>badges</code> slot after the title and nothing before it; the title slot is inside the <code>h1</code>, so a dot put there would join the heading's name. A leading slot is a change to <code>PageHeader</code> as well.</li>
+  </ol>
+</section>
+
+<!-- ======================= P2. SEARCH SELECT ACTION ROWS ======================= -->
+<section class="sec" id="p2">
+  <header>
+    <p class="n">Stage 7 · P2</p>
+    <h2>P2 — Search select: action rows that are always in the list <span class="prop">proposed</span></h2>
+    <p>After the options, and after the dashed quick-create row when it shows, a 1px <code>--border</code> rule across the panel (the menu separator's look), then one row per action with an optional leading glyph. An action is never filtered by the search and is never a value. Two variants: A draws an action in an option's ink, B in <code>--primary-on-wash</code> at weight 500.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">A · the option's ink, the glyph muted</p>
+    <div class="cols3">
+      <div class="vr"><p class="lab">1 · options and one action</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or ch">Jonas Albrecht</li><li class="or">Mira Okafor</li><li class="osep" role="separator" data-new></li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">2 · options, the quick-create row, two actions</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Han</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or">Hanna Lindqvist</li><li class="oc"><span aria-hidden="true"><b>＋</b></span><span>Create “Han”</span></li><li class="osep" role="separator" data-new></li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">3 · an empty list: no options, so no rule and no "No matches"</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">4 · an action highlighted by the keyboard</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or ch">Jonas Albrecht</li><li class="or">Mira Okafor</li><li class="osep" role="separator" data-new></li><li class="or oa va ac" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">5 · a term that matches nothing: "No matches", the rule, the actions</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Quentin</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="oe">No matches</li><li class="osep" role="separator" data-new></li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa va" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:26px">B · <code>--primary-on-wash</code> at weight 500 <span>· recommended</span></p>
+    <div class="cols3">
+      <div class="vr"><p class="lab">1 · options and one action</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or ch">Jonas Albrecht</li><li class="or">Mira Okafor</li><li class="osep" role="separator" data-new></li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">2 · options, the quick-create row, two actions</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Han</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or">Hanna Lindqvist</li><li class="oc"><span aria-hidden="true"><b>＋</b></span><span>Create “Han”</span></li><li class="osep" role="separator" data-new></li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">3 · an empty list: no options, so no rule and no "No matches"</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">4 · an action highlighted by the keyboard (OPTION_ROW_ACTIVE)</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search…</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="or">Hannah Voss</li><li class="or ch">Jonas Albrecht</li><li class="or">Mira Okafor</li><li class="osep" role="separator" data-new></li><li class="or oa vb ac" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+      <div class="vr"><p class="lab">5 · a term that matches nothing: "No matches", the rule, the actions</p>
+        <div class="ssp"><div class="ssp-s"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Quentin</span></div>
+          <ul class="ssp-l" role="listbox" aria-label="Customer"><li class="oe">No matches</li><li class="osep" role="separator" data-new></li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-uplus"/></svg>New customer…</li><li class="or oa vb" data-new><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Import from address book…</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The rule</b> is <code>MenuSeparator</code>'s <code>bg-border -mx-1 my-1 h-px</code>, which cancels the list's <code>p-1</code> and so runs to the panel's edge. It is drawn only when there is something above it: options, the quick-create row or the "No matches" line. With an empty list and no term the actions stand alone (3).</li>
+    <li><b>An action row</b> is <code>OPTION_ROW</code> with <code>flex items-center gap-2</code> and a 16px glyph. It takes part in the arrow keys like a row, takes the ordinary highlight (<code>OPTION_ROW_ACTIVE</code>) and is never <code>aria-selected</code>.</li>
+    <li><b>B</b> (recommended): label and glyph in <code>--primary-on-wash</code> at <code>font-medium</code>, so an action reads as something to do and not as one more customer, the way the quick-create row already reads. A puts an action in an option's own ink, where only the glyph and the trailing "…" tell it apart.</li>
+    <li><b>Highlighted, both variants take <code>OPTION_ROW_ACTIVE</code></b>, whose <code>text-accent-foreground</code> replaces B's ink while the row is highlighted (4): the row then reads exactly as a highlighted option, which is the existing gated pair <code>--accent-foreground</code> on <code>--accent</code> (11.22 at worst).</li>
+    <li><b>Figures</b>: B's ink at rest is <code>--primary-on-wash</code> plain on <code>--popover</code>, an existing pair (5.79 at worst, noix light). A's glyph is <code>--muted-foreground</code> against <code>--popover</code>, the existing indicator (4.74 at worst). The rule is the menu separator's decoration (1.2 to 1.5, not a boundary anyone depends on).</li>
+  </ul>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B.</b> B is recommended.</li>
+    <li><b>Under the pointer</b>, an action row takes <code>hover:bg-muted</code> like any row. In B that puts <code>--primary-on-wash</code> on <code>--muted</code> over <code>--popover</code>, a pairing no entry measures; it would be a new <code>pairs</code> entry if B is approved.</li>
+    <li><b>The empty list (3)</b>: today <code>OPTION_EMPTY</code> prints "No matches" whenever nothing is listed and no create row shows. The proposal drops that line only when there is no term and the caller gave actions; with a term it stays (5).</li>
+  </ol>
+</section>
+
+<!-- ======================= P3. MUTED THRESHOLD ======================= -->
+<section class="sec" id="p3">
+  <header>
+    <p class="n">Stage 7 · P3</p>
+    <h2>P3 — Line chart: a muted threshold and a line style <span class="prop">proposed</span></h2>
+    <p>A third threshold tone, <code>muted</code>: the line and its label in <code>--muted-foreground</code>, with no band. And a <code>lineStyle</code> for any threshold: <code>dashed</code> [6, 4] (today's, the default), <code>dotted</code> [2, 3] or <code>solid</code>. The reading is the jobs on the bench per day over two weeks.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd chc"><p>1 · warning, dashed, with its band; muted, dotted <span class="bd t-success" style="margin-left:6px">recommended</span></p>
+        <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Jobs on the bench per day, with a warning line at 80 and a line where the backlog clears at 70">
+          <rect class="band w" x="36" y="12" width="512" height="42.8"/>
+          <g class="grid"><path d="M36 12.5H548M36 55.5H548M36 98.5H548M36 140.5H548M36 183.5H548M36 226.5H548"/></g>
+          <g class="tick" text-anchor="end"><text x="28" y="16">100</text><text x="28" y="59">80</text><text x="28" y="102">60</text><text x="28" y="144">40</text><text x="28" y="187">20</text><text x="28" y="230">0</text></g>
+          <g class="tick" text-anchor="middle"><text x="36" y="244">Mon</text><text x="114.8" y="244">Wed</text><text x="193.5" y="244">Fri</text><text x="272.3" y="244">Sun</text><text x="351.1" y="244">Tue</text><text x="429.8" y="244">Thu</text><text x="508.6" y="244">Sat</text></g>
+          <path class="th w dash" d="M36 54.8H548"/><text class="tl w" x="544" y="50.8">Warning 80</text>
+          <g data-new><path class="th m dot" d="M36 76.2H548"/><text class="tl m" x="544" y="72.2">Clears at 70</text></g>
+          <polyline class="ser" points="36,114.7 75.4,101.9 114.8,95.5 154.2,84.8 193.5,71.9 232.9,46.2 272.3,37.7 311.7,56.9 351.1,67.6 390.5,80.5 429.8,91.2 469.2,99.7 508.6,108.3 548,123.3"/>
+        </svg>
+      </div>
+      <div class="cd chc"><p>2 · warning, dashed; muted, dashed</p>
+        <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="The same reading with both lines dashed">
+          <rect class="band w" x="36" y="12" width="512" height="42.8"/>
+          <g class="grid"><path d="M36 12.5H548M36 55.5H548M36 98.5H548M36 140.5H548M36 183.5H548M36 226.5H548"/></g>
+          <g class="tick" text-anchor="end"><text x="28" y="16">100</text><text x="28" y="59">80</text><text x="28" y="102">60</text><text x="28" y="144">40</text><text x="28" y="187">20</text><text x="28" y="230">0</text></g>
+          <g class="tick" text-anchor="middle"><text x="36" y="244">Mon</text><text x="114.8" y="244">Wed</text><text x="193.5" y="244">Fri</text><text x="272.3" y="244">Sun</text><text x="351.1" y="244">Tue</text><text x="429.8" y="244">Thu</text><text x="508.6" y="244">Sat</text></g>
+          <path class="th w dash" d="M36 54.8H548"/><text class="tl w" x="544" y="50.8">Warning 80</text>
+          <g data-new><path class="th m dash" d="M36 76.2H548"/><text class="tl m" x="544" y="72.2">Clears at 70</text></g>
+          <polyline class="ser" points="36,114.7 75.4,101.9 114.8,95.5 154.2,84.8 193.5,71.9 232.9,46.2 272.3,37.7 311.7,56.9 351.1,67.6 390.5,80.5 429.8,91.2 469.2,99.7 508.6,108.3 548,123.3"/>
+        </svg>
+      </div>
+      <div class="cd chc"><p>3 · warning, dashed; muted, solid</p>
+        <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="The same reading with the muted line solid">
+          <rect class="band w" x="36" y="12" width="512" height="42.8"/>
+          <g class="grid"><path d="M36 12.5H548M36 55.5H548M36 98.5H548M36 140.5H548M36 183.5H548M36 226.5H548"/></g>
+          <g class="tick" text-anchor="end"><text x="28" y="16">100</text><text x="28" y="59">80</text><text x="28" y="102">60</text><text x="28" y="144">40</text><text x="28" y="187">20</text><text x="28" y="230">0</text></g>
+          <g class="tick" text-anchor="middle"><text x="36" y="244">Mon</text><text x="114.8" y="244">Wed</text><text x="193.5" y="244">Fri</text><text x="272.3" y="244">Sun</text><text x="351.1" y="244">Tue</text><text x="429.8" y="244">Thu</text><text x="508.6" y="244">Sat</text></g>
+          <path class="th w dash" d="M36 54.8H548"/><text class="tl w" x="544" y="50.8">Warning 80</text>
+          <g data-new><path class="th m" d="M36 76.2H548"/><text class="tl m" x="544" y="72.2">Clears at 70</text></g>
+          <polyline class="ser" points="36,114.7 75.4,101.9 114.8,95.5 154.2,84.8 193.5,71.9 232.9,46.2 272.3,37.7 311.7,56.9 351.1,67.6 390.5,80.5 429.8,91.2 469.2,99.7 508.6,108.3 548,123.3"/>
+        </svg>
+      </div>
+      <div class="cd chc"><p>4 · muted, solid, alone</p>
+        <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Jobs on the bench per day, with a target line at 40">
+          <g class="grid"><path d="M36 12.5H548M36 55.5H548M36 98.5H548M36 140.5H548M36 183.5H548M36 226.5H548"/></g>
+          <g class="tick" text-anchor="end"><text x="28" y="16">100</text><text x="28" y="59">80</text><text x="28" y="102">60</text><text x="28" y="144">40</text><text x="28" y="187">20</text><text x="28" y="230">0</text></g>
+          <g class="tick" text-anchor="middle"><text x="36" y="244">Mon</text><text x="114.8" y="244">Wed</text><text x="193.5" y="244">Fri</text><text x="272.3" y="244">Sun</text><text x="351.1" y="244">Tue</text><text x="429.8" y="244">Thu</text><text x="508.6" y="244">Sat</text></g>
+          <g data-new><path class="th m" d="M36 140.4H548"/><text class="tl m" x="544" y="136.4">Target 40</text></g>
+          <polyline class="ser" points="36,114.7 75.4,101.9 114.8,95.5 154.2,84.8 193.5,71.9 232.9,46.2 272.3,37.7 311.7,56.9 351.1,67.6 390.5,80.5 429.8,91.2 469.2,99.7 508.6,108.3 548,123.3"/>
+        </svg>
+      </div>
+    </div>
+    <p class="lab" style="max-width:96ch">Drawn as SVG at the canvas's own figures: the plot is the component's 256px box less its axes, the series 2px with round caps in <code>--series-1</code>, the y grid and the x axis line in <code>--border</code>, ticks at Chart.js's 12px in <code>--muted-foreground</code>, a threshold 1.5px with its label at 600 11px, 4px in from the plot's end and 4px above its line, and the warning band the line's colour at 8% from the line to the plot's top.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Tone <code>muted</code></b>: <code>line</code> and <code>ink</code> both read from <code>--muted-foreground</code>; <code>band</code> is ignored for it, so the label sits above its line on the bare card. It ranks after warning (rank 2), so a warning or a danger label keeps its place when two meet.</li>
+    <li><b><code>lineStyle</code></b>: <code>dashed</code> ([6, 4], today), <code>dotted</code> ([2, 3]) or <code>solid</code> (no dash), for every tone; the default stays <code>dashed</code>, so no chart drawn today changes.</li>
+    <li><b>The recommended pairing (1)</b> is warning dashed and muted dotted: the two tones already differ in colour, and the dots make the muted one read as a reference rather than a limit even where colour is not seen. Solid (3, 4) reads as part of the data next to a 2px series; it suits a lone target (4) better than a line beside a warning.</li>
+    <li><b>Figures</b>: the muted label is <code>--muted-foreground</code> plain on <code>--card</code>, an existing pair (4.73 at worst, kingfisher light); the muted line is <code>--muted-foreground</code> against <code>--card</code>, the radio circle's existing indicator (4.74 at worst), and the chart's crosshair already names it. A dotted 1.5px line is thinner ink than a dashed one; the 3:1 figure is the colour's, not the pattern's.</li>
+  </ul>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The dotted pattern</b>: [2, 3] as drawn, with butt caps as the plugin strokes today, or round caps, which turn the dots into beads.</li>
+    <li><b>Whether a muted threshold may take a band</b> (the proposal says no: a band says "this region is bad", which a muted reference does not).</li>
+  </ol>
+</section>
+
+<!-- ======================= P4. TAG INPUT THAT WAITS ======================= -->
+<section class="sec" id="p4">
+  <header>
+    <p class="n">Stage 7 · P4</p>
+    <h2>P4 — Tag input: a commit that waits for the caller <span class="prop">proposed</span></h2>
+    <p>While the caller's write runs, the field is busy, not faded (busy is not unavailable): the input is read-only and keeps the typed text. Variant A draws no pending chip; variant B also draws the new tag as a pending chip. Removing a tag is one design for both: the chip stays at full strength and a spinner takes its remove button's place.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols3">
+      <div class="ff"><span class="fl">Tags · at rest</span>
+        <div class="tb"><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<button class="chx" type="button" aria-label="Remove rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="ti"><span class="ph">Add a tag…</span></span></div>
+      </div>
+      <div class="ff"><span class="fl">Tags · adding, A <span style="text-transform:none;letter-spacing:0;font-weight:600">(recommended)</span></span>
+        <div class="tb" aria-busy="true" data-new><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<button class="chx" type="button" aria-label="Remove rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="ti">tubeless</span><span class="tbs"><svg class="spn" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="ar" cx="8" cy="8" r="6"/></svg></span></div>
+      </div>
+      <div class="ff"><span class="fl">Tags · adding, B</span>
+        <div class="tb" aria-busy="true" data-new><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<button class="chx" type="button" aria-label="Remove rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp pend">tubeless<span class="chx" aria-hidden="true"><svg class="spn" viewBox="0 0 16 16"><circle class="tr" cx="8" cy="8" r="6"/><circle class="ar" cx="8" cy="8" r="6"/></svg></span></span><span class="ti">tubeless</span></div>
+        <p class="lab" style="margin:0">The tag is on screen twice: as the pending chip and as the text the input keeps.</p>
+      </div>
+      <div class="ff"><span class="fl">Tags · add refused</span>
+        <div class="tb inv" aria-invalid="true" data-new><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<button class="chx" type="button" aria-label="Remove rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="ti">tubeless</span></div>
+        <p class="fe" role="alert">Could not save “tubeless”. Try again.</p>
+      </div>
+      <div class="ff"><span class="fl">Tags · removing “rush”</span>
+        <div class="tb" aria-busy="true" data-new><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<span class="chx" aria-hidden="true"><svg class="spn" viewBox="0 0 16 16"><circle class="tr" cx="8" cy="8" r="6"/><circle class="ar" cx="8" cy="8" r="6"/></svg></span></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="ti"><span class="ph">Add a tag…</span></span></div>
+      </div>
+      <div class="ff"><span class="fl">Tags · removal refused</span>
+        <div class="tb inv" aria-invalid="true" data-new><span class="chp">brakes<button class="chx" type="button" aria-label="Remove brakes"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">rush<button class="chx" type="button" aria-label="Remove rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chp">warranty<button class="chx" type="button" aria-label="Remove warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="ti"><span class="ph">Add a tag…</span></span></div>
+        <p class="fe" role="alert">Could not remove “rush”. Try again.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Busy</b>: the box carries <code>aria-busy="true"</code>, the input is <code>readonly</code> and keeps the typed text, the chips stay at full strength, and nothing fades: the control-state recipe's named exception for busy controls.</li>
+    <li><b>A</b> (recommended): no pending chip. A <code>Spinner</code> at <code>sm</code> (14px) sits at the box's end in <code>--muted-foreground</code>, the field's own secondary ink. The tag appears once, where it was typed, until the caller's write returns; then it becomes a chip as today. B draws the tag twice for the length of the write, which reads as a duplicate.</li>
+    <li><b>Refused add</b>: the text is still in the input and the box takes the shipped invalid edge (<code>border-destructive</code> at full strength with the <code>ring-3</code> halo, <code>/20</code> light and <code>/40</code> dark). The caller's message is drawn by <code>FormField</code>'s error line, as a <code>validate</code> refusal is today.</li>
+    <li><b>Removing</b>: the chip stays at full strength and a 11px spinner takes the 16px remove button's place, in the chip's own ink; on refusal the remove button comes back and the box takes the invalid edge with the caller's message.</li>
+    <li><b>Figures</b>: the spinner's arc is <code>--muted-foreground</code> against the page or a card (4.74 at worst) and the chip's <code>--foreground</code> against <code>--muted</code> inside a chip; the invalid edge and the error line are the shipped ones (<code>--destructive</code>, 4.90 at worst). B's pending chip edge is <code>--border</code>, decoration under 3:1 (1.26 to 1.57 against the page), which is one more reason it is not recommended.</li>
+  </ul>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B.</b> A is recommended.</li>
+    <li><b>Where the refusal's message lives</b>: in the caller's <code>FormField</code> error, as drawn (the shipped <code>refusal-change</code> route), or in the tag input's own status line under the box, which today carries the duplicate notice in <code>--muted-foreground</code>.</li>
+    <li><b>Whether a second commit may start while one waits</b> (the proposal: no; Enter is ignored while busy, as a busy button ignores its presses).</li>
+  </ol>
+</section>
+
+<!-- ======================= P5. SETTINGS CARD ACTION ======================= -->
+<section class="sec" id="p5">
+  <header>
+    <p class="n">Stage 7 · P5</p>
+    <h2>P5 — Settings card: an action on the title's line <span class="prop">proposed</span></h2>
+    <p>An <code>action</code> slot at the end of the title line, with the heading and its badge at the start. On a narrow card the action wraps to a line of its own under the title, at the start. The heading element holds the title alone; the badge and the action are its siblings.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="stk">
+        <div class="vr"><p class="lab">1 · title and action</p>
+          <div class="cd">
+            <div class="sc-th"><h2 class="sc-t">Workshop staff</h2><div class="sc-ac" data-new><button class="b o ii" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add member</button></div></div>
+            <div class="sc-rows"><ul class="sl" aria-label="Workshop staff">
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss</p><p class="sl-m">Head mechanic</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Jonas Albrecht</p><p class="sl-m">Front desk</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Jonas Albrecht"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="vr"><p class="lab">2 · title, badge and action</p>
+          <div class="cd">
+            <div class="sc-th"><h2 class="sc-t">Workshop staff</h2><span class="bd t-neutral">3 of 5 seats</span><div class="sc-ac" data-new><button class="b o ii" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add member</button></div></div>
+            <div class="sc-rows"><ul class="sl" aria-label="Workshop staff">
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss</p><p class="sl-m">Head mechanic</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Jonas Albrecht</p><p class="sl-m">Front desk</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Jonas Albrecht"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Mira Okafor</p><p class="sl-m">Wheel builder</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Mira Okafor"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="vr"><p class="lab">3 · title, badge, action and description: the description goes under the line, full width</p>
+          <div class="cd">
+            <div class="sc-th"><h2 class="sc-t">Workshop staff</h2><span class="bd t-success">All signed in</span><div class="sc-ac" data-new><button class="b o ii" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add member</button></div></div>
+            <p class="sc-d">Everyone who can book repair jobs, take parts off the shelf and hand bikes back to customers.</p>
+            <div class="sc-rows"><ul class="sl" aria-label="Workshop staff">
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss</p><p class="sl-m">Head mechanic</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Jonas Albrecht</p><p class="sl-m">Front desk</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Jonas Albrecht"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul></div>
+          </div>
+        </div>
+      </div>
+      <div class="stk">
+        <div class="vr"><p class="lab">4 · a narrow card, about 280px: the action wraps under the title, at the start</p>
+          <div class="cd fr nr">
+            <div class="sc-th"><h2 class="sc-t">Workshop staff</h2><span class="bd t-neutral">3 of 5 seats</span><div class="sc-ac" data-new><button class="b o ii" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add member</button></div></div>
+            <p class="sc-d">Everyone who can book repair jobs.</p>
+            <div class="sc-rows"><ul class="sl" aria-label="Workshop staff">
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Hannah Voss</p><p class="sl-m">Head mechanic</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Jonas Albrecht</p><p class="sl-m">Front desk</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Jonas Albrecht"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="vr"><p class="lab">5 · <code>badgeLayout="inline"</code> with an action: the badge follows the title's last word, the action keeps the end</p>
+          <div class="cd">
+            <div class="sc-ti"><div class="fl"><h2 class="sc-t">Reminders for repair jobs that are waiting on parts from the supplier</h2><span class="bd t-warning">2 paused</span></div><div class="sc-ac" data-new><button class="b o ii" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add reminder</button></div></div>
+            <div class="sc-rows"><ul class="sl" aria-label="Reminders">
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Mira Okafor</p><p class="sl-m">Gets the parts desk's reminders</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Mira Okafor"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+              <li><span class="sl-g" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div class="sl-b"><p class="sl-tt">Tomas Reiter</p><p class="sl-m">Gets the bench's reminders</p></div><div class="sl-a"><button class="b g i mf" type="button" aria-label="More for Tomas Reiter"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button></div></li>
+            </ul></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>An <code>action</code> slot</b>, drawn after the heading and the badge on the shipped title line (<code>flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5</code>), pushed to the end with <code>ms-auto</code>. With nothing in it the card draws exactly what it draws today.</li>
+    <li><b>The action is the caller's</b>; an <code>outline</code> <code>sm</code> button is what it is drawn with here. Its 28px raises the title line from 22.5px to 28px, which moves the rows 5.5px down on a card that has one.</li>
+    <li><b>Narrow</b>: the action takes a line of its own, at the start (4). A flex item with <code>ms-auto</code> that wraps keeps its auto margin and lands at the line's <em>end</em>, so the start position needs its own rule: a container query on the card (<code>@container</code>, the action <code>basis-full ms-0</code> below a width) rather than a viewport breakpoint, because a narrow card sits on wide screens too. The mockup draws the narrow card with that rule applied.</li>
+    <li><b>Inline badge layout</b> (5): the flowing title and its badge become the line's first item (<code>min-w-0 flex-1</code>), the action the second; the badge still follows the title's last word.</li>
+    <li><b>No new pairing</b>: the title, the badge tones, the button and the rows are existing parts on <code>--card</code>.</li>
+  </ul>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The wrap width</b> for the container query (the narrow card here is 280px; a width between 320px and 360px keeps "Workshop staff", a badge and "Add member" on one line).</li>
+    <li><b>Whether the slot asks for the <code>sm</code> size</b> or leaves the size to the caller (an <code>xs</code> button, 24px, would keep the line at 24px).</li>
+  </ol>
+</section>
+
+<!-- ======================= P6. EXPANDED PANEL ======================= -->
+<section class="sec" id="p6">
+  <header>
+    <p class="n">Stage 7 · P6</p>
+    <h2>P6 — Data table expanded panel (no new look)</h2>
+  </header>
+  <p class="ns">The expanded panel is proposed to be drawn at the visible width of the table's scroll box, through a sticky inner wrapper, so it stays in view while the row's cells scroll sideways. Nothing about its colours or its spacing changes.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 7 · for the owner</p>
+    <h2>Decisions and what the page does not settle</h2>
+  </header>
+  <ol class="dec">
+    <li><b>P1 status dot</b>: the neutral ring at 10px, A (1.5px, recommended) or B (2px); whether a bare dot is a tab stop; where the 10px dot goes in <code>PageHeader</code>, which has no slot before the title.</li>
+    <li><b>P2 search select</b>: A or B (B recommended); B's ink under the pointer is one new pair if approved.</li>
+    <li><b>P3 line chart</b>: the <code>muted</code> tone without a band, the three line styles, the dotted pattern and its caps.</li>
+    <li><b>P4 tag input</b>: A or B (A recommended); where the refusal's message lives.</li>
+    <li><b>P5 settings card</b>: the slot, the wrap width, the button size.</li>
+    <li><b>P6</b>: no look to approve; the behaviour as described.</li>
+  </ol>
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry as CLAUDE.md records it. One pairing would be new: B's action ink on a hovered row (<code>--primary-on-wash</code> on <code>--muted</code> over <code>--popover</code>), unmeasured.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

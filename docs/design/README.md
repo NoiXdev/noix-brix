@@ -27,6 +27,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `toast-progress.html`                 | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 | `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
 | `stage-6-settings-and-qr.html`        | the settings parts, an untitled empty state, the QR code, approved 2026-12-14 | —    |
+| `stage-7-actions-and-levels.html`     | a bare status dot, select actions, a muted threshold, approved 2026-12-15     | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 | `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
@@ -5835,3 +5836,34 @@ but focus can sit in it (its kebab, a link, a control in a cell) or in the menu 
 leaves (its own menu item takes it out of the data, say), focus goes to the stop now at its
 position, the one that took the place of the next stop after it, else the last stop; with no stop
 left in the table, focus is left where the browser puts it.
+
+## Stage 7: actions and levels (`stage-7-actions-and-levels.html`, 2026-12-15)
+
+**Status: approved by the owner on 2026-12-15, with the page's recommended variants**: P1 A (the
+neutral ring stays 1.5px at the new 10px size), P2 B (an action row's label and glyph in the primary
+ink), P3 the muted threshold drawn dotted beside a dashed warning or danger line, with all three line
+styles available, P4 A (no pending chip: a spinner at the box's end while the caller's write runs),
+P5 (an action on a settings card's title line) and P6 (the data table's expanded panel at the
+visible width, described in words, with no look of its own). The page's banner still reads
+"proposed", as the earlier stage pages do after their approval. The page draws each look in a light
+pane and a dark one; **no figure on it was computed for it**: every figure it quotes is an existing
+contract entry, and the one pairing it names as new (P2 B's ink on a hovered row) is unmeasured.
+
+What each section proposes:
+
+1. **A bare status dot**: the dot alone, `role="img"`, named by the state word, with that word as
+   its tooltip; a `decorative` form hidden from assistive technology; and a size step `lg` at 10px
+   for a dot beside a page heading. On the open questions: a bare dot is a tab stop only when it is
+   given a `title`, and `PageHeader` gets no slot before its title (a dot before a heading goes into
+   the title as a decorative dot, or beside the header by the caller).
+2. **Action rows in a search select**: rows below a rule that stay in the list, never become the
+   value and take the ordinary highlight; B draws them in `--primary-on-wash` at `font-medium`.
+3. **A muted threshold**: a `muted` tone in `--muted-foreground` with no band, and a line style,
+   `dashed` (today's default), `dotted` or `solid`, for every tone.
+4. **A tag input that waits** for its caller's write: the box busy, the typed text kept, a spinner
+   at its end; a refused add takes the shipped invalid edge.
+5. **An action on a settings card's title line**, after the heading and the badge, pushed to the
+   end, on a line of its own at the start on a narrow card.
+6. **The data table's expanded panel** drawn at the visible width of the table's scroll box.
+
+**What the shipped parts do differently from the page:** recorded below as each family lands.
