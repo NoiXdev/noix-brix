@@ -4,6 +4,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useAttrs } from 'vue';
 import { XIcon } from '../icon';
 import { type ClassValue, cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * Tells the reader a newer build is deployed. It takes one boolean and emits two events, and it
@@ -52,10 +53,12 @@ import { type ClassValue, cn } from '../../lib/cn';
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
-defineProps<{
-    /** Whether a newer build is known and not dismissed. False draws nothing. */
-    available: boolean;
-}>();
+defineProps<
+    {
+        /** Whether a newer build is known and not dismissed. False draws nothing. */
+        available: boolean;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 defineEmits<{
     /** The reader asked for the reload. Nothing has been reloaded. */
     reload: [];

@@ -149,6 +149,7 @@ import {
     TimerChip,
     ToastHost,
     Tooltip,
+    UpdateNotice,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
@@ -805,4 +806,8 @@ function noop(): void {}
     <Tooltip v-bind="need(Tooltip)" title="x" />
     <Tooltip v-bind="need(Tooltip)" @click="noop" />
     <Tooltip v-bind="need(Tooltip)" @focus="noop" />
+    <UpdateNotice v-bind="need(UpdateNotice)" id="x" />
+    <UpdateNotice v-bind="need(UpdateNotice)" title="x" />
+    <UpdateNotice v-bind="need(UpdateNotice)" @click="noop" />
+    <UpdateNotice v-bind="need(UpdateNotice)" @focus="noop" />
 </template>
