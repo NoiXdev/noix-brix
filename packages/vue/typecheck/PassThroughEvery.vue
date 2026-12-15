@@ -54,6 +54,7 @@ import {
     FilePreview,
     FileUpload,
     FilterBar,
+    FilterCheckMenu,
     Input,
     Label,
     MenuContent,
@@ -368,6 +369,10 @@ function noop(): void {}
     <ResultCount v-bind="need(ResultCount)" title="x" />
     <ResultCount v-bind="need(ResultCount)" @click="noop" />
     <ResultCount v-bind="need(ResultCount)" @focus="noop" />
+    <FilterCheckMenu v-bind="need(FilterCheckMenu)" id="x" />
+    <FilterCheckMenu v-bind="need(FilterCheckMenu)" title="x" />
+    <FilterCheckMenu v-bind="need(FilterCheckMenu)" @click="noop" />
+    <FilterCheckMenu v-bind="need(FilterCheckMenu)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
