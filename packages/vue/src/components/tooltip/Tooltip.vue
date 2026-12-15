@@ -145,7 +145,11 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ PopoverContentPassThrough
+        } & /* @vue-ignore */ Omit<
+            PopoverContentPassThrough,
+            // The engine's tooltip content fires only Escape and a press outside.
+            'onOpenAutoFocus' | 'onCloseAutoFocus' | 'onFocusOutside' | 'onInteractOutside'
+        >
     >(),
     { as: 'description', side: 'top', align: 'center', sideOffset: 6, delay: 500 },
 );

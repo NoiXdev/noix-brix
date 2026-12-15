@@ -84,6 +84,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * `columnOrder` is `'columns'`). A hand-built table orders by core's `orderedColumns`.
  */
 const props = withDefaults(
+    // The element's type, not the popover content's, which reorders unions in unrelated API data.
     defineProps<
         {
             /** Every column of the table; an `alwaysVisible` one is not offered. */
