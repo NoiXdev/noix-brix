@@ -117,6 +117,12 @@ import {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    SettingsBlock,
+    SettingsCard,
+    SettingsFigure,
+    SettingsList,
+    SettingsListItem,
+    SettingsRow,
     Skeleton,
     SkeletonGroup,
     Slider,
@@ -661,6 +667,30 @@ function noop(): void {}
     <IdleTimer v-bind="need(IdleTimer)" title="x" />
     <IdleTimer v-bind="need(IdleTimer)" @click="noop" />
     <IdleTimer v-bind="need(IdleTimer)" @focus="noop" />
+    <SettingsBlock v-bind="need(SettingsBlock)" id="x" />
+    <SettingsBlock v-bind="need(SettingsBlock)" title="x" />
+    <SettingsBlock v-bind="need(SettingsBlock)" @click="noop" />
+    <SettingsBlock v-bind="need(SettingsBlock)" @focus="noop" />
+    <SettingsCard v-bind="need(SettingsCard)" id="x" />
+    <SettingsCard v-bind="need(SettingsCard)" title="x" />
+    <SettingsCard v-bind="need(SettingsCard)" @click="noop" />
+    <SettingsCard v-bind="need(SettingsCard)" @focus="noop" />
+    <SettingsFigure v-bind="need(SettingsFigure)" id="x" />
+    <SettingsFigure v-bind="need(SettingsFigure)" title="x" />
+    <SettingsFigure v-bind="need(SettingsFigure)" @click="noop" />
+    <SettingsFigure v-bind="need(SettingsFigure)" @focus="noop" />
+    <SettingsList v-bind="need(SettingsList)" id="x" />
+    <SettingsList v-bind="need(SettingsList)" title="x" />
+    <SettingsList v-bind="need(SettingsList)" @click="noop" />
+    <SettingsList v-bind="need(SettingsList)" @focus="noop" />
+    <SettingsListItem v-bind="need(SettingsListItem)" id="x" />
+    <SettingsListItem v-bind="need(SettingsListItem)" title="x" />
+    <SettingsListItem v-bind="need(SettingsListItem)" @click="noop" />
+    <SettingsListItem v-bind="need(SettingsListItem)" @focus="noop" />
+    <SettingsRow v-bind="need(SettingsRow)" id="x" />
+    <SettingsRow v-bind="need(SettingsRow)" title="x" />
+    <SettingsRow v-bind="need(SettingsRow)" @click="noop" />
+    <SettingsRow v-bind="need(SettingsRow)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />

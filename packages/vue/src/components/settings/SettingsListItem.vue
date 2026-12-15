@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { inject, useSlots, type HTMLAttributes, type Slot } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -41,13 +42,15 @@ import { SETTINGS_LIST_VARIANT } from './settingsList';
  * @slot menu - - One menu trigger, kept at the end of the first line.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The item's name. The `title` slot wins over it. */
-        title: string;
-        /** A muted line under the title. The `meta` slot wins over it. */
-        meta?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The item's name. The `title` slot wins over it. */
+            title: string;
+            /** A muted line under the title. The `meta` slot wins over it. */
+            meta?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+    >(),
     { meta: undefined },
 );
 

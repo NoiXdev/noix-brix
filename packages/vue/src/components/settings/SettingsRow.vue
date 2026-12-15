@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { computed, useId, useSlots, type Slot } from 'vue';
 import { cn } from '../../lib/cn';
@@ -33,19 +34,21 @@ import type { SettingsRowSlotProps } from './types';
  * @slot hint - - The hint, in place of the `hint` prop: text with a `SettingsFigure` in it.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The setting's name. */
-        label: string;
-        /** A line under the label that says what the setting does. The `hint` slot wins over it. */
-        hint?: string;
-        /** An error under the control. The row is invalid while it is set. */
-        error?: string;
-        /** `end` puts the control at the row's end. */
-        align?: 'fill' | 'end';
-        /** The control's id. A generated one by default. */
-        id?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The setting's name. */
+            label: string;
+            /** A line under the label that says what the setting does. The `hint` slot wins over it. */
+            hint?: string;
+            /** An error under the control. The row is invalid while it is set. */
+            error?: string;
+            /** `end` puts the control at the row's end. */
+            align?: 'fill' | 'end';
+            /** The control's id. A generated one by default. */
+            id?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
+    >(),
     { hint: undefined, error: undefined, align: 'fill', id: undefined },
 );
 

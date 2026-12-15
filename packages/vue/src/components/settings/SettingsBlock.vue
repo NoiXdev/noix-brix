@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { SETTINGS_BLOCK } from './settingsClasses';
@@ -14,7 +15,9 @@ import { SETTINGS_BLOCK } from './settingsClasses';
  *
  * @slot default - - The content.
  */
-const props = defineProps<{ class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
+>();
 </script>
 
 <template>

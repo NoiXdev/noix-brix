@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { useSlots } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -42,21 +43,23 @@ import Card from '../card/Card.vue';
  * @slot footer - - Under the rows: a `SaveBar`.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The card's heading. */
-        title: string;
-        /** The heading's element. */
-        titleAs?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-        /** A line under the heading. */
-        description?: string;
-        /**
-         * Where a badge goes: `beside` keeps it on the title's line and drops it under a title
-         * that wraps; `inline` lets it follow the title's last word. Only read while a badge is
-         * given.
-         */
-        badgeLayout?: 'beside' | 'inline';
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The card's heading. */
+            title: string;
+            /** The heading's element. */
+            titleAs?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            /** A line under the heading. */
+            description?: string;
+            /**
+             * Where a badge goes: `beside` keeps it on the title's line and drops it under a title
+             * that wraps; `inline` lets it follow the title's last word. Only read while a badge is
+             * given.
+             */
+            badgeLayout?: 'beside' | 'inline';
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+    >(),
     { titleAs: 'h2', description: undefined, badgeLayout: 'beside' },
 );
 

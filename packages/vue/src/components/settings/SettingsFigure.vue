@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
@@ -12,7 +13,9 @@ import { cn } from '../../lib/cn';
  *
  * @slot default - - The figure.
  */
-const props = defineProps<{ class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const FIGURE = 'font-mono text-[11.5px] font-semibold tabular-nums text-foreground';
 </script>
