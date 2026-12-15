@@ -28,6 +28,7 @@ import {
     Checkbox,
     Chip,
     ChipGroup,
+    ColourPicker,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -172,6 +173,10 @@ function noop(): void {}
     <CodeEditor v-bind="need(CodeEditor)" title="x" />
     <CodeEditor v-bind="need(CodeEditor)" @click="noop" />
     <CodeEditor v-bind="need(CodeEditor)" @focus="noop" />
+    <ColourPicker v-bind="need(ColourPicker)" id="x" />
+    <ColourPicker v-bind="need(ColourPicker)" title="x" />
+    <ColourPicker v-bind="need(ColourPicker)" @click="noop" />
+    <ColourPicker v-bind="need(ColourPicker)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

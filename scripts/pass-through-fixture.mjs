@@ -37,8 +37,6 @@ export const PROBES = Object.freeze([
  * four probes failed under `strictTemplates`. The list only shrinks.
  */
 export const PENDING = Object.freeze([
-    // colour-picker
-    'ColourPicker',
     // combobox
     'Combobox',
     // comments
