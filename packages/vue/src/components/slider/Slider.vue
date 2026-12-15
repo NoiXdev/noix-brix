@@ -25,6 +25,7 @@ import {
     sliderTicks,
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { latchedModel } from '../../lib/latchedModel';
 import { injectFormField } from '../form-field/formFieldContext';
@@ -94,34 +95,36 @@ defineOptions({ inheritAttrs: false });
  * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own. */
-        modelValue?: number | [number, number];
-        /** The lower bound. */
-        min?: number;
-        /** The upper bound. */
-        max?: number;
-        /** The distance between two values a thumb can take. */
-        step?: number;
-        /** Fades the slider and takes no key and no pointer. */
-        disabled?: boolean;
-        /**
-         * The name the value is submitted under in a form: `name` for one thumb, `name[]` for
-         * each end of a range. A disabled slider submits nothing.
-         */
-        name?: string;
-        /** Writes a value with its unit: the value shown, the end labels and `aria-valuetext`. */
-        format?: (value: number) => string;
-        /** Draws the value nowhere. */
-        hideValue?: boolean;
-        /** Leaves out the end labels under the track. */
-        hideBounds?: boolean;
-        /** A tick across the track at a value of note, with an optional caption under it. */
-        marker?: { value: number; label?: string };
-        /** Draws a tick under the track at every step, up to 21 stops. */
-        ticks?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own. */
+            modelValue?: number | [number, number];
+            /** The lower bound. */
+            min?: number;
+            /** The upper bound. */
+            max?: number;
+            /** The distance between two values a thumb can take. */
+            step?: number;
+            /** Fades the slider and takes no key and no pointer. */
+            disabled?: boolean;
+            /**
+             * The name the value is submitted under in a form: `name` for one thumb, `name[]` for
+             * each end of a range. A disabled slider submits nothing.
+             */
+            name?: string;
+            /** Writes a value with its unit: the value shown, the end labels and `aria-valuetext`. */
+            format?: (value: number) => string;
+            /** Draws the value nowhere. */
+            hideValue?: boolean;
+            /** Leaves out the end labels under the track. */
+            hideBounds?: boolean;
+            /** A tick across the track at a value of note, with an optional caption under it. */
+            marker?: { value: number; label?: string };
+            /** Draws a tick under the track at every step, up to 21 stops. */
+            ticks?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled value.
     { modelValue: undefined, min: 0, max: 100, step: 1, format: undefined, marker: undefined },
 );
@@ -302,6 +305,20 @@ function onEngine(requested: number[] | undefined): void {
     if (next[0] !== pair[0] || next[1] !== pair[1]) emitValue(next);
 }
 
+/**
+ * The DOM listeners the engine's root takes as attributes: it declares none of them, and they fall
+ * through to the element it draws. An object, because a template's `@pointerdown` on the engine
+ * part is an unknown prop to a strict template check, while every binding beside it stays checked.
+ * `Capture` in a key is the `.capture` modifier.
+ */
+const gestureListeners = {
+    onPointerdownCapture: onPointerDown,
+    onPointerup: onPointerEnd,
+    onPointercancel: onPointerEnd,
+    onLostpointercapture: onPointerEnd,
+    onKeydownCapture: onKeyDown,
+};
+
 function onEngineCommit(): void {
     // The engine commits before the last move reaches the model; read the value after it.
     queueMicrotask(() => {
@@ -378,10 +395,6 @@ watch(
         <div v-if="showsOwnValue" data-slot="slider-value" :class="SLIDER_VALUE">
             {{ readout }}
         </div>
-        <!-- @vue-ignore: the engine's root declares none of the five DOM listeners below
-             (`pointerdown`, `pointerup`, `pointercancel`, `lostpointercapture`, `keydown`); they
-             fall through to the element it draws, so a strict template check is told to accept them
-             here. -->
         <SliderRoot
             ref="control"
             data-slot="slider-control"
@@ -399,13 +412,9 @@ watch(
                     isDisabled && SLIDER_CONTROL_DISABLED,
                 )
             "
+            v-bind="gestureListeners"
             @update:model-value="onEngine"
             @value-commit="onEngineCommit"
-            @pointerdown.capture="onPointerDown"
-            @pointerup="onPointerEnd"
-            @pointercancel="onPointerEnd"
-            @lostpointercapture="onPointerEnd"
-            @keydown.capture="onKeyDown"
         >
             <SliderTrack data-slot="slider-track" :class="SLIDER_TRACK">
                 <SliderRange data-slot="slider-range" :class="SLIDER_RANGE" />

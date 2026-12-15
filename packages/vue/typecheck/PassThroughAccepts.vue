@@ -15,6 +15,7 @@ import {
     Input,
     Label,
     PopoverPanel,
+    Slider,
     TableCell,
     Textarea,
 } from '../src/index';
@@ -90,4 +91,16 @@ function log(first: unknown, second?: unknown): void {
     </PopoverPanel>
     <ConfirmDialog v-model:open="open" title="Cancel job 1042?" @escape-key-down="toggle" />
     <Dialog v-model:open="open" title="Job 1042" :hidden="null" @click="toggle">Rim</Dialog>
+    <Slider
+        id="spoke-count"
+        v-model="spokes"
+        aria-label="Spoke count"
+        title="Spoke count"
+        :tabindex="null"
+        :min="24"
+        :max="36"
+        @focus="toggle"
+        @keydown="log"
+        @pointerdown="(event: PointerEvent) => log(event.pointerType)"
+    />
 </template>
