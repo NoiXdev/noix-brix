@@ -170,6 +170,11 @@ const FOOTER =
  * drawer) the two arrangements look the same: the bar is full width. The frame decides nothing by
  * breakpoint itself. `barOver="frame"`, the default, draws today's markup. The prop is not named
  * `bar`, the page's name, because `bar` is the bar's node here; the Vue family takes the same name.
+ *
+ * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
+ * at run time remounts the bar and the navigation: open navigation groups, focus and any other
+ * state inside them are lost. The content's own components stay mounted (the Vue family remounts
+ * them too).
  */
 export function FrameSidebar({
     bar,

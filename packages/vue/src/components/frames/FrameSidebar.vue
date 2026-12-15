@@ -116,6 +116,10 @@
  * as with the bar across the frame. Without a `#nav` (a phone, where the application draws the
  * navigation as a drawer) the two arrangements look the same: the bar is full width. The frame
  * decides nothing by breakpoint itself. `barOver="frame"`, the default, draws today's markup.
+ *
+ * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
+ * at run time remounts the frame's contents, the bar, the navigation and the content: their scroll
+ * position, open navigation groups, focus and any other state inside them are lost.
  */
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';

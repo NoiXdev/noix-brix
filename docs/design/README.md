@@ -5931,8 +5931,9 @@ navigation column from top to bottom, its head at the bar's height), P9 (a mark-
 rail, a full-width bar at phone width), P10 A (`bar="frame" | "content"`, default `frame`) and P11 A
 (the bar stays while the content scrolls). The page's banner still reads "proposed", as the earlier
 stage pages do after their approval. The page draws each look in a light pane and a dark one; **no
-figure on it was computed for it**: every figure it quotes is an existing contract entry, and the
-pairings it names as new are unmeasured.
+figure on it was computed for it**: every figure it quotes is an existing contract entry. The
+pairings it named as unmeasured were measured when the slider shipped and are entries in
+`contract.json` now, whose sites name `slider/`.
 
 The page's three open points, decided as it recommends:
 
@@ -5947,10 +5948,10 @@ The page's three open points, decided as it recommends:
    (`start-0` or `end-0`, logical, so it holds in a right-to-left page; core's
    `sliderCaptionPlace`), so it never leaves the slider's width.
 
-The page records the whole stage. The frame lands first; the `Slider` family follows in its own
-commit, which records what it draws differently from the page.
+The page records the whole stage: the frame's arrangement, the navigation column's brand, the
+field's label line and the `Slider` family.
 
-**What the shipped parts do differently from the page:** recorded below as each part lands.
+**What the shipped parts do differently from the page:**
 
 - **The prop is `barOver`, not `bar`** (P10 A), in both packages, with the page's two values and
   `frame` the default: in React `bar` is already the bar's node, and one name in both packages is
@@ -5959,6 +5960,11 @@ commit, which records what it draws differently from the page.
   beside the navigation region that holds the bar, the content region and the footer, where the
   page draws the frame as one grid with named areas. A frame without `barOver="content"` draws no
   such element.
+- **`barOver` is set once.** The page draws the two arrangements as two frames and says nothing of
+  switching between them. The two are different trees, so changing `barOver` at run time remounts
+  what the frame holds: in Vue the bar, the navigation and the content, with their scroll position,
+  open navigation groups and focus; in React the bar and the navigation (the content stays mounted,
+  measured in jsdom). Both docblocks say so.
 
 The slider (P1 to P7) differs from the page in these places:
 
@@ -5978,4 +5984,5 @@ The slider (P1 to P7) differs from the page in these places:
   Home and End on a range move the focused thumb, as far as the other, where both engines would
   move the first or the last thumb whichever has focus.
 - **The ticks' and the marker's positions are computed by the family** with the thumbs' formula;
-  the engines place the thumbs. Neither has been looked at in a browser (`docs/residuals.md`).
+  the engines place the thumbs. Whether a thumb set on the marker's value covers its tick exactly
+  has not been looked at (`docs/residuals.md`).
