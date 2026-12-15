@@ -8,6 +8,7 @@ import EngineChild, { splitForEngine } from '../../lib/EngineChild.vue';
 import { CheckIcon } from '../icon';
 import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the
@@ -21,7 +22,11 @@ import { menuRowClass, menuTickLayoutClass } from './menuClasses';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<DropdownMenuRadioItemProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    DropdownMenuRadioItemProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 const emits = defineEmits<DropdownMenuRadioItemEmits>();
 
 defineSlots<{

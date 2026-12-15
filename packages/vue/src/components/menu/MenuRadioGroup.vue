@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuRadioGroupEmits, DropdownMenuRadioGroupProps } from 'reka-ui';
 import { DropdownMenuRadioGroup, useForwardPropsEmits } from 'reka-ui';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The set a `MenuRadioItem` belongs to: it holds the chosen value (`v-model`) and nothing else,
@@ -11,7 +12,7 @@ import { DropdownMenuRadioGroup, useForwardPropsEmits } from 'reka-ui';
  *
  * @slot default - - The `MenuRadioItem` rows of the set.
  */
-const props = defineProps<DropdownMenuRadioGroupProps>();
+const props = defineProps<DropdownMenuRadioGroupProps & /* @vue-ignore */ ElementPassThrough>();
 const emits = defineEmits<DropdownMenuRadioGroupEmits>();
 
 const forwarded = useForwardPropsEmits(props, emits);

@@ -70,9 +70,17 @@ import {
     Label,
     LimitedTextarea,
     LogViewer,
+    MenuCheckboxItem,
     MenuContent,
+    MenuGroup,
     MenuItem,
+    MenuLabel,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuSeparator,
     MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
     MoneyField,
     MorphSelect,
     MultiSelect,
@@ -513,18 +521,50 @@ function noop(): void {}
     <LogViewer v-bind="need(LogViewer)" title="x" />
     <LogViewer v-bind="need(LogViewer)" @click="noop" />
     <LogViewer v-bind="need(LogViewer)" @focus="noop" />
+    <MenuCheckboxItem v-bind="need(MenuCheckboxItem)" id="x" />
+    <MenuCheckboxItem v-bind="need(MenuCheckboxItem)" title="x" />
+    <MenuCheckboxItem v-bind="need(MenuCheckboxItem)" @click="noop" />
+    <MenuCheckboxItem v-bind="need(MenuCheckboxItem)" @focus="noop" />
     <MenuContent v-bind="need(MenuContent)" id="x" />
     <MenuContent v-bind="need(MenuContent)" title="x" />
     <MenuContent v-bind="need(MenuContent)" @click="noop" />
     <MenuContent v-bind="need(MenuContent)" @focus="noop" />
+    <MenuGroup v-bind="need(MenuGroup)" id="x" />
+    <MenuGroup v-bind="need(MenuGroup)" title="x" />
+    <MenuGroup v-bind="need(MenuGroup)" @click="noop" />
+    <MenuGroup v-bind="need(MenuGroup)" @focus="noop" />
     <MenuItem v-bind="need(MenuItem)" id="x" />
     <MenuItem v-bind="need(MenuItem)" title="x" />
     <MenuItem v-bind="need(MenuItem)" @click="noop" />
     <MenuItem v-bind="need(MenuItem)" @focus="noop" />
+    <MenuLabel v-bind="need(MenuLabel)" id="x" />
+    <MenuLabel v-bind="need(MenuLabel)" title="x" />
+    <MenuLabel v-bind="need(MenuLabel)" @click="noop" />
+    <MenuLabel v-bind="need(MenuLabel)" @focus="noop" />
+    <MenuRadioGroup v-bind="need(MenuRadioGroup)" id="x" />
+    <MenuRadioGroup v-bind="need(MenuRadioGroup)" title="x" />
+    <MenuRadioGroup v-bind="need(MenuRadioGroup)" @click="noop" />
+    <MenuRadioGroup v-bind="need(MenuRadioGroup)" @focus="noop" />
+    <MenuRadioItem v-bind="need(MenuRadioItem)" id="x" />
+    <MenuRadioItem v-bind="need(MenuRadioItem)" title="x" />
+    <MenuRadioItem v-bind="need(MenuRadioItem)" @click="noop" />
+    <MenuRadioItem v-bind="need(MenuRadioItem)" @focus="noop" />
+    <MenuSeparator v-bind="need(MenuSeparator)" id="x" />
+    <MenuSeparator v-bind="need(MenuSeparator)" title="x" />
+    <MenuSeparator v-bind="need(MenuSeparator)" @click="noop" />
+    <MenuSeparator v-bind="need(MenuSeparator)" @focus="noop" />
     <MenuSubContent v-bind="need(MenuSubContent)" id="x" />
     <MenuSubContent v-bind="need(MenuSubContent)" title="x" />
     <MenuSubContent v-bind="need(MenuSubContent)" @click="noop" />
     <MenuSubContent v-bind="need(MenuSubContent)" @focus="noop" />
+    <MenuSubTrigger v-bind="need(MenuSubTrigger)" id="x" />
+    <MenuSubTrigger v-bind="need(MenuSubTrigger)" title="x" />
+    <MenuSubTrigger v-bind="need(MenuSubTrigger)" @click="noop" />
+    <MenuSubTrigger v-bind="need(MenuSubTrigger)" @focus="noop" />
+    <MenuTrigger v-bind="need(MenuTrigger)" id="x" />
+    <MenuTrigger v-bind="need(MenuTrigger)" title="x" />
+    <MenuTrigger v-bind="need(MenuTrigger)" @click="noop" />
+    <MenuTrigger v-bind="need(MenuTrigger)" @focus="noop" />
     <MoneyField v-bind="need(MoneyField)" id="x" />
     <MoneyField v-bind="need(MoneyField)" title="x" />
     <MoneyField v-bind="need(MoneyField)" @click="noop" />

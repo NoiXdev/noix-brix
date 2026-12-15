@@ -8,6 +8,7 @@ import EngineChild, { splitForEngine } from '../../lib/EngineChild.vue';
 import { CheckIcon } from '../icon';
 import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A row that is either ticked or not: the label, and a tick at the right of a ticked one.
@@ -32,7 +33,11 @@ defineOptions({ inheritAttrs: false });
  */
 type Checked = NonNullable<DropdownMenuCheckboxItemProps['modelValue']>;
 
-const props = defineProps<DropdownMenuCheckboxItemProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    DropdownMenuCheckboxItemProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 const emits = defineEmits<DropdownMenuCheckboxItemEmits>();
 
 defineSlots<{

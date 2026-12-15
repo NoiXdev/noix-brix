@@ -43,17 +43,6 @@ export const PENDING = Object.freeze([
     'SortableHead',
     'TableLoadingRow',
     'TableProgressRow',
-    // menu
-    'MenuCheckboxItem',
-    'MenuGroup',
-    'MenuLabel',
-    'MenuRadioGroup',
-    'MenuRadioItem',
-    'MenuRoot',
-    'MenuSeparator',
-    'MenuSub',
-    'MenuSubTrigger',
-    'MenuTrigger',
 ]);
 
 /**
@@ -69,6 +58,14 @@ export const DROPS_ATTRIBUTES = Object.freeze([
     Object.freeze({
         name: 'Select',
         reason: "its only root is the engine's `SelectRoot`, a provider that draws no element, so an attribute falls onto nothing",
+    }),
+    Object.freeze({
+        name: 'MenuRoot',
+        reason: "its only root is the engine's `DropdownMenuRoot`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
+    }),
+    Object.freeze({
+        name: 'MenuSub',
+        reason: "its only root is the engine's `DropdownMenuSub`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
     }),
 ]);
 

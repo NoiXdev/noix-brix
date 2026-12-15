@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuGroupProps } from 'reka-ui';
 import { DropdownMenuGroup, useForwardProps } from 'reka-ui';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is
@@ -12,7 +13,7 @@ import { DropdownMenuGroup, useForwardProps } from 'reka-ui';
  *
  * @slot default - - A `MenuLabel` first, then the rows it names.
  */
-const props = defineProps<DropdownMenuGroupProps>();
+const props = defineProps<DropdownMenuGroupProps & /* @vue-ignore */ ElementPassThrough>();
 
 const forwarded = useForwardProps(props);
 </script>

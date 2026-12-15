@@ -6,6 +6,7 @@ import { DropdownMenuSubTrigger, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronRightIcon } from '../icon';
 import { menuItemLayoutClass, menuRowClass } from './menuClasses';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The row that opens a sub-menu, first inside a `MenuSub`. It looks like a `MenuItem` and the
@@ -22,7 +23,11 @@ import { menuItemLayoutClass, menuRowClass } from './menuClasses';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<DropdownMenuSubTriggerProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    DropdownMenuSubTriggerProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** The row's label. */

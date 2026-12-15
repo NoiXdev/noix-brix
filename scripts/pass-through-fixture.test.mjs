@@ -285,7 +285,7 @@ describe('the lists', () => {
     it('hold the DROPS_ATTRIBUTES rows by name and no OWN_PROP row yet', () => {
         assert.deepEqual(
             DROPS_ATTRIBUTES.map(({ name }) => name),
-            ['SessionDialogs', 'Select'],
+            ['SessionDialogs', 'Select', 'MenuRoot', 'MenuSub'],
         );
         assert.deepEqual([...OWN_PROP], []);
     });
