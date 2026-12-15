@@ -92,6 +92,7 @@ import {
     RepeatableRows,
     ResultCount,
     ResultWindowTrigger,
+    RowActions,
     Section,
     SectionAction,
     SectionContent,
@@ -566,6 +567,10 @@ function noop(): void {}
     <RichEditor v-bind="need(RichEditor)" title="x" />
     <RichEditor v-bind="need(RichEditor)" @click="noop" />
     <RichEditor v-bind="need(RichEditor)" @focus="noop" />
+    <RowActions v-bind="need(RowActions)" id="x" />
+    <RowActions v-bind="need(RowActions)" title="x" />
+    <RowActions v-bind="need(RowActions)" @click="noop" />
+    <RowActions v-bind="need(RowActions)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />

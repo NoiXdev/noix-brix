@@ -58,8 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // row-actions
-    'RowActions',
     // save-bar
     'SaveBar',
     // search-field

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { keepsBrowserMenu, registerMenuTarget } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -91,20 +92,22 @@ defineOptions({ inheritAttrs: false });
  * table composes in its own rows; this component is that menu inside a list row.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The row's actions, in order: each a label and a handler, or a label and an `href` (a
-         * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the
-         * kebab menu and the right-click menu.
-         */
-        actions: RowMenuAction[];
-        /** The kebab's `data-testid`. */
-        kebabTestid?: string;
-        /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
-        menuLabel?: string;
-        /** Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name. */
-        kebabTooltip?: boolean;
-    }>(),
+    defineProps<
+        {
+            /**
+             * The row's actions, in order: each a label and a handler, or a label and an `href` (a
+             * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the
+             * kebab menu and the right-click menu.
+             */
+            actions: RowMenuAction[];
+            /** The kebab's `data-testid`. */
+            kebabTestid?: string;
+            /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
+            menuLabel?: string;
+            /** Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name. */
+            kebabTooltip?: boolean;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { kebabTestid: 'kebab', menuLabel: undefined, kebabTooltip: false },
 );
 
