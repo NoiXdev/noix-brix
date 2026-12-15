@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A record page's two columns: a 200px column beside the main one, which sticks under the
@@ -30,11 +31,13 @@ import { useBreakpoint } from '../../lib/useBreakpoint';
  * @slot default - - The main column.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Below this breakpoint the two columns stack, the nav above the main column. */
-        stackBelow?: BreakpointName;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** Below this breakpoint the two columns stack, the nav above the main column. */
+            stackBelow?: BreakpointName;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { stackBelow: 'lg' },
 );
 

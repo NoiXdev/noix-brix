@@ -42,6 +42,7 @@ import {
     CopyField,
     CronField,
     DescriptionList,
+    DetailLayout,
     Dialog,
     ExpandCaret,
     Input,
@@ -299,6 +300,10 @@ function noop(): void {}
     <DescriptionList v-bind="need(DescriptionList)" title="x" />
     <DescriptionList v-bind="need(DescriptionList)" @click="noop" />
     <DescriptionList v-bind="need(DescriptionList)" @focus="noop" />
+    <DetailLayout v-bind="need(DetailLayout)" id="x" />
+    <DetailLayout v-bind="need(DetailLayout)" title="x" />
+    <DetailLayout v-bind="need(DetailLayout)" @click="noop" />
+    <DetailLayout v-bind="need(DetailLayout)" @focus="noop" />
     <Dialog v-bind="need(Dialog)" id="x" />
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />

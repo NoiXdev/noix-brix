@@ -43,8 +43,6 @@ export const PENDING = Object.freeze([
     'SortableHead',
     'TableLoadingRow',
     'TableProgressRow',
-    // detail-layout
-    'DetailLayout',
     // dialog
     'DialogSurface',
     // diff-view
