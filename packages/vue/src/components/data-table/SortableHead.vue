@@ -15,6 +15,7 @@ import {
 } from '../menu';
 import { TableHead } from '../table';
 import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
+import type { CellPassThrough } from '../../lib/passThrough';
 
 /**
  * One column head. A plain column is a label; a sortable one is a button that fills the whole
@@ -58,17 +59,19 @@ import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
  * `ring-inset` site in CLAUDE.md's control-state recipe.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The column this head names: its label, and whether and how it sorts. */
-        column: DataTableColumn;
-        /** The table's whole sort; the head shows its own part of it. */
-        sort: TableSort;
-        /**
-         * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor
-         * the separator before it, for a table whose rows always have an order.
-         */
-        clearable?: boolean;
-    }>(),
+    defineProps<
+        {
+            /** The column this head names: its label, and whether and how it sorts. */
+            column: DataTableColumn;
+            /** The table's whole sort; the head shows its own part of it. */
+            sort: TableSort;
+            /**
+             * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor
+             * the separator before it, for a table whose rows always have an order.
+             */
+            clearable?: boolean;
+        } & /* @vue-ignore */ CellPassThrough
+    >(),
     { clearable: true },
 );
 

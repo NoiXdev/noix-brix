@@ -14,6 +14,7 @@ import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import ColumnMenuOrder from './ColumnMenuOrder.vue';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The control that hides and shows a table's columns: a trigger, and a panel of checkboxes
@@ -83,23 +84,25 @@ import ColumnMenuOrder from './ColumnMenuOrder.vue';
  * `columnOrder` is `'columns'`). A hand-built table orders by core's `orderedColumns`.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Every column of the table; an `alwaysVisible` one is not offered. */
-        columns: DataTableColumn[];
-        /** The keys of the columns currently shown. Owned by the caller. */
-        visibleKeys: string[];
-        /**
-         * Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned
-         * on and every column "Show all" adds are appended at the end (those in definition
-         * order). Off, the keys are emitted in definition order, as always.
-         */
-        keepOrder?: boolean;
-        /**
-         * Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`.
-         * The table draws that order only with `columnOrder="visibleKeys"`.
-         */
-        reorder?: boolean;
-    }>(),
+    defineProps<
+        {
+            /** Every column of the table; an `alwaysVisible` one is not offered. */
+            columns: DataTableColumn[];
+            /** The keys of the columns currently shown. Owned by the caller. */
+            visibleKeys: string[];
+            /**
+             * Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned
+             * on and every column "Show all" adds are appended at the end (those in definition
+             * order). Off, the keys are emitted in definition order, as always.
+             */
+            keepOrder?: boolean;
+            /**
+             * Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`.
+             * The table draws that order only with `columnOrder="visibleKeys"`.
+             */
+            reorder?: boolean;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { keepOrder: false, reorder: false },
 );
 

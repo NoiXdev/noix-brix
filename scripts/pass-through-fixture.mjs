@@ -38,10 +38,6 @@ export const PROBES = Object.freeze([
  */
 export const PENDING = Object.freeze([
     // data-table
-    'ColumnMenu',
-    'DataTable',
-    'SortableHead',
-    'TableLoadingRow',
     'TableProgressRow',
 ]);
 

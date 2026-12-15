@@ -33,6 +33,7 @@ import {
     ChoiceCards,
     CodeSnippet,
     ColourPicker,
+    ColumnMenu,
     Combobox,
     CommentAttachment,
     CommentAttachments,
@@ -43,6 +44,7 @@ import {
     CopyButton,
     CopyField,
     CronField,
+    DataTable,
     DescriptionList,
     DetailLayout,
     Dialog,
@@ -137,6 +139,7 @@ import {
     Skeleton,
     SkeletonGroup,
     Slider,
+    SortableHead,
     SortableList,
     Sparkline,
     Spinner,
@@ -155,6 +158,7 @@ import {
     TableFooter,
     TableHead,
     TableHeader,
+    TableLoadingRow,
     TableRow,
     Tabs,
     TagInput,
@@ -385,10 +389,26 @@ function noop(): void {}
     <CronField v-bind="need(CronField)" title="x" />
     <CronField v-bind="need(CronField)" @click="noop" />
     <CronField v-bind="need(CronField)" @focus="noop" />
+    <ColumnMenu v-bind="need(ColumnMenu)" id="x" />
+    <ColumnMenu v-bind="need(ColumnMenu)" title="x" />
+    <ColumnMenu v-bind="need(ColumnMenu)" @click="noop" />
+    <ColumnMenu v-bind="need(ColumnMenu)" @focus="noop" />
+    <DataTable v-bind="need(DataTable)" id="x" />
+    <DataTable v-bind="need(DataTable)" title="x" />
+    <DataTable v-bind="need(DataTable)" @click="noop" />
+    <DataTable v-bind="need(DataTable)" @focus="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" id="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" @focus="noop" />
+    <SortableHead v-bind="need(SortableHead)" id="x" />
+    <SortableHead v-bind="need(SortableHead)" title="x" />
+    <SortableHead v-bind="need(SortableHead)" @click="noop" />
+    <SortableHead v-bind="need(SortableHead)" @focus="noop" />
+    <TableLoadingRow v-bind="need(TableLoadingRow)" id="x" />
+    <TableLoadingRow v-bind="need(TableLoadingRow)" title="x" />
+    <TableLoadingRow v-bind="need(TableLoadingRow)" @click="noop" />
+    <TableLoadingRow v-bind="need(TableLoadingRow)" @focus="noop" />
     <DatePicker v-bind="need(DatePicker)" id="x" />
     <DatePicker v-bind="need(DatePicker)" title="x" />
     <DatePicker v-bind="need(DatePicker)" @click="noop" />
