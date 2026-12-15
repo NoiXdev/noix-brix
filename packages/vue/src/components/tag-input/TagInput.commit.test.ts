@@ -352,6 +352,23 @@ describe('TagInput with commit', () => {
         expect(box().attributes('aria-invalid')).toBeUndefined();
     });
 
+    it('keeps a refusal of validate when an unrelated commit resolves', async () => {
+        const write = deferred();
+        const { wrapper, input, box, removeButtons, changes, refusals } = render({
+            modelValue: ['brakes', 'rush'],
+            validate: (tag: string) => (tag.length > 6 ? 'Too long.' : undefined),
+            commit: () => write.promise,
+        });
+        await type(wrapper, 'tubeless', 'Enter');
+        expect(refusals).toEqual(['Too long.']);
+        await removeButtons()[1]!.trigger('click');
+        await settle(() => write.resolve());
+        expect(changes).toEqual([['brakes']]);
+        expect(refusals).toEqual(['Too long.']);
+        expect(box().attributes('aria-invalid')).toBe('true');
+        expect(input().element.value).toBe('tubeless');
+    });
+
     it('refuses at once when commit throws, and is not left busy', async () => {
         const { wrapper, input, box, live, changes, refusals } = render({
             commit: () => {

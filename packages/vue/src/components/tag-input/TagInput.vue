@@ -110,8 +110,8 @@ import {
  *
  * A resolve reports the list the field computed when it called `commit`, so a list the parent
  * handed down in between is overwritten by that report, and the parent's next value wins, as with
- * any controlled value. A resolve also clears a refusal an earlier attempt left. A `commit` that
- * throws refuses at once. A promise that never settles keeps the field busy: settling it is the
+ * any controlled value. A resolve also clears a refusal an earlier commit left, never one of
+ * `validate`. A `commit` that throws refuses at once. A promise that never settles keeps the field busy: settling it is the
  * caller's. While an addition waits, the other chips' remove buttons do nothing; the box's
  * `aria-busy` says why. `disabled` turned on while a commit waits does not stop it from settling.
  */
@@ -165,7 +165,7 @@ const props = withDefaults(
          * whole list, `change` the tags added and removed. Returning nothing, the change is
          * reported at once, as without it. Returning a promise, the field is busy until it
          * settles: resolved with nothing, the change is reported; rejected, or resolved with a
-         * string, it is refused.
+         * string, it is refused. One that throws refuses at once.
          */
         commit?: (
             next: string[],
@@ -197,7 +197,10 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The tags, in the order they were added. */
     (e: 'update:modelValue', value: string[]): void;
-    /** A refusal's message, or `null` once it is cleared by the next keystroke. */
+    /**
+     * A refusal's message, or `null` once it is cleared by the next keystroke or by a commit that
+     * resolves.
+     */
     (e: 'refusal-change', message: string | null): void;
     /** The text typed, debounced by a quarter of a second. Only emitted with `serverFilter`. */
     (e: 'search', term: string): void;
@@ -324,7 +327,11 @@ function announce(text: string): void {
     });
 }
 
-function setRefusal(message: string | null): void {
+/** Whether the refusal standing was left by a commit, which a commit that resolves may clear. */
+let refusalByCommit = false;
+
+function setRefusal(message: string | null, byCommit = false): void {
+    refusalByCommit = byCommit && message !== null;
     if (refusal.value === message) return;
     refusal.value = message;
     emit('refusal-change', message);
@@ -365,7 +372,7 @@ function isThenable(value: unknown): value is PromiseLike<void | string> {
 
 /** Refuses a change the caller turned down: the message, else the words said. */
 function refuse(message: string | undefined, change: Write): void {
-    setRefusal(message ?? change.words);
+    setRefusal(message ?? change.words, true);
     announce(change.words);
     change.refused?.();
 }
@@ -403,8 +410,9 @@ function write(change: Write): 'done' | 'pending' | 'refused' {
                 refuse(value === '' ? undefined : value, change);
                 return;
             }
-            // A retry that succeeds clears the refusal the last attempt left.
-            setRefusal(null);
+            // A retry that succeeds clears the refusal the last attempt left, and only that one:
+            // a refusal of `validate` stands while its text is in the input.
+            if (refusalByCommit) setRefusal(null);
             emit('update:modelValue', change.next);
             change.done(true);
         },

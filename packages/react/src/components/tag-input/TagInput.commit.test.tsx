@@ -358,6 +358,23 @@ describe('TagInput with commit', () => {
         expect(box().hasAttribute('aria-invalid')).toBe(false);
     });
 
+    it('keeps a refusal of validate when an unrelated commit resolves', async () => {
+        const write = deferred();
+        const { input, box, removeButtons, onValueChange, onRefusalChange } = render({
+            value: ['brakes', 'rush'],
+            validate: (tag) => (tag.length > 6 ? 'Too long.' : undefined),
+            commit: () => write.promise,
+        });
+        type(input(), 'tubeless', 'Enter');
+        expect(onRefusalChange.mock.calls).toEqual([['Too long.']]);
+        fireEvent.click(removeButtons()[1]!);
+        await settle(() => write.resolve());
+        expect(onValueChange).toHaveBeenCalledWith(['brakes']);
+        expect(onRefusalChange.mock.calls).toEqual([['Too long.']]);
+        expect(box().getAttribute('aria-invalid')).toBe('true');
+        expect(input().value).toBe('tubeless');
+    });
+
     it('refuses at once when commit throws, and is not left busy', async () => {
         const { input, box, live, onValueChange, onRefusalChange } = render({
             commit: () => {

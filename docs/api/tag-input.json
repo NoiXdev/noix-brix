@@ -187,7 +187,7 @@
             "type": "( next: string[], change: { added: string[]; removed: string[] }, ) => void | Promise<void | string>",
             "required": false,
             "default": "undefined",
-            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused.",
+            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused. One that throws refuses at once.",
             "kind": "prop",
             "source": "brix"
           }
@@ -209,7 +209,7 @@
           {
             "name": "refusal-change",
             "payload": "message: string | null",
-            "description": "A refusal's message, or `null` once it is cleared by the next keystroke.",
+            "description": "A refusal's message, or `null` once it is cleared by the next keystroke or by a commit that resolves.",
             "source": "brix"
           }
         ],
@@ -282,7 +282,7 @@
             "type": "(message: string | null) => void",
             "required": false,
             "default": null,
-            "description": "A refusal's message, or `null` once it is cleared by the next keystroke.",
+            "description": "A refusal's message, or `null` once it is cleared by the next keystroke or by a commit that resolves.",
             "kind": "callback",
             "source": "brix"
           },
@@ -435,7 +435,7 @@
             "type": "( next: string[], change: { added: string[]; removed: string[] }, ) => void | Promise<void | string>",
             "required": false,
             "default": null,
-            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused.",
+            "description": "Called with every change the field itself accepts, before it is reported: `next` is the whole list, `change` the tags added and removed. Returning nothing, the change is reported at once, as without it. Returning a promise, the field is busy until it settles: resolved with nothing, the change is reported; rejected, or resolved with a string, it is refused. One that throws refuses at once.",
             "kind": "prop",
             "source": "brix"
           }

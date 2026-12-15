@@ -4023,6 +4023,12 @@ rather than a small change, and the first family that wires the engine is its de
 - **Text after a refused part is dropped on the input path** (a separator inserted mid-text).
 - **The arrows between the chips' buttons follow DOM order**, so in a right-to-left page ArrowLeft
   moves to the right.
+- **The read-only input while a commit waits was tried in jsdom only.** That it keeps an input
+  method's composition, a dragged-in text and a paste from the context menu out of the text was not
+  seen in a browser.
+- **Ctrl or Meta with Enter while a commit waits submits the surrounding form.** Only a plain Enter
+  is cancelled while the field is busy, so a form around it is sent with the change still waiting;
+  whether the field holds that key too is the owner's.
 
 ## Timeline
 

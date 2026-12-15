@@ -57,7 +57,10 @@ export type TagInputProps = Omit<
     defaultValue?: string[];
     /** The tags, in the order they were added. */
     onValueChange?: (value: string[]) => void;
-    /** A refusal's message, or `null` once it is cleared by the next keystroke. */
+    /**
+     * A refusal's message, or `null` once it is cleared by the next keystroke or by a commit that
+     * resolves.
+     */
     onRefusalChange?: (message: string | null) => void;
     /** The text typed, debounced by a quarter of a second. Only reported with `serverFilter`. */
     onSearch?: (term: string) => void;
@@ -106,6 +109,7 @@ export type TagInputProps = Omit<
      * whole list, `change` the tags added and removed. Returning nothing, the change is reported
      * at once, as without it. Returning a promise, the field is busy until it settles: resolved
      * with nothing, the change is reported; rejected, or resolved with a string, it is refused.
+     * One that throws refuses at once.
      */
     commit?: (
         next: string[],
@@ -233,8 +237,8 @@ function hasParts(option: SearchSelectOption): boolean {
  *
  * A resolve reports the list the field computed when it called `commit`, so a list the parent
  * handed down in between is overwritten by that report, and the parent's next value wins, as with
- * any controlled value. A resolve also clears a refusal an earlier attempt left. A `commit` that
- * throws refuses at once. A promise that never settles keeps the field busy: settling it is the
+ * any controlled value. A resolve also clears a refusal an earlier commit left, never one of
+ * `validate`. A `commit` that throws refuses at once. A promise that never settles keeps the field busy: settling it is the
  * caller's. While an addition waits, the other chips' remove buttons do nothing; the box's
  * `aria-busy` says why. `disabled` turned on while a commit waits does not stop it from settling.
  */
@@ -304,6 +308,8 @@ export function TagInput({
     // The duplicate's mark: the compared form of the tag it points at, so it stays on that tag.
     const [marked, setMarked] = useState<string | null>(null);
     const refusal = useRef<string | null>(null);
+    /** Whether the refusal standing was left by a commit, which a commit that resolves may clear. */
+    const refusalByCommit = useRef(false);
     const [refused, setRefused] = useState(false);
     // The place among the removable tags whose button takes focus after a removal, and the tags
     // it was taken from: a render that still draws those tags (a parent that refused) drops it.
@@ -378,7 +384,8 @@ export function TagInput({
         announceTimer.current = setTimeout(() => setAnnouncement(text), 0);
     }
 
-    function setRefusal(message: string | null): void {
+    function setRefusal(message: string | null, byCommit = false): void {
+        refusalByCommit.current = byCommit && message !== null;
         if (refusal.current === message) return;
         refusal.current = message;
         setRefused(message !== null);
@@ -406,7 +413,7 @@ export function TagInput({
 
     /** Refuses a change the caller turned down: the message, else the words said. */
     function refuse(message: string | undefined, write: Write): void {
-        setRefusal(message ?? write.words);
+        setRefusal(message ?? write.words, true);
         announce(write.words);
         write.refused?.();
     }
@@ -446,8 +453,9 @@ export function TagInput({
                     refuse(value === '' ? undefined : value, change);
                     return;
                 }
-                // A retry that succeeds clears the refusal the last attempt left.
-                setRefusal(null);
+                // A retry that succeeds clears the refusal the last attempt left, and only that
+                // one: a refusal of `validate` stands while its text is in the input.
+                if (refusalByCommit.current) setRefusal(null);
                 setTags(change.next);
                 change.done(true);
             },
