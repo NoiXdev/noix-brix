@@ -45,8 +45,6 @@ export const PENDING = Object.freeze([
     'CardFooter',
     'CardHeader',
     'CardTitle',
-    // change-diff
-    'ChangeDiff',
     // chart
     'BarChart',
     'LineChart',

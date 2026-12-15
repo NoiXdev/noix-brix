@@ -17,6 +17,7 @@ import {
     BuildStamp,
     Button,
     Callout,
+    ChangeDiff,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -99,6 +100,10 @@ function noop(): void {}
     <Callout v-bind="need(Callout)" title="x" />
     <Callout v-bind="need(Callout)" @click="noop" />
     <Callout v-bind="need(Callout)" @focus="noop" />
+    <ChangeDiff v-bind="need(ChangeDiff)" id="x" />
+    <ChangeDiff v-bind="need(ChangeDiff)" title="x" />
+    <ChangeDiff v-bind="need(ChangeDiff)" @click="noop" />
+    <ChangeDiff v-bind="need(ChangeDiff)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

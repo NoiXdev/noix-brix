@@ -13,6 +13,7 @@ import {
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { hasContent } from '../../lib/slotContent';
 import { ArrowRightIcon } from '../icon';
 import {
@@ -79,19 +80,21 @@ import type { ChangeEntry, ChangeList } from './changeEntry';
  * @slot after - - Replaces the drawn new value of one entry; takes `{ change, index }`.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The changed fields, in order. A side is drawn as text when it is a string, a number, a bigint
-         * or a boolean; `null`, `undefined`, `''` and any other kind are drawn as empty and never throw.
-         */
-        changes: ChangeEntry[];
-        /** `rows` puts each field left of its values; `inline` runs them on one line. */
-        layout?: 'rows' | 'inline';
-        /** How many drawn entries to show; the rest becomes "and N more", alone at 0. All when unset. */
-        limit?: number;
-        /** Merged over the root's own classes, through `tailwind-merge`. */
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /**
+             * The changed fields, in order. A side is drawn as text when it is a string, a number, a bigint
+             * or a boolean; `null`, `undefined`, `''` and any other kind are drawn as empty and never throw.
+             */
+            changes: ChangeEntry[];
+            /** `rows` puts each field left of its values; `inline` runs them on one line. */
+            layout?: 'rows' | 'inline';
+            /** How many drawn entries to show; the rest becomes "and N more", alone at 0. All when unset. */
+            limit?: number;
+            /** Merged over the root's own classes, through `tailwind-merge`. */
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { layout: 'rows', limit: undefined, class: undefined },
 );
 
