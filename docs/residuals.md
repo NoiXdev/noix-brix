@@ -3129,6 +3129,13 @@ Listed only so this file is not read as the whole picture.
   or boolean through `String()`; an object, a `Date`, a function or a symbol prints the empty mark
   rather than its string form, so loosely typed data never throws and never prints `[object
 Object]`. A caller formats such a value first.
+- **At the normal size a one-line wrapped value sits about 2px under its copy button's centre.**
+  The wrapped row sets its items at its top, and the 24px button is pulled 4px into the line on
+  each side, so its centre is 8px down where a line of 13.5px text centres at about 10px (with the
+  inherited 1.5 line height); without `wrap` the two are centred together. The touch size, where
+  the same shape put the line about 10px above the 48px button's centre, restates the value's
+  block padding in `control-size.css` and is held by the tokens suite; the normal size is left as
+  it is. Not looked at in a browser at either size.
 
 ## ChangeDiff
 

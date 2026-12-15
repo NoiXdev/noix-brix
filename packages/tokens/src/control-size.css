@@ -295,6 +295,15 @@
 [data-brix-control-size='touch'] [data-slot='copy-field-value'][data-wrap] {
     padding-block: calc((3rem - 1lh) / 2);
 }
+/* A description list's copy button is pulled 4px into the line on each side, so at the touch size
+   it takes 40px of its row. A wrapped value sets it beside its first line, at the row's top: the
+   value pads its block to centre that line on the button, so a one-line value and its button sit
+   where the unwrapped value centres them, and a longer value keeps the button beside its first
+   line. A wrapped value with no copy button keeps its own height. */
+[data-brix-control-size='touch']
+    [data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button']) {
+    padding-block: calc((2.5rem - 1lh) / 2);
+}
 
 /* The folded filter bar's Filter button. It is drawn with the button's class strings and a slot
    of its own, so it takes the button's size here: 48px high, 18px type, the inline padding and

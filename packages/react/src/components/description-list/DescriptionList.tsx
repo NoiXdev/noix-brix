@@ -107,8 +107,9 @@ function Value({ text }: { text: string }) {
  * `wrap`, on the list or on one item (the item's wins, in both directions), lets a value drawn as
  * text wrap onto as many lines as it needs, broken anywhere a run without spaces would overflow,
  * instead of being cut. A wrapped value is never cut, so it is not measured, takes no tooltip and
- * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. A
- * render-prop value is left as the caller drew it.
+ * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. It
+ * carries `data-wrap`, which the touch size reads to centre a one-line value on its copy button as
+ * the unwrapped value is. A render-prop value is left as the caller drew it.
  *
  * `copy` draws a copy button after a value that is drawn as text (also beside a render-prop
  * value), named from the label ("Copy frame number"); `copyValue` is what it copies instead of the
@@ -184,6 +185,7 @@ export function DescriptionList({
                                 ) : wrapped ? (
                                     <span
                                         data-slot="description-value"
+                                        data-wrap=""
                                         className={DESCRIPTION_VALUE_WRAP}
                                     >
                                         {text}

@@ -506,6 +506,24 @@ describe('DescriptionList with wrap', () => {
         expect(button.closest('dd')).toBe(values()[0]!.closest('dd'));
     });
 
+    // Fails if: the touch size cannot tell a wrapped value beside its copy button, so a one-line
+    // value sits above the 48px button's centre instead of on it.
+    it('marks a wrapped value with data-wrap, right before its copy button', () => {
+        renderList({
+            items: [
+                { label: 'Bike', value: LONG, wrap: true, copy: true },
+                { label: 'Frame', value: 'WKS-54-7781-0429-XL', copy: true },
+                { label: 'Customer', value: 'Mara Linden', wrap: true },
+            ],
+        });
+        const [wrapped, plain, alone] = values();
+        expect(wrapped!.getAttribute('data-wrap')).toBe('');
+        expect(wrapped!.nextElementSibling!.getAttribute('data-slot')).toBe('copy-button');
+        expect(plain!.hasAttribute('data-wrap')).toBe(false);
+        expect(alone!.getAttribute('data-wrap')).toBe('');
+        expect(alone!.nextElementSibling).toBeNull();
+    });
+
     it('still measures a cut value beside a wrapped one, and never observes the wrapped one', async () => {
         widths.scroll = 300;
         widths.client = 120;

@@ -305,6 +305,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='copy-field-box'][data-wrap]",
     "[data-slot='copy-field-warning'] + [data-slot='copy-field-box'][data-wrap]",
     "[data-slot='copy-field-value'][data-wrap]",
+    // A description list's wrapped value is read, not pressed; it is placed so a one-line value sits
+    // on its copy button as the unwrapped one does (the case at the end).
+    "[data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button'])",
     "[data-slot='checkbox-indicator'] svg",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
@@ -785,5 +788,39 @@ describe('touch hit targets', () => {
             }
         }
         expect(floor).toBe(50);
+    });
+
+    /**
+     * A description list's wrapped value keeps a one-line value on its copy button where the
+     * unwrapped value sits. The details element centres its items without `wrap` and sets them at
+     * its top with it. The copy button is pulled 4px into the line on each side by its class
+     * string, so at the touch size it takes 40px of its row and its centre is 20px down from the
+     * row's top whichever way the row aligns it; the wrapped value pads its block to put its
+     * first line's centre there too.
+     */
+    it("keeps a wrapped description value's first line on its copy button", () => {
+        const button = px(declared.get("[data-slot='copy-button']")!.get('min-height'));
+        const pulled = 4;
+        const taken = button - 2 * pulled;
+        const pad = declared.get(
+            "[data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button'])",
+        )!;
+        expect(pad.get('padding-block')).toBe('calc((2.5rem - 1lh) / 2)');
+        expect(px('2.5rem')).toBe(taken);
+        for (const lineHeight of [16, 20.25, 24]) {
+            // Without wrap: the value and the button centred in a row of the taller of the two.
+            const oneHeight = Math.max(lineHeight, taken);
+            const oneGap = oneHeight / 2 - oneHeight / 2;
+            // With wrap: both at the row's top; the value padded to the button's taken height.
+            const padding = (taken - lineHeight) / 2;
+            const wrapHeight = Math.max(lineHeight + 2 * padding, taken);
+            const wrapButtonCentre = -pulled + button / 2;
+            const wrapLineCentre = padding + lineHeight / 2;
+            expect([wrapHeight, wrapButtonCentre - wrapLineCentre], `line ${lineHeight}`).toEqual([
+                oneHeight,
+                oneGap,
+            ]);
+        }
+        expect(button).toBe(48);
     });
 });
