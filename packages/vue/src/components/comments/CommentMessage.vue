@@ -7,6 +7,7 @@ import { hasContent } from '../../lib/slotContent';
 import { Badge, type Tone } from '../badge';
 import { RecordAvatar } from '../record-avatar';
 import { levelTone, toneInk, type CommentLevel } from './commentLevels';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * One comment: an avatar, who wrote it, an optional level marker, when, the body, and whether it
@@ -55,47 +56,49 @@ import { levelTone, toneInk, type CommentLevel } from './commentLevels';
  * @slot answers - - The answers to this comment, drawn indented under it as list items.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Who wrote it. Also the source of the initials, unless `initials` is given. */
-        author: string;
-        /** One or two letters. Without it the family derives them from `author`. */
-        initials?: string;
-        /** The author's picture. Null, undefined or empty all mean "no picture". */
-        avatarSrc?: string | null;
-        // The same contract both of the implementations this family replaces work under.
+    defineProps<
+        {
+            /** Who wrote it. Also the source of the initials, unless `initials` is given. */
+            author: string;
+            /** One or two letters. Without it the family derives them from `author`. */
+            initials?: string;
+            /** The author's picture. Null, undefined or empty all mean "no picture". */
+            avatarSrc?: string | null;
+            // The same contract both of the implementations this family replaces work under.
 
-        /**
-         * The body, as HTML. The consumer sanitises it: this family draws what it is given. A
-         * consumer that will not hand over HTML uses the `body` slot instead.
-         */
-        body?: string;
-        /** Already formatted, by the consumer. */
-        timestamp?: string;
-        /** The machine value for `<time datetime>`. Without it no `<time>` element is drawn. */
-        datetime?: string;
-        /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
-        density?: 'card' | 'row';
-        /** The answer role: the smaller avatar, at either density. */
-        answer?: boolean;
-        /** Draws a dot that marks the comment as not yet read. */
-        unread?: boolean;
-        /** The role pill's text — the consumer's own word for what the author is. */
-        role?: string;
-        // This file keeps no second copy of `Badge`'s default.
+            /**
+             * The body, as HTML. The consumer sanitises it: this family draws what it is given. A
+             * consumer that will not hand over HTML uses the `body` slot instead.
+             */
+            body?: string;
+            /** Already formatted, by the consumer. */
+            timestamp?: string;
+            /** The machine value for `<time datetime>`. Without it no `<time>` element is drawn. */
+            datetime?: string;
+            /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
+            density?: 'card' | 'row';
+            /** The answer role: the smaller avatar, at either density. */
+            answer?: boolean;
+            /** Draws a dot that marks the comment as not yet read. */
+            unread?: boolean;
+            /** The role pill's text — the consumer's own word for what the author is. */
+            role?: string;
+            // This file keeps no second copy of `Badge`'s default.
 
-        /** The role pill's tone. Left out, `Badge`'s own default stands. */
-        roleTone?: Tone;
-        /** Drawn as a 3px edge in the level's tone, plus a badge carrying its label. */
-        level?: CommentLevel;
-        /** The list the fallback tone is positioned in; only needed when `level.tone` is absent. */
-        levels?: readonly CommentLevel[];
-        /**
-         * The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not
-         * given.
-         */
-        unreadLabel?: string;
-        class?: string;
-    }>(),
+            /** The role pill's tone. Left out, `Badge`'s own default stands. */
+            roleTone?: Tone;
+            /** Drawn as a 3px edge in the level's tone, plus a badge carrying its label. */
+            level?: CommentLevel;
+            /** The list the fallback tone is positioned in; only needed when `level.tone` is absent. */
+            levels?: readonly CommentLevel[];
+            /**
+             * The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not
+             * given.
+             */
+            unreadLabel?: string;
+            class?: string;
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
+    >(),
     { density: 'card' },
 );
 

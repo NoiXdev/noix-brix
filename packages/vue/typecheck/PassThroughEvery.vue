@@ -34,6 +34,7 @@ import {
     Combobox,
     CommentAttachment,
     CommentAttachments,
+    CommentMessage,
     CommentThread,
     ConfirmDialog,
     ContextMenu,
@@ -212,6 +213,10 @@ function noop(): void {}
     <CommentComposer v-bind="need(CommentComposer)" title="x" />
     <CommentComposer v-bind="need(CommentComposer)" @click="noop" />
     <CommentComposer v-bind="need(CommentComposer)" @focus="noop" />
+    <CommentMessage v-bind="need(CommentMessage)" id="x" />
+    <CommentMessage v-bind="need(CommentMessage)" title="x" />
+    <CommentMessage v-bind="need(CommentMessage)" @click="noop" />
+    <CommentMessage v-bind="need(CommentMessage)" @focus="noop" />
     <CommentThread v-bind="need(CommentThread)" id="x" />
     <CommentThread v-bind="need(CommentThread)" title="x" />
     <CommentThread v-bind="need(CommentThread)" @click="noop" />
