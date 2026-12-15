@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonPassThrough } from '../../lib/passThrough';
 import {
     SEARCH_SELECT_LABELS,
     formatLabel,
@@ -102,64 +103,66 @@ import type { SearchSelectAction, SearchSelectOption } from './types';
  * `class` lands on the outer box, which is what the panel is measured against.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The chosen option's value, or `null` for none. */
-        modelValue: string | number | null;
-        /**
-         * The options to choose from, each a `value` and a `label`, optionally disabled, described,
-         * hinted, grouped and placed in a tree.
-         */
-        options: readonly SearchSelectOption[];
-        /** The trigger's id, so a `<label for>` can name it. */
-        id?: string;
-        /** The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given. */
-        placeholder?: string;
-        /**
-         * The trigger's text while `modelValue` is a value no option holds, so a stored value
-         * the list no longer offers is shown rather than read as empty. An option that holds the
-         * value wins. Without it such a value shows the placeholder.
-         */
-        selectedLabel?: string;
-        /**
-         * With `serverFilter`, opening the list emits `search` with `''` at once, not debounced,
-         * so a remote list loads its first page. Without `serverFilter` it does nothing.
-         */
-        searchOnOpen?: boolean;
-        /** Overrides the label contract's `search` for this control's search field. */
-        searchPlaceholder?: string;
-        /** Overrides the label contract's `noMatches` for this control's empty list. */
-        emptyText?: string;
-        /**
-         * With a kept value no option holds, draws it as unavailable: the value in italic and a
-         * neutral tag before the clear button. A value an option holds is drawn as usual. Give it
-         * with `selectedLabel`: the raw value is never drawn, so without a label the trigger reads
-         * the placeholder in italic with the tag.
-         */
-        selectedUnavailable?: boolean;
-        /** The unavailable tag's words; the label contract's `selectUnavailable` when not given. */
-        unavailableLabel?: string;
-        /** Draws the chosen option's hint after its label in the closed trigger. */
-        hintInTrigger?: boolean;
-        /** Greys the trigger out; the list does not open. */
-        disabled?: boolean;
-        /** Draws a clear button beside the trigger while a value is chosen; on by default. */
-        clearable?: boolean;
-        /** Shows a loading line in place of the list while the caller fetches options. */
-        loading?: boolean;
-        /** Offers a quick-create row for a typed term that matches no option exactly. */
-        creatable?: boolean;
-        /**
-         * Rows at the end of the list that do something rather than choose a value, each an `id`,
-         * a `label`, an optional `icon` and an `onSelect`. Drawn after the options and the
-         * quick-create row, below a rule, whatever is typed. Without it, or with an empty array,
-         * the list is drawn as before.
-         */
-        actions?: readonly SearchSelectAction[];
-        // When true the component stops filtering locally and defers to the parent,
-        // which reacts to `search` and feeds back a pre-filtered `options` list.
-        serverFilter?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The chosen option's value, or `null` for none. */
+            modelValue: string | number | null;
+            /**
+             * The options to choose from, each a `value` and a `label`, optionally disabled, described,
+             * hinted, grouped and placed in a tree.
+             */
+            options: readonly SearchSelectOption[];
+            /** The trigger's id, so a `<label for>` can name it. */
+            id?: string;
+            /** The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given. */
+            placeholder?: string;
+            /**
+             * The trigger's text while `modelValue` is a value no option holds, so a stored value
+             * the list no longer offers is shown rather than read as empty. An option that holds the
+             * value wins. Without it such a value shows the placeholder.
+             */
+            selectedLabel?: string;
+            /**
+             * With `serverFilter`, opening the list emits `search` with `''` at once, not debounced,
+             * so a remote list loads its first page. Without `serverFilter` it does nothing.
+             */
+            searchOnOpen?: boolean;
+            /** Overrides the label contract's `search` for this control's search field. */
+            searchPlaceholder?: string;
+            /** Overrides the label contract's `noMatches` for this control's empty list. */
+            emptyText?: string;
+            /**
+             * With a kept value no option holds, draws it as unavailable: the value in italic and a
+             * neutral tag before the clear button. A value an option holds is drawn as usual. Give it
+             * with `selectedLabel`: the raw value is never drawn, so without a label the trigger reads
+             * the placeholder in italic with the tag.
+             */
+            selectedUnavailable?: boolean;
+            /** The unavailable tag's words; the label contract's `selectUnavailable` when not given. */
+            unavailableLabel?: string;
+            /** Draws the chosen option's hint after its label in the closed trigger. */
+            hintInTrigger?: boolean;
+            /** Greys the trigger out; the list does not open. */
+            disabled?: boolean;
+            /** Draws a clear button beside the trigger while a value is chosen; on by default. */
+            clearable?: boolean;
+            /** Shows a loading line in place of the list while the caller fetches options. */
+            loading?: boolean;
+            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            creatable?: boolean;
+            /**
+             * Rows at the end of the list that do something rather than choose a value, each an `id`,
+             * a `label`, an optional `icon` and an `onSelect`. Drawn after the options and the
+             * quick-create row, below a rule, whatever is typed. Without it, or with an empty array,
+             * the list is drawn as before.
+             */
+            actions?: readonly SearchSelectAction[];
+            // When true the component stops filtering locally and defers to the parent,
+            // which reacts to `search` and feeds back a pre-filtered `options` list.
+            serverFilter?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+    >(),
     {
         placeholder: undefined,
         selectedLabel: undefined,

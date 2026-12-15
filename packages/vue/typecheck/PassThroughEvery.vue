@@ -95,6 +95,7 @@ import {
     RowActions,
     SaveBar,
     SearchField,
+    SearchSelect,
     Section,
     SectionAction,
     SectionContent,
@@ -581,6 +582,10 @@ function noop(): void {}
     <SearchField v-bind="need(SearchField)" title="x" />
     <SearchField v-bind="need(SearchField)" @click="noop" />
     <SearchField v-bind="need(SearchField)" @focus="noop" />
+    <SearchSelect v-bind="need(SearchSelect)" id="x" />
+    <SearchSelect v-bind="need(SearchSelect)" title="x" />
+    <SearchSelect v-bind="need(SearchSelect)" @click="noop" />
+    <SearchSelect v-bind="need(SearchSelect)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />
