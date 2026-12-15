@@ -90,6 +90,7 @@ import { CommentComposer } from '../src/components/comments/composer';
 import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
 import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
+import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -398,6 +399,10 @@ function noop(): void {}
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />
     <IconPicker v-bind="need(IconPicker)" @focus="noop" />
+    <ImageCropDialog v-bind="need(ImageCropDialog)" id="x" />
+    <ImageCropDialog v-bind="need(ImageCropDialog)" title="x" />
+    <ImageCropDialog v-bind="need(ImageCropDialog)" @click="noop" />
+    <ImageCropDialog v-bind="need(ImageCropDialog)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
