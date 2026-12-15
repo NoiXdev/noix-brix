@@ -85,7 +85,7 @@ describe('the appearance picker page', () => {
         );
     });
 
-    it('mounts the eleven pickers the Vue page mounts, with the same layouts', () => {
+    it('mounts the twelve pickers the Vue page mounts, with the same layouts', () => {
         const { container } = render(<AppearanceView />);
         const pickers = [...container.querySelectorAll('[data-slot="appearance-picker"]')];
 
@@ -98,6 +98,7 @@ describe('the appearance picker page', () => {
             'rows',
             'rows',
             'rows',
+            'popover',
             'popover',
             'popover',
             'popover',

@@ -30,6 +30,15 @@
             "source": "brix"
           },
           {
+            "name": "themeLabels",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "A display name per theme, keyed by the name as `themes` lists it. A theme with no entry, or an entry that is empty once trimmed, shows its name capitalised; a key that names no listed theme is ignored. Only what is drawn changes, never the value stored, written or emitted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "storagePrefix",
             "type": "string",
             "required": true,
@@ -196,6 +205,15 @@
             "required": true,
             "default": null,
             "description": "The theme names on offer, in order. A name is a `data-brix-theme` value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "themeLabels",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "A display name per theme, keyed by the name as `themes` lists it. A theme with no entry, or an entry that is empty once trimmed, shows its name capitalised; a key that names no listed theme is ignored. Only what is drawn changes, never the value stored, written or emitted.",
             "kind": "prop",
             "source": "brix"
           },

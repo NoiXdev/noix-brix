@@ -348,6 +348,21 @@ onUnmounted(() => {
                     </p>
                 </div>
             </DemoBlock>
+
+            <DemoBlock
+                title="A display name per theme"
+                note="`themeLabels` names a theme by what it should read as. The stored value stays
+                      the attribute's, here `noix`, which could not spell the name drawn."
+            >
+                <div class="grid max-w-2xl gap-3">
+                    <AppearancePicker
+                        :themes="themes"
+                        :theme-labels="{ noix: 'Nuts & bolts' }"
+                        storage-prefix="brix"
+                        layout="popover"
+                    />
+                </div>
+            </DemoBlock>
             <pre
                 class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
             ><code>&lt;AppearancePicker :themes="['kingfisher', 'graphite']" storage-prefix="brix" layout="popover" /&gt;</code></pre>

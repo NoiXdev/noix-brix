@@ -1926,3 +1926,43 @@ describe('the visible reason', () => {
         expect(note(root)).toBeNull();
     });
 });
+
+describe('themeLabels', () => {
+    const LABELS = { graphite: 'Cast iron', ghost: 'Nobody' };
+
+    // Fails if: an option, in either layout, draws the derived name where a label is given.
+    it('draws a given label for an option in both layouts and keeps the value', () => {
+        const rows = mountPicker({ themeLabels: LABELS });
+        const option = byId(rows.container, 'appearance-theme-graphite');
+        expect(option.textContent).toBe('Cast iron');
+        expect(byId(rows.container, 'appearance-theme-kingfisher').textContent).toBe('Kingfisher');
+        fireEvent.click(option);
+        expect(root().dataset.brixTheme).toBe('graphite');
+        expect(localStorage.getItem('k.theme')).toBe('graphite');
+
+        cleanup();
+        const panel = mountOpen({ themeLabels: LABELS });
+        expect(byId(panel.container, 'appearance-theme-graphite').textContent).toBe('Cast iron');
+    });
+
+    // Fails if: the trigger still names the derived theme name.
+    it('names the shown theme by its label on the trigger', () => {
+        applyThemeName('graphite', 'k.theme');
+        const picker = mountPicker({ layout: 'popover', themeLabels: LABELS });
+        const text = byId(picker.container, 'appearance-trigger').textContent;
+        expect(text).toContain('Cast iron');
+        expect(text).not.toContain('Graphite');
+    });
+
+    // Fails if: an empty or whitespace label is drawn, or an unknown key adds an option.
+    it('falls back for an empty label and ignores a key that names no theme', () => {
+        const picker = mountPicker({
+            themeLabels: { graphite: '', kingfisher: '   ', ghost: 'X' },
+        });
+        expect(byId(picker.container, 'appearance-theme-graphite').textContent).toBe('Graphite');
+        expect(byId(picker.container, 'appearance-theme-kingfisher').textContent).toBe(
+            'Kingfisher',
+        );
+        expect(byId(picker.container, 'appearance-theme-ghost')).toBeNull();
+    });
+});

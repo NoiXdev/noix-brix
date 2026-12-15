@@ -68,8 +68,8 @@ function mountPicker(
 }
 
 /** Opens the popover and returns the picker, attached so that focus is real. */
-async function mountOpen(): Promise<VueWrapper> {
-    const picker = mountPicker({ layout: 'popover' }, { attachTo: document.body });
+async function mountOpen(props: Record<string, unknown> = {}): Promise<VueWrapper> {
+    const picker = mountPicker({ layout: 'popover', ...props }, { attachTo: document.body });
     await picker.find('[data-testid="appearance-trigger"]').trigger('click');
 
     return picker;
@@ -1733,5 +1733,41 @@ describe('the visible reason', () => {
         const reason = picker.get('[data-slot="appearance-disabled-reason"]');
         expect(reason.classes()).toEqual(['sr-only']);
         expect(note(picker).exists()).toBe(false);
+    });
+});
+
+describe('themeLabels', () => {
+    const LABELS = { graphite: 'Cast iron', ghost: 'Nobody' };
+
+    // Fails if: an option, in either layout, draws the derived name where a label is given.
+    it('draws a given label for an option in both layouts and keeps the value', async () => {
+        const rows = mountPicker({ themeLabels: LABELS });
+        const option = rows.get('[data-testid="appearance-theme-graphite"]');
+        expect(option.text()).toBe('Cast iron');
+        expect(rows.get('[data-testid="appearance-theme-kingfisher"]').text()).toBe('Kingfisher');
+        await option.trigger('click');
+        expect(document.documentElement.dataset.brixTheme).toBe('graphite');
+        expect(localStorage.getItem('k.theme')).toBe('graphite');
+
+        const panel = await mountOpen({ themeLabels: LABELS });
+        expect(panel.get('[data-testid="appearance-theme-graphite"]').text()).toBe('Cast iron');
+    });
+
+    // Fails if: the trigger still names the derived theme name.
+    it('names the shown theme by its label on the trigger', () => {
+        applyThemeName('graphite', 'k.theme');
+        const picker = mountPicker({ layout: 'popover', themeLabels: LABELS });
+        expect(picker.get('[data-testid="appearance-trigger"]').text()).toContain('Cast iron');
+        expect(picker.get('[data-testid="appearance-trigger"]').text()).not.toContain('Graphite');
+    });
+
+    // Fails if: an empty or whitespace label is drawn, or an unknown key adds an option.
+    it('falls back for an empty label and ignores a key that names no theme', () => {
+        const picker = mountPicker({
+            themeLabels: { graphite: '', kingfisher: '   ', ghost: 'X' },
+        });
+        expect(picker.get('[data-testid="appearance-theme-graphite"]').text()).toBe('Graphite');
+        expect(picker.get('[data-testid="appearance-theme-kingfisher"]').text()).toBe('Kingfisher');
+        expect(picker.find('[data-testid="appearance-theme-ghost"]').exists()).toBe(false);
     });
 });

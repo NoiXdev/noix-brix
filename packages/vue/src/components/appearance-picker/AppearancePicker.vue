@@ -90,8 +90,9 @@ defineOptions({ inheritAttrs: false });
  * offer. An empty array draws no group at all; whether that is worth a control is the caller's.
  *
  * The theme names are the consumer's data, not wording: `themes` lists them, their
- * display name is derived from the name itself, and the label contract — which cannot
- * know them — is not asked.
+ * display name is `themeLabels[name]` when the consumer gives one (not empty once trimmed),
+ * and the name itself, capitalised, otherwise. The label contract — which cannot know
+ * them — is not asked. The label is what is drawn and named; the value stays the name.
  *
  * What it shows is read from the document, and the two density axes read their attribute
  * only — no storage fallback, because an absent attribute IS 'normal'. So on a page where
@@ -118,6 +119,13 @@ const props = withDefaults(
     defineProps<{
         /** The theme names on offer, in order. A name is a `data-brix-theme` value. */
         themes: string[];
+        /**
+         * A display name per theme, keyed by the name as `themes` lists it. A theme with no
+         * entry, or an entry that is empty once trimmed, shows its name capitalised; a key
+         * that names no listed theme is ignored. Only what is drawn changes, never the value
+         * stored, written or emitted.
+         */
+        themeLabels?: Record<string, string>;
         /** Prefix of the four storage keys, as handed to `initAppearance`. */
         storagePrefix: string;
         /**
@@ -360,6 +368,11 @@ function pick(group: AppearanceGroupName, value: string): void {
 
 /** A theme's display name: its own name, capitalised. See the note on the props. */
 function themeName(name: string): string {
+    const given = Object.hasOwn(props.themeLabels ?? {}, name)
+        ? props.themeLabels?.[name]?.trim()
+        : undefined;
+    if (given) return given;
+
     return name.charAt(0).toUpperCase() + name.slice(1);
 }
 

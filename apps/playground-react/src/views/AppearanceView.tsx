@@ -362,6 +362,21 @@ export function AppearanceView() {
                             </p>
                         </div>
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="A display name per theme"
+                        note="`themeLabels` names a theme by what it should read as. The stored value
+                      stays the attribute's, here `noix`, which could not spell the name drawn."
+                    >
+                        <div className="grid max-w-2xl gap-3">
+                            <AppearancePicker
+                                themes={themes}
+                                themeLabels={{ noix: 'Nuts & bolts' }}
+                                storagePrefix="brix"
+                                layout="popover"
+                            />
+                        </div>
+                    </DemoBlock>
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>
                             {`<AppearancePicker themes={['kingfisher', 'graphite']} storagePrefix="brix" layout="popover" />`}
