@@ -64,6 +64,7 @@ import {
     JsonViewer,
     Keycap,
     Label,
+    LogViewer,
     MenuContent,
     MenuItem,
     MenuSubContent,
@@ -426,6 +427,10 @@ function noop(): void {}
     <Label v-bind="need(Label)" title="x" />
     <Label v-bind="need(Label)" @click="noop" />
     <Label v-bind="need(Label)" @focus="noop" />
+    <LogViewer v-bind="need(LogViewer)" id="x" />
+    <LogViewer v-bind="need(LogViewer)" title="x" />
+    <LogViewer v-bind="need(LogViewer)" @click="noop" />
+    <LogViewer v-bind="need(LogViewer)" @focus="noop" />
     <MenuContent v-bind="need(MenuContent)" id="x" />
     <MenuContent v-bind="need(MenuContent)" title="x" />
     <MenuContent v-bind="need(MenuContent)" @click="noop" />
