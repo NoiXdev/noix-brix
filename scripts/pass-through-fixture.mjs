@@ -45,8 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // keycap
-    'Keycap',
     // log-viewer
     'LogViewer',
     // menu

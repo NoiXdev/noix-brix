@@ -62,6 +62,7 @@ import {
     IconPicker,
     Input,
     JsonViewer,
+    Keycap,
     Label,
     MenuContent,
     MenuItem,
@@ -417,6 +418,10 @@ function noop(): void {}
     <JsonViewer v-bind="need(JsonViewer)" title="x" />
     <JsonViewer v-bind="need(JsonViewer)" @click="noop" />
     <JsonViewer v-bind="need(JsonViewer)" @focus="noop" />
+    <Keycap v-bind="need(Keycap)" id="x" />
+    <Keycap v-bind="need(Keycap)" title="x" />
+    <Keycap v-bind="need(Keycap)" @click="noop" />
+    <Keycap v-bind="need(Keycap)" @focus="noop" />
     <Label v-bind="need(Label)" id="x" />
     <Label v-bind="need(Label)" title="x" />
     <Label v-bind="need(Label)" @click="noop" />
