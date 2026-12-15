@@ -134,6 +134,8 @@ import {
     StatTile,
     StatusDot,
     Stepper,
+    Switch,
+    SwitchField,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -735,6 +737,14 @@ function noop(): void {}
     <Stepper v-bind="need(Stepper)" title="x" />
     <Stepper v-bind="need(Stepper)" @click="noop" />
     <Stepper v-bind="need(Stepper)" @focus="noop" />
+    <Switch v-bind="need(Switch)" id="x" />
+    <Switch v-bind="need(Switch)" title="x" />
+    <Switch v-bind="need(Switch)" @click="noop" />
+    <Switch v-bind="need(Switch)" @focus="noop" />
+    <SwitchField v-bind="need(SwitchField)" id="x" />
+    <SwitchField v-bind="need(SwitchField)" title="x" />
+    <SwitchField v-bind="need(SwitchField)" @click="noop" />
+    <SwitchField v-bind="need(SwitchField)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />

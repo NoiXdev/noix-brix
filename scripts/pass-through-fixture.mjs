@@ -58,9 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // switch
-    'Switch',
-    'SwitchField',
     // table
     'Table',
     'TableBody',

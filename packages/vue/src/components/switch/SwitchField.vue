@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonPassThrough } from '../../lib/passThrough';
 import { computed, useAttrs, useId, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -67,28 +68,30 @@ defineOptions({ inheritAttrs: false });
  * of rows (a `div role="group"` bound to its `attrs`), not each switch.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Whether the switch is on. Leave it out and the row keeps its own state. */
-        modelValue?: boolean;
-        /** The visible name of the switch. Leave it out only for a switch named by `aria-label`. */
-        label?: string;
-        /** A line under the label, read as the switch's description. */
-        description?: string;
-        /** Greys the row out and ignores presses. */
-        disabled?: boolean;
-        /**
-         * Disables the row and says why: the switch stays focusable (`aria-disabled`), ignores
-         * presses, and the reason is read as part of its description.
-         */
-        disabledReason?: string;
-        /** `end`, the settings row, puts the switch last; `start` puts it first. */
-        side?: 'start' | 'end';
-        /** `sm` draws the smaller switch. */
-        size?: 'default' | 'sm';
-        /** The id of the switch; generated when left out. */
-        id?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** Whether the switch is on. Leave it out and the row keeps its own state. */
+            modelValue?: boolean;
+            /** The visible name of the switch. Leave it out only for a switch named by `aria-label`. */
+            label?: string;
+            /** A line under the label, read as the switch's description. */
+            description?: string;
+            /** Greys the row out and ignores presses. */
+            disabled?: boolean;
+            /**
+             * Disables the row and says why: the switch stays focusable (`aria-disabled`), ignores
+             * presses, and the reason is read as part of its description.
+             */
+            disabledReason?: string;
+            /** `end`, the settings row, puts the switch last; `start` puts it first. */
+            side?: 'start' | 'end';
+            /** `sm` draws the smaller switch. */
+            size?: 'default' | 'sm';
+            /** The id of the switch; generated when left out. */
+            id?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+    >(),
     {
         modelValue: undefined,
         label: undefined,

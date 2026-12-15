@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonPassThrough } from '../../lib/passThrough';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -21,17 +22,19 @@ import { latchedModel } from '../../lib/latchedModel';
  * resting edge of a field is about 1.3:1 in light, which leaves an off switch nearly invisible.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Whether the switch is on. Leave it out and the switch keeps its own state. */
-        modelValue?: boolean;
-        /** Greys the switch out and ignores presses. */
-        disabled?: boolean;
-        /** The id of the button, so a `<label for>` can name it. */
-        id?: string;
-        /** `sm` draws a smaller track and thumb. */
-        size?: 'default' | 'sm';
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** Whether the switch is on. Leave it out and the switch keeps its own state. */
+            modelValue?: boolean;
+            /** Greys the switch out and ignores presses. */
+            disabled?: boolean;
+            /** The id of the button, so a `<label for>` can name it. */
+            id?: string;
+            /** `sm` draws a smaller track and thumb. */
+            size?: 'default' | 'sm';
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+    >(),
     // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled `false`.
     { modelValue: undefined, size: 'default' },
 );
