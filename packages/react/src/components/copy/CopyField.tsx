@@ -80,11 +80,12 @@ const MASK = '•'.repeat(24);
  * the buttons' focus rings.
  *
  * `wrap` lets the value, or `display`, wrap onto as many lines as it needs, broken anywhere a run
- * without spaces would overflow, instead of being cut: the box grows from its 36px and the buttons
- * stay at its top end. A one-line value sits where it sits without `wrap`. A masked value keeps
- * one line while it is hidden and wraps once it is revealed. A copy by hand of the whole wrapped
- * display still puts the plain value on the clipboard. While it wraps, the box and the value carry
- * `data-wrap`, which the touch size reads to keep a one-line value where it is.
+ * without spaces would overflow, instead of being cut: the box grows from its one-line height
+ * (36px at the normal size, 50px at the touch size) and the buttons stay at its top end. A
+ * one-line value sits where it sits without `wrap`. A masked value keeps one line while it is
+ * hidden and wraps once it is revealed. A copy by hand of the whole wrapped display still puts
+ * the plain value on the clipboard. While it wraps, the box and the value carry `data-wrap`,
+ * which the touch size reads to keep a one-line value where it is.
  */
 export function CopyField({
     value,
