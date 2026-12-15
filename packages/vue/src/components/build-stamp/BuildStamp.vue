@@ -2,6 +2,7 @@
 import { BUILD_STAMP_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { hasContent } from '../../lib/slotContent';
 import { computed, useSlots } from 'vue';
 import BuildStampLine from './BuildStampLine.vue';
@@ -34,12 +35,14 @@ import BuildStampLine from './BuildStampLine.vue';
  * follow it with no separator, so when the column is narrow they move under the version together.
  * Without it, or with a slot that renders nothing, the markup is exactly the line above.
  */
-const props = defineProps<{
-    /** The build's version. Absent means there is no build, and the mark says DEV. */
-    version?: string;
-    /** The short commit the build was cut from; null or absent where there is none to name. */
-    commit?: string | null;
-}>();
+const props = defineProps<
+    {
+        /** The build's version. Absent means there is no build, and the mark says DEV. */
+        version?: string;
+        /** The short commit the build was cut from; null or absent where there is none to name. */
+        commit?: string | null;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** Trailing items drawn after the build as one group, such as status dots. */

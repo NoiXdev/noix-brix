@@ -14,6 +14,7 @@ import {
     BlockingScreen,
     Board,
     Breadcrumbs,
+    BuildStamp,
     Button,
     ConfirmDialog,
     Dialog,
@@ -80,6 +81,10 @@ function noop(): void {}
     <Breadcrumbs v-bind="need(Breadcrumbs)" title="x" />
     <Breadcrumbs v-bind="need(Breadcrumbs)" @click="noop" />
     <Breadcrumbs v-bind="need(Breadcrumbs)" @focus="noop" />
+    <BuildStamp v-bind="need(BuildStamp)" id="x" />
+    <BuildStamp v-bind="need(BuildStamp)" title="x" />
+    <BuildStamp v-bind="need(BuildStamp)" @click="noop" />
+    <BuildStamp v-bind="need(BuildStamp)" @focus="noop" />
     <Button v-bind="need(Button)" id="x" />
     <Button v-bind="need(Button)" title="x" />
     <Button v-bind="need(Button)" @click="noop" />
