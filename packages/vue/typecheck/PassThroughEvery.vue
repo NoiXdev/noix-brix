@@ -129,6 +129,7 @@ import {
     SortableList,
     Sparkline,
     Spinner,
+    SplitButton,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -710,6 +711,10 @@ function noop(): void {}
     <Spinner v-bind="need(Spinner)" title="x" />
     <Spinner v-bind="need(Spinner)" @click="noop" />
     <Spinner v-bind="need(Spinner)" @focus="noop" />
+    <SplitButton v-bind="need(SplitButton)" id="x" />
+    <SplitButton v-bind="need(SplitButton)" title="x" />
+    <SplitButton v-bind="need(SplitButton)" @click="noop" />
+    <SplitButton v-bind="need(SplitButton)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
