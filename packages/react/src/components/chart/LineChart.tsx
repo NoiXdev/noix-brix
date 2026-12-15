@@ -375,6 +375,7 @@ export function LineChart({
                     value: threshold.value,
                     label: threshold.label,
                     band: threshold.band,
+                    tone: threshold.tone,
                     line: tone.line,
                     ink: tone.ink,
                     wash: washOf(tone.line, 0.08),
