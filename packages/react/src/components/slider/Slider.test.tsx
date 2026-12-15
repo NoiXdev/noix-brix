@@ -197,6 +197,7 @@ describe('Slider', () => {
             const thumb = thumbs(container)[0]!;
             expect(thumb.hasAttribute('tabindex')).toBe(false);
             expect(thumb.getAttribute('data-disabled')).toBe('');
+            expect(thumb.getAttribute('aria-disabled')).toBe('true');
             expect(thumb.classList).not.toContain('hover:ring-4');
             fireEvent.keyDown(thumb, { key: 'ArrowRight' });
             expect(onValueChange).not.toHaveBeenCalled();
@@ -458,6 +459,17 @@ describe('Slider', () => {
         );
         const data = new FormData(container.querySelector('form')!);
         expect([...data.entries()]).toEqual([['tubes', '7']]);
+    });
+
+    it('says each thumb of a disabled range is disabled, and an enabled one is not', () => {
+        const off = render(<Slider aria-label="Window" value={[10, 40]} disabled />);
+        expect(thumbs(off.container).map((t) => t.getAttribute('aria-disabled'))).toEqual([
+            'true',
+            'true',
+        ]);
+        cleanup();
+        const on = render(<Slider aria-label="Window" value={[10, 40]} />);
+        expect(thumbs(on.container).some((t) => t.hasAttribute('aria-disabled'))).toBe(false);
     });
 
     it('submits each end of a range, and nothing while disabled', () => {

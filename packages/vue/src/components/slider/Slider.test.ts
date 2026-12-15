@@ -176,6 +176,7 @@ describe('Slider', () => {
             const thumb = thumbs(wrapper)[0]!;
             expect(thumb.attributes('tabindex')).toBeUndefined();
             expect(thumb.attributes('data-disabled')).toBe('');
+            expect(thumb.attributes('aria-disabled')).toBe('true');
             expect(thumb.classes()).not.toContain('hover:ring-4');
             await thumb.trigger('keydown', { key: 'ArrowRight' });
             await flushPromises();
@@ -462,6 +463,13 @@ describe('Slider', () => {
         await flushPromises();
         const data = new FormData(wrapper.element as HTMLFormElement);
         expect([...data.entries()]).toEqual([['tubes', '7']]);
+    });
+
+    it('says each thumb of a disabled range is disabled, and an enabled one is not', async () => {
+        const off = await make({ modelValue: [10, 40], disabled: true });
+        expect(thumbs(off).map((t) => t.attributes('aria-disabled'))).toEqual(['true', 'true']);
+        const on = await make({ modelValue: [10, 40] });
+        expect(thumbs(on).some((t) => t.attributes('aria-disabled') !== undefined)).toBe(false);
     });
 
     it('submits each end of a range, and nothing while disabled', async () => {

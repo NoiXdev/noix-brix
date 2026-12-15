@@ -387,6 +387,9 @@ export function Slider<V extends SliderValue = SliderValue>({
                         }
                         aria-labelledby={isRange ? undefined : consumer['aria-labelledby']}
                         aria-describedby={describedBy}
+                        // The library writes `aria-disabled` on its root only, which has no role
+                        // here; the thumb is what assistive technology reads.
+                        aria-disabled={disabled || undefined}
                         aria-invalid={invalid ? 'true' : undefined}
                         aria-valuetext={format ? format(each) : undefined}
                         data-dragging={dragging && index === dragThumb ? '' : undefined}
