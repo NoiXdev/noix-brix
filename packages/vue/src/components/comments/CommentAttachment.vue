@@ -9,6 +9,7 @@ import { computed, watchEffect } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -33,23 +34,25 @@ declare const process: { env: { NODE_ENV?: string } };
  * save under (`''` keeps the address's own). Neither is set by default, so a press opens the file
  * in the same tab.
  */
-const props = defineProps<{
-    /** The file's name, shown and read. */
-    name: string;
-    /** Where the file is opened or downloaded. */
-    href: string;
-    /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
-    size?: number | null;
-    /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
-    previewUrl?: string | null;
-    /** The file's media type, given to the link as its `type`. */
-    type?: string;
-    /** Where the link opens (`_blank`, a frame's name); drawn with `rel="noopener noreferrer"`. */
-    target?: string;
-    /** Marks the link as a download, with the name to save under; `''` keeps the address's. */
-    download?: string;
-    class?: string;
-}>();
+const props = defineProps<
+    {
+        /** The file's name, shown and read. */
+        name: string;
+        /** Where the file is opened or downloaded. */
+        href: string;
+        /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
+        size?: number | null;
+        /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
+        previewUrl?: string | null;
+        /** The file's media type, given to the link as its `type`. */
+        type?: string;
+        /** Where the link opens (`_blank`, a frame's name); drawn with `rel="noopener noreferrer"`. */
+        target?: string;
+        /** Marks the link as a download, with the name to save under; `''` keeps the address's. */
+        download?: string;
+        class?: string;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 /**
  * The address rule is core's `safeHref`, read as a link for `href` (so `blob:` is never a link,

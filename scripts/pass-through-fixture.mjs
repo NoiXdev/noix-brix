@@ -38,11 +38,7 @@ export const PROBES = Object.freeze([
  */
 export const PENDING = Object.freeze([
     // comments
-    'CommentAttachment',
-    'CommentAttachments',
-    'CommentComposer',
     'CommentMessage',
-    'CommentThread',
     // containers
     'Box',
     'Section',

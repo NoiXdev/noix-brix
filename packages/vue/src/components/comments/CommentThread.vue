@@ -13,6 +13,7 @@ import {
     type CommentNode,
     type CommentThreadEntry,
 } from './commentNode';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A conversation: comments in order, one level of answers under each, and — where there is more
@@ -54,47 +55,49 @@ import {
  * answer.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The top-level comments in order, each carrying its answers, with any events between
-         * them where they happened.
-         */
-        comments: readonly CommentThreadEntry[];
-        /**
-         * The level filter hides an event whose `levelKey` names a declared level, like a
-         * top-level comment. Off: every event is shown whatever the filter.
-         */
-        filterEvents?: boolean;
-        /** The levels a comment's `levelKey` is resolved against. */
-        levels?: readonly CommentLevel[];
-        /**
-         * The filter's value: a level key, or `''` for all of them. Controlled — the thread
-         * emits `update:filterLevel` and draws what it is then given.
-         */
-        filterLevel?: string;
-        /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
-        density?: 'card' | 'row';
-        /** The caller is fetching: a status line says so above the comments already given. */
-        loading?: boolean;
-        /** The status line while loading; the contract's `commentsLoading` when not given. */
-        loadingLabel?: string;
-        /**
-         * Shown when there are no comments at all; the contract's `commentsEmpty` when not given.
-         */
-        emptyLabel?: string;
-        /**
-         * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when
-         * not given.
-         */
-        emptyFilteredLabel?: string;
-        /**
-         * The filter's option for every level; the contract's `commentsAllLevels` when not given.
-         */
-        allLevelsLabel?: string;
-        /** The filter's accessible name; the contract's `commentsFilterName` when not given. */
-        filterLabel?: string;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /**
+             * The top-level comments in order, each carrying its answers, with any events between
+             * them where they happened.
+             */
+            comments: readonly CommentThreadEntry[];
+            /**
+             * The level filter hides an event whose `levelKey` names a declared level, like a
+             * top-level comment. Off: every event is shown whatever the filter.
+             */
+            filterEvents?: boolean;
+            /** The levels a comment's `levelKey` is resolved against. */
+            levels?: readonly CommentLevel[];
+            /**
+             * The filter's value: a level key, or `''` for all of them. Controlled — the thread
+             * emits `update:filterLevel` and draws what it is then given.
+             */
+            filterLevel?: string;
+            /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
+            density?: 'card' | 'row';
+            /** The caller is fetching: a status line says so above the comments already given. */
+            loading?: boolean;
+            /** The status line while loading; the contract's `commentsLoading` when not given. */
+            loadingLabel?: string;
+            /**
+             * Shown when there are no comments at all; the contract's `commentsEmpty` when not given.
+             */
+            emptyLabel?: string;
+            /**
+             * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when
+             * not given.
+             */
+            emptyFilteredLabel?: string;
+            /**
+             * The filter's option for every level; the contract's `commentsAllLevels` when not given.
+             */
+            allLevelsLabel?: string;
+            /** The filter's accessible name; the contract's `commentsFilterName` when not given. */
+            filterLabel?: string;
+            class?: string;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { density: 'card', filterLevel: '', filterEvents: false },
 );
 

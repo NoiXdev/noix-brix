@@ -16,6 +16,7 @@ import {
     toneInk,
     type CommentLevel,
 } from './commentLevels';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The box a comment is written in: the editor, a footer carrying who will be able to read it, and
@@ -55,38 +56,40 @@ import {
  * @slot header - - A strip above the editor, inside the box.
  * @slot hint - - Beside the level choice in the footer, before the send button.
  */
-const props = defineProps<{
-    /** The body as HTML. */
-    modelValue: string;
-    /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
-    levels?: readonly CommentLevel[];
-    /** The chosen level's key. Controlled; without it the composer names the narrowest. */
-    level?: string;
-    /**
-     * The level of the comment being answered. `undefined` is a new comment, so nothing
-     * constrains the choice; a key that is not in `levels` is an unknown parent, and then
-     * only the narrowest level stays enabled.
-     */
-    parentLevel?: string;
-    /** The consumer's own in-flight flag. Falling true to false releases the re-entry latch. */
-    busy?: boolean;
-    /**
-     * Disables the level choice and the send button, and makes the editor read-only: the text can
-     * be selected and copied, not changed, and its toolbar is disabled.
-     */
-    disabled?: boolean;
-    /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
-    limit?: number;
-    /** The send button's text; the contract's `commentsSend` when not given. */
-    sendLabel?: string;
-    /** The send button's text while `busy`; the contract's `commentsSending` when not given. */
-    sendingLabel?: string;
-    /** The level choice's accessible name; the contract's `commentsLevelName` when not given. */
-    levelName?: string;
-    /** The writing area's accessible name; the contract's `commentsBody` when not given. */
-    bodyLabel?: string;
-    class?: string;
-}>();
+const props = defineProps<
+    {
+        /** The body as HTML. */
+        modelValue: string;
+        /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
+        levels?: readonly CommentLevel[];
+        /** The chosen level's key. Controlled; without it the composer names the narrowest. */
+        level?: string;
+        /**
+         * The level of the comment being answered. `undefined` is a new comment, so nothing
+         * constrains the choice; a key that is not in `levels` is an unknown parent, and then
+         * only the narrowest level stays enabled.
+         */
+        parentLevel?: string;
+        /** The consumer's own in-flight flag. Falling true to false releases the re-entry latch. */
+        busy?: boolean;
+        /**
+         * Disables the level choice and the send button, and makes the editor read-only: the text can
+         * be selected and copied, not changed, and its toolbar is disabled.
+         */
+        disabled?: boolean;
+        /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
+        limit?: number;
+        /** The send button's text; the contract's `commentsSend` when not given. */
+        sendLabel?: string;
+        /** The send button's text while `busy`; the contract's `commentsSending` when not given. */
+        sendingLabel?: string;
+        /** The level choice's accessible name; the contract's `commentsLevelName` when not given. */
+        levelName?: string;
+        /** The writing area's accessible name; the contract's `commentsBody` when not given. */
+        bodyLabel?: string;
+        class?: string;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     /** The body as HTML, on every edit. */

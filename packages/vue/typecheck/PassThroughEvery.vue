@@ -30,6 +30,9 @@ import {
     ChipGroup,
     ColourPicker,
     Combobox,
+    CommentAttachment,
+    CommentAttachments,
+    CommentThread,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -50,6 +53,7 @@ import {
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
 import { CodeEditor } from '../src/components/code-editor/index';
+import { CommentComposer } from '../src/components/comments/composer';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -182,6 +186,22 @@ function noop(): void {}
     <Combobox v-bind="need(Combobox)" title="x" />
     <Combobox v-bind="need(Combobox)" @click="noop" />
     <Combobox v-bind="need(Combobox)" @focus="noop" />
+    <CommentAttachment v-bind="need(CommentAttachment)" id="x" />
+    <CommentAttachment v-bind="need(CommentAttachment)" title="x" />
+    <CommentAttachment v-bind="need(CommentAttachment)" @click="noop" />
+    <CommentAttachment v-bind="need(CommentAttachment)" @focus="noop" />
+    <CommentAttachments v-bind="need(CommentAttachments)" id="x" />
+    <CommentAttachments v-bind="need(CommentAttachments)" title="x" />
+    <CommentAttachments v-bind="need(CommentAttachments)" @click="noop" />
+    <CommentAttachments v-bind="need(CommentAttachments)" @focus="noop" />
+    <CommentComposer v-bind="need(CommentComposer)" id="x" />
+    <CommentComposer v-bind="need(CommentComposer)" title="x" />
+    <CommentComposer v-bind="need(CommentComposer)" @click="noop" />
+    <CommentComposer v-bind="need(CommentComposer)" @focus="noop" />
+    <CommentThread v-bind="need(CommentThread)" id="x" />
+    <CommentThread v-bind="need(CommentThread)" title="x" />
+    <CommentThread v-bind="need(CommentThread)" @click="noop" />
+    <CommentThread v-bind="need(CommentThread)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />
