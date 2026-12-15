@@ -30,6 +30,7 @@ import {
     Checkbox,
     Chip,
     ChipGroup,
+    ChoiceCards,
     CodeSnippet,
     ColourPicker,
     Combobox,
@@ -83,6 +84,7 @@ import {
     PopoverPanel,
     Prose,
     ProseTable,
+    RadioGroup,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -522,6 +524,14 @@ function noop(): void {}
     <QrCode v-bind="need(QrCode)" title="x" />
     <QrCode v-bind="need(QrCode)" @click="noop" />
     <QrCode v-bind="need(QrCode)" @focus="noop" />
+    <ChoiceCards v-bind="need(ChoiceCards)" id="x" />
+    <ChoiceCards v-bind="need(ChoiceCards)" title="x" />
+    <ChoiceCards v-bind="need(ChoiceCards)" @click="noop" />
+    <ChoiceCards v-bind="need(ChoiceCards)" @focus="noop" />
+    <RadioGroup v-bind="need(RadioGroup)" id="x" />
+    <RadioGroup v-bind="need(RadioGroup)" title="x" />
+    <RadioGroup v-bind="need(RadioGroup)" @click="noop" />
+    <RadioGroup v-bind="need(RadioGroup)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />

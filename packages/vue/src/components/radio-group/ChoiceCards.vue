@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, useAttrs, useId, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { latchedModel } from '../../lib/latchedModel';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { Badge } from '../badge';
 import type { RadioOption } from './radioOption';
 import { isOff, keyTarget, tabStopValue } from './radioKeys';
@@ -37,33 +38,35 @@ declare const process: { env: { NODE_ENV?: string } };
  * @slot icon - - A glyph in the card's tile, given the `option`. No tile is drawn without it.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The value of the chosen option, as `v-model`. With none given the group keeps its own.
-         * Once a value has been given the parent owns it, and a later `undefined` is nothing chosen.
-         */
-        modelValue?: string;
-        /** The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`. */
-        options: RadioOption[];
-        /**
-         * Names the group for a screen reader. May be left out when the group is given an
-         * `aria-labelledby` (a `FormField`'s `attrs` carry one), which names it instead.
-         */
-        groupLabel?: string;
-        /** Greys every card out; none can be chosen. */
-        disabled?: boolean;
-        /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
-        required?: boolean;
-        /**
-         * When given, a hidden input of this name carries the value for a native form, while an
-         * option that is still among the options is chosen and the group is enabled; otherwise
-         * nothing is submitted, as with native radios. `required` blocks no submit.
-         */
-        name?: string;
-        /** The group's `id`, for a `FormField`'s label and message. */
-        id?: string;
-        class?: string;
-    }>(),
+    defineProps<
+        {
+            /**
+             * The value of the chosen option, as `v-model`. With none given the group keeps its own.
+             * Once a value has been given the parent owns it, and a later `undefined` is nothing chosen.
+             */
+            modelValue?: string;
+            /** The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`. */
+            options: RadioOption[];
+            /**
+             * Names the group for a screen reader. May be left out when the group is given an
+             * `aria-labelledby` (a `FormField`'s `attrs` carry one), which names it instead.
+             */
+            groupLabel?: string;
+            /** Greys every card out; none can be chosen. */
+            disabled?: boolean;
+            /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
+            required?: boolean;
+            /**
+             * When given, a hidden input of this name carries the value for a native form, while an
+             * option that is still among the options is chosen and the group is enabled; otherwise
+             * nothing is submitted, as with native radios. `required` blocks no submit.
+             */
+            name?: string;
+            /** The group's `id`, for a `FormField`'s label and message. */
+            id?: string;
+            class?: string;
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
+    >(),
     {
         modelValue: undefined,
         groupLabel: undefined,
