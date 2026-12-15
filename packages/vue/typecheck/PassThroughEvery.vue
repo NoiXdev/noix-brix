@@ -26,6 +26,8 @@ import {
     CardTitle,
     ChangeDiff,
     Checkbox,
+    Chip,
+    ChipGroup,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -157,6 +159,14 @@ function noop(): void {}
     <Checkbox v-bind="need(Checkbox)" title="x" />
     <Checkbox v-bind="need(Checkbox)" @click="noop" />
     <Checkbox v-bind="need(Checkbox)" @focus="noop" />
+    <Chip v-bind="need(Chip)" id="x" />
+    <Chip v-bind="need(Chip)" title="x" />
+    <Chip v-bind="need(Chip)" @click="noop" />
+    <Chip v-bind="need(Chip)" @focus="noop" />
+    <ChipGroup v-bind="need(ChipGroup)" id="x" />
+    <ChipGroup v-bind="need(ChipGroup)" title="x" />
+    <ChipGroup v-bind="need(ChipGroup)" @click="noop" />
+    <ChipGroup v-bind="need(ChipGroup)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

@@ -22,6 +22,7 @@ import {
     CHIP_TOGGLE,
     CHIP_TOGGLE_PRESSED,
 } from './chipClasses';
+import type { ButtonPassThrough } from '../../lib/passThrough';
 
 // The attributes are bound by hand: the toggle's own click goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -40,36 +41,38 @@ defineOptions({ inheritAttrs: false });
  * @slot icon - - A leading glyph, drawn at 13px. A locked chip draws a lock in its place.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The visible text, and the base of the remove button's name. */
-        label: string;
-        /** `static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button). */
-        kind?: 'static' | 'removable' | 'toggle';
-        /** One of the five semantic tones. Static and removable chips only: a toggle ignores it. */
-        tone?: StateTone;
-        /** A number drawn after the label. */
-        count?: number;
-        /** Fades the chip and takes its button out of use. */
-        disabled?: boolean;
-        /** Draws a lock and no remove button, at full strength. */
-        locked?: boolean;
-        /** Why the chip is locked, read by assistive technology after "Locked". */
-        lockedReason?: string;
-        /** The remove button's whole name, in place of "Remove {label}". */
-        removeLabel?: string;
-        /**
-         * A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner
-         * in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy
-         * is not unavailable. Removable chips only.
-         */
-        busy?: boolean;
-        /**
-         * Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given
-         * the chip keeps its own state, starting unpressed. Once a value has been given the parent
-         * owns it, and a later `undefined` is drawn as not pressed.
-         */
-        pressed?: boolean;
-    }>(),
+    defineProps<
+        {
+            /** The visible text, and the base of the remove button's name. */
+            label: string;
+            /** `static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button). */
+            kind?: 'static' | 'removable' | 'toggle';
+            /** One of the five semantic tones. Static and removable chips only: a toggle ignores it. */
+            tone?: StateTone;
+            /** A number drawn after the label. */
+            count?: number;
+            /** Fades the chip and takes its button out of use. */
+            disabled?: boolean;
+            /** Draws a lock and no remove button, at full strength. */
+            locked?: boolean;
+            /** Why the chip is locked, read by assistive technology after "Locked". */
+            lockedReason?: string;
+            /** The remove button's whole name, in place of "Remove {label}". */
+            removeLabel?: string;
+            /**
+             * A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner
+             * in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy
+             * is not unavailable. Removable chips only.
+             */
+            busy?: boolean;
+            /**
+             * Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given
+             * the chip keeps its own state, starting unpressed. Once a value has been given the parent
+             * owns it, and a later `undefined` is drawn as not pressed.
+             */
+            pressed?: boolean;
+        } & /* @vue-ignore */ ButtonPassThrough
+    >(),
     {
         kind: 'static',
         tone: 'neutral',

@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { CHIP_GROUP } from './chipClasses';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The row a set of chips sits in, named as one group: a `div` with `role="group"`, drawn as the
@@ -20,12 +21,14 @@ import { CHIP_GROUP } from './chipClasses';
  *
  * @slot default - - The chips, as direct children.
  */
-const props = defineProps<{
-    /** The group's name, written as `aria-label`. */
-    label?: string;
-    /** Merged over the group's own classes, through `tailwind-merge`. */
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The group's name, written as `aria-label`. */
+        label?: string;
+        /** Merged over the group's own classes, through `tailwind-merge`. */
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 </script>
 
 <template>
