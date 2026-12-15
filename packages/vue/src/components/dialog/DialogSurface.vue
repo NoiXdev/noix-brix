@@ -29,6 +29,7 @@ import {
 } from './dialogPhone';
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
+import type { DialogPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -118,75 +119,80 @@ declare const process: { env: { NODE_ENV?: string } };
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** Whether the dialog is open. */
-        open: boolean;
-        class?: HTMLAttributes['class'];
-        /**
-         * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
-         * A control of the caller's own still closes it.
-         */
-        persistent?: boolean;
-        /**
-         * Names a surface that draws no heading of its own, as a visually hidden title.
-         * A surface whose slot renders its own `DialogTitle` needs none.
-         */
-        label?: string;
-        /**
-         * Says whether anything in this surface describes it. Reka generates an
-         * `aria-describedby` id on every dialog; the default keeps it, so a surface that draws a
-         * description is linked without being asked. A surface that draws none passes `false`,
-         * which clears the id and with it reka's "Missing `Description`" warning.
-         */
-        described?: boolean;
-        /**
-         * The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum
-         * height is fixed and there is no height prop. The default is `lg`.
-         * A caller's own `class` still wins over the step. A top or bottom edge is
-         * full width and ignores it, with a development warning; cap such a sheet with
-         * `class="max-w-md"` instead.
-         */
-        size?: DialogSize;
-        // The edges and their rules are in `dialogEdges.ts`.
+    defineProps<
+        {
+            /** Whether the dialog is open. */
+            open: boolean;
+            class?: HTMLAttributes['class'];
+            /**
+             * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
+             * A control of the caller's own still closes it.
+             */
+            persistent?: boolean;
+            /**
+             * Names a surface that draws no heading of its own, as a visually hidden title.
+             * A surface whose slot renders its own `DialogTitle` needs none.
+             */
+            label?: string;
+            /**
+             * Says whether anything in this surface describes it. Reka generates an
+             * `aria-describedby` id on every dialog; the default keeps it, so a surface that draws a
+             * description is linked without being asked. A surface that draws none passes `false`,
+             * which clears the id and with it reka's "Missing `Description`" warning.
+             */
+            described?: boolean;
+            /**
+             * The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum
+             * height is fixed and there is no height prop. The default is `lg`.
+             * A caller's own `class` still wins over the step. A top or bottom edge is
+             * full width and ignores it, with a development warning; cap such a sheet with
+             * `class="max-w-md"` instead.
+             */
+            size?: DialogSize;
+            // The edges and their rules are in `dialogEdges.ts`.
 
-        /**
-         * Draws the panel from an edge instead of the middle. Absent is the centred dialog, which
-         * is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is
-         * ignored by a top or bottom one.
-         */
-        edge?: DialogEdge;
-        /**
-         * Below this breakpoint the panel fills the screen: edge to edge, `100dvh` (which follows
-         * the browser's bars, not the on-screen keyboard), no radius. Above it the centred card,
-         * unchanged. Ignored with `edge` or `sheet`.
-         */
-        fullscreenBelow?: DialogFullscreenBelow;
-        /**
-         * Draws the panel as a bottom sheet, a phone part: full width at every viewport, a handle,
-         * an 18px top radius, at most `85dvh` tall. It takes the bottom edge, so `edge` is ignored
-         * beside it, and `size` is dropped, with a development warning.
-         */
-        sheet?: boolean;
-        /**
-         * Draws the sheet's handle row. `false` drops it, and everything else of the sheet stays.
-         * Ignored without `sheet`.
-         */
-        sheetHandle?: boolean;
-        /**
-         * Where the focus starts: the close button (here, the panel), the panel itself, or the
-         * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
-         */
-        initialFocus?: DialogInitialFocus;
-        /**
-         * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
-         * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
-         * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
-         * target the stacking layers rank the overlays against one another, and against the rest of the
-         * page only if the target is not inside a lower stacking context; in place, an ancestor with
-         * `overflow: hidden` clips it.
-         */
-        portalTarget?: PortalTarget;
-    }>(),
+            /**
+             * Draws the panel from an edge instead of the middle. Absent is the centred dialog, which
+             * is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is
+             * ignored by a top or bottom one.
+             */
+            edge?: DialogEdge;
+            /**
+             * Below this breakpoint the panel fills the screen: edge to edge, `100dvh` (which follows
+             * the browser's bars, not the on-screen keyboard), no radius. Above it the centred card,
+             * unchanged. Ignored with `edge` or `sheet`.
+             */
+            fullscreenBelow?: DialogFullscreenBelow;
+            /**
+             * Draws the panel as a bottom sheet, a phone part: full width at every viewport, a handle,
+             * an 18px top radius, at most `85dvh` tall. It takes the bottom edge, so `edge` is ignored
+             * beside it, and `size` is dropped, with a development warning.
+             */
+            sheet?: boolean;
+            /**
+             * Draws the sheet's handle row. `false` drops it, and everything else of the sheet stays.
+             * Ignored without `sheet`.
+             */
+            sheetHandle?: boolean;
+            /**
+             * Where the focus starts: the close button (here, the panel), the panel itself, or the
+             * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
+             */
+            initialFocus?: DialogInitialFocus;
+            /**
+             * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
+             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
+             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
+             * target the stacking layers rank the overlays against one another, and against the rest of the
+             * page only if the target is not inside a lower stacking context; in place, an ancestor with
+             * `overflow: hidden` clips it.
+             */
+            portalTarget?: PortalTarget;
+        } & /* @vue-ignore */ Omit<
+            DialogPassThrough,
+            'portalTarget' | 'onOpenAutoFocus' | 'onCloseAutoFocus'
+        >
+    >(),
     { described: true, sheetHandle: true },
 );
 const emits = defineEmits<{

@@ -46,6 +46,7 @@ import {
     DescriptionList,
     DetailLayout,
     Dialog,
+    DialogSurface,
     DiffView,
     Disclosure,
     Dropdown,
@@ -407,6 +408,10 @@ function noop(): void {}
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />
     <Dialog v-bind="need(Dialog)" @focus="noop" />
+    <DialogSurface v-bind="need(DialogSurface)" id="x" />
+    <DialogSurface v-bind="need(DialogSurface)" title="x" />
+    <DialogSurface v-bind="need(DialogSurface)" @click="noop" />
+    <DialogSurface v-bind="need(DialogSurface)" @focus="noop" />
     <DiffView v-bind="need(DiffView)" id="x" />
     <DiffView v-bind="need(DiffView)" title="x" />
     <DiffView v-bind="need(DiffView)" @click="noop" />

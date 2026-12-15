@@ -43,8 +43,6 @@ export const PENDING = Object.freeze([
     'SortableHead',
     'TableLoadingRow',
     'TableProgressRow',
-    // dialog
-    'DialogSurface',
     // menu
     'MenuCheckboxItem',
     'MenuGroup',
