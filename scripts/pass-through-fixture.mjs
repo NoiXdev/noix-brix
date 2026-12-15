@@ -45,8 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // duration-field
-    'DurationField',
     // empty-state
     'EmptyState',
     'Skeleton',
