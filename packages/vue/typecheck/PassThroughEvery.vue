@@ -51,6 +51,7 @@ import {
     EmptyState,
     ExpandCaret,
     FilePreview,
+    FileUpload,
     Input,
     Label,
     MenuContent,
@@ -348,6 +349,10 @@ function noop(): void {}
     <FilePreview v-bind="need(FilePreview)" title="x" />
     <FilePreview v-bind="need(FilePreview)" @click="noop" />
     <FilePreview v-bind="need(FilePreview)" @focus="noop" />
+    <FileUpload v-bind="need(FileUpload)" id="x" />
+    <FileUpload v-bind="need(FileUpload)" title="x" />
+    <FileUpload v-bind="need(FileUpload)" @click="noop" />
+    <FileUpload v-bind="need(FileUpload)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
