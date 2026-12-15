@@ -7,6 +7,7 @@
  * not ship.
  */
 import {
+    AddressField,
     Badge,
     Button,
     ConfirmDialog,
@@ -46,6 +47,10 @@ function noop(): void {}
 </script>
 
 <template>
+    <AddressField v-bind="need(AddressField)" id="x" />
+    <AddressField v-bind="need(AddressField)" title="x" />
+    <AddressField v-bind="need(AddressField)" @click="noop" />
+    <AddressField v-bind="need(AddressField)" @focus="noop" />
     <Badge v-bind="need(Badge)" id="x" />
     <Badge v-bind="need(Badge)" title="x" />
     <Badge v-bind="need(Badge)" @click="noop" />

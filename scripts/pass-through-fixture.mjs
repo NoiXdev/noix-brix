@@ -37,8 +37,6 @@ export const PROBES = Object.freeze([
  * four probes failed under `strictTemplates`. The list only shrinks.
  */
 export const PENDING = Object.freeze([
-    // address-field
-    'AddressField',
     // appearance-picker
     'AppearancePicker',
     // autofill
