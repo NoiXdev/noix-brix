@@ -208,6 +208,15 @@
             "source": "brix"
           },
           {
+            "name": "wrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the value wrap onto more lines instead of being cut with an ellipsis.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "revealed",
             "type": "boolean",
             "required": false,
@@ -457,6 +466,15 @@
             "required": false,
             "default": "false",
             "description": "Draws the shown-once warning strip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the value wrap onto more lines instead of being cut with an ellipsis.",
             "kind": "prop",
             "source": "brix"
           },

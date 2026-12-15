@@ -23,11 +23,33 @@ export const COPY_SR_ONLY = 'sr-only';
 export const COPY_FIELD_BOX =
     'flex h-9 items-center gap-0.5 rounded-lg border border-border bg-muted/40 ps-2.5 pe-1';
 
+/**
+ * The box of a field whose value wraps: at least as high as the one-line box, and it grows with the
+ * value. Its items sit at the top, so the buttons stay at the top end. Its 3px of block padding
+ * and the 1px edge put a 28px button where the one-line box centres it (36 - 2 - 28 = 6, halved).
+ */
+export const COPY_FIELD_BOX_WRAP =
+    'flex min-h-9 items-start gap-0.5 rounded-lg border border-border bg-muted/40 py-0.75 ps-2.5 pe-1';
+
 /** The box inside a shown-once frame: the frame draws the edge and the strip above is its ground. */
 export const COPY_FIELD_BOX_ONCE = 'rounded-none border-0 bg-transparent';
 
+/**
+ * The wrapping box inside a shown-once frame: it has no edge, so 4px of block padding puts the
+ * buttons where the one-line box centres them (36 - 28 = 8, halved).
+ */
+export const COPY_FIELD_BOX_ONCE_WRAP = 'py-1';
+
 /** The value, a `code` element: one line, an ellipsis, monospace. */
 export const COPY_FIELD_VALUE = 'min-w-0 flex-1 truncate font-mono text-[12.5px] text-foreground';
+
+/**
+ * A value that wraps: as many lines as it needs, broken anywhere a run without spaces would
+ * overflow. Its block padding centres its first line on the 28px buttons beside it, whatever its
+ * line height, so a one-line value sits where the one-line box centres it.
+ */
+export const COPY_FIELD_VALUE_WRAP =
+    'min-w-0 flex-1 py-[calc((--spacing(7)-1lh)/2)] font-mono text-[12.5px] whitespace-normal [overflow-wrap:anywhere] text-foreground';
 
 /** The buttons in the box. */
 export const COPY_FIELD_BUTTON = 'text-muted-foreground hover:text-foreground';

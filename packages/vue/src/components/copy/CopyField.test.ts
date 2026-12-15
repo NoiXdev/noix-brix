@@ -476,3 +476,135 @@ describe('CopyField display', () => {
         expect(event.defaultPrevented).toBe(false);
     });
 });
+
+describe('CopyField wrap', () => {
+    const BOX =
+        'flex h-9 items-center gap-0.5 rounded-lg border border-border bg-muted/40 ps-2.5 pe-1';
+    const VALUE_ONE_LINE = 'min-w-0 flex-1 truncate font-mono text-[12.5px] text-foreground';
+    const BOX_WRAP =
+        'flex min-h-9 items-start gap-0.5 rounded-lg border border-border bg-muted/40 py-0.75 ps-2.5 pe-1';
+    const VALUE_WRAP =
+        'min-w-0 flex-1 py-[calc((--spacing(7)-1lh)/2)] font-mono text-[12.5px] whitespace-normal [overflow-wrap:anywhere] text-foreground';
+    const PLAIN = '4F7A9C2E81B05D36';
+    const GROUPED = groupText(PLAIN, 4);
+    const LONG = 'X'.repeat(600);
+
+    function copyEvent() {
+        const clipboardData = { setData: vi.fn() };
+        const event = new Event('copy', { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+        return { event, clipboardData };
+    }
+    function copyAfter(select: (value: HTMLElement) => void) {
+        const value = $('copy-field-value')!;
+        select(value);
+        const { event, clipboardData } = copyEvent();
+        value.dispatchEvent(event);
+        return { event, clipboardData };
+    }
+    function selectRange(value: HTMLElement, start: number, end: number | 'past'): void {
+        const walker = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+        let text = walker.nextNode();
+        while (text && !text.textContent) text = walker.nextNode();
+        const range = document.createRange();
+        range.setStart(text!, start);
+        if (end === 'past') range.setEnd(value.nextElementSibling!, 0);
+        else range.setEnd(text!, end);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+    }
+
+    it('keeps the one-line box and value without wrap', () => {
+        mountField({ wrap: false });
+        expect($('copy-field-box')!.className).toBe(BOX);
+        expect($('copy-field-value')!.className).toBe(VALUE_ONE_LINE);
+    });
+
+    it('grows the box from 36px and lets the value wrap', () => {
+        mountField({ wrap: true, value: LONG });
+        const box = $('copy-field-box')!;
+        const value = $('copy-field-value')!;
+        expect(box.className).toBe(BOX_WRAP);
+        expect(box.className).not.toMatch(/(^| )(h-9|items-center)( |$)/);
+        expect(value.className).toBe(VALUE_WRAP);
+        expect(value.className).not.toContain('truncate');
+        expect(value.textContent).toBe(LONG);
+        // The button is still in the box, after the value: at the top end of an items-start row.
+        expect(copyButton().parentElement).toBe(box);
+        expect(value.compareDocumentPosition(copyButton())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(copyButton().getAttribute('data-size')).toBe('icon-sm');
+    });
+
+    it('keeps a masked value on one line while hidden and wraps it once revealed', async () => {
+        mountField({ wrap: true, masked: true, value: LONG });
+        expect($('copy-field-box')!.className).toBe(BOX);
+        expect($('copy-field-value')!.className).toBe(VALUE_ONE_LINE);
+        expect(document.body.innerHTML).not.toContain(LONG);
+        await press(reveal());
+        expect($('copy-field-box')!.className).toBe(BOX_WRAP);
+        expect($('copy-field-value')!.className).toBe(VALUE_WRAP);
+        expect($('copy-field-value')!.textContent).toBe(LONG);
+        await press(reveal());
+        expect($('copy-field-box')!.className).toBe(BOX);
+        expect($('copy-field-value')!.className).toBe(VALUE_ONE_LINE);
+        expect(document.body.innerHTML).not.toContain(LONG);
+        expect(copyButton().parentElement).toBe($('copy-field-box'));
+    });
+
+    it('keeps the shown-once strip joined to the grown box', () => {
+        mountField({ wrap: true, once: true, value: LONG });
+        const box = $('copy-field-box')!;
+        expect($('copy-field-warning')!.nextElementSibling).toBe(box);
+        for (const cls of ['rounded-none', 'border-0', 'bg-transparent', 'min-h-9', 'items-start'])
+            expect(box.classList.contains(cls)).toBe(true);
+        // Without its edge the box pads 4px, so the buttons sit where they sit today.
+        expect(box.classList.contains('py-1')).toBe(true);
+        expect(box.classList.contains('py-0.75')).toBe(false);
+    });
+
+    it('wraps a display like the value and still copies the value', async () => {
+        const writeText = stubClipboard();
+        const wrapper = mountField({ wrap: true, value: PLAIN, display: GROUPED });
+        expect($('copy-field-value')!.className).toBe(VALUE_WRAP);
+        expect($('copy-field-value')!.textContent).toBe(GROUPED);
+        await press(copyButton());
+        expect(writeText).toHaveBeenCalledWith(PLAIN);
+        expect(wrapper.emitted('copied')).toEqual([[PLAIN]]);
+    });
+
+    it('puts the plain value on the clipboard for a copy by hand of the whole wrapped text', () => {
+        mountField({ wrap: true, value: PLAIN, display: GROUPED });
+        for (const select of [
+            (el: HTMLElement) => selectElementText(el),
+            (el: HTMLElement) => selectRange(el, 0, 'past'),
+        ]) {
+            const { event, clipboardData } = copyAfter(select);
+            expect(clipboardData.setData).toHaveBeenCalledWith('text/plain', PLAIN);
+            expect(event.defaultPrevented).toBe(true);
+        }
+    });
+
+    it('leaves a part of the wrapped text, and a hidden masked one, to the browser', async () => {
+        mountField({ wrap: true, value: PLAIN, display: GROUPED });
+        for (const select of [
+            (el: HTMLElement) => selectRange(el, 0, 9),
+            (el: HTMLElement) => selectRange(el, 5, 'past'),
+        ]) {
+            const { event, clipboardData } = copyAfter(select);
+            expect(clipboardData.setData).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(false);
+        }
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountField({ wrap: true, value: PLAIN, display: GROUPED, masked: true });
+        const { event, clipboardData } = copyAfter((el) => selectElementText(el));
+        expect(clipboardData.setData).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('selects the whole wrapped text when the copy is refused', async () => {
+        refuse();
+        mountField({ wrap: true, value: PLAIN, display: GROUPED });
+        await press(copyButton());
+        expect(window.getSelection()?.toString()).toBe(GROUPED);
+    });
+});

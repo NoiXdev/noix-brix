@@ -17,11 +17,14 @@ import { CopyHint } from './CopyHint';
 import {
     COPY_FIELD_BOX,
     COPY_FIELD_BOX_ONCE,
+    COPY_FIELD_BOX_ONCE_WRAP,
+    COPY_FIELD_BOX_WRAP,
     COPY_FIELD_BUTTON,
     COPY_FIELD_ONCE,
     COPY_FIELD_STRIP,
     COPY_FIELD_STRIP_ICON,
     COPY_FIELD_VALUE,
+    COPY_FIELD_VALUE_WRAP,
     COPY_SR_ONLY,
 } from './copyClasses';
 
@@ -39,6 +42,8 @@ export type CopyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     masked?: boolean;
     /** Draws the shown-once warning strip. */
     once?: boolean;
+    /** Lets the value wrap onto more lines instead of being cut with an ellipsis. */
+    wrap?: boolean;
     /** Whether a masked value is shown. Give it and the caller owns it. */
     revealed?: boolean;
     /** Whether a masked value starts shown while the field keeps its own state. */
@@ -73,6 +78,12 @@ const MASK = '•'.repeat(24);
  * `once` joins a warning strip to the field's top edge for a value that can never be read again:
  * `warning` replaces the strip's text. The frame has no `overflow-hidden`, because that would clip
  * the buttons' focus rings.
+ *
+ * `wrap` lets the value, or `display`, wrap onto as many lines as it needs, broken anywhere a run
+ * without spaces would overflow, instead of being cut: the box grows from its 36px and the buttons
+ * stay at its top end. A one-line value sits where it sits without `wrap`. A masked value keeps
+ * one line while it is hidden and wraps once it is revealed. A copy by hand of the whole wrapped
+ * display still puts the plain value on the clipboard.
  */
 export function CopyField({
     value,
@@ -80,6 +91,7 @@ export function CopyField({
     label,
     masked = false,
     once = false,
+    wrap = false,
     revealed,
     defaultRevealed = false,
     onRevealedChange,
@@ -97,6 +109,8 @@ export function CopyField({
     });
     const valueEl = useRef<HTMLElement | null>(null);
     const hidden = masked && !shown;
+    /** A hidden masked value keeps one line, so the box wraps only what is shown. */
+    const wrapping = wrap && !hidden;
 
     // What the hint line says, and the value it was shown for: a hint belongs to that value. The
     // reveal hint reads as the keys once the value is shown, and then selects it.
@@ -147,12 +161,16 @@ export function CopyField({
             ) : null}
             <div
                 data-slot="copy-field-box"
-                className={cn(COPY_FIELD_BOX, once && COPY_FIELD_BOX_ONCE)}
+                className={cn(
+                    wrapping ? COPY_FIELD_BOX_WRAP : COPY_FIELD_BOX,
+                    once && COPY_FIELD_BOX_ONCE,
+                    once && wrapping && COPY_FIELD_BOX_ONCE_WRAP,
+                )}
             >
                 <code
                     ref={valueEl}
                     data-slot="copy-field-value"
-                    className={COPY_FIELD_VALUE}
+                    className={wrapping ? COPY_FIELD_VALUE_WRAP : COPY_FIELD_VALUE}
                     onCopy={onCopyByHand}
                 >
                     {hidden ? (

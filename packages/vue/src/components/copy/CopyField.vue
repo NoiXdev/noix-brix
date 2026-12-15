@@ -5,7 +5,7 @@ import {
     selectElementText,
     selectsWholeText,
 } from '@noix-dev/brix-core';
-import { computed, nextTick, ref, useAttrs, watch } from 'vue';
+import { computed, nextTick, ref, toRef, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
@@ -16,11 +16,14 @@ import CopyHint from './CopyHint.vue';
 import {
     COPY_FIELD_BOX,
     COPY_FIELD_BOX_ONCE,
+    COPY_FIELD_BOX_ONCE_WRAP,
+    COPY_FIELD_BOX_WRAP,
     COPY_FIELD_BUTTON,
     COPY_FIELD_ONCE,
     COPY_FIELD_STRIP,
     COPY_FIELD_STRIP_ICON,
     COPY_FIELD_VALUE,
+    COPY_FIELD_VALUE_WRAP,
     COPY_SR_ONLY,
 } from './copyClasses';
 
@@ -45,6 +48,12 @@ defineOptions({ inheritAttrs: false });
  * the `warning` slot replaces the strip's text. The frame has no `overflow-hidden`, because that
  * would clip the buttons' focus rings.
  *
+ * `wrap` lets the value, or `display`, wrap onto as many lines as it needs, broken anywhere a run
+ * without spaces would overflow, instead of being cut: the box grows from its 36px and the buttons
+ * stay at its top end. A one-line value sits where it sits without `wrap`. A masked value keeps
+ * one line while it is hidden and wraps once it is revealed. A copy by hand of the whole wrapped
+ * display still puts the plain value on the clipboard.
+ *
  * @slot warning - - The shown-once strip's text, in place of the default two sentences.
  */
 const props = withDefaults(
@@ -62,8 +71,10 @@ const props = withDefaults(
         masked?: boolean;
         /** Draws the shown-once warning strip. */
         once?: boolean;
+        /** Lets the value wrap onto more lines instead of being cut with an ellipsis. */
+        wrap?: boolean;
     }>(),
-    { label: undefined, display: undefined, masked: false, once: false },
+    { label: undefined, display: undefined, masked: false, once: false, wrap: false },
 );
 
 /** Whether a masked value is shown, as `v-model:revealed`. */
@@ -89,6 +100,8 @@ const valueEl = ref<HTMLElement | null>(null);
 const hidden = computed(() => props.masked && !revealed.value);
 const MASK = '•'.repeat(24);
 const shownText = computed(() => props.display ?? props.value);
+/** A hidden masked value keeps one line, so the box wraps only what is shown. */
+const wrapping = toRef(() => props.wrap && !hidden.value);
 
 /**
  * A copy by hand of the whole displayed text carries the plain value: only while a display that
@@ -168,12 +181,18 @@ watch(revealed, (now) => {
         </div>
         <div
             data-slot="copy-field-box"
-            :class="cn(COPY_FIELD_BOX, props.once && COPY_FIELD_BOX_ONCE)"
+            :class="
+                cn(
+                    wrapping ? COPY_FIELD_BOX_WRAP : COPY_FIELD_BOX,
+                    props.once && COPY_FIELD_BOX_ONCE,
+                    props.once && wrapping && COPY_FIELD_BOX_ONCE_WRAP,
+                )
+            "
         >
             <code
                 ref="valueEl"
                 data-slot="copy-field-value"
-                :class="COPY_FIELD_VALUE"
+                :class="wrapping ? COPY_FIELD_VALUE_WRAP : COPY_FIELD_VALUE"
                 @copy="onCopyByHand"
             >
                 <template v-if="hidden"
