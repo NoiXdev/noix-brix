@@ -282,8 +282,11 @@ describe('the lists', () => {
         assert.ok(PENDING.length <= MEASURED_PENDING.length);
     });
 
-    it('hold no DROPS_ATTRIBUTES row and no OWN_PROP row yet', () => {
-        assert.deepEqual([...DROPS_ATTRIBUTES], []);
+    it('hold the DROPS_ATTRIBUTES rows by name and no OWN_PROP row yet', () => {
+        assert.deepEqual(
+            DROPS_ATTRIBUTES.map(({ name }) => name),
+            ['SessionDialogs', 'Select'],
+        );
         assert.deepEqual([...OWN_PROP], []);
     });
 
