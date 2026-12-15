@@ -59,6 +59,7 @@ import {
     FrameCentred,
     FrameSidebar,
     FrameSplit,
+    IconPicker,
     Input,
     Label,
     MenuContent,
@@ -393,6 +394,10 @@ function noop(): void {}
     <FrameSplit v-bind="need(FrameSplit)" title="x" />
     <FrameSplit v-bind="need(FrameSplit)" @click="noop" />
     <FrameSplit v-bind="need(FrameSplit)" @focus="noop" />
+    <IconPicker v-bind="need(IconPicker)" id="x" />
+    <IconPicker v-bind="need(IconPicker)" title="x" />
+    <IconPicker v-bind="need(IconPicker)" @click="noop" />
+    <IconPicker v-bind="need(IconPicker)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
