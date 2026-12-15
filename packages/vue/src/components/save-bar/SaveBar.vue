@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { formatLabel, SAVE_BAR_LABELS } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue';
@@ -54,17 +55,19 @@ import Spinner from '../spinner/Spinner.vue';
  * The attributes you pass and `class` land on the root.
  */
 const props = withDefaults(
-    defineProps<{
-        /** What the form is doing. */
-        state: 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
-        /** Why saving failed, read after "Could not save:". */
-        error?: string;
-        /** Draws "Save and close" beside Save. */
-        saveAndClose?: boolean;
-        /** How long, in ms, the bar says "Saved" before it leaves. */
-        savedFor?: number;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** What the form is doing. */
+            state: 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
+            /** Why saving failed, read after "Could not save:". */
+            error?: string;
+            /** Draws "Save and close" beside Save. */
+            saveAndClose?: boolean;
+            /** How long, in ms, the bar says "Saved" before it leaves. */
+            savedFor?: number;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { error: undefined, saveAndClose: false, savedFor: 2000 },
 );
 

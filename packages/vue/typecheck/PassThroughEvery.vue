@@ -93,6 +93,7 @@ import {
     ResultCount,
     ResultWindowTrigger,
     RowActions,
+    SaveBar,
     Section,
     SectionAction,
     SectionContent,
@@ -571,6 +572,10 @@ function noop(): void {}
     <RowActions v-bind="need(RowActions)" title="x" />
     <RowActions v-bind="need(RowActions)" @click="noop" />
     <RowActions v-bind="need(RowActions)" @focus="noop" />
+    <SaveBar v-bind="need(SaveBar)" id="x" />
+    <SaveBar v-bind="need(SaveBar)" title="x" />
+    <SaveBar v-bind="need(SaveBar)" @click="noop" />
+    <SaveBar v-bind="need(SaveBar)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />
