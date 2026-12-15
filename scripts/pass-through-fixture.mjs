@@ -66,8 +66,6 @@ export const PENDING = Object.freeze([
     'TableFooter',
     'TableHead',
     'TableHeader',
-    // tabs
-    'Tabs',
     // tag-input
     'TagInput',
     // textarea

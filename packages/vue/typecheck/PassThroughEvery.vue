@@ -138,6 +138,7 @@ import {
     SwitchField,
     TableCell,
     TableRow,
+    Tabs,
     TextLimitCounter,
     Textarea,
     TimeZoneSelect,
@@ -753,6 +754,10 @@ function noop(): void {}
     <TableRow v-bind="need(TableRow)" title="x" />
     <TableRow v-bind="need(TableRow)" @click="noop" />
     <TableRow v-bind="need(TableRow)" @focus="noop" />
+    <Tabs v-bind="need(Tabs)" id="x" />
+    <Tabs v-bind="need(Tabs)" title="x" />
+    <Tabs v-bind="need(Tabs)" @click="noop" />
+    <Tabs v-bind="need(Tabs)" @focus="noop" />
     <Textarea v-bind="need(Textarea)" id="x" />
     <Textarea v-bind="need(Textarea)" title="x" />
     <Textarea v-bind="need(Textarea)" @click="noop" />
