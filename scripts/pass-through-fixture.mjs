@@ -39,10 +39,6 @@ export const PROBES = Object.freeze([
 export const PENDING = Object.freeze([
     // comments
     'CommentMessage',
-    // copy
-    'CodeSnippet',
-    'CopyButton',
-    'CopyField',
     // cron-field
     'CronField',
     // data-table

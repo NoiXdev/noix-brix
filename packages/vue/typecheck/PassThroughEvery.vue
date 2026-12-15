@@ -29,6 +29,7 @@ import {
     Checkbox,
     Chip,
     ChipGroup,
+    CodeSnippet,
     ColourPicker,
     Combobox,
     CommentAttachment,
@@ -36,6 +37,8 @@ import {
     CommentThread,
     ConfirmDialog,
     ContextMenu,
+    CopyButton,
+    CopyField,
     Dialog,
     ExpandCaret,
     Input,
@@ -246,6 +249,18 @@ function noop(): void {}
     <ContextMenu v-bind="need(ContextMenu)" title="x" />
     <ContextMenu v-bind="need(ContextMenu)" @click="noop" />
     <ContextMenu v-bind="need(ContextMenu)" @focus="noop" />
+    <CodeSnippet v-bind="need(CodeSnippet)" id="x" />
+    <CodeSnippet v-bind="need(CodeSnippet)" title="x" />
+    <CodeSnippet v-bind="need(CodeSnippet)" @click="noop" />
+    <CodeSnippet v-bind="need(CodeSnippet)" @focus="noop" />
+    <CopyButton v-bind="need(CopyButton)" id="x" />
+    <CopyButton v-bind="need(CopyButton)" title="x" />
+    <CopyButton v-bind="need(CopyButton)" @click="noop" />
+    <CopyButton v-bind="need(CopyButton)" @focus="noop" />
+    <CopyField v-bind="need(CopyField)" id="x" />
+    <CopyField v-bind="need(CopyField)" title="x" />
+    <CopyField v-bind="need(CopyField)" @click="noop" />
+    <CopyField v-bind="need(CopyField)" @focus="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" id="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />
