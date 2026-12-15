@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SvgPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { computed } from 'vue';
 import {
@@ -39,21 +40,23 @@ import { usePageLanguage } from '../../lib/pageLanguage';
  * The attributes you pass and `class` land on the svg.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The values, in order. `null` (and `NaN`, `±Infinity`) is a gap. */
-        values: (number | null)[];
-        /** A fixed `[low, high]` instead of the smallest and largest value. */
-        domain?: [number, number];
-        /** A custom property name for the line's colour. Default `--series-1`. */
-        color?: string;
-        /** What the line measures; the summary follows it in the accessible name. */
-        label?: string;
-        /** Replaces the computed summary ("1 to 5"). */
-        summary?: string;
-        /** Hide it from assistive technology: no role, no name. */
-        decorative?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The values, in order. `null` (and `NaN`, `±Infinity`) is a gap. */
+            values: (number | null)[];
+            /** A fixed `[low, high]` instead of the smallest and largest value. */
+            domain?: [number, number];
+            /** A custom property name for the line's colour. Default `--series-1`. */
+            color?: string;
+            /** What the line measures; the summary follows it in the accessible name. */
+            label?: string;
+            /** Replaces the computed summary ("1 to 5"). */
+            summary?: string;
+            /** Hide it from assistive technology: no role, no name. */
+            decorative?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ SvgPassThrough
+    >(),
     { color: '--series-1', decorative: false },
 );
 
