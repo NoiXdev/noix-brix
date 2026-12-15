@@ -33,6 +33,7 @@ import {
     Textarea,
     TimeZoneSelect,
 } from '../src/index';
+import { CalendarView } from '../src/components/calendar-view/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -89,6 +90,10 @@ function noop(): void {}
     <Button v-bind="need(Button)" title="x" />
     <Button v-bind="need(Button)" @click="noop" />
     <Button v-bind="need(Button)" @focus="noop" />
+    <CalendarView v-bind="need(CalendarView)" id="x" />
+    <CalendarView v-bind="need(CalendarView)" title="x" />
+    <CalendarView v-bind="need(CalendarView)" @click="noop" />
+    <CalendarView v-bind="need(CalendarView)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

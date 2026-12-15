@@ -34,6 +34,7 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { Badge } from '../badge';
 import { Button } from '../button';
 import { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
@@ -162,28 +163,30 @@ declare const process: { env: { NODE_ENV?: string } };
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them, or one of them. */
-        events: CalendarEvent[];
-        /** The view, as `v-model:view`; the month when not given. */
-        view?: CalendarViewName;
-        /** Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given. */
-        date?: string;
-        /** The zone every day is decided in (an IANA name); the runtime's own when not given. */
-        timeZone?: string;
-        /** The language of headings, weekdays and times; see above for the order it is read in. */
-        locale?: string;
-        /** The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's. */
-        weekStart?: WeekStart;
-        /** Draws ISO week numbers in the month and beside a week's title. */
-        weekNumbers?: boolean;
-        /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
-        hours?: [number, number];
-        /** The instant that is now, for tests and demos; the clock when not given. */
-        now?: number | string;
-        /** The level of the range title; day headings are one level below. */
-        titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-    }>(),
+    defineProps<
+        {
+            /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them, or one of them. */
+            events: CalendarEvent[];
+            /** The view, as `v-model:view`; the month when not given. */
+            view?: CalendarViewName;
+            /** Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given. */
+            date?: string;
+            /** The zone every day is decided in (an IANA name); the runtime's own when not given. */
+            timeZone?: string;
+            /** The language of headings, weekdays and times; see above for the order it is read in. */
+            locale?: string;
+            /** The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's. */
+            weekStart?: WeekStart;
+            /** Draws ISO week numbers in the month and beside a week's title. */
+            weekNumbers?: boolean;
+            /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
+            hours?: [number, number];
+            /** The instant that is now, for tests and demos; the clock when not given. */
+            now?: number | string;
+            /** The level of the range title; day headings are one level below. */
+            titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         view: undefined,
         date: undefined,
