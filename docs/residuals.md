@@ -3687,6 +3687,13 @@ Object]`. A caller formats such a value first.
   (invariant 10's ancestor); the playground passes `overflow-visible` on the card.
 - **A threshold label with no band** sits on the bare card, which no pair measures; the washed
   pairs are its worst case, because the wash lowers the ground's contrast with the ink in both modes.
+- **A threshold is in neither the legend nor the chart's description**, so a label that close
+  thresholds leave no room for is said nowhere. The plugin places every label before it writes
+  one: a danger label keeps its place, a warning label tries the other side of its line and then
+  moves along the axis, and a label that fits nowhere inside the plot is not written, though its
+  line and band are. Two 11px labels fit a plot of ordinary height, so this takes a plot only a
+  few labels high. A lone label whose line leaves it room on neither side is now pulled inside
+  the plot, where it was written across the plot's edge before. Not seen in a browser.
 - **The series roles against the page in dark are not measured** (owner decision O11): the `series`
   entry has one ground, `--card`. A chart with `ground="--background"` in dark is unmeasured.
 - **A role a caller names** for a series is theirs to measure, as the sparkline's.

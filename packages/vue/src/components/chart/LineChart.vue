@@ -339,6 +339,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             line: tone.line,
             ink: tone.ink,
             wash: washOf(tone.line, 0.08),
+            rank: threshold.tone === 'danger' ? 0 : 1,
         };
     });
     const levels = props.thresholds.map((threshold) => threshold.value);

@@ -309,6 +309,19 @@ describe('LineChart', () => {
         expect(y.suggestedMin).toBe(0);
     });
 
+    it('ranks a danger threshold before a warning one, so its label keeps its place', () => {
+        const wrapper = mountChart({
+            thresholds: [
+                { value: 12, label: 'Bench capacity 12', tone: 'warning' },
+                { value: 11, label: 'Bench over', tone: 'danger' },
+            ],
+        });
+        const lines = options(wrapper).plugins.brixThresholds.lines as unknown as {
+            rank: number;
+        }[];
+        expect(lines.map((line) => line.rank)).toEqual([1, 0]);
+    });
+
     it('takes the room above a threshold from the shown series only', async () => {
         const wrapper = mountChart({
             series: [

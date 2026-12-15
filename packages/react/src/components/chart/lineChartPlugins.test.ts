@@ -159,6 +159,159 @@ describe('the threshold plugin at the edges of the plot', () => {
     });
 });
 
+describe('the threshold plugin with labels close together', () => {
+    const warning = { line: '#a60', ink: '#630', wash: 'w', rank: 1 };
+    const danger = { line: '#c00', ink: '#800', wash: 'd', rank: 0 };
+    const HEIGHT = 11;
+    const GAP = 4;
+
+    /** Each written label with the box it takes, read from the baseline it was written on. */
+    function written(calls: [string, ...unknown[]][]) {
+        let baseline = 'alphabetic';
+        const boxes: { text: string; top: number; bottom: number }[] = [];
+        for (const call of calls) {
+            if (call[0] === 'set textBaseline') baseline = call[1] as string;
+            if (call[0] !== 'fillText') continue;
+            const y = call[3] as number;
+            const top = baseline === 'top' ? y : y - HEIGHT;
+            boxes.push({ text: call[1] as string, top, bottom: top + HEIGHT });
+        }
+        return boxes;
+    }
+    function expectApart(boxes: { top: number; bottom: number }[]) {
+        for (const [i, a] of boxes.entries())
+            for (const b of boxes.slice(i + 1))
+                expect(
+                    a.bottom + GAP <= b.top || b.bottom + GAP <= a.top,
+                    JSON.stringify([a, b]),
+                ).toBe(true);
+    }
+    function expectInside(boxes: { top: number; bottom: number }[], top = 0, bottom = 100) {
+        for (const box of boxes) {
+            expect(box.top).toBeGreaterThanOrEqual(top);
+            expect(box.bottom).toBeLessThanOrEqual(bottom);
+        }
+    }
+    const lone = (threshold: object) => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, { lines: [threshold] });
+        return written(calls)[0]!;
+    };
+
+    it('keeps two labels less than one label height apart from each other', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 50, label: 'Bench full', ...warning },
+                { value: 45, label: 'Bench over', ...danger },
+            ],
+        });
+        const boxes = written(calls);
+        expect(boxes.map((box) => box.text)).toEqual(['Bench full', 'Bench over']);
+        expectApart(boxes);
+        expectInside(boxes);
+        // Both lines are drawn.
+        expect(calls.filter((call) => call[0] === 'lineTo')).toHaveLength(2);
+    });
+
+    it('keeps the danger label in its place and moves the warning label', () => {
+        for (const order of ['warning first', 'danger first']) {
+            const { chart, calls } = fakeChart([]);
+            const full = { value: 50, label: 'Bench full', ...warning };
+            const over = { value: 47, label: 'Bench over', ...danger };
+            run(thresholdPlugin.beforeDatasetsDraw, chart, {
+                lines: order === 'warning first' ? [full, over] : [over, full],
+            });
+            const boxes = written(calls);
+            const overBox = boxes.find((box) => box.text === 'Bench over')!;
+            const fullBox = boxes.find((box) => box.text === 'Bench full')!;
+            expect(overBox, order).toEqual(lone(over));
+            expect(fullBox, order).not.toEqual(lone(full));
+            expectApart(boxes);
+        }
+    });
+
+    it('settles a label of the same tone in the given order', () => {
+        const { chart, calls } = fakeChart([]);
+        const first = { value: 50, label: 'First', ...warning };
+        const second = { value: 48, label: 'Second', ...warning };
+        run(thresholdPlugin.beforeDatasetsDraw, chart, { lines: [first, second] });
+        const boxes = written(calls);
+        expect(boxes.find((box) => box.text === 'First')).toEqual(lone(first));
+        expectApart(boxes);
+    });
+
+    it('keeps three close thresholds apart, each label written once', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 50, label: 'One', ...warning },
+                { value: 48, label: 'Two', band: 'below', ...danger },
+                { value: 46, label: 'Three', ...warning },
+            ],
+        });
+        const boxes = written(calls);
+        expect(boxes.map((box) => box.text).sort()).toEqual(['One', 'Three', 'Two']);
+        expectApart(boxes);
+        expectInside(boxes);
+    });
+
+    it('keeps three thresholds at the same value apart', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 50, label: 'One', ...warning },
+                { value: 50, label: 'Two', ...danger },
+                { value: 50, label: 'Three', ...warning },
+            ],
+        });
+        const boxes = written(calls);
+        expect(boxes.map((box) => box.text).sort()).toEqual(['One', 'Three', 'Two']);
+        expect(boxes.find((box) => box.text === 'Two')).toEqual(
+            lone({ value: 50, label: 'Two', ...danger }),
+        );
+        expectApart(boxes);
+        expectInside(boxes);
+    });
+
+    it('gives a threshold outside the plot no room beside one inside', () => {
+        const { chart, calls } = fakeChart([]);
+        const inside = { value: 92, label: 'Inside', ...warning };
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 104, label: 'Outside', band: 'below', ...danger }, inside],
+        });
+        expect(written(calls)).toEqual([lone(inside)]);
+    });
+
+    it('writes the danger label only where the plot has room for one', () => {
+        const { chart, calls } = fakeChart([]);
+        // 15px high: one label and its gap.
+        Object.assign(chart.chartArea, { top: 85, bottom: 100 });
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [
+                { value: 0, label: 'Bench full', ...warning },
+                { value: 1, label: 'Bench over', ...danger },
+            ],
+        });
+        const boxes = written(calls);
+        expect(boxes.map((box) => box.text)).toEqual(['Bench over']);
+        expectInside(boxes, 85, 100);
+        // Both lines are still drawn.
+        expect(calls.filter((call) => call[0] === 'lineTo')).toHaveLength(2);
+    });
+
+    it('writes a lone label in a plot exactly high enough for it where it writes it today', () => {
+        const { chart, calls } = fakeChart([]);
+        Object.assign(chart.chartArea, { top: 85, bottom: 100 });
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 0, label: 'Bench full', ...warning }],
+        });
+        expect(calls).toContainEqual(['set textBaseline', 'bottom']);
+        expect(calls).toContainEqual(['fillText', 'Bench full', 96, 96]);
+        expect(written(calls)).toHaveLength(1);
+    });
+});
+
 describe('washOf', () => {
     it('turns a hex into the same colour at a share of its strength', () => {
         expect(washOf('#aa6600', 0.08)).toBe('rgba(170, 102, 0, 0.08)');

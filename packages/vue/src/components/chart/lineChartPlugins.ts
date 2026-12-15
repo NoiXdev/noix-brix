@@ -32,6 +32,11 @@ export interface ThresholdLine {
     ink: string;
     /** The band's fill, the line's colour at 8%. */
     wash: string;
+    /**
+     * Which label keeps its place when two would meet: the lower wins (`danger` 0, `warning` 1),
+     * and labels of one rank are settled in the given order.
+     */
+    rank: number;
 }
 
 export interface ThresholdOptions {
@@ -86,6 +91,70 @@ export const crosshairPlugin: Plugin<'line', CrosshairOptions> = {
     },
 };
 
+/** A label's place on the axis, and the side of its line it is written on. */
+interface LabelBox {
+    top: number;
+    bottom: number;
+    below: boolean;
+}
+
+/** Two labels meet when their boxes intersect or come closer than the gap. */
+function meet(a: LabelBox, b: LabelBox): boolean {
+    return a.top < b.bottom + LABEL_GAP && b.top < a.bottom + LABEL_GAP;
+}
+
+/** The box of a label on one side of its line, the gap away from it. */
+function sideBox(y: number, below: boolean): LabelBox {
+    return below
+        ? { top: y + LABEL_GAP, bottom: y + LABEL_GAP + LABEL_HEIGHT, below }
+        : { top: y - LABEL_GAP - LABEL_HEIGHT, bottom: y - LABEL_GAP, below };
+}
+
+/**
+ * A place for a label among the ones already settled, inside the plot, or `null` where it fits
+ * nowhere. It tries its own side of the line and then the other; then each of those pulled into
+ * the plot; then each moved along the axis past the labels it meets, away from the first of them,
+ * and the other way when that leaves the plot.
+ */
+function settle(
+    y: number,
+    preferBelow: boolean,
+    settled: LabelBox[],
+    top: number,
+    bottom: number,
+): LabelBox | null {
+    const inside = (box: LabelBox) => box.top >= top && box.bottom <= bottom;
+    const free = (box: LabelBox) => !settled.some((other) => meet(box, other));
+    const pulled = (box: LabelBox): LabelBox => {
+        const at = Math.max(top, Math.min(box.top, bottom - LABEL_HEIGHT));
+        return { top: at, bottom: at + LABEL_HEIGHT, below: box.below };
+    };
+    const own = sideBox(y, preferBelow);
+    const other = sideBox(y, !preferBelow);
+    const starts = [own, other, pulled(own), pulled(other)];
+    for (const box of starts) if (inside(box) && free(box)) return box;
+    const slide = (from: LabelBox, step: -1 | 1): LabelBox | null => {
+        let box = from;
+        for (;;) {
+            const hit = settled.find((other) => meet(box, other));
+            if (hit === undefined) return inside(box) ? box : null;
+            const at = step < 0 ? hit.top - LABEL_GAP - LABEL_HEIGHT : hit.bottom + LABEL_GAP;
+            box = { top: at, bottom: at + LABEL_HEIGHT, below: box.below };
+            if (!inside(box)) return null;
+        }
+    };
+    for (const box of starts) {
+        const hit = settled.find((other) => meet(box, other));
+        if (hit === undefined) continue;
+        const mine = box.top + box.bottom;
+        const theirs = hit.top + hit.bottom;
+        const away: -1 | 1 = mine < theirs ? -1 : mine > theirs ? 1 : box.below ? 1 : -1;
+        const moved = slide(box, away) ?? slide(box, away === 1 ? -1 : 1);
+        if (moved !== null) return moved;
+    }
+    return null;
+}
+
 export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
     id: 'brixThresholds',
     beforeDatasetsDraw(chart, _args, options) {
@@ -95,7 +164,8 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
         const yScale = scales.y;
         if (yScale === undefined) return;
         ctx.save();
-        for (const threshold of lines) {
+        const shown: { threshold: ThresholdLine; y: number; order: number }[] = [];
+        for (const [order, threshold] of lines.entries()) {
             const y = yScale.getPixelForValue(threshold.value);
             const inside = y >= chartArea.top - 0.5 && y <= chartArea.bottom + 0.5;
             if (threshold.band !== undefined) {
@@ -123,21 +193,39 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
             ctx.lineTo(chartArea.right, y);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.fillStyle = threshold.ink;
-            ctx.font = labelFont(chart);
-            ctx.textAlign = 'right';
-            // The label sits on its band, the ground its contract pair is measured on; with no
-            // band it sits above the line, on the bare ground. Where that side has no room for it
-            // inside the plot, it goes to the other side of the line.
-            const room = LABEL_GAP + LABEL_HEIGHT;
+            shown.push({ threshold, y, order });
+        }
+        // Every label is placed before any is written, the lower rank first and then the given
+        // order, so a label of a lower rank keeps its place and the other moves or is left out.
+        // The label sits on its band, the ground its contract pair is measured on; with no band it
+        // sits above the line, on the bare ground. Where that side has no room for it inside the
+        // plot, it goes to the other side of the line.
+        const room = LABEL_GAP + LABEL_HEIGHT;
+        const settled: LabelBox[] = [];
+        const placed = new Map<number, LabelBox>();
+        const ranked = [...shown].sort(
+            (a, b) => a.threshold.rank - b.threshold.rank || a.order - b.order,
+        );
+        for (const { threshold, y, order } of ranked) {
             let below = threshold.band === 'below';
             if (below && y + room > chartArea.bottom) below = false;
             else if (!below && y - room < chartArea.top) below = true;
-            ctx.textBaseline = below ? 'top' : 'bottom';
+            const box = settle(y, below, settled, chartArea.top, chartArea.bottom);
+            if (box === null) continue;
+            settled.push(box);
+            placed.set(order, box);
+        }
+        for (const { threshold, order } of shown) {
+            const box = placed.get(order);
+            if (box === undefined) continue;
+            ctx.fillStyle = threshold.ink;
+            ctx.font = labelFont(chart);
+            ctx.textAlign = 'right';
+            ctx.textBaseline = box.below ? 'top' : 'bottom';
             ctx.fillText(
                 threshold.label,
                 chartArea.right - LABEL_GAP,
-                below ? y + LABEL_GAP : y - LABEL_GAP,
+                box.below ? box.top : box.bottom,
             );
         }
         ctx.restore();
