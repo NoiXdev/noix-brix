@@ -1,0 +1,100 @@
+# 0037 — The Vue sources pass a consumer's strict template check
+
+Builds on [0002](0002-ship-source-not-a-build.md) (the packages ship source): what a consumer's
+checker reads is the source, so the source has to pass the strictest options a consumer is likely
+to set.
+
+## Context
+
+The Vue package ships its `.vue` files, and a consuming application's `vue-tsc` checks them under
+that application's `vueCompilerOptions` (`skipLibCheck` skips declaration files only). Several
+application starters turn `strictTemplates` on, which turns on `checkUnknownProps`,
+`checkUnknownEvents`, `checkUnknownComponents`, `checkUnknownDirectives` and `strictVModel`.
+Under it the sources gave over a thousand errors, all in the package:
+
+- every `data-*` attribute on an element (`data-slot`, `data-testid`): Vue's attribute types
+  declare none, and the checker turns a template's attributes into an object literal, where no
+  hyphenated name is exempt;
+- every `data-*` and `aria-*` attribute handed to a component, which the component does not
+  declare as a prop (a template hands `data-testid` over as `dataTestid`, `aria-*` unchanged);
+- every attribute and listener a component passes through to the element it draws (`type`, `id`,
+  `disabled`, `@click` on a `Button`);
+- a handful of attributes a component hands to an engine part that does not declare them;
+- seven `v-model`s whose bound value is narrower than what the component emits (`strictVModel`),
+  five of them in shipped files.
+
+TypeScript reports only the first unknown name of an object literal, so each fix uncovered the
+next name on the same element: the count was a floor, not the size of the work. A consumer whose
+own program has no Node types also got "Cannot find name 'process'" from the development
+warnings, with or without the strict option.
+
+## Decision
+
+**A type augmentation ships with the package.** `src/attributes.d.ts` declares, as index
+signatures in `declare module 'vue'`: any `data-*` on an HTML or SVG element, and any `data*`
+(camelised) and `aria-*` on a component, each with the value `unknown`. Index signatures are not
+props to the API generator, so no family gains forty-five `aria-*` props in its data; the price is
+that the `aria-*` values are not checked. A declaration file in a dependency enters a consumer's
+program only when something names it, so **the barrel and every door entry in the `exports` map
+import it as a type** (`import type {} from …/attributes`), which leaves no runtime trace;
+`entry.test.ts` holds that every `.ts` entry of the map does.
+
+**It loosens the consumer's own templates for the same names.** Once the package is imported, any
+`data-*` on an element and any `data*` or `aria-*` on any component, theirs or a third party's,
+passes the consumer's strict check with any value. For `data-*` on an element that removes a false
+error a strict consumer otherwise silences with `dataAttributes`; on a component it also hides a
+mistyped prop that happens to begin with `data` and a capital.
+
+**What a component passes through is typed on the component, and is public API.** A component
+that hands its attributes on takes them with
+`defineProps<Props & /* @vue-ignore */ …PassThrough>()`. The comment keeps the type out of the
+runtime props, so the attributes still fall through and nothing rendered changes (the compiled
+output of every changed file was compared). An icon, which has no props of its own, names
+`IconPassThrough`, an alias that carries the comment itself. The types live
+in `src/lib/passThrough.ts`, hand-written and narrow (`autocomplete?: string`, not Vue's union of
+over a thousand tokens, which made the checker give up on `useVModel`), with the keys a template
+hands a component (`strokeWidth`, not `stroke-width`). The API generator leaves a prop out of the
+data when the component's script does not declare it and every declaration lies in Vue's DOM types
+or in that module, the twin of the React side's inherited DOM props. The private `EngineChild`,
+which draws whatever `as` names, is typed to take any attribute.
+
+**An engine part that does not declare an attribute it receives is the one place for a
+`<!-- @vue-ignore: … -->`**, with the attribute and the reason in the comment. There are three:
+the slider's root (five listeners), the navigation flyout's content (`role`) and the calendar's day
+trigger (`type`, `disabled`). `@vue-expect-error` is not used anywhere: under a consumer who is not
+strict it is an unused directive and an error of its own.
+
+**`Input`'s `v-model` keeps its type.** `strictVModel` is the one part of the option this does not
+meet: seven sites, five of them shipped, bind a `string` to a field that emits `string | number`,
+a narrower union to a choice that emits `string`, or a `number` to a slider that emits a number or
+a pair. The repository's check runs with `strictTemplates: true` and
+`strictVModel: false`, and the sites are recorded in `docs/residuals.md`.
+
+**No shipped file leans on Node's types.** Each file that reads `process.env.NODE_ENV` declares
+`process` itself, narrowly, at module scope, which shadows Node's global where a program has it
+and needs nothing where it has not. The emitted code is unchanged, so a bundler still replaces the
+expression and drops the warning from a production build.
+
+**The repository holds it.** `packages/vue/tsconfig.json` sets the option, so `pnpm typecheck` reads
+the sources, the suites and the usage examples strictly. The tarball proof type-checks two strict
+consumer applications without Node's types (`strictVModel: false` beside the option, for the reason
+above), one importing the barrel and one only a door, each with a template of its own, and fails on
+any error of their `vue-tsc`.
+
+## Consequence
+
+A consumer may turn `strictTemplates` on and keep it on; until the `v-model` residual closes they
+set `strictVModel: false` beside it, or take the five errors from the package. The attributes a
+component passes through are typed, so a consumer's `<Button type="submit" @click>` is checked
+rather than rejected. A new component that hands attributes on, or a new door, has to do the same:
+the repository's own check and `entry.test.ts` fail otherwise.
+
+## If this turns out wrong
+
+The augmentation is global to every program that imports the package. If a later Vue declares
+`data-*` or `aria-*` itself, an index signature of a different value type can conflict with it, and
+the file has to follow Vue's. If the loosening proves too wide for consumers, the alternative is to
+ship nothing global and ask each strict consumer for `dataAttributes: ["data-*"]`, which covers
+elements only: every `data*` and `aria-*` handed to a component would then need a prop of its own
+on that component. The pass-through types are public API now; narrowing one later is a breaking
+change for the consumer who relied on it.

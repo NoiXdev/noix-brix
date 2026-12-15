@@ -45,6 +45,7 @@ The repository's own files are the long version. These say _why_.
 | [0034](0034-vue-server-rendering.md)                | The Vue barrel and six doors render under a server and hydrate without a warning     |
 | [0035](0035-labels-per-family.md)                   | Each family reads its own labels; a provider carries only the overrides              |
 | [0036](0036-qr-code-fixed-colours-and-door.md)      | The QR code draws two fixed colours; its generator is an optional peer behind a door |
+| [0037](0037-strict-template-check.md)               | The Vue sources pass a consumer's strict template check                              |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

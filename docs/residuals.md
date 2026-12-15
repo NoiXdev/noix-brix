@@ -17,6 +17,25 @@ tree removes the record.
 
 ## Components
 
+### A strict consumer's `strictVModel` still fails on seven `v-model`s
+
+Under `strictTemplates`, `strictVModel` checks that what a component emits for its `v-model` fits
+the bound value. `Input` and `Textarea` emit `string | number`, so a `v-model` of a `string` there
+is an error; the package draws four (`autofill/AutoFillDialog.vue:254`,
+`filter-check-menu/FilterCheckMenu.vue:472`, `log-viewer/LogViewer.vue:500`,
+`rich-editor/RichEditorLinkDialog.vue:138`) and its usage example a fifth
+(`packages/vue/examples/save-bar.vue:13`). `SegmentedChoice` emits `string` into the diff view's
+`DiffLayout` (`diff-view/DiffView.vue:322`), and `Slider` emits `number | [number, number]` into
+the slider example's `number` (`packages/vue/examples/slider.vue:10`). The paths are under
+`packages/vue/src/components/` where not given whole. The repository's check therefore runs with
+`strictVModel: false` (`packages/vue/tsconfig.json`), and so do the tarball proof's two strict
+applications; a consumer who keeps it on gets the five errors from the package's own files (the two
+in `examples/` do not ship). `Input`'s model type was left as it is by decision (ADR 0037).
+
+**Repair:** make `Input` and `Textarea` generic over their model type (or narrow it to `string`),
+`SegmentedChoice` generic over its options' values, and `Slider` typed by its `range` prop, which
+changes public types; then turn `strictVModel` back on.
+
 ### A counter carries its original host's spacing
 
 `packages/vue/src/components/textarea/TextLimitCounter.vue:83` puts `mt-1` on its own root. That

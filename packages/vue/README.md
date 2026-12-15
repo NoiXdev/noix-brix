@@ -226,6 +226,24 @@ and the copy button, and copying the whole drawn value, write the plain `value`.
 <CopyField :value="key" :display="groupText(key, 4)" label="Copy the key" />
 ```
 
+## Strict template checks
+
+The package ships its `.vue` files, so your `vue-tsc` checks them with your options. They pass
+`strictTemplates: true`, with one exception for now: set `strictVModel: false` beside it, or five
+`v-model`s inside the package report that what a field emits does not fit the value it is bound to.
+
+```json
+{
+  "vueCompilerOptions": { "strictTemplates": true, "strictVModel": false }
+}
+```
+
+Importing the package (the barrel or any of its own paths) adds attribute types to your program:
+any `data-*` attribute on an element, and any `data-*` or `aria-*` attribute on a component, with
+any value. That loosens your own templates for those names too. The attributes a component hands
+on to its element, such as a `Button`'s `type` and `@click`, are typed on the component. No Node
+types are needed.
+
 ## Repository
 
 <https://github.com/NoiXdev/noix-brix> — MIT.

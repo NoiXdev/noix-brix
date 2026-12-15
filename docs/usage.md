@@ -100,6 +100,31 @@ the defaults stay what they were:
   and `dateRangeTo` labels and reads typing in those words, as well as `from` / `ab` and
   `until` / `bis`, so a catalogue that words them differently gets its own text read back.
 
+## Check your templates strictly
+
+The package ships its `.vue` files, so your `vue-tsc` checks them under your own
+`vueCompilerOptions`. They pass `strictTemplates: true` (ADR 0037), with one exception for now:
+`strictVModel`, which the option turns on, reports five `v-model`s inside the package whose bound
+value is narrower than what the field emits (`docs/residuals.md`). Set it off beside the option:
+
+```json
+{
+  "vueCompilerOptions": { "strictTemplates": true, "strictVModel": false }
+}
+```
+
+- **Importing the package adds attribute types to your program**, through the barrel and through
+  every one of its own paths: any `data-*` attribute on an element, and any `data-*` (which a
+  template hands a component as `dataTestid`) or `aria-*` attribute on a component, with any value.
+  They loosen your own templates in the same way: a strict check no longer reports those names
+  anywhere in your program, on your components and on other libraries' too, and does not check an
+  `aria-*` value. Without the package you would set `dataAttributes: ["data-*"]` for the elements.
+- **The attributes a component hands on to its element are typed on the component**: a `Button`'s
+  `type`, `disabled` and `@click`, a field's `id`, `placeholder` and `autocomplete`, a table cell's
+  `colspan`. They are not listed among a family's props in the reference.
+- **No Node types are needed.** The sources read `process.env.NODE_ENV` for their development
+  warnings, which your bundler replaces, and each file declares `process` itself.
+
 ## Use the components from React
 
 `@noix-dev/brix-react` holds the label provider and its hooks and the component families listed

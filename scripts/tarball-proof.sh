@@ -185,6 +185,10 @@
 # graph check raised the build's first error. It named the family's modules and the stand-in
 # `__vite-optional-peer-dep:uqr:<package>:false`. No run was made with the check taken out.
 #
+# Before it (section 12b), two Vue applications without Node's types type-check with
+# `strictTemplates`, one importing the barrel and one only the QR code's door, each with a template
+# of its own, and fail on any error their `vue-tsc` reports (ADR 0037).
+#
 # A TENTH is a Nuxt 4 application with server rendering (section 13), installing the three
 # Vue-side tarballs. It is built with `nuxt build`, served by its built server on a free port,
 # and asked for its page: the barrel families and two covered doors must be in the server's
@@ -2868,6 +2872,126 @@ ELEMENT_SHEET_GZIP="$(gzip -c "$SHEET" | wc -c | tr -d ' ')"
 DOC_SHEET_BYTES="$(wc -c <"$DOC_SHEET" | tr -d ' ')"
 DOC_SHEET_GZIP="$(gzip -c "$DOC_SHEET" | wc -c | tr -d ' ')"
 echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the document stylesheet is $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped (printed, not gated on)"
+
+# 12b. Two strict template checks, as a consumer's `vue-tsc` runs them.
+#
+# The package ships its `.vue` files, so a consumer's checker reads them under the consumer's own
+# `vueCompilerOptions` (ADR 0037). Two applications install the three Vue-side tarballs, `vue`,
+# `typescript` and `vue-tsc`, and no Node types (`types` is empty, `@types/node` is not declared),
+# and type-check with `strictTemplates: true` (and `strictVModel: false`, the one part of the
+# option the package does not meet yet: `docs/residuals.md`). Each has an `App.vue` of its own,
+# with a `data-*` attribute on an element and attributes handed to a component, so the package's
+# attribute types have to reach the consumer's program, not only the package's:
+#   - the first imports the barrel and draws a `Button` with `type` and `@click`;
+#   - the second imports only the QR code's door, and installs its generator, so it proves that
+#     the door's own entry brings the attribute types in, with no barrel in the program.
+# Either fails on any error its `vue-tsc` reports, in its own files or in the package's.
+step "type-checking a strict consumer of the Vue barrel, and one of a door alone"
+strict_vue_app() {
+    local dir="$1" name="$2" extra="$3"
+    mkdir -p "$dir/src"
+    cat >"$dir/package.json" <<JSON
+{
+  "name": "$name",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "dependencies": {
+    "@noix-dev/brix-vue": "file:$VUE_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",$extra
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3",
+    "vue-tsc": "^3.3.14"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+    cat >"$dir/tsconfig.json" <<'JSON'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "vueCompilerOptions": { "strictTemplates": true, "strictVModel": false },
+  "include": ["src"]
+}
+JSON
+    cat >"$dir/src/main.ts" <<'JS'
+import { createApp } from 'vue';
+import App from './App.vue';
+
+createApp(App).mount('#app');
+JS
+}
+strict_vue_check() {
+    local dir="$1" what="$2"
+    (cd "$dir" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+        fail "the strict $what install failed"
+    assert_tarball_pins "$dir"
+    [ -e "$dir/node_modules/@types/node" ] &&
+        fail "the strict $what application has Node's types: the scenario proves nothing"
+    local log="$dir/vue-tsc.log"
+    if ! (cd "$dir" && pnpm exec vue-tsc --noEmit -p tsconfig.json) >"$log" 2>&1; then
+        cat "$log" >&2
+        fail "the strict $what type check failed: a consumer with strictTemplates gets the errors above"
+    fi
+    echo "strict $what: vue-tsc reported nothing"
+}
+
+STRICT_APP="$WORK/strict-barrel-app"
+strict_vue_app "$STRICT_APP" brix-proof-strict-barrel-app ''
+cat >"$STRICT_APP/src/App.vue" <<'VUE'
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Badge, Button } from '@noix-dev/brix-vue';
+
+const pressed = ref(0);
+</script>
+
+<template>
+    <section data-area="bench" :data-count="pressed">
+        <Button type="submit" data-testid="true-wheel" aria-describedby="hint" @click="pressed++">
+            True the wheel
+        </Button>
+        <Badge data-testid="pressed" aria-label="Times pressed">{{ pressed }}</Badge>
+        <p id="hint">Spoke tension first.</p>
+    </section>
+</template>
+VUE
+strict_vue_check "$STRICT_APP" "barrel"
+
+STRICT_DOOR_APP="$WORK/strict-door-app"
+strict_vue_app "$STRICT_DOOR_APP" brix-proof-strict-door-app '
+    "uqr": "^0.1.3",'
+cat >"$STRICT_DOOR_APP/src/App.vue" <<'VUE'
+<script setup lang="ts">
+import { QrCode } from '@noix-dev/brix-vue/qr-code';
+</script>
+
+<template>
+    <section data-area="pickup">
+        <QrCode value="job-1042" label="Pickup code for job 1042" data-testid="pickup-code" />
+        <button type="button" data-action="print" aria-label="Print the code">Print</button>
+    </section>
+</template>
+VUE
+strict_vue_check "$STRICT_DOOR_APP" "door"
+grep -rqE "from '@noix-dev/brix-vue'" "$STRICT_DOOR_APP/src" &&
+    fail "the strict door application imports the barrel: it proves nothing about the door"
 
 # 13. A Nuxt application, rendered on the server.
 #

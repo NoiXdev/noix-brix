@@ -2314,6 +2314,15 @@ code:
   while it renders, or arms a timer there, fails them: read the document in `onMounted`, and a
   language through `lib/pageLanguage.ts`. The React package makes no such promise ("For React
   contributors").
+- **The Vue sources pass a consumer's strict template check** (ADR 0037), because a consumer's
+  `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`
+  (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
+  template hands an element or a component that does not declare it. A component that hands
+  attributes on to its element types them in `defineProps` from `lib/passThrough.ts`, behind
+  `/* @vue-ignore */`, never as props; an engine part that does not declare one gets a
+  `<!-- @vue-ignore: … -->` naming it and why; `@vue-expect-error` is never used, because a check
+  that is not strict reports it. A new door imports `attributes.d.ts` as a type (`entry.test.ts`),
+  and a shipped file that reads `process` declares it (`noBundlerGlobals.test.ts`).
 - **A part with a listener of its own states its order.** In new work, a listener of the part's
   own on an element a consumer's listeners reach is bound through
   `packages/vue/src/lib/consumerFirst.ts`, so a consumer's handler for the same event runs first;

@@ -6,5 +6,9 @@
     "examples/**/*.ts",
     "examples/**/*.vue",
     "vitest.config.ts"
-  ]
+  ],
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "strictVModel": false
+  }
 }
