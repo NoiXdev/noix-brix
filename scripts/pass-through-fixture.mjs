@@ -45,10 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // filter-bar
-    'ActiveFilters',
-    'FilterBar',
-    'ResultCount',
     // filter-check-menu
     'FilterCheckMenu',
     // form-field

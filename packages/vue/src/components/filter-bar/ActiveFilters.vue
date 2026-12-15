@@ -17,6 +17,7 @@ import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP } from './filterBarClasses';
 import { FILTER_BAR } from './filterBarContext';
 import { focusFell, focusFirstIn } from './focusHandOff';
 import type { ActiveFilter } from './types';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The filters that are on, one removable pill each, for a `FilterBar`'s `active` slot.
@@ -33,11 +34,13 @@ import type { ActiveFilter } from './types';
  * The root draws nothing (`display: contents`), so the pills sit in the row around them.
  * `class` and every attribute land on it.
  */
-const props = defineProps<{
-    /** The filters that are on, in the order they are drawn. */
-    filters: ActiveFilter[];
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The filters that are on, in the order they are drawn. */
+        filters: ActiveFilter[];
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     /** A pill's remove button was pressed: the filter's id. */

@@ -36,6 +36,7 @@ import {
 import FilterBarStatus from './FilterBarStatus.vue';
 import { FILTER_BAR } from './filterBarContext';
 import { focusFell, focusFirstIn } from './focusHandOff';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A row of filter parts above a table or a list: a search field, quick filters and menus, actions
@@ -76,17 +77,19 @@ import { focusFell, focusFirstIn } from './focusHandOff';
  * @slot count - - The result count, drawn into the bar's own status region.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The landmark's name, "Filter jobs". */
-        label: string;
-        /** Below this breakpoint the bar folds behind a "Filter" button. */
-        foldBelow?: BreakpointName;
-        /** How many filters are on, drawn on the folded bar's button. */
-        activeCount?: number;
-        /** The width of the search slot on a wide bar, any CSS length; never wider than the row. */
-        searchWidth?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The landmark's name, "Filter jobs". */
+            label: string;
+            /** Below this breakpoint the bar folds behind a "Filter" button. */
+            foldBelow?: BreakpointName;
+            /** How many filters are on, drawn on the folded bar's button. */
+            activeCount?: number;
+            /** The width of the search slot on a wide bar, any CSS length; never wider than the row. */
+            searchWidth?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { foldBelow: 'md', activeCount: undefined, searchWidth: '260px', class: undefined },
 );
 

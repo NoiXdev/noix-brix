@@ -7,6 +7,7 @@
  * not ship.
  */
 import {
+    ActiveFilters,
     AddressField,
     AppearancePicker,
     AutoFillDialog,
@@ -52,12 +53,14 @@ import {
     ExpandCaret,
     FilePreview,
     FileUpload,
+    FilterBar,
     Input,
     Label,
     MenuContent,
     MenuItem,
     MenuSubContent,
     PopoverPanel,
+    ResultCount,
     ResultWindowTrigger,
     Section,
     SectionAction,
@@ -353,6 +356,18 @@ function noop(): void {}
     <FileUpload v-bind="need(FileUpload)" title="x" />
     <FileUpload v-bind="need(FileUpload)" @click="noop" />
     <FileUpload v-bind="need(FileUpload)" @focus="noop" />
+    <ActiveFilters v-bind="need(ActiveFilters)" id="x" />
+    <ActiveFilters v-bind="need(ActiveFilters)" title="x" />
+    <ActiveFilters v-bind="need(ActiveFilters)" @click="noop" />
+    <ActiveFilters v-bind="need(ActiveFilters)" @focus="noop" />
+    <FilterBar v-bind="need(FilterBar)" id="x" />
+    <FilterBar v-bind="need(FilterBar)" title="x" />
+    <FilterBar v-bind="need(FilterBar)" @click="noop" />
+    <FilterBar v-bind="need(FilterBar)" @focus="noop" />
+    <ResultCount v-bind="need(ResultCount)" id="x" />
+    <ResultCount v-bind="need(ResultCount)" title="x" />
+    <ResultCount v-bind="need(ResultCount)" @click="noop" />
+    <ResultCount v-bind="need(ResultCount)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
