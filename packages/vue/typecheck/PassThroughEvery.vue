@@ -9,6 +9,7 @@
 import {
     AddressField,
     AppearancePicker,
+    AutoFillDialog,
     Badge,
     Button,
     ConfirmDialog,
@@ -56,6 +57,10 @@ function noop(): void {}
     <AppearancePicker v-bind="need(AppearancePicker)" title="x" />
     <AppearancePicker v-bind="need(AppearancePicker)" @click="noop" />
     <AppearancePicker v-bind="need(AppearancePicker)" @focus="noop" />
+    <AutoFillDialog v-bind="need(AutoFillDialog)" id="x" />
+    <AutoFillDialog v-bind="need(AutoFillDialog)" title="x" />
+    <AutoFillDialog v-bind="need(AutoFillDialog)" @click="noop" />
+    <AutoFillDialog v-bind="need(AutoFillDialog)" @focus="noop" />
     <Badge v-bind="need(Badge)" id="x" />
     <Badge v-bind="need(Badge)" title="x" />
     <Badge v-bind="need(Badge)" @click="noop" />
