@@ -5955,6 +5955,9 @@ only. **Not seen in a browser**, in no theme and no mode, at neither control siz
   until it has text.
 - **The hover and drag washes are recorded, not enforced** (`contract.json`, 1.24 to 1.62): they
   are decoration round the thumb, whose edge carries it.
+- **The marker's tick over the filled part is recorded, not enforced** (`contract.json`,
+  `--muted-foreground` against `--primary`, 1.01 to 1.97): once the value passes the marker the
+  tick lies on the fill, and only its ends past the track read against the page or the card.
 
 **Repair:** both playgrounds' slider pages in the three themes and both modes, at both control
 sizes, by pointer and by keyboard: a thumb on the marker, a marker near each end with a long

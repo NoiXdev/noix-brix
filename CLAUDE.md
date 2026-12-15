@@ -110,7 +110,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **88**
-`pairs`, ink on a ground at 4.5:1, **72** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **73** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -641,15 +641,18 @@ pairing "The row under the pointer" above leaves to the owner. At rest the ink i
 8.84 5.58 5.32 6.47, noix light the thinnest. Figures are the gate's own, pair path, in all three
 themes and both dark preludes.
 
-**Five indicators arrived with the slider**, the sixty-eighth to the seventy-second and last of
-`indicators`, all recorded and none enforced, because none of them carries a cue. The first is the
+**Six indicators arrived with the slider**, the sixty-eighth to the seventy-third and last of
+`indicators`, all recorded and none enforced, because none of them carries a cue alone. The first is the
 track against the page, `--muted` against `--background`, at 1.09 1.31 1.09 1.26 1.09 1.27 in house
 order: a track is a faint tint of its ground, as the toast's is of its panel, and against a card it
 is the skeleton's entry. The other four are the washes round a thumb, `--primary` at 15% under the
 pointer and at 20% while it is dragged, over a card and over the page: 1.28 1.42 1.29 1.29 1.24 1.30
 and 1.28 1.35 1.29 1.27 1.24 1.27 for the hover wash, 1.41 1.62 1.40 1.43 1.35 1.45 and 1.41 1.54
-1.40 1.40 1.35 1.42 for the drag wash. Everything the slider reads by was an entry already and names
-it as a site: a thumb's 2px `--primary` edge against its own `--background` face, the page and a
+1.40 1.40 1.35 1.42 for the drag wash. The sixth is the marker's tick where it crosses the filled
+part, once the value has passed the marker, `--muted-foreground` against `--primary`, at 1.97 1.75
+1.72 1.11 1.05 1.01: the tick is the approved look and reaches past the track on both sides, where
+it reads against the page or the card, so the cue survives on that part of it. Everything else the
+slider reads by was an entry already and names it as a site: a thumb's 2px `--primary` edge against its own `--background` face, the page and a
 card (5.79 at worst, noix light) and against the `--muted` track, which the filled part shares (the
 twenty-seventh of `indicators`, 5.32 at worst, noix light); the marker and the step ticks,
 `--muted-foreground` against the page and a card (4.74 at worst, kingfisher light) and the marker

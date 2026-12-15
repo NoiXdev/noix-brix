@@ -1591,6 +1591,15 @@
       "enforced": false,
       "why": "Decoration, as the same wash on a card: 1.35 to 1.54 against the page in all three themes and both modes.",
       "recorded": [1.35, 1.54]
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--primary",
+      "min": 3,
+      "site": "slider/ — the marker's 2px tick where it crosses the filled part, once the value has passed the marker",
+      "enforced": false,
+      "why": "The marker's tick drawn over the filled part, which it lies on once the value has passed the marker: --muted-foreground reads 1.01 to 1.97 against --primary across the three themes and both modes, under 3:1 everywhere and nearly flat in noix. The look is the approved page's, and the cue survives: the 12px tick reaches 4px above and below the 4px track (3px at the touch size), and those ends read against the page or the card at 4.74 at worst, the enforced --muted-foreground entries. It is recorded so that a palette change moving it is seen.",
+      "recorded": [1.01, 1.97]
     }
   ]
 }
