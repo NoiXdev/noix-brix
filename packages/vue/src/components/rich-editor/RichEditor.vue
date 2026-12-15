@@ -14,6 +14,7 @@ import { Button } from '../button';
 import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from '../prose/contentRules';
 import type { RichEditorAction } from './action';
 import { editorKit, roundTrips } from './kit';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
 import type { UploadController } from './richEditorUpload';
@@ -116,92 +117,94 @@ type PresetRuntime = typeof import('./presetRuntime');
  * @slot link-icon - - The link button's glyph.
  */
 
-const props = defineProps<{
-    /** The document as HTML. */
-    modelValue: string;
-    /**
-     * Attributes for the editable area itself — the element the library creates, which no
-     * template here can reach. It is how a field names the control: `id`, `aria-label`,
-     * `aria-describedby`. Live: a change is applied to the running editor.
-     *
-     * `class` is merged into the content styles rather than replacing them, through `cn`, so
-     * a consumer can override one utility without losing the rest.
-     */
-    contentAttributes?: Record<string, string>;
-    /**
-     * The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole
-     * schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the
-     * undo history and the cursors, plus exactly what the list names, and the toolbar draws the
-     * buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing
-     * formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a
-     * button only. An empty list leaves paragraphs and text, and no toolbar.
-     *
-     * Read once, when the component is created: the schema of a running editor cannot change,
-     * so a later change does nothing. Remount with a `key` to build another. A seeded value is
-     * not reported back, so the first edit's HTML is the first to show formatting the list
-     * dropped.
-     */
-    features?: readonly RichEditorFeature[];
-    /**
-     * The consumer's own editor extensions, added after the kit and the link. Read once, when
-     * the editor is built. They are outside the `features` allowlist, as the exposed `editor`
-     * is: an extension can add back a node the list left out, and the running editor can do
-     * anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link
-     * with other attributes), leave the kit's out of `features` and pass your own: two
-     * extensions of one name are the library's warning, not this family's error. What they
-     * render is yours to style; the content styles cover the kit's nodes only.
-     */
-    extensions?: readonly AnyExtension[];
-    /**
-     * The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in
-     * array order, with the toolbar's look. Live. A press calls `run` with the running editor and
-     * does not focus it first: an action that wants the caret back chains `.focus()` itself.
-     * `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after
-     * every transaction.
-     */
-    toolbarActions?: readonly RichEditorAction[];
-    /**
-     * Draws the invalid edge on the box and sets `aria-invalid="true"` on the editable area, over
-     * whatever `contentAttributes` says. An `aria-invalid` given only through
-     * `contentAttributes` reaches the area and draws no edge.
-     */
-    invalid?: boolean;
-    /**
-     * Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the
-     * text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.
-     */
-    mentions?: RichEditorMentions;
-    /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
-    tables?: boolean;
-    /**
-     * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
-     * becomes an image, any other file a link named by the file. Read once.
-     */
-    upload?: RichEditorUpload;
-    /**
-     * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
-     * pasted picture is kept only when its source is known to this editor (its upload answered
-     * it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste
-     * from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A
-     * document set as the value keeps its pictures. Read once.
-     */
-    allowImageSrc?: (src: string) => boolean;
-    /**
-     * Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live.
-     * The editable area carries it as `data-placeholder` and, while the document is one empty
-     * text block, `data-empty`; neither is set without it. It is not the area's accessible name:
-     * name the control through `contentAttributes` or a field's label.
-     */
-    placeholder?: string;
-    /**
-     * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
-     * editor's locked state disables it, and nothing is emitted: no `update:modelValue`, no
-     * `escape`, no `submit` (the library hands no key to an area that is not editable). Live, both
-     * ways. A value the presets' failure locked stays locked whatever this says.
-     */
-    readonly?: boolean;
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The document as HTML. */
+        modelValue: string;
+        /**
+         * Attributes for the editable area itself — the element the library creates, which no
+         * template here can reach. It is how a field names the control: `id`, `aria-label`,
+         * `aria-describedby`. Live: a change is applied to the running editor.
+         *
+         * `class` is merged into the content styles rather than replacing them, through `cn`, so
+         * a consumer can override one utility without losing the rest.
+         */
+        contentAttributes?: Record<string, string>;
+        /**
+         * The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole
+         * schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the
+         * undo history and the cursors, plus exactly what the list names, and the toolbar draws the
+         * buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing
+         * formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a
+         * button only. An empty list leaves paragraphs and text, and no toolbar.
+         *
+         * Read once, when the component is created: the schema of a running editor cannot change,
+         * so a later change does nothing. Remount with a `key` to build another. A seeded value is
+         * not reported back, so the first edit's HTML is the first to show formatting the list
+         * dropped.
+         */
+        features?: readonly RichEditorFeature[];
+        /**
+         * The consumer's own editor extensions, added after the kit and the link. Read once, when
+         * the editor is built. They are outside the `features` allowlist, as the exposed `editor`
+         * is: an extension can add back a node the list left out, and the running editor can do
+         * anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link
+         * with other attributes), leave the kit's out of `features` and pass your own: two
+         * extensions of one name are the library's warning, not this family's error. What they
+         * render is yours to style; the content styles cover the kit's nodes only.
+         */
+        extensions?: readonly AnyExtension[];
+        /**
+         * The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in
+         * array order, with the toolbar's look. Live. A press calls `run` with the running editor and
+         * does not focus it first: an action that wants the caret back chains `.focus()` itself.
+         * `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after
+         * every transaction.
+         */
+        toolbarActions?: readonly RichEditorAction[];
+        /**
+         * Draws the invalid edge on the box and sets `aria-invalid="true"` on the editable area, over
+         * whatever `contentAttributes` says. An `aria-invalid` given only through
+         * `contentAttributes` reaches the area and draws no edge.
+         */
+        invalid?: boolean;
+        /**
+         * Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the
+         * text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.
+         */
+        mentions?: RichEditorMentions;
+        /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
+        tables?: boolean;
+        /**
+         * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
+         * becomes an image, any other file a link named by the file. Read once.
+         */
+        upload?: RichEditorUpload;
+        /**
+         * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
+         * pasted picture is kept only when its source is known to this editor (its upload answered
+         * it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste
+         * from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A
+         * document set as the value keeps its pictures. Read once.
+         */
+        allowImageSrc?: (src: string) => boolean;
+        /**
+         * Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live.
+         * The editable area carries it as `data-placeholder` and, while the document is one empty
+         * text block, `data-empty`; neither is set without it. It is not the area's accessible name:
+         * name the control through `contentAttributes` or a field's label.
+         */
+        placeholder?: string;
+        /**
+         * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
+         * editor's locked state disables it, and nothing is emitted: no `update:modelValue`, no
+         * `escape`, no `submit` (the library hands no key to an area that is not editable). Live, both
+         * ways. A value the presets' failure locked stays locked whatever this says.
+         */
+        readonly?: boolean;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     /** Called with the document as HTML after every edit. */

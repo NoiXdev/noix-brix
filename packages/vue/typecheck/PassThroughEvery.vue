@@ -117,6 +117,7 @@ import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { QrCode } from '../src/components/qr-code/index';
+import { RichEditor } from '../src/components/rich-editor/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -561,6 +562,10 @@ function noop(): void {}
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @focus="noop" />
+    <RichEditor v-bind="need(RichEditor)" id="x" />
+    <RichEditor v-bind="need(RichEditor)" title="x" />
+    <RichEditor v-bind="need(RichEditor)" @click="noop" />
+    <RichEditor v-bind="need(RichEditor)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />
