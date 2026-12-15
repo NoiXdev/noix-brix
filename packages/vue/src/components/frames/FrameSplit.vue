@@ -60,10 +60,13 @@ import type { HTMLAttributes } from 'vue';
 import { useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** The 55% region. Absent, the form takes the whole frame. */

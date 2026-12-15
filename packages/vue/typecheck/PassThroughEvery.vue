@@ -56,6 +56,9 @@ import {
     FilterBar,
     FilterCheckMenu,
     FormField,
+    FrameCentred,
+    FrameSidebar,
+    FrameSplit,
     Input,
     Label,
     MenuContent,
@@ -378,6 +381,18 @@ function noop(): void {}
     <FormField v-bind="need(FormField)" title="x" />
     <FormField v-bind="need(FormField)" @click="noop" />
     <FormField v-bind="need(FormField)" @focus="noop" />
+    <FrameCentred v-bind="need(FrameCentred)" id="x" />
+    <FrameCentred v-bind="need(FrameCentred)" title="x" />
+    <FrameCentred v-bind="need(FrameCentred)" @click="noop" />
+    <FrameCentred v-bind="need(FrameCentred)" @focus="noop" />
+    <FrameSidebar v-bind="need(FrameSidebar)" id="x" />
+    <FrameSidebar v-bind="need(FrameSidebar)" title="x" />
+    <FrameSidebar v-bind="need(FrameSidebar)" @click="noop" />
+    <FrameSidebar v-bind="need(FrameSidebar)" @focus="noop" />
+    <FrameSplit v-bind="need(FrameSplit)" id="x" />
+    <FrameSplit v-bind="need(FrameSplit)" title="x" />
+    <FrameSplit v-bind="need(FrameSplit)" @click="noop" />
+    <FrameSplit v-bind="need(FrameSplit)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />

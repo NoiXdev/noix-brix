@@ -45,10 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // frames
-    'FrameCentred',
-    'FrameSidebar',
-    'FrameSplit',
     // icon-picker
     'IconPicker',
     // image-crop-dialog
