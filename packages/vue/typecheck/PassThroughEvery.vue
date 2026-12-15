@@ -147,6 +147,7 @@ import {
     Timeline,
     TimelineEntry,
     TimerChip,
+    ToastHost,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
@@ -795,4 +796,8 @@ function noop(): void {}
     <TimerChip v-bind="need(TimerChip)" title="x" />
     <TimerChip v-bind="need(TimerChip)" @click="noop" />
     <TimerChip v-bind="need(TimerChip)" @focus="noop" />
+    <ToastHost v-bind="need(ToastHost)" id="x" />
+    <ToastHost v-bind="need(ToastHost)" title="x" />
+    <ToastHost v-bind="need(ToastHost)" @click="noop" />
+    <ToastHost v-bind="need(ToastHost)" @focus="noop" />
 </template>
