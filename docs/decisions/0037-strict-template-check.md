@@ -47,7 +47,9 @@ mistyped prop that happens to begin with `data` and a capital.
 
 **What a component passes through is typed on the component, and is public API.** A component that
 hands its attributes on takes them with
-`defineProps<Props & /* @vue-ignore */ …PassThrough>()`. The comment keeps the type out of the
+`defineProps<Props & /* @vue-ignore */ …PassThrough>()`. This round typed the components whose
+attributes the package's own templates hand on, because those are what the repository's check
+reported, and the slider beside them; the other families are not typed yet (see "Consequence"). The comment keeps the type out of the
 runtime props, so the attributes still fall through and nothing rendered changes (the compiled
 output of every changed file was compared). An icon, which has no props of its own, names
 `IconPassThrough`, an alias that carries the comment itself. The types live in
@@ -56,7 +58,7 @@ output of every changed file was compared). An icon, which has no props of its o
 attribute is typed on a component every consumer's checker reads it, strict or not, so each value
 takes at least Vue's own type for that attribute on the element (taken from Vue's attribute
 interfaces), with `null`, and each listener takes any function, and code that compiled before the
-types existed still compiles (`packages/vue /typecheck/PassThroughAccepts.vue`, and the proof's
+types existed still compiles (`packages/vue/typecheck/PassThroughAccepts.vue`, and the proof's
 barrel application checked again without `strictTemplates`). `autocomplete` is `string`, which holds
 Vue's union of over a thousand tokens (that union made the checker give up on `useVModel`). A
 `Button` drawn `as="a"` takes a link's attributes as well. The API generator leaves a prop out of
@@ -65,9 +67,11 @@ types or in that module, the twin of the React side's inherited DOM props. The p
 `EngineChild`, which draws whatever `as` names, is typed to take any attribute.
 
 **An engine part that does not declare an attribute it receives is the one place for a
-`<!-- @vue-ignore: … -->`**, with the attribute and the reason in the comment. There are three:
-the slider's root (five listeners), the navigation flyout's content (`role`) and the calendar's day
-trigger (`type`, `disabled`). `@vue-expect-error` is not used anywhere: under a consumer who is not
+`<!-- @vue-ignore: … -->`**, with the attribute and the reason in the comment. There are two: the
+navigation flyout's content (`role`) and the calendar's day trigger (`type`, `disabled`). The
+comment blinds every binding on the part, so where only listeners are undeclared they go in an
+object of listeners instead (`v-bind`, which the check does not hold), and the part's other bindings
+stay checked: the slider's root takes its five DOM listeners that way. `@vue-expect-error` is not used anywhere: under a consumer who is not
 strict it is an unused directive and an error of its own.
 
 **`Input`'s `v-model` keeps its type.** `strictVModel` is the one part of the option this does not
@@ -90,10 +94,18 @@ any error of their `vue-tsc`.
 ## Consequence
 
 A consumer may turn `strictTemplates` on and keep it on; until the `v-model` residual closes they
-set `strictVModel: false` beside it, or take the five errors from the package. The attributes a
-component passes through are typed, so a consumer's `<Button type="submit" @click>` is checked
-rather than rejected. A new component that hands attributes on, or a new door, has to do the same:
-the repository's own check and `entry.test.ts` fail otherwise.
+set `strictVModel: false` beside it, or take the five errors from the package. The package's own
+files pass. What a consumer's own templates may hand a component is narrower: the components typed
+here take their attributes, so a consumer's `<Button type="submit" @click>` is checked rather than
+rejected, but most families are not typed yet, and a strict consumer's `id`, `title` or listener
+written literally on one of them is still an unknown prop. `docs/residuals.md` lists them, measured,
+with the way round it.
+
+The repository's check holds the typing only where one of the package's own templates writes the
+attribute literally: a component no template hands an attribute to is not reported, however a
+consumer would use it, and the slider was such a case until it was typed. `PassThroughAccepts.vue`
+pins the shapes for the components it names. A new door has to import the attribute types:
+`entry.test.ts` fails otherwise.
 
 ## If this turns out wrong
 

@@ -119,9 +119,13 @@ value is narrower than what the field emits (`docs/residuals.md`). Set it off be
   They loosen your own templates in the same way: a strict check no longer reports those names
   anywhere in your program, on your components and on other libraries' too, and does not check an
   `aria-*` value. Without the package you would set `dataAttributes: ["data-*"]` for the elements.
-- **The attributes a component hands on to its element are typed on the component**: a `Button`'s
-  `type`, `disabled` and `@click`, a field's `id`, `placeholder` and `autocomplete`, a table cell's
-  `colspan`. They are not listed among a family's props in the reference.
+- **Some components type the attributes they hand on to their element**: a `Button`'s `type`,
+  `disabled` and `@click`, a field's `id`, `placeholder` and `autocomplete`, a table cell's
+  `colspan`, a slider's `id` and listeners. They are not listed among a family's props in the
+  reference. **Most families do not yet**: on them a strict check reports an `id`, a `title` or a
+  listener you write in your template. Hand it over in an object, which the check does not hold:
+  `v-bind="{ id: 'job-1042' }"`, `v-on="{ focus: onFocus }"`. `docs/residuals.md` lists the
+  families.
 - **No Node types are needed.** The sources read `process.env.NODE_ENV` for their development
   warnings, which your bundler replaces, and each file declares `process` itself.
 

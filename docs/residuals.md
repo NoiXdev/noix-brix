@@ -36,6 +36,57 @@ in `examples/` do not ship). `Input`'s model type was left as it is by decision 
 `SegmentedChoice` generic over its options' values, and `Slider` typed by its `range` prop, which
 changes public types; then turn `strictVModel` back on.
 
+### Most families reject a strict consumer's `id`, `title` and listeners
+
+ADR 0037 typed the attributes a component hands on only where one of the package's own templates
+hands them, and the slider; the repository's check sees nothing else. A consumer's own template
+under `strictTemplates` therefore gets an unknown-prop error (TS2353) for an `id`, a `title`, an
+`@click` or an `@focus` written on most families. Measured on 2026-12-15 with the package's
+`vue-tsc` and `strictTemplates: true`, on every component the barrel and the doors export (185),
+each given its required props through an object and then one of the four: **167 components in 93
+of the 101 families reject at least one**, and every one of them rejects both listeners.
+
+- **Every public component rejects**, in 87 families: `address-field`, `appearance-picker`,
+  `autofill`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `calendar-view`, `callout`,
+  `card`, `change-diff`, `chart`, `checkbox`, `chip`, `code-editor`, `colour-picker`, `combobox`,
+  `comments`, `containers`, `context-menu`, `copy`, `cron-field`, `date-picker`,
+  `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `diff-view`,
+  `disclosure`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`,
+  `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`,
+  `image-upload`, `json-viewer`, `keycap`, `log-viewer`, `money-field`, `morph-select`,
+  `multi-select`, `nav`, `notification-list`, `page-header`, `pagination`, `pin-field`, `prose`,
+  `qr-code`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `repeatable-rows`,
+  `rich-editor`, `row-actions`, `save-bar`, `search-field`, `search-select`, `section-nav`,
+  `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`, `sortable-list`,
+  `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `tabs`,
+  `tag-input`, `time-picker`, `timeline`, `timer-chip`, `toast`, `tooltip`, `update-notice`,
+  `user-menu`.
+- **Some components reject**, in six: `data-table` (all but `ExpandCaret`), `dialog`
+  (`DialogSurface`; `Dialog` is typed), `menu` (all but `MenuContent`, `MenuItem` and
+  `MenuSubContent`), `result-window` (`ResultWindow`; its trigger is typed), `table` (all but
+  `TableCell` and `TableRow`) and `textarea` (`LimitedTextarea`).
+- **None rejects**, in eight: `badge`, `button`, `confirm-dialog`, `input`, `label`,
+  `popover-panel`, `slider`, `time-zone-select`.
+
+Where a rejecting component accepts `id` or `title`, it is because the component declares a prop
+of that name: `id` on `Checkbox`, `FormField`, `SearchSelect`, `MultiSelect`, `TagInput`,
+`SettingsRow`, `RadioGroup`, `ChoiceCards`, `Switch`, `SwitchField` and `DateTimePicker`; `title`
+on `BlockingScreen`, `StatusDot`, `Callout`, `NavSection`, `PageHeader`, `EmptyState`,
+`SettingsCard`, `SettingsListItem`, `AutoFillDialog` and `ImageCropDialog`. The measurement says
+what the check accepts, not where an attribute lands: a component that renders no element of its
+own (`MenuRoot`, `Tooltip`) is on the list as well. Icons are not exported and were not measured.
+
+A strict consumer meets it by handing the attribute over in an object, which the check does not
+hold: `v-bind="{ id: 'job-1042' }"` and `v-on="{ focus: onFocus }"` (checked on `Card` and
+`Rating`, where the same `id` written literally is the error). `docs/usage.md` and the package
+README say so.
+
+**Repair:** `& /* @vue-ignore */ ElementPassThrough` (or the narrower type that fits) on each
+component that lets its attributes fall through, a line for it in
+`packages/vue/typecheck/PassThroughAccepts.vue`, and a check that reaches the components no
+template hands an attribute to, such as a generated fixture over every export like the one this
+measurement used.
+
 ### A counter carries its original host's spacing
 
 `packages/vue/src/components/textarea/TextLimitCounter.vue:83` puts `mt-1` on its own root. That
@@ -1151,6 +1202,23 @@ After the date doors slice, on 2026-12-09, every anchor into a file it changed w
 into `scripts/tarball-proof.sh` and `apps/playground-react/src/routes.ts`, in this section and in
 "The tarball proof's own minors" above, were moved with the code, and an entry of the latter whose
 fault had already been repaired was removed.
+
+### The React sources read `process` with no declaration
+
+ADR 0037 made every shipped Vue file that reads `process.env.NODE_ENV` declare `process` itself,
+so a Vue consumer needs no Node types (`noBundlerGlobals.test.ts`). The React package was not
+part of that: **34 shipped files** under `packages/react/src` (suites left out) read
+`process.env`, and none declares it (counted on 2026-12-15 with `grep -rlE '\bprocess\.env'`
+over the `.ts` and `.tsx` files that are not suites). The package ships source, so a consumer's
+`tsc` checks those files as its own. A React consumer whose program has no Node types (`types: []`,
+or no `@types/node` installed) gets "Cannot find name 'process'" from each of them it reaches:
+measured with the package's `tsc` and `types: []` over the barrel and every door, 38 errors in the
+34 files (TS2591, and once TS2552 where a local name is close). Nothing holds it: the proof's React
+application type-checks with Node's types (`types: ["vite/client", "node"]`). A bundler still
+replaces the expression, so the emitted code and the runtime are not affected.
+
+**Repair:** the Vue package's narrow module-scope declaration in each of the 34 files, and the
+twin of `noBundlerGlobals.test.ts` in the React suites.
 
 ### Server rendering is not promised
 
