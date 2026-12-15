@@ -144,6 +144,8 @@ import {
     Textarea,
     TimePicker,
     TimeZoneSelect,
+    Timeline,
+    TimelineEntry,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
@@ -780,4 +782,12 @@ function noop(): void {}
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" title="x" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" @click="noop" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" @focus="noop" />
+    <Timeline v-bind="need(Timeline)" id="x" />
+    <Timeline v-bind="need(Timeline)" title="x" />
+    <Timeline v-bind="need(Timeline)" @click="noop" />
+    <Timeline v-bind="need(Timeline)" @focus="noop" />
+    <TimelineEntry v-bind="need(TimelineEntry)" id="x" />
+    <TimelineEntry v-bind="need(TimelineEntry)" title="x" />
+    <TimelineEntry v-bind="need(TimelineEntry)" @click="noop" />
+    <TimelineEntry v-bind="need(TimelineEntry)" @focus="noop" />
 </template>

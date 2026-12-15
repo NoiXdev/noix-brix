@@ -68,9 +68,6 @@ export const PENDING = Object.freeze([
     'TableHeader',
     // textarea
     'LimitedTextarea',
-    // timeline
-    'Timeline',
-    'TimelineEntry',
     // timer-chip
     'TimerChip',
     // toast

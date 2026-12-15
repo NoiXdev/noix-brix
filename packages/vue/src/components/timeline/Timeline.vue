@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import {
     TIMELINE_LABELS,
     formatLabel,
@@ -100,37 +101,39 @@ const labels = useFamilyLabels(TIMELINE_LABELS);
 const locale = useLanguageOrRuntime(() => props.locale);
 
 const props = withDefaults(
-    defineProps<{
-        /** The entries, in the order they are drawn. */
-        items: TimelineItem[];
-        /** `compact` draws one line per entry with a dot, no body and no day headings. */
-        density?: TimelineDensity;
-        /** Whether runs of one calendar day are drawn under a heading each. */
-        groupByDay?: boolean;
-        /** The element a day heading is drawn as. */
-        dayHeadingAs?: 'div' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-        /** The name of the one list drawn when there are no day headings. */
-        label?: string;
-        /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
-        timeZone?: string;
-        /**
-         * BCP 47 tag for the headings and the times. Default: the provided language, else the
-         * document's `lang`, else the runtime's.
-         */
-        locale?: string;
-        /** The moment "today" and the times are measured from. Default: the shared clock. */
-        now?: Date | number | string;
-        /** Whether older entries exist: draws "Load older activity". */
-        hasMore?: boolean;
-        /** Whether older entries are on their way: the button is disabled and busy. */
-        loadingMore?: boolean;
-        /** The button's words, in place of the label contract's. */
-        loadMoreLabel?: string;
-        /** Draws three skeleton entries instead of the items. */
-        loading?: boolean;
-        /** The ids of the open groups (`v-model:open-groups`). Left out, the timeline holds them. */
-        openGroups?: Array<string | number>;
-    }>(),
+    defineProps<
+        {
+            /** The entries, in the order they are drawn. */
+            items: TimelineItem[];
+            /** `compact` draws one line per entry with a dot, no body and no day headings. */
+            density?: TimelineDensity;
+            /** Whether runs of one calendar day are drawn under a heading each. */
+            groupByDay?: boolean;
+            /** The element a day heading is drawn as. */
+            dayHeadingAs?: 'div' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            /** The name of the one list drawn when there are no day headings. */
+            label?: string;
+            /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
+            timeZone?: string;
+            /**
+             * BCP 47 tag for the headings and the times. Default: the provided language, else the
+             * document's `lang`, else the runtime's.
+             */
+            locale?: string;
+            /** The moment "today" and the times are measured from. Default: the shared clock. */
+            now?: Date | number | string;
+            /** Whether older entries exist: draws "Load older activity". */
+            hasMore?: boolean;
+            /** Whether older entries are on their way: the button is disabled and busy. */
+            loadingMore?: boolean;
+            /** The button's words, in place of the label contract's. */
+            loadMoreLabel?: string;
+            /** Draws three skeleton entries instead of the items. */
+            loading?: boolean;
+            /** The ids of the open groups (`v-model:open-groups`). Left out, the timeline holds them. */
+            openGroups?: Array<string | number>;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         density: 'comfortable',
         groupByDay: true,
