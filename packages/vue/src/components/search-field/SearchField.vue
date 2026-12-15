@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FieldPassThrough } from '../../lib/passThrough';
 import { useVModel } from '@vueuse/core';
 import {
     computed,
@@ -59,24 +60,26 @@ import {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** The field's text. */
-        modelValue?: string;
-        /** Milliseconds of no typing before `search` is emitted. */
-        debounce?: number;
-        /** The input's accessible name, when no `FormField` label names it. */
-        label?: string;
-        /** The text shown while the field is empty. */
-        placeholder?: string;
-        /** Fades the field and takes it out of use; a search waiting for the debounce is dropped. */
-        disabled?: boolean;
-        /**
-         * The text can be read and searched on Enter but not changed: no clear button, and Escape
-         * is left to whatever holds the field. A search waiting for the debounce is dropped.
-         */
-        readonly?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The field's text. */
+            modelValue?: string;
+            /** Milliseconds of no typing before `search` is emitted. */
+            debounce?: number;
+            /** The input's accessible name, when no `FormField` label names it. */
+            label?: string;
+            /** The text shown while the field is empty. */
+            placeholder?: string;
+            /** Fades the field and takes it out of use; a search waiting for the debounce is dropped. */
+            disabled?: boolean;
+            /**
+             * The text can be read and searched on Enter but not changed: no clear button, and Escape
+             * is left to whatever holds the field. A search waiting for the debounce is dropped.
+             */
+            readonly?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'disabled' | 'readonly'>
+    >(),
     {
         modelValue: undefined,
         debounce: 250,
