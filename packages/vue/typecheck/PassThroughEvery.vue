@@ -142,6 +142,7 @@ import {
     TagInput,
     TextLimitCounter,
     Textarea,
+    TimePicker,
     TimeZoneSelect,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
@@ -771,6 +772,10 @@ function noop(): void {}
     <TextLimitCounter v-bind="need(TextLimitCounter)" title="x" />
     <TextLimitCounter v-bind="need(TextLimitCounter)" @click="noop" />
     <TextLimitCounter v-bind="need(TextLimitCounter)" @focus="noop" />
+    <TimePicker v-bind="need(TimePicker)" id="x" />
+    <TimePicker v-bind="need(TimePicker)" title="x" />
+    <TimePicker v-bind="need(TimePicker)" @click="noop" />
+    <TimePicker v-bind="need(TimePicker)" @focus="noop" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" id="x" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" title="x" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" @click="noop" />

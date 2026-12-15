@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FieldPassThrough } from '../../lib/passThrough';
 import {
     TIME_PICKER_LABELS,
     formatTime,
@@ -156,29 +157,31 @@ interface TimePickerLabels {
 }
 
 const props = withDefaults(
-    defineProps<{
-        /** `'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time. */
-        modelValue?: string;
-        /** The visible label above the field, which names the input. */
-        label?: string;
-        /** Text shown in the empty input. */
-        placeholder?: string;
-        /** Marks the field as required. */
-        required?: boolean;
-        /** Greys the field out; it cannot be typed into and the list does not open. */
-        disabled?: boolean;
-        /** The error message. It marks the input invalid and is announced with it. */
-        error?: string;
-        /** A line under the field, announced with it. */
-        hint?: string;
-        /** The raster of the minute column. */
-        minuteStep?: number;
-        /** Overrides the five words below member by member; the rest keep the contract's. */
-        labels?: Partial<TimePickerLabels>;
-        /** Draws Clear and Done under the columns. Clear is left out on a required field. */
-        footer?: boolean;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** `'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time. */
+            modelValue?: string;
+            /** The visible label above the field, which names the input. */
+            label?: string;
+            /** Text shown in the empty input. */
+            placeholder?: string;
+            /** Marks the field as required. */
+            required?: boolean;
+            /** Greys the field out; it cannot be typed into and the list does not open. */
+            disabled?: boolean;
+            /** The error message. It marks the input invalid and is announced with it. */
+            error?: string;
+            /** A line under the field, announced with it. */
+            hint?: string;
+            /** The raster of the minute column. */
+            minuteStep?: number;
+            /** Overrides the five words below member by member; the rest keep the contract's. */
+            labels?: Partial<TimePickerLabels>;
+            /** Draws Clear and Done under the columns. Clear is left out on a required field. */
+            footer?: boolean;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'required' | 'disabled'>
+    >(),
     {
         modelValue: '',
         label: undefined,
