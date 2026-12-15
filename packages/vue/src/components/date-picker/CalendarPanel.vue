@@ -471,6 +471,10 @@ const footerButton =
                                         class="p-0"
                                         v-bind="rangeCellAttrs(date.toString())"
                                     >
+                                        <!-- @vue-ignore: the engine's day trigger declares neither
+                                             `type` nor `disabled`; both fall through to the button
+                                             it draws (`as`), so a strict template check is told to
+                                             accept them here. -->
                                         <CalendarCellTrigger
                                             as="button"
                                             type="button"

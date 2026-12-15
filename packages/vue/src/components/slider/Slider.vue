@@ -378,6 +378,10 @@ watch(
         <div v-if="showsOwnValue" data-slot="slider-value" :class="SLIDER_VALUE">
             {{ readout }}
         </div>
+        <!-- @vue-ignore: the engine's root declares none of the five DOM listeners below
+             (`pointerdown`, `pointerup`, `pointercancel`, `lostpointercapture`, `keydown`); they
+             fall through to the element it draws, so a strict template check is told to accept them
+             here. -->
         <SliderRoot
             ref="control"
             data-slot="slider-control"

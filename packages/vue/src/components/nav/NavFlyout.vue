@@ -340,6 +340,8 @@ function onPointerDownOutside(event: CustomEvent<{ originalEvent: PointerEvent }
         "
     >
         <HoverCardPortal v-bind="portal">
+            <!-- @vue-ignore: the engine's content declares no `role`; it falls through to the
+                 panel's element, so a strict template check is told to accept it here. -->
             <HoverCardContent
                 ref="panelRef"
                 v-bind="$attrs"
