@@ -5874,3 +5874,15 @@ What each section proposes:
   with the role (P1 b and c). The box is the dot's size either way, and the root takes the 3px
   radius only with the focus ring, when a `title` makes it a tab stop.
 - **`lg` is a size of every status dot**, labelled ones included, not of the bare form only.
+- **The settings card's container is its title line, not the card.** The page puts the container
+  query on the card. The shipped card is a flex column whose title line stretches to its full
+  width, so the line itself is the container (`@container/settings-card-title`, drawn only while an
+  action is given): inline-size containment then reaches the heading, the badge and the action and
+  nothing in the rows, and a card without an action is not a container at all. The query measures
+  the line's content box, the card less its 18px padding on each side.
+- **The settings card's wrap width is `18rem` of that line** (`@max-2xs/settings-card-title`), a
+  card under 324px, which the page left to the owner ("between 320px and 360px"). It is Tailwind's
+  named step nearest the bracket's lower end. Between that width and the one where the line no
+  longer fits, a wrapped action still lands at the end of its line.
+- **The inline layout's first item is `flex-[1_1_12ch]`**, the page's CSS, where its list says
+  `flex-1`: with a zero basis the action would never wrap under a long title.

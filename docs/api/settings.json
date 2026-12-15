@@ -84,6 +84,11 @@
             "description": "A short status beside the title: a `Badge` with a semantic tone."
           },
           {
+            "name": "action",
+            "props": "",
+            "description": "A control at the end of the title's line: an `outline` `sm` `Button`."
+          },
+          {
             "name": "default",
             "props": "",
             "description": "The rows."
@@ -371,6 +376,15 @@
             "default": "'beside'",
             "description": "Where a badge goes: `beside` keeps it on the title's line and drops it under a title that wraps; `inline` lets it follow the title's last word. Only read while a badge is given.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "action",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A control at the end of the title's line: an `outline` `sm` `Button`.",
+            "kind": "render",
             "source": "brix"
           },
           {

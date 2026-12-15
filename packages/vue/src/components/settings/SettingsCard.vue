@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSlots } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -19,10 +20,18 @@ import Card from '../card/Card.vue';
  * wraps, at the start; `inline` lets it follow the title's last word. A slot that renders nothing
  * draws the card as it is without one.
  *
+ * An `action` slot puts a control at the end of the title's line, after the heading and the badge:
+ * an `outline` `sm` `Button` is what it is drawn with. It is outside the heading, so the heading's
+ * name stays the title. On a narrow card (its title line under 18rem, a container query on that
+ * line) it takes a line of its own under the title, at the start. With `badgeLayout="inline"` the
+ * flowing title and its badge are the line's first item and the action its second. A slot that
+ * renders nothing draws the card as it is without one.
+ *
  * The attributes you pass and `class` land on the card.
  *
  * @slot default - - The rows.
  * @slot badge - - A short status beside the title: a `Badge` with a semantic tone.
+ * @slot action - - A control at the end of the title's line: an `outline` `sm` `Button`.
  * @slot footer - - Under the rows: a `SaveBar`.
  */
 const props = withDefaults(
@@ -54,12 +63,47 @@ const BADGE_BESIDE = 'shrink-0';
 const TITLE_LINE_INLINE = 'px-[18px] pt-3.5';
 const TITLE_INLINE = 'inline text-[15px] font-semibold [overflow-wrap:anywhere]';
 const BADGE_INLINE = 'ms-2 align-[2px]';
+/** The title line with an action: a container, so a narrow card wraps the action to the start. */
+const TITLE_LINE_ACTION =
+    'flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5 @container/settings-card-title';
+/** With an action, the inline layout's flowing title and its badge: the line's first item. */
+const TITLE_FLOW = 'min-w-0 flex-[1_1_12ch]';
+/**
+ * The action: at the line's end. A flex item with `ms-auto` that wraps lands at the end of its
+ * new line, so a narrow title line gives it the whole line and no auto margin, at the start.
+ */
+const ACTION =
+    'flex flex-none items-center gap-1.5 ms-auto @max-2xs/settings-card-title:ms-0 @max-2xs/settings-card-title:basis-full';
+
+const slots = useSlots();
+// Read on every render, never cached: a slot is not reactive, and its content can change.
+const withAction = () => hasContent(slots.action);
+const withBadge = () => hasContent(slots.badge);
 </script>
 
 <template>
     <Card :class="cn(CARD, props.class)">
+        <div v-if="withAction()" data-slot="settings-card-title-line" :class="TITLE_LINE_ACTION">
+            <div v-if="withBadge() && badgeLayout === 'inline'" :class="TITLE_FLOW">
+                <component :is="titleAs" data-slot="settings-card-title" :class="TITLE_INLINE">{{
+                    title
+                }}</component>
+                <span data-slot="settings-card-badge" :class="BADGE_INLINE"
+                    ><slot name="badge"
+                /></span>
+            </div>
+            <template v-else>
+                <component :is="titleAs" data-slot="settings-card-title" :class="TITLE_BESIDE">{{
+                    title
+                }}</component>
+                <span v-if="withBadge()" data-slot="settings-card-badge" :class="BADGE_BESIDE"
+                    ><slot name="badge"
+                /></span>
+            </template>
+            <div data-slot="settings-card-action" :class="ACTION"><slot name="action" /></div>
+        </div>
         <div
-            v-if="hasContent($slots.badge)"
+            v-else-if="withBadge()"
             data-slot="settings-card-title-line"
             :class="badgeLayout === 'inline' ? TITLE_LINE_INLINE : TITLE_LINE"
         >

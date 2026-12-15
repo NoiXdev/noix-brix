@@ -324,7 +324,135 @@ describe('SettingsCard', () => {
             );
         });
     });
+
+    describe('with an action', () => {
+        const badge = () => h(Badge, { tone: 'neutral' }, () => '3 of 5 seats');
+        const action = () => h('button', { type: 'button' }, 'Add member');
+
+        it('draws the action at the end of the title line, outside the heading', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Workshop staff' },
+                slots: { action },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            const heading = line.get('h2');
+            const part = line.get('[data-slot="settings-card-action"]');
+            expect(heading.text()).toBe('Workshop staff');
+            expect(heading.find('button').exists()).toBe(false);
+            expect(heading.element.nextElementSibling).toBe(part.element);
+            expect(line.element.lastElementChild).toBe(part.element);
+            expect(part.get('button').text()).toBe('Add member');
+            expect(line.classes()).toEqual(TITLE_LINE_ACTION);
+            expect(heading.classes()).toEqual(TITLE_BESIDE);
+            expect(heading.attributes('data-slot')).toBe('settings-card-title');
+            expect(part.classes()).toEqual(ACTION_PART);
+        });
+
+        it('draws the action after the badge', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Workshop staff' },
+                slots: { badge, action },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            const heading = line.get('h2');
+            const span = line.get('[data-slot="settings-card-badge"]');
+            const part = line.get('[data-slot="settings-card-action"]');
+            expect(heading.text()).toBe('Workshop staff');
+            expect(heading.element.nextElementSibling).toBe(span.element);
+            expect(span.element.nextElementSibling).toBe(part.element);
+            expect(line.classes()).toEqual(TITLE_LINE_ACTION);
+            expect(span.classes()).toEqual(['shrink-0']);
+        });
+
+        it('keeps the description under the line, at full width', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Workshop staff', description: 'Everyone who can book jobs.' },
+                slots: { badge, action },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            expect(line.element.nextElementSibling?.tagName).toBe('P');
+            expect(line.element.nextElementSibling?.textContent).toBe(
+                'Everyone who can book jobs.',
+            );
+            expect(line.find('p').exists()).toBe(false);
+        });
+
+        it('puts the flowing title and its badge first in the inline layout', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Reminders for repair jobs', badgeLayout: 'inline' },
+                slots: { badge, action },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            expect(line.classes()).toEqual(TITLE_LINE_ACTION);
+            const [flow, part] = [...line.element.children];
+            expect(part?.getAttribute('data-slot')).toBe('settings-card-action');
+            expect([...(flow?.classList ?? [])]).toEqual(['min-w-0', 'flex-[1_1_12ch]']);
+            const heading = line.get('h2');
+            expect(heading.element.parentElement).toBe(flow);
+            expect(heading.text()).toBe('Reminders for repair jobs');
+            expect(heading.classes()).toEqual([
+                'inline',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            const span = line.get('[data-slot="settings-card-badge"]');
+            expect(span.element.parentElement).toBe(flow);
+            expect(span.classes()).toEqual(['ms-2', 'align-[2px]']);
+            expect(part?.className).toBe(ACTION_PART.join(' '));
+        });
+
+        it('keeps the heading level', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Workshop staff', titleAs: 'h3' },
+                slots: { action },
+            });
+            expect(wrapper.find('h2').exists()).toBe(false);
+            expect(wrapper.get('[data-slot="settings-card-title-line"] h3').text()).toBe(
+                'Workshop staff',
+            );
+        });
+
+        it("draws today's markup for an action slot that renders nothing", () => {
+            const props = { title: 'Opening hours', description: 'Shown on receipts.' };
+            const plain = mount(SettingsCard, { props }).html();
+            const empty = mount(SettingsCard, {
+                props,
+                slots: { action: () => [createCommentVNode('v-if', true)] },
+            }).html();
+            expect(empty).toBe(plain);
+            expect(empty).not.toContain('settings-card-action');
+
+            const withBadge = mount(SettingsCard, { props, slots: { badge } }).html();
+            const withBadgeEmpty = mount(SettingsCard, {
+                props,
+                slots: { badge, action: () => [createCommentVNode('v-if', true)] },
+            }).html();
+            expect(withBadgeEmpty).toBe(withBadge);
+        });
+    });
 });
+
+const TITLE_LINE_ACTION = [
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-2',
+    'gap-y-1',
+    'px-[18px]',
+    'pt-3.5',
+    '@container/settings-card-title',
+];
+const TITLE_BESIDE = ['min-w-0', 'text-[15px]', 'font-semibold', '[overflow-wrap:anywhere]'];
+const ACTION_PART = [
+    'flex',
+    'flex-none',
+    'items-center',
+    'gap-1.5',
+    'ms-auto',
+    '@max-2xs/settings-card-title:ms-0',
+    '@max-2xs/settings-card-title:basis-full',
+];
 
 const ROWS_LIST = ['list-none', 'm-0', 'p-0', '[&:first-child>li:first-child]:border-t-0'];
 const TRAY_LIST = ['list-none', 'mx-[18px]', '-mt-1', 'mb-3.5', 'rounded-lg', 'bg-muted/40', 'p-1'];

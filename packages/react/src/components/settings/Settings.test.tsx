@@ -329,7 +329,144 @@ describe('SettingsCard', () => {
             ).toBe('Two-step sign-in');
         });
     });
+
+    describe('with an action', () => {
+        const badge = <Badge tone="neutral">3 of 5 seats</Badge>;
+        const action = <button type="button">Add member</button>;
+
+        it('draws the action at the end of the title line, outside the heading', () => {
+            const { container } = render(<SettingsCard title="Workshop staff" action={action} />);
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            const heading = line.querySelector('h2')!;
+            const part = line.querySelector('[data-slot="settings-card-action"]')!;
+            expect(heading.textContent).toBe('Workshop staff');
+            expect(heading.querySelector('button')).toBeNull();
+            expect(heading.nextElementSibling).toBe(part);
+            expect(line.lastElementChild).toBe(part);
+            expect(part.querySelector('button')!.textContent).toBe('Add member');
+            expect([...line.classList]).toEqual(TITLE_LINE_ACTION);
+            expect([...heading.classList]).toEqual(TITLE_BESIDE);
+            expect(heading.getAttribute('data-slot')).toBe('settings-card-title');
+            expect([...part.classList]).toEqual(ACTION_PART);
+        });
+
+        it('draws the action after the badge', () => {
+            const { container } = render(
+                <SettingsCard title="Workshop staff" badge={badge} action={action} />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            const heading = line.querySelector('h2')!;
+            const span = line.querySelector('[data-slot="settings-card-badge"]')!;
+            const part = line.querySelector('[data-slot="settings-card-action"]')!;
+            expect(heading.textContent).toBe('Workshop staff');
+            expect(heading.nextElementSibling).toBe(span);
+            expect(span.nextElementSibling).toBe(part);
+            expect([...line.classList]).toEqual(TITLE_LINE_ACTION);
+            expect([...span.classList]).toEqual(['shrink-0']);
+        });
+
+        it('keeps the description under the line, at full width', () => {
+            const { container } = render(
+                <SettingsCard
+                    title="Workshop staff"
+                    description="Everyone who can book jobs."
+                    badge={badge}
+                    action={action}
+                />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            expect(line.nextElementSibling?.tagName).toBe('P');
+            expect(line.nextElementSibling?.textContent).toBe('Everyone who can book jobs.');
+            expect(line.querySelector('p')).toBeNull();
+        });
+
+        it('puts the flowing title and its badge first in the inline layout', () => {
+            const { container } = render(
+                <SettingsCard
+                    title="Reminders for repair jobs"
+                    badgeLayout="inline"
+                    badge={badge}
+                    action={action}
+                />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            expect([...line.classList]).toEqual(TITLE_LINE_ACTION);
+            const [flow, part] = [...line.children];
+            expect(part?.getAttribute('data-slot')).toBe('settings-card-action');
+            expect([...(flow?.classList ?? [])]).toEqual(['min-w-0', 'flex-[1_1_12ch]']);
+            const heading = line.querySelector('h2')!;
+            expect(heading.parentElement).toBe(flow);
+            expect(heading.textContent).toBe('Reminders for repair jobs');
+            expect([...heading.classList]).toEqual([
+                'inline',
+                'text-[15px]',
+                'font-semibold',
+                '[overflow-wrap:anywhere]',
+            ]);
+            const span = line.querySelector('[data-slot="settings-card-badge"]')!;
+            expect(span.parentElement).toBe(flow);
+            expect([...span.classList]).toEqual(['ms-2', 'align-[2px]']);
+            expect(part?.className).toBe(ACTION_PART.join(' '));
+        });
+
+        it('keeps the heading level', () => {
+            const { container } = render(
+                <SettingsCard title="Workshop staff" titleAs="h3" action={action} />,
+            );
+            expect(container.querySelector('h2')).toBeNull();
+            expect(
+                container.querySelector('[data-slot="settings-card-title-line"] h3')!.textContent,
+            ).toBe('Workshop staff');
+        });
+
+        it("draws today's markup for an action that is nothing", () => {
+            const plain = render(
+                <SettingsCard title="Opening hours" description="Shown on receipts." />,
+            ).container.innerHTML;
+            cleanup();
+            for (const nothing of [null, false, '']) {
+                const empty = render(
+                    <SettingsCard
+                        title="Opening hours"
+                        description="Shown on receipts."
+                        action={nothing}
+                    />,
+                ).container.innerHTML;
+                cleanup();
+                expect(empty).toBe(plain);
+                expect(empty).not.toContain('settings-card-action');
+            }
+            const withBadge = render(<SettingsCard title="Opening hours" badge={badge} />).container
+                .innerHTML;
+            cleanup();
+            const withBadgeEmpty = render(
+                <SettingsCard title="Opening hours" badge={badge} action={null} />,
+            ).container.innerHTML;
+            expect(withBadgeEmpty).toBe(withBadge);
+        });
+    });
 });
+
+const TITLE_LINE_ACTION = [
+    'flex',
+    'flex-wrap',
+    'items-center',
+    'gap-x-2',
+    'gap-y-1',
+    'px-[18px]',
+    'pt-3.5',
+    '@container/settings-card-title',
+];
+const TITLE_BESIDE = ['min-w-0', 'text-[15px]', 'font-semibold', '[overflow-wrap:anywhere]'];
+const ACTION_PART = [
+    'flex',
+    'flex-none',
+    'items-center',
+    'gap-1.5',
+    'ms-auto',
+    '@max-2xs/settings-card-title:ms-0',
+    '@max-2xs/settings-card-title:basis-full',
+];
 
 const ROWS_LIST = ['list-none', 'm-0', 'p-0', '[&:first-child>li:first-child]:border-t-0'];
 const TRAY_LIST = ['list-none', 'mx-[18px]', '-mt-1', 'mb-3.5', 'rounded-lg', 'bg-muted/40', 'p-1'];

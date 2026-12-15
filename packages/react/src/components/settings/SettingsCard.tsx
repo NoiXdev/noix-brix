@@ -17,6 +17,8 @@ export type SettingsCardProps = Omit<ComponentProps<typeof Card>, 'title'> & {
      * wraps; `inline` lets it follow the title's last word. Only read while a badge is given.
      */
     badgeLayout?: 'beside' | 'inline';
+    /** A control at the end of the title's line: an `outline` `sm` `Button`. */
+    action?: ReactNode;
     /** Under the rows: a `SaveBar`. */
     footer?: ReactNode;
     /** The rows. */
@@ -33,6 +35,17 @@ const BADGE_BESIDE = 'shrink-0';
 const TITLE_LINE_INLINE = 'px-[18px] pt-3.5';
 const TITLE_INLINE = 'inline text-[15px] font-semibold [overflow-wrap:anywhere]';
 const BADGE_INLINE = 'ms-2 align-[2px]';
+/** The title line with an action: a container, so a narrow card wraps the action to the start. */
+const TITLE_LINE_ACTION =
+    'flex flex-wrap items-center gap-x-2 gap-y-1 px-[18px] pt-3.5 @container/settings-card-title';
+/** With an action, the inline layout's flowing title and its badge: the line's first item. */
+const TITLE_FLOW = 'min-w-0 flex-[1_1_12ch]';
+/**
+ * The action: at the line's end. A flex item with `ms-auto` that wraps lands at the end of its
+ * new line, so a narrow title line gives it the whole line and no auto margin, at the start.
+ */
+const ACTION =
+    'flex flex-none items-center gap-1.5 ms-auto @max-2xs/settings-card-title:ms-0 @max-2xs/settings-card-title:basis-full';
 
 /**
  * A card of settings: a heading (`h2` by default, `titleAs` for another level), a description
@@ -49,6 +62,13 @@ const BADGE_INLINE = 'ms-2 align-[2px]';
  * wraps, at the start; `inline` lets it follow the title's last word. A badge that is nothing
  * (`false`, `null`, an empty string) draws the card as it is without one.
  *
+ * `action` puts a control at the end of the title's line, after the heading and the badge: an
+ * `outline` `sm` `Button` is what it is drawn with. It is outside the heading, so the heading's
+ * name stays the title. On a narrow card (its title line under 18rem, a container query on that
+ * line) it takes a line of its own under the title, at the start. With `badgeLayout="inline"` the
+ * flowing title and its badge are the line's first item and the action its second. An action that
+ * is nothing draws the card as it is without one.
+ *
  * The other props and `className` land on the card.
  */
 export function SettingsCard({
@@ -57,6 +77,7 @@ export function SettingsCard({
     description,
     badge,
     badgeLayout = 'beside',
+    action,
     footer,
     className,
     children,
@@ -64,7 +85,34 @@ export function SettingsCard({
 }: SettingsCardProps) {
     return (
         <Card {...rest} className={cn(CARD, className)}>
-            {hasContent(badge) ? (
+            {hasContent(action) ? (
+                <div data-slot="settings-card-title-line" className={TITLE_LINE_ACTION}>
+                    {hasContent(badge) && badgeLayout === 'inline' ? (
+                        <div className={TITLE_FLOW}>
+                            <Heading data-slot="settings-card-title" className={TITLE_INLINE}>
+                                {title}
+                            </Heading>
+                            <span data-slot="settings-card-badge" className={BADGE_INLINE}>
+                                {badge}
+                            </span>
+                        </div>
+                    ) : (
+                        <>
+                            <Heading data-slot="settings-card-title" className={TITLE_BESIDE}>
+                                {title}
+                            </Heading>
+                            {hasContent(badge) ? (
+                                <span data-slot="settings-card-badge" className={BADGE_BESIDE}>
+                                    {badge}
+                                </span>
+                            ) : null}
+                        </>
+                    )}
+                    <div data-slot="settings-card-action" className={ACTION}>
+                        {action}
+                    </div>
+                </div>
+            ) : hasContent(badge) ? (
                 <div
                     data-slot="settings-card-title-line"
                     className={badgeLayout === 'inline' ? TITLE_LINE_INLINE : TITLE_LINE}
