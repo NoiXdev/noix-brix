@@ -14,4 +14,10 @@ export interface BarSegment {
      * palette's. A role and never a value.
      */
     role?: string;
+    /**
+     * With `palette="steps"`, the step this part takes (1 the strongest, 5 the lightest), for the
+     * part and its legend square, whatever its position. Anything but 1 to 5 is ignored and the
+     * part takes its position's step; `role` still wins, and the series palette ignores it.
+     */
+    step?: 1 | 2 | 3 | 4 | 5;
 }

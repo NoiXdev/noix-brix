@@ -44,7 +44,8 @@ import {
  * cycles past five. `palette="steps"` takes `--primary` at 100, 80, 65, 50 and 35 % over the card,
  * for an order that matters more than telling the parts apart: the three lightest steps are under
  * 3:1 against the card in some or all themes, and only the gaps keep neighbours apart, so the
- * legend carries every value. A segment's `role` overrides either; it has to be a custom property's
+ * legend carries every value. A segment's `step` (1 to 5) picks its step out of position, and is
+ * ignored by the series palette. A segment's `role` overrides either; it has to be a custom property's
  * name (`--warning`), and anything else is ignored for the palette's colour.
  *
  * With the legend, the bar is hidden from assistive technology and the legend is the content, each
@@ -96,6 +97,8 @@ const labels = useFamilyLabels(SEGMENTED_BAR_LABELS);
 const language = useUiLanguage();
 
 const ROLE = /^--[\w-]+$/;
+/** The steps a segment may pick by number. */
+const STEP_NUMBERS: readonly unknown[] = [1, 2, 3, 4, 5];
 
 const parts = computed(() => {
     const fills = props.palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
@@ -118,7 +121,11 @@ const parts = computed(() => {
             valueText,
             shareText,
             grow: total > 0 ? value / total : 0,
-            fill: role ? undefined : fills[index % fills.length],
+            fill: role
+                ? undefined
+                : fills === SEGMENTED_BAR_STEPS && STEP_NUMBERS.includes(segment.step)
+                  ? SEGMENTED_BAR_STEPS[(segment.step as number) - 1]
+                  : fills[index % fills.length],
             style: role ? { backgroundColor: `var(${role})` } : undefined,
             spoken: formatLabel(labels.value.segmentedBarPart, {
                 label: segment.label,

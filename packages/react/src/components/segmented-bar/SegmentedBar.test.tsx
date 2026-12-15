@@ -4,6 +4,7 @@ import { UiLanguageProvider } from '../../language';
 import { SegmentedBar } from './SegmentedBar';
 import type { SegmentedBarProps } from './SegmentedBar';
 import type { BarSegment } from './barSegment';
+import { SEGMENTED_BAR_SERIES, SEGMENTED_BAR_STEPS } from './segmentedBarClasses';
 
 afterEach(cleanup);
 
@@ -247,5 +248,94 @@ describe('SegmentedBar', () => {
 
     it('takes no focus', () => {
         expect(draw().querySelector('[tabindex]')).toBeNull();
+    });
+});
+
+describe('SegmentedBar, a segment picks its step', () => {
+    const fillOf = (names: string[], palette: readonly string[]) =>
+        names.filter((name) => palette.includes(name));
+    const partsOf = (root: HTMLElement) => all(root, 'segmented-bar-part').map(classes);
+    const squaresOf = (root: HTMLElement) =>
+        all(root, 'segmented-bar-item').map((item) =>
+            classes(item.querySelector<HTMLElement>('.size-2\\.5')!),
+        );
+    /** Segments whose `step` is not typed, as a caller's untyped data can be. */
+    const loose = (segments: Array<Omit<BarSegment, 'step'> & { step?: unknown }>) =>
+        segments as BarSegment[];
+
+    it('takes the step it names, out of position, on the part and its square', () => {
+        const root = draw({
+            palette: 'steps',
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 10, step: 4 },
+                { id: 'b', label: 'Repair', value: 20, step: 1 },
+            ],
+        });
+        const parts = partsOf(root);
+        expect(fillOf(parts[0]!, SEGMENTED_BAR_STEPS)).toEqual([SEGMENTED_BAR_STEPS[3]]);
+        expect(fillOf(parts[1]!, SEGMENTED_BAR_STEPS)).toEqual([SEGMENTED_BAR_STEPS[0]]);
+        const squares = squaresOf(root);
+        expect(fillOf(squares[0]!, SEGMENTED_BAR_STEPS)).toEqual([SEGMENTED_BAR_STEPS[3]]);
+        expect(fillOf(squares[1]!, SEGMENTED_BAR_STEPS)).toEqual([SEGMENTED_BAR_STEPS[0]]);
+    });
+
+    it('lets role win over step', () => {
+        const root = draw({
+            palette: 'steps',
+            segments: [{ id: 'a', label: 'Waiting', value: 10, step: 2, role: '--warning' }],
+        });
+        const part = all(root, 'segmented-bar-part')[0]!;
+        expect(part.style.backgroundColor).toBe('var(--warning)');
+        expect(fillOf(classes(part), SEGMENTED_BAR_STEPS)).toEqual([]);
+        expect(fillOf(squaresOf(root)[0]!, SEGMENTED_BAR_STEPS)).toEqual([]);
+    });
+
+    it('ignores a step that is not 1 to 5 and takes the position', () => {
+        const invalid: unknown[] = [0, 6, 2.5, '3', -1, Number.NaN];
+        const root = draw({
+            palette: 'steps',
+            segments: loose(
+                invalid.map((step, index) => ({
+                    id: `s${index}`,
+                    label: `Part ${index}`,
+                    value: 1,
+                    step,
+                })),
+            ),
+        });
+        partsOf(root).forEach((names, index) => {
+            expect(fillOf(names, SEGMENTED_BAR_STEPS)).toEqual([SEGMENTED_BAR_STEPS[index % 5]]);
+        });
+    });
+
+    it('mixes segments with and without a step', () => {
+        const root = draw({
+            palette: 'steps',
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 1 },
+                { id: 'b', label: 'Strip-down', value: 1, step: 5 },
+                { id: 'c', label: 'Repair', value: 1 },
+                { id: 'd', label: 'Test ride', value: 1, step: 1 },
+            ],
+        });
+        expect(partsOf(root).map((names) => fillOf(names, SEGMENTED_BAR_STEPS))).toEqual([
+            [SEGMENTED_BAR_STEPS[0]],
+            [SEGMENTED_BAR_STEPS[4]],
+            [SEGMENTED_BAR_STEPS[2]],
+            [SEGMENTED_BAR_STEPS[0]],
+        ]);
+    });
+
+    it('ignores step with the series palette', () => {
+        const root = draw({
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 1, step: 3 },
+                { id: 'b', label: 'Repair', value: 1, step: 5 },
+            ],
+        });
+        const parts = partsOf(root);
+        expect(fillOf(parts[0]!, SEGMENTED_BAR_SERIES)).toEqual([SEGMENTED_BAR_SERIES[0]]);
+        expect(fillOf(parts[1]!, SEGMENTED_BAR_SERIES)).toEqual([SEGMENTED_BAR_SERIES[1]]);
+        expect(fillOf(parts[0]!, SEGMENTED_BAR_STEPS)).toEqual([]);
     });
 });
