@@ -19,14 +19,16 @@ import type {
  * hyphenated name arrives camelised (`stroke-width` is `strokeWidth`), except `aria-*`, which the
  * package's attribute types (`attributes.d.ts`) accept with every `data-*` name.
  *
- * THEY NEVER REJECT WHAT VUE ACCEPTS. Once an attribute is typed on a component, every consumer's
- * checker reads it, strict or not, where before it was not checked at all; so each value accepts at
- * least what Vue's own type for that attribute on the element accepts (taken from Vue's types, not
- * restated; `id` also takes a number, which Vue renders), and `null` beside it, and each listener
- * accepts any function. A consumer whose code
- * compiled before these types existed still compiles (ADR 0037; `typecheck/PassThroughAccepts.vue`
- * holds it). The keys are listed by hand because Vue's interfaces are too wide to intersect with a
- * component's props whole; `autocomplete` is `string`, which holds Vue's union of a thousand
+ * THEY CHECK A VALUE AS THE ELEMENT DOES. Once an attribute is typed on a component, every
+ * consumer's checker reads it, strict or not, where before it was not checked at all; so each value
+ * takes what Vue's own type for that attribute on the element takes (taken from Vue's types, not
+ * restated), and `null` beside it. A few are wider still, for what an untyped attribute commonly
+ * took: `id` and `title` also take a number, which Vue renders, and each listener takes any
+ * function, or `null`, which a template binds to remove it. A value outside that, which an
+ * untyped attribute took (a number as `lang`, a boolean as `tabindex`), is now the error the native
+ * element would give, for every consumer (ADR 0037; `typecheck/PassThroughAccepts.vue` holds what
+ * is accepted). The keys are listed by hand because Vue's interfaces are too wide to intersect with
+ * a component's props whole; `autocomplete` is `string`, which holds Vue's union of a thousand
  * literals and every other string.
  *
  * The API data leaves every member declared here out of a component's props: they are the element's
@@ -39,15 +41,16 @@ type Loose<T> = { [K in keyof T]-?: T[K] | null | undefined };
 /**
  * A listener. Any function, as an untyped attribute took: a handler with a parameter of its own
  * (`toggle(force?: boolean)`) is a valid listener, and an inline arrow's event is `any`, as before.
+ * Or `null`, which a template binds to remove the listener (`:on-click="ready ? save : null"`).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- what an untyped attribute took
-type Listener = (...args: any[]) => unknown;
+type Listener = ((...args: any[]) => unknown) | null;
 
-type Global = Loose<
-    Pick<HTMLAttributes, 'title' | 'role' | 'tabindex' | 'hidden' | 'lang' | 'dir'>
-> & {
+type Global = Loose<Pick<HTMLAttributes, 'role' | 'tabindex' | 'hidden' | 'lang' | 'dir'>> & {
     /** A number as well: an untyped attribute took a record's numeric id, and Vue renders it. */
     id: HTMLAttributes['id'] | number | null | undefined;
+    /** A number as well: an untyped attribute took a count as a title, and Vue renders it. */
+    title: HTMLAttributes['title'] | number | null | undefined;
 };
 
 /** The global attributes and the listeners every element takes. */

@@ -10,6 +10,7 @@ import { ref } from 'vue';
 import {
     Badge,
     Button,
+    Card,
     ConfirmDialog,
     Dialog,
     Input,
@@ -31,6 +32,8 @@ function toggle(force?: boolean): void {
 }
 /** A record whose id is a number or a string, spread onto a component. */
 const record: { id: string | number; label: string } = { id: 1042, label: 'Job 1042' };
+/** A listener that is there only while the wheel is shown, else `null`. */
+const whileShown = (): (() => void) | null => (shown.value ? () => toggle(false) : null);
 /** A handler with two parameters. */
 function log(first: unknown, second?: unknown): void {
     note.value = `${String(first)} ${String(second)}`;
@@ -107,4 +110,7 @@ function log(first: unknown, second?: unknown): void {
     />
     <Button :id="1042">A numeric id</Button>
     <Button v-bind="record">A spread record</Button>
+    <Card :title="spokes" :on-click="whileShown()">A numeric title and a null listener</Card>
+    <Card v-bind="{ title: 5 }">A spread numeric title</Card>
+    <Badge :on-focus="null">A null listener</Badge>
 </template>
