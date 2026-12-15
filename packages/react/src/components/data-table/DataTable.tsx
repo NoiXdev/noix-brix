@@ -133,7 +133,13 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // Group keys whose rows are hidden under their header. Owned by the caller, like
     // `expandedKeys`.
     collapsedGroups?: (string | number)[];
-    /** A group's name, for its header's caret. Asked only about a group that draws a header. */
+    /**
+     * A group's name, for its header's caret. Asked only about a group that draws a header, with
+     * the rows it draws while unfolded, the ones the `group` render prop gets: in a tree
+     * (`parentKey` without `treeFlat`) the tree as drawn, each open row followed by its children,
+     * so a row under a closed row is not among them, nor a second row whose key is already given;
+     * otherwise the group's run of rows as given.
+     */
     groupLabel?: (groupKey: string | number, rows: T[]) => string;
     /** Asked for with the new keys, after a group header is folded or unfolded. */
     onCollapsedGroupsChange?: (keys: (string | number)[]) => void;
@@ -164,9 +170,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // button placed here fires its own handler AND folds the group.
 
     /**
-     * The header row of one group, given its key, its rows and whether it is folded. A press on
-     * it folds or unfolds the group; a link, a field or a label inside keeps its own click, but a
-     * button also folds the group, so put such an action in the row's `actions` cell.
+     * The header row of one group, given its key, the rows it draws while unfolded and whether it
+     * is folded. In a tree (`parentKey` without `treeFlat`) the rows are the tree as drawn, each
+     * open row followed by its children, so a row under a closed row is not among them, nor a
+     * second row whose key is already given; otherwise they are the group's run of rows as given. A
+     * press on it folds or unfolds the group; a link, a field or a label inside keeps its own
+     * click, but a button also folds the group, so put such an action in the row's `actions` cell.
      */
     group?: (state: { groupKey: string | number; rows: T[]; collapsed: boolean }) => ReactNode;
     /** The glyph of every row caret and group caret. Defaults to a chevron. */

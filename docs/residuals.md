@@ -4337,6 +4337,15 @@ week's all-day lane, the search select's clear button over a trail, the calendar
 - **An expansion panel and a tree in one table** both work, each with its own caret and its own
   keys (`expandedKeys`, `openKeys`), and were not designed together: the panel row is drawn under
   its row and before that row's children.
+- **A tree row that also has a panel draws two carets with one name (owner item).** The panel's
+  caret in the leading column and the tree's caret in the first cell both take their words from
+  the row's caret name, so with `rowLabel` both read "Expand {row}" (or "Collapse {row}" while
+  their own part is open). Only `aria-expanded` tells them apart, with the panel caret's
+  `aria-controls` while its panel is open and the tree caret's place out of the tab order: the
+  panel caret opens the panel, the tree caret the row's children. Before the panel caret took the
+  row's name it read the plain "Expand" or "Collapse", which at least told the two apart by ear;
+  without `rowLabel` both read the plain words, as before. The suites pin what both read. Whether
+  the panel caret should say what it opens, with words of its own, is the owner's.
 - **Not seen in a browser.** The stream ran without a browser pane; the tree's indent, the caret's
   turn and the focus moves are read from jsdom and the class strings.
 
