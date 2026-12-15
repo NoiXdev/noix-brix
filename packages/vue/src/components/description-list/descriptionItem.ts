@@ -12,6 +12,11 @@ export interface DescriptionItem {
     copy?: boolean;
     /** What the copy button copies. Defaults to the value as it is drawn. */
     copyValue?: string;
+    /**
+     * Lets a value drawn as text wrap onto as many lines as it needs instead of being cut. Wins over
+     * the list's `wrap` in both directions. A value drawn by the caller is left as it is drawn.
+     */
+    wrap?: boolean;
     /** Stable identity of the item. Defaults to its index and label. */
     key?: string;
 }

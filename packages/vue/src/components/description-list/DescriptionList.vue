@@ -13,6 +13,7 @@ import {
     DESCRIPTION_COLUMNS_TERM,
     DESCRIPTION_COPY,
     DESCRIPTION_DETAILS,
+    DESCRIPTION_DETAILS_WRAP,
     DESCRIPTION_EMPTY,
     DESCRIPTION_ROOT,
     DESCRIPTION_SR_ONLY,
@@ -22,6 +23,7 @@ import {
     DESCRIPTION_STACKED_ITEM,
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
+    DESCRIPTION_VALUE_WRAP,
 } from './descriptionClasses';
 import { valueText, type DescriptionItem } from './descriptionItem';
 
@@ -45,6 +47,12 @@ import { valueText, type DescriptionItem } from './descriptionItem';
  * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` slot is drawn as
  * given: it is not measured and has no tooltip; a slot that renders nothing falls back to the text.
  *
+ * `wrap`, on the list or on one item (the item's wins, in both directions), lets a value drawn as
+ * text wrap onto as many lines as it needs, broken anywhere a run without spaces would overflow,
+ * instead of being cut. A wrapped value is never cut, so it is not measured, takes no tooltip and
+ * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. A
+ * slot value is left as the caller drew it.
+ *
  * `copy` draws a copy button after a value that is drawn as text (also beside a slot value),
  * named from the label ("Copy frame number"); `copyValue` is what it copies instead of the drawn
  * text. A failed copy says only that copying did not work: the button selects nothing, so it names
@@ -66,10 +74,15 @@ const props = withDefaults(
         layout?: 'stacked' | 'columns';
         /** How many columns the stacked list draws when its container is wide enough. */
         columns?: 1 | 2 | 3;
+        /**
+         * Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own
+         * `wrap` wins over it.
+         */
+        wrap?: boolean;
         /** Merged over the root's own classes, through `tailwind-merge`. */
         class?: HTMLAttributes['class'];
     }>(),
-    { layout: 'stacked', columns: 1, class: undefined },
+    { layout: 'stacked', columns: 1, wrap: false, class: undefined },
 );
 
 const slots = useSlots();
@@ -105,6 +118,7 @@ const rows = () =>
         key: keyOf(item, index),
         nodes: custom(item, index),
         text: valueText(item.value),
+        wrap: item.wrap ?? props.wrap,
     }));
 
 // Which values are cut. The elements are found by ref callbacks and watched by one observer, so
@@ -179,7 +193,14 @@ onBeforeUnmount(() => observer?.disconnect());
                 >
                     {{ row.item.label }}
                 </dt>
-                <dd data-slot="description-details" :class="DESCRIPTION_DETAILS">
+                <dd
+                    data-slot="description-details"
+                    :class="
+                        !row.nodes && row.text !== null && row.wrap
+                            ? DESCRIPTION_DETAILS_WRAP
+                            : DESCRIPTION_DETAILS
+                    "
+                >
                     <Nodes v-if="row.nodes" :nodes="row.nodes" />
                     <span
                         v-else-if="row.text === null"
@@ -189,6 +210,12 @@ onBeforeUnmount(() => observer?.disconnect());
                         ><span :class="DESCRIPTION_SR_ONLY">{{
                             labels.descriptionEmpty
                         }}</span></span
+                    >
+                    <span
+                        v-else-if="row.wrap"
+                        data-slot="description-value"
+                        :class="DESCRIPTION_VALUE_WRAP"
+                        >{{ row.text }}</span
                     >
                     <Tooltip
                         v-else

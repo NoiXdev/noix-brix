@@ -46,6 +46,15 @@
             "description": "How many columns the stacked list draws when its container is wide enough.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "wrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own `wrap` wins over it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -99,6 +108,15 @@
             "required": false,
             "default": "1",
             "description": "How many columns the stacked list draws when its container is wide enough.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own `wrap` wins over it.",
             "kind": "prop",
             "source": "brix"
           },

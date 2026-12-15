@@ -34,9 +34,22 @@ export const DESCRIPTION_COLUMNS_TERM = 'text-[12.5px] font-medium text-muted-fo
 /** The details element: a row of the value and its copy button. */
 export const DESCRIPTION_DETAILS = 'm-0 flex min-w-0 items-center gap-1';
 
+/**
+ * The details element of a wrapped value: aligned to the start, so the copy button stays beside
+ * its first line.
+ */
+export const DESCRIPTION_DETAILS_WRAP = 'm-0 flex min-w-0 items-start gap-1';
+
 /** The value: one line with an ellipsis, a focus ring with its gap while it is reachable. */
 export const DESCRIPTION_VALUE =
     'min-w-0 truncate rounded-[3px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/**
+ * A wrapped value: as many lines as it needs, broken anywhere an unbroken run would overflow. It
+ * is never cut, so it is not measured, takes no tooltip and is no tab stop.
+ */
+export const DESCRIPTION_VALUE_WRAP =
+    'min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground';
 
 /** The mark for an empty value, in the quiet ink. */
 export const DESCRIPTION_EMPTY = 'text-muted-foreground';

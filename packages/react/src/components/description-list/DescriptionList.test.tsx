@@ -429,3 +429,137 @@ describe('DescriptionList', () => {
         expect(list().id).toBe('facts');
     });
 });
+
+describe('DescriptionList with wrap', () => {
+    const LONG = 'Gravel 700c, size 54, with the long-reach brake calipers and a dynamo hub';
+    const WRAP_VALUE = 'min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground';
+    const isWrapped = (value: HTMLElement): boolean =>
+        value.className === WRAP_VALUE && value.closest('dd')!.className.includes('items-start');
+
+    it('wraps every text value when the list says so, in both layouts', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        for (const layout of ['stacked', 'columns'] as const) {
+            const { unmount } = renderList({
+                wrap: true,
+                layout,
+                items: [{ label: 'Bike', value: LONG }],
+            });
+            await settle();
+            const value = values()[0]!;
+            expect(isWrapped(value)).toBe(true);
+            expect(value.className).not.toContain('truncate');
+            expect(value.closest('dd')!.className).toBe('m-0 flex min-w-0 items-start gap-1');
+            expect(value.closest('dd')!.className).not.toContain('items-center');
+            expect(value.textContent).toBe(LONG);
+            unmount();
+        }
+    });
+
+    it('wraps one item when the item says so', async () => {
+        renderList({
+            items: [
+                { label: 'Bike', value: LONG, wrap: true },
+                { label: 'Customer', value: 'Mara Linden' },
+            ],
+        });
+        await settle();
+        const [wrapped, plain] = values();
+        expect(isWrapped(wrapped!)).toBe(true);
+        expect(plain!.className).toContain('truncate');
+        expect(plain!.closest('dd')!.className).toBe('m-0 flex min-w-0 items-center gap-1');
+    });
+
+    it('lets an item override the list, in both directions', async () => {
+        const { unmount } = renderList({
+            wrap: true,
+            items: [{ label: 'Bike', value: LONG, wrap: false }],
+        });
+        await settle();
+        expect(values()[0]!.className).toContain('truncate');
+        unmount();
+
+        renderList({ wrap: false, items: [{ label: 'Bike', value: LONG, wrap: true }] });
+        await settle();
+        expect(isWrapped(values()[0]!)).toBe(true);
+    });
+
+    it('never makes a wrapped value a tab stop or a tooltip trigger', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        renderList({ wrap: true, items: [{ label: 'Bike', value: LONG }] });
+        await settle();
+        const value = values()[0]!;
+        expect(value.hasAttribute('tabindex')).toBe(false);
+        await resize();
+        expect(value.hasAttribute('tabindex')).toBe(false);
+        act(() => value.focus());
+        fireEvent.pointerMove(value, { pointerType: 'mouse' });
+        await settle(600);
+        expect(document.querySelector('[data-slot="tooltip"]')).toBeNull();
+    });
+
+    it('keeps the copy button beside a wrapped value', () => {
+        renderList({ wrap: true, items: [{ label: 'frame number', value: LONG, copy: true }] });
+        const button = document.querySelector('[data-slot="copy-button"]')!;
+        expect(nameOf(button)).toBe('Copy frame number');
+        expect(button.closest('dd')).toBe(values()[0]!.closest('dd'));
+    });
+
+    it('still measures a cut value beside a wrapped one, and never observes the wrapped one', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        const { rerender } = renderList({
+            items: [
+                { label: 'Bike', value: LONG, wrap: true },
+                { label: 'Frame', value: 'WKS-54-7781-0429-XL' },
+            ],
+        });
+        await settle();
+        const [wrapped, cut] = values();
+        expect(cut!.getAttribute('tabindex')).toBe('0');
+        expect(wrapped!.hasAttribute('tabindex')).toBe(false);
+        expect(observers.some((o) => o.targets.includes(wrapped!))).toBe(false);
+        expect(observers.some((o) => o.targets.includes(cut!))).toBe(true);
+
+        widths.scroll = 100;
+        await resize();
+        expect(cut!.hasAttribute('tabindex')).toBe(false);
+
+        // Turning wrap on for the cut one draws a new element that nothing observes.
+        rerender(
+            <DescriptionList
+                items={[
+                    { label: 'Bike', value: LONG, wrap: true },
+                    { label: 'Frame', value: 'WKS-54-7781-0429-XL', wrap: true },
+                ]}
+            />,
+        );
+        await settle();
+        expect(cut!.isConnected).toBe(false);
+        for (const value of values()) {
+            expect(observers.some((o) => o.targets.includes(value))).toBe(false);
+        }
+    });
+
+    it('leaves a render-prop value as the caller drew it', () => {
+        renderList({
+            wrap: true,
+            items: [{ label: 'Status', value: 'ready', copy: true }],
+            value: () => <b id="slotted">Ready</b>,
+        });
+        const dd = document.querySelector('dd')!;
+        expect(dd.querySelector('#slotted')).not.toBeNull();
+        expect(dd.className).toBe('m-0 flex min-w-0 items-center gap-1');
+        expect(dd.querySelector('[data-slot="description-value"]')).toBeNull();
+    });
+
+    it('renders exactly today without wrap', () => {
+        const markup = (): string => list().outerHTML.replace(/_r_\w+_|:r\w+:/g, 'id');
+        const { unmount } = renderList();
+        const before = markup();
+        unmount();
+        renderList({ wrap: false });
+        expect(markup()).toBe(before);
+    });
+});

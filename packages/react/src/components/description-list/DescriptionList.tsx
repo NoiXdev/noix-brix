@@ -12,6 +12,7 @@ import {
     DESCRIPTION_COLUMNS_TERM,
     DESCRIPTION_COPY,
     DESCRIPTION_DETAILS,
+    DESCRIPTION_DETAILS_WRAP,
     DESCRIPTION_EMPTY,
     DESCRIPTION_ROOT,
     DESCRIPTION_SR_ONLY,
@@ -21,6 +22,7 @@ import {
     DESCRIPTION_STACKED_ITEM,
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
+    DESCRIPTION_VALUE_WRAP,
 } from './descriptionClasses';
 import { valueText, type DescriptionItem } from './descriptionItem';
 
@@ -34,6 +36,11 @@ export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'
     layout?: 'stacked' | 'columns';
     /** How many columns the stacked list draws when its container is wide enough. */
     columns?: 1 | 2 | 3;
+    /**
+     * Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own
+     * `wrap` wins over it.
+     */
+    wrap?: boolean;
     /** Replaces the drawn value of one item. One that renders nothing falls back to the text. */
     value?: (item: DescriptionItem, index: number) => ReactNode;
 };
@@ -97,6 +104,12 @@ function Value({ text }: { text: string }) {
  * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` render prop is drawn
  * as given: it is not measured and has no tooltip; one that renders nothing falls back to the text.
  *
+ * `wrap`, on the list or on one item (the item's wins, in both directions), lets a value drawn as
+ * text wrap onto as many lines as it needs, broken anywhere a run without spaces would overflow,
+ * instead of being cut. A wrapped value is never cut, so it is not measured, takes no tooltip and
+ * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. A
+ * render-prop value is left as the caller drew it.
+ *
  * `copy` draws a copy button after a value that is drawn as text (also beside a render-prop
  * value), named from the label ("Copy frame number"); `copyValue` is what it copies instead of the
  * drawn text. A failed copy says only that copying did not work: the button selects nothing, so it
@@ -109,6 +122,7 @@ export function DescriptionList({
     items,
     layout = 'stacked',
     columns = 1,
+    wrap = false,
     value: renderValue,
     className,
     ...rest
@@ -133,6 +147,8 @@ export function DescriptionList({
                 {items.map((item, index) => {
                     const custom = renderValue?.(item, index);
                     const text = valueText(item.value);
+                    const drawn = hasContent(custom);
+                    const wrapped = !drawn && text !== null && (item.wrap ?? wrap);
                     return (
                         <div
                             key={item.key ?? `${index}-${item.label}`}
@@ -149,8 +165,11 @@ export function DescriptionList({
                             >
                                 {item.label}
                             </dt>
-                            <dd data-slot="description-details" className={DESCRIPTION_DETAILS}>
-                                {hasContent(custom) ? (
+                            <dd
+                                data-slot="description-details"
+                                className={wrapped ? DESCRIPTION_DETAILS_WRAP : DESCRIPTION_DETAILS}
+                            >
+                                {drawn ? (
                                     custom
                                 ) : text === null ? (
                                     <span
@@ -161,6 +180,13 @@ export function DescriptionList({
                                         <span className={DESCRIPTION_SR_ONLY}>
                                             {labels.descriptionEmpty}
                                         </span>
+                                    </span>
+                                ) : wrapped ? (
+                                    <span
+                                        data-slot="description-value"
+                                        className={DESCRIPTION_VALUE_WRAP}
+                                    >
+                                        {text}
                                     </span>
                                 ) : (
                                     <Value text={text} />
