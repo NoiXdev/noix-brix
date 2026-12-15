@@ -133,6 +133,7 @@ import {
     StatSummary,
     StatTile,
     StatusDot,
+    Stepper,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -730,6 +731,10 @@ function noop(): void {}
     <StatusDot v-bind="need(StatusDot)" title="x" />
     <StatusDot v-bind="need(StatusDot)" @click="noop" />
     <StatusDot v-bind="need(StatusDot)" @focus="noop" />
+    <Stepper v-bind="need(Stepper)" id="x" />
+    <Stepper v-bind="need(Stepper)" title="x" />
+    <Stepper v-bind="need(Stepper)" @click="noop" />
+    <Stepper v-bind="need(Stepper)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
