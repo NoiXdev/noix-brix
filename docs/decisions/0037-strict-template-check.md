@@ -131,14 +131,16 @@ that does not type what it passes through fails the check. `pnpm passthrough` wr
 `pnpm passthrough:check`, in CI, fails when the committed file differs from a fresh generation or
 when a list in the script names a component that is not exported.
 
-Three lists in the script say what the file leaves out. `PENDING` holds the components not typed
-yet; it started as the 167 of 185 the measurement found, grouped by family, and it only shrinks:
-the script's suite holds it inside a snapshot of those 167 that is never edited.
-`DROPS_ATTRIBUTES` holds a component whose attributes land on no element, with its reason: typing
-it would promise what is dropped. `OWN_PROP` leaves out the one probe a declared `id` or `title`
-prop makes pointless or ill-typed; the suite pins those two by name. A component added to the
-package is in the fixture from its first commit, so it is typed, or in `DROPS_ATTRIBUTES` with a
-reason, and never unseen.
+Two lists in the script say what the file leaves out. `DROPS_ATTRIBUTES` holds a component whose
+attributes land on no element, with its reason: typing it would promise what is dropped. `OWN_PROP`
+leaves out the one probe a declared `id` or `title` prop makes pointless or ill-typed. The suite
+pins both by name. A third list, `PENDING`, held the components not typed yet: it started as the
+167 of 185 the measurement found and only shrank, and once every family was typed it was removed
+with its handling. The suite now asserts that every exported component is in the fixture or in
+`DROPS_ATTRIBUTES`, so a component added to the package is typed, or listed with a reason, from its
+first commit, and never unseen. What "Consequence" says of the families not typed yet no longer
+holds: the four components in `DROPS_ATTRIBUTES` are the ones a strict consumer's `id`, `title` or
+listener is still an unknown prop on, and `docs/residuals.md` records what else the types leave.
 
 The walk that lists the components is textual. It throws on an export shape it cannot follow and
 on an `exports` target that is not a `.ts`, `.css` or `.json` file, and the suite holds its list
@@ -146,10 +148,16 @@ equal to the components the API data documents, which another script reads its o
 fixture's `need` takes only a component shape whose props it can read, so a component of another
 shape fails at its call rather than passing unchecked.
 
+Some types are wider than Vue's own for the same attribute, so that what an untyped attribute took
+still compiles. Every attribute value takes `null` beside Vue's type (`Loose` in
+`lib/passThrough.ts`), which a template binds to clear it. Every listener takes any function, where
+Vue types a listener by its event: a handler with a parameter of its own was a valid listener
+before. A button's `type` takes a link's free text beside the button's three values, `autocomplete`
+is any string, and `id` takes a number as well, because a record spread with `v-bind` carries a
+numeric id that Vue renders. Three members are not Vue's at all: the popover content's
+`collisionPadding` and `avoidCollisions` are the engine's types with `null`, and the dialog's
+`portalTarget` is core's `PortalTarget`, whose `null` means drawn in place, as on the dialog's own
+prop. Listeners take no `null`.
+
 If this turns out wrong: the four probes stand for the common case and prove nothing about the
 rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.
-
-A value type is widened beyond Vue's own for the cases an untyped attribute took. `null` is accepted
-everywhere, a button's `type` takes a link's free text beside the button's three values, and
-`autocomplete` is any string. The `id` also takes a number, because a record spread with `v-bind`
-carries a numeric id that Vue renders and that compiled before.

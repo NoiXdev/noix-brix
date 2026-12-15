@@ -2319,16 +2319,17 @@ code:
   (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
   template hands an element or a component that does not declare it. Every exported component is
   handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, which
-  `pnpm passthrough` generates from the `exports` map and `pnpm passthrough:check` holds; a
-  component not typed yet is named in the script's `PENDING`, which only shrinks, and one whose
-  attributes land nowhere in `DROPS_ATTRIBUTES`, with its reason. A component typed for it takes
-  its attributes in `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as
-  props, and a new family that hands attributes on is typed that way and named in
-  `typecheck/PassThroughAccepts.vue`.
+  `pnpm passthrough` generates from the `exports` map and `pnpm passthrough:check` holds; the
+  only ones left out are those whose attributes land nowhere, named in the script's
+  `DROPS_ATTRIBUTES` with the reason. So a new family types each component that hands attributes
+  on, in `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as props, by
+  the element they land on, and runs `pnpm passthrough`; a key only its type carries goes in
+  `typecheck/PassThroughAccepts.vue`, because the fixture probes those four alone.
   An engine part that does not declare one gets a `<!-- @vue-ignore: … -->` naming it and why, or,
   for listeners only, an object of listeners, which leaves its other bindings checked;
   `@vue-expect-error` is never used, because a check that is not strict reports it. A new door imports `attributes.d.ts` as a type (`entry.test.ts`),
-  and a shipped file that reads `process` declares it (`noBundlerGlobals.test.ts`).
+  and a shipped file that reads `process` declares it, in the Vue and core packages and in the
+  React one alike (each component package's `noBundlerGlobals.test.ts`).
 - **A part with a listener of its own states its order.** In new work, a listener of the part's
   own on an element a consumer's listeners reach is bound through
   `packages/vue/src/lib/consumerFirst.ts`, so a consumer's handler for the same event runs first;

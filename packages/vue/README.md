@@ -240,11 +240,11 @@ The package ships its `.vue` files, so your `vue-tsc` checks them with your opti
 
 Importing the package (the barrel or any of its own paths) adds attribute types to your program:
 any `data-*` attribute on an element, and any `data-*` or `aria-*` attribute on a component, with
-any value. That loosens your own templates for those names too. Some components type the attributes
-they hand on to their element, such as a `Button`'s `type` and `@click`; most families do not yet,
-so a strict check reports an `id`, a `title` or a listener written on them in your template. Hand
-it over in an object instead, which the check does not hold: `v-bind="{ id: 'job-1042' }"`. No
-Node types are needed.
+any value. That loosens your own templates for those names too. Every component types the attributes it
+hands on to its element, such as a `Button`'s `type` and `@click`, or an `id`, a `title` and a
+listener; the four that draw no element of their own (`Select`, `MenuRoot`, `MenuSub`,
+`SessionDialogs`) drop them, and a strict check reports one written on them. No Node types are
+needed.
 
 ## Repository
 
