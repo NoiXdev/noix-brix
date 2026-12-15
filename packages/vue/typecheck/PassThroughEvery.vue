@@ -86,6 +86,7 @@ import {
     ProseTable,
     RadioGroup,
     Rating,
+    RecordAvatar,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -537,6 +538,10 @@ function noop(): void {}
     <Rating v-bind="need(Rating)" title="x" />
     <Rating v-bind="need(Rating)" @click="noop" />
     <Rating v-bind="need(Rating)" @focus="noop" />
+    <RecordAvatar v-bind="need(RecordAvatar)" id="x" />
+    <RecordAvatar v-bind="need(RecordAvatar)" title="x" />
+    <RecordAvatar v-bind="need(RecordAvatar)" @click="noop" />
+    <RecordAvatar v-bind="need(RecordAvatar)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />

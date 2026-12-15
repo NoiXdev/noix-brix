@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The square that opens a record's page: its picture, or its initials on a wash of the
@@ -23,25 +24,27 @@ import { cn } from '../../lib/cn';
  * pairs. The gradient stays behind the picture rather than being swapped out for it, so an
  * image that fails to load leaves a coloured square instead of a broken frame.
  */
-const props = defineProps<{
-    /** The record's picture. Null, undefined or empty all mean "no picture". */
-    src?: string | null;
-    /** Shown when there is no picture. One or two letters; the caller derives them. */
-    initials: string;
-    /**
-     * Describes the picture. Leave it out when the name is already next to the square, which
-     * is the normal case in a page head: repeating it makes a screen reader read the record
-     * twice.
-     */
-    alt?: string;
-    // The component docblock says why `round` is a named exception.
+const props = defineProps<
+    {
+        /** The record's picture. Null, undefined or empty all mean "no picture". */
+        src?: string | null;
+        /** Shown when there is no picture. One or two letters; the caller derives them. */
+        initials: string;
+        /**
+         * Describes the picture. Leave it out when the name is already next to the square, which
+         * is the normal case in a page head: repeating it makes a screen reader read the record
+         * twice.
+         */
+        alt?: string;
+        // The component docblock says why `round` is a named exception.
 
-    /**
-     * `square` (default) stands for a record. `round` is for a person's account only.
-     */
-    shape?: 'square' | 'round';
-    class?: string;
-}>();
+        /**
+         * `square` (default) stands for a record. `round` is for a person's account only.
+         */
+        shape?: 'square' | 'round';
+        class?: string;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const picture = computed(() =>
     props.src !== null && props.src !== undefined && props.src !== '' ? props.src : null,
