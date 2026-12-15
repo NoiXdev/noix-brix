@@ -284,6 +284,15 @@
             "source": "brix"
           },
           {
+            "name": "columnBrand",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Outside a drawer, draw `#brand` as a head row at the top of the column, at the height of the frame's bar. Absent, `#brand` is drawn in a drawer only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "waiting",
             "type": "number",
             "required": false,
@@ -327,8 +336,8 @@
           },
           {
             "name": "brand",
-            "props": "",
-            "description": "In a drawer, the brand drawn in the header row beside the close button."
+            "props": "{ collapsed: boolean; }",
+            "description": "In a drawer, the brand drawn in the header row beside the close button; with `columnBrand`, the brand at the head of the column. Handed whether the column is a rail."
           },
           {
             "name": "footer",
@@ -669,11 +678,20 @@
           },
           {
             "name": "brand",
-            "type": "ReactNode",
+            "type": "ReactNode | ((state: { collapsed: boolean }) => ReactNode)",
             "required": false,
             "default": null,
-            "description": "In a drawer, the brand drawn in the header row beside the close button (the Vue `#brand`).",
+            "description": "In a drawer, the brand drawn in the header row beside the close button; with `columnBrand`, the brand at the head of the column (the Vue `#brand`). A node, or a function handed the rail state that returns one.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "columnBrand",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Outside a drawer, draw `brand` as a head row at the top of the column, at the height of the frame's bar. Absent, `brand` is drawn in a drawer only.",
+            "kind": "prop",
             "source": "brix"
           },
           {

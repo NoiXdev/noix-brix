@@ -22,6 +22,8 @@ import { useBreakpoint } from '../../lib/useBreakpoint';
 import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import { Dialog } from '../dialog';
 import {
+    navColumnHeadClass,
+    navColumnHeadRailClass,
     navDrawerBrandPanelClass,
     navDrawerCloseClass,
     navDrawerHeadClass,
@@ -132,15 +134,25 @@ import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navReg
  * THE COMPLETE DRAWER. A `#brand` slot in a drawer draws a header row above the rows: the brand
  * and a ghost close button ("Close menu", from the label contract), which takes the focus when
  * the drawer opens, whatever the brand holds, and asks for `update:open(false)`. The panel is then
- * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `#brand` is not drawn.
- * Without it the drawer is today's.
+ * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `#brand` is not drawn,
+ * unless `columnBrand` asks for it (below). Without it the drawer is today's.
+ *
+ * THE BRAND AT THE HEAD OF THE COLUMN. With `columnBrand`, outside a drawer, `#brand` is drawn
+ * as a head row at the top of the column, above the rows and outside their scroller, in
+ * `data-slot="nav-sidebar-head"`: the drawer head's look without its close button, at least as
+ * tall as the frame's bar (`--brix-frame-bar-height`, 46px where no frame writes it), so that the
+ * head's rule meets the bar's when `FrameSidebar` puts its bar over the content column only. The
+ * column is then the wrapper described below. `#brand` is handed `{ collapsed }`: in the rail the
+ * head is centred in the rail's width and shows what the slot draws for it, such as the mark
+ * alone. In a drawer `columnBrand` changes nothing: the brand is the complete drawer's header.
  *
  * A SIGN-OUT ROW in the footer is the consumer's, and the spec's recipe for it is a destructive
  * `NavItem`: `class` `text-destructive hover:text-sidebar-accent-foreground`, which draws
  * `--destructive` on `--sidebar` and the hover ink on the hover fill, both measured pairs. Neither
  * door draws it, because it is an action and not a page.
  *
- * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
+ * THE COLUMN AROUND THE `<nav>`. With a footer, a complete drawer's header or the column's head, the
+ * column is a
  * wrapper (`data-slot="nav-sidebar-column"`) that carries the column's classes, `class` and
  * `style`, so those two always land on the element that is the column; the `<nav>` inside it holds
  * the `#top` slot and the rows and scrolls, and the footer follows the `<nav>`, because a user
@@ -157,7 +169,9 @@ import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navReg
  * handed whether it is a rail. Not drawn when `items` is given.
  * @slot footer { collapsed: boolean } - Pinned below the rows, outside their scroller and after the
  * `<nav>`, such as a sign-out row; handed whether the column is a rail.
- * @slot brand - - In a drawer, the brand drawn in the header row beside the close button.
+ * @slot brand { collapsed: boolean } - In a drawer, the brand drawn in the header row beside the
+ * close button; with `columnBrand`, the brand at the head of the column. Handed whether the column
+ * is a rail.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -186,6 +200,11 @@ const props = defineProps<{
     closeAbove?: BreakpointName;
     /** How high a row's visible count may read: above it the count reads `cap+`. */
     countCap?: number;
+    /**
+     * Outside a drawer, draw `#brand` as a head row at the top of the column, at the height of the
+     * frame's bar. Absent, `#brand` is drawn in a drawer only.
+     */
+    columnBrand?: boolean;
     /**
      * The other half of `v-model:waiting`: the column reads nothing from it and writes it nowhere
      * (it reports through `update:waiting`). Declared so that the binding is not an attribute.
@@ -343,8 +362,12 @@ onMounted(() => {
     watch([waiting, navEl, () => !!props.items], reportIfSeen, { flush: 'post' });
 });
 const branded = computed(() => !!props.drawer && !!slots.brand);
+// The brand at the head of a column in the page.
+// One `v-if` chain with the drawer's header, so a column with a footer and neither keeps the one
+// placeholder it always rendered.
+const headed = computed(() => !props.drawer && !!props.columnBrand && !!slots.brand);
 // A wrapper around the `<nav>` where something that is not navigation sits beside it.
-const framed = computed(() => !!slots.footer || branded.value);
+const framed = computed(() => !!slots.footer || branded.value || headed.value);
 // Without the wrapper the `<nav>` is the column as it always was. Its `<template v-if="false" />`
 // stands where the footer's placeholder stood, so that column renders byte for byte the markup it
 // rendered before the wrapper existed.
@@ -376,8 +399,15 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
                 )
             "
         >
-            <div v-if="branded" data-slot="nav-sidebar-head" :class="navDrawerHeadClass">
-                <slot name="brand" />
+            <div
+                v-if="headed"
+                data-slot="nav-sidebar-head"
+                :class="cn(navColumnHeadClass, rail && navColumnHeadRailClass)"
+            >
+                <slot name="brand" :collapsed="rail" />
+            </div>
+            <div v-else-if="branded" data-slot="nav-sidebar-head" :class="navDrawerHeadClass">
+                <slot name="brand" :collapsed="rail" />
                 <Button
                     ref="closeEl"
                     type="button"

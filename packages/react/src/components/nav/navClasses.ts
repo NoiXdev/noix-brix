@@ -298,6 +298,22 @@ export const navRailNumberClass =
 export const navDrawerHeadClass =
     '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border py-3 ps-3.5 pe-2';
 export const navDrawerCloseClass = 'ms-auto';
+/**
+ * THE COLUMN'S HEAD (`columnBrand`, outside a drawer): the drawer head's row, with no close
+ * button, at the height of the frame's bar, so that its rule and the bar's meet on one line
+ * (`docs/design/stage-8-range-and-frame.html`, P8). The frame measures its bar into
+ * `--brix-frame-bar-height`, and the head takes that as its minimum height, so the two rules meet
+ * whatever the bar holds; outside a frame that writes it, the head is the page's 46px, the bar's
+ * height in the wave 3 record. The height includes the rule: the head is a border box, as the bar
+ * is measured. The drawer head's `py-3` gives way to the height, as the page draws it.
+ */
+export const navColumnHeadClass =
+    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border ps-3.5 pe-2 min-h-[var(--brix-frame-bar-height,46px)]';
+/**
+ * In the rail the head spans the rail's 6px gutter instead of the column's 8px and centres what
+ * the brand draws for the rail, the mark alone (P9).
+ */
+export const navColumnHeadRailClass = '-mx-1.5 justify-center self-stretch ps-0 pe-0';
 export const navDrawerPanelClass = 'max-w-[85vw] w-54 gap-0 p-0';
 export const navDrawerBrandPanelClass = 'w-[min(85vw,288px)] max-w-none';
 

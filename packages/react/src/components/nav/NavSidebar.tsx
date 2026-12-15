@@ -11,6 +11,8 @@ import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Dialog } from '../dialog';
 import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import {
+    navColumnHeadClass,
+    navColumnHeadRailClass,
     navDrawerBrandPanelClass,
     navDrawerCloseClass,
     navDrawerHeadClass,
@@ -73,8 +75,17 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
      * markup drawer reports nothing (see COUNTS).
      */
     onWaitingChange?: (total: number) => void;
-    /** In a drawer, the brand drawn in the header row beside the close button (the Vue `#brand`). */
-    brand?: ReactNode;
+    /**
+     * In a drawer, the brand drawn in the header row beside the close button; with `columnBrand`,
+     * the brand at the head of the column (the Vue `#brand`). A node, or a function handed the
+     * rail state that returns one.
+     */
+    brand?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
+    /**
+     * Outside a drawer, draw `brand` as a head row at the top of the column, at the height of the
+     * frame's bar. Absent, `brand` is drawn in a drawer only.
+     */
+    columnBrand?: boolean;
     /**
      * Delivered to every row the column draws, in the column, in the drawer and in every flyout
      * panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination
@@ -186,16 +197,26 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * THE COMPLETE DRAWER. `brand` in a drawer draws a header row above the rows: the brand and a
  * ghost close button ("Close menu", from the label contract), which takes the focus when the
  * drawer opens, whatever the brand holds, and asks for `onOpenChange(false)`. The panel is then
- * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `brand` is not drawn.
- * Without it the drawer is today's.
+ * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `brand` is not drawn,
+ * unless `columnBrand` asks for it (below). Without it the drawer is today's.
+ *
+ * THE BRAND AT THE HEAD OF THE COLUMN. With `columnBrand`, outside a drawer, `brand` is drawn as
+ * a head row at the top of the column, above the rows and outside their scroller, in
+ * `data-slot="nav-sidebar-head"`: the drawer head's look without its close button, at least as
+ * tall as the frame's bar (`--brix-frame-bar-height`, 46px where no frame writes it), so that the
+ * head's rule meets the bar's when `FrameSidebar` puts its bar over the content column only. The
+ * column is then the wrapper described below. Given as a function, `brand` is handed
+ * `{ collapsed }`: in the rail the head is centred in the rail's width and shows what it draws
+ * for it, such as the mark alone. In a drawer `columnBrand` changes nothing: the brand is the
+ * complete drawer's header.
  *
  * A SIGN-OUT ROW in the footer is the consumer's, and the spec's recipe for it is a destructive
  * `NavItem`: `className` `text-destructive hover:text-sidebar-accent-foreground`, which draws
  * `--destructive` on `--sidebar` and the hover ink on the hover fill, both measured pairs. Neither
  * door draws it, because it is an action and not a page.
  *
- * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
- * wrapper that carries the column's classes, `className` and `style`, so those two always land on
+ * THE COLUMN AROUND THE `<nav>`. With a footer, a complete drawer's header or the column's head,
+ * the column is a wrapper that carries the column's classes, `className` and `style`, so those two always land on
  * the element that is the column; the `<nav>` inside it holds `top` and the rows and scrolls, and
  * the footer follows the `<nav>`, because a user menu or a sign-out row is not navigation. Every
  * other prop, the `ref` included, still lands on the `<nav>`. Without either, the `<nav>` is the
@@ -217,6 +238,7 @@ export function NavSidebar({
     countCap,
     onWaitingChange,
     brand,
+    columnBrand,
     onNavigate,
     top,
     footer,
@@ -260,9 +282,13 @@ export function NavSidebar({
 
     const footed = footer !== undefined && footer !== null && footer !== false;
     const labels = useFamilyLabels(NAV_LABELS);
-    const branded = !!drawer && brand !== undefined && brand !== null && brand !== false;
+    const hasBrand = brand !== undefined && brand !== null && brand !== false;
+    const branded = !!drawer && hasBrand;
+    // The brand at the head of a column in the page.
+    const headed = !drawer && !!columnBrand && hasBrand;
     // A wrapper around the `<nav>` where something that is not navigation sits beside it.
-    const framed = footed || branded;
+    const framed = footed || branded || headed;
+    const brandNode = typeof brand === 'function' ? brand({ collapsed: rail }) : brand;
     const closeRef = useRef<HTMLButtonElement>(null);
 
     // What waits in the column. The markup door's rows register their counts in a map the column
@@ -366,9 +392,17 @@ export function NavSidebar({
                 )}
                 style={style}
             >
+                {headed ? (
+                    <div
+                        data-slot="nav-sidebar-head"
+                        className={cn(navColumnHeadClass, rail && navColumnHeadRailClass)}
+                    >
+                        {brandNode}
+                    </div>
+                ) : null}
                 {branded ? (
                     <div data-slot="nav-sidebar-head" className={navDrawerHeadClass}>
-                        {brand}
+                        {brandNode}
                         <Button
                             ref={closeRef}
                             type="button"
