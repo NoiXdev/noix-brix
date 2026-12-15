@@ -23,9 +23,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "What the state is of: \"Server\".",
+            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -58,10 +58,28 @@
           },
           {
             "name": "size",
-            "type": "'default' | 'sm'",
+            "type": "'default' | 'sm' | 'lg'",
             "required": false,
             "default": "'default'",
-            "description": "`sm` is the 6px dot for the build stamp's 10px line.",
+            "description": "`sm` is the 6px dot for the build stamp's 10px line; `lg` the 10px dot beside a page heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the dot alone, as an image named by the state word.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "decorative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the dot alone and hides it from assistive technology; implies `bare`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -90,9 +108,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "What the state is of: \"Server\".",
+            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -125,10 +143,28 @@
           },
           {
             "name": "size",
-            "type": "'default' | 'sm'",
+            "type": "'default' | 'sm' | 'lg'",
             "required": false,
             "default": "'default'",
-            "description": "`sm` is the 6px dot for the build stamp's 10px line.",
+            "description": "`sm` is the 6px dot for the build stamp's 10px line; `lg` the 10px dot beside a page heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bare",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the dot alone, as an image named by the state word.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "decorative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the dot alone and hides it from assistive technology; implies `bare`.",
             "kind": "prop",
             "source": "brix"
           }

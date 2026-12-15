@@ -5867,3 +5867,10 @@ What each section proposes:
 6. **The data table's expanded panel** drawn at the visible width of the table's scroll box.
 
 **What the shipped parts do differently from the page:** recorded below as each family lands.
+
+- **The bare dot keeps the item's root**, a `span` with `STATUS_DOT_ROOT` (an inline flex row,
+  centred), carrying `role="img"`, the name and `data-bare`, around the `aria-hidden` dot, where the
+  page draws the bare dot either as an `inline-grid` box around the dot (P1 a) or as the dot itself
+  with the role (P1 b and c). The box is the dot's size either way, and the root takes the 3px
+  radius only with the focus ring, when a `title` makes it a tab stop.
+- **`lg` is a size of every status dot**, labelled ones included, not of the bare form only.

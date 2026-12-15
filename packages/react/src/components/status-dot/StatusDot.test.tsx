@@ -99,4 +99,112 @@ describe('StatusDot', () => {
         for (const tone of ['success', 'warning', 'danger', 'neutral', 'info'] as const)
             expect(draw({ tone }).innerHTML).not.toMatch(/animate-|transition/);
     });
+
+    it('is 10px at lg', () => {
+        const dot = part(draw({ tone: 'success', size: 'lg' }), 'status-dot-dot');
+        expect(dot.classList).toContain('size-2.5');
+        expect(dot.classList).not.toContain('size-[7px]');
+    });
+});
+
+function bare(props: Partial<StatusDotProps> = {}) {
+    return render(<StatusDot bare {...(props as object)} />).container;
+}
+
+describe('StatusDot, bare', () => {
+    const WORDS = {
+        success: 'reachable',
+        warning: 'slow',
+        danger: 'down',
+        neutral: 'unknown',
+        info: 'active',
+    } as const;
+
+    it('is an image named by the state word of each tone', () => {
+        for (const [tone, word] of Object.entries(WORDS)) {
+            const root = part(bare({ tone: tone as keyof typeof WORDS }), 'status-dot');
+            expect(root.getAttribute('role')).toBe('img');
+            expect(root.getAttribute('aria-label')).toBe(word);
+            expect(root.dataset.tone).toBe(tone);
+            expect(root.getAttribute('data-bare')).toBe('');
+        }
+    });
+
+    it("is named by the caller's word, trimmed", () => {
+        const root = part(bare({ tone: 'danger', state: '  overdue ' }), 'status-dot');
+        expect(root.getAttribute('aria-label')).toBe('overdue');
+    });
+
+    it('prints no label and no state word, and ignores the label', () => {
+        const root = render(<StatusDot bare label="Server" tone="warning" />).container;
+        expect(root.querySelector('[data-slot="status-dot-label"]')).toBeNull();
+        expect(root.querySelector('[data-slot="status-dot-state"]')).toBeNull();
+        expect(part(root, 'status-dot').textContent).toBe('');
+        expect(part(root, 'status-dot-dot').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('is no tab stop, and its tooltip names it with the state word', () => {
+        const root = part(bare({ tone: 'warning' }), 'status-dot');
+        expect(root.hasAttribute('tabindex')).toBe(false);
+        expect(root.classList).not.toContain('focus-visible:ring-2');
+        expect(root.hasAttribute('aria-describedby')).toBe(false);
+        const id = root.getAttribute('aria-labelledby');
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id!)?.textContent).toBe('slow');
+    });
+
+    it('with a title is a tab stop whose tooltip describes it, and keeps its name', () => {
+        vi.useFakeTimers();
+        const root = part(bare({ tone: 'danger', title: 'Checked 12 s ago' }), 'status-dot');
+        expect(root.getAttribute('tabindex')).toBe('0');
+        expect(root.classList).toContain('focus-visible:ring-2');
+        expect(root.getAttribute('role')).toBe('img');
+        expect(root.getAttribute('aria-label')).toBe('down');
+        expect(root.hasAttribute('aria-labelledby')).toBe(false);
+        act(() => {
+            root.focus();
+            fireEvent.focus(root);
+        });
+        act(() => vi.advanceTimersByTime(1000));
+        const id = root.getAttribute('aria-describedby');
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id!)?.textContent).toContain('Checked 12 s ago');
+    });
+
+    it('keeps the hollow ring for the unknown state', () => {
+        const dot = part(bare({ tone: 'neutral' }), 'status-dot-dot');
+        expect(dot.classList).toContain('bg-transparent');
+        expect(dot.classList).toContain('shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]');
+    });
+
+    it('takes the sizes', () => {
+        expect(part(bare({ size: 'lg' }), 'status-dot-dot').classList).toContain('size-2.5');
+        expect(part(bare({ size: 'sm' }), 'status-dot-dot').classList).toContain('size-1.5');
+    });
+});
+
+describe('StatusDot, decorative', () => {
+    it('is hidden, with no role, no name and no tab stop', () => {
+        const root = render(<StatusDot decorative tone="danger" />).container;
+        const dot = part(root, 'status-dot');
+        expect(dot.getAttribute('aria-hidden')).toBe('true');
+        expect(dot.hasAttribute('role')).toBe(false);
+        expect(dot.hasAttribute('aria-label')).toBe(false);
+        expect(dot.hasAttribute('aria-labelledby')).toBe(false);
+        expect(dot.hasAttribute('tabindex')).toBe(false);
+        expect(dot.getAttribute('data-bare')).toBe('');
+        expect(root.querySelector('[data-slot="status-dot-label"]')).toBeNull();
+        expect(root.querySelector('[data-slot="status-dot-state"]')).toBeNull();
+    });
+
+    it('ignores a title: no tooltip trigger', () => {
+        const root = render(<StatusDot decorative bare tone="danger" title="Detail" />).container;
+        const dot = part(root, 'status-dot');
+        expect(dot.hasAttribute('tabindex')).toBe(false);
+        expect(dot.hasAttribute('data-state')).toBe(false);
+        expect(dot.hasAttribute('aria-describedby')).toBe(false);
+        expect(dot.hasAttribute('aria-labelledby')).toBe(false);
+        expect(dot.classList).not.toContain('focus-visible:ring-2');
+        expect(document.querySelector('[data-slot="tooltip-name"]')).toBeNull();
+    });
 });
