@@ -12,7 +12,10 @@ export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     /**
      * Under the heading: a string or a number is the sentence, in the muted ink and capped at 70
-     * characters; any other node is drawn in a plain block, without the sentence's look.
+     * characters; any other node is drawn in a plain block, without the sentence's look. A list
+     * with nothing to draw in it (empty, or only `null`, `undefined`, booleans and `''`, nested
+     * lists included) draws no block; an empty fragment cannot be told apart from a node that
+     * draws something and gets its block.
      */
     description?: ReactNode;
     /** The back link's destination, a path or a route object, through the link door. */
@@ -56,6 +59,15 @@ const isSentence = (node: ReactNode): node is string | number =>
     typeof node === 'string' || typeof node === 'number';
 
 /**
+ * Whether a description draws anything: a list does when one of its entries does, read through
+ * nested lists, so a `map` over nothing draws no block. An empty fragment is an element and does.
+ */
+const drawable = (node: ReactNode): boolean =>
+    Array.isArray(node)
+        ? node.some((entry: ReactNode) => drawable(entry))
+        : given(node) && node !== true && node !== '';
+
+/**
  * The head of a record or settings page: a back link, the page's heading with badges beside it, a
  * description line, the page's actions, and its tabs under it.
  *
@@ -69,7 +81,9 @@ const isSentence = (node: ReactNode): node is string | number =>
  * **The description** is a sentence under the heading when `description` is a string or a
  * number, in the muted ink and capped at 70 characters. Any other node (a line of facts, a link,
  * a badge row) is drawn in a plain block, `data-slot="page-description"`, without the sentence's
- * ink and width cap. `null`, `undefined`, a boolean and `''` draw nothing.
+ * ink and width cap. `null`, `undefined`, a boolean and `''` draw nothing, and so does a list
+ * holding nothing else (a `map` over no entries), read through nested lists. An empty fragment
+ * cannot be told apart from a node that draws something, and gets its empty block.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
  * with no words has no name. It is drawn through the application's link door
@@ -165,7 +179,7 @@ export function PageHeader({
                         description === '' ? null : (
                             <p className={DESCRIPTION}>{description}</p>
                         )
-                    ) : given(description) && description !== true ? (
+                    ) : drawable(description) ? (
                         <div data-slot="page-description" className={DESCRIPTION_BLOCK}>
                             {description}
                         </div>

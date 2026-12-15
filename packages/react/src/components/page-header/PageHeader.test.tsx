@@ -262,6 +262,33 @@ describe('PageHeader description', () => {
         expect(container.querySelector('[data-slot="page-description"]')).toBeNull();
     });
 
+    // Fails if: a list with nothing to draw (`facts.map(...)` over no facts) draws an empty block
+    // under the heading, where the Vue slot given nothing draws none.
+    it.each([
+        ['an empty list', []],
+        ['a list of nothing drawable', [null, undefined, false, true, '']],
+        ['nested lists of nothing drawable', [[], [null, ['']], [[false]]]],
+    ])('draws nothing for %s', (_name, description) => {
+        const { container } = render(
+            <PageHeader title="Brake service" description={description} />,
+        );
+        expect(identity(container).children).toHaveLength(1);
+        expect(container.querySelector('[data-slot="page-description"]')).toBeNull();
+    });
+
+    it.each([
+        ['a list with one node', [null, <span key="owner">Mara Linden</span>]],
+        ['a node deep in nested lists', [[], [null, [<span key="owner">Mara Linden</span>]]]],
+        ['a number in a list', [false, 0]],
+    ])('draws the block for %s', (_name, description) => {
+        const { container } = render(
+            <PageHeader title="Brake service" description={description} />,
+        );
+        const block = container.querySelector('[data-slot="page-description"]')!;
+        expect(block).not.toBeNull();
+        expect(identity(container).lastElementChild).toBe(block);
+    });
+
     it('keeps the actions, badges and tabs where they were beside a node', () => {
         const { container } = render(
             <PageHeader
