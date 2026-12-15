@@ -46,6 +46,7 @@ import {
     Dialog,
     DiffView,
     Disclosure,
+    Dropdown,
     ExpandCaret,
     Input,
     Label,
@@ -318,6 +319,10 @@ function noop(): void {}
     <Disclosure v-bind="need(Disclosure)" title="x" />
     <Disclosure v-bind="need(Disclosure)" @click="noop" />
     <Disclosure v-bind="need(Disclosure)" @focus="noop" />
+    <Dropdown v-bind="need(Dropdown)" id="x" />
+    <Dropdown v-bind="need(Dropdown)" title="x" />
+    <Dropdown v-bind="need(Dropdown)" @click="noop" />
+    <Dropdown v-bind="need(Dropdown)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
