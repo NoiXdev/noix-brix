@@ -66,8 +66,6 @@ export const PENDING = Object.freeze([
     'TableFooter',
     'TableHead',
     'TableHeader',
-    // tag-input
-    'TagInput',
     // textarea
     'LimitedTextarea',
     // time-picker

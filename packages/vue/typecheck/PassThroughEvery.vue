@@ -139,6 +139,7 @@ import {
     TableCell,
     TableRow,
     Tabs,
+    TagInput,
     TextLimitCounter,
     Textarea,
     TimeZoneSelect,
@@ -758,6 +759,10 @@ function noop(): void {}
     <Tabs v-bind="need(Tabs)" title="x" />
     <Tabs v-bind="need(Tabs)" @click="noop" />
     <Tabs v-bind="need(Tabs)" @focus="noop" />
+    <TagInput v-bind="need(TagInput)" id="x" />
+    <TagInput v-bind="need(TagInput)" title="x" />
+    <TagInput v-bind="need(TagInput)" @click="noop" />
+    <TagInput v-bind="need(TagInput)" @focus="noop" />
     <Textarea v-bind="need(Textarea)" id="x" />
     <Textarea v-bind="need(Textarea)" title="x" />
     <Textarea v-bind="need(Textarea)" @click="noop" />
