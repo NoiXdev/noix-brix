@@ -131,12 +131,20 @@ that does not type what it passes through fails the check. `pnpm passthrough` wr
 `pnpm passthrough:check`, in CI, fails when the committed file differs from a fresh generation or
 when a list in the script names a component that is not exported.
 
-Three lists in the script say what the file leaves out, and the script's suite pins each by name.
-`PENDING` holds the components not typed yet; it started as the 167 of 185 the measurement found,
-grouped by family, and it only shrinks. `DROPS_ATTRIBUTES` holds a component whose attributes land
-on no element, with its reason: typing it would promise what is dropped. `OWN_PROP` leaves out the
-one probe a declared `id` or `title` prop makes pointless or ill-typed. A component added to the
-package is in the fixture from its first commit, so it is typed or listed, never unseen.
+Three lists in the script say what the file leaves out. `PENDING` holds the components not typed
+yet; it started as the 167 of 185 the measurement found, grouped by family, and it only shrinks:
+the script's suite holds it inside a snapshot of those 167 that is never edited.
+`DROPS_ATTRIBUTES` holds a component whose attributes land on no element, with its reason: typing
+it would promise what is dropped. `OWN_PROP` leaves out the one probe a declared `id` or `title`
+prop makes pointless or ill-typed; the suite pins those two by name. A component added to the
+package is in the fixture from its first commit, so it is typed, or in `DROPS_ATTRIBUTES` with a
+reason, and never unseen.
+
+The walk that lists the components is textual. It throws on an export shape it cannot follow and
+on an `exports` target that is not a `.ts`, `.css` or `.json` file, and the suite holds its list
+equal to the components the API data documents, which another script reads its own way. The
+fixture's `need` takes only a component shape whose props it can read, so a component of another
+shape fails at its call rather than passing unchecked.
 
 If this turns out wrong: the four probes stand for the common case and prove nothing about the
 rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.

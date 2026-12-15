@@ -27,13 +27,19 @@ import {
     TimeZoneSelect,
 } from '../src/index';
 
-/** The props a component declares, so that a required prop does not hide the probe. */
+/**
+ * The props a component declares, so that a required prop does not hide the probe. `need`
+ * takes only the two shapes `PropsOf` reads, so a component of any other shape fails at its
+ * call instead of binding an object the checker never compares with the attributes.
+ */
+type Readable =
+    (new (...args: never[]) => { $props: object }) | ((props: never, ...rest: never[]) => unknown);
 type PropsOf<T> = T extends new (...args: never[]) => { $props: infer P }
     ? P
     : T extends (props: infer P, ...rest: never[]) => unknown
       ? P
       : never;
-function need<T>(component: T): PropsOf<T> {
+function need<T extends Readable>(component: T): PropsOf<T> {
     return component as never;
 }
 function noop(): void {}

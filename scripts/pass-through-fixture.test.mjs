@@ -1,6 +1,18 @@
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import {
+    appendFileSync,
+    cpSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     DROPS_ATTRIBUTES,
@@ -18,28 +30,43 @@ const cli = fileURLToPath(new URL('./pass-through-fixture.mjs', import.meta.url)
 const components = exportedComponents(repoRoot);
 const byName = new Map(components.map((component) => [component.name, component]));
 
-// The lists by name rather than by length, as component-test-check.mjs pins its exceptions:
-// typing a component is a removal here and in the script, and adding a name is a visible edit.
-const PENDING_PINNED = [
-    // address-field
+const temporary = [];
+after(() => {
+    for (const dir of temporary) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A throwaway root holding `files` (path below `packages/vue` to text). */
+function tree(files) {
+    const root = mkdtempSync(join(tmpdir(), 'pass-through-'));
+    temporary.push(root);
+    for (const [path, text] of Object.entries(files)) {
+        const file = join(root, 'packages', 'vue', path);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, text);
+    }
+    return root;
+}
+
+const packageJson = (exports) => JSON.stringify({ name: 'x', exports });
+const run = (root, ...args) =>
+    spawnSync(process.execPath, [cli, '--root', root, ...args], { encoding: 'utf8' });
+
+// The 167 components measured rejecting a probe when the gate arrived (2026-12-15): every
+// exported component the fixture failed on under `strictTemplates` with PENDING empty. A snapshot,
+// never edited: PENDING lives in the script alone and may only shrink inside it.
+const MEASURED_PENDING = Object.freeze([
+    'ActiveFilters',
     'AddressField',
-    // appearance-picker
     'AppearancePicker',
-    // autofill
     'AutoFillDialog',
-    // blocking-screen
+    'BarChart',
     'BlockingScreen',
-    // board
     'Board',
-    // breadcrumbs
+    'Box',
     'Breadcrumbs',
-    // build-stamp
     'BuildStamp',
-    // calendar-view
     'CalendarView',
-    // callout
     'Callout',
-    // card
     'Card',
     'CardAction',
     'CardContent',
@@ -47,105 +74,55 @@ const PENDING_PINNED = [
     'CardFooter',
     'CardHeader',
     'CardTitle',
-    // change-diff
     'ChangeDiff',
-    // chart
-    'BarChart',
-    'LineChart',
-    'StackedBarChart',
-    // checkbox
     'Checkbox',
-    // chip
     'Chip',
     'ChipGroup',
-    // code-editor
+    'ChoiceCards',
     'CodeEditor',
-    // colour-picker
+    'CodeSnippet',
     'ColourPicker',
-    // combobox
+    'ColumnMenu',
     'Combobox',
-    // comments
     'CommentAttachment',
     'CommentAttachments',
     'CommentComposer',
     'CommentMessage',
     'CommentThread',
-    // containers
-    'Box',
-    'Section',
-    'SectionAction',
-    'SectionContent',
-    'SectionDescription',
-    'SectionHeader',
-    'SectionTitle',
-    // context-menu
     'ContextMenu',
-    // copy
-    'CodeSnippet',
     'CopyButton',
     'CopyField',
-    // cron-field
     'CronField',
-    // data-table
-    'ColumnMenu',
     'DataTable',
-    'SortableHead',
-    'TableLoadingRow',
-    'TableProgressRow',
-    // date-picker
     'DatePicker',
-    'UntilDatePicker',
-    // date-range-picker
     'DateRangePicker',
-    // date-time-picker
     'DateTimePicker',
-    // description-list
     'DescriptionList',
-    // detail-layout
     'DetailLayout',
-    // dialog
     'DialogSurface',
-    // diff-view
     'DiffView',
-    // disclosure
     'Disclosure',
-    // dropdown
     'Dropdown',
-    // duration-field
     'DurationField',
-    // empty-state
     'EmptyState',
-    'Skeleton',
-    'SkeletonGroup',
-    // file-preview
     'FilePreview',
-    // file-upload
     'FileUpload',
-    // filter-bar
-    'ActiveFilters',
     'FilterBar',
-    'ResultCount',
-    // filter-check-menu
     'FilterCheckMenu',
-    // form-field
     'FormField',
-    // frames
     'FrameCentred',
     'FrameSidebar',
     'FrameSplit',
-    // icon-picker
     'IconPicker',
-    // image-crop-dialog
+    'IdleTimer',
     'ImageCropDialog',
-    // image-upload
     'ImageUpload',
-    // json-viewer
     'JsonViewer',
-    // keycap
+    'KeyValueRows',
     'Keycap',
-    // log-viewer
+    'LimitedTextarea',
+    'LineChart',
     'LogViewer',
-    // menu
     'MenuCheckboxItem',
     'MenuGroup',
     'MenuLabel',
@@ -156,62 +133,42 @@ const PENDING_PINNED = [
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // money-field
     'MoneyField',
-    // morph-select
     'MorphSelect',
-    // multi-select
     'MultiSelect',
-    // nav
     'NavGroup',
     'NavItem',
     'NavMenuButton',
     'NavSection',
     'NavSidebar',
-    // notification-list
     'NotificationList',
-    // page-header
     'PageHeader',
-    // pagination
     'Pagination',
-    // pin-field
     'PinField',
-    // prose
     'Prose',
     'ProseTable',
-    // qr-code
     'QrCode',
-    // radio-group
-    'ChoiceCards',
     'RadioGroup',
-    // rating
     'Rating',
-    // record-avatar
     'RecordAvatar',
-    // relative-time
     'RelativeTime',
-    // repeatable-rows
-    'KeyValueRows',
     'RepeatableRows',
-    // result-window
+    'ResultCount',
     'ResultWindow',
-    // rich-editor
     'RichEditor',
-    // row-actions
     'RowActions',
-    // save-bar
     'SaveBar',
-    // search-field
     'SearchField',
-    // search-select
     'SearchSelect',
-    // section-nav
+    'Section',
+    'SectionAction',
+    'SectionContent',
+    'SectionDescription',
+    'SectionHeader',
     'SectionNav',
-    // segmented-bar
+    'SectionTitle',
     'SegmentedBar',
-    // segmented-choice
     'SegmentedChoice',
-    // select
     'Select',
     'SelectContent',
     'SelectField',
@@ -224,35 +181,27 @@ const PENDING_PINNED = [
     'SelectSeparator',
     'SelectTrigger',
     'SelectValue',
-    // session
-    'IdleTimer',
     'SessionDialogs',
-    // settings
     'SettingsBlock',
     'SettingsCard',
     'SettingsFigure',
     'SettingsList',
     'SettingsListItem',
     'SettingsRow',
-    // sortable-list
+    'Skeleton',
+    'SkeletonGroup',
+    'SortableHead',
     'SortableList',
-    // sparkline
     'Sparkline',
-    // spinner
     'Spinner',
-    // split-button
     'SplitButton',
-    // stat-tile
+    'StackedBarChart',
     'StatSummary',
     'StatTile',
-    // status-dot
     'StatusDot',
-    // stepper
     'Stepper',
-    // switch
     'Switch',
     'SwitchField',
-    // table
     'Table',
     'TableBody',
     'TableCaption',
@@ -260,28 +209,20 @@ const PENDING_PINNED = [
     'TableFooter',
     'TableHead',
     'TableHeader',
-    // tabs
+    'TableLoadingRow',
+    'TableProgressRow',
     'Tabs',
-    // tag-input
     'TagInput',
-    // textarea
-    'LimitedTextarea',
-    // time-picker
     'TimePicker',
-    // timeline
     'Timeline',
     'TimelineEntry',
-    // timer-chip
     'TimerChip',
-    // toast
     'ToastHost',
-    // tooltip
     'Tooltip',
-    // update-notice
+    'UntilDatePicker',
     'UpdateNotice',
-    // user-menu
     'UserMenu',
-];
+]);
 
 describe('exportedComponents, over the repository', () => {
     it('lists a barrel component under the barrel, with its family and file', () => {
@@ -305,6 +246,26 @@ describe('exportedComponents, over the repository', () => {
         assert.equal(byName.has('AppearanceSegment'), false);
     });
 
+    it('lists exactly the components the API data documents, under the same entries', () => {
+        // An independent reading: scripts/component-api.mjs walks the exports its own way, and
+        // \`pnpm api:check\` holds its data to the source, so a component this walk misses fails here.
+        const dir = join(repoRoot, 'docs', 'api');
+        const documented = readdirSync(dir)
+            .filter((name) => name.endsWith('.json'))
+            .flatMap(
+                (name) => JSON.parse(readFileSync(join(dir, name), 'utf8')).vue?.components ?? [],
+            )
+            .map(({ name, importPath }) => [name, importPath])
+            .sort(([a], [b]) => a.localeCompare(b));
+        const walked = components
+            .map(({ name, entry }) => [
+                name,
+                entry === '.' ? '@noix-dev/brix-vue' : `@noix-dev/brix-vue/${entry.slice(2)}`,
+            ])
+            .sort(([a], [b]) => a.localeCompare(b));
+        assert.deepEqual(walked, documented);
+    });
+
     it('lists each name once, sorted by family and then by name', () => {
         assert.equal(byName.size, components.length);
         const sorted = [...components].sort(
@@ -315,8 +276,10 @@ describe('exportedComponents, over the repository', () => {
 });
 
 describe('the lists', () => {
-    it('hold PENDING by name', () => {
-        assert.deepEqual([...PENDING], PENDING_PINNED);
+    it('hold PENDING within the measured snapshot, so it can only shrink', () => {
+        const outside = PENDING.filter((name) => !MEASURED_PENDING.includes(name));
+        assert.deepEqual(outside, [], 'PENDING may only lose names');
+        assert.ok(PENDING.length <= MEASURED_PENDING.length);
     });
 
     it('hold no DROPS_ATTRIBUTES row and no OWN_PROP row yet', () => {
@@ -324,14 +287,90 @@ describe('the lists', () => {
         assert.deepEqual([...OWN_PROP], []);
     });
 
-    it('are frozen', () => {
+    it('are frozen, and so is every row', () => {
         assert.ok(Object.isFrozen(PENDING));
         assert.ok(Object.isFrozen(DROPS_ATTRIBUTES));
         assert.ok(Object.isFrozen(OWN_PROP));
+        for (const row of [...DROPS_ATTRIBUTES, ...OWN_PROP]) assert.ok(Object.isFrozen(row));
     });
 
     it('are sound against the exports', () => {
         assert.deepEqual(listProblems(components), []);
+    });
+});
+
+describe('exportedComponents, over a throwaway package', () => {
+    const vue = '<template><div /></template>\n';
+
+    it('follows a list and a star re-export to a .vue default export', () => {
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts', './styles.css': './src/s.css' }),
+            'src/index.ts':
+                "export { A, helper } from './components/a';\nexport * from './components/b';\n",
+            'src/components/a/index.ts':
+                "export { default as A } from './A.vue';\nexport const helper = 1;\n",
+            'src/components/a/A.vue': vue,
+            'src/components/b/index.ts': "export { default as B } from './B.vue';\n",
+            'src/components/b/B.vue': vue,
+        });
+        assert.deepEqual(
+            exportedComponents(root).map(({ name, family }) => [name, family]),
+            [
+                ['A', 'a'],
+                ['B', 'b'],
+            ],
+        );
+    });
+
+    it('gives a name the barrel and a door both export to the barrel', () => {
+        const root = tree({
+            'package.json': packageJson({
+                '.': './src/index.ts',
+                './a': './src/components/a/index.ts',
+            }),
+            'src/index.ts': "export { A } from './components/a';\n",
+            'src/components/a/index.ts': "export { default as A } from './A.vue';\n",
+            'src/components/a/A.vue': vue,
+        });
+        assert.deepEqual(
+            exportedComponents(root).map(({ entry }) => entry),
+            ['.'],
+        );
+    });
+
+    for (const [shape, text] of [
+        ['a list with no from', "import A from './A.vue';\nexport { A };\n"],
+        ['a default export', "import A from './A.vue';\nexport default A;\n"],
+        ['a component declared in place', 'export const Wheel = defineComponent({});\n'],
+    ]) {
+        it(`throws on ${shape}, rather than missing the component`, () => {
+            const root = tree({
+                'package.json': packageJson({ '.': './src/index.ts' }),
+                'src/index.ts': "export * from './components/a';\n",
+                'src/components/a/index.ts': text,
+                'src/components/a/A.vue': vue,
+            });
+            assert.throws(() => exportedComponents(root), /an export the walk cannot read/);
+        });
+    }
+
+    it('throws on an exports target it cannot read', () => {
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts', './a': { import: './a.ts' } }),
+            'src/index.ts': '',
+        });
+        assert.throws(
+            () => exportedComponents(root),
+            /exports\['\.\/a'\]: a target the walk cannot read/,
+        );
+    });
+
+    it('throws on a relative re-export it cannot resolve', () => {
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts' }),
+            'src/index.ts': "export * from './gone';\n",
+        });
+        assert.throws(() => exportedComponents(root), /cannot read the re-exported module/);
     });
 });
 
@@ -425,6 +464,23 @@ describe('checkFixture', () => {
         assert.deepEqual(await checkFixture(repoRoot, { pending: PENDING.slice(1) }), [
             'stale: packages/vue/typecheck/PassThroughEvery.vue',
         ]);
+    });
+
+    it('exits 1 from the command line on a stale fixture, and 0 once it is written', () => {
+        const root = mkdtempSync(join(tmpdir(), 'pass-through-'));
+        temporary.push(root);
+        for (const path of ['package.json', 'src', 'typecheck/PassThroughEvery.vue']) {
+            cpSync(join(repoRoot, 'packages', 'vue', path), join(root, 'packages', 'vue', path), {
+                recursive: true,
+            });
+        }
+        const fixture = join(root, 'packages', 'vue', 'typecheck', 'PassThroughEvery.vue');
+        appendFileSync(fixture, '\n');
+        const stale = run(root, '--check');
+        assert.equal(stale.status, 1);
+        assert.match(stale.stderr, /stale: packages\/vue\/typecheck\/PassThroughEvery\.vue/);
+        assert.equal(run(root).status, 0);
+        assert.equal(run(root, '--check').status, 0);
     });
 
     it('exits 0 from the command line on a clean tree', () => {

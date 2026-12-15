@@ -12,7 +12,10 @@ import { format, resolveConfig } from 'prettier';
 // script writes, or when a list below names a component that is not exported.
 //
 // A COMPONENT is an export whose chain of re-exports ends at the default export of a `.vue`
-// file. Its FAMILY is the directory under `src/components/` that file lies in. Each element gets
+// file. The walk is textual: it reads `export { … } from` and `export * from` and throws on any
+// other export shape that could carry a component, and on an `exports` target that is not a
+// `.ts`, `.css` or `.json` file; the suite also holds its list equal to the API data's. Its
+// FAMILY is the directory under `src/components/` that file lies in. Each element gets
 // `v-bind="need(C)"`, the component's own props type, so that a required prop does not hide the
 // excess-attribute error the line is there to provoke.
 
@@ -309,15 +312,23 @@ export const DROPS_ATTRIBUTES = Object.freeze([]);
  */
 export const OWN_PROP = Object.freeze([]);
 
-const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+// A line comment starts at the line's start or after white space, so a `//` inside a URL in a
+// string survives.
+const stripComments = (text) =>
+    text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
-/** The module a relative specifier names, as `.ts`, `index.ts` or the path itself. */
+/**
+ * The module a relative specifier names, as `.ts`, `index.ts` or the path itself; or throws. A
+ * package specifier gives null: another package holds no component of this one (core is
+ * framework-free).
+ */
 function resolveModule(from, specifier) {
+    if (!specifier.startsWith('.')) return null;
     const base = resolve(dirname(from), specifier);
     for (const option of [base, `${base}.ts`, join(base, 'index.ts')]) {
         if (existsSync(option) && option.endsWith('.ts')) return option;
     }
-    return null;
+    throw new Error(`${from}: cannot read the re-exported module '${specifier}'`);
 }
 
 /** The value names of an `export { … }` list, as `[original, exported]` pairs. */
@@ -335,11 +346,37 @@ function exportedPairs(list) {
 const EXPORT_LIST = /export\s*(type\s*)?\{([^}]*)\}\s*from\s*'([^']+)'/g;
 const EXPORT_ALL = /export\s*\*\s*from\s*'([^']+)'/g;
 
+/**
+ * The export shapes the walk cannot follow to a component: a list with no `from` (`import X from
+ * './X.vue'; export { X }`), a default export, and a declaration whose name reads as a component
+ * (`export const X = defineComponent(…)`). A type, an interface and a value whose name does not
+ * read as a component (`buttonVariants`, `DEFAULT_LABELS`) are left to the module.
+ */
+const UNREADABLE = [
+    /export\s*\{[^}]*\}(?!\s*from)/,
+    /export\s+default\b/,
+    /export\s+(?:declare\s+)?(?:const|let|var|function|class|async\s+function)\s+[A-Z][a-z]/,
+];
+
+/**
+ * A module's text with its comments removed, after checking that every export the walk cannot
+ * follow is absent; a module that holds one throws, so a missed component is never silent.
+ */
+function readModule(file) {
+    const source = stripComments(readFileSync(file, 'utf8'));
+    const rest = source.replace(EXPORT_LIST, '').replace(EXPORT_ALL, '');
+    for (const shape of UNREADABLE) {
+        const found = shape.exec(rest);
+        if (found) throw new Error(`${file}: an export the walk cannot read: ${found[0]}`);
+    }
+    return source;
+}
+
 /** The `.vue` file `name` comes from in the module `file`, following re-exports; or null. */
 function vueSource(file, name, seen = new Set()) {
     if (!file || seen.has(`${file}#${name}`)) return null;
     seen.add(`${file}#${name}`);
-    const source = stripComments(readFileSync(file, 'utf8'));
+    const source = readModule(file);
     for (const [, typeOnly, list, specifier] of source.matchAll(EXPORT_LIST)) {
         if (typeOnly) continue;
         for (const [original, exported] of exportedPairs(list)) {
@@ -361,7 +398,7 @@ function vueSource(file, name, seen = new Set()) {
 function valueNames(file, seen = new Set()) {
     if (!file || seen.has(file)) return [];
     seen.add(file);
-    const source = stripComments(readFileSync(file, 'utf8'));
+    const source = readModule(file);
     const names = [];
     for (const [, typeOnly, list] of source.matchAll(EXPORT_LIST)) {
         if (!typeOnly) names.push(...exportedPairs(list).map(([, exported]) => exported));
@@ -383,7 +420,10 @@ export function exportedComponents(root) {
     const { exports } = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
     const found = new Map();
     for (const [entry, target] of Object.entries(exports)) {
-        if (typeof target !== 'string' || !target.endsWith('.ts')) continue;
+        if (typeof target === 'string' && /\.(css|json)$/.test(target)) continue;
+        if (typeof target !== 'string' || !target.endsWith('.ts')) {
+            throw new Error(`exports['${entry}']: a target the walk cannot read`);
+        }
         const file = join(pkgDir, target);
         for (const name of valueNames(file)) {
             if (found.has(name)) continue;
@@ -473,13 +513,20 @@ export async function renderFixture(root, lists = {}) {
         ' */',
         ...imports,
         '',
-        '/** The props a component declares, so that a required prop does not hide the probe. */',
+        '/**',
+        ' * The props a component declares, so that a required prop does not hide the probe. `need`',
+        ' * takes only the two shapes `PropsOf` reads, so a component of any other shape fails at its',
+        ' * call instead of binding an object the checker never compares with the attributes.',
+        ' */',
+        'type Readable =',
+        '    | (new (...args: never[]) => { $props: object })',
+        '    | ((props: never, ...rest: never[]) => unknown);',
         'type PropsOf<T> = T extends new (...args: never[]) => { $props: infer P }',
         '    ? P',
         '    : T extends (props: infer P, ...rest: never[]) => unknown',
         '      ? P',
         '      : never;',
-        'function need<T>(component: T): PropsOf<T> {',
+        'function need<T extends Readable>(component: T): PropsOf<T> {',
         '    return component as never;',
         '}',
         'function noop(): void {}',
@@ -520,8 +567,11 @@ export async function writeFixture(root, lists = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    // `--root` exists for the suite, which runs the command line over a copy of the package.
+    const at = process.argv.indexOf('--root');
+    const root = at === -1 ? SCRIPT_ROOT : resolve(process.argv[at + 1]);
     const check = process.argv.includes('--check');
-    const problems = check ? await checkFixture(SCRIPT_ROOT) : await writeFixture(SCRIPT_ROOT);
+    const problems = check ? await checkFixture(root) : await writeFixture(root);
     for (const problem of problems) console.error(problem);
     if (problems.length > 0) {
         console.error(
