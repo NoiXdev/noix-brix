@@ -3692,15 +3692,29 @@ Object]`. A caller formats such a value first.
   pointer and snaps to `nearestIndex`; the suites drive the crosshair by keys only.
 - **Inside a `Card` the plot's outset focus ring is clipped** by the card's `overflow-hidden`
   (invariant 10's ancestor); the playground passes `overflow-visible` on the card.
-- **A threshold label with no band** sits on the bare card, which no pair measures; the washed
-  pairs are its worst case, because the wash lowers the ground's contrast with the ink in both modes.
+- **A threshold label with no band** sits on the bare card, which no pair measures. For a label on
+  its own band the washed pairs are the worst case, because the wash lowers the ground's contrast
+  with the ink in both modes; that stops holding once close thresholds move a label (below), which
+  can then sit on another threshold's band, or on two or more bands laid over one another, and
+  no contract entry measures a label on another tone's wash or on a double wash.
 - **A threshold is in neither the legend nor the chart's description**, so a label that close
   thresholds leave no room for is said nowhere. The plugin places every label before it writes
-  one: a danger label keeps its place, a warning label tries the other side of its line and then
-  moves along the axis, and a label that fits nowhere inside the plot is not written, though its
-  line and band are. Two 11px labels fit a plot of ordinary height, so this takes a plot only a
-  few labels high. A lone label whose line leaves it room on neither side is now pulled inside
-  the plot, where it was written across the plot's edge before. Not seen in a browser.
+  one, a danger label before a warning one and then in the given order: the first label of the
+  lowest rank keeps its place, and every later one, a second danger label included, tries the
+  other side of its line and then moves along the axis past the labels it meets. A label that
+  fits nowhere inside the plot is not written, though its line and band are. Two 11px labels fit
+  a plot of ordinary height, so leaving one out takes a plot only a few labels high. A lone label
+  whose line leaves it room on neither side is pulled inside the plot, where it was written
+  across the plot's edge before, and in a plot lower than one label it is not written.
+- **A moved label can sit far from its line, and in the reverse order of the lines.** Moving along
+  the axis takes a label past every label it meets, so it can land below other thresholds' lines
+  with nothing tying it to its own but its ink, which two thresholds of one tone share. Three
+  warning thresholds at 80, 85 and 90 on a 0 to 100 axis in a 120px plot, each with its band
+  above, write the 80 label beside its line and the 85 and 90 labels below the 80 line, the 90
+  one about 27px from its own: read from the top, the labels say 80, 85, 90 where the lines are
+  90, 85, 80. The label carries the threshold's words, so the order is readable, but nothing on
+  the plot joins a label to its line. Read from the plugin's output in a probe, not seen in a
+  browser.
 - **The series roles against the page in dark are not measured** (owner decision O11): the `series`
   entry has one ground, `--card`. A chart with `ground="--background"` in dark is unmeasured.
 - **A role a caller names** for a series is theirs to measure, as the sparkline's.

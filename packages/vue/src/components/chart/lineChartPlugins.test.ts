@@ -310,6 +310,30 @@ describe('the threshold plugin with labels close together', () => {
         expect(calls).toContainEqual(['fillText', 'Bench full', 96, 96]);
         expect(written(calls)).toHaveLength(1);
     });
+
+    it('pulls a lone label inside a plot too small for it on either side of its line', () => {
+        const { chart, calls } = fakeChart([]);
+        // 20px high: under one label and its gap on each side of a line in the middle.
+        Object.assign(chart.chartArea, { top: 80, bottom: 100 });
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 10, label: 'Bench full', ...warning }],
+        });
+        expect(calls).toContainEqual(['set textBaseline', 'top']);
+        expect(calls).toContainEqual(['fillText', 'Bench full', 96, 89]);
+        const boxes = written(calls);
+        expect(boxes).toHaveLength(1);
+        expectInside(boxes, 80, 100);
+    });
+
+    it('writes no label in a plot lower than one label, and still draws its line', () => {
+        const { chart, calls } = fakeChart([]);
+        Object.assign(chart.chartArea, { top: 90, bottom: 100 });
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 5, label: 'Bench full', ...warning }],
+        });
+        expect(written(calls)).toEqual([]);
+        expect(calls.filter((call) => call[0] === 'lineTo')).toHaveLength(1);
+    });
 });
 
 describe('washOf', () => {
