@@ -409,6 +409,25 @@ describe('SettingsCard', () => {
             expect(part?.className).toBe(ACTION_PART.join(' '));
         });
 
+        it('draws the inline layout with an action and no badge as the beside one', () => {
+            const { container } = render(
+                <SettingsCard
+                    title="Reminders for repair jobs"
+                    badgeLayout="inline"
+                    action={action}
+                />,
+            );
+            const line = container.querySelector('[data-slot="settings-card-title-line"]')!;
+            expect([...line.classList]).toEqual(TITLE_LINE_ACTION);
+            const [heading, part] = [...line.children];
+            expect(heading?.tagName).toBe('H2');
+            expect([...(heading?.classList ?? [])]).toEqual(TITLE_BESIDE);
+            expect(part?.getAttribute('data-slot')).toBe('settings-card-action');
+            expect(part?.className).toBe(ACTION_PART.join(' '));
+            expect(line.children).toHaveLength(2);
+            expect(line.querySelector('[data-slot="settings-card-badge"]')).toBeNull();
+        });
+
         it('keeps the heading level', () => {
             const { container } = render(
                 <SettingsCard title="Workshop staff" titleAs="h3" action={action} />,

@@ -4963,6 +4963,11 @@ never read as saying anything about the scripts.
   looked at in a browser.
 - **A row hands no `required` or `disabled`.** `attrs` has the form field's shape, but the row has
   neither prop, so those keys never appear; a disabled setting is the control's own `disabled`.
+- **A card's title line with an action is a containment box.** Its container query needs a size
+  container, which also makes the line the containing block of an absolutely or fixed positioned
+  descendant and a stacking context: a menu or a popover drawn in place as the action is placed
+  against the line, not the page. The line takes no width from its content, so in a card that
+  shrinks to fit the title can collapse. The docblock says both; neither was seen in a browser.
 
 ## Save bar: what the work did not see
 

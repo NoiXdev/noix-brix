@@ -402,6 +402,22 @@ describe('SettingsCard', () => {
             expect(part?.className).toBe(ACTION_PART.join(' '));
         });
 
+        it('draws the inline layout with an action and no badge as the beside one', () => {
+            const wrapper = mount(SettingsCard, {
+                props: { title: 'Reminders for repair jobs', badgeLayout: 'inline' },
+                slots: { action },
+            });
+            const line = wrapper.get('[data-slot="settings-card-title-line"]');
+            expect(line.classes()).toEqual(TITLE_LINE_ACTION);
+            const [heading, part] = [...line.element.children];
+            expect(heading?.tagName).toBe('H2');
+            expect([...(heading?.classList ?? [])]).toEqual(TITLE_BESIDE);
+            expect(part?.getAttribute('data-slot')).toBe('settings-card-action');
+            expect(part?.className).toBe(ACTION_PART.join(' '));
+            expect(line.element.children).toHaveLength(2);
+            expect(line.find('[data-slot="settings-card-badge"]').exists()).toBe(false);
+        });
+
         it('keeps the heading level', () => {
             const wrapper = mount(SettingsCard, {
                 props: { title: 'Workshop staff', titleAs: 'h3' },

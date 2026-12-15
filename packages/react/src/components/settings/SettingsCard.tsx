@@ -69,6 +69,13 @@ const ACTION =
  * flowing title and its badge are the line's first item and the action its second. An action that
  * is nothing draws the card as it is without one.
  *
+ * The title line with an action is a size container (its query needs one), and that contains it as
+ * a box: an absolutely or fixed positioned descendant, an overlay drawn in place among them
+ * included, is placed against the line rather than the page, and the line is a stacking context.
+ * Its width is not taken from its content, so in a card that shrinks to fit (a flex item with no
+ * width of its own, say) the line adds no width and the title can collapse: give such a card a
+ * width.
+ *
  * The other props and `className` land on the card.
  */
 export function SettingsCard({
