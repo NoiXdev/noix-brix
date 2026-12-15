@@ -111,3 +111,24 @@ export const OPTION_CREATE =
 
 /** The quick-create row while highlighted. */
 export const OPTION_CREATE_ACTIVE = 'bg-primary/10 ring-2 ring-ring ring-inset';
+
+/**
+ * The rule above the action rows: the menu separator's hairline, running to the panel's edge
+ * (`-mx-1` cancels the list's `p-1`). `--border` is decoration here (1.2 to 1.5 against the
+ * panel); the rows below it say what they are in their own ink.
+ */
+export const OPTION_ACTION_RULE = 'bg-border -mx-1 my-1 h-px';
+
+/**
+ * An action row: a row's shape and hover wash, its glyph and label in one line, in
+ * `--primary-on-wash` at weight 500 so it reads as something to do rather than one more entry.
+ * At rest that ink is plain on `--popover` (5.79 at worst, noix light); under the pointer while
+ * the highlight is elsewhere it is on the row's `--muted` (5.32 at worst, noix light); both are
+ * gated pairs. Highlighted it takes `OPTION_ROW_ACTIVE`, whose `--accent-foreground` replaces the
+ * ink through `cn`, and reads as a highlighted option does.
+ */
+export const OPTION_ACTION =
+    'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-primary-on-wash hover:bg-muted';
+
+/** An action row's glyph, 16px, in the row's ink. */
+export const OPTION_ACTION_GLYPH = 'size-4 shrink-0';

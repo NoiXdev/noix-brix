@@ -109,7 +109,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **five** kinds of entry — **87**
+theme, in light and under both dark preludes. It holds **five** kinds of entry — **88**
 `pairs`, ink on a ground at 4.5:1, **67** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -621,7 +621,7 @@ popover, only over the page and a card. In house order it reads 19.13 16.15 17.2
 themes bind `--popover` and `--card` to one value; a theme that parts them is measured on its own.
 Figures are the gate's own, pair path, in all three themes and both dark preludes.
 
-**One pair arrived with the QR code**, the eighty-seventh and last of `pairs`: the sentence the
+**One pair arrived with the QR code**, the eighty-seventh of `pairs`: the sentence the
 `themed` placeholder prints when the code sits in a dialog, `--muted-foreground` on its 40%
 `--muted` ground over `--popover`, enforced at 4.5:1. Over the page and a card that ground was an
 entry already, the timer chip's. In house order it reads 4.57 6.50 5.41 6.80 5.34 7.21, kingfisher
@@ -630,6 +630,16 @@ part's visually hidden loading sentence takes the same ink on that ground, so a 
 it on a pair rather than in the page's ink. The code itself is two fixed colours and no entry, and
 on the plate that sentence takes the module ink (ADR 0036). Figures are the gate's own, pair path, in
 all three themes and both dark preludes.
+
+**One pair arrived with the search select's action rows**, the eighty-eighth and last of `pairs`:
+an action row's label and glyph, `--primary-on-wash` at weight 500, on the opaque `--muted` that
+`hover:bg-muted` gives a row under the pointer, enforced at 4.5:1. It is drawn while the pointer
+rests on an action row and the keyboard's highlight is on another row; the row the pointer moves
+over becomes the highlighted one and then draws `--accent-foreground` on that `--muted`, the
+pairing "The row under the pointer" above leaves to the owner. At rest the ink is plain on
+`--popover`, the fifty-first of `pairs`, whose site names the row. In house order it reads 8.57 10.23
+8.84 5.58 5.32 6.47, noix light the thinnest. Figures are the gate's own, pair path, in all three
+themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -801,12 +811,12 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 87 pairings
-over twenty-two inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 88 pairings
+over twenty-two inks (`--primary-on-wash` ten times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
-`--popover`, where a panel's retry line or see-all link sits —
+`--popover`, where a panel's retry line or see-all link sits, and on an opaque `--muted`, where a search select's action row is under the pointer —
 `--warning-on-wash` six times, on a 10% wash over the page, over a card and over a popover, on an 8% one over a card, on a board's tray and plain on a card, where a toned stat tile's value sits, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
@@ -826,7 +836,7 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries seven of the 87: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries seven of the 88: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, an 8% wash over a card, and plain on a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -911,7 +921,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 87 entries and a gate that is
+Knowing this is the difference between a gate with 88 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

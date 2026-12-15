@@ -5886,3 +5886,16 @@ What each section proposes:
   longer fits, a wrapped action still lands at the end of its line.
 - **The inline layout's first item is `flex-[1_1_12ch]`**, the page's CSS, where its list says
   `flex-1`: with a zero basis the action would never wrap under a long title.
+- **The rule above the action rows is `role="presentation"` and `aria-hidden`**, where the page's
+  markup gives it `role="separator"`: a listbox owns options and groups only, so the rule is drawn
+  and not heard. Its look is the page's, the menu separator's `bg-border -mx-1 my-1 h-px`.
+- **An action row is its own constant, `OPTION_ACTION`**, the page's `OPTION_ROW` with
+  `flex items-center gap-2`, `font-medium` and `text-primary-on-wash` restated in one string, and
+  its glyph `OPTION_ACTION_GLYPH`, `size-4 shrink-0`, in the row's ink. The page's markup draws the
+  glyph `aria-hidden`; the shipped glyph is too.
+- **P2 B's ink on a hovered row is measured now**: `--primary-on-wash` on an opaque `--muted`, a
+  `pairs` entry enforced at 4.5:1, 8.57 10.23 8.84 5.58 5.32 6.47 in house order (noix light the
+  thinnest). That ground is drawn while the pointer rests on an action row and the keyboard's
+  highlight is on another row. The row the pointer moves over becomes the highlighted one, and
+  `hover:bg-muted` outranks `bg-accent`, so that row draws `--accent-foreground` on `--muted`, the
+  existing option rows' pointer pairing, which is not an entry.

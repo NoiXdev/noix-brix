@@ -710,7 +710,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel"
+      "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel; search-select/optionRowClasses.ts — an action row's label and glyph at rest (OPTION_ACTION)"
     },
     {
       "text": "--destructive",
@@ -998,6 +998,13 @@
       "mix": 0.4,
       "min": 4.5,
       "site": "qr-code/QrCode.vue — the themed placeholder's sentence when the code sits in a dialog: --muted-foreground on its 40% --muted ground over --popover; 4.57 at worst, kingfisher light"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--muted",
+      "over": "--muted",
+      "min": 4.5,
+      "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light"
     }
   ],
   "indicators": [

@@ -1,3 +1,5 @@
+import type { Component } from 'vue';
+
 /**
  * One entry of a `SearchSelect`'s list.
  *
@@ -55,4 +57,25 @@ export interface SearchSelectOption {
      * the row's. Matched by the search.
      */
     path?: string;
+}
+
+/**
+ * A row at the end of a `SearchSelect`'s list that does something rather than choosing a value:
+ * "New customer…", an import. It is drawn after the options and after the quick-create row,
+ * below a rule, whatever is typed: the search never filters it, and choosing it never changes
+ * the value. Choosing it (a press, or Enter while it is highlighted) closes the list with the
+ * focus back on the trigger, then calls `onSelect`.
+ */
+export interface SearchSelectAction {
+    /** Names the row for the caller (`data-action-id`); unique among the actions. */
+    id: string;
+    /** The row's words, and its accessible name. */
+    label: string;
+    /**
+     * A glyph drawn before the label at 16px, `aria-hidden`, in the label's ink: the label names
+     * the row, the glyph only helps the eye.
+     */
+    icon?: Component;
+    /** Called once when the row is chosen, after the list has closed. */
+    onSelect: () => void;
 }

@@ -211,7 +211,7 @@ export { MoneyField } from './components/money-field';
 export { Combobox } from './components/combobox';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export { SearchSelect } from './components/search-select';
-export type { SearchSelectOption } from './components/search-select';
+export type { SearchSelectAction, SearchSelectOption } from './components/search-select';
 export { TimeZoneSelect } from './components/time-zone-select';
 export { MultiSelect } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';

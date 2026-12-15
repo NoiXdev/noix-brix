@@ -1,2 +1,2 @@
 export { SearchSelect } from './SearchSelect';
-export type { SearchSelectOption } from './types';
+export type { SearchSelectAction, SearchSelectOption } from './types';

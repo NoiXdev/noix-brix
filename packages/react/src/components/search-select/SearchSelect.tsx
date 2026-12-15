@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type {
     ComponentPropsWithRef,
+    ComponentType,
     CSSProperties,
     KeyboardEvent,
     MouseEvent,
@@ -33,6 +34,9 @@ import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
 import {
+    OPTION_ACTION,
+    OPTION_ACTION_GLYPH,
+    OPTION_ACTION_RULE,
     OPTION_CREATE,
     OPTION_CREATE_ACTIVE,
     OPTION_DESCRIPTION,
@@ -54,7 +58,7 @@ import {
     OPTION_ROW_MARKED,
     OPTION_ROW_PARTS,
 } from './optionRowClasses';
-import type { SearchSelectOption } from './types';
+import type { SearchSelectAction, SearchSelectOption } from './types';
 
 export type SearchSelectProps = Omit<
     ComponentPropsWithRef<'button'>,
@@ -125,6 +129,13 @@ export type SearchSelectProps = Omit<
     loading?: boolean;
     /** Offers a quick-create row for a typed term that matches no option exactly. */
     creatable?: boolean;
+    /**
+     * Rows at the end of the list that do something rather than choose a value, each an `id`, a
+     * `label`, an optional `icon` and an `onSelect`. Drawn after the options and the quick-create
+     * row, below a rule, whatever is typed. Without it, or with an empty array, the list is drawn
+     * as before.
+     */
+    actions?: readonly SearchSelectAction[];
     // When true the component stops filtering locally and defers to the parent,
     // which reacts to `onSearch` and feeds back a pre-filtered `options` list.
     serverFilter?: boolean;
@@ -152,6 +163,9 @@ export type SearchSelectProps = Omit<
 
 /** The gap between the trigger and the panel. */
 const GAP = 4;
+
+/** No actions, one array, so a select given none keeps one value across renders. */
+const NO_ACTIONS: readonly SearchSelectAction[] = [];
 
 /**
  * The options in the order they are drawn: grouped, groups in the order of their first option,
@@ -258,6 +272,13 @@ interface Placed {
  * label in the closed trigger, before the clear button; `hintLabel` gives a hint the words a
  * screen reader hears in the row's description.
  *
+ * **Actions at the end of the list.** `actions` draws one row per action after the options and
+ * the quick-create row, below a rule: never filtered by the term, never a value, and reached by
+ * the arrow keys as the last rows (ArrowUp from no highlight lands on the last action). Choosing
+ * one closes the list with the focus on the trigger, then calls its `onSelect`. With no option
+ * listed and no term typed the actions stand alone, with no rule and no "No matches" line; while
+ * `loading` they follow the loading line and can still be reached.
+ *
  * `className` lands on the outer box, which is what the panel is measured against. Every other
  * DOM prop lands on the trigger, and a handler a consumer passes (`onClick`, `onKeyDown`) runs
  * beside this component's own. The trigger's own `type`, `role`, `aria-haspopup`,
@@ -285,6 +306,7 @@ export function SearchSelect({
     clearable = true,
     loading = false,
     creatable = false,
+    actions,
     serverFilter = false,
     className,
     chevronIcon,
@@ -416,11 +438,26 @@ export function SearchSelect({
         return !options.some((o) => o.label.toLowerCase() === needle);
     })();
 
-    // Row count spans the options plus the optional quick-create row, so keyboard
-    // navigation can land on either.
-    // While loading, no row is rendered at all, so none can be counted or pointed at.
-    const rowCount = loading ? 0 : drawn.length + (showCreate ? 1 : 0);
+    // The action rows, or none.
+    const actionList: readonly SearchSelectAction[] = actions ?? NO_ACTIONS;
+
+    // The index of the first action row: past the options and the quick-create row, and while
+    // loading, when no option row is rendered at all, the first row.
+    const actionStart = loading ? 0 : drawn.length + (showCreate ? 1 : 0);
+
+    // Row count spans the options, the optional quick-create row and the action rows, so keyboard
+    // navigation can land on any of them.
+    // While loading, no option row is rendered at all, so none can be counted or pointed at.
+    const rowCount = actionStart + actionList.length;
     const createIndex = showCreate ? drawn.length : -1;
+
+    // The "No matches" line: not drawn above the actions when nothing is listed and nothing typed.
+    const showEmpty =
+        filtered.length === 0 && !showCreate && !(actionList.length > 0 && term.trim() === '');
+
+    // The rule above the actions, drawn only when something stands above it.
+    const showActionRule =
+        actionList.length > 0 && (loading || drawn.length > 0 || showCreate || showEmpty);
 
     const rowId = (index: number): string => `${listId}-row-${index}`;
 
@@ -464,18 +501,33 @@ export function SearchSelect({
     // Keep the highlight on the same entry when new results arrive, and drop it if it is gone.
     // Adjusted while rendering, from the list the highlight was last placed in, so no frame
     // draws the highlight on the wrong row.
-    const [seenFiltered, setSeenFiltered] = useState(drawn);
-    if (seenFiltered !== drawn) {
-        setSeenFiltered(drawn);
-        // The create row sits one past the last option, so its index moves with the list. Left
-        // alone, a highlight on it became a highlight on whichever option took that index — under
-        // `serverFilter` with `creatable`, a late result list could leave the keyboard on a real
-        // option the user never highlighted, and Enter would choose it instead of creating.
-        if (activeIndex === seenFiltered.length) {
-            setActiveIndex(showCreate ? drawn.length : -1);
-        } else if (activeIndex >= 0 && activeIndex < seenFiltered.length) {
-            const kept = seenFiltered[activeIndex]?.value;
-            setActiveIndex(drawn.findIndex((o) => o.value === kept));
+    const [seen, setSeen] = useState({ drawn, start: actionStart });
+    if (seen.drawn !== drawn || seen.start !== actionStart) {
+        setSeen({ drawn, start: actionStart });
+        const seenFiltered = seen.drawn;
+        if (actionList.length > 0 && activeIndex >= seen.start) {
+            // An action row sits past everything else, so its index moves with the list and with
+            // the loading line: it keeps its place among the actions.
+            const offset = activeIndex - seen.start;
+            setActiveIndex(offset < actionList.length ? actionStart + offset : -1);
+        } else if (seenFiltered !== drawn) {
+            // The create row sits one past the last option, so its index moves with the list.
+            // Left alone, a highlight on it became a highlight on whichever option took that
+            // index — under `serverFilter` with `creatable`, a late result list could leave the
+            // keyboard on a real option the user never highlighted, and Enter would choose it
+            // instead of creating.
+            let next = activeIndex;
+            if (activeIndex === seenFiltered.length) {
+                next = showCreate ? drawn.length : -1;
+            } else if (activeIndex >= 0 && activeIndex < seenFiltered.length) {
+                const kept = seenFiltered[activeIndex]?.value;
+                next = drawn.findIndex((o) => o.value === kept);
+            }
+            // While loading an option's highlight would name an action: it is dropped.
+            setActiveIndex(actionList.length > 0 && next >= actionStart ? -1 : next);
+        } else if (actionList.length > 0 && activeIndex >= actionStart) {
+            // Only the actions moved (the loading line came): an option's highlight is dropped.
+            setActiveIndex(-1);
         }
     }
 
@@ -623,6 +675,12 @@ export function SearchSelect({
         closeMenu(true);
     }
 
+    // An action closes the list first, so its `onSelect` may open a dialog over a settled page.
+    function act(action: SearchSelectAction): void {
+        closeMenu(true);
+        action.onSelect();
+    }
+
     function clear(): void {
         setModel(null);
         // The button disappears with the value; keep the keyboard where it was.
@@ -630,6 +688,9 @@ export function SearchSelect({
     }
 
     function isSkipped(index: number): boolean {
+        if (index >= actionStart) {
+            return false;
+        }
         return index !== createIndex && drawn[index]?.disabled === true;
     }
 
@@ -682,6 +743,13 @@ export function SearchSelect({
      */
     function confirmActive(): void {
         if (activeIndex < 0 || activeIndex >= rowCount) {
+            return;
+        }
+        if (activeIndex >= actionStart) {
+            const action = actionList[activeIndex - actionStart];
+            if (action) {
+                act(action);
+            }
             return;
         }
         if (activeIndex === createIndex) {
@@ -1019,7 +1087,7 @@ export function SearchSelect({
                                         </Fragment>
                                     ),
                                 )}
-                                {filtered.length === 0 && !showCreate ? (
+                                {showEmpty ? (
                                     <li className={OPTION_EMPTY}>{emptyMessage}</li>
                                 ) : null}
                                 {showCreate ? (
@@ -1047,6 +1115,43 @@ export function SearchSelect({
                                 ) : null}
                             </>
                         )}
+                        {showActionRule ? (
+                            <li
+                                role="presentation"
+                                aria-hidden="true"
+                                data-slot="search-select-action-rule"
+                                className={OPTION_ACTION_RULE}
+                            />
+                        ) : null}
+                        {/* The inks and their figures are in `optionRowClasses.ts`. */}
+                        {actionList.map((action, place) => {
+                            const index = actionStart + place;
+                            const Icon = action.icon as
+                                | ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>
+                                | undefined;
+                            return (
+                                <li
+                                    key={action.id}
+                                    id={rowId(index)}
+                                    data-slot="search-select-action"
+                                    data-action-id={action.id}
+                                    data-active={index === activeIndex ? '' : undefined}
+                                    role="option"
+                                    aria-selected="false"
+                                    className={cn(
+                                        OPTION_ACTION,
+                                        index === activeIndex && OPTION_ROW_ACTIVE,
+                                    )}
+                                    onClick={() => act(action)}
+                                    onMouseMove={() => setActiveIndex(index)}
+                                >
+                                    {Icon !== undefined ? (
+                                        <Icon className={OPTION_ACTION_GLYPH} aria-hidden="true" />
+                                    ) : null}
+                                    {action.label}
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             ) : null}

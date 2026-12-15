@@ -1,2 +1,2 @@
 export { default as SearchSelect } from './SearchSelect.vue';
-export type { SearchSelectOption } from './types';
+export type { SearchSelectAction, SearchSelectOption } from './types';

@@ -35,6 +35,7 @@ export type TimeZoneSelectProps = Omit<
     | 'emptyText'
     | 'loading'
     | 'creatable'
+    | 'actions'
     | 'serverFilter'
     | 'placeholder'
 > & {
