@@ -25,6 +25,7 @@ import {
     CardHeader,
     CardTitle,
     ChangeDiff,
+    Checkbox,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -152,6 +153,10 @@ function noop(): void {}
     <StackedBarChart v-bind="need(StackedBarChart)" title="x" />
     <StackedBarChart v-bind="need(StackedBarChart)" @click="noop" />
     <StackedBarChart v-bind="need(StackedBarChart)" @focus="noop" />
+    <Checkbox v-bind="need(Checkbox)" id="x" />
+    <Checkbox v-bind="need(Checkbox)" title="x" />
+    <Checkbox v-bind="need(Checkbox)" @click="noop" />
+    <Checkbox v-bind="need(Checkbox)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

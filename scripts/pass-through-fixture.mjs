@@ -37,8 +37,6 @@ export const PROBES = Object.freeze([
  * four probes failed under `strictTemplates`. The list only shrinks.
  */
 export const PENDING = Object.freeze([
-    // checkbox
-    'Checkbox',
     // chip
     'Chip',
     'ChipGroup',
