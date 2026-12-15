@@ -3012,3 +3012,78 @@ describe('DataTable rows that open per row', () => {
         expect(followed).toHaveBeenCalledTimes(1);
     });
 });
+
+// A row's panel caret takes the row's name from `rowLabel`, as a tree row's caret does.
+describe('DataTable panel caret names', () => {
+    function mountPanels(props: Record<string, unknown> = {}) {
+        const wrapper = mount(DataTable, {
+            attachTo: document.body,
+            props: {
+                columns,
+                rows,
+                rowKey: (row: unknown) => (row as Row).id,
+                visibleKeys: ['name', 'city'],
+                sort: null,
+                columnMenu: false,
+                expandedKeys: [1],
+                ...props,
+            } as never,
+            slots: {
+                ...cellSlots,
+                expanded: ({ row }: { row: Row }) => h('p', row.note),
+            } as never,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+    const caretOf = (wrapper: VueWrapper, id: number) =>
+        wrapper.get(`[data-testid="data-table-expand-${id}"]`).attributes('aria-label');
+
+    // Fails if: the panel caret keeps the plain words while the table can name the row.
+    it('names the caret with rowLabel, open and shut', () => {
+        const wrapper = mountPanels({ rowLabel: (row: unknown) => `Bike ${(row as Row).name}` });
+        expect(caretOf(wrapper, 1)).toBe('Collapse Bike Ada');
+        expect(caretOf(wrapper, 2)).toBe('Expand Bike Bob');
+    });
+
+    // Fails if: a table without rowLabel loses today's words.
+    it('keeps the plain words without rowLabel', () => {
+        const wrapper = mountPanels();
+        expect(caretOf(wrapper, 1)).toBe('Collapse');
+        expect(caretOf(wrapper, 2)).toBe('Expand');
+    });
+
+    // Fails if: an empty name is written into the words.
+    it('keeps the plain words for an empty name', () => {
+        const wrapper = mountPanels({ rowLabel: () => '' });
+        expect(caretOf(wrapper, 1)).toBe('Collapse');
+        expect(caretOf(wrapper, 2)).toBe('Expand');
+    });
+
+    // Fails if: the caret column's heading takes a row's name.
+    it('keeps the plain heading over the caret column', () => {
+        const wrapper = mountPanels({ rowLabel: (row: unknown) => `Bike ${(row as Row).name}` });
+        expect(wrapper.findAll('thead th')[0]!.text()).toBe('Expand');
+    });
+
+    // A tree row with a panel draws two carets: the tree's and the panel's. Both read the row's
+    // name; each says its own state.
+    it('names both carets of a tree row that has a panel', () => {
+        interface Node extends Row {
+            parent: number | null;
+        }
+        const nodes: Node[] = [
+            { id: 1, parent: null, name: 'Ada', city: 'Leeds', note: 'a' },
+            { id: 2, parent: 1, name: 'Bob', city: 'York', note: 'b' },
+        ];
+        const wrapper = mountPanels({
+            rows: nodes,
+            parentKey: (row: unknown) => (row as Node).parent,
+            openKeys: [],
+            rowLabel: (row: unknown) => `Bike ${(row as Row).name}`,
+        });
+        const tree = wrapper.get('[data-row-key="1"] [data-slot="data-table-tree-cell"] button');
+        expect(tree.attributes('aria-label')).toBe('Expand Bike Ada');
+        expect(caretOf(wrapper, 1)).toBe('Collapse Bike Ada');
+    });
+});

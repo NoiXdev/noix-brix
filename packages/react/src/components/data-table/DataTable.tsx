@@ -195,7 +195,7 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowLinkLabel?: (row: T) => string;
     /** The key of the column that holds the row link. Defaults to the first drawn column. */
     rowLinkColumn?: string;
-    /** A row's name, for its selection box and its menu's kebab. */
+    /** A row's name, for its selection box, its menu's kebab and its carets. */
     rowLabel?: (row: T) => string;
     /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
     rowActions?: (row: T) => RowMenuAction[];
@@ -593,8 +593,9 @@ class RowTargets<T> {
  * without a `toolbar`, whose `columnMenu` is then `null`. `sortCycle="asc-desc"` never returns to
  * no sort, and a `sortChoices` menu then has no "Clear sort".
  *
- * ROW IDENTITY AND THE ROW MENU. `rowLabel` names a row's box (`tableSelectRowNamed`) and its
- * menu's kebab (`tableRowActionsNamed`). `rowActions` gives each row with actions a kebab in the
+ * ROW IDENTITY AND THE ROW MENU. `rowLabel` names a row's box (`tableSelectRowNamed`), its
+ * menu's kebab (`tableRowActionsNamed`) and its carets, a panel's and a tree row's
+ * (`tableExpandRowNamed` / `tableCollapseRowNamed`). `rowActions` gives each row with actions a kebab in the
  * trailing cell, after the `actions` content, and a right-click anywhere on the body row opens the
  * same menu at the pointer, except on a link, a field, editable text or selected text in the row,
  * where the browser's own menu stays. On a focused row of a `rowActivatable` table the ContextMenu
@@ -1278,7 +1279,8 @@ export function DataTable<T>({
             : formatLabel(labels.tableSelectRowNamed, { row: name });
     }
 
-    // A tree row's caret: the open state in its words, with the row's name when the table has one.
+    // A row's caret, a tree row's or a panel's: the open state in its words, with the row's name
+    // when the table has one.
     function caretName(row: T, open: boolean): string {
         const name = nameOf(row);
         if (name === undefined) {
@@ -1825,11 +1827,10 @@ export function DataTable<T>({
                                                                                 ? panelId(row)
                                                                                 : undefined
                                                                         }
-                                                                        aria-label={
-                                                                            isExpanded(row)
-                                                                                ? labels.tableCollapseRow
-                                                                                : labels.tableExpandRow
-                                                                        }
+                                                                        aria-label={caretName(
+                                                                            row,
+                                                                            isExpanded(row),
+                                                                        )}
                                                                         icon={expandIcon}
                                                                         onClick={() =>
                                                                             toggleRow(row)

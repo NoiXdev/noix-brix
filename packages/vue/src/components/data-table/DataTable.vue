@@ -176,8 +176,10 @@ defineOptions({ inheritAttrs: false });
  * choice. `sortCycle="asc-desc"` never returns to no sort, and a `sortChoices` menu then has no
  * "Clear sort".
  *
- * ROW IDENTITY. `rowLabel` names a row: its selection box reads `tableSelectRowNamed` and its
- * menu's kebab `tableRowActionsNamed`. Unset, or empty for a row, both keep the plain names.
+ * ROW IDENTITY. `rowLabel` names a row: its selection box reads `tableSelectRowNamed`, its
+ * menu's kebab `tableRowActionsNamed`, and its carets, a panel's and a tree row's,
+ * `tableExpandRowNamed` / `tableCollapseRowNamed`. Unset, or empty for a row, all keep the plain
+ * names.
  *
  * A ROW MENU (`rowActions`). Each row with actions gets a kebab in the trailing actions cell
  * (after the `actions` slot's content), and a right-click anywhere on the body row opens the same
@@ -331,7 +333,7 @@ const props = withDefaults(
         rowLinkLabel?: (row: T) => string;
         /** The key of the column that holds the row link. Defaults to the first drawn column. */
         rowLinkColumn?: string;
-        /** A row's name, for its selection box and its menu's kebab. */
+        /** A row's name, for its selection box, its menu's kebab and its carets. */
         rowLabel?: (row: T) => string;
         /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
         rowActions?: (row: T) => RowMenuAction[];
@@ -1022,7 +1024,8 @@ function selectName(row: T): string {
         : formatLabel(labels.value.tableSelectRowNamed, { row: name });
 }
 
-// A tree row's caret: the open state in its words, with the row's name when the table has one.
+// A row's caret, a tree row's or a panel's: the open state in its words, with the row's name
+// when the table has one.
 function caretName(row: T, open: boolean): string {
     const name = nameOf(row);
     if (name === undefined) {
@@ -1762,11 +1765,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             :aria-controls="
                                                 isExpanded(row) ? panelId(row) : undefined
                                             "
-                                            :aria-label="
-                                                isExpanded(row)
-                                                    ? labels.tableCollapseRow
-                                                    : labels.tableExpandRow
-                                            "
+                                            :aria-label="caretName(row, isExpanded(row))"
                                             @click="toggleRow(row)"
                                         >
                                             <template v-if="$slots['expand-icon']" #icon>

@@ -301,7 +301,7 @@
             "type": "(row: T) => string",
             "required": false,
             "default": "undefined",
-            "description": "A row's name, for its selection box and its menu's kebab.",
+            "description": "A row's name, for its selection box, its menu's kebab and its carets.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1240,7 +1240,7 @@
             "type": "(row: T) => string",
             "required": false,
             "default": null,
-            "description": "A row's name, for its selection box and its menu's kebab.",
+            "description": "A row's name, for its selection box, its menu's kebab and its carets.",
             "kind": "prop",
             "source": "brix"
           },
