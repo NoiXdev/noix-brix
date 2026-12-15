@@ -45,10 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // empty-state
-    'EmptyState',
-    'Skeleton',
-    'SkeletonGroup',
     // file-preview
     'FilePreview',
     // file-upload

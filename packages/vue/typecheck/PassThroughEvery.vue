@@ -48,6 +48,7 @@ import {
     Disclosure,
     Dropdown,
     DurationField,
+    EmptyState,
     ExpandCaret,
     Input,
     Label,
@@ -62,6 +63,8 @@ import {
     SectionDescription,
     SectionHeader,
     SectionTitle,
+    Skeleton,
+    SkeletonGroup,
     Slider,
     TableCell,
     TableRow,
@@ -328,6 +331,18 @@ function noop(): void {}
     <DurationField v-bind="need(DurationField)" title="x" />
     <DurationField v-bind="need(DurationField)" @click="noop" />
     <DurationField v-bind="need(DurationField)" @focus="noop" />
+    <EmptyState v-bind="need(EmptyState)" id="x" />
+    <EmptyState v-bind="need(EmptyState)" title="x" />
+    <EmptyState v-bind="need(EmptyState)" @click="noop" />
+    <EmptyState v-bind="need(EmptyState)" @focus="noop" />
+    <Skeleton v-bind="need(Skeleton)" id="x" />
+    <Skeleton v-bind="need(Skeleton)" title="x" />
+    <Skeleton v-bind="need(Skeleton)" @click="noop" />
+    <Skeleton v-bind="need(Skeleton)" @focus="noop" />
+    <SkeletonGroup v-bind="need(SkeletonGroup)" id="x" />
+    <SkeletonGroup v-bind="need(SkeletonGroup)" title="x" />
+    <SkeletonGroup v-bind="need(SkeletonGroup)" @click="noop" />
+    <SkeletonGroup v-bind="need(SkeletonGroup)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
