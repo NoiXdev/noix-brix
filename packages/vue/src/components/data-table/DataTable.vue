@@ -439,7 +439,9 @@ const slots = defineSlots<
         toolbar?(props: { columnMenu: FunctionalComponent }): unknown;
         /**
          * A full-width panel under its row. Given, it turns the whole feature on, including the
-         * leading caret column.
+         * leading caret column. The panel is drawn at the width of the table's visible scroll box,
+         * not of the table, and stays in view while wide row cells scroll sideways: the table
+         * writes that width to `--brix-table-visible-width` on its scroll box.
          */
         expanded?(props: { row: T }): unknown;
         // A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole
@@ -487,6 +489,14 @@ const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
 
 const hasActions = computed(() => slots.actions !== undefined || props.rowActions !== undefined);
 const hasExpansion = computed(() => slots.expanded !== undefined);
+// The custom property the table writes on its scroll box, and the panel's wrapper that reads it.
+// `start-0` is logical, so the wrapper holds the start edge in either reading direction. A flush
+// table pads its first and last cell 16px, which the single panel cell is both of; the flush
+// wrapper takes that padding back with a negative margin and restates it inside, so the box it
+// draws is exactly the visible width.
+const VISIBLE_WIDTH = '--brix-table-visible-width';
+const PANEL = 'sticky start-0 w-[var(--brix-table-visible-width,auto)]';
+const PANEL_FLUSH = '-mx-4 px-4';
 // Bound at all, `[]` included: the switch for the box column.
 const hasSelection = computed(() => props.selectedKeys !== undefined);
 
@@ -1128,6 +1138,41 @@ onUpdated(() => {
     measureAll();
 });
 onBeforeUnmount(() => observer?.disconnect());
+
+// THE PANEL'S WIDTH. An expanded panel is a `colspan` cell, so it is as wide as the table, and a
+// table wider than its scroll box would carry the panel off screen with the row cells. Its content
+// sits in a sticky wrapper as wide as the scroll box's visible width (`clientWidth`, no
+// scrollbar), which one observer per table writes to `--brix-table-visible-width` on that box.
+// Before the first measure the property is unset and the wrapper is as wide as the cell, which is
+// the layout a panel had before. Built after mount, and only while the table draws panels.
+let panelObserver: ResizeObserver | undefined;
+function scrollBox(): HTMLElement | null {
+    const box = rootEl.value?.querySelector(':scope > [data-slot="table-container"]');
+    return box instanceof HTMLElement ? box : null;
+}
+function measureVisibleWidth(): void {
+    const box = scrollBox();
+    box?.style.setProperty(VISIBLE_WIDTH, `${box.clientWidth}px`);
+}
+function watchVisibleWidth(): void {
+    if (!hasExpansion.value) {
+        if (panelObserver !== undefined) {
+            panelObserver.disconnect();
+            panelObserver = undefined;
+            scrollBox()?.style.removeProperty(VISIBLE_WIDTH);
+        }
+        return;
+    }
+    const box = scrollBox();
+    if (panelObserver !== undefined || box === null || typeof ResizeObserver === 'undefined') {
+        return;
+    }
+    panelObserver = new ResizeObserver(measureVisibleWidth);
+    panelObserver.observe(box);
+}
+onMounted(watchVisibleWidth);
+onUpdated(watchVisibleWidth);
+onBeforeUnmount(() => panelObserver?.disconnect());
 
 // THE ROW MENU. The table holds the one open row menu (the registry closes any other): its row,
 // where it opened, and the row element when it was opened from the row itself, which is where
@@ -1941,7 +1986,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     class="hover:bg-transparent"
                                 >
                                     <TableCell :colspan="colspan" class="bg-muted/40 p-0 pb-3">
-                                        <slot name="expanded" :row="row" />
+                                        <div
+                                            data-slot="data-table-panel"
+                                            :class="cn(PANEL, flush && PANEL_FLUSH)"
+                                        >
+                                            <slot name="expanded" :row="row" />
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             </template>

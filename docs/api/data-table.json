@@ -435,7 +435,7 @@
           {
             "name": "expanded",
             "props": "{ row: T }",
-            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column."
+            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column. The panel is drawn at the width of the table's visible scroll box, not of the table, and stays in view while wide row cells scroll sideways: the table writes that width to `--brix-table-visible-width` on its scroll box."
           },
           {
             "name": "group",
@@ -1141,7 +1141,7 @@
             "type": "(state: { row: T }) => ReactNode",
             "required": false,
             "default": null,
-            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column.",
+            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column. The panel is drawn at the width of the table's visible scroll box, not of the table, and stays in view while wide row cells scroll sideways: the table writes that width to `--brix-table-visible-width` on its scroll box.",
             "kind": "render",
             "source": "brix"
           },

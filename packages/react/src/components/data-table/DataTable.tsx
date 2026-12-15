@@ -161,7 +161,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * right-aligned.
      */
     toolbar?: (state: { columnMenu: ReactNode }) => ReactNode;
-    /** A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column. */
+    /**
+     * A full-width panel under its row. Given, it turns the whole feature on, including the
+     * leading caret column. The panel is drawn at the width of the table's visible scroll box,
+     * not of the table, and stays in view while wide row cells scroll sideways: the table writes
+     * that width to `--brix-table-visible-width` on its scroll box.
+     */
     expanded?: (state: { row: T }) => ReactNode;
     // A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole
     // header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label`
@@ -270,6 +275,14 @@ const EMPTY_SLOT_CELL = 'whitespace-normal';
 
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
+// The custom property the table writes on its scroll box, and the panel's wrapper that reads it.
+// `start-0` is logical, so the wrapper holds the start edge in either reading direction. A flush
+// table pads its first and last cell 16px, which the single panel cell is both of; the flush
+// wrapper takes that padding back with a negative margin and restates it inside, so the box it
+// draws is exactly the visible width.
+const VISIBLE_WIDTH = '--brix-table-visible-width';
+const PANEL = 'sticky start-0 w-[var(--brix-table-visible-width,auto)]';
+const PANEL_FLUSH = '-mx-4 px-4';
 
 /** The whole text of a cut element, or `null` while it fits. */
 function cutTextOf(el: HTMLElement): string | null {
@@ -1166,6 +1179,26 @@ export function DataTable<T>({
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
 
+    // THE PANEL'S WIDTH. An expanded panel is a `colSpan` cell, so it is as wide as the table, and
+    // a table wider than its scroll box would carry the panel off screen with the row cells. Its
+    // content sits in a sticky wrapper as wide as the scroll box's visible width (`clientWidth`, no
+    // scrollbar), which one observer per table writes to `--brix-table-visible-width` on that box.
+    // Before the first measure the property is unset and the wrapper is as wide as the cell, which
+    // is the layout a panel had before. Built after mount, and only while the table draws panels.
+    useEffect(() => {
+        const box = rootEl.current?.querySelector(':scope > [data-slot="table-container"]');
+        if (!hasExpansion || !(box instanceof HTMLElement)) return;
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => {
+            box.style.setProperty(VISIBLE_WIDTH, `${box.clientWidth}px`);
+        });
+        observer.observe(box);
+        return () => {
+            observer.disconnect();
+            box.style.removeProperty(VISIBLE_WIDTH);
+        };
+    }, [hasExpansion]);
+
     // The table element is drawn by `Table`, so the treegrid role is written on the element
     // itself, and taken off again when the tree goes. The role follows the data: it is written
     // while the table has rows to show, even with every group folded, and not round a skeleton or
@@ -2026,7 +2059,15 @@ export function DataTable<T>({
                                                                     colSpan={colspan}
                                                                     className="bg-muted/40 p-0 pb-3"
                                                                 >
-                                                                    {expanded?.({ row })}
+                                                                    <div
+                                                                        data-slot="data-table-panel"
+                                                                        className={cn(
+                                                                            PANEL,
+                                                                            flush && PANEL_FLUSH,
+                                                                        )}
+                                                                    >
+                                                                        {expanded?.({ row })}
+                                                                    </div>
                                                                 </TableCell>
                                                             </TableRow>
                                                         ) : null}

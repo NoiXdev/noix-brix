@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { LinkDoorProvider } from '../../linkDoor';
@@ -1269,6 +1269,107 @@ describe('DataTable', () => {
             expect(get(first, '[data-testid="data-table-expanded"]').getAttribute('id')).not.toBe(
                 get(second, '[data-testid="data-table-expanded"]').getAttribute('id'),
             );
+        });
+
+        describe('at the visible width', () => {
+            type Observed = { callback: () => void; targets: Element[]; disconnect: Mock };
+            let observers: Observed[] = [];
+            const stubObserver = () => {
+                observers = [];
+                vi.stubGlobal(
+                    'ResizeObserver',
+                    class {
+                        record: Observed;
+                        constructor(callback: () => void) {
+                            this.record = { callback, targets: [], disconnect: vi.fn() };
+                            observers.push(this.record);
+                        }
+                        observe(el: Element): void {
+                            this.record.targets.push(el);
+                        }
+                        unobserve(): void {}
+                        disconnect(): void {
+                            this.record.disconnect();
+                        }
+                    },
+                );
+            };
+            const setWidth = (el: HTMLElement, width: number) =>
+                Object.defineProperty(el, 'clientWidth', { configurable: true, value: width });
+            afterEach(() => vi.unstubAllGlobals());
+
+            // Fails if: the panel's content sits straight in the cell, where it takes the
+            // table's width, or the cell's own fill and padding move onto the wrapper.
+            it('wraps the panel in a sticky box that reads the visible width', () => {
+                const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+                const cell = get(view, '[data-testid="data-table-expanded"] > td');
+                const panel = cell.querySelector(':scope > [data-slot="data-table-panel"]')!;
+                expect(panel).not.toBeNull();
+                expect([...panel.classList]).toEqual(
+                    expect.arrayContaining([
+                        'sticky',
+                        'start-0',
+                        'w-[var(--brix-table-visible-width,auto)]',
+                    ]),
+                );
+                expect(panel.querySelector('[data-testid="panel-1"]')).not.toBeNull();
+                expect([...cell.classList]).toEqual(
+                    expect.arrayContaining(['bg-muted/40', 'p-0', 'pb-3']),
+                );
+            });
+
+            // Fails if: a flush table's panel cell, padded 16px at both ends by the flush rules,
+            // holds a wrapper as wide as the visible box, which then overruns it by 32px.
+            it('cancels the flush padding so a flush panel stays inside the visible box', () => {
+                const view = mountTable({ withExpanded: true, expandedKeys: [1], flush: true });
+                const panel = get(view, '[data-slot="data-table-panel"]');
+                expect([...panel.classList]).toEqual(expect.arrayContaining(['-mx-4', 'px-4']));
+                const plain = mountTable({ withExpanded: true, expandedKeys: [1] });
+                expect(get(plain, '[data-slot="data-table-panel"]').classList).not.toContain(
+                    '-mx-4',
+                );
+            });
+
+            // Fails if: the width is not measured on the scroll box, or a resize leaves it stale.
+            it('writes the visible width on the scroll box, and again on a resize', async () => {
+                stubObserver();
+                const view = mountTable({ withExpanded: true, expandedKeys: [] });
+                await settle();
+                const box = get(view, '[data-slot="table-container"]');
+                expect(box.style.getPropertyValue('--brix-table-visible-width')).toBe('');
+                expect(observers).toHaveLength(1);
+                expect(observers[0]!.targets).toEqual([box]);
+                setWidth(box, 390);
+                observers[0]!.callback();
+                expect(box.style.getPropertyValue('--brix-table-visible-width')).toBe('390px');
+                setWidth(box, 312);
+                observers[0]!.callback();
+                expect(box.style.getPropertyValue('--brix-table-visible-width')).toBe('312px');
+            });
+
+            // Fails if: a table that draws no panel pays for an observer, or one that does
+            // builds one per panel, or one per render, rather than one for the table.
+            it('builds one observer for a table with panels and none for one without', async () => {
+                stubObserver();
+                mountTable();
+                await settle();
+                expect(observers).toHaveLength(0);
+                const view = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+                await settle();
+                expect(observers).toHaveLength(1);
+                view.update({ withExpanded: true, expandedKeys: [1] });
+                await settle();
+                expect(observers).toHaveLength(1);
+            });
+
+            // Fails if: the observer outlives the table.
+            it('lets go of its observer when it unmounts', async () => {
+                stubObserver();
+                const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+                await settle();
+                view.unmount();
+                expect(observers[0]!.disconnect).toHaveBeenCalled();
+            });
         });
 
         // jsdom turns no key press into a click, so a keyboard claim cannot be driven here; what

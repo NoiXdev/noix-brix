@@ -143,7 +143,9 @@ describe('DataTable without tree rows', () => {
                   </tr>
                   <tr data-slot="table-row" class="data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors hover:bg-transparent" id="v_2d_0-panel-n-1" data-testid="data-table-expanded" data-row-key="1">
                     <td data-slot="table-cell" class="align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 bg-muted/40 p-0 pb-3" colspan="5">
-                      <p>Shelf of Brakes</p>
+                      <div data-slot="data-table-panel" class="sticky start-0 w-[var(--brix-table-visible-width,auto)]">
+                        <p>Shelf of Brakes</p>
+                      </div>
                     </td>
                   </tr>
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-body-row="" data-row-key="2" data-state="selected" tabindex="-1" aria-haspopup="menu">
