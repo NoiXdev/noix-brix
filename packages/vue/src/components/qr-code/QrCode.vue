@@ -3,6 +3,7 @@ import { QR_CODE_LABELS } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, shallowRef, useAttrs } from 'vue';
 import { type ClassValue, cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { CircleAlertIcon, FileTextIcon } from '../icon';
 import { type Generator, loadGenerator } from './loadGenerator';
 import {
@@ -48,18 +49,20 @@ const attrs = useAttrs();
 const labels = useFamilyLabels(QR_CODE_LABELS);
 
 const props = withDefaults(
-    defineProps<{
-        /** What the code encodes. Never written into the document. */
-        value: string;
-        /** The code's accessible name: what it is for ("Code for the sign-in app"). */
-        label: string;
-        /** The plate's outer size in CSS pixels, quiet zone included. */
-        size?: 128 | 160 | 200;
-        /** The error correction level. */
-        level?: 'L' | 'M' | 'Q' | 'H';
-        /** Where loading and cannot-draw are drawn: on the white plate, or on a themed ground. */
-        placeholder?: 'plate' | 'themed';
-    }>(),
+    defineProps<
+        {
+            /** What the code encodes. Never written into the document. */
+            value: string;
+            /** The code's accessible name: what it is for ("Code for the sign-in app"). */
+            label: string;
+            /** The plate's outer size in CSS pixels, quiet zone included. */
+            size?: 128 | 160 | 200;
+            /** The error correction level. */
+            level?: 'L' | 'M' | 'Q' | 'H';
+            /** Where loading and cannot-draw are drawn: on the white plate, or on a themed ground. */
+            placeholder?: 'plate' | 'themed';
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { size: 160, level: 'M', placeholder: 'plate' },
 );
 

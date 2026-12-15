@@ -109,6 +109,7 @@ import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
+import { QrCode } from '../src/components/qr-code/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -517,6 +518,10 @@ function noop(): void {}
     <ProseTable v-bind="need(ProseTable)" title="x" />
     <ProseTable v-bind="need(ProseTable)" @click="noop" />
     <ProseTable v-bind="need(ProseTable)" @focus="noop" />
+    <QrCode v-bind="need(QrCode)" id="x" />
+    <QrCode v-bind="need(QrCode)" title="x" />
+    <QrCode v-bind="need(QrCode)" @click="noop" />
+    <QrCode v-bind="need(QrCode)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />

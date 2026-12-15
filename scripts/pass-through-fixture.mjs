@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // qr-code
-    'QrCode',
     // radio-group
     'ChoiceCards',
     'RadioGroup',
