@@ -5,6 +5,7 @@
     "src/**/*.vue",
     "examples/**/*.ts",
     "examples/**/*.vue",
+    "typecheck/**/*.vue",
     "vitest.config.ts"
   ],
   "vueCompilerOptions": {

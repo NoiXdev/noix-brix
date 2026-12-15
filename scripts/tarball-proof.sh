@@ -187,7 +187,8 @@
 #
 # Before it (section 12b), two Vue applications without Node's types type-check with
 # `strictTemplates`, one importing the barrel and one only the QR code's door, each with a template
-# of its own, and fail on any error their `vue-tsc` reports (ADR 0037).
+# of its own, and fail on any error their `vue-tsc` reports (ADR 0037). The barrel's is checked
+# again without `strictTemplates`, with bindings a consumer wrote before the attributes were typed.
 #
 # A TENTH is a Nuxt 4 application with server rendering (section 13), installing the three
 # Vue-side tarballs. It is built with `nuxt build`, served by its built server on a free port,
@@ -2960,6 +2961,10 @@ import { ref } from 'vue';
 import { Badge, Button } from '@noix-dev/brix-vue';
 
 const pressed = ref(0);
+// A handler with a parameter of its own, which a consumer bound before the attributes were typed.
+function press(times?: number): void {
+    pressed.value += times ?? 1;
+}
 </script>
 
 <template>
@@ -2967,12 +2972,26 @@ const pressed = ref(0);
         <Button type="submit" data-testid="true-wheel" aria-describedby="hint" @click="pressed++">
             True the wheel
         </Button>
+        <Button :value="pressed" :disabled="null" @click="press">Press</Button>
+        <Button as="a" href="/jobs/1042" target="_blank">Job 1042</Button>
         <Badge data-testid="pressed" aria-label="Times pressed">{{ pressed }}</Badge>
         <p id="hint">Spoke tension first.</p>
     </section>
 </template>
 VUE
 strict_vue_check "$STRICT_APP" "barrel"
+# The same template under a check that is NOT strict, the default: typing the attributes a
+# component passes through must not reject what that check accepted before (ADR 0037). The handler
+# with its own parameter, the number and the `null` above are those shapes.
+sed 's/"strictTemplates": true, "strictVModel": false/"strictTemplates": false/' \
+    "$STRICT_APP/tsconfig.json" >"$STRICT_APP/tsconfig.loose.json"
+grep -q '"strictTemplates": false' "$STRICT_APP/tsconfig.loose.json" ||
+    fail "the barrel application's loose tsconfig was not written"
+if ! (cd "$STRICT_APP" && pnpm exec vue-tsc --noEmit -p tsconfig.loose.json) >"$STRICT_APP/loose.log" 2>&1; then
+    cat "$STRICT_APP/loose.log" >&2
+    fail "the barrel application failed a check that is not strict: a typed attribute rejects what it took"
+fi
+echo "barrel, not strict: vue-tsc reported nothing"
 
 STRICT_DOOR_APP="$WORK/strict-door-app"
 strict_vue_app "$STRICT_DOOR_APP" brix-proof-strict-door-app '

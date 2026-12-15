@@ -1,4 +1,13 @@
 import type { PortalTarget } from '@noix-dev/brix-core';
+import type {
+    AnchorHTMLAttributes,
+    ButtonHTMLAttributes,
+    HTMLAttributes,
+    InputHTMLAttributes,
+    SVGAttributes,
+    TdHTMLAttributes,
+    TextareaHTMLAttributes,
+} from 'vue';
 
 /**
  * The attributes a component hands on to the element or the engine part it draws, typed so that a
@@ -10,106 +19,131 @@ import type { PortalTarget } from '@noix-dev/brix-core';
  * hyphenated name arrives camelised (`stroke-width` is `strokeWidth`), except `aria-*`, which the
  * package's attribute types (`attributes.d.ts`) accept with every `data-*` name.
  *
- * The types are narrow on purpose: Vue's own attribute types hold unions too wide for the checker
- * to intersect with a component's props (`autocomplete` alone is over a thousand members).
+ * THEY NEVER REJECT WHAT VUE ACCEPTS. Once an attribute is typed on a component, every consumer's
+ * checker reads it, strict or not, where before it was not checked at all; so each value accepts at
+ * least what Vue's own type for that attribute on the element accepts (taken from Vue's types, not
+ * restated), and `null` beside it, and each listener accepts any function. A consumer whose code
+ * compiled before these types existed still compiles (ADR 0037; `typecheck/PassThroughAccepts.vue`
+ * holds it). The keys are listed by hand because Vue's interfaces are too wide to intersect with a
+ * component's props whole; `autocomplete` is `string`, which holds Vue's union of a thousand
+ * literals and every other string.
  *
  * The API data leaves every member declared here out of a component's props: they are the element's
  * attributes, not the component's (`scripts/component-api.mjs`).
  */
 
-/** A listener for one DOM event. */
-type Listener<E extends Event = Event> = (event: E) => void;
+/** Each attribute as Vue types it on the element, or `null`, which a template binds to clear it. */
+type Loose<T> = { [K in keyof T]-?: T[K] | null | undefined };
+
+/**
+ * A listener. Any function, as an untyped attribute took: a handler with a parameter of its own
+ * (`toggle(force?: boolean)`) is a valid listener, and an inline arrow's event is `any`, as before.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- what an untyped attribute took
+type Listener = (...args: any[]) => unknown;
+
+type Global = Loose<
+    Pick<HTMLAttributes, 'id' | 'title' | 'role' | 'tabindex' | 'hidden' | 'lang' | 'dir'>
+>;
 
 /** The global attributes and the listeners every element takes. */
-export interface ElementPassThrough {
-    id?: string;
-    title?: string;
-    role?: string;
-    tabindex?: number | string;
-    hidden?: boolean;
-    lang?: string;
-    dir?: string;
-    onClick?: Listener<MouseEvent>;
-    onDblclick?: Listener<MouseEvent>;
-    onAuxclick?: Listener<MouseEvent>;
-    onContextmenu?: Listener<MouseEvent>;
-    onMousedown?: Listener<MouseEvent>;
-    onMouseup?: Listener<MouseEvent>;
-    onMouseenter?: Listener<MouseEvent>;
-    onMouseleave?: Listener<MouseEvent>;
-    onKeydown?: Listener<KeyboardEvent>;
-    onKeyup?: Listener<KeyboardEvent>;
-    onFocus?: Listener<FocusEvent>;
-    onBlur?: Listener<FocusEvent>;
-    onFocusin?: Listener<FocusEvent>;
-    onFocusout?: Listener<FocusEvent>;
+export interface ElementPassThrough extends Partial<Global> {
+    onClick?: Listener;
+    onDblclick?: Listener;
+    onAuxclick?: Listener;
+    onContextmenu?: Listener;
+    onMousedown?: Listener;
+    onMouseup?: Listener;
+    onMouseenter?: Listener;
+    onMouseleave?: Listener;
+    onKeydown?: Listener;
+    onKeyup?: Listener;
+    onFocus?: Listener;
+    onBlur?: Listener;
+    onFocusin?: Listener;
+    onFocusout?: Listener;
     onInput?: Listener;
     onChange?: Listener;
-    onPointerdown?: Listener<PointerEvent>;
-    onPointerup?: Listener<PointerEvent>;
-    onPointermove?: Listener<PointerEvent>;
-    onPointerenter?: Listener<PointerEvent>;
-    onPointerleave?: Listener<PointerEvent>;
-    onPointercancel?: Listener<PointerEvent>;
-    onGotpointercapture?: Listener<PointerEvent>;
-    onLostpointercapture?: Listener<PointerEvent>;
+    onPointerdown?: Listener;
+    onPointerup?: Listener;
+    onPointermove?: Listener;
+    onPointerenter?: Listener;
+    onPointerleave?: Listener;
+    onPointercancel?: Listener;
+    onGotpointercapture?: Listener;
+    onLostpointercapture?: Listener;
 }
 
-/** A button's own attributes, beside the global ones. */
-export interface ButtonPassThrough extends ElementPassThrough {
-    type?: 'button' | 'submit' | 'reset';
-    disabled?: boolean;
-    name?: string;
-    value?: string;
-    form?: string;
+type ButtonOwn = Loose<Pick<ButtonHTMLAttributes, 'disabled' | 'name' | 'value' | 'form'>>;
+type LinkOwn = Loose<
+    Pick<
+        AnchorHTMLAttributes,
+        'href' | 'target' | 'rel' | 'download' | 'hreflang' | 'referrerpolicy'
+    >
+>;
+
+/**
+ * A button's own attributes, beside the global ones, and a link's, for a button drawn `as="a"`. The
+ * `type` takes a button's three values and a link's free text, because the element is either.
+ */
+export interface ButtonPassThrough
+    extends ElementPassThrough, Partial<ButtonOwn>, Partial<LinkOwn> {
+    type?: ButtonHTMLAttributes['type'] | AnchorHTMLAttributes['type'] | null;
 }
 
-/** A text field's own attributes, beside the global ones. */
-export interface FieldPassThrough extends ElementPassThrough {
-    type?: string;
-    name?: string;
-    disabled?: boolean;
-    readonly?: boolean;
-    required?: boolean;
-    placeholder?: string;
-    autocomplete?: string;
-    inputmode?: string;
-    spellcheck?: boolean | 'true' | 'false';
-    maxlength?: number | string;
-    minlength?: number | string;
-    min?: number | string;
-    max?: number | string;
-    step?: number | string;
-    pattern?: string;
-    rows?: number | string;
-    form?: string;
+type FieldOwn = Loose<
+    Pick<
+        InputHTMLAttributes,
+        | 'type'
+        | 'name'
+        | 'disabled'
+        | 'readonly'
+        | 'required'
+        | 'placeholder'
+        | 'inputmode'
+        | 'spellcheck'
+        | 'maxlength'
+        | 'minlength'
+        | 'min'
+        | 'max'
+        | 'step'
+        | 'pattern'
+        | 'form'
+    > &
+        Pick<TextareaHTMLAttributes, 'rows'>
+>;
+
+/** A text field's own attributes, an input's and a text area's, beside the global ones. */
+export interface FieldPassThrough extends ElementPassThrough, Partial<FieldOwn> {
+    autocomplete?: string | null;
 }
 
 /** A table cell's own attributes, beside the global ones. */
-export interface CellPassThrough extends ElementPassThrough {
-    colspan?: number | string;
-    rowspan?: number | string;
-    headers?: string;
-}
+export interface CellPassThrough
+    extends
+        ElementPassThrough,
+        Partial<Loose<Pick<TdHTMLAttributes, 'colspan' | 'rowspan' | 'headers'>>> {}
+
+type SvgOwn = Loose<Pick<SVGAttributes, 'fill' | 'stroke' | 'viewBox' | 'focusable'>>;
 
 /** The presentation attributes an icon's `<svg>` takes, by the keys a template hands a component. */
-export interface SvgPassThrough extends ElementPassThrough {
-    fill?: string;
-    stroke?: string;
-    strokeWidth?: number | string;
-    strokeLinecap?: string;
-    strokeLinejoin?: string;
-    viewBox?: string;
-    focusable?: boolean | 'true' | 'false';
+export interface SvgPassThrough extends ElementPassThrough, Partial<SvgOwn> {
+    strokeWidth?: SVGAttributes['stroke-width'] | null;
+    strokeLinecap?: SVGAttributes['stroke-linecap'] | null;
+    strokeLinejoin?: SVGAttributes['stroke-linejoin'] | null;
 }
 
-/** What a popover panel's engine content takes, beside the global attributes. */
+/**
+ * What a popover panel's engine content takes, beside the global attributes. The two values are
+ * the engine's own types, with `null`, written out: a member taken from the engine's types would
+ * read as the component's own prop in the API data.
+ */
 export interface PopoverContentPassThrough extends ElementPassThrough {
-    collisionPadding?: number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
-    avoidCollisions?: boolean;
+    collisionPadding?: number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> | null;
+    avoidCollisions?: boolean | null;
     onOpenAutoFocus?: Listener;
     onCloseAutoFocus?: Listener;
-    onEscapeKeyDown?: Listener<KeyboardEvent>;
+    onEscapeKeyDown?: Listener;
     onPointerDownOutside?: Listener;
     onFocusOutside?: Listener;
     onInteractOutside?: Listener;
@@ -120,7 +154,7 @@ export interface DialogPassThrough extends ElementPassThrough {
     portalTarget?: PortalTarget;
     onOpenAutoFocus?: Listener;
     onCloseAutoFocus?: Listener;
-    onEscapeKeyDown?: Listener<KeyboardEvent>;
+    onEscapeKeyDown?: Listener;
     onPointerDownOutside?: Listener;
     onInteractOutside?: Listener;
 }

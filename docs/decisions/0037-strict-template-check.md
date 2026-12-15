@@ -45,18 +45,24 @@ passes the consumer's strict check with any value. For `data-*` on an element th
 error a strict consumer otherwise silences with `dataAttributes`; on a component it also hides a
 mistyped prop that happens to begin with `data` and a capital.
 
-**What a component passes through is typed on the component, and is public API.** A component
-that hands its attributes on takes them with
+**What a component passes through is typed on the component, and is public API.** A component that
+hands its attributes on takes them with
 `defineProps<Props & /* @vue-ignore */ …PassThrough>()`. The comment keeps the type out of the
 runtime props, so the attributes still fall through and nothing rendered changes (the compiled
 output of every changed file was compared). An icon, which has no props of its own, names
-`IconPassThrough`, an alias that carries the comment itself. The types live
-in `src/lib/passThrough.ts`, hand-written and narrow (`autocomplete?: string`, not Vue's union of
-over a thousand tokens, which made the checker give up on `useVModel`), with the keys a template
-hands a component (`strokeWidth`, not `stroke-width`). The API generator leaves a prop out of the
-data when the component's script does not declare it and every declaration lies in Vue's DOM types
-or in that module, the twin of the React side's inherited DOM props. The private `EngineChild`,
-which draws whatever `as` names, is typed to take any attribute.
+`IconPassThrough`, an alias that carries the comment itself. The types live in
+`src/lib/passThrough.ts`, with keys listed by hand and the keys a template hands a component
+(`strokeWidth`, not `stroke-width`). **A pass-through type never rejects what Vue accepts**: once an
+attribute is typed on a component every consumer's checker reads it, strict or not, so each value
+takes at least Vue's own type for that attribute on the element (taken from Vue's attribute
+interfaces), with `null`, and each listener takes any function, and code that compiled before the
+types existed still compiles (`packages/vue /typecheck/PassThroughAccepts.vue`, and the proof's
+barrel application checked again without `strictTemplates`). `autocomplete` is `string`, which holds
+Vue's union of over a thousand tokens (that union made the checker give up on `useVModel`). A
+`Button` drawn `as="a"` takes a link's attributes as well. The API generator leaves a prop out of
+the data when the component's script does not declare it and every declaration lies in Vue's DOM
+types or in that module, the twin of the React side's inherited DOM props. The private
+`EngineChild`, which draws whatever `as` names, is typed to take any attribute.
 
 **An engine part that does not declare an attribute it receives is the one place for a
 `<!-- @vue-ignore: … -->`**, with the attribute and the reason in the comment. There are three:
