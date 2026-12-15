@@ -116,3 +116,27 @@ ship nothing global and ask each strict consumer for `dataAttributes: ["data-*"]
 elements only: every `data*` and `aria-*` handed to a component would then need a prop of its own
 on that component. The pass-through types are public API now; narrowing one later is a breaking
 change for the consumer who relied on it.
+
+## Amendment (2026-12-15): the gate
+
+The repository's check used to see a component only where one of the package's own templates
+handed it an attribute, so a measurement outside the repository was the only way to learn which
+families a strict consumer could not hand an `id`, a `title` or a listener. That measurement is
+now a file the check reads. `scripts/pass-through-fixture.mjs` lists every component a consumer
+can import, following the `exports` map from the barrel and every door, and writes
+`packages/vue/typecheck/PassThroughEvery.vue`: for each, four elements, `id="x"`, `title="x"`,
+`@click` and `@focus`, each with `v-bind` of the component's own props type so that a required
+prop does not hide the error. `pnpm typecheck` reads it under `strictTemplates`, so a component
+that does not type what it passes through fails the check. `pnpm passthrough` writes the file and
+`pnpm passthrough:check`, in CI, fails when the committed file differs from a fresh generation or
+when a list in the script names a component that is not exported.
+
+Three lists in the script say what the file leaves out, and the script's suite pins each by name.
+`PENDING` holds the components not typed yet; it started as the 167 of 185 the measurement found,
+grouped by family, and it only shrinks. `DROPS_ATTRIBUTES` holds a component whose attributes land
+on no element, with its reason: typing it would promise what is dropped. `OWN_PROP` leaves out the
+one probe a declared `id` or `title` prop makes pointless or ill-typed. A component added to the
+package is in the fixture from its first commit, so it is typed or listed, never unseen.
+
+If this turns out wrong: the four probes stand for the common case and prove nothing about the
+rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.

@@ -2317,11 +2317,12 @@ code:
 - **The Vue sources pass a consumer's strict template check** (ADR 0037), because a consumer's
   `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`
   (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
-  template hands an element or a component that does not declare it. That holds only where one of
-  the package's own templates writes the attribute: it does not see a component that no template
-  hands an attribute to, and most families still reject a strict consumer's `id`, `title` or
-  listener (`docs/residuals.md` lists them). A component typed for it takes its attributes in
-  `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as props, and a new
+  template hands an element or a component that does not declare it. Every exported component is
+  handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, which
+  `pnpm passthrough` generates from the `exports` map and `pnpm passthrough:check` holds; a
+  component not typed yet is named in the script's `PENDING`, which only shrinks, and one whose
+  attributes land nowhere in `DROPS_ATTRIBUTES`, with its reason. A component typed for it takes
+  its attributes in `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as props, and a new
   family that hands attributes on is typed that way and named in `typecheck/PassThroughAccepts.vue`.
   An engine part that does not declare one gets a `<!-- @vue-ignore: … -->` naming it and why, or,
   for listeners only, an object of listeners, which leaves its other bindings checked;
@@ -2430,6 +2431,7 @@ pnpm parity:check     # every ported React family against its Vue family: every 
 pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; every family has an example of at most 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm labels:check     # every family's catalogue slices against de.json, en.json and its label constant (`pnpm labels` writes them)
+pnpm passthrough:check # the strict pass-through fixture against the exports (`pnpm passthrough` writes it)
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one, a framework-free one and a Nuxt one among them, and serves two with a dev server
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)

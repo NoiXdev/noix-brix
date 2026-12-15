@@ -102,3 +102,6 @@ jobs:
       # The catalogue slices under packages/core/src/catalogues/<lang>/, against the whole
       # catalogues and the family constants they are generated from (scripts/label-slices.mjs).
       - run: pnpm labels:check
+      # The strict pass-through fixture, packages/vue/typecheck/PassThroughEvery.vue, against the
+      # exports it is generated from (scripts/pass-through-fixture.mjs); `pnpm typecheck` reads it.
+      - run: pnpm passthrough:check
