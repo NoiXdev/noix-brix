@@ -1259,6 +1259,10 @@ presses Tab in a document that has focus, which a hidden browser pane does not g
   so the hint's utilities are compared in none of them. The React split button's arrow draws
   `buttonVariants()` from `../button` where the Vue arrow is a `Button`, and neither side's
   utilities for that part are read.
+  The tokenizer (`scripts/class-tokens.mjs`) also follows a Vue `computed` named in a class
+  position into the symbols it reads: in `CopyField.vue` it followed one through to a
+  `defineModel` call and counted the model's name as a class token, so that file writes the
+  wrapping flag with `toRef` and a getter instead. The script is unchanged.
   **Repair:** key the signature by part, follow imports across family directories, compare `cva`
   defaults and variant keys, and let a literal class attribute hold a quote inside an arbitrary
   value.

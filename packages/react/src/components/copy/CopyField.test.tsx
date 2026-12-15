@@ -587,3 +587,28 @@ describe('CopyField wrap', () => {
         expect(window.getSelection()?.toString()).toBe(GROUPED);
     });
 });
+
+describe('CopyField wrap at the touch size', () => {
+    const marked = () =>
+        ['copy-field-box', 'copy-field-value'].map((slot) => $(slot)!.getAttribute('data-wrap'));
+
+    it('marks the box and the value with data-wrap only while the value wraps', async () => {
+        const { unmount } = render(<CopyField value={VALUE} wrap={false} />);
+        expect(marked()).toEqual([null, null]);
+        unmount();
+        const second = render(<CopyField value={VALUE} wrap />);
+        expect(marked()).toEqual(['', '']);
+        second.unmount();
+        const third = render(<CopyField value={VALUE} wrap once />);
+        expect(marked()).toEqual(['', '']);
+        expect($('copy-field-warning')!.nextElementSibling).toBe($('copy-field-box'));
+        third.unmount();
+        // A hidden masked value keeps one line, so it is not marked until it is revealed.
+        render(<CopyField value={VALUE} wrap masked />);
+        expect(marked()).toEqual([null, null]);
+        await press(reveal());
+        expect(marked()).toEqual(['', '']);
+        await press(reveal());
+        expect(marked()).toEqual([null, null]);
+    });
+});

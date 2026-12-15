@@ -608,3 +608,28 @@ describe('CopyField wrap', () => {
         expect(window.getSelection()?.toString()).toBe(GROUPED);
     });
 });
+
+describe('CopyField wrap at the touch size', () => {
+    const marked = () =>
+        ['copy-field-box', 'copy-field-value'].map((slot) => $(slot)!.getAttribute('data-wrap'));
+
+    it('marks the box and the value with data-wrap only while the value wraps', async () => {
+        mountField({ wrap: false });
+        expect(marked()).toEqual([null, null]);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountField({ wrap: true });
+        expect(marked()).toEqual(['', '']);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountField({ wrap: true, once: true });
+        expect(marked()).toEqual(['', '']);
+        expect($('copy-field-warning')!.nextElementSibling).toBe($('copy-field-box'));
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        // A hidden masked value keeps one line, so it is not marked until it is revealed.
+        mountField({ wrap: true, masked: true });
+        expect(marked()).toEqual([null, null]);
+        await press(reveal());
+        expect(marked()).toEqual(['', '']);
+        await press(reveal());
+        expect(marked()).toEqual([null, null]);
+    });
+});

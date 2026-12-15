@@ -280,6 +280,21 @@
     min-height: 3.125rem;
     border-radius: 0.75rem;
 }
+/* A box whose value wraps sets its buttons at its top, and its value centres its first line on
+   them: restated for the 48px buttons, so a one-line value, the 50px box and its buttons sit where
+   the one-line box centres them. The edged box needs no block padding (1 + 48 + 1); in the
+   shown-once frame, right after the warning strip, the box has no edge and pads 1px instead. */
+[data-brix-control-size='touch'] [data-slot='copy-field-box'][data-wrap] {
+    padding-block: 0;
+}
+[data-brix-control-size='touch']
+    [data-slot='copy-field-warning']
+    + [data-slot='copy-field-box'][data-wrap] {
+    padding-block: 0.0625rem;
+}
+[data-brix-control-size='touch'] [data-slot='copy-field-value'][data-wrap] {
+    padding-block: calc((3rem - 1lh) / 2);
+}
 
 /* The folded filter bar's Filter button. It is drawn with the button's class strings and a slot
    of its own, so it takes the button's size here: 48px high, 18px type, the inline padding and

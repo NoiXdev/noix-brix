@@ -298,8 +298,13 @@ const NOT_A_TARGET = new Set([
     "[data-slot='form-field-hint']",
     "[data-slot='copy-button'] svg:not([class*='size-'])",
     "[data-slot='copy-field-reveal'] svg:not([class*='size-'])",
-    // The copy field's box is read, not pressed; the two buttons in it are the targets.
+    // The copy field's box is read, not pressed; the two buttons in it are the targets. A box
+    // whose value wraps, and that value, are placed so the buttons and a one-line value sit where
+    // they sit without wrapping (the case at the end).
     "[data-slot='copy-field-box']",
+    "[data-slot='copy-field-box'][data-wrap]",
+    "[data-slot='copy-field-warning'] + [data-slot='copy-field-box'][data-wrap]",
+    "[data-slot='copy-field-value'][data-wrap]",
     "[data-slot='checkbox-indicator'] svg",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
@@ -718,5 +723,67 @@ describe('touch hit targets', () => {
         expect(
             px(declared.get("[data-slot='notification-list-after'] > h3")!.get('font-size')),
         ).toBe(15);
+    });
+
+    /**
+     * A copy field whose value wraps keeps a one-line value where the field without `wrap` draws
+     * it: the same box height, the same button position and the same text position. Its box sets
+     * its items at the top and pads its block (3px, or 4px in the edgeless shown-once frame), and
+     * its value pads its block to centre its first line on a 28px button: at the touch size the
+     * buttons are 48px, so both paddings are restated here. The edges are the copy family's class
+     * strings: a 1px `border`, and `border-0` in the shown-once frame, which is the box right
+     * after the warning strip.
+     */
+    it("keeps a wrapping copy field's one-line value where the one-line field draws it", () => {
+        const length = (value: string | undefined) => (value === '0' ? 0 : px(value));
+        const box = declared.get("[data-slot='copy-field-box']")!;
+        const button = px(declared.get("[data-slot='copy-button']")!.get('min-height'));
+        const reveal = px(declared.get("[data-slot='copy-field-reveal']")!.get('min-height'));
+        expect(reveal).toBe(button);
+        const floor = px(box.get('min-height'));
+        const valuePad = declared.get("[data-slot='copy-field-value'][data-wrap]")!;
+        // The value centres its first line on the 48px button, whatever its line height.
+        expect(valuePad.get('padding-block')).toBe('calc((3rem - 1lh) / 2)');
+        expect(px('3rem')).toBe(button);
+        const frames = [
+            {
+                edge: 1,
+                pad: length(
+                    declared.get("[data-slot='copy-field-box'][data-wrap]")!.get('padding-block'),
+                ),
+            },
+            {
+                edge: 0,
+                pad: length(
+                    declared
+                        .get(
+                            "[data-slot='copy-field-warning'] + [data-slot='copy-field-box'][data-wrap]",
+                        )!
+                        .get('padding-block'),
+                ),
+            },
+        ];
+        for (const { edge, pad } of frames) {
+            for (const lineHeight of [16, 18.75, 20]) {
+                // Without wrap: items centred in the box, which the floor holds at 50px.
+                const oneHeight = Math.max(floor, 2 * edge + button);
+                const oneButtonTop = edge + (oneHeight - 2 * edge - button) / 2;
+                const oneLineCentre = oneHeight / 2;
+                // With wrap: items at the top of the padded box; the value is a button high.
+                const valueHeight = 2 * ((button - lineHeight) / 2) + lineHeight;
+                const wrapHeight = Math.max(
+                    floor,
+                    2 * edge + 2 * pad + Math.max(button, valueHeight),
+                );
+                const wrapButtonTop = edge + pad;
+                const wrapLineCentre = edge + pad + (button - lineHeight) / 2 + lineHeight / 2;
+                expect([wrapHeight, wrapButtonTop, wrapLineCentre], `edge ${edge}`).toEqual([
+                    oneHeight,
+                    oneButtonTop,
+                    oneLineCentre,
+                ]);
+            }
+        }
+        expect(floor).toBe(50);
     });
 });

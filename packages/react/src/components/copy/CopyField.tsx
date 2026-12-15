@@ -83,7 +83,8 @@ const MASK = '•'.repeat(24);
  * without spaces would overflow, instead of being cut: the box grows from its 36px and the buttons
  * stay at its top end. A one-line value sits where it sits without `wrap`. A masked value keeps
  * one line while it is hidden and wraps once it is revealed. A copy by hand of the whole wrapped
- * display still puts the plain value on the clipboard.
+ * display still puts the plain value on the clipboard. While it wraps, the box and the value carry
+ * `data-wrap`, which the touch size reads to keep a one-line value where it is.
  */
 export function CopyField({
     value,
@@ -161,6 +162,7 @@ export function CopyField({
             ) : null}
             <div
                 data-slot="copy-field-box"
+                data-wrap={wrapping ? '' : undefined}
                 className={cn(
                     wrapping ? COPY_FIELD_BOX_WRAP : COPY_FIELD_BOX,
                     once && COPY_FIELD_BOX_ONCE,
@@ -170,6 +172,7 @@ export function CopyField({
                 <code
                     ref={valueEl}
                     data-slot="copy-field-value"
+                    data-wrap={wrapping ? '' : undefined}
                     className={wrapping ? COPY_FIELD_VALUE_WRAP : COPY_FIELD_VALUE}
                     onCopy={onCopyByHand}
                 >

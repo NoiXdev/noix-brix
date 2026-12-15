@@ -52,7 +52,8 @@ defineOptions({ inheritAttrs: false });
  * without spaces would overflow, instead of being cut: the box grows from its 36px and the buttons
  * stay at its top end. A one-line value sits where it sits without `wrap`. A masked value keeps
  * one line while it is hidden and wraps once it is revealed. A copy by hand of the whole wrapped
- * display still puts the plain value on the clipboard.
+ * display still puts the plain value on the clipboard. While it wraps, the box and the value carry
+ * `data-wrap`, which the touch size reads to keep a one-line value where it is.
  *
  * @slot warning - - The shown-once strip's text, in place of the default two sentences.
  */
@@ -181,6 +182,7 @@ watch(revealed, (now) => {
         </div>
         <div
             data-slot="copy-field-box"
+            :data-wrap="wrapping ? '' : undefined"
             :class="
                 cn(
                     wrapping ? COPY_FIELD_BOX_WRAP : COPY_FIELD_BOX,
@@ -192,6 +194,7 @@ watch(revealed, (now) => {
             <code
                 ref="valueEl"
                 data-slot="copy-field-value"
+                :data-wrap="wrapping ? '' : undefined"
                 :class="wrapping ? COPY_FIELD_VALUE_WRAP : COPY_FIELD_VALUE"
                 @copy="onCopyByHand"
             >
