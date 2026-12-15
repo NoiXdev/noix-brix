@@ -209,6 +209,15 @@ describe('componentApi, over the fixture tree', () => {
         );
     });
 
+    it('leaves out a DOM attribute a Vue component types for a strict template check', () => {
+        // `type` and `onClick` are declared by Vue's DOM attribute types, `title` and `onKeydown`
+        // by brix's narrow restatement of them; none of the four is a prop of the family's own.
+        const names = vueBell.props.map((p) => p.name);
+        for (const name of ['type', 'onClick', 'title', 'onKeydown']) {
+            assert.equal(names.includes(name), false, name);
+        }
+    });
+
     it("orders an engine's props by name, ahead of the family's own in declaration order", () => {
         // The checker's order of inherited props moves when a family is added to the program,
         // so the same source gave two orders; the written order must not depend on it.

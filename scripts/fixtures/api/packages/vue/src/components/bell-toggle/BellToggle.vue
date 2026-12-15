@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import type { ButtonHTMLAttributes, HTMLAttributes } from 'vue';
+import type { FixturePassThrough } from '../../lib/passThrough';
 import BellClapper from './BellClapper.vue';
 
 /**
@@ -26,7 +27,9 @@ const props = withDefaults(
         // TODO: name the units.
         size?: number;
         class?: HTMLAttributes['class'];
-    }>(),
+    } & /* @vue-ignore */ Pick<ButtonHTMLAttributes, 'type' | 'onClick'> &
+        /* @vue-ignore */ FixturePassThrough
+    >(),
     { tone: 'brass', open: undefined },
 );
 const emit = defineEmits<{

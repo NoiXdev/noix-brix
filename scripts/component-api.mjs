@@ -38,7 +38,8 @@ import { withoutComments } from './source-comments.mjs';
 //     `withDefaults`, a destructuring default, `defineEmits`, `defineSlots`, and an interface
 //     or type alias of the same script); the checker's reading is the fallback for a member
 //     declared elsewhere (a library's prop type). `class` and the other attributes every
-//     component takes are the checker's `global` props and are never listed.
+//     component takes are the checker's `global` props and are never listed, and neither is a
+//     DOM attribute a component types only for a strict template check (`passedThrough`).
 //   - React with the TypeScript compiler API, over the package's own tsconfig. A prop is
 //     listed when one of its declarations is outside `node_modules/@types/react` and the
 //     TypeScript library, so an inherited DOM attribute never is; a library's own prop (a
@@ -1184,6 +1185,26 @@ export function orderProps(props) {
     return [...engine, ...props.filter((p) => p.source === 'brix')];
 }
 
+/**
+ * Where the DOM attribute types are declared: Vue's own (`@vue/runtime-dom`), and the module in
+ * which the Vue package types what its components pass through to the element or engine part they
+ * draw, narrow and with the keys a template hands a component (`strokeWidth`, not `stroke-width`).
+ */
+const DOM_ATTRIBUTE_FILES = [
+    /[\\/]node_modules[\\/]@vue[\\/]runtime-dom[\\/]/,
+    /[\\/]packages[\\/]vue[\\/]src[\\/]lib[\\/]passThrough\.ts$/,
+];
+
+/**
+ * A Vue prop that is a DOM attribute the component passes through to its element, typed only so
+ * that a strict template check accepts it (the twin of React's `inherited`): every declaration
+ * lies in the DOM attribute types and the component's script declares no prop of that name.
+ */
+const passedThrough = (declarations, own) =>
+    own === undefined &&
+    declarations.length > 0 &&
+    declarations.every((d) => DOM_ATTRIBUTE_FILES.some((file) => file.test(d.file)));
+
 function vueComponent(meta, file, name, importPath) {
     const script = vueScript(file);
     const props = [];
@@ -1191,6 +1212,7 @@ function vueComponent(meta, file, name, importPath) {
     for (const prop of meta.props) {
         if (prop.global) continue;
         const own = script.props.get(prop.name);
+        if (passedThrough(prop.getDeclarations?.() ?? [], own)) continue;
         const declared = prop.getDeclarations?.()[0];
         const source = own || declared === undefined ? 'brix' : declarationSource(declared.file);
         const rendered = () => {
