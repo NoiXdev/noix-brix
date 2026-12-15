@@ -39,6 +39,7 @@ import {
     ContextMenu,
     CopyButton,
     CopyField,
+    CronField,
     Dialog,
     ExpandCaret,
     Input,
@@ -261,6 +262,10 @@ function noop(): void {}
     <CopyField v-bind="need(CopyField)" title="x" />
     <CopyField v-bind="need(CopyField)" @click="noop" />
     <CopyField v-bind="need(CopyField)" @focus="noop" />
+    <CronField v-bind="need(CronField)" id="x" />
+    <CronField v-bind="need(CronField)" title="x" />
+    <CronField v-bind="need(CronField)" @click="noop" />
+    <CronField v-bind="need(CronField)" @focus="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" id="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />

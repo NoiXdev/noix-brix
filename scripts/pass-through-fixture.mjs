@@ -39,8 +39,6 @@ export const PROBES = Object.freeze([
 export const PENDING = Object.freeze([
     // comments
     'CommentMessage',
-    // cron-field
-    'CronField',
     // data-table
     'ColumnMenu',
     'DataTable',
