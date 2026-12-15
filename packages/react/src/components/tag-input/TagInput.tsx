@@ -230,6 +230,13 @@ function hasParts(option: SearchSelectOption): boolean {
  * next keystroke clears it. A split paste that is refused leaves the input as it was before the
  * paste. After a refused removal by its button, focus is on that button. A result that arrives
  * after the field is gone is ignored.
+ *
+ * A resolve reports the list the field computed when it called `commit`, so a list the parent
+ * handed down in between is overwritten by that report, and the parent's next value wins, as with
+ * any controlled value. A resolve also clears a refusal an earlier attempt left. A `commit` that
+ * throws refuses at once. A promise that never settles keeps the field busy: settling it is the
+ * caller's. While an addition waits, the other chips' remove buttons do nothing; the box's
+ * `aria-busy` says why. `disabled` turned on while a commit waits does not stop it from settling.
  */
 export function TagInput({
     value,
@@ -406,10 +413,18 @@ export function TagInput({
 
     /**
      * Hands a change to `commit` and reports it, at once or once the caller's promise resolves.
-     * Answers `'done'` when it was reported and `'pending'` while it waits.
+     * Answers `'done'` when it was reported, `'pending'` while it waits, and `'refused'` when
+     * `commit` threw. The promise is adopted with `Promise.resolve`, so a thenable whose `then`
+     * throws refuses and one that calls back twice reports once.
      */
-    function write(change: Write): 'done' | 'pending' {
-        const result = commitChange?.(change.next, change.change);
+    function write(change: Write): 'done' | 'pending' | 'refused' {
+        let result: unknown;
+        try {
+            result = commitChange?.(change.next, change.change);
+        } catch (error) {
+            refuse(messageOf(error), change);
+            return 'refused';
+        }
         if (!isThenable(result)) {
             setTags(change.next);
             change.done(false);
@@ -424,13 +439,15 @@ export function TagInput({
             setBusy(null);
             return true;
         };
-        result.then(
+        Promise.resolve(result).then(
             (value) => {
                 if (!settle()) return;
                 if (typeof value === 'string') {
                     refuse(value === '' ? undefined : value, change);
                     return;
                 }
+                // A retry that succeeds clears the refusal the last attempt left.
+                setRefusal(null);
                 setTags(change.next);
                 change.done(true);
             },
@@ -460,6 +477,7 @@ export function TagInput({
                         added();
                     },
                 });
+                if (result === 'refused') return false;
                 return result === 'done' ? 'added' : 'pending';
             }
             case 'refused':
@@ -576,7 +594,7 @@ export function TagInput({
                         : labels.tagInputNotSaved,
                 done: report,
             });
-            if (result === 'pending') setTerm(before);
+            if (result !== 'done') setTerm(before);
         } else {
             report();
         }

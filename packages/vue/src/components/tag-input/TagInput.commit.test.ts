@@ -316,4 +316,93 @@ describe('TagInput with commit', () => {
         expect(changes).toEqual([]);
         expect(refusals).toEqual([]);
     });
+
+    it('clears the refusal when a retry of an addition succeeds', async () => {
+        const first = deferred();
+        const second = deferred();
+        const writes = [first.promise, second.promise];
+        const { wrapper, input, box, changes, refusals } = render({
+            commit: () => writes.shift()!,
+        });
+        await type(wrapper, 'tubeless', 'Enter');
+        await settle(() => first.reject(new Error('Try again.')));
+        expect(box().attributes('aria-invalid')).toBe('true');
+        keydown(wrapper, 'Enter');
+        await settle(() => second.resolve());
+        expect(changes).toEqual([['tubeless']]);
+        expect(refusals.at(-1)).toBeNull();
+        expect(box().attributes('aria-invalid')).toBeUndefined();
+        expect(input().attributes('aria-invalid')).toBeUndefined();
+    });
+
+    it('clears the refusal when a retry of a removal succeeds', async () => {
+        const first = deferred();
+        const second = deferred();
+        const writes = [first.promise, second.promise];
+        const { box, removeButtons, changes, refusals } = render({
+            modelValue: ['brakes', 'rush'],
+            commit: () => writes.shift()!,
+        });
+        await removeButtons()[1]!.trigger('click');
+        await settle(() => first.reject(new Error('Try again.')));
+        await removeButtons()[1]!.trigger('click');
+        await settle(() => second.resolve());
+        expect(changes).toEqual([['brakes']]);
+        expect(refusals.at(-1)).toBeNull();
+        expect(box().attributes('aria-invalid')).toBeUndefined();
+    });
+
+    it('refuses at once when commit throws, and is not left busy', async () => {
+        const { wrapper, input, box, live, changes, refusals } = render({
+            commit: () => {
+                throw new Error('No connection.');
+            },
+        });
+        await type(wrapper, 'tubeless', 'Enter');
+        expect(changes).toEqual([]);
+        expect(refusals).toEqual(['No connection.']);
+        expect(box().attributes('aria-busy')).toBeUndefined();
+        expect(input().element.readOnly).toBe(false);
+        expect(input().element.value).toBe('tubeless');
+        await nextTick();
+        expect(live().text()).toBe('Tag tubeless was not added');
+    });
+
+    it('refuses when a thenable throws in its then, and reports a double call once', async () => {
+        const bad = {
+            then: () => {
+                throw new Error('Broken.');
+            },
+        };
+        const twice = {
+            then: (ok: () => void) => {
+                ok();
+                ok();
+            },
+        };
+        const writes: unknown[] = [bad, twice];
+        const { wrapper, box, changes, refusals } = render({
+            commit: () => writes.shift(),
+        });
+        await type(wrapper, 'tubeless', 'Enter');
+        await settle(() => {});
+        expect(refusals.at(-1)).toBe('Broken.');
+        expect(box().attributes('aria-busy')).toBeUndefined();
+        keydown(wrapper, 'Enter');
+        await settle(() => {});
+        expect(changes).toEqual([['tubeless']]);
+    });
+
+    it('leaves ArrowDown alone while a commit waits', async () => {
+        const write = deferred();
+        const { wrapper, input } = render({
+            commit: () => write.promise,
+            suggestions: [{ value: 'tubes', label: 'tubes' }],
+        });
+        await type(wrapper, 'tub', 'Enter');
+        expect(keydown(wrapper, 'ArrowDown')).toBe(true);
+        await nextTick();
+        expect(input().attributes('aria-activedescendant')).toBeUndefined();
+        expect(wrapper.find('[data-slot="tag-input-panel"]').exists()).toBe(false);
+    });
 });

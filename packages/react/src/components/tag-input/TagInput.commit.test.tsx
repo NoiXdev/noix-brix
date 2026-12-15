@@ -322,4 +322,93 @@ describe('TagInput with commit', () => {
         expect(onValueChange).not.toHaveBeenCalled();
         expect(onRefusalChange).not.toHaveBeenCalled();
     });
+
+    it('clears the refusal when a retry of an addition succeeds', async () => {
+        const first = deferred();
+        const second = deferred();
+        const writes = [first.promise, second.promise];
+        const { input, box, onValueChange, onRefusalChange } = render({
+            commit: () => writes.shift()!,
+        });
+        type(input(), 'tubeless', 'Enter');
+        await settle(() => first.reject(new Error('Try again.')));
+        expect(box().getAttribute('aria-invalid')).toBe('true');
+        fireEvent.keyDown(input(), { key: 'Enter' });
+        await settle(() => second.resolve());
+        expect(onValueChange).toHaveBeenCalledWith(['tubeless']);
+        expect(onRefusalChange).toHaveBeenLastCalledWith(null);
+        expect(box().hasAttribute('aria-invalid')).toBe(false);
+        expect(input().hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('clears the refusal when a retry of a removal succeeds', async () => {
+        const first = deferred();
+        const second = deferred();
+        const writes = [first.promise, second.promise];
+        const { box, removeButtons, onValueChange, onRefusalChange } = render({
+            value: ['brakes', 'rush'],
+            commit: () => writes.shift()!,
+        });
+        fireEvent.click(removeButtons()[1]!);
+        await settle(() => first.reject(new Error('Try again.')));
+        fireEvent.click(removeButtons()[1]!);
+        await settle(() => second.resolve());
+        expect(onValueChange).toHaveBeenCalledWith(['brakes']);
+        expect(onRefusalChange).toHaveBeenLastCalledWith(null);
+        expect(box().hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('refuses at once when commit throws, and is not left busy', async () => {
+        const { input, box, live, onValueChange, onRefusalChange } = render({
+            commit: () => {
+                throw new Error('No connection.');
+            },
+        });
+        type(input(), 'tubeless', 'Enter');
+        expect(onValueChange).not.toHaveBeenCalled();
+        expect(onRefusalChange).toHaveBeenLastCalledWith('No connection.');
+        expect(box().hasAttribute('aria-busy')).toBe(false);
+        expect(input().readOnly).toBe(false);
+        expect(input().value).toBe('tubeless');
+        await wait();
+        expect(live().textContent).toBe('Tag tubeless was not added');
+    });
+
+    it('refuses when a thenable throws in its then, and reports a double call once', async () => {
+        const bad = {
+            then: () => {
+                throw new Error('Broken.');
+            },
+        };
+        const twice = {
+            then: (ok: () => void) => {
+                ok();
+                ok();
+            },
+        };
+        const writes: unknown[] = [bad, twice];
+        const { input, box, onValueChange, onRefusalChange } = render({
+            commit: () => writes.shift() as Promise<void>,
+        });
+        type(input(), 'tubeless', 'Enter');
+        await settle(() => {});
+        expect(onRefusalChange).toHaveBeenLastCalledWith('Broken.');
+        expect(box().hasAttribute('aria-busy')).toBe(false);
+        fireEvent.keyDown(input(), { key: 'Enter' });
+        await settle(() => {});
+        expect(onValueChange).toHaveBeenCalledTimes(1);
+        expect(onValueChange).toHaveBeenCalledWith(['tubeless']);
+    });
+
+    it('leaves ArrowDown alone while a commit waits', () => {
+        const write = deferred();
+        const { input, container } = render({
+            commit: () => write.promise,
+            suggestions: [{ value: 'tubes', label: 'tubes' }],
+        });
+        type(input(), 'tub', 'Enter');
+        expect(fireEvent.keyDown(input(), { key: 'ArrowDown' })).toBe(true);
+        expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+        expect(container.querySelector('[data-slot="tag-input-panel"]')).toBeNull();
+    });
 });

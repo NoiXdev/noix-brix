@@ -107,6 +107,13 @@ import {
  * and the next keystroke clears it. A split paste that is refused leaves the input as it was before
  * the paste. After a refused removal by its button, focus is on that button. A result that arrives
  * after the field is gone is ignored.
+ *
+ * A resolve reports the list the field computed when it called `commit`, so a list the parent
+ * handed down in between is overwritten by that report, and the parent's next value wins, as with
+ * any controlled value. A resolve also clears a refusal an earlier attempt left. A `commit` that
+ * throws refuses at once. A promise that never settles keeps the field busy: settling it is the
+ * caller's. While an addition waits, the other chips' remove buttons do nothing; the box's
+ * `aria-busy` says why. `disabled` turned on while a commit waits does not stop it from settling.
  */
 const props = withDefaults(
     defineProps<{
@@ -365,10 +372,18 @@ function refuse(message: string | undefined, change: Write): void {
 
 /**
  * Hands a change to `commit` and reports it, at once or once the caller's promise resolves.
- * Answers `'done'` when it was reported and `'pending'` while it waits.
+ * Answers `'done'` when it was reported, `'pending'` while it waits, and `'refused'` when
+ * `commit` threw. The promise is adopted with `Promise.resolve`, so a thenable whose `then`
+ * throws refuses and one that calls back twice reports once.
  */
-function write(change: Write): 'done' | 'pending' {
-    const result = props.commit?.(change.next, change.change);
+function write(change: Write): 'done' | 'pending' | 'refused' {
+    let result: unknown;
+    try {
+        result = props.commit?.(change.next, change.change);
+    } catch (error) {
+        refuse(messageOf(error), change);
+        return 'refused';
+    }
     if (!isThenable(result)) {
         emit('update:modelValue', change.next);
         change.done(false);
@@ -381,13 +396,15 @@ function write(change: Write): 'done' | 'pending' {
         busy.value = null;
         return true;
     };
-    result.then(
+    Promise.resolve(result).then(
         (value) => {
             if (!settle()) return;
             if (typeof value === 'string') {
                 refuse(value === '' ? undefined : value, change);
                 return;
             }
+            // A retry that succeeds clears the refusal the last attempt left.
+            setRefusal(null);
             emit('update:modelValue', change.next);
             change.done(true);
         },
@@ -445,6 +462,7 @@ function commitOne(text: string, added: () => void): 'added' | 'pending' | false
                     added();
                 },
             });
+            if (result === 'refused') return false;
             return result === 'done' ? 'added' : 'pending';
         }
         case 'refused':
@@ -537,7 +555,7 @@ function commitMany(text: string, before: string, place: (kept: string) => void)
                     : labels.value.tagInputNotSaved,
             done: report,
         });
-        if (result === 'pending') term.value = before;
+        if (result !== 'done') term.value = before;
     } else {
         report();
     }
@@ -778,7 +796,7 @@ function onInputKeydown(event: Event): void {
         }
         case 'ArrowDown':
         case 'ArrowUp': {
-            if (!hasSuggestions.value || shut.value) return;
+            if (!hasSuggestions.value || shut.value || busy.value !== null) return;
             key.preventDefault();
             openMenu();
             const down = key.key === 'ArrowDown';

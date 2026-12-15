@@ -10,7 +10,7 @@
   "tagInputPasteDropped": "{count} weitere nicht gelesen: ein Einfügen fügt höchstens {max} hinzu.",
   "tagInputCount": "{count} von {max} Schlagwörtern",
   "tagInputSuggestionHint": "Enter übernimmt \"{term}\" wie getippt; ↓ wählt einen Vorschlag.",
-  "tagInputNotAdded": "Tag {tag} wurde nicht hinzugefügt",
-  "tagInputNotRemoved": "Tag {tag} wurde nicht entfernt",
-  "tagInputNotSaved": "Die Tags wurden nicht gespeichert"
+  "tagInputNotAdded": "Schlagwort {tag} wurde nicht hinzugefügt",
+  "tagInputNotRemoved": "Schlagwort {tag} wurde nicht entfernt",
+  "tagInputNotSaved": "Die Schlagwörter wurden nicht gespeichert"
 }
