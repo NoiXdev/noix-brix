@@ -18,6 +18,11 @@ import type { FormFieldSlotProps } from './types';
  */
 export interface FormFieldContextValue extends FormFieldSlotProps {
     label: string | undefined;
+    /**
+     * Asks the field to draw `text` at the end of its label's line, or nothing with `undefined`.
+     * `Slider` puts its value there; a `label-end` slot the caller gives wins over it.
+     */
+    setLabelEnd: (text: string | undefined) => void;
 }
 
 export const FORM_FIELD_CONTEXT: InjectionKey<ComputedRef<FormFieldContextValue> | null> =

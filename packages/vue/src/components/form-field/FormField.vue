@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormFieldLabelVariant, FormFieldSlotProps } from './types';
-import { computed, provide, useId, useSlots, watchEffect } from 'vue';
+import { computed, createCommentVNode, h, provide, ref, useId, useSlots, watchEffect } from 'vue';
 import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -54,6 +54,14 @@ import { FORM_FIELD_CONTEXT } from './formFieldContext';
  * the catalogue expects one. These four wire themselves, so they need no `v-bind="attrs"`, and
  * binding it on them as well is harmless: what the field supplies is taken once.
  *
+ * The `label-end` slot is a place at the end of the label's line, for a short value that belongs
+ * beside the label (a slider's current value, say): it is drawn in the label's size at weight 600
+ * with tabular figures, in `--foreground`, and fades with the label while the field is disabled.
+ * It is not part of the label, so it is not part of the control's name. A control inside the
+ * field can fill the same place through the field's private wiring, which is how `Slider` puts
+ * its value there; the slot wins when both are given. Without either, the field draws exactly
+ * the markup it drew before the place existed.
+ *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.
  */
@@ -100,6 +108,11 @@ defineSlots<{
      * `describedBy`, so the slot's own content needs no id of its own.
      */
     note?: () => unknown;
+    /**
+     * A short value at the end of the label's line, beside the label and not part of it. A
+     * control inside the field that fills the place itself (`Slider`) gives way to this slot.
+     */
+    'label-end'?: () => unknown;
 }>();
 
 const slots = useSlots();
@@ -138,9 +151,20 @@ const slotProps = computed<FormFieldSlotProps>(() => {
     };
 });
 
+/** The text a control inside the field asked to have drawn at the end of the label's line. */
+const registeredEnd = ref<string>();
+function setLabelEnd(text: string | undefined): void {
+    registeredEnd.value = text;
+}
+const hasEnd = computed(
+    () =>
+        Boolean(slots['label-end']) ||
+        (registeredEnd.value !== undefined && registeredEnd.value !== ''),
+);
+
 provide(
     FORM_FIELD_CONTEXT,
-    computed(() => ({ ...slotProps.value, label: props.label })),
+    computed(() => ({ ...slotProps.value, label: props.label, setLabelEnd })),
 );
 
 const labels = useFamilyLabels(FORM_FIELD_LABELS);
@@ -164,35 +188,72 @@ watchEffect(() => {
 });
 
 const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase';
+
+/**
+ * The label, drawn alone or as the first part of the label's line. A render function rather than
+ * a second copy in the template, so the two places cannot drift apart.
+ */
+function FieldLabel() {
+    return h(
+        Label,
+        {
+            id: labelId.value,
+            for: fieldId.value,
+            class:
+                cn(
+                    props.labelVariant === 'caps' && CAPS_LABEL,
+                    props.labelHidden && 'sr-only',
+                    props.disabled && 'opacity-50',
+                ) || undefined,
+        },
+        () => [
+            labelText.value,
+            props.required
+                ? h(
+                      'span',
+                      {
+                          'data-slot': 'form-field-required',
+                          'aria-hidden': 'true',
+                          class: 'font-semibold',
+                      },
+                      '*',
+                  )
+                : props.optional
+                  ? h(
+                        'span',
+                        {
+                            'data-slot': 'form-field-optional',
+                            class: 'font-normal text-muted-foreground',
+                        },
+                        labels.value.formFieldOptional,
+                    )
+                  : // The comment the template's `v-if` drew, so the markup stays what it was.
+                    createCommentVNode('v-if', true),
+        ],
+    );
+}
 </script>
 
 <template>
     <div data-slot="form-field" class="grid gap-1.5">
-        <Label
-            v-if="label"
-            :id="labelId"
-            :for="fieldId"
-            :class="
-                cn(
-                    labelVariant === 'caps' && CAPS_LABEL,
-                    labelHidden && 'sr-only',
-                    disabled && 'opacity-50',
-                ) || undefined
-            "
-            >{{ labelText
-            }}<span
-                v-if="required"
-                data-slot="form-field-required"
-                aria-hidden="true"
-                class="font-semibold"
-                >*</span
-            ><span
-                v-else-if="optional"
-                data-slot="form-field-optional"
-                class="font-normal text-muted-foreground"
-                >{{ labels.formFieldOptional }}</span
-            ></Label
+        <div
+            v-if="hasEnd"
+            data-slot="form-field-label-line"
+            class="flex min-w-0 items-baseline justify-between gap-3"
         >
+            <FieldLabel v-if="label" />
+            <span
+                data-slot="form-field-label-end"
+                :class="
+                    cn(
+                        'ms-auto flex-none text-sm leading-none font-semibold text-foreground tabular-nums',
+                        disabled && 'opacity-50',
+                    )
+                "
+                ><slot name="label-end">{{ registeredEnd }}</slot></span
+            >
+        </div>
+        <FieldLabel v-else-if="label" />
         <slot v-bind="slotProps" />
         <p
             v-if="showsHint"

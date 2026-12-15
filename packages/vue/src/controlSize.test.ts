@@ -1132,6 +1132,16 @@ describe('the touch size reaches', () => {
         );
     });
 
+    it("a field's label and the value at the end of its line", () => {
+        const host = touch(() =>
+            h(FormField, { label: 'Spare tubes' }, { 'label-end': () => '25' }),
+        );
+        expect(declared(one(host, '[data-slot="label"]'))).toEqual(new Set(['font-size']));
+        expect(declared(one(host, '[data-slot="form-field-label-end"]'))).toEqual(
+            new Set(['font-size']),
+        );
+    });
+
     it("a select's rows and the menu's four row kinds, through a touch root", async () => {
         document.documentElement.setAttribute('data-brix-control-size', 'touch');
         const rows = (slots: string[]) => {

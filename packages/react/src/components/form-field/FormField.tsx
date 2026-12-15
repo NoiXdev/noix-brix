@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -77,6 +77,12 @@ export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
      */
     note?: ReactNode;
     /**
+     * A short value at the end of the label's line, beside the label and not part of it. A control
+     * inside the field that fills the place itself (`Slider`) gives way to this one. `null`,
+     * `undefined`, `false`, `true` and the empty string draw nothing; `0` is content.
+     */
+    labelEnd?: ReactNode;
+    /**
      * The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`.
      * The `aria-labelledby` in `attrs` outranks the control's own `aria-label`; a control that
      * names itself more precisely leaves it out.
@@ -135,6 +141,14 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * the catalogue expects one. These four wire themselves, so they need no `{...field.attrs}`, and
  * spreading it on them as well is harmless: what the field supplies is taken once.
  *
+ * `labelEnd` is a place at the end of the label's line, for a short value that belongs beside the
+ * label (a slider's current value, say): it is drawn in the label's size at weight 600 with
+ * tabular figures, in `--foreground`, and fades with the label while the field is disabled. It is
+ * not part of the label, so it is not part of the control's name. A control inside the field can
+ * fill the same place through the field's private context, which is how `Slider` puts its value
+ * there; `labelEnd` wins when both are given. Without either, the field draws exactly the markup
+ * it drew before the place existed.
+ *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.
  *
@@ -152,6 +166,7 @@ export function FormField({
     disabled = false,
     labelVariant,
     note,
+    labelEnd,
     children,
     className,
     ...rest
@@ -165,6 +180,14 @@ export function FormField({
     const invalid = Boolean(error);
     const showsHint = Boolean(hint);
     const hasNote = note !== null && note !== undefined && typeof note !== 'boolean' && note !== '';
+    // The text a control inside the field asked to have drawn at the end of the label's line.
+    const [registeredEnd, setLabelEnd] = useState<string | undefined>(undefined);
+    const givenEnd =
+        labelEnd !== null &&
+        labelEnd !== undefined &&
+        typeof labelEnd !== 'boolean' &&
+        labelEnd !== '';
+    const end = givenEnd ? labelEnd : registeredEnd || undefined;
     const describedBy =
         [
             showsHint ? hintId : undefined,
@@ -200,40 +223,55 @@ export function FormField({
         );
     }, [required, optional]);
 
+    const fieldLabel = label ? (
+        <Label
+            id={labelId}
+            htmlFor={fieldId}
+            className={cn(
+                labelVariant === 'caps' && CAPS_LABEL,
+                labelHidden && 'sr-only',
+                disabled && 'opacity-50',
+            )}
+        >
+            {/* The space is a text node of its own, so the name reads "Frame number
+                (optional)" in every name computation. */}
+            {optional && !required ? `${label} ` : label}
+            {required ? (
+                <span data-slot="form-field-required" aria-hidden="true" className="font-semibold">
+                    *
+                </span>
+            ) : optional ? (
+                <span data-slot="form-field-optional" className="font-normal text-muted-foreground">
+                    {labels.formFieldOptional}
+                </span>
+            ) : null}
+        </Label>
+    ) : null;
+
     return (
         <div {...rest} data-slot="form-field" className={cn('grid gap-1.5', className)}>
-            {label ? (
-                <Label
-                    id={labelId}
-                    htmlFor={fieldId}
-                    className={cn(
-                        labelVariant === 'caps' && CAPS_LABEL,
-                        labelHidden && 'sr-only',
-                        disabled && 'opacity-50',
-                    )}
+            {end !== undefined ? (
+                <div
+                    data-slot="form-field-label-line"
+                    className="flex min-w-0 items-baseline justify-between gap-3"
                 >
-                    {/* The space is a text node of its own, so the name reads "Frame number
-                        (optional)" in every name computation. */}
-                    {optional && !required ? `${label} ` : label}
-                    {required ? (
-                        <span
-                            data-slot="form-field-required"
-                            aria-hidden="true"
-                            className="font-semibold"
-                        >
-                            *
-                        </span>
-                    ) : optional ? (
-                        <span
-                            data-slot="form-field-optional"
-                            className="font-normal text-muted-foreground"
-                        >
-                            {labels.formFieldOptional}
-                        </span>
-                    ) : null}
-                </Label>
-            ) : null}
-            <FormFieldContext value={{ ...field, label }}>{children(field)}</FormFieldContext>
+                    {fieldLabel}
+                    <span
+                        data-slot="form-field-label-end"
+                        className={cn(
+                            'ms-auto flex-none text-sm leading-none font-semibold text-foreground tabular-nums',
+                            disabled && 'opacity-50',
+                        )}
+                    >
+                        {end}
+                    </span>
+                </div>
+            ) : (
+                fieldLabel
+            )}
+            <FormFieldContext value={{ ...field, label, setLabelEnd }}>
+                {children(field)}
+            </FormFieldContext>
             {showsHint ? (
                 <p
                     id={hintId}

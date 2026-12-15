@@ -17,6 +17,12 @@ export const FormFieldContext = createContext<FormFieldContextValue | null>(null
  */
 export interface FormFieldContextValue extends FormFieldSlotProps {
     label: string | undefined;
+    /**
+     * Asks the field to draw `text` at the end of its label's line, or nothing with `undefined`.
+     * `Slider` puts its value there; a `labelEnd` the caller gives wins over it. It keeps its
+     * identity across renders.
+     */
+    setLabelEnd: (text: string | undefined) => void;
 }
 
 /** The surrounding field's wiring and label, or `null` outside a `FormField`. */

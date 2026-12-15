@@ -187,8 +187,10 @@
     padding-inline: 0;
     font-size: 1.75rem;
 }
-/* A field's label takes the field's type, and its hint the smaller line the picture draws. */
-[data-brix-control-size='touch'] [data-slot='label'] {
+/* A field's label takes the field's type, and so does the value at the end of the label's line;
+   its hint takes the smaller line the picture draws. */
+[data-brix-control-size='touch'] [data-slot='label'],
+[data-brix-control-size='touch'] [data-slot='form-field-label-end'] {
     font-size: 1.125rem;
 }
 [data-brix-control-size='touch'] [data-slot='form-field-hint'] {

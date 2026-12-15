@@ -114,6 +114,11 @@
             "name": "note",
             "props": "",
             "description": "A hint under the control, announced with it: a wrapper carries an id that joins `describedBy`, so the slot's own content needs no id of its own."
+          },
+          {
+            "name": "label-end",
+            "props": "",
+            "description": "A short value at the end of the label's line, beside the label and not part of it. A control inside the field that fills the place itself (`Slider`) gives way to this slot."
           }
         ],
         "exposed": []
@@ -221,6 +226,15 @@
             "required": false,
             "default": null,
             "description": "A hint under the control, announced with it: a wrapper carries an id that joins `describedBy`, so the node's own content needs no id of its own. `null`, `undefined`, `false`, `true` and the empty string draw nothing, so they get no wrapper and are not named by `describedBy`; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "labelEnd",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A short value at the end of the label's line, beside the label and not part of it. A control inside the field that fills the place itself (`Slider`) gives way to this one. `null`, `undefined`, `false`, `true` and the empty string draw nothing; `0` is content.",
             "kind": "render",
             "source": "brix"
           },

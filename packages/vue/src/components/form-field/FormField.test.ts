@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, type ComputedRef } from 'vue';
+import { defineComponent, h, nextTick, watchEffect, type ComputedRef } from 'vue';
 import FormField from './FormField.vue';
 import { injectFormField } from './formFieldContext';
 import type { FormFieldSlotProps } from './types';
@@ -554,6 +554,97 @@ describe('FormField', () => {
             });
             mount(Probe);
             expect(seen.current).toBeNull();
+        });
+    });
+
+    describe('the end of the label line', () => {
+        const input = (props: FormFieldSlotProps) => h('input', props.attrs);
+
+        it('draws the label-end slot beside the label, in a line of its own', () => {
+            const wrapper = mount(FormField, {
+                props: { id: 'f', label: 'Keep finished jobs for' },
+                slots: { default: input, 'label-end': () => '18 months' },
+            });
+            const line = wrapper.get('[data-slot="form-field-label-line"]');
+            expect(line.element.parentElement).toBe(wrapper.element);
+            expect(line.classes()).toEqual([
+                'flex',
+                'min-w-0',
+                'items-baseline',
+                'justify-between',
+                'gap-3',
+            ]);
+            const [first, end] = [...line.element.children];
+            expect(first?.getAttribute('data-slot')).toBe('label');
+            expect(end?.getAttribute('data-slot')).toBe('form-field-label-end');
+            expect(end?.textContent).toBe('18 months');
+            expect(end?.className).toBe(
+                'ms-auto flex-none text-sm leading-none font-semibold text-foreground tabular-nums',
+            );
+            // Beside the label, not inside it: not part of the control's name.
+            expect(wrapper.get('label').text()).toBe('Keep finished jobs for');
+            expect(wrapper.get('label').attributes('for')).toBe('f');
+            expect(wrapper.get('input').attributes('aria-labelledby')).toBe('f-label');
+        });
+
+        it('fades the end with the label while the field is disabled', () => {
+            const wrapper = mount(FormField, {
+                props: { id: 'f', label: 'Photo size limit', disabled: true },
+                slots: { 'label-end': () => '20 MB' },
+            });
+            expect(wrapper.get('label').classes()).toContain('opacity-50');
+            expect(wrapper.get('[data-slot="form-field-label-end"]').classes()).toContain(
+                'opacity-50',
+            );
+        });
+
+        it('draws the end without a label', () => {
+            const wrapper = mount(FormField, { slots: { 'label-end': () => '30 days' } });
+            expect(wrapper.find('label').exists()).toBe(false);
+            expect(wrapper.get('[data-slot="form-field-label-end"]').text()).toBe('30 days');
+        });
+
+        it('lets a control inside the field fill the place, and take it away again', async () => {
+            const Probe = defineComponent({
+                props: { text: { type: String, default: undefined } },
+                setup(props) {
+                    const field = injectFormField();
+                    watchEffect(() => field?.value.setLabelEnd(props.text));
+                    return () => h('span');
+                },
+            });
+            const Host = defineComponent({
+                props: { text: { type: String, default: undefined } },
+                setup: (props) => () =>
+                    h(
+                        FormField,
+                        { id: 'f', label: 'Spare tubes' },
+                        { default: () => h(Probe, { text: props.text }) },
+                    ),
+            });
+            const wrapper = mount(Host, { props: { text: '25' } });
+            await nextTick();
+            const line = wrapper.get('[data-slot="form-field-label-line"]');
+            expect(line.get('label').text()).toBe('Spare tubes');
+            expect(line.get('[data-slot="form-field-label-end"]').text()).toBe('25');
+            await wrapper.setProps({ text: undefined });
+            expect(wrapper.find('[data-slot="form-field-label-line"]').exists()).toBe(false);
+            expect(wrapper.find(':scope > [data-slot="label"]').exists()).toBe(true);
+        });
+
+        it('keeps the slot over a value a control inside asks for', async () => {
+            const Probe = defineComponent({
+                setup() {
+                    injectFormField()?.value.setLabelEnd('25');
+                    return () => h('span');
+                },
+            });
+            const wrapper = mount(FormField, {
+                props: { id: 'f', label: 'Spare tubes' },
+                slots: { default: () => h(Probe), 'label-end': () => 'Caller' },
+            });
+            await nextTick();
+            expect(wrapper.get('[data-slot="form-field-label-end"]').text()).toBe('Caller');
         });
     });
 });

@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { ChoiceCards, RadioGroup } from '../radio-group';
@@ -758,6 +758,105 @@ describe('FormField', () => {
             }
             render(<Probe />);
             expect(seen.current).toBeNull();
+        });
+    });
+    describe('the end of the label line', () => {
+        it('draws labelEnd beside the label, in a line of its own', () => {
+            const { container } = render(
+                <FormField id="f" label="Keep finished jobs for" labelEnd="18 months">
+                    {({ attrs }) => <input {...attrs} />}
+                </FormField>,
+            );
+            const line = container.querySelector(
+                '[data-slot="form-field-label-line"]',
+            ) as HTMLElement;
+            expect(line.parentElement).toBe(root(container));
+            expect(line.className).toBe('flex min-w-0 items-baseline justify-between gap-3');
+            const [first, end] = [...line.children];
+            expect(first?.getAttribute('data-slot')).toBe('label');
+            expect(end?.getAttribute('data-slot')).toBe('form-field-label-end');
+            expect(end?.textContent).toBe('18 months');
+            expect(end?.className).toBe(
+                'ms-auto flex-none text-sm leading-none font-semibold text-foreground tabular-nums',
+            );
+            // Beside the label, not inside it: not part of the control's name.
+            expect(label(container).textContent).toBe('Keep finished jobs for');
+            expect(label(container).htmlFor).toBe('f');
+            expect(screen.getByRole('textbox', { name: 'Keep finished jobs for' })).toBeTruthy();
+        });
+
+        it('fades the end with the label while the field is disabled', () => {
+            const { container } = render(
+                <FormField id="f" label="Photo size limit" labelEnd="20 MB" disabled>
+                    {() => null}
+                </FormField>,
+            );
+            expect(label(container).classList.contains('opacity-50')).toBe(true);
+            const end = container.querySelector('[data-slot="form-field-label-end"]');
+            expect(end?.classList.contains('opacity-50')).toBe(true);
+        });
+
+        it('draws the end without a label', () => {
+            const { container } = render(<FormField labelEnd="30 days">{() => null}</FormField>);
+            expect(container.querySelector('label')).toBeNull();
+            const end = container.querySelector('[data-slot="form-field-label-end"]');
+            expect(end?.textContent).toBe('30 days');
+        });
+
+        it('draws nothing for an empty labelEnd, and 0 as content', () => {
+            const { container, rerender } = render(
+                <FormField id="f" label="Spare tubes" labelEnd="">
+                    {() => null}
+                </FormField>,
+            );
+            expect(container.querySelector('[data-slot="form-field-label-line"]')).toBeNull();
+            rerender(
+                <FormField id="f" label="Spare tubes" labelEnd={0}>
+                    {() => null}
+                </FormField>,
+            );
+            const end = container.querySelector('[data-slot="form-field-label-end"]');
+            expect(end?.textContent).toBe('0');
+        });
+
+        it('lets a control inside the field fill the place, and take it away again', () => {
+            function Probe({ text }: { text?: string }) {
+                const field = useFormFieldContext();
+                const set = field?.setLabelEnd;
+                useEffect(() => {
+                    set?.(text);
+                    return () => set?.(undefined);
+                }, [set, text]);
+                return null;
+            }
+            const draw = (text?: string) => (
+                <FormField id="f" label="Spare tubes">
+                    {() => <Probe text={text} />}
+                </FormField>
+            );
+            const { container, rerender } = render(draw('25'));
+            const line = container.querySelector('[data-slot="form-field-label-line"]');
+            expect(line?.querySelector('label')?.textContent).toBe('Spare tubes');
+            const end = line?.querySelector('[data-slot="form-field-label-end"]');
+            expect(end?.textContent).toBe('25');
+            rerender(draw(undefined));
+            expect(container.querySelector('[data-slot="form-field-label-line"]')).toBeNull();
+            expect(root(container).querySelector(':scope > [data-slot="label"]')).not.toBeNull();
+        });
+
+        it('keeps labelEnd over a value a control inside asks for', () => {
+            function Probe() {
+                const set = useFormFieldContext()?.setLabelEnd;
+                useEffect(() => set?.('25'), [set]);
+                return null;
+            }
+            const { container } = render(
+                <FormField id="f" label="Spare tubes" labelEnd="Caller">
+                    {() => <Probe />}
+                </FormField>,
+            );
+            const end = container.querySelector('[data-slot="form-field-label-end"]');
+            expect(end?.textContent).toBe('Caller');
         });
     });
 });
