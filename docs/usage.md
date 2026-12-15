@@ -825,8 +825,10 @@ ink and font. Two recipes cover a widget drawn where those rules do not fit
 - **In a document page someone else owns, without Preflight**, for utilities and
   tokens on that page: `@noix-dev/brix-tokens/wiring.css`, which is the role
   utilities, the variants, the density and control-size rules, the dark variant and
-  the `color-scheme` of the mode, without Tailwind's entry and without the page rules. It styles no page. The
-  components are not promised to look right there (below).
+  the `color-scheme` of the mode, without Tailwind's entry and without the page rules.
+  It sets nothing on the page but that scheme: `light` on the root, `dark` on a `dark`
+  element. A `color-scheme` of your own that comes later wins. The components are not
+  promised to look right there (below).
 
 **Inside a shadow root.** One file, adopted by the root:
 

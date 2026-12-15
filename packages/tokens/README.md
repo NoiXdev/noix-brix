@@ -89,8 +89,9 @@ The stylesheet imports all of Tailwind, Preflight with it, and styles the page's
   `@layer theme, base, components, utilities;` yourself, import
   `tailwindcss/theme` and `tailwindcss/utilities` in their layers, then
   `./wiring.css` (the role utilities, the variants, density, the control size,
-  without Tailwind's entry and without the page rules), a theme and the component
-  stylesheet. The components are not promised to look right there, because they
+  without Tailwind's entry and without the page rules, but with the mode's
+  `color-scheme`, which a `color-scheme` of your own that comes later overrides), a
+  theme and the component stylesheet. The components are not promised to look right there, because they
   rely on Preflight, and the edge colour on every element is your own rule to
   write.
 

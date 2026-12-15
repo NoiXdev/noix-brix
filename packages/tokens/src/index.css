@@ -1,7 +1,7 @@
 /* The package's entry: Tailwind's own entry, then the wiring, then the base rules. An
    application that cannot take Tailwind's Preflight imports Tailwind's theme and utilities
-   itself and then `@noix-dev/brix-tokens/wiring.css` alone, which styles no page. The base
-   rules are private to this entry. */
+   itself and then `@noix-dev/brix-tokens/wiring.css` alone, which sets no page rule but the mode's
+   `color-scheme`. The base rules are private to this entry. */
 @import 'tailwindcss';
 @import './wiring.css';
 @import './base.css';
