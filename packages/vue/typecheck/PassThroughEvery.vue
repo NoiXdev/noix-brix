@@ -50,6 +50,7 @@ import {
     DurationField,
     EmptyState,
     ExpandCaret,
+    FilePreview,
     Input,
     Label,
     MenuContent,
@@ -343,6 +344,10 @@ function noop(): void {}
     <SkeletonGroup v-bind="need(SkeletonGroup)" title="x" />
     <SkeletonGroup v-bind="need(SkeletonGroup)" @click="noop" />
     <SkeletonGroup v-bind="need(SkeletonGroup)" @focus="noop" />
+    <FilePreview v-bind="need(FilePreview)" id="x" />
+    <FilePreview v-bind="need(FilePreview)" title="x" />
+    <FilePreview v-bind="need(FilePreview)" @click="noop" />
+    <FilePreview v-bind="need(FilePreview)" @focus="noop" />
     <Input v-bind="need(Input)" id="x" />
     <Input v-bind="need(Input)" title="x" />
     <Input v-bind="need(Input)" @click="noop" />
