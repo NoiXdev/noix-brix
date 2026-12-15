@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { SelectSeparatorProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -7,7 +8,11 @@ import { cn } from '../../lib/cn';
 
 /** A rule between groups, hidden from readers. */
 
-const props = defineProps<SelectSeparatorProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    SelectSeparatorProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const delegatedProps = reactiveOmit(props, 'class');
 </script>

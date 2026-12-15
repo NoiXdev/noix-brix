@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { SelectScrollUpButtonProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -11,7 +12,11 @@ import { ChevronUpIcon } from '../icon';
  * up, and is hidden from readers.
  */
 
-const props = defineProps<SelectScrollUpButtonProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    SelectScrollUpButtonProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** The arrow drawn on the scroll-up button. Defaults to the package's own chevron. */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { SelectItemProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -12,7 +13,9 @@ import SelectItemText from './SelectItemText.vue';
  * and out of the choice.
  */
 
-const props = defineProps<SelectItemProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    SelectItemProps & { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** The option's label. */

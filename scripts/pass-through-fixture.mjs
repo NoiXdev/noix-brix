@@ -58,19 +58,6 @@ export const PENDING = Object.freeze([
     'MenuTrigger',
     // result-window
     'ResultWindow',
-    // select
-    'Select',
-    'SelectContent',
-    'SelectField',
-    'SelectGroup',
-    'SelectItem',
-    'SelectItemText',
-    'SelectLabel',
-    'SelectScrollDownButton',
-    'SelectScrollUpButton',
-    'SelectSeparator',
-    'SelectTrigger',
-    'SelectValue',
     // session
     'IdleTimer',
     'SessionDialogs',
@@ -135,7 +122,12 @@ export const PENDING = Object.freeze([
  * `inheritAttrs: false` with the attributes unused). They are not typed, because a type would
  * promise what is dropped; each row says why.
  */
-export const DROPS_ATTRIBUTES = Object.freeze([]);
+export const DROPS_ATTRIBUTES = Object.freeze([
+    {
+        name: 'Select',
+        reason: "its only root is the engine's `SelectRoot`, a provider that draws no element, so an attribute falls onto nothing",
+    },
+]);
 
 /**
  * A component that declares a prop named `id` or `title` whose type makes the literal probe

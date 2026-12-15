@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonPassThrough } from '../../lib/passThrough';
 import type { SelectTriggerProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -19,7 +20,7 @@ const props = withDefaults(
              * The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.
              */
             size?: 'sm' | 'default';
-        }
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
     >(),
     { size: 'default' },
 );

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { SelectScrollDownButtonProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -11,7 +12,11 @@ import { ChevronDownIcon } from '../icon';
  * scroll down, and is hidden from readers.
  */
 
-const props = defineProps<SelectScrollDownButtonProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    SelectScrollDownButtonProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 defineSlots<{
     /** The arrow drawn on the scroll-down button. Defaults to the package's own chevron. */

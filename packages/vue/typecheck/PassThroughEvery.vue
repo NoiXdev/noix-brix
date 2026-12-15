@@ -105,6 +105,17 @@ import {
     SectionTitle,
     SegmentedBar,
     SegmentedChoice,
+    SelectContent,
+    SelectField,
+    SelectGroup,
+    SelectItem,
+    SelectItemText,
+    SelectLabel,
+    SelectScrollDownButton,
+    SelectScrollUpButton,
+    SelectSeparator,
+    SelectTrigger,
+    SelectValue,
     Skeleton,
     SkeletonGroup,
     Slider,
@@ -601,6 +612,50 @@ function noop(): void {}
     <SegmentedChoice v-bind="need(SegmentedChoice)" title="x" />
     <SegmentedChoice v-bind="need(SegmentedChoice)" @click="noop" />
     <SegmentedChoice v-bind="need(SegmentedChoice)" @focus="noop" />
+    <SelectContent v-bind="need(SelectContent)" id="x" />
+    <SelectContent v-bind="need(SelectContent)" title="x" />
+    <SelectContent v-bind="need(SelectContent)" @click="noop" />
+    <SelectContent v-bind="need(SelectContent)" @focus="noop" />
+    <SelectField v-bind="need(SelectField)" id="x" />
+    <SelectField v-bind="need(SelectField)" title="x" />
+    <SelectField v-bind="need(SelectField)" @click="noop" />
+    <SelectField v-bind="need(SelectField)" @focus="noop" />
+    <SelectGroup v-bind="need(SelectGroup)" id="x" />
+    <SelectGroup v-bind="need(SelectGroup)" title="x" />
+    <SelectGroup v-bind="need(SelectGroup)" @click="noop" />
+    <SelectGroup v-bind="need(SelectGroup)" @focus="noop" />
+    <SelectItem v-bind="need(SelectItem)" id="x" />
+    <SelectItem v-bind="need(SelectItem)" title="x" />
+    <SelectItem v-bind="need(SelectItem)" @click="noop" />
+    <SelectItem v-bind="need(SelectItem)" @focus="noop" />
+    <SelectItemText v-bind="need(SelectItemText)" id="x" />
+    <SelectItemText v-bind="need(SelectItemText)" title="x" />
+    <SelectItemText v-bind="need(SelectItemText)" @click="noop" />
+    <SelectItemText v-bind="need(SelectItemText)" @focus="noop" />
+    <SelectLabel v-bind="need(SelectLabel)" id="x" />
+    <SelectLabel v-bind="need(SelectLabel)" title="x" />
+    <SelectLabel v-bind="need(SelectLabel)" @click="noop" />
+    <SelectLabel v-bind="need(SelectLabel)" @focus="noop" />
+    <SelectScrollDownButton v-bind="need(SelectScrollDownButton)" id="x" />
+    <SelectScrollDownButton v-bind="need(SelectScrollDownButton)" title="x" />
+    <SelectScrollDownButton v-bind="need(SelectScrollDownButton)" @click="noop" />
+    <SelectScrollDownButton v-bind="need(SelectScrollDownButton)" @focus="noop" />
+    <SelectScrollUpButton v-bind="need(SelectScrollUpButton)" id="x" />
+    <SelectScrollUpButton v-bind="need(SelectScrollUpButton)" title="x" />
+    <SelectScrollUpButton v-bind="need(SelectScrollUpButton)" @click="noop" />
+    <SelectScrollUpButton v-bind="need(SelectScrollUpButton)" @focus="noop" />
+    <SelectSeparator v-bind="need(SelectSeparator)" id="x" />
+    <SelectSeparator v-bind="need(SelectSeparator)" title="x" />
+    <SelectSeparator v-bind="need(SelectSeparator)" @click="noop" />
+    <SelectSeparator v-bind="need(SelectSeparator)" @focus="noop" />
+    <SelectTrigger v-bind="need(SelectTrigger)" id="x" />
+    <SelectTrigger v-bind="need(SelectTrigger)" title="x" />
+    <SelectTrigger v-bind="need(SelectTrigger)" @click="noop" />
+    <SelectTrigger v-bind="need(SelectTrigger)" @focus="noop" />
+    <SelectValue v-bind="need(SelectValue)" id="x" />
+    <SelectValue v-bind="need(SelectValue)" title="x" />
+    <SelectValue v-bind="need(SelectValue)" @click="noop" />
+    <SelectValue v-bind="need(SelectValue)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />

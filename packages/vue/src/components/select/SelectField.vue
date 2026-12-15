@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonPassThrough } from '../../lib/passThrough';
 import { computed } from 'vue';
 import { SELECT_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -33,22 +34,24 @@ import type { SelectFieldOption } from './types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** The chosen option's value. Left out, the field keeps its own. */
-        modelValue?: string;
-        /** The options, drawn in this order. */
-        options: readonly SelectFieldOption[];
-        /** The trigger's text while nothing is chosen. Defaults to the label contract's. */
-        placeholder?: string;
-        /** Shuts the whole field. */
-        disabled?: boolean;
-        /** The form field name of the hidden native select. */
-        name?: string;
-        /** Marks the hidden native select required. */
-        required?: boolean;
-        /** The trigger's height: `default`, or `sm` for a toolbar. */
-        size?: 'sm' | 'default';
-    }>(),
+    defineProps<
+        {
+            /** The chosen option's value. Left out, the field keeps its own. */
+            modelValue?: string;
+            /** The options, drawn in this order. */
+            options: readonly SelectFieldOption[];
+            /** The trigger's text while nothing is chosen. Defaults to the label contract's. */
+            placeholder?: string;
+            /** Shuts the whole field. */
+            disabled?: boolean;
+            /** The form field name of the hidden native select. */
+            name?: string;
+            /** Marks the hidden native select required. */
+            required?: boolean;
+            /** The trigger's height: `default`, or `sm` for a toolbar. */
+            size?: 'sm' | 'default';
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'name'>
+    >(),
     { modelValue: undefined, placeholder: undefined, name: undefined, size: 'default' },
 );
 

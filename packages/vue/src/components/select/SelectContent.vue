@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { PortalTarget } from '@noix-dev/brix-core';
 import type { SelectContentEmits, SelectContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
@@ -34,7 +35,7 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        }
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'dir'>
     >(),
     {
         position: 'item-aligned',
