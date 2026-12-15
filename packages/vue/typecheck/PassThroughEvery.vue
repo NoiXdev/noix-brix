@@ -81,6 +81,8 @@ import {
     Pagination,
     PinField,
     PopoverPanel,
+    Prose,
+    ProseTable,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -507,6 +509,14 @@ function noop(): void {}
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" @focus="noop" />
+    <Prose v-bind="need(Prose)" id="x" />
+    <Prose v-bind="need(Prose)" title="x" />
+    <Prose v-bind="need(Prose)" @click="noop" />
+    <Prose v-bind="need(Prose)" @focus="noop" />
+    <ProseTable v-bind="need(ProseTable)" id="x" />
+    <ProseTable v-bind="need(ProseTable)" title="x" />
+    <ProseTable v-bind="need(ProseTable)" @click="noop" />
+    <ProseTable v-bind="need(ProseTable)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />

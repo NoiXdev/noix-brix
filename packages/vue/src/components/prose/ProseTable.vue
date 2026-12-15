@@ -2,6 +2,7 @@
 import { enhanceProseTable, PROSE_LABELS, type ProseTableEnhancement } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The scroll box for a table written as a child of `Prose`, so that a wide table scrolls inside
@@ -16,6 +17,8 @@ import { useFamilyLabels } from '../../lib/familyLabels';
  * with no change to the box (a picture in a cell loads). A bare child table, outside this part, is drawn
  * as a plain table and left alone. Attributes and a class fall through to the box.
  */
+defineProps</* @vue-ignore */ ElementPassThrough>();
+
 defineSlots<{
     /** The table. */
     default?(): unknown;

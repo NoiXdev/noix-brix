@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'vue';
 import { onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
 
 /**
@@ -47,11 +48,13 @@ import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './p
  * rendered as given and read once the container is mounted.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
-        headingOffset?: number;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
+            headingOffset?: number;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { headingOffset: 0, class: undefined },
 );
 
