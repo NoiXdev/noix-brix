@@ -11,6 +11,7 @@ import {
     AppearancePicker,
     AutoFillDialog,
     Badge,
+    BlockingScreen,
     Button,
     ConfirmDialog,
     Dialog,
@@ -65,6 +66,10 @@ function noop(): void {}
     <Badge v-bind="need(Badge)" title="x" />
     <Badge v-bind="need(Badge)" @click="noop" />
     <Badge v-bind="need(Badge)" @focus="noop" />
+    <BlockingScreen v-bind="need(BlockingScreen)" id="x" />
+    <BlockingScreen v-bind="need(BlockingScreen)" title="x" />
+    <BlockingScreen v-bind="need(BlockingScreen)" @click="noop" />
+    <BlockingScreen v-bind="need(BlockingScreen)" @focus="noop" />
     <Button v-bind="need(Button)" id="x" />
     <Button v-bind="need(Button)" title="x" />
     <Button v-bind="need(Button)" @click="noop" />

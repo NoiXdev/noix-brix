@@ -50,7 +50,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 1,
-    "lines": 724,
+    "lines": 727,
     "roles": 14,
     "source": "brix",
     "tests": 1
