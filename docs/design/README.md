@@ -5919,3 +5919,30 @@ What each section proposes:
   still on the clipboard, and text with a separator in it cannot stand in the input as one tag.
 - **The muted threshold and the line styles (P3) and the data table's expanded panel (P6) ship as
   the page draws them**, with no deviation to record.
+
+## Stage 8: range and frame (`stage-8-range-and-frame.html`, 2026-12-15)
+
+**Status: approved by the owner on 2026-12-15, with the page's recommended variants**: P1 A (a 4px
+track, a `--background` thumb with a 2px `--primary` edge), P2 A (the value at the end of the label
+line), P3 A (the ends under the track, on by default, can be turned off), P4 A (a tick and a
+caption for a marker), P5 (two thumbs that may meet and never pass), P6 no ticks by default and B
+behind a `ticks` prop, P7 A (the 28px thumb, a 6px track and a 48px row at the touch size), P8 (the
+navigation column from top to bottom, its head at the bar's height), P9 (a mark-only head in the
+rail, a full-width bar at phone width), P10 A (`bar="frame" | "content"`, default `frame`) and P11 A
+(the bar stays while the content scrolls). The page's banner still reads "proposed", as the earlier
+stage pages do after their approval. The page draws each look in a light pane and a dark one; **no
+figure on it was computed for it**: every figure it quotes is an existing contract entry, and the
+pairings it names as new are unmeasured.
+
+The page's three open points, decided as it recommends:
+
+1. **The brand goes to the head of the navigation column** behind a new prop of `NavSidebar`,
+   `columnBrand`: the column draws its brand outside a drawer too, in the drawer head's look.
+2. **In `content` mode the footer sits under the content column only**, because the column runs to
+   the bottom of the frame.
+3. **The third concerns the slider** and is recorded with it, in its own commit.
+
+The page records the whole stage. The frame lands first; the `Slider` family follows in its own
+commit, which records what it draws differently from the page.
+
+**What the shipped parts do differently from the page:** recorded below as each part lands.

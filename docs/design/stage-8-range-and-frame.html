@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 8, range and frame</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 8 mockups — a Slider (one or two thumbs on a horizontal track) and the
+   sidebar frame with its top bar over the content column only. A PROPOSAL
+   awaiting approval, not a record of one.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius: `form-field/FormField.vue` (grid gap-1.5,
+   hint, error), `label/Label.vue` (text-sm font-medium), `input/Input.vue`
+   (h-8, the --muted-foreground resting edge, the invalid recipe),
+   `switch/Switch.vue` (a --background thumb on a --primary track),
+   `toast/ToastHost.vue` (a --primary bar on a --muted track),
+   `tooltip/Tooltip.vue` (TIP), `settings/settingsClasses.ts` (SETTINGS_BLOCK),
+   `card/Card.vue`, `frames/FrameSidebar.vue` (the regions),
+   `nav/navClasses.ts` (navSidebarClass, the rail, navRowClass,
+   navRowCurrentClass, navDrawerHeadClass), and `wave-3-layout.html` (the bar).
+   The touch sizes follow `packages/tokens/src/control-size.css`.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover, focus,
+   dragging and open states are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:96ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.rec{display:inline-flex;align-items:center;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;line-height:1.5;font-weight:700;background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash);vertical-align:1px}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(384px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.cols3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols3>*{min-width:0}
+.vr{display:grid;gap:8px}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:flex;flex-direction:column;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cd.pad{padding:16px 18px}
+
+/* ======================= SLIDER ============================================= */
+/* The wrapper: FormField's `grid gap-1.5`. It carries the thumb size and the track
+   thickness, so the track, the fill, the thumbs, the marks and the end labels share
+   one position formula: a thumb's centre runs from th/2 to 100% - th/2, as the
+   headless slider keeps a thumb inside its bounds. */
+.sld{--th:16px;--tk:4px;display:grid;gap:6px;min-width:0}
+/* Label line. Label: text-sm leading-none font-medium */
+.ll{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.ll .lb{font-size:14px;line-height:1;font-weight:500}
+/* NEW P2 A: the value at the end of the label line, the body ink, tabular figures */
+.ll .vl{flex:none;font-size:14px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground)}
+/* FormField hint and error */
+.sld>.hi{font-size:12px;color:var(--muted-foreground)}
+.sld>.er{font-size:14px;color:var(--destructive)}
+/* The control row: 20px, so a 16px thumb and its 2px focus gap fit; the field's 32px is
+   not copied, a slider has no box. */
+.rg{position:relative;height:20px;cursor:pointer;touch-action:none}
+.rg-t{position:absolute;left:0;right:0;top:50%;height:var(--tk);transform:translateY(-50%);border-radius:99px;background:var(--muted);overflow:hidden}
+/* the filled part, --primary on the --muted track (the toast's bar on its track) */
+.rg-f{position:absolute;top:0;bottom:0;left:0;width:calc(var(--th) / 2 + (100% - var(--th)) * var(--v));background:var(--primary)}
+.rg-f.rng{left:calc(var(--th) / 2 + (100% - var(--th)) * var(--a));width:calc((100% - var(--th)) * (var(--b) - var(--a)))}
+/* the thumb: an edge (--edge) and whatever stands outside it (--out) */
+.rg-h{--edge:inset 0 0 0 2px var(--primary);--out:0 0 #0000;position:absolute;top:50%;left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));z-index:1;width:var(--th);height:var(--th);transform:translate(-50%,-50%);border-radius:50%;background:var(--background);box-shadow:var(--edge),var(--out);outline:none}
+/* A: 4px track, a --background thumb with a 2px --primary edge (the defaults above) */
+/* B: 6px track, a solid --primary thumb held off the fill by a 2px --background ring */
+.vB{--tk:6px}
+.vB .rg-h{--edge:0 0 0 2px var(--background);background:var(--primary)}
+/* C: the field's resting edge, 1px --muted-foreground */
+.vC .rg-h{--edge:inset 0 0 0 1px var(--muted-foreground)}
+/* hover: a 4px wash of --primary round the thumb (decoration) */
+.hov .rg-h{--out:0 0 0 4px color-mix(in oklab,var(--primary) 15%,transparent)}
+.vB.hov .rg-h{--out:0 0 0 6px color-mix(in oklab,var(--primary) 15%,transparent)}
+/* focus-visible: the recipe, a 2px --background gap and a 2px --ring */
+.foc .rg-h,.rg-h:focus-visible{--out:0 0 0 2px var(--background),0 0 0 4px var(--ring);box-shadow:var(--edge),var(--out)}
+.vB.foc .rg-h,.vB .rg-h:focus-visible{--out:0 0 0 4px var(--ring)}
+/* dragging: a wider wash, the grabbing pointer */
+.drag .rg,.drag .rg-h{cursor:grabbing}
+.drag .rg-h{--out:0 0 0 6px color-mix(in oklab,var(--primary) 20%,transparent)}
+.vB.drag .rg-h{--out:0 0 0 8px color-mix(in oklab,var(--primary) 20%,transparent)}
+/* disabled: the recipe's opacity-50 on the whole control, label included */
+.dis{opacity:.5}
+.dis .rg,.dis .rg-h{cursor:not-allowed}
+/* invalid: the thumb's edge in --destructive at full strength, and the halo pair */
+.inv .rg-h{--edge:inset 0 0 0 2px var(--destructive);--out:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.vB.inv .rg-h{--edge:0 0 0 2px var(--destructive);--out:0 0 0 5px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.vC.inv .rg-h{--edge:inset 0 0 0 1px var(--destructive)}
+.dark .inv .rg-h{--out:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.dark .vB.inv .rg-h{--out:0 0 0 5px color-mix(in oklab,var(--destructive) 40%,transparent)}
+/* NEW P3: the end labels, and P4's caption, on one 16px line under the track */
+.rg-e{position:relative;height:16px;font-size:12px;line-height:16px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.rg-e .mn{position:absolute;left:0}
+.rg-e .mx{position:absolute;right:0}
+.rg-e .cp{position:absolute;left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));transform:translateX(-50%);white-space:nowrap}
+/* NEW P4 A: the marker, a 2 x 12px tick across the track, under the thumb */
+.rg-m{position:absolute;top:50%;left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));width:2px;height:12px;transform:translate(-50%,-50%);border-radius:1px;background:var(--muted-foreground)}
+/* NEW P4 B: a notch above the track, 6px, no caption */
+.rg-n{position:absolute;top:calc(50% - var(--tk) / 2 - 8px);left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));transform:translateX(-50%);width:0;height:0;border:4px solid transparent;border-bottom:0;border-top:5px solid var(--muted-foreground)}
+/* NEW P2 B: the value in a read-only box after the track (the copy field's 40% --muted ground) */
+.rw{display:flex;align-items:center;gap:12px}
+.rw>.rg{flex:1;min-width:0}
+.vbx{flex:none;display:grid;place-items:center;min-width:84px;height:32px;padding:0 10px;border-radius:var(--radius);background:color-mix(in oklab,var(--muted) 40%,transparent);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+/* NEW P2 C: a bubble over the thumb while dragged or focused: TIP's look */
+.bub{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);padding:4px 8px;font-size:12px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+.bubroom{padding-top:30px}
+/* NEW P6 B: step ticks under the track, 1 x 5px --muted-foreground */
+.rg-k{position:absolute;top:calc(50% + var(--tk) / 2 + 3px);left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));width:1px;height:5px;transform:translateX(-50%);background:var(--muted-foreground)}
+/* NEW P6 C: step dots inside the track; on the fill they take --primary-foreground */
+.rg-d{position:absolute;top:50%;left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p));z-index:0;width:2px;height:2px;transform:translate(-50%,-50%);border-radius:50%;background:var(--muted-foreground)}
+.rg-d.on{background:var(--primary-foreground)}
+.tkroom{height:28px}
+/* NEW P7: touch. The radio circle's 28px thumb, a 6px track, a 48px row, 18px type */
+.tch{--th:28px;--tk:6px}
+.tch .rg{height:48px}
+.tch .ll .lb,.tch .ll .vl{font-size:18px}
+.tch .rg-e{font-size:14px;line-height:18px;height:18px}
+/* P7 B: a 20px thumb inside a 48px pressable area (drawn dashed: it is invisible) */
+.tch.t20 .rg-h{width:20px;height:20px}
+.tch.t20 .rg-h::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px dashed color-mix(in oklab,var(--muted-foreground) 60%,transparent)}
+/* the state grid */
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px 24px}
+.stg>div{display:grid;gap:8px;min-width:0}
+.stg .lab{margin:0}
+
+/* the composed card: SettingsCard's title line and description, SETTINGS_BLOCK rows */
+.sc-th{padding:14px 18px 0}
+.sc-t{margin:0;font-family:var(--font-sans);font-size:15px;font-weight:600;line-height:1.5;letter-spacing:0}
+.sc-d{padding:2px 18px 0;font-size:12.5px;color:var(--muted-foreground)}
+.sc-rows{margin-top:8px}
+.sb{padding:14px 18px;border-top:1px solid var(--border)}
+
+/* ======================= FRAMES ============================================ */
+/* Schematic, at true size: the bar 46px on --card (wave 3's record), the column 216px
+   on --sidebar with its 1px --sidebar-border end edge, the rail 56px. */
+.fr{display:grid;width:100%;max-width:720px;aspect-ratio:720/420;overflow:hidden;border-radius:12px;background:var(--background);color:var(--foreground);font-size:12px;box-shadow:0 0 0 1px var(--border)}
+.fr.today{grid-template:"bar bar" 46px "nav main" minmax(0,1fr) / 216px minmax(0,1fr)}
+.fr.content{grid-template:"nav bar" 46px "nav main" minmax(0,1fr) / 216px minmax(0,1fr)}
+.fr.rail{grid-template-columns:56px minmax(0,1fr)}
+.fr.phone{max-width:320px;aspect-ratio:320/560;grid-template:"bar" 46px "main" minmax(0,1fr) / minmax(0,1fr);position:relative}
+.fb{grid-area:bar;display:flex;align-items:center;gap:10px;min-width:0;padding:0 12px;border-bottom:1px solid var(--border);background:var(--card)}
+.fb .sp{flex:1}
+.fb .crumb{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb .crumb b{font-weight:600;color:var(--foreground)}
+.sbx{display:flex;flex:0 1 200px;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--muted-foreground);border-radius:7px;font-size:12px;color:var(--muted-foreground);min-width:0;white-space:nowrap;overflow:hidden}
+.sbx .ic{width:13px;height:13px}
+.av{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--muted);color:var(--foreground);font-size:10px;font-weight:700}
+.mb{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--foreground)}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.bm{display:inline-grid;grid-template-columns:repeat(2,5px);gap:2px}
+.bm i{display:block;width:5px;height:5px;border-radius:1px;background:var(--primary)}
+.bm i:nth-child(2){background:var(--accent-base)}
+.bw{font-family:var(--font-heading);font-weight:800;font-size:14px;letter-spacing:-.02em;white-space:nowrap}
+/* the column: navSidebarClass */
+.fn{grid-area:nav;display:flex;flex-direction:column;gap:1px;min-height:0;overflow:hidden;padding:8px 8px 12px;border-inline-end:1px solid var(--sidebar-border);background:var(--sidebar);color:var(--sidebar-foreground)}
+.rail .fn{align-items:center;padding:8px 6px 12px}
+/* NEW: the column's head, the drawer head's look (navDrawerHeadClass), at the bar's 46px so
+   the two bottom rules meet on one line */
+.fh{display:flex;flex:none;align-items:center;gap:10px;height:46px;box-sizing:border-box;margin:-8px -8px 8px;padding:0 8px 0 14px;border-bottom:1px solid var(--sidebar-border)}
+.rail .fh{align-self:stretch;justify-content:center;margin:-8px -6px 8px;padding:0}
+/* navSectionHeadClass and its title */
+.nsh{padding:11px 8px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground);white-space:nowrap}
+.rsep{flex:none;width:22px;height:1px;margin:6px 0;background:var(--sidebar-border)}
+/* navRowClass, at 30px */
+.nr{position:relative;display:flex;flex:none;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:6px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.nr .ic{width:14px;height:14px;opacity:.72}
+.nr.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.nr.cur .ic{opacity:1}
+.nr.cur::before{content:"";position:absolute;inset-inline-start:-8px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent-base)}
+.rail .nr{justify-content:center;width:38px;height:34px;padding:0}
+.rail .nr.cur::before{inset-inline-start:-6px}
+/* the content region: 18px 20px 24px */
+.fm{grid-area:main;display:grid;align-content:start;gap:12px;min-width:0;min-height:0;overflow:hidden;padding:18px 20px 24px}
+.fm h4{margin:0;font-family:var(--font-heading);font-size:18px;line-height:1.25;font-weight:700}
+.fm .sub{margin-top:-8px;font-size:12px;color:var(--muted-foreground)}
+.skc{display:grid;gap:8px;padding:12px 14px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.skc i{display:block;height:8px;border-radius:4px;background:var(--muted)}
+.skg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* the drawer at phone width: the dialog's scrim and its start-edge panel */
+.scrim{position:absolute;inset:0;background:color-mix(in oklab,black 45%,transparent)}
+.drw{position:absolute;inset-block:0;inset-inline-start:0;display:flex;flex-direction:column;gap:1px;width:min(85%,288px);padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 10px 30px color-mix(in oklab,black 25%,transparent)}
+.drw .fh{padding-inline-end:6px}
+.drw .fh .mb{margin-inline-start:auto}
+/* P11: a scrolled content region, the first card half under the bar */
+.fm.scrolled{padding-top:0}
+.fm.scrolled .skc:first-child{margin-top:-30px}
+.fr.mini{max-width:420px;aspect-ratio:420/240}
+.fr.mini.content{grid-template-columns:120px minmax(0,1fr)}
+.fr.mini .fh{height:46px}
+.fr.gone{grid-template:"nav main" minmax(0,1fr) / 120px minmax(0,1fr)}
+.fr.gone .fm{padding-top:0}
+.fr.gone .fbpart{height:20px;margin:0 -20px;display:flex;align-items:end;padding:0 12px 6px;border-bottom:1px solid var(--border);background:var(--card);font-size:11px;color:var(--muted-foreground)}
+/* code: the code surface and its ink */
+pre.code{margin:0;padding:12px 14px;overflow-x:auto;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8a2.8 2.8 0 0 1-4-4l8-8z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 8 — range and frame</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> Two subjects, drawn for the owner before their code is written: a new form family, <b>Slider</b> (one or two thumbs on a horizontal track, over the headless slider the packages already use), and the sidebar frame with its <b>top bar over the content column only</b>, the navigation column running from top to bottom.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each is drawn once in light and once in dark; the review bar switches the theme. Figures quoted are the contract's own, as CLAUDE.md records them; no figure was computed for this page, and the pairings that would be new are named as unmeasured. Names come from the bicycle workshop.</p>
+<p class="toc"><a class="lk" href="#p1">P1 Track and thumb</a><a class="lk" href="#p2">P2 Value</a><a class="lk" href="#p3">P3 Ends</a><a class="lk" href="#p4">P4 Marker</a><a class="lk" href="#p5">P5 Range</a><a class="lk" href="#p6">P6 Steps</a><a class="lk" href="#p7">P7 Touch</a><a class="lk" href="#composed">Composed</a><a class="lk" href="#p8">P8 Bar over content</a><a class="lk" href="#p9">P9 Rail and phone</a><a class="lk" href="#p10">P10 API</a><a class="lk" href="#p11">P11 Scroll</a><a class="lk" href="#decisions">Summary</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= P1. TRACK AND THUMB ======================= -->
+<section class="sec" id="p1">
+  <header>
+    <p class="n">Stage 8 · Slider · P1</p>
+    <h2>P1 — Track and thumb <span class="prop">proposed</span></h2>
+    <p>Three looks, each in six states. The track is <code>--muted</code> and the filled part <code>--primary</code>, the toast's bar on its track. Only the thumb and the track's thickness differ.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+
+    <p class="colh">A · 4px track, a 16px <code>--background</code> thumb with a 2px <code>--primary</code> edge <span>· recommended</span></p>
+    <div class="cd pad">
+      <div class="stg">
+        <div><p class="lab">rest</p><div class="sld vA"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4" role="slider" tabindex="0" aria-label="Keep finished jobs for" aria-valuemin="1" aria-valuemax="24" aria-valuenow="10" aria-valuetext="10 months"></span></div></div></div>
+        <div><p class="lab">hover</p><div class="sld vA hov"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">focus-visible (the recipe's ring on the thumb)</p><div class="sld vA foc"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">dragging</p><div class="sld vA drag"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.62"></div></div><span class="rg-h" data-new style="--p:.62"></span></div></div></div>
+        <div><p class="lab">disabled (opacity 50)</p><div class="sld vA dis"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">invalid (full-strength edge, halo)</p><div class="sld vA inv"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:22px">B · 6px track, a solid 16px <code>--primary</code> thumb, held off the fill by a 2px <code>--background</code> ring</p>
+    <div class="cd pad">
+      <div class="stg">
+        <div><p class="lab">rest</p><div class="sld vB"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">hover</p><div class="sld vB hov"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">focus-visible</p><div class="sld vB foc"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">dragging</p><div class="sld vB drag"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.62"></div></div><span class="rg-h" data-new style="--p:.62"></span></div></div></div>
+        <div><p class="lab">disabled</p><div class="sld vB dis"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">invalid</p><div class="sld vB inv"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:22px">C · 4px track, a <code>--background</code> thumb with the field's 1px <code>--muted-foreground</code> resting edge</p>
+    <div class="cd pad">
+      <div class="stg">
+        <div><p class="lab">rest</p><div class="sld vC"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">hover</p><div class="sld vC hov"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">focus-visible</p><div class="sld vC foc"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">dragging</p><div class="sld vC drag"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.62"></div></div><span class="rg-h" data-new style="--p:.62"></span></div></div></div>
+        <div><p class="lab">disabled</p><div class="sld vC dis"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+        <div><p class="lab">invalid</p><div class="sld vC inv"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.4"></div></div><span class="rg-h" data-new style="--p:.4"></span></div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended) is the switch's look turned sideways: a <code>--background</code> thumb on a <code>--primary</code> fill. The 2px edge is <code>--primary</code> against a card, an existing indicator (5.79 at worst), and stays visible where the thumb sits on the unfilled track.</li>
+    <li><b>B</b> needs the <code>--background</code> ring to part the thumb from a fill of the same colour, which reads as a focus gap at rest. <b>C</b>'s thin grey edge on a <code>--primary</code> fill is a pairing nothing measures, and the thumb looks like an empty field rather than a handle.</li>
+    <li><b>The track</b> is <code>--muted</code> against a card, a faint tint (the toast's track: 1.09 to 1.18, recorded, not enforced); the fill carries the value, <code>--primary</code> on <code>--muted</code> (5.32 at worst, enforced).</li>
+    <li><b>Focus</b> is the recipe: 2px ring, 2px <code>--background</code> gap, on the thumb, never on the track. <b>Hover and dragging</b> add a 4px and a 6px wash of <code>--primary</code> round the thumb; it is decoration, and dragging by pointer draws no ring.</li>
+    <li><b>Disabled</b> fades the whole field, label included, by 50%. <b>Invalid</b> turns the thumb's edge <code>--destructive</code> at full strength with the 3px halo (20%, 40% in dark); the fill stays <code>--primary</code>.</li>
+  </ul>
+</section>
+
+<!-- ======================= P2. VALUE ======================= -->
+<section class="sec" id="p2">
+  <header>
+    <p class="n">Stage 8 · Slider · P2</p>
+    <h2>P2 — Where the current value is shown <span class="prop">proposed</span></h2>
+    <p>The value goes through a formatter, so it carries its unit. The same text is the thumb's <code>aria-valuetext</code>.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols3">
+      <div class="vr"><p class="colh" style="margin:0">A · at the end of the label line <span>· recommended</span></p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl" data-new>30 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.16"></div></div><span class="rg-h" style="--p:.16"></span></div></div>
+          <div class="sld vA" style="margin-top:18px"><div class="ll"><span class="lb">Photo size limit</span><span class="vl" data-new>250 MB</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.49"></div></div><span class="rg-h" style="--p:.49"></span></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · in a read-only box after the track</p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Keep finished jobs for</span></div>
+            <div class="rw"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.16"></div></div><span class="rg-h" style="--p:.16"></span></div><span class="vbx" data-new>30 days</span></div></div>
+          <div class="sld vA" style="margin-top:18px"><div class="ll"><span class="lb">Photo size limit</span></div>
+            <div class="rw"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.49"></div></div><span class="rg-h" style="--p:.49"></span></div><span class="vbx" data-new>250 MB</span></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · a bubble over the thumb, only while dragged or focused</p>
+        <div class="cd pad">
+          <div class="sld vA foc"><div class="ll"><span class="lb">Keep finished jobs for</span></div>
+            <div class="bubroom"><div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.16"></div></div><span class="rg-h" style="--p:.16"><span class="bub" data-new>30 days</span></span></div></div></div>
+          <div class="sld vA" style="margin-top:10px"><div class="ll"><span class="lb">Photo size limit</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.49"></div></div><span class="rg-h" style="--p:.49"></span></div></div>
+          <p class="lab">The second slider is at rest: its value is not on screen.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): the value is always visible, sits where the eye reads the label, costs no width beside the track and adds no element under it. <code>--foreground</code> on a card, an existing pair (14.11 at worst), at weight 600 with tabular figures so it does not jitter while dragging.</li>
+    <li><b>B</b> takes 84px or more off the track, and a box that looks like a field invites typing it does not take. Its ground is the copy field's 40% <code>--muted</code> wash, an existing pair.</li>
+    <li><b>C</b> hides the value at rest, which is when a settings page is read. The bubble is the tooltip's look (15.29 at worst).</li>
+  </ul>
+</section>
+
+<!-- ======================= P3. ENDS ======================= -->
+<section class="sec" id="p3">
+  <header>
+    <p class="n">Stage 8 · Slider · P3</p>
+    <h2>P3 — Min and max under the track ends <span class="prop">proposed</span></h2>
+    <p>Through the same formatter, in <code>--muted-foreground</code> at 12px, aligned to the track's ends.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · shown <span>· recommended</span></p>
+        <div class="cd pad"><div class="sld vA"><div class="ll"><span class="lb">Photo size limit</span><span class="vl">250 MB</span></div>
+          <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.49"></div></div><span class="rg-h" style="--p:.49"></span></div>
+          <div class="rg-e" data-new><span class="mn">10 MB</span><span class="mx">500 MB</span></div></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · not shown</p>
+        <div class="cd pad"><div class="sld vA"><div class="ll"><span class="lb">Photo size limit</span><span class="vl">250 MB</span></div>
+          <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.49"></div></div><span class="rg-h" style="--p:.49"></span></div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended, on by default with a prop to turn it off): without the ends a person cannot tell how far the range goes before dragging. <code>--muted-foreground</code> on a card is an existing pair (4.73 at worst). The ends are hidden from assistive technology; the thumb's <code>aria-valuemin</code> and <code>aria-valuemax</code> say them.</li>
+  </ul>
+</section>
+
+<!-- ======================= P4. MARKER ======================= -->
+<section class="sec" id="p4">
+  <header>
+    <p class="n">Stage 8 · Slider · P4</p>
+    <h2>P4 — A marker for a recommended or default value <span class="prop">proposed</span></h2>
+    <p>One marker per slider, with an optional caption.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a tick across the track, a caption under it <span>· recommended</span></p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">18 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.739"></div></div><span class="rg-m" data-new style="--p:.478"></span><span class="rg-h" style="--p:.739"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="cp" data-new style="--p:.478">Default: 12 months</span><span class="mx">24 months</span></div></div>
+          <div class="sld vA" style="margin-top:20px"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">12 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.478"></div></div><span class="rg-m" data-new style="--p:.478"></span><span class="rg-h" style="--p:.478"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="cp" data-new style="--p:.478">Default: 12 months</span><span class="mx">24 months</span></div></div>
+          <p class="lab">Below: the thumb sits on the marker. The thumb covers the tick; the caption stays, unchanged.</p>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a notch above the track, no caption</p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">18 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.739"></div></div><span class="rg-n" data-new style="--p:.478"></span><span class="rg-h" style="--p:.739"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="mx">24 months</span></div>
+            <p class="hi">The default is 12 months.</p></div>
+          <div class="sld vA" style="margin-top:20px"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">12 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.478"></div></div><span class="rg-n" data-new style="--p:.478"></span><span class="rg-h" style="--p:.478"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="mx">24 months</span></div>
+            <p class="hi">The default is 12 months.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): a 2 &times; 12px tick in <code>--muted-foreground</code> (against a card 4.74 at worst, the existing indicator) and a caption on the ends' line, centred under it. The caption goes into the thumb's <code>aria-describedby</code>, so the default is announced too.</li>
+    <li><b>On the marker</b> nothing changes colour: the thumb hides the tick and the value at the end of the label line already reads the same as the caption.</li>
+    <li><b>A caption that would collide</b> with an end label (a marker near an end) drops the end label on that side, rather than taking a second line. To check in code with long units.</li>
+    <li><b>B</b> is smaller but needs the hint to say what the notch means.</li>
+  </ul>
+</section>
+
+<!-- ======================= P5. RANGE ======================= -->
+<section class="sec" id="p5">
+  <header>
+    <p class="n">Stage 8 · Slider · P5</p>
+    <h2>P5 — The range variant: two thumbs <span class="prop">proposed</span></h2>
+    <p>The filled part runs between the thumbs. The value is shown as "from – to" with one unit, an en dash with spaces.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">rest; the second thumb focused</p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Reminder window after pickup</span><span class="vl" data-new>10 – 40 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f rng" data-new style="--a:.1;--b:.4"></div></div><span class="rg-h" data-new style="--p:.1" role="slider" aria-label="From" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10" aria-valuetext="10 days"></span><span class="rg-h" data-new style="--p:.4" role="slider" aria-label="To" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40 days"></span></div>
+            <div class="rg-e"><span class="mn">0 days</span><span class="mx">100 days</span></div></div>
+          <div class="sld vA foc" style="margin-top:20px"><div class="ll"><span class="lb">Reminder window after pickup</span><span class="vl" data-new>10 – 40 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f rng" style="--a:.1;--b:.4"></div></div><span class="rg-h" style="--p:.1;--out:0 0 #0000"></span><span class="rg-h" style="--p:.4"></span></div>
+            <div class="rg-e"><span class="mn">0 days</span><span class="mx">100 days</span></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">the two thumbs meet</p>
+        <div class="cd pad">
+          <div class="sld vA"><div class="ll"><span class="lb">Reminder window after pickup</span><span class="vl" data-new>30 – 30 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f rng" style="--a:.3;--b:.3"></div></div><span class="rg-h" style="--p:.3"></span><span class="rg-h" style="--p:.3"></span></div>
+            <div class="rg-e"><span class="mn">0 days</span><span class="mx">100 days</span></div></div>
+          <p class="lab">The thumbs may meet but not pass each other (the engine's <code>minStepsBetweenThumbs</code> at 0). The later thumb is drawn on top; a press on the pair moves the one the pointer travels toward.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li>Same track, same thumbs, two tab stops. Each thumb is named by the label contract ("From", "To"), the field's label naming the group.</li>
+    <li>"30 – 30 days" is written as given; whether the formatter folds it to "30 days" is the caller's.</li>
+  </ul>
+</section>
+
+<!-- ======================= P6. STEPS ======================= -->
+<section class="sec" id="p6">
+  <header>
+    <p class="n">Stage 8 · Slider · P6</p>
+    <h2>P6 — Tick marks for a coarse step <span class="prop">proposed</span></h2>
+    <p>A step of 5 on 0 to 50: eleven stops.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols3">
+      <div class="vr"><p class="colh" style="margin:0">A · no ticks <span>· recommended as the default</span></p>
+        <div class="cd pad"><div class="sld vA"><div class="ll"><span class="lb">Spare tubes kept in stock</span><span class="vl">25</span></div>
+          <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.5"></div></div><span class="rg-h" style="--p:.5"></span></div>
+          <div class="rg-e"><span class="mn">0</span><span class="mx">50</span></div></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · ticks under the track <span>· recommended behind a prop</span></p>
+        <div class="cd pad"><div class="sld vA"><div class="ll"><span class="lb">Spare tubes kept in stock</span><span class="vl">25</span></div>
+          <div class="rg tkroom"><div class="rg-t"><div class="rg-f" style="--v:.5"></div></div><span class="rg-k" data-new style="--p:0"></span><span class="rg-k" style="--p:.1"></span><span class="rg-k" style="--p:.2"></span><span class="rg-k" style="--p:.3"></span><span class="rg-k" style="--p:.4"></span><span class="rg-k" style="--p:.5"></span><span class="rg-k" style="--p:.6"></span><span class="rg-k" style="--p:.7"></span><span class="rg-k" style="--p:.8"></span><span class="rg-k" style="--p:.9"></span><span class="rg-k" style="--p:1"></span><span class="rg-h" style="--p:.5"></span></div>
+          <div class="rg-e"><span class="mn">0</span><span class="mx">50</span></div></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · dots inside the track</p>
+        <div class="cd pad"><div class="sld vB"><div class="ll"><span class="lb">Spare tubes kept in stock</span><span class="vl">25</span></div>
+          <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.5"></div></div><span class="rg-d on" data-new style="--p:0"></span><span class="rg-d on" style="--p:.1"></span><span class="rg-d on" style="--p:.2"></span><span class="rg-d on" style="--p:.3"></span><span class="rg-d on" style="--p:.4"></span><span class="rg-d" style="--p:.6"></span><span class="rg-d" style="--p:.7"></span><span class="rg-d" style="--p:.8"></span><span class="rg-d" style="--p:.9"></span><span class="rg-d" style="--p:1"></span><span class="rg-h" style="--p:.5"></span></div>
+          <div class="rg-e"><span class="mn">0</span><span class="mx">50</span></div></div>
+          <p class="lab">Drawn on B's 6px track; on a 4px track the dots are too small to read.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>No ticks by default</b>: the thumb snaps, and the value at the end of the label line shows each stop. <b>A <code>ticks</code> prop draws B</b>: 1 &times; 5px lines in <code>--muted-foreground</code>, 3px under the track, which adds 8px to the row. The component ignores the prop above 21 stops, where ticks merge.</li>
+    <li><b>C</b> puts <code>--primary-foreground</code> dots on the fill (an existing pair at 4.5) and <code>--muted-foreground</code> dots on <code>--muted</code> (the existing indicator, 4.35 at worst), but at 2 to 3px a dot is below what anyone reads reliably.</li>
+  </ul>
+</section>
+
+<!-- ======================= P7. TOUCH ======================= -->
+<section class="sec" id="p7">
+  <header>
+    <p class="n">Stage 8 · Slider · P7</p>
+    <h2>P7 — The touch control size <span class="prop">proposed</span></h2>
+    <p>Under <code>data-brix-control-size='touch'</code>: a 48px row, 18px type, as every touch control. Drawn here with the touch figures, not with the attribute.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a 28px thumb on a 6px track, in a 48px row <span>· recommended</span></p>
+        <div class="cd pad">
+          <div class="sld vA tch"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">18 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.739"></div></div><span class="rg-h" data-new style="--p:.739"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="mx">24 months</span></div></div>
+          <div class="sld vA tch foc" style="margin-top:18px"><div class="ll"><span class="lb">Reminder window after pickup</span><span class="vl">10 – 40 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f rng" style="--a:.1;--b:.4"></div></div><span class="rg-h" style="--p:.1;--out:0 0 #0000"></span><span class="rg-h" data-new style="--p:.4"></span></div>
+            <div class="rg-e"><span class="mn">0 days</span><span class="mx">100 days</span></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a 20px thumb inside a 48px pressable area (dashed: not drawn)</p>
+        <div class="cd pad">
+          <div class="sld vA tch t20"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">18 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.739"></div></div><span class="rg-h" data-new style="--p:.739"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="mx">24 months</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): the thumb is the radio circle's and the switch thumb's 28px, so a finger sees what it holds. The whole 48px row is pressable; a press on the track moves the nearest thumb there. Rules go into <code>control-size.css</code> by <code>data-slot</code>, as every family's do.</li>
+    <li><b>B</b> keeps the look small and hides the target, which the 48 &times; 48 floor's test can measure but a person cannot see.</li>
+  </ul>
+</section>
+
+<!-- ======================= COMPOSED ======================= -->
+<section class="sec" id="composed">
+  <header>
+    <p class="n">Stage 8 · Slider · composed</p>
+    <h2>The recommendations together, in a settings card</h2>
+    <p>A: <code>--primary</code>-edged thumb; value on the label line; ends shown; a default marker; a range; label, hint and error through <code>FormField</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cd" style="max-width:620px">
+      <div class="sc-th"><h3 class="sc-t">Workshop records</h3></div>
+      <p class="sc-d">How long the workshop keeps what it no longer needs every day.</p>
+      <div class="sc-rows">
+        <div class="sb">
+          <div class="sld vA"><div class="ll"><span class="lb">Keep finished jobs for</span><span class="vl">18 months</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.739"></div></div><span class="rg-m" style="--p:.478"></span><span class="rg-h" data-new style="--p:.739" role="slider" tabindex="0" aria-label="Keep finished jobs for" aria-valuemin="1" aria-valuemax="24" aria-valuenow="18" aria-valuetext="18 months"></span></div>
+            <div class="rg-e"><span class="mn">1 month</span><span class="cp" style="--p:.478">Default: 12 months</span><span class="mx">24 months</span></div>
+            <p class="hi">Older finished jobs move to the archive. Invoices are kept regardless.</p></div>
+        </div>
+        <div class="sb">
+          <div class="sld vA inv"><div class="ll"><span class="lb">Photo size limit</span><span class="vl">20 MB</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f" style="--v:.02"></div></div><span class="rg-h" data-new style="--p:.02" role="slider" tabindex="0" aria-label="Photo size limit" aria-invalid="true" aria-valuemin="10" aria-valuemax="500" aria-valuenow="20" aria-valuetext="20 MB"></span></div>
+            <div class="rg-e"><span class="mn">10 MB</span><span class="mx">500 MB</span></div>
+            <p class="hi">Applies to photos attached to a repair job.</p>
+            <p class="er" role="alert">Set at least 50 MB while frame photos are taken in full size.</p></div>
+        </div>
+        <div class="sb">
+          <div class="sld vA"><div class="ll"><span class="lb">Reminder window after pickup</span><span class="vl">10 – 40 days</span></div>
+            <div class="rg"><div class="rg-t"><div class="rg-f rng" style="--a:.1;--b:.4"></div></div><span class="rg-h" style="--p:.1" role="slider" tabindex="0" aria-label="From" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10" aria-valuetext="10 days"></span><span class="rg-h" style="--p:.4" role="slider" tabindex="0" aria-label="To" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40 days"></span></div>
+            <div class="rg-e"><span class="mn">0 days</span><span class="mx">100 days</span></div>
+            <p class="hi">Customers get one service reminder inside this window.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= P8. BAR OVER CONTENT ======================= -->
+<section class="sec" id="p8">
+  <header>
+    <p class="n">Stage 8 · FrameSidebar · P8</p>
+    <h2>P8 — The bar over the content column only <span class="prop">proposed</span></h2>
+    <p>Today the bar spans the frame, over the column and the content. In the new arrangement the column runs from top to bottom and its own head holds the brand, at the bar's height, so the two bottom rules meet on one line.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols" style="grid-template-columns:repeat(auto-fill,minmax(min(540px,100%),1fr))">
+      <div class="vr"><p class="colh" style="margin:0">Today · <code>bar="frame"</code> <span>· unchanged, the default</span></p>
+        <div class="fr today" aria-hidden="true">
+          <div class="fb"><span class="brand"><span class="bm"><i></i><i></i><i></i><i></i></span><span class="bw">Workshop</span></span><span class="sp"></span><span class="sbx"><svg class="ic"><use href="#i-search"/></svg>Search jobs, customers…</span><span class="av">HV</span></div>
+          <div class="fn">
+            <div class="nsh">Bench</div>
+            <div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg>Repair jobs</div>
+            <div class="nr"><svg class="ic"><use href="#i-cal"/></svg>Calendar</div>
+            <div class="nr"><svg class="ic"><use href="#i-users"/></svg>Customers</div>
+            <div class="nsh">Shelf</div>
+            <div class="nr"><svg class="ic"><use href="#i-box"/></svg>Parts</div>
+            <div class="nr"><svg class="ic"><use href="#i-gear"/></svg>Settings</div>
+          </div>
+          <div class="fm"><h4>Repair jobs</h4><p class="sub">12 on the bench, 3 waiting for parts</p>
+            <div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div>
+            <div class="skg"><div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div><div class="skc"><i style="width:50%"></i><i style="width:80%"></i></div></div></div>
+        </div>
+        <p class="lab">The bar is the frame's first row; the column's end edge starts under it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">New · <code>bar="content"</code></p>
+        <div class="fr content" aria-hidden="true">
+          <div class="fn" data-new>
+            <div class="fh" data-new><span class="bm"><i></i><i></i><i></i><i></i></span><span class="bw">Workshop</span></div>
+            <div class="nsh">Bench</div>
+            <div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg>Repair jobs</div>
+            <div class="nr"><svg class="ic"><use href="#i-cal"/></svg>Calendar</div>
+            <div class="nr"><svg class="ic"><use href="#i-users"/></svg>Customers</div>
+            <div class="nsh">Shelf</div>
+            <div class="nr"><svg class="ic"><use href="#i-box"/></svg>Parts</div>
+            <div class="nr"><svg class="ic"><use href="#i-gear"/></svg>Settings</div>
+          </div>
+          <div class="fb" data-new><span class="crumb">Bench / <b>Repair jobs</b></span><span class="sp"></span><span class="sbx"><svg class="ic"><use href="#i-search"/></svg>Search jobs, customers…</span><span class="av">HV</span></div>
+          <div class="fm"><h4>Repair jobs</h4><p class="sub">12 on the bench, 3 waiting for parts</p>
+            <div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div>
+            <div class="skg"><div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div><div class="skc"><i style="width:50%"></i><i style="width:80%"></i></div></div></div>
+        </div>
+        <p class="lab">The column's <code>--sidebar-border</code> end edge runs the full height. The brand moves from the bar to the column's head (46px, a <code>--sidebar-border</code> rule under it, the complete drawer's head look). The bar starts at the column's edge.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The column's head is the caller's</b>, in the <code>nav</code> slot above the column (or in the column's own <code>top</code>); the frame draws no brand. The proposal is that <code>NavSidebar</code> takes a <code>brand</code> outside the drawer too and draws the drawer's head row for it, so the head and the drawer look the same. Its height follows the bar's: the frame already measures the bar into <code>--brix-frame-bar-height</code>, and the head takes that as its minimum, so the two rules meet whatever the bar holds.</li>
+    <li><b>The footer</b>, which today spans the frame under the column, goes under the content column only in <code>content</code> mode, for the same reason: the column runs to the bottom.</li>
+    <li><b>No new pairing</b>: the bar, the column, its rows and the rules are the shipped parts on their shipped grounds. The two rules meeting are <code>--border</code> and <code>--sidebar-border</code>, one value in every shipped theme.</li>
+  </ul>
+</section>
+
+<!-- ======================= P9. RAIL AND PHONE ======================= -->
+<section class="sec" id="p9">
+  <header>
+    <p class="n">Stage 8 · FrameSidebar · P9</p>
+    <h2>P9 — With the rail, and at phone width <span class="prop">proposed</span></h2>
+    <p>The rail keeps the arrangement: the head shrinks to the mark. At phone width there is no column, so there is nothing for the bar to sit beside: the bar is full width, as today, and holds the menu button that opens the drawer.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr"><p class="colh" style="margin:0">The rail, 56px, <code>bar="content"</code></p>
+      <div class="fr content rail" aria-hidden="true">
+        <div class="fn">
+          <div class="fh" data-new><span class="bm"><i></i><i></i><i></i><i></i></span></div>
+          <div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg></div>
+          <div class="nr"><svg class="ic"><use href="#i-cal"/></svg></div>
+          <div class="nr"><svg class="ic"><use href="#i-users"/></svg></div>
+          <div class="rsep"></div>
+          <div class="nr"><svg class="ic"><use href="#i-box"/></svg></div>
+          <div class="nr"><svg class="ic"><use href="#i-gear"/></svg></div>
+        </div>
+        <div class="fb" data-new><span class="crumb">Bench / <b>Repair jobs</b></span><span class="sp"></span><span class="sbx"><svg class="ic"><use href="#i-search"/></svg>Search jobs, customers…</span><span class="av">HV</span></div>
+        <div class="fm"><h4>Repair jobs</h4><p class="sub">12 on the bench, 3 waiting for parts</p>
+          <div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div>
+          <div class="skg"><div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div><div class="skc"><i style="width:50%"></i><i style="width:80%"></i></div></div></div>
+      </div>
+    </div>
+    <div class="cols3" style="margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),340px))">
+      <div class="vr"><p class="colh" style="margin:0">Phone, drawer shut <span>· the bar is full width in both modes</span></p>
+        <div class="fr phone" aria-hidden="true">
+          <div class="fb"><span class="mb"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand"><span class="bm"><i></i><i></i><i></i><i></i></span><span class="bw">Workshop</span></span><span class="sp"></span><span class="av">HV</span></div>
+          <div class="fm"><h4>Repair jobs</h4><p class="sub">12 on the bench</p>
+            <div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div>
+            <div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div>
+            <div class="skc"><i style="width:50%"></i><i style="width:80%"></i></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Phone, drawer open</p>
+        <div class="fr phone" aria-hidden="true">
+          <div class="fb"><span class="mb"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand"><span class="bm"><i></i><i></i><i></i><i></i></span><span class="bw">Workshop</span></span><span class="sp"></span><span class="av">HV</span></div>
+          <div class="fm"><h4>Repair jobs</h4><p class="sub">12 on the bench</p>
+            <div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div></div>
+          <div class="scrim"></div>
+          <div class="drw">
+            <div class="fh"><span class="bm"><i></i><i></i><i></i><i></i></span><span class="bw">Workshop</span><span class="mb"><svg class="ic"><use href="#i-x"/></svg></span></div>
+            <div class="nsh">Bench</div>
+            <div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg>Repair jobs</div>
+            <div class="nr"><svg class="ic"><use href="#i-cal"/></svg>Calendar</div>
+            <div class="nr"><svg class="ic"><use href="#i-users"/></svg>Customers</div>
+            <div class="nsh">Shelf</div>
+            <div class="nr"><svg class="ic"><use href="#i-box"/></svg>Parts</div>
+          </div>
+        </div>
+        <p class="lab">The drawer's head is the same row the column carries on a wide screen.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Rail</b>: the head is the mark alone, centred in 56px. The rail's current row keeps its bar.</li>
+    <li><b>Phone</b>: with the <code>nav</code> slot empty or the column moved into a drawer, <code>bar="content"</code> lays out exactly as <code>bar="frame"</code>. The brand returns to the bar there, which is the caller's to put in the <code>bar</code> slot below the breakpoint.</li>
+  </ul>
+</section>
+
+<!-- ======================= P10. API ======================= -->
+<section class="sec" id="p10">
+  <header>
+    <p class="n">Stage 8 · FrameSidebar · P10</p>
+    <h2>P10 — How a caller asks for it <span class="prop">proposed</span></h2>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a prop, one slot <span>· recommended</span></p>
+<pre class="code">&lt;FrameSidebar bar="content"&gt;
+  &lt;template #bar&gt;…&lt;/template&gt;
+  &lt;template #nav&gt;
+    &lt;NavSidebar :nodes="nodes" brand="Workshop" /&gt;
+  &lt;/template&gt;
+  …
+&lt;/FrameSidebar&gt;
+
+// bar?: 'frame' | 'content'   default 'frame'</pre>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a second slot</p>
+<pre class="code">&lt;FrameSidebar&gt;
+  &lt;template #bar&gt;…&lt;/template&gt;          // across the frame
+  &lt;template #content-bar&gt;…&lt;/template&gt;  // over the content
+  &lt;template #nav&gt;…&lt;/template&gt;
+  …
+&lt;/FrameSidebar&gt;
+
+// both slots at once: two bars, two heights</pre>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): one bar, placed one of two ways. A frame without the prop draws what it draws today. There is no new combination to test, and both scroll modes keep one measured bar height in <code>--brix-frame-bar-height</code>.</li>
+    <li><b>B</b> allows a bar across the frame and a second bar over the content at the same time: four combinations, two heights to measure, and a sticky navigation region that would have to sit under one bar and beside the other.</li>
+    <li>React takes the same prop under the same name.</li>
+  </ul>
+</section>
+
+<!-- ======================= P11. SCROLL ======================= -->
+<section class="sec" id="p11">
+  <header>
+    <p class="n">Stage 8 · FrameSidebar · P11</p>
+    <h2>P11 — Does the bar scroll with the content? <span class="prop">proposed</span></h2>
+    <p>Both drawn with the content scrolled by 30px.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · the bar stays <span>· recommended, as today</span></p>
+        <div class="fr mini content" aria-hidden="true">
+          <div class="fn"><div class="fh"><span class="bm"><i></i><i></i><i></i><i></i></span></div><div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg>Jobs</div><div class="nr"><svg class="ic"><use href="#i-users"/></svg>Customers</div></div>
+          <div class="fb"><span class="crumb"><b>Repair jobs</b></span><span class="sp"></span><span class="av">HV</span></div>
+          <div class="fm scrolled"><div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the bar scrolls away with the content</p>
+        <div class="fr mini gone" aria-hidden="true">
+          <div class="fn"><div class="fh"><span class="bm"><i></i><i></i><i></i><i></i></span></div><div class="nr cur"><svg class="ic"><use href="#i-wrench"/></svg>Jobs</div><div class="nr"><svg class="ic"><use href="#i-users"/></svg>Customers</div></div>
+          <div class="fm"><div class="fbpart">the last 16px of the bar</div><div class="skc"><i style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="skc"><i style="width:60%"></i><i style="width:90%"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): the bar stays, as it does today in both scroll modes. In <code>scroll="region"</code> the content region is the only scroller and sits under the bar. In <code>scroll="document"</code> the bar sticks at the top over the content column (<code>sticky top-0 z-30</code>), and the column sticks at <code>top: 0</code> at the viewport's full height, no longer under the bar.</li>
+    <li><b>B</b> leaves the column's head with no partner line, and the search and the account menu scroll out of reach.</li>
+  </ul>
+</section>
+
+<!-- ======================= SUMMARY ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 8 · for the owner</p>
+    <h2>Summary</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>P1 Track and thumb</td><td>A 4px track, <code>--background</code> thumb, 2px <code>--primary</code> edge · B 6px, solid thumb · C grey edge</td><td><b>A</b></td></tr>
+      <tr><td>P2 Value</td><td>A end of the label line · B read-only box · C bubble while active</td><td><b>A</b></td></tr>
+      <tr><td>P3 Min and max</td><td>A shown · B not shown</td><td><b>A</b>, on by default, can be turned off</td></tr>
+      <tr><td>P4 Marker</td><td>A tick and caption · B notch, no caption</td><td><b>A</b>; the thumb covers the tick, the caption stays</td></tr>
+      <tr><td>P5 Range</td><td>two thumbs, fill between, "10 – 40 days"</td><td>as drawn; thumbs may meet, not pass</td></tr>
+      <tr><td>P6 Steps</td><td>A no ticks · B ticks under the track · C dots in the track</td><td><b>A</b> by default, <b>B</b> behind a <code>ticks</code> prop</td></tr>
+      <tr><td>P7 Touch</td><td>A 28px thumb, 6px track, 48px row · B 20px thumb in a hidden 48px area</td><td><b>A</b></td></tr>
+      <tr><td>P8 Bar over content</td><td>today beside the new arrangement</td><td>column top to bottom, head at the bar's height</td></tr>
+      <tr><td>P9 Rail and phone</td><td>rail: mark-only head · phone: no column</td><td>at phone width the bar is full width, as today</td></tr>
+      <tr><td>P10 API</td><td>A <code>bar="frame" | "content"</code> · B a <code>#content-bar</code> slot</td><td><b>A</b>, default <code>frame</code></td></tr>
+      <tr><td>P11 Scroll</td><td>A the bar stays · B it scrolls away</td><td><b>A</b>, as today</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry as CLAUDE.md records it. New and unmeasured: the thumb's <code>--primary</code> edge against the <code>--muted</code> track (the toast's bar entry is the same pair, 5.32), the hover and dragging washes round the thumb (decoration), and C's <code>--muted-foreground</code> edge on a <code>--primary</code> fill. A slider entry would name the toast's track and bar entries as sites.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
