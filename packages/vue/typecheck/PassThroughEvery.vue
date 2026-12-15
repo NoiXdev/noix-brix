@@ -29,6 +29,7 @@ import {
     Chip,
     ChipGroup,
     ColourPicker,
+    Combobox,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -177,6 +178,10 @@ function noop(): void {}
     <ColourPicker v-bind="need(ColourPicker)" title="x" />
     <ColourPicker v-bind="need(ColourPicker)" @click="noop" />
     <ColourPicker v-bind="need(ColourPicker)" @focus="noop" />
+    <Combobox v-bind="need(Combobox)" id="x" />
+    <Combobox v-bind="need(Combobox)" title="x" />
+    <Combobox v-bind="need(Combobox)" @click="noop" />
+    <Combobox v-bind="need(Combobox)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />

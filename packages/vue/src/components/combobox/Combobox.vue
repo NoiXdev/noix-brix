@@ -7,6 +7,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { XIcon } from '../icon';
 import { OPTION_CREATE, OPTION_CREATE_ACTIVE } from '../search-select/optionRowClasses';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 /**
  * A text field that searches a list and picks one entry from it. The list is the caller's:
@@ -36,37 +37,39 @@ interface Option {
 }
 
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The chosen option's id, or `null` for none. `T` is the id type, a number or a string,
-         * taken from the ids in `options`.
-         */
-        modelValue: T | null;
-        /**
-         * The options to show for the current search, each an `id` (a number or a string) and a
-         * `label`; the caller supplies them.
-         */
-        options: readonly Option[];
-        // The component does not check for a `FormField`: it sets `aria-label` from this prop
-        // whenever it is given, and `aria-label` out-ranks a `<label for>`.
+    defineProps<
+        {
+            /**
+             * The chosen option's id, or `null` for none. `T` is the id type, a number or a string,
+             * taken from the ids in `options`.
+             */
+            modelValue: T | null;
+            /**
+             * The options to show for the current search, each an `id` (a number or a string) and a
+             * `label`; the caller supplies them.
+             */
+            options: readonly Option[];
+            // The component does not check for a `FormField`: it sets `aria-label` from this prop
+            // whenever it is given, and `aria-label` out-ranks a `<label for>`.
 
-        /**
-         * A short caption inside the field. It is also the field's accessible name whenever it
-         * is given, so inside a `FormField` it replaces the visible label as that name. Pass it
-         * only where there is no other label, or pass an `aria-label` of your own, which wins.
-         */
-        label?: string;
-        /** Text shown in the empty field. */
-        placeholder?: string;
-        /** Overrides the label contract's `noMatches` for this field's empty list. */
-        emptyText?: string;
-        /** Shows a loading line in the list while the caller fetches options. */
-        loading?: boolean;
-        /** Greys the field out and ignores input. */
-        disabled?: boolean;
-        /** Offers a quick-create row for a typed term that matches no option exactly. */
-        creatable?: boolean;
-    }>(),
+            /**
+             * A short caption inside the field. It is also the field's accessible name whenever it
+             * is given, so inside a `FormField` it replaces the visible label as that name. Pass it
+             * only where there is no other label, or pass an `aria-label` of your own, which wins.
+             */
+            label?: string;
+            /** Text shown in the empty field. */
+            placeholder?: string;
+            /** Overrides the label contract's `noMatches` for this field's empty list. */
+            emptyText?: string;
+            /** Shows a loading line in the list while the caller fetches options. */
+            loading?: boolean;
+            /** Greys the field out and ignores input. */
+            disabled?: boolean;
+            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            creatable?: boolean;
+        } & /* @vue-ignore */ FieldPassThrough
+    >(),
     {
         placeholder: undefined,
         emptyText: undefined,
