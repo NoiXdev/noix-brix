@@ -39,6 +39,23 @@ describe('the frame sidebar page', () => {
         expect(content.querySelector('[data-testid="last-line"]')).not.toBeNull();
     });
 
+    it('puts the bar over the content column and the brand at the head of the column', () => {
+        const { container } = render(<FrameSidebarView />);
+        const root = () => container.querySelector('[data-slot="frame-sidebar"]')!;
+        expect(root().hasAttribute('data-bar')).toBe(false);
+        expect(container.querySelector('[data-slot="nav-sidebar-head"]')).toBeNull();
+        toggle(container, 'bar-over-content');
+        expect(root().getAttribute('data-bar')).toBe('content');
+        const column = container.querySelector('[data-slot="frame-column"]')!;
+        expect(column.querySelector(BAR)).not.toBeNull();
+        expect(column.querySelector(FOOTER)).not.toBeNull();
+        expect(container.querySelector('[data-slot="nav-sidebar-head"]')!.textContent).toContain(
+            'Spoke & Chain',
+        );
+        toggle(container, 'bar-over-content');
+        expect(root().hasAttribute('data-bar')).toBe(false);
+    });
+
     it('draws the navigation as two sections of links, the current page marked', () => {
         const { container } = render(<FrameSidebarView />);
         const nav = container.querySelector(NAV)!;

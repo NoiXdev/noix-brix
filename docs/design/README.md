@@ -5946,3 +5946,11 @@ The page records the whole stage. The frame lands first; the `Slider` family fol
 commit, which records what it draws differently from the page.
 
 **What the shipped parts do differently from the page:** recorded below as each part lands.
+
+- **The prop is `barOver`, not `bar`** (P10 A), in both packages, with the page's two values and
+  `frame` the default: in React `bar` is already the bar's node, and one name in both packages is
+  worth more than the page's name in the Vue package alone. The root carries `data-bar="content"`.
+- **The content column is an element of its own**, `data-slot="frame-column"`, a flex column
+  beside the navigation region that holds the bar, the content region and the footer, where the
+  page draws the frame as one grid with named areas. A frame without `barOver="content"` draws no
+  such element.

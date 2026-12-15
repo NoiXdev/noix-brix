@@ -32,6 +32,22 @@ describe('the frame pages', () => {
         expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
     });
 
+    it('puts the bar over the content column and the brand at the head of the column', async () => {
+        const page = mount(FrameSidebarView, { attachTo: document.body });
+        await flushPromises();
+        const root = () => page.get('[data-slot="frame-sidebar"]');
+        expect(root().attributes('data-bar')).toBeUndefined();
+        expect(page.find('[data-slot="nav-sidebar-head"]').exists()).toBe(false);
+        await page.get('#bar-over-content').trigger('click');
+        expect(root().attributes('data-bar')).toBe('content');
+        const column = page.get('[data-slot="frame-column"]');
+        expect(column.find('[data-slot="frame-bar"]').exists()).toBe(true);
+        expect(column.find('[data-slot="frame-footer"]').exists()).toBe(true);
+        expect(page.get('[data-slot="nav-sidebar-head"]').text()).toContain('Spoke & Chain');
+        await page.get('#bar-over-content').trigger('click');
+        expect(root().attributes('data-bar')).toBeUndefined();
+    });
+
     it("follows the reader's width when the frame is given preference", async () => {
         const page = mount(FrameSidebarView, { attachTo: document.body });
         await flushPromises();

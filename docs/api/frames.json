@@ -84,6 +84,15 @@
             "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px; `preference` follows the reader's content-width preference (`applyContentWidth`).",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "barOver",
+            "type": "'frame' | 'content'",
+            "required": false,
+            "default": "'frame'",
+            "description": "`frame` draws the bar across the whole frame; `content` draws it over the content column only, with the navigation column running from top to bottom beside it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -92,7 +101,7 @@
           {
             "name": "bar",
             "props": "",
-            "description": "The top bar, across the whole frame. Absent, the body takes the whole height."
+            "description": "The top bar, across the whole frame, or over the content column with `barOver=\"content\"`. Absent, the body takes the whole height."
           },
           {
             "name": "nav",
@@ -107,7 +116,7 @@
           {
             "name": "footer",
             "props": "",
-            "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn."
+            "description": "The footer, under the body and across the whole frame, or under the content column with `barOver=\"content\"`. Absent, no footer is drawn."
           }
         ],
         "exposed": [
@@ -216,7 +225,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The top bar, across the whole frame. Absent, the body takes the whole height.",
+            "description": "The top bar, across the whole frame, or over the content column with `barOver=\"content\"`. Absent, the body takes the whole height.",
             "kind": "render",
             "source": "brix"
           },
@@ -243,7 +252,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn.",
+            "description": "The footer, under the body and across the whole frame, or under the content column with `barOver=\"content\"`. Absent, no footer is drawn.",
             "kind": "render",
             "source": "brix"
           },
@@ -271,6 +280,15 @@
             "required": false,
             "default": "'full'",
             "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px; `preference` follows the reader's content-width preference (`applyContentWidth`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "barOver",
+            "type": "'frame' | 'content'",
+            "required": false,
+            "default": "'frame'",
+            "description": "`frame` draws the bar across the whole frame; `content` draws it over the content column only, with the navigation column running from top to bottom beside it.",
             "kind": "prop",
             "source": "brix"
           },

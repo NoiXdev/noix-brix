@@ -46,6 +46,10 @@ import { formatDate, formatMoney } from '../../../playground/src/lib/format';
  * `preference` follows the reader's preference, which the second control writes to the document
  * root as core's content-width axis (`?width=boxed` in the address sets it as well).
  *
+ * BAR OVER CONTENT is the second arrangement (`barOver="content"`): the column runs from the top of
+ * the frame to its bottom and draws the brand at its head (`columnBrand`), at the bar's measured
+ * height, so the two rules meet; the bar and the footer sit over and under the content column only.
+ *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
  * on; keep them, and take a later re-measurement on the same ones.
@@ -93,6 +97,7 @@ export function FrameSidebarView() {
     const [showNav, setShowNav] = useState(true);
     const [showFooter, setShowFooter] = useState(true);
     const [documentScroll, setDocumentScroll] = useState(false);
+    const [barOverContent, setBarOverContent] = useState(false);
     const [contentWidth, setContentWidth] = useState<ContentWidth>('full');
     const [readerWidth, setReaderWidth] = useState(readContentWidth);
     const chooseReaderWidth = (value: string) => {
@@ -106,13 +111,14 @@ export function FrameSidebarView() {
             <FrameSidebar
                 scroll={documentScroll ? 'document' : 'region'}
                 contentWidth={contentWidth}
+                barOver={barOverContent ? 'content' : 'frame'}
                 bar={
                     showBar ? (
                         <div
                             className="bg-card border-border text-foreground flex h-[46px] items-center gap-3 border-b px-3.5 text-sm font-semibold"
                             data-testid="frame-bar-content"
                         >
-                            Spoke &amp; Chain workshop
+                            {barOverContent ? null : 'Spoke & Chain workshop'}
                             <span className="text-muted-foreground text-xs font-normal">
                                 {repairJobs.length} jobs on the bench
                             </span>
@@ -126,6 +132,12 @@ export function FrameSidebarView() {
                             items={items}
                             current={hrefFor('/frame-sidebar')}
                             onNavigate={followRow}
+                            columnBrand={barOverContent}
+                            brand={
+                                <span className="font-heading text-sm font-extrabold tracking-tight">
+                                    Spoke &amp; Chain
+                                </span>
+                            }
                         />
                     ) : null
                 }
@@ -165,6 +177,15 @@ export function FrameSidebarView() {
                             size="sm"
                         />
                         Footer
+                    </label>
+                    <label className="flex items-center gap-2">
+                        <Switch
+                            id="bar-over-content"
+                            value={barOverContent}
+                            onValueChange={setBarOverContent}
+                            size="sm"
+                        />
+                        Bar over content
                     </label>
                     <label className="flex items-center gap-2">
                         <Switch

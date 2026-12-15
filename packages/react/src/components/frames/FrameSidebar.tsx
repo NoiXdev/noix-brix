@@ -5,13 +5,19 @@ import { useComposedRef } from '../../lib/Slot';
 import { hasContent } from '../../lib/slotContent';
 
 export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
-    /** The top bar, across the whole frame. Absent, the body takes the whole height. */
+    /**
+     * The top bar, across the whole frame, or over the content column with `barOver="content"`.
+     * Absent, the body takes the whole height.
+     */
     bar?: ReactNode;
     /** The navigation column. It owns its width and its own scroll. Absent, no column is drawn. */
     nav?: ReactNode;
     /** The scrolling content region. Absent, no region is drawn. */
     children?: ReactNode;
-    /** The footer, under the body and across the whole frame. Absent, no footer is drawn. */
+    /**
+     * The footer, under the body and across the whole frame, or under the content column with
+     * `barOver="content"`. Absent, no footer is drawn.
+     */
     footer?: ReactNode;
     /** `region` scrolls the content region inside the frame; `document` scrolls the window. */
     scroll?: 'region' | 'document';
@@ -22,6 +28,11 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
      * `preference` follows the reader's content-width preference (`applyContentWidth`).
      */
     contentWidth?: 'full' | 'page' | 'boxed' | 'preference';
+    /**
+     * `frame` draws the bar across the whole frame; `content` draws it over the content column
+     * only, with the navigation column running from top to bottom beside it.
+     */
+    barOver?: 'frame' | 'content';
     /**
      * The content region's element. React's own `ref` on the frame is the root's, so the region
      * takes a prop of its own; the Vue family exposes it as `content`.
@@ -37,6 +48,10 @@ const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
  */
 const BOX_FOLLOWS =
     'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
+
+/** The footer's look, the same under the frame and under the content column. */
+const FOOTER =
+    'flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground';
 
 /**
  * The sidebar frame: a top bar over a navigation column beside a scrolling content region.
@@ -138,6 +153,23 @@ const BOX_FOLLOWS =
  * with `h-full` still fills the region (its row stretches to the box's height), and content taller
  * than the region grows the box and scrolls in the region as before. Two root nodes in the slot
  * stack as two rows of that column and share the height left over, as in the navigation region.
+ *
+ * `barOver="content"` puts the bar over the content column only
+ * (`docs/design/stage-8-range-and-frame.html`, P8 to P11). The navigation region then runs from
+ * the top of the frame to its bottom, and a content column beside it
+ * (`data-slot="frame-column"`) holds the bar as its first row, the content region and the footer,
+ * which sits under the content column only. The root is a row and carries `data-bar="content"`.
+ * The bar stays while the content scrolls, in both scroll modes: with `scroll="region"` the
+ * content region is the only scroller and sits under the bar; with `scroll="document"` the bar
+ * sticks at the top of the content column (`sticky top-0 z-30`) and the navigation region sticks
+ * at the top at the viewport's full height, no longer under a bar. The frame measures the bar in
+ * both scroll modes in this arrangement and writes its height to `--brix-frame-bar-height` on the
+ * root, because a `NavSidebar` with `columnBrand` reads it for its head, so that the two bottom
+ * rules meet. `scrollKey`, `contentRef`, the content widths and the padding behave as with the bar
+ * across the frame. Without `nav` (a phone, where the application draws the navigation as a
+ * drawer) the two arrangements look the same: the bar is full width. The frame decides nothing by
+ * breakpoint itself. `barOver="frame"`, the default, draws today's markup. The prop is not named
+ * `bar`, the page's name, because `bar` is the bar's node here; the Vue family takes the same name.
  */
 export function FrameSidebar({
     bar,
@@ -147,12 +179,17 @@ export function FrameSidebar({
     scroll = 'region',
     scrollKey,
     contentWidth = 'full',
+    barOver = 'frame',
     contentRef,
     className,
     style,
     ...rest
 }: FrameSidebarProps) {
     const documentScroll = scroll === 'document';
+    const overContent = barOver === 'content';
+    // The bar is measured where something reads its height: the sticky navigation under a bar
+    // across the frame in document mode, and a column's head beside a bar over the content column.
+    const measured = documentScroll || overContent;
     const content = useRef<HTMLDivElement | null>(null);
     const [barElement, setBarElement] = useState<HTMLDivElement | null>(null);
     const [barHeight, setBarHeight] = useState<number>();
@@ -172,14 +209,92 @@ export function FrameSidebar({
     }, [scrollKey, documentScroll]);
 
     useEffect(() => {
-        if (!documentScroll || !barElement || typeof ResizeObserver === 'undefined') return;
+        if (!measured || !barElement || typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(([entry]) => {
             if (!entry) return;
             setBarHeight(entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height);
         });
         observer.observe(barElement);
         return () => observer.disconnect();
-    }, [documentScroll, barElement]);
+    }, [measured, barElement]);
+
+    if (overContent) {
+        return (
+            <div
+                {...rest}
+                data-slot="frame-sidebar"
+                data-bar="content"
+                data-scroll={documentScroll ? 'document' : undefined}
+                className={cn(
+                    documentScroll ? 'flex min-h-svh' : 'flex h-full overflow-hidden',
+                    className,
+                )}
+                style={
+                    barElement && barHeight !== undefined
+                        ? ({
+                              '--brix-frame-bar-height': `${barHeight}px`,
+                              ...style,
+                          } as CSSProperties)
+                        : style
+                }
+            >
+                {hasContent(nav) ? (
+                    <div
+                        data-slot="frame-nav"
+                        className={
+                            documentScroll
+                                ? 'sticky top-0 grid h-svh shrink-0 self-start'
+                                : 'grid shrink-0'
+                        }
+                    >
+                        {nav}
+                    </div>
+                ) : null}
+                <div data-slot="frame-column" className="flex min-w-0 flex-1 flex-col">
+                    {hasContent(bar) ? (
+                        <div
+                            ref={setBarElement}
+                            data-slot="frame-bar"
+                            className={documentScroll ? 'sticky top-0 z-30 shrink-0' : 'shrink-0'}
+                        >
+                            {bar}
+                        </div>
+                    ) : null}
+                    {hasContent(children) ? (
+                        <div
+                            ref={regionRef}
+                            data-slot="frame-content"
+                            className={
+                                documentScroll
+                                    ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
+                                    : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                            }
+                        >
+                            {contentWidth !== 'full' ? (
+                                <div
+                                    data-slot="frame-content-box"
+                                    className={
+                                        contentWidth === 'preference'
+                                            ? BOX_FOLLOWS
+                                            : cn('mx-auto w-full', BOX_WIDTHS[contentWidth])
+                                    }
+                                >
+                                    {children}
+                                </div>
+                            ) : (
+                                children
+                            )}
+                        </div>
+                    ) : null}
+                    {hasContent(footer) ? (
+                        <div data-slot="frame-footer" className={FOOTER}>
+                            {footer}
+                        </div>
+                    ) : null}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div
@@ -246,10 +361,7 @@ export function FrameSidebar({
                 ) : null}
             </div>
             {hasContent(footer) ? (
-                <div
-                    data-slot="frame-footer"
-                    className="flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground"
-                >
+                <div data-slot="frame-footer" className={FOOTER}>
                     {footer}
                 </div>
             ) : null}

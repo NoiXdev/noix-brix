@@ -100,6 +100,22 @@
  * with `h-full` still fills the region (its row stretches to the box's height), and content taller
  * than the region grows the box and scrolls in the region as before. Two root nodes in the slot
  * stack as two rows of that column and share the height left over, as in the navigation region.
+ *
+ * `barOver="content"` puts the bar over the content column only
+ * (`docs/design/stage-8-range-and-frame.html`, P8 to P11). The navigation region then runs from
+ * the top of the frame to its bottom, and a content column beside it
+ * (`data-slot="frame-column"`) holds the bar as its first row, the content region and the footer,
+ * which sits under the content column only. The root is a row and carries `data-bar="content"`.
+ * The bar stays while the content scrolls, in both scroll modes: with `scroll="region"` the
+ * content region is the only scroller and sits under the bar; with `scroll="document"` the bar
+ * sticks at the top of the content column (`sticky top-0 z-30`) and the navigation region sticks
+ * at the top at the viewport's full height, no longer under a bar. The frame measures the bar in
+ * both scroll modes in this arrangement and writes its height to `--brix-frame-bar-height` on the
+ * root, because a `NavSidebar` with `columnBrand` reads it for its head, so that the two bottom
+ * rules meet. `scrollKey`, `content`, `scrollToTop()`, the content widths and the padding behave
+ * as with the bar across the frame. Without a `#nav` (a phone, where the application draws the
+ * navigation as a drawer) the two arrangements look the same: the bar is full width. The frame
+ * decides nothing by breakpoint itself. `barOver="frame"`, the default, draws today's markup.
  */
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
@@ -118,18 +134,35 @@ const props = withDefaults(
          * `preference` follows the reader's content-width preference (`applyContentWidth`).
          */
         contentWidth?: 'full' | 'page' | 'boxed' | 'preference';
+        /**
+         * `frame` draws the bar across the whole frame; `content` draws it over the content column
+         * only, with the navigation column running from top to bottom beside it.
+         */
+        barOver?: 'frame' | 'content';
     }>(),
-    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: 'full' },
+    {
+        class: undefined,
+        scroll: 'region',
+        scrollKey: undefined,
+        contentWidth: 'full',
+        barOver: 'frame',
+    },
 );
 
 defineSlots<{
-    /** The top bar, across the whole frame. Absent, the body takes the whole height. */
+    /**
+     * The top bar, across the whole frame, or over the content column with `barOver="content"`.
+     * Absent, the body takes the whole height.
+     */
     bar?: () => unknown;
     /** The navigation column. It owns its width and its own scroll. Absent, no column is drawn. */
     nav?: () => unknown;
     /** The scrolling content region. Absent, no region is drawn. */
     default?: () => unknown;
-    /** The footer, under the body and across the whole frame. Absent, no footer is drawn. */
+    /**
+     * The footer, under the body and across the whole frame, or under the content column with
+     * `barOver="content"`. Absent, no footer is drawn.
+     */
     footer?: () => unknown;
 }>();
 
@@ -137,6 +170,7 @@ const slots = useSlots();
 const content = useTemplateRef<HTMLElement>('content');
 const bar = useTemplateRef<HTMLElement>('bar');
 const documentScroll = computed(() => props.scroll === 'document');
+const overContent = computed(() => props.barOver === 'content');
 
 /** Scrolls the content region to the top. Does nothing in document mode or without a region. */
 function scrollToTop(): void {
@@ -154,10 +188,17 @@ const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
 const BOX_FOLLOWS =
     'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
 
+/** The footer's look, the same under the frame and under the content column. */
+const FOOTER =
+    'flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground';
+
 const barHeight = ref<number>();
 let observer: ResizeObserver | undefined;
+// The bar is measured where something reads its height: the sticky navigation under a bar across
+// the frame in document mode, and a column's head beside a bar over the content column.
+const measured = computed(() => documentScroll.value || overContent.value);
 watch(
-    [documentScroll, bar],
+    [measured, bar],
     ([measuring, element]) => {
         observer?.disconnect();
         observer = undefined;
@@ -178,6 +219,63 @@ defineExpose({ content, scrollToTop });
 
 <template>
     <div
+        v-if="overContent"
+        data-slot="frame-sidebar"
+        data-bar="content"
+        :data-scroll="documentScroll ? 'document' : undefined"
+        :class="cn(documentScroll ? 'flex min-h-svh' : 'flex h-full overflow-hidden', props.class)"
+        :style="
+            barHeight !== undefined ? { '--brix-frame-bar-height': `${barHeight}px` } : undefined
+        "
+    >
+        <div
+            v-if="hasContent(slots.nav)"
+            data-slot="frame-nav"
+            :class="
+                documentScroll ? 'sticky top-0 grid h-svh shrink-0 self-start' : 'grid shrink-0'
+            "
+        >
+            <slot name="nav" />
+        </div>
+        <div data-slot="frame-column" class="flex min-w-0 flex-1 flex-col">
+            <div
+                v-if="hasContent(slots.bar)"
+                ref="bar"
+                data-slot="frame-bar"
+                :class="documentScroll ? 'sticky top-0 z-30 shrink-0' : 'shrink-0'"
+            >
+                <slot name="bar" />
+            </div>
+            <div
+                v-if="hasContent(slots.default)"
+                ref="content"
+                data-slot="frame-content"
+                :class="
+                    documentScroll
+                        ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
+                        : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                "
+            >
+                <div
+                    v-if="props.contentWidth !== 'full'"
+                    data-slot="frame-content-box"
+                    :class="
+                        props.contentWidth === 'preference'
+                            ? BOX_FOLLOWS
+                            : cn('mx-auto w-full', BOX_WIDTHS[props.contentWidth])
+                    "
+                >
+                    <slot />
+                </div>
+                <slot v-else />
+            </div>
+            <div v-if="hasContent(slots.footer)" data-slot="frame-footer" :class="FOOTER">
+                <slot name="footer" />
+            </div>
+        </div>
+    </div>
+    <div
+        v-else
         data-slot="frame-sidebar"
         :data-scroll="documentScroll ? 'document' : undefined"
         :class="
@@ -236,11 +334,7 @@ defineExpose({ content, scrollToTop });
                 <slot v-else />
             </div>
         </div>
-        <div
-            v-if="hasContent(slots.footer)"
-            data-slot="frame-footer"
-            class="flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground"
-        >
+        <div v-if="hasContent(slots.footer)" data-slot="frame-footer" :class="FOOTER">
             <slot name="footer" />
         </div>
     </div>

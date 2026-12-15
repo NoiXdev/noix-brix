@@ -35,6 +35,10 @@ import { formatDate, formatMoney } from '../lib/format';
  * `preference` follows the reader's preference, which the second control writes to the document
  * root as core's content-width axis (`?width=boxed` in the address sets it as well).
  *
+ * BAR OVER CONTENT is the second arrangement (`barOver="content"`): the column runs from the top of
+ * the frame to its bottom and draws the brand at its head (`columnBrand`), at the bar's measured
+ * height, so the two rules meet; the bar and the footer sit over and under the content column only.
+ *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
  * on; keep them, and take a later re-measurement on the same ones.
@@ -43,6 +47,7 @@ const showBar = ref(true);
 const showNav = ref(true);
 const showFooter = ref(true);
 const documentScroll = ref(false);
+const barOverContent = ref(false);
 const contentWidth = ref<'full' | 'page' | 'boxed' | 'preference'>('full');
 const widths = [
     { value: 'full', label: 'full' },
@@ -91,13 +96,14 @@ const rows = repairJobs.map((job) => ({
         <FrameSidebar
             :scroll="documentScroll ? 'document' : 'region'"
             :content-width="contentWidth"
+            :bar-over="barOverContent ? 'content' : 'frame'"
         >
             <template v-if="showBar" #bar>
                 <div
                     class="bg-card border-border text-foreground flex h-[46px] items-center gap-3 border-b px-3.5 text-sm font-semibold"
                     data-testid="frame-bar-content"
                 >
-                    Spoke &amp; Chain workshop
+                    <template v-if="!barOverContent">Spoke &amp; Chain workshop</template>
                     <span class="text-muted-foreground text-xs font-normal">
                         {{ repairJobs.length }} jobs on the bench
                     </span>
@@ -108,7 +114,14 @@ const rows = repairJobs.map((job) => ({
                     aria-label="Frame demonstration"
                     :items="items"
                     current="/frame-sidebar"
-                />
+                    :column-brand="barOverContent"
+                >
+                    <template #brand>
+                        <span class="font-heading text-sm font-extrabold tracking-tight">
+                            Spoke &amp; Chain
+                        </span>
+                    </template>
+                </NavSidebar>
             </template>
 
             <div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
@@ -123,6 +136,10 @@ const rows = repairJobs.map((job) => ({
                 <label class="flex items-center gap-2">
                     <Switch id="show-footer" v-model="showFooter" size="sm" />
                     Footer
+                </label>
+                <label class="flex items-center gap-2">
+                    <Switch id="bar-over-content" v-model="barOverContent" size="sm" />
+                    Bar over content
                 </label>
                 <label class="flex items-center gap-2">
                     <Switch id="document-scroll" v-model="documentScroll" size="sm" />
