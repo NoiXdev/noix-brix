@@ -17,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 import {
     DROPS_ATTRIBUTES,
     OWN_PROP,
-    PENDING,
     PROBES,
     checkFixture,
     exportedComponents,
@@ -50,179 +49,6 @@ function tree(files) {
 const packageJson = (exports) => JSON.stringify({ name: 'x', exports });
 const run = (root, ...args) =>
     spawnSync(process.execPath, [cli, '--root', root, ...args], { encoding: 'utf8' });
-
-// The 167 components measured rejecting a probe when the gate arrived (2026-12-15): every
-// exported component the fixture failed on under `strictTemplates` with PENDING empty. A snapshot,
-// never edited: PENDING lives in the script alone and may only shrink inside it.
-const MEASURED_PENDING = Object.freeze([
-    'ActiveFilters',
-    'AddressField',
-    'AppearancePicker',
-    'AutoFillDialog',
-    'BarChart',
-    'BlockingScreen',
-    'Board',
-    'Box',
-    'Breadcrumbs',
-    'BuildStamp',
-    'CalendarView',
-    'Callout',
-    'Card',
-    'CardAction',
-    'CardContent',
-    'CardDescription',
-    'CardFooter',
-    'CardHeader',
-    'CardTitle',
-    'ChangeDiff',
-    'Checkbox',
-    'Chip',
-    'ChipGroup',
-    'ChoiceCards',
-    'CodeEditor',
-    'CodeSnippet',
-    'ColourPicker',
-    'ColumnMenu',
-    'Combobox',
-    'CommentAttachment',
-    'CommentAttachments',
-    'CommentComposer',
-    'CommentMessage',
-    'CommentThread',
-    'ContextMenu',
-    'CopyButton',
-    'CopyField',
-    'CronField',
-    'DataTable',
-    'DatePicker',
-    'DateRangePicker',
-    'DateTimePicker',
-    'DescriptionList',
-    'DetailLayout',
-    'DialogSurface',
-    'DiffView',
-    'Disclosure',
-    'Dropdown',
-    'DurationField',
-    'EmptyState',
-    'FilePreview',
-    'FileUpload',
-    'FilterBar',
-    'FilterCheckMenu',
-    'FormField',
-    'FrameCentred',
-    'FrameSidebar',
-    'FrameSplit',
-    'IconPicker',
-    'IdleTimer',
-    'ImageCropDialog',
-    'ImageUpload',
-    'JsonViewer',
-    'KeyValueRows',
-    'Keycap',
-    'LimitedTextarea',
-    'LineChart',
-    'LogViewer',
-    'MenuCheckboxItem',
-    'MenuGroup',
-    'MenuLabel',
-    'MenuRadioGroup',
-    'MenuRadioItem',
-    'MenuRoot',
-    'MenuSeparator',
-    'MenuSub',
-    'MenuSubTrigger',
-    'MenuTrigger',
-    'MoneyField',
-    'MorphSelect',
-    'MultiSelect',
-    'NavGroup',
-    'NavItem',
-    'NavMenuButton',
-    'NavSection',
-    'NavSidebar',
-    'NotificationList',
-    'PageHeader',
-    'Pagination',
-    'PinField',
-    'Prose',
-    'ProseTable',
-    'QrCode',
-    'RadioGroup',
-    'Rating',
-    'RecordAvatar',
-    'RelativeTime',
-    'RepeatableRows',
-    'ResultCount',
-    'ResultWindow',
-    'RichEditor',
-    'RowActions',
-    'SaveBar',
-    'SearchField',
-    'SearchSelect',
-    'Section',
-    'SectionAction',
-    'SectionContent',
-    'SectionDescription',
-    'SectionHeader',
-    'SectionNav',
-    'SectionTitle',
-    'SegmentedBar',
-    'SegmentedChoice',
-    'Select',
-    'SelectContent',
-    'SelectField',
-    'SelectGroup',
-    'SelectItem',
-    'SelectItemText',
-    'SelectLabel',
-    'SelectScrollDownButton',
-    'SelectScrollUpButton',
-    'SelectSeparator',
-    'SelectTrigger',
-    'SelectValue',
-    'SessionDialogs',
-    'SettingsBlock',
-    'SettingsCard',
-    'SettingsFigure',
-    'SettingsList',
-    'SettingsListItem',
-    'SettingsRow',
-    'Skeleton',
-    'SkeletonGroup',
-    'SortableHead',
-    'SortableList',
-    'Sparkline',
-    'Spinner',
-    'SplitButton',
-    'StackedBarChart',
-    'StatSummary',
-    'StatTile',
-    'StatusDot',
-    'Stepper',
-    'Switch',
-    'SwitchField',
-    'Table',
-    'TableBody',
-    'TableCaption',
-    'TableEmpty',
-    'TableFooter',
-    'TableHead',
-    'TableHeader',
-    'TableLoadingRow',
-    'TableProgressRow',
-    'Tabs',
-    'TagInput',
-    'TimePicker',
-    'Timeline',
-    'TimelineEntry',
-    'TimerChip',
-    'ToastHost',
-    'Tooltip',
-    'UntilDatePicker',
-    'UpdateNotice',
-    'UserMenu',
-]);
 
 describe('exportedComponents, over the repository', () => {
     it('lists a barrel component under the barrel, with its family and file', () => {
@@ -276,10 +102,20 @@ describe('exportedComponents, over the repository', () => {
 });
 
 describe('the lists', () => {
-    it('hold PENDING within the measured snapshot, so it can only shrink', () => {
-        const outside = PENDING.filter((name) => !MEASURED_PENDING.includes(name));
-        assert.deepEqual(outside, [], 'PENDING may only lose names');
-        assert.ok(PENDING.length <= MEASURED_PENDING.length);
+    it('put every exported component in the committed fixture or in DROPS_ATTRIBUTES', () => {
+        // No third place: a component nobody has typed has nowhere to wait.
+        const fixture = readFileSync(
+            join(repoRoot, 'packages', 'vue', 'typecheck', 'PassThroughEvery.vue'),
+            'utf8',
+        );
+        const dropped = new Set(DROPS_ATTRIBUTES.map(({ name }) => name));
+        const missing = components
+            .map(({ name }) => name)
+            .filter(
+                (name) =>
+                    !dropped.has(name) && !fixture.includes(`<${name} v-bind="need(${name})"`),
+            );
+        assert.deepEqual(missing, []);
     });
 
     it('hold the DROPS_ATTRIBUTES rows by name and no OWN_PROP row yet', () => {
@@ -291,7 +127,6 @@ describe('the lists', () => {
     });
 
     it('are frozen, and so is every row', () => {
-        assert.ok(Object.isFrozen(PENDING));
         assert.ok(Object.isFrozen(DROPS_ATTRIBUTES));
         assert.ok(Object.isFrozen(OWN_PROP));
         for (const row of [...DROPS_ATTRIBUTES, ...OWN_PROP]) assert.ok(Object.isFrozen(row));
@@ -378,13 +213,7 @@ describe('exportedComponents, over a throwaway package', () => {
 });
 
 describe('listProblems', () => {
-    const none = { pending: [], drops: [], ownProp: [] };
-
-    it('fails a PENDING name that is no longer exported', () => {
-        assert.deepEqual(listProblems(components, { ...none, pending: ['Gone'] }), [
-            'not exported: Gone (PENDING)',
-        ]);
-    });
+    const none = { drops: [], ownProp: [] };
 
     it('fails a DROPS_ATTRIBUTES name that is no longer exported', () => {
         const drops = [{ name: 'Gone', reason: 'a fragment root' }];
@@ -393,21 +222,17 @@ describe('listProblems', () => {
         ]);
     });
 
-    it('fails a name in both PENDING and DROPS_ATTRIBUTES', () => {
-        const drops = [{ name: 'Card', reason: 'a fragment root' }];
-        assert.deepEqual(listProblems(components, { ...none, pending: ['Card'], drops }), [
-            'in both PENDING and DROPS_ATTRIBUTES: Card',
-        ]);
-    });
-
-    it('fails a name twice in one list, and a drop with no reason', () => {
+    it('fails a name twice in DROPS_ATTRIBUTES, and a drop with no reason', () => {
         assert.deepEqual(
             listProblems(components, {
                 ...none,
-                pending: ['Card', 'Card'],
-                drops: [{ name: 'Box', reason: '' }],
+                drops: [
+                    { name: 'Card', reason: 'a fragment root' },
+                    { name: 'Card', reason: 'a fragment root' },
+                    { name: 'Box', reason: '' },
+                ],
             }),
-            ['twice in PENDING: Card', 'no reason: Box (DROPS_ATTRIBUTES)'],
+            ['twice in DROPS_ATTRIBUTES: Card', 'no reason: Box (DROPS_ATTRIBUTES)'],
         );
     });
 
@@ -415,7 +240,7 @@ describe('listProblems', () => {
         assert.deepEqual(
             listProblems(components, {
                 ...none,
-                pending: ['Card'],
+                drops: [{ name: 'Card', reason: 'a fragment root' }],
                 ownProp: [
                     { name: 'Button', attribute: 'click' },
                     { name: 'Card', attribute: 'id' },
@@ -423,7 +248,7 @@ describe('listProblems', () => {
             }),
             [
                 "OWN_PROP takes id or title, not 'click': Button",
-                'in both PENDING and OWN_PROP: Card',
+                'in both DROPS_ATTRIBUTES and OWN_PROP: Card',
             ],
         );
     });
@@ -432,7 +257,7 @@ describe('listProblems', () => {
 describe('renderFixture', () => {
     it('writes the four probes for every component not listed', async () => {
         const text = await renderFixture(repoRoot);
-        const listed = new Set([...PENDING, ...DROPS_ATTRIBUTES.map(({ name }) => name)]);
+        const listed = new Set(DROPS_ATTRIBUTES.map(({ name }) => name));
         for (const { name } of components) {
             for (const { text: probe } of PROBES) {
                 const line = `<${name} v-bind="need(${name})" ${probe} />`;
@@ -442,7 +267,7 @@ describe('renderFixture', () => {
     });
 
     it('imports a door component from its door', async () => {
-        const text = await renderFixture(repoRoot, { pending: [] });
+        const text = await renderFixture(repoRoot);
         assert.match(
             text,
             /import \{[^}]*\bBarChart\b[^}]*\} from '\.\.\/src\/components\/chart\/index';/,
@@ -464,7 +289,9 @@ describe('checkFixture', () => {
     });
 
     it('fails a committed fixture that differs from a fresh generation', async () => {
-        assert.deepEqual(await checkFixture(repoRoot, { pending: PENDING.slice(1) }), [
+        // Without its first row, the dropped component gets four probe lines the file lacks.
+        const drops = DROPS_ATTRIBUTES.slice(1);
+        assert.deepEqual(await checkFixture(repoRoot, { drops }), [
             'stale: packages/vue/typecheck/PassThroughEvery.vue',
         ]);
     });

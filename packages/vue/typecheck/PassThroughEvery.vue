@@ -159,6 +159,7 @@ import {
     TableHead,
     TableHeader,
     TableLoadingRow,
+    TableProgressRow,
     TableRow,
     Tabs,
     TagInput,
@@ -409,6 +410,10 @@ function noop(): void {}
     <TableLoadingRow v-bind="need(TableLoadingRow)" title="x" />
     <TableLoadingRow v-bind="need(TableLoadingRow)" @click="noop" />
     <TableLoadingRow v-bind="need(TableLoadingRow)" @focus="noop" />
+    <TableProgressRow v-bind="need(TableProgressRow)" id="x" />
+    <TableProgressRow v-bind="need(TableProgressRow)" title="x" />
+    <TableProgressRow v-bind="need(TableProgressRow)" @click="noop" />
+    <TableProgressRow v-bind="need(TableProgressRow)" @focus="noop" />
     <DatePicker v-bind="need(DatePicker)" id="x" />
     <DatePicker v-bind="need(DatePicker)" title="x" />
     <DatePicker v-bind="need(DatePicker)" @click="noop" />

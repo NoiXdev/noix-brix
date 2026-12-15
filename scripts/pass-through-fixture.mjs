@@ -9,7 +9,9 @@ import { format, resolveConfig } from 'prettier';
 // line of its own (ADR 0037). `pnpm typecheck` reads the file under `strictTemplates`, so a
 // component that does not type what it passes through fails the check. `pnpm passthrough`
 // writes it; `pnpm passthrough:check` fails when the committed file differs from what this
-// script writes, or when a list below names a component that is not exported.
+// script writes, or when a list below names a component that is not exported. Every exported
+// component is in the fixture or in DROPS_ATTRIBUTES: there is no list of components still to
+// type.
 //
 // A COMPONENT is an export whose chain of re-exports ends at the default export of a `.vue`
 // file. The walk is textual: it reads `export { … } from` and `export * from` and throws on any
@@ -29,16 +31,6 @@ export const PROBES = Object.freeze([
     Object.freeze({ attribute: 'title', text: 'title="x"' }),
     Object.freeze({ attribute: 'click', text: '@click="noop"' }),
     Object.freeze({ attribute: 'focus', text: '@focus="noop"' }),
-]);
-
-/**
- * Components whose pass-through attributes are not typed yet, by family, one name per line, so
- * that typing one is a one-line removal. Measured: every exported component on which one of the
- * four probes failed under `strictTemplates`. The list only shrinks.
- */
-export const PENDING = Object.freeze([
-    // data-table
-    'TableProgressRow',
 ]);
 
 /**
@@ -199,11 +191,8 @@ export function exportedComponents(root) {
     );
 }
 
-/** What is wrong with the three lists against the exported `components`, as messages. */
-export function listProblems(
-    components,
-    { pending = PENDING, drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = {},
-) {
+/** What is wrong with the two lists against the exported `components`, as messages. */
+export function listProblems(components, { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = {}) {
     const exported = new Set(components.map((component) => component.name));
     const problems = [];
     const seen = new Map();
@@ -216,7 +205,6 @@ export function listProblems(
         }
         seen.set(name, list);
     };
-    for (const name of pending) note(name, 'PENDING');
     for (const { name, reason } of drops) {
         note(name, 'DROPS_ATTRIBUTES');
         if (!reason) problems.push(`no reason: ${name} (DROPS_ATTRIBUTES)`);
@@ -241,8 +229,8 @@ function importPath(exports, entry) {
 
 /** The fixture's text for the components under `root`, formatted as the repository formats. */
 export async function renderFixture(root, lists = {}) {
-    const { pending = PENDING, drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = lists;
-    const skipped = new Set([...pending, ...drops.map(({ name }) => name)]);
+    const { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = lists;
+    const skipped = new Set(drops.map(({ name }) => name));
     const left = new Set(ownProp.map(({ name, attribute }) => `${name}#${attribute}`));
     const components = exportedComponents(root).filter(({ name }) => !skipped.has(name));
     const { exports } = JSON.parse(readFileSync(join(root, VUE, 'package.json'), 'utf8'));
@@ -303,7 +291,6 @@ export async function renderFixture(root, lists = {}) {
 /** The gate's problems under `root`: the lists, then a missing or stale fixture. */
 export async function checkFixture(root, lists = {}) {
     const problems = listProblems(exportedComponents(root), {
-        pending: lists.pending ?? PENDING,
         drops: lists.drops ?? DROPS_ATTRIBUTES,
         ownProp: lists.ownProp ?? OWN_PROP,
     });
@@ -317,7 +304,6 @@ export async function checkFixture(root, lists = {}) {
 /** Writes the fixture under `root`, after the lists are found sound. */
 export async function writeFixture(root, lists = {}) {
     const problems = listProblems(exportedComponents(root), {
-        pending: lists.pending ?? PENDING,
         drops: lists.drops ?? DROPS_ATTRIBUTES,
         ownProp: lists.ownProp ?? OWN_PROP,
     });
