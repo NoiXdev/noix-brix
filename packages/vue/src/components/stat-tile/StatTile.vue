@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { STAT_TILE_LABELS, formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { onMounted, ref, useAttrs, useSlots, watch } from 'vue';
@@ -107,38 +108,40 @@ declare const process: { env: { NODE_ENV?: string } };
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** What the number is. */
-        label: string;
-        /** The number, formatted by the caller. `null` or no value draws a dash. */
-        value?: string | number | null;
-        /** Drawn beside the value: `h`, `%`. */
-        unit?: string;
-        /** The secondary line, beside the trend. The `detail` slot wins over it. */
-        detail?: string;
-        /** The words a missing value is read as. Empty means the label contract's own word. */
-        noValueLabel?: string;
-        /** The change over time. */
-        trend?: StatTileTrend;
-        /** A dotted badge at the end of the label line. */
-        state?: StatTileState;
-        /**
-         * Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's
-         * ink. The `tile` size's only: the `summary` size ignores it, with a development warning.
-         */
-        valueTone?: boolean;
-        /** Draws the skeleton and sets `aria-busy`. */
-        loading?: boolean;
-        /** The text of the error state. Empty means the label contract's own text. */
-        error?: string;
-        /** Whether the `chart` slot is decoration (the default). `false` lets assistive technology read it. */
-        chartDecorative?: boolean;
-        /** `tile` (default) or the card-less `summary`. */
-        size?: 'tile' | 'summary';
-        /** Makes the tile a link to this destination, a path or a route object. */
-        to?: LinkTarget;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** What the number is. */
+            label: string;
+            /** The number, formatted by the caller. `null` or no value draws a dash. */
+            value?: string | number | null;
+            /** Drawn beside the value: `h`, `%`. */
+            unit?: string;
+            /** The secondary line, beside the trend. The `detail` slot wins over it. */
+            detail?: string;
+            /** The words a missing value is read as. Empty means the label contract's own word. */
+            noValueLabel?: string;
+            /** The change over time. */
+            trend?: StatTileTrend;
+            /** A dotted badge at the end of the label line. */
+            state?: StatTileState;
+            /**
+             * Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's
+             * ink. The `tile` size's only: the `summary` size ignores it, with a development warning.
+             */
+            valueTone?: boolean;
+            /** Draws the skeleton and sets `aria-busy`. */
+            loading?: boolean;
+            /** The text of the error state. Empty means the label contract's own text. */
+            error?: string;
+            /** Whether the `chart` slot is decoration (the default). `false` lets assistive technology read it. */
+            chartDecorative?: boolean;
+            /** `tile` (default) or the card-less `summary`. */
+            size?: 'tile' | 'summary';
+            /** Makes the tile a link to this destination, a path or a route object. */
+            to?: LinkTarget;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { size: 'tile', chartDecorative: true, valueTone: false },
 );
 

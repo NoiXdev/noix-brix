@@ -130,6 +130,8 @@ import {
     Sparkline,
     Spinner,
     SplitButton,
+    StatSummary,
+    StatTile,
     TableCell,
     TableRow,
     TextLimitCounter,
@@ -715,6 +717,14 @@ function noop(): void {}
     <SplitButton v-bind="need(SplitButton)" title="x" />
     <SplitButton v-bind="need(SplitButton)" @click="noop" />
     <SplitButton v-bind="need(SplitButton)" @focus="noop" />
+    <StatSummary v-bind="need(StatSummary)" id="x" />
+    <StatSummary v-bind="need(StatSummary)" title="x" />
+    <StatSummary v-bind="need(StatSummary)" @click="noop" />
+    <StatSummary v-bind="need(StatSummary)" @focus="noop" />
+    <StatTile v-bind="need(StatTile)" id="x" />
+    <StatTile v-bind="need(StatTile)" title="x" />
+    <StatTile v-bind="need(StatTile)" @click="noop" />
+    <StatTile v-bind="need(StatTile)" @focus="noop" />
     <TableCell v-bind="need(TableCell)" id="x" />
     <TableCell v-bind="need(TableCell)" title="x" />
     <TableCell v-bind="need(TableCell)" @click="noop" />
