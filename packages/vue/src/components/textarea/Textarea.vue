@@ -3,19 +3,22 @@ import { useAttrs, type HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 import { useTextFieldModel } from '../../lib/textFieldModel';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 /** A multi-line text field that grows with its content. */
 
 // The attributes are bound by hand: the field's own listeners go behind a consumer's, not beside.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-    /** The text the field starts with when no `v-model` is bound. */
-    defaultValue?: string | number;
-    /** The field's text. */
-    modelValue?: string | number;
-}>();
+const props = defineProps<
+    {
+        class?: HTMLAttributes['class'];
+        /** The text the field starts with when no `v-model` is bound. */
+        defaultValue?: string | number;
+        /** The field's text. */
+        modelValue?: string | number;
+    } & /* @vue-ignore */ FieldPassThrough
+>();
 
 const emits = defineEmits<{
     /** Called with the field's text after every change. */

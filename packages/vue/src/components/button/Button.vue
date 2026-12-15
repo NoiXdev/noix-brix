@@ -32,6 +32,7 @@ import {
     refusePointer,
     refusePress,
 } from './busy';
+import type { ButtonPassThrough } from '../../lib/passThrough';
 
 /**
  * A button for an action, in one of several variants and sizes.
@@ -142,7 +143,7 @@ interface Props extends PrimitiveProps {
 // so that the tooltip, a root with no element of its own, can wrap it.
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props & /* @vue-ignore */ ButtonPassThrough>(), {
     as: 'button',
     loading: false,
     tooltip: false,

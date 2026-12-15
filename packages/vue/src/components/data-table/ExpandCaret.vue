@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The caret that folds a group or opens a row's panel: a chevron pointing right when closed,
@@ -27,15 +28,17 @@ import { cn } from '../../lib/cn';
  * control to press. The chevron still turns.
  */
 withDefaults(
-    defineProps<{
-        /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
-        expanded: boolean;
-        /**
-         * Whether the caret is a tab stop that says its own state. `false` takes it out of the tab
-         * order and leaves the open state to the element around it; it is still a button.
-         */
-        focusable?: boolean;
-    }>(),
+    defineProps<
+        {
+            /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
+            expanded: boolean;
+            /**
+             * Whether the caret is a tab stop that says its own state. `false` takes it out of the tab
+             * order and leaves the open state to the element around it; it is still a button.
+             */
+            focusable?: boolean;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { focusable: true },
 );
 

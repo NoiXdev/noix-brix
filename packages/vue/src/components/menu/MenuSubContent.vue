@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { menuPanelClass } from './menuClasses';
 import { SUB_PANEL_HOST } from './subPanelHost';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The panel of a sub-menu, inside a `MenuSub` and after its `MenuSubTrigger`. It carries the
@@ -46,7 +47,7 @@ const props = defineProps<
          * whatever target that panel took. Give a selector under server rendering.
          */
         portalTarget?: PortalTarget;
-    }
+    } & /* @vue-ignore */ ElementPassThrough
 >();
 const emits = defineEmits<DropdownMenuSubContentEmits>();
 

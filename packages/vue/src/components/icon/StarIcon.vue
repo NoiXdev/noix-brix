@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Drawn as an outline. A caller fills it with `fill="currentColor"`, which is how the rating
@@ -7,6 +8,7 @@ import { cn } from '../../lib/cn';
  * for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

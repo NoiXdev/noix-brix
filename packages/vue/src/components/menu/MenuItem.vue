@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn';
 import EngineChild, { splitForEngine } from '../../lib/EngineChild.vue';
 import { menuItemLayoutClass, menuRowClass } from './menuClasses';
 import { useHoldMenuTrigger } from './menuReturn';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * One action row of a menu: a label and, if the caller draws one, a hint at the right (give
@@ -24,7 +25,11 @@ import { useHoldMenuTrigger } from './menuReturn';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<DropdownMenuItemProps & { class?: HTMLAttributes['class'] }>();
+const props = defineProps<
+    DropdownMenuItemProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 const emits = defineEmits<DropdownMenuItemEmits>();
 
 const delegatedProps = reactiveOmit(props, 'class');

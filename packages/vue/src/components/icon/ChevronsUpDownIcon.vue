@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Two chevrons, one up and one down, for a trigger that opens a list of choices. See `CheckIcon` for why the caller's
  * attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

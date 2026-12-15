@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written
@@ -10,6 +11,7 @@ import { cn } from '../../lib/cn';
  * weight the approved design (docs/design/slice-e.html) uses. Still only a default.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

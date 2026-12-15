@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The shell every date picker shares: the text input with its clear and open-calendar
@@ -27,32 +28,34 @@ import { CalendarDaysIcon, XIcon } from '../icon';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<{
-        /** `data-slot` of the outer element. */
-        slotName: string;
-        text: string;
-        placeholder: string;
-        open: boolean;
-        /** Below the picker's breakpoint: the calendar opens as a bottom sheet. */
-        narrow: boolean;
-        /** The picker's own parse or bounds error; a parent's aria-invalid is separate. */
-        error?: boolean;
-        disabled?: boolean;
-        /**
-         * The input's `inputmode`: the number pad for dates, the text keyboard where `:` and a
-         * space are typed. Not named `inputmode`, so a caller's forwarded `inputmode` attribute
-         * stays an attribute and this value still wins over it.
-         */
-        keyboard?: 'numeric' | 'text';
-        /**
-         * Rewrites the text while it is typed at its end (the date pickers put in the dots).
-         * Deleting, typing in the middle and pasting are left alone.
-         */
-        mask?: (text: string) => string;
-        /** The error paragraph's text; the `dateInvalid` label when not given. */
-        errorText?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** `data-slot` of the outer element. */
+            slotName: string;
+            text: string;
+            placeholder: string;
+            open: boolean;
+            /** Below the picker's breakpoint: the calendar opens as a bottom sheet. */
+            narrow: boolean;
+            /** The picker's own parse or bounds error; a parent's aria-invalid is separate. */
+            error?: boolean;
+            disabled?: boolean;
+            /**
+             * The input's `inputmode`: the number pad for dates, the text keyboard where `:` and a
+             * space are typed. Not named `inputmode`, so a caller's forwarded `inputmode` attribute
+             * stays an attribute and this value still wins over it.
+             */
+            keyboard?: 'numeric' | 'text';
+            /**
+             * Rewrites the text while it is typed at its end (the date pickers put in the dots).
+             * Deleting, typing in the middle and pasting are left alone.
+             */
+            mask?: (text: string) => string;
+            /** The error paragraph's text; the `dateInvalid` label when not given. */
+            errorText?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         error: false,
         disabled: false,

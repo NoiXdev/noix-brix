@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { menuPanelClass } from './menuClasses';
 import { SUB_PANEL_HOST } from './subPanelHost';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The panel of a dropdown menu, with the portal that draws it. Composes inside a `MenuRoot`,
@@ -41,7 +42,7 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        }
+        } & /* @vue-ignore */ ElementPassThrough
     >(),
     { align: 'end', sideOffset: 4 },
 );

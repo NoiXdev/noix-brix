@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Signal arcs struck through, for a screen that says the connection is lost. See `CheckIcon` for why the caller's
  * attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

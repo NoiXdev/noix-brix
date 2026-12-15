@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Two columns of three dots, the glyph of a handle that moves the row it sits in.
@@ -9,6 +10,7 @@ import { cn } from '../../lib/cn';
  * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

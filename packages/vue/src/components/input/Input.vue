@@ -3,25 +3,28 @@ import { useAttrs, type HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 import { useTextFieldModel } from '../../lib/textFieldModel';
+import type { FieldPassThrough } from '../../lib/passThrough';
 
 /** A single-line text field. */
 
 // The attributes are bound by hand: the field's own listeners go behind a consumer's, not beside.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The text the field starts with when no `v-model` is bound. */
-    defaultValue?: string | number;
-    /** The field's text. */
-    modelValue?: string | number;
-    /**
-     * `default` is the compact field of a dense screen. `lg` is the roomier,
-     * phone-friendly field for a full-width entry surface; it only changes geometry, the
-     * focus/invalid/disabled tokens stay.
-     */
-    size?: 'default' | 'lg';
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The text the field starts with when no `v-model` is bound. */
+        defaultValue?: string | number;
+        /** The field's text. */
+        modelValue?: string | number;
+        /**
+         * `default` is the compact field of a dense screen. `lg` is the roomier,
+         * phone-friendly field for a full-width entry surface; it only changes geometry, the
+         * focus/invalid/disabled tokens stay.
+         */
+        size?: 'default' | 'lg';
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ FieldPassThrough
+>();
 
 const emits = defineEmits<{
     /** Called with the field's text after every change. */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * A circle holding a tick, the glyph beside a message that something worked. Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a
@@ -7,6 +8,7 @@ import { cn } from '../../lib/cn';
  * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

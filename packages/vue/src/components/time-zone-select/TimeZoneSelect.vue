@@ -16,6 +16,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import SearchSelect from '../search-select/SearchSelect.vue';
 import type { SearchSelectOption } from '../search-select/types';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * A time zone field: `SearchSelect` with every zone the runtime knows, grouped by region, each
@@ -51,25 +52,27 @@ import type { SearchSelectOption } from '../search-select/types';
  */
 
 const props = withDefaults(
-    defineProps<{
-        /** The zone id, or `null` for none. */
-        modelValue?: string | null;
-        /** The zone ids on offer, in place of every zone the runtime knows. */
-        zones?: readonly string[];
-        /**
-         * The language of the zones' generic names; without it the provided one, else the
-         * document's `lang`.
-         */
-        locale?: string;
-        /** The instant the offsets are read at; without it, the moment the list opens. */
-        now?: Date;
-        /** The trigger's text while no zone is chosen; the contract's `timeZonePlaceholder`. */
-        placeholder?: string;
-        /** Greys the field out; the list does not open. */
-        disabled?: boolean;
-        /** Shows a button that clears the zone. */
-        clearable?: boolean;
-    }>(),
+    defineProps<
+        {
+            /** The zone id, or `null` for none. */
+            modelValue?: string | null;
+            /** The zone ids on offer, in place of every zone the runtime knows. */
+            zones?: readonly string[];
+            /**
+             * The language of the zones' generic names; without it the provided one, else the
+             * document's `lang`.
+             */
+            locale?: string;
+            /** The instant the offsets are read at; without it, the moment the list opens. */
+            now?: Date;
+            /** The trigger's text while no zone is chosen; the contract's `timeZonePlaceholder`. */
+            placeholder?: string;
+            /** Greys the field out; the list does not open. */
+            disabled?: boolean;
+            /** Shows a button that clears the zone. */
+            clearable?: boolean;
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         modelValue: null,
         zones: undefined,

@@ -9,6 +9,7 @@ import { NAV_CHAIN, navFlyoutRows } from './navChain';
 import type { NavChainApi } from './navChain';
 import { navFlyoutClass, navFlyoutTitleClass } from './navClasses';
 import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * One link of the chain a collapsed rail opens: the panel that holds a group's children when the
@@ -70,19 +71,21 @@ import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /** The group this panel belongs to: its title, and the panel's accessible name. */
-    label: string;
-    /** The row the panel hangs off and returns focus to. */
-    reference?: HTMLElement;
-    /**
-     * Take focus into the panel as it appears. `ArrowRight` on the trigger asks for it; a pointer
-     * never does. It is answered when the panel's own element arrives rather than after a counted
-     * number of ticks, because how many ticks the engine takes is the engine's business.
-     */
-    enter?: boolean;
-    class?: HTMLAttributes['class'];
-}>();
+const props = defineProps<
+    {
+        /** The group this panel belongs to: its title, and the panel's accessible name. */
+        label: string;
+        /** The row the panel hangs off and returns focus to. */
+        reference?: HTMLElement;
+        /**
+         * Take focus into the panel as it appears. `ArrowRight` on the trigger asks for it; a pointer
+         * never does. It is answered when the panel's own element arrives rather than after a counted
+         * number of ticks, because how many ticks the engine takes is the engine's business.
+         */
+        enter?: boolean;
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     'update:open': [boolean];

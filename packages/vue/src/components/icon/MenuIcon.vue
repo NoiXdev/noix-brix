@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Three horizontal lines, for the button that opens a navigation drawer. See `CheckIcon` for why the caller's
  * attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

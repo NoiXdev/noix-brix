@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * A closed padlock, the glyph of something the reader may not open.
@@ -9,6 +10,7 @@ import { cn } from '../../lib/cn';
  * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the
@@ -10,6 +11,7 @@ import { cn } from '../../lib/cn';
  * attribute that is merged rather than replaced, by `cn`, so `size-3` beats the `size-4`.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

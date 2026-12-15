@@ -5,6 +5,7 @@ import { reactiveOmit } from '@vueuse/core';
 import { Primitive } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * The text that names a form control, drawn as a `<label>`.
@@ -15,9 +16,14 @@ import { consumerFirst } from '../../lib/consumerFirst';
 // The attributes are bound by hand: the label's own listener goes behind a consumer's, not beside.
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<LabelProps & { class?: HTMLAttributes['class'] }>(), {
-    as: 'label',
-});
+const props = withDefaults(
+    defineProps<
+        LabelProps & { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
+    >(),
+    {
+        as: 'label',
+    },
+);
 
 const delegatedProps = reactiveOmit(props, 'class');
 const attrs = useAttrs();

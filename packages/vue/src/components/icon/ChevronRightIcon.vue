@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the
@@ -11,6 +12,7 @@ import { cn } from '../../lib/cn';
  * Drawn by `date-picker/CalendarPanel.vue` as the default of its `next-icon` slot.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

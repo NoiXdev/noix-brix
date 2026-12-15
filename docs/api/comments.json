@@ -569,15 +569,15 @@
             "source": "brix"
           },
           {
-            "name": "update:level",
-            "payload": "key: string",
-            "description": "The level the writer chose, by key.",
-            "source": "brix"
-          },
-          {
             "name": "submit",
             "payload": "payload: { body: string; level: string | undefined }",
             "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "source": "brix"
+          },
+          {
+            "name": "update:level",
+            "payload": "key: string",
+            "description": "The level the writer chose, by key.",
             "source": "brix"
           }
         ],

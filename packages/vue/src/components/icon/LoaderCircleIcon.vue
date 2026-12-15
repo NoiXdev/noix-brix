@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * An open circle, for the task toast's badge: the caller turns it (`animate-spin`). See
  * `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

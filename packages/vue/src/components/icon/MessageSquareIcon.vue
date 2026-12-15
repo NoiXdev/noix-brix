@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cn } from '../../lib/cn';
+import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
  * A speech bubble, the glyph beside a plain notice that is neither good nor bad news. Every
@@ -8,6 +9,7 @@ import { cn } from '../../lib/cn';
  * because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
+defineProps<IconPassThrough>();
 </script>
 
 <template>

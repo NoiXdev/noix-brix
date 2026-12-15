@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SvgPassThrough } from './passThrough';
 /**
  * The package's one caret: a chevron outline on a 24 by 24 grid, pointing `down`, `right`, `left`
  * or `up`, for any family that draws a caret beside a label (a group that opens, a row that
@@ -13,10 +14,12 @@
  * 2, and hides itself from assistive technology. Everything else is the caller's and falls through
  * to the `svg`: size, `data-slot`, the turn, and a weight of its own, which replaces the default.
  */
-defineProps<{
-    /** Which way the chevron points before any turn the caller gives it. */
-    direction: 'down' | 'right' | 'left' | 'up';
-}>();
+defineProps<
+    {
+        /** Which way the chevron points before any turn the caller gives it. */
+        direction: 'down' | 'right' | 'left' | 'up';
+    } & /* @vue-ignore */ SvgPassThrough
+>();
 
 const PATHS = {
     down: 'm6 9 6 6 6-6',

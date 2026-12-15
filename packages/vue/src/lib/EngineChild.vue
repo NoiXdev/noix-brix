@@ -142,7 +142,7 @@ const isInnerEmit = emitMatcher([
  * gets no children, a `disabled` plain element that is not a form control gets
  * `aria-disabled="true"`, and an as-child child loses a `disabled: false` it cannot render.
  */
-export default defineComponent({
+const EngineChild = defineComponent({
     name: 'EngineChild',
     inheritAttrs: false,
     props: {
@@ -213,4 +213,11 @@ export default defineComponent({
         };
     },
 });
+
+/**
+ * Every other attribute goes to the element or component `as` names, so a template may hand it any
+ * attribute that one takes (`type`, a `Button`'s `variant`): typed as an open record beside the
+ * props, so that a strict template check accepts them. The runtime component is the one above.
+ */
+export default EngineChild as typeof EngineChild & (new () => { $props: Record<string, unknown> });
 </script>
