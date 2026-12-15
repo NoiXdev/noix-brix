@@ -77,7 +77,15 @@ describe('shipped source and the bundler', () => {
  */
 describe('shipped source and Node’s types', () => {
     const DECLARED = /^declare const process: \{ env: \{ NODE_ENV\?: string \} \};$/m;
-    const reads = (text: string): boolean => /process\.env|typeof process/.test(code(text));
+    /**
+     * A read of the global, in any spelling: `process.env`, `process?.env`, `process['env']`,
+     * `typeof process`. A member named `process` (`job.process`) is not the global.
+     */
+    const READ = /(?<![.\w$])process\s*(?:\?\.|\.|\[)|\btypeof\s+process\b/;
+    /** A read through the global object, which the module-scope declaration does not type. */
+    const THROUGH_GLOBAL =
+        /\b(?:globalThis|window|self)\s*(?:\?\.|\.)\s*process\b|\b(?:globalThis|window|self)\s*(?:\?\.)?\[\s*['"`]process['"`]\s*\]/;
+    const reads = (text: string): boolean => READ.test(code(text));
     /** The text without its comments, line and block, which is enough for these two names. */
     const code = (text: string): string =>
         text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -85,8 +93,35 @@ describe('shipped source and Node’s types', () => {
     const shipped = (): string[] =>
         sources(here).filter((file) => !file.startsWith(join(here, 'test') + '/'));
 
+    it('sees every spelling of a read, and not a member of that name', () => {
+        for (const text of [
+            "if (process.env.NODE_ENV !== 'production') warn();",
+            'const mode = process?.env?.NODE_ENV;',
+            "const mode = process['env'].NODE_ENV;",
+            "if (typeof process !== 'undefined') warn();",
+        ]) {
+            expect(reads(text), text).toBe(true);
+        }
+        expect(reads('job.process.start();\n// process.env is read elsewhere')).toBe(false);
+        for (const text of [
+            'const mode = globalThis.process.env.NODE_ENV;',
+            'const mode = globalThis?.process?.env;',
+            "const mode = globalThis['process'].env;",
+        ]) {
+            expect(THROUGH_GLOBAL.test(text), text).toBe(true);
+        }
+    });
+
+    it('reads no `process` through the global object', () => {
+        const found = shipped()
+            .filter((file) => THROUGH_GLOBAL.test(code(readFileSync(file, 'utf8'))))
+            .map((file) => relative(packages, file));
+        expect(found).toEqual([]);
+    });
+
     it('finds the files that read it', () => {
-        expect(shipped().filter((f) => reads(readFileSync(f, 'utf8'))).length).toBe(34);
+        const count = shipped().filter((f) => reads(readFileSync(f, 'utf8'))).length;
+        expect(count, 'a file that starts or stops reading it moves this count').toBe(34);
     });
 
     it('declares `process` in every shipped file that reads it', () => {
