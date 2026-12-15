@@ -79,7 +79,7 @@ const props = defineProps<
         emptyLabel: string;
         /** The close button's accessible name; unset keeps the Dialog's own default. */
         closeLabel?: string;
-    } & /* @vue-ignore */ Omit<DialogPassThrough, 'title'>
+    } & /* @vue-ignore */ Omit<DialogPassThrough, 'title' | 'onCloseAutoFocus'>
 >();
 const emit = defineEmits<{
     /**
