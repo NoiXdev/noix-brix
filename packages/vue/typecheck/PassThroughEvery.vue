@@ -66,6 +66,7 @@ import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
 import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
+import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -270,6 +271,14 @@ function noop(): void {}
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" @focus="noop" />
+    <DatePicker v-bind="need(DatePicker)" id="x" />
+    <DatePicker v-bind="need(DatePicker)" title="x" />
+    <DatePicker v-bind="need(DatePicker)" @click="noop" />
+    <DatePicker v-bind="need(DatePicker)" @focus="noop" />
+    <UntilDatePicker v-bind="need(UntilDatePicker)" id="x" />
+    <UntilDatePicker v-bind="need(UntilDatePicker)" title="x" />
+    <UntilDatePicker v-bind="need(UntilDatePicker)" @click="noop" />
+    <UntilDatePicker v-bind="need(UntilDatePicker)" @focus="noop" />
     <Dialog v-bind="need(Dialog)" id="x" />
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />
