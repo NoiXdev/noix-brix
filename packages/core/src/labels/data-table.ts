@@ -49,6 +49,8 @@ const dataTable = {
     tableCollapseRowNamed: 'Collapse {row}',
     tableExpandGroup: 'Expand group',
     tableCollapseGroup: 'Collapse group',
+    tableExpandGroupNamed: 'Expand group {group}',
+    tableCollapseGroupNamed: 'Collapse group {group}',
     tableSelectRow: 'Select row',
     tableSelectRowNamed: 'Select {row}',
     tableRowActionsNamed: 'Actions for {row}',

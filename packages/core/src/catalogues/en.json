@@ -276,6 +276,8 @@
   "tableCollapseRowNamed": "Collapse {row}",
   "tableExpandGroup": "Expand group",
   "tableCollapseGroup": "Collapse group",
+  "tableExpandGroupNamed": "Expand group {group}",
+  "tableCollapseGroupNamed": "Collapse group {group}",
   "tableActions": "Actions",
   "tableSelectRow": "Select row",
   "tableSelectRowNamed": "Select {row}",

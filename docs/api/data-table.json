@@ -216,6 +216,15 @@
             "source": "brix"
           },
           {
+            "name": "groupLabel",
+            "type": "(groupKey: string | number, rows: T[]) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "A group's name, for its header's caret. Asked only about a group that draws a header.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "selectedKeys",
             "type": "(string | number)[]",
             "required": false,
@@ -1052,6 +1061,15 @@
             "required": false,
             "default": "[]",
             "description": "Group keys whose rows are hidden under their header. Owned by the caller, like `expandedKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "(groupKey: string | number, rows: T[]) => string",
+            "required": false,
+            "default": null,
+            "description": "A group's name, for its header's caret. Asked only about a group that draws a header.",
             "kind": "prop",
             "source": "brix"
           },

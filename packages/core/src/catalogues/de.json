@@ -276,6 +276,8 @@
   "tableCollapseRowNamed": "{row} zuklappen",
   "tableExpandGroup": "Gruppe aufklappen",
   "tableCollapseGroup": "Gruppe zuklappen",
+  "tableExpandGroupNamed": "Gruppe {group} aufklappen",
+  "tableCollapseGroupNamed": "Gruppe {group} zuklappen",
   "tableActions": "Aktionen",
   "tableSelectRow": "Zeile auswählen",
   "tableSelectRowNamed": "{row} auswählen",

@@ -3087,3 +3087,105 @@ describe('DataTable panel caret names', () => {
         expect(caretOf(wrapper, 1)).toBe('Collapse Bike Ada');
     });
 });
+
+// A group header's caret takes the group's name from `groupLabel`.
+describe('DataTable group caret names', () => {
+    const grouped: Row[] = [
+        { id: 1, name: 'Ada', city: 'Leeds', note: 'a' },
+        { id: 2, name: 'Bob', city: 'Leeds', note: 'b' },
+        { id: 3, name: 'Cem', city: 'York', note: 'c' },
+    ];
+    function mountGroups(props: Record<string, unknown> = {}) {
+        const wrapper = mount(DataTable, {
+            attachTo: document.body,
+            props: {
+                columns,
+                rows: grouped,
+                rowKey: (row: unknown) => (row as Row).id,
+                visibleKeys: ['name', 'city'],
+                sort: null,
+                columnMenu: false,
+                groupKey: (row: unknown) => (row as Row).city,
+                collapsedGroups: ['York'],
+                ...props,
+            } as never,
+            slots: cellSlots as never,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+    const caretOf = (wrapper: VueWrapper, key: string) =>
+        wrapper
+            .get(`[data-testid="data-table-group"][data-group-key="${key}"] button`)
+            .attributes('aria-label');
+
+    // Fails if: the group caret keeps the plain words while the caller names the group.
+    it('names the caret with groupLabel, open and folded', () => {
+        const wrapper = mountGroups({
+            groupLabel: (key: string | number, inGroup: Row[]) => `${key} (${inGroup.length})`,
+        });
+        expect(caretOf(wrapper, 'Leeds')).toBe('Collapse group Leeds (2)');
+        expect(caretOf(wrapper, 'York')).toBe('Expand group York (1)');
+    });
+
+    // Fails if: a table without groupLabel loses today's words.
+    it('keeps the plain words without groupLabel', () => {
+        const wrapper = mountGroups();
+        expect(caretOf(wrapper, 'Leeds')).toBe('Collapse group');
+        expect(caretOf(wrapper, 'York')).toBe('Expand group');
+    });
+
+    // Fails if: an empty name is written into the words.
+    it('keeps the plain words for an empty name', () => {
+        const wrapper = mountGroups({ groupLabel: () => '' });
+        expect(caretOf(wrapper, 'Leeds')).toBe('Collapse group');
+        expect(caretOf(wrapper, 'York')).toBe('Expand group');
+    });
+
+    // Fails if: the named words do not come from the label contract.
+    it('takes the named words from the label contract', () => {
+        const wrapper = mount(
+            defineComponent({
+                setup() {
+                    provideUiLabels({
+                        tableExpandGroupNamed: 'Open {group}',
+                        tableCollapseGroupNamed: 'Shut {group}',
+                    });
+                    return () =>
+                        h(
+                            DataTable,
+                            {
+                                columns,
+                                rows: grouped,
+                                rowKey: (row: unknown) => (row as Row).id,
+                                visibleKeys: ['name', 'city'],
+                                sort: null,
+                                columnMenu: false,
+                                groupKey: (row: unknown) => (row as Row).city,
+                                collapsedGroups: ['York'],
+                                groupLabel: (key: string | number) => String(key),
+                            } as never,
+                            cellSlots as never,
+                        );
+                },
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        expect(caretOf(wrapper, 'Leeds')).toBe('Shut Leeds');
+        expect(caretOf(wrapper, 'York')).toBe('Open York');
+    });
+
+    // Rows whose key is null draw no header, so groupLabel is not asked about them.
+    it('never asks groupLabel about rows without a group', () => {
+        const groupLabel = vi.fn((key: string | number) => String(key));
+        const wrapper = mountGroups({
+            rows: [...grouped, { id: 4, name: 'Dee', city: '', note: 'd' }],
+            groupKey: (row: unknown) => ((row as Row).city === '' ? null : (row as Row).city),
+            groupLabel,
+        });
+        expect(wrapper.findAll('[data-testid="data-table-group"]')).toHaveLength(2);
+        expect(groupLabel.mock.calls.map(([key]) => key).sort()).toEqual(['Leeds', 'York']);
+        expect(wrapper.find('[data-row-key="4"]').exists()).toBe(true);
+    });
+});

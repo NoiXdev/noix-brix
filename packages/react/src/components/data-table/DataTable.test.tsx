@@ -3814,3 +3814,86 @@ describe('DataTable panel caret names', () => {
         expect(caretOf(view, 1)).toBe('Collapse Bike Ada');
     });
 });
+
+// A group header's caret takes the group's name from `groupLabel`.
+describe('DataTable group caret names', () => {
+    const grouped: Row[] = [
+        { id: 1, name: 'Ada', city: 'Leeds', note: 'a' },
+        { id: 2, name: 'Bob', city: 'Leeds', note: 'b' },
+        { id: 3, name: 'Cem', city: 'York', note: 'c' },
+    ];
+    function groupsTable(props: Partial<DataTableProps<Row>> = {}) {
+        return (
+            <DataTable<Row>
+                columns={columns}
+                rows={grouped}
+                rowKey={(row) => row.id}
+                visibleKeys={['name', 'city']}
+                sort={null}
+                columnMenu={false}
+                groupKey={(row) => row.city}
+                collapsedGroups={['York']}
+                cells={cells}
+                {...props}
+            />
+        );
+    }
+    const caretOf = (view: Mounted, key: string) =>
+        get(view, `[data-testid="data-table-group"][data-group-key="${key}"] button`).getAttribute(
+            'aria-label',
+        );
+
+    // Fails if: the group caret keeps the plain words while the caller names the group.
+    it('names the caret with groupLabel, open and folded', () => {
+        const view = render(
+            groupsTable({ groupLabel: (key, inGroup) => `${key} (${inGroup.length})` }),
+        );
+        expect(caretOf(view, 'Leeds')).toBe('Collapse group Leeds (2)');
+        expect(caretOf(view, 'York')).toBe('Expand group York (1)');
+    });
+
+    // Fails if: a table without groupLabel loses today's words.
+    it('keeps the plain words without groupLabel', () => {
+        const view = render(groupsTable());
+        expect(caretOf(view, 'Leeds')).toBe('Collapse group');
+        expect(caretOf(view, 'York')).toBe('Expand group');
+    });
+
+    // Fails if: an empty name is written into the words.
+    it('keeps the plain words for an empty name', () => {
+        const view = render(groupsTable({ groupLabel: () => '' }));
+        expect(caretOf(view, 'Leeds')).toBe('Collapse group');
+        expect(caretOf(view, 'York')).toBe('Expand group');
+    });
+
+    // Fails if: the named words do not come from the label contract.
+    it('takes the named words from the label contract', () => {
+        const view = render(
+            <UiLabelsProvider
+                labels={{
+                    tableExpandGroupNamed: 'Open {group}',
+                    tableCollapseGroupNamed: 'Shut {group}',
+                }}
+            >
+                {groupsTable({ groupLabel: (key) => String(key) })}
+            </UiLabelsProvider>,
+        );
+        expect(caretOf(view, 'Leeds')).toBe('Shut Leeds');
+        expect(caretOf(view, 'York')).toBe('Open York');
+    });
+
+    // Rows whose key is null draw no header, so groupLabel is not asked about them.
+    it('never asks groupLabel about rows without a group', () => {
+        const groupLabel = vi.fn((key: string | number) => String(key));
+        const view = render(
+            groupsTable({
+                rows: [...grouped, { id: 4, name: 'Dee', city: '', note: 'd' }],
+                groupKey: (row) => (row.city === '' ? null : row.city) as string,
+                groupLabel,
+            }),
+        );
+        expect(all(view, '[data-testid="data-table-group"]')).toHaveLength(2);
+        expect(groupLabel.mock.calls.map(([key]) => key).sort()).toEqual(['Leeds', 'York']);
+        expect(find(view, '[data-row-key="4"]')).not.toBeNull();
+    });
+});

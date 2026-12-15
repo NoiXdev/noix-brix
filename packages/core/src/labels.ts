@@ -95,6 +95,10 @@ export interface UiLabels {
     tableExpandGroup: string;
     /** A group header's caret while the group is open. */
     tableCollapseGroup: string;
+    /** A group header's caret while the group is folded, when the table can name the group; `{group}` is filled in. */
+    tableExpandGroupNamed: string;
+    /** A group header's caret while the group is open, when the table can name the group; `{group}` is filled in. */
+    tableCollapseGroupNamed: string;
     /** The name of the trailing actions column's heading, which holds only controls and no text. */
     tableActions: string;
     /** The accessible name of a row's own selection box, which has no visible text beside it. */

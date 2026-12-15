@@ -140,7 +140,9 @@ defineOptions({ inheritAttrs: false });
  * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
  * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
  * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
- * `loadingText` beat it for one call site. The `empty` slot beats `emptyText`: what it holds,
+ * `loadingText` beat it for one call site. `groupLabel` names a group, and its header's caret
+ * then reads `tableExpandGroupNamed` / `tableCollapseGroupNamed`; unset, or empty for a group,
+ * the caret keeps the plain words. It is asked only about a group that draws a header. The `empty` slot beats `emptyText`: what it holds,
  * usually an `EmptyState`, is drawn inside the empty row's cell, so the table keeps its head,
  * its columns and its `role="status"` row, and the first load still draws the loading row. The boxes' checked state is their own
  * `aria-checked`, so one name per box is enough.
@@ -307,6 +309,8 @@ const props = withDefaults(
         // Group keys whose rows are hidden under their header. Owned by the caller, like
         // `expandedKeys`.
         collapsedGroups?: (string | number)[];
+        /** A group's name, for its header's caret. Asked only about a group that draws a header. */
+        groupLabel?: (groupKey: string | number, rows: T[]) => string;
         // Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one
         // difference: binding it at all is what draws the box column, so it has no default and
         // an absent prop stays `undefined`.
@@ -364,6 +368,7 @@ const props = withDefaults(
         flush: false,
         groupKey: undefined,
         collapsedGroups: () => [],
+        groupLabel: undefined,
         // No default: `undefined` is the switch that leaves the box column out.
         selectedKeys: undefined,
         selectable: undefined,
@@ -1039,6 +1044,19 @@ function caretName(row: T, open: boolean): string {
     );
 }
 
+// A group header's caret: the folded state in its words, with the group's name when the caller
+// gives one.
+function groupCaretName(key: string | number, rows: T[], folded: boolean): string {
+    const name = props.groupLabel?.(key, rows);
+    if (name === undefined || name === '') {
+        return folded ? labels.value.tableExpandGroup : labels.value.tableCollapseGroup;
+    }
+    return formatLabel(
+        folded ? labels.value.tableExpandGroupNamed : labels.value.tableCollapseGroupNamed,
+        { group: name },
+    );
+}
+
 function menuName(row: T): string | undefined {
     const name = nameOf(row);
     return name === undefined
@@ -1698,9 +1716,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     <ExpandCaret
                                         :expanded="!collapsed.has(section.key)"
                                         :aria-label="
-                                            collapsed.has(section.key)
-                                                ? labels.tableExpandGroup
-                                                : labels.tableCollapseGroup
+                                            groupCaretName(
+                                                section.key,
+                                                section.rows,
+                                                collapsed.has(section.key),
+                                            )
                                         "
                                     >
                                         <template v-if="$slots['expand-icon']" #icon>

@@ -133,6 +133,8 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // Group keys whose rows are hidden under their header. Owned by the caller, like
     // `expandedKeys`.
     collapsedGroups?: (string | number)[];
+    /** A group's name, for its header's caret. Asked only about a group that draws a header. */
+    groupLabel?: (groupKey: string | number, rows: T[]) => string;
     /** Asked for with the new keys, after a group header is folded or unfolded. */
     onCollapsedGroupsChange?: (keys: (string | number)[]) => void;
     // Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one
@@ -726,7 +728,9 @@ class RowTargets<T> {
  * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
  * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
  * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
- * `loadingText` beat it for one call site. The `empty` prop beats `emptyText`: what it holds,
+ * `loadingText` beat it for one call site. `groupLabel` names a group, and its header's caret
+ * then reads `tableExpandGroupNamed` / `tableCollapseGroupNamed`; unset, or empty for a group,
+ * the caret keeps the plain words. It is asked only about a group that draws a header. The `empty` prop beats `emptyText`: what it holds,
  * usually an `EmptyState`, is drawn inside the empty row's cell, so the table keeps its head,
  * its columns and its `role="status"` row, and the first load still draws the loading row. The boxes' checked state is their own
  * `aria-checked`, so one name per box is enough.
@@ -759,6 +763,7 @@ export function DataTable<T>({
     flush = false,
     groupKey,
     collapsedGroups = [],
+    groupLabel,
     onCollapsedGroupsChange,
     selectedKeys,
     onSelectedKeysChange,
@@ -1291,6 +1296,18 @@ export function DataTable<T>({
         });
     }
 
+    // A group header's caret: the folded state in its words, with the group's name when the
+    // caller gives one.
+    function groupCaretName(key: string | number, inGroup: T[], folded: boolean): string {
+        const name = groupLabel?.(key, inGroup);
+        if (name === undefined || name === '') {
+            return folded ? labels.tableExpandGroup : labels.tableCollapseGroup;
+        }
+        return formatLabel(folded ? labels.tableExpandGroupNamed : labels.tableCollapseGroupNamed, {
+            group: name,
+        });
+    }
+
     function menuName(row: T): string | undefined {
         const name = nameOf(row);
         return name === undefined
@@ -1698,11 +1715,11 @@ export function DataTable<T>({
                                                   <div className="flex items-center gap-2">
                                                       <ExpandCaret
                                                           expanded={!folded}
-                                                          aria-label={
-                                                              folded
-                                                                  ? labels.tableExpandGroup
-                                                                  : labels.tableCollapseGroup
-                                                          }
+                                                          aria-label={groupCaretName(
+                                                              sectionKey,
+                                                              section.rows,
+                                                              folded,
+                                                          )}
                                                           icon={expandIcon}
                                                       />
                                                       {group?.({
