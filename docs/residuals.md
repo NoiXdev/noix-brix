@@ -5362,6 +5362,16 @@ never read as saying anything about the scripts.
 - **The held wash was not looked at in a browser**, in any theme; its secondary line is the
   contract's `--muted-foreground` on a 50% `--muted` wash entry.
 
+## Data table: the expanded panel at the visible width
+
+- **The sticky panel wrapper was seen in Chromium only.** That it holds the start edge of a table
+  wider than its scroll box, a `sticky` element inside a table cell, was not checked in Safari or
+  Firefox.
+- **A flush table's pinned actions cell sticks to a physical end edge** (`PINNED_CELL`,
+  `sticky right-0`, in `pinned.ts`), where the panel's wrapper is logical (`start-0`), so in a
+  right-to-left table the actions cell sticks to the wrong side. It is older than the panel and is
+  left for the owner.
+
 ## Context menu
 
 - **Not seen in a browser.** The family was built and tested in jsdom only, in both packages:
