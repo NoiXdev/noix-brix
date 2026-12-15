@@ -68,8 +68,6 @@ export const PENDING = Object.freeze([
     'TableHeader',
     // textarea
     'LimitedTextarea',
-    // tooltip
-    'Tooltip',
     // update-notice
     'UpdateNotice',
     // user-menu
