@@ -104,6 +104,7 @@ import {
     SectionNav,
     SectionTitle,
     SegmentedBar,
+    SegmentedChoice,
     Skeleton,
     SkeletonGroup,
     Slider,
@@ -596,6 +597,10 @@ function noop(): void {}
     <SegmentedBar v-bind="need(SegmentedBar)" title="x" />
     <SegmentedBar v-bind="need(SegmentedBar)" @click="noop" />
     <SegmentedBar v-bind="need(SegmentedBar)" @focus="noop" />
+    <SegmentedChoice v-bind="need(SegmentedChoice)" id="x" />
+    <SegmentedChoice v-bind="need(SegmentedChoice)" title="x" />
+    <SegmentedChoice v-bind="need(SegmentedChoice)" @click="noop" />
+    <SegmentedChoice v-bind="need(SegmentedChoice)" @focus="noop" />
     <Slider v-bind="need(Slider)" id="x" />
     <Slider v-bind="need(Slider)" title="x" />
     <Slider v-bind="need(Slider)" @click="noop" />

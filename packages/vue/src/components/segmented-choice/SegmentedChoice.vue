@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ElementPassThrough } from '../../lib/passThrough';
 import { computed, nextTick, ref } from 'vue';
 import { cn } from '../../lib/cn';
 import type { SegmentedOption } from './segmentedOption';
@@ -19,19 +20,21 @@ import type { SegmentedOption } from './segmentedOption';
  * first enabled one while nothing is chosen), and the arrow keys move to the next or previous
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
  */
-const props = defineProps<{
-    /** The value of the chosen option. */
-    modelValue: string;
-    /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
-    options: SegmentedOption[];
-    /** Names the group for a screen reader — it has no visible label of its own. */
-    groupLabel: string;
-    /** Greys every option out; none can be chosen. */
-    disabled?: boolean;
-    /** Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value. */
-    testidPrefix?: string;
-    class?: string;
-}>();
+const props = defineProps<
+    {
+        /** The value of the chosen option. */
+        modelValue: string;
+        /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
+        options: SegmentedOption[];
+        /** Names the group for a screen reader — it has no visible label of its own. */
+        groupLabel: string;
+        /** Greys every option out; none can be chosen. */
+        disabled?: boolean;
+        /** Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value. */
+        testidPrefix?: string;
+        class?: string;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     /** Called with the value of the option a person chose. */
