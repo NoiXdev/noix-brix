@@ -41,6 +41,7 @@ import {
     CopyButton,
     CopyField,
     CronField,
+    DescriptionList,
     Dialog,
     ExpandCaret,
     Input,
@@ -294,6 +295,10 @@ function noop(): void {}
     <DateTimePicker v-bind="need(DateTimePicker)" title="x" />
     <DateTimePicker v-bind="need(DateTimePicker)" @click="noop" />
     <DateTimePicker v-bind="need(DateTimePicker)" @focus="noop" />
+    <DescriptionList v-bind="need(DescriptionList)" id="x" />
+    <DescriptionList v-bind="need(DescriptionList)" title="x" />
+    <DescriptionList v-bind="need(DescriptionList)" @click="noop" />
+    <DescriptionList v-bind="need(DescriptionList)" @focus="noop" />
     <Dialog v-bind="need(Dialog)" id="x" />
     <Dialog v-bind="need(Dialog)" title="x" />
     <Dialog v-bind="need(Dialog)" @click="noop" />

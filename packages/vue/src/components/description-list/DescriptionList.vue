@@ -26,6 +26,7 @@ import {
     DESCRIPTION_VALUE_WRAP,
 } from './descriptionClasses';
 import { valueText, type DescriptionItem } from './descriptionItem';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
  * Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a
@@ -65,24 +66,26 @@ import { valueText, type DescriptionItem } from './descriptionItem';
  * @slot value - - Replaces the drawn value of one item; takes `{ item, index }`.
  */
 const props = withDefaults(
-    defineProps<{
-        /**
-         * The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a
-         * boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.
-         */
-        items: DescriptionItem[];
-        /** `stacked` puts a label above its value; `columns` puts it left of it. */
-        layout?: 'stacked' | 'columns';
-        /** How many columns the stacked list draws when its container is wide enough. */
-        columns?: 1 | 2 | 3;
-        /**
-         * Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own
-         * `wrap` wins over it.
-         */
-        wrap?: boolean;
-        /** Merged over the root's own classes, through `tailwind-merge`. */
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /**
+             * The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a
+             * boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.
+             */
+            items: DescriptionItem[];
+            /** `stacked` puts a label above its value; `columns` puts it left of it. */
+            layout?: 'stacked' | 'columns';
+            /** How many columns the stacked list draws when its container is wide enough. */
+            columns?: 1 | 2 | 3;
+            /**
+             * Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own
+             * `wrap` wins over it.
+             */
+            wrap?: boolean;
+            /** Merged over the root's own classes, through `tailwind-merge`. */
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     { layout: 'stacked', columns: 1, wrap: false, class: undefined },
 );
 
