@@ -201,3 +201,91 @@ describe('PageHeader', () => {
         expect(warn).not.toHaveBeenCalled();
     });
 });
+
+describe('PageHeader description', () => {
+    const DESCRIPTION = ['text-muted-foreground', 'mt-1', 'max-w-[70ch]', 'text-[13.5px]'];
+    const identity = (container: HTMLElement) =>
+        container.querySelector('[data-slot="page-identity"]')!;
+
+    it("draws a string description in today's sentence", () => {
+        const { container } = render(
+            <PageHeader title="Brake service" description="Mara Linden · city bike" />,
+        );
+        const line = container.querySelector('p')!;
+        expect(line.textContent).toBe('Mara Linden · city bike');
+        expect([...line.classList]).toEqual(DESCRIPTION);
+        expect(line.hasAttribute('data-slot')).toBe(false);
+        expect(container.querySelector('[data-slot="page-description"]')).toBeNull();
+    });
+
+    it('draws a number in the sentence too', () => {
+        const { container } = render(<PageHeader title="Brake service" description={0} />);
+        expect(container.querySelector('p')!.textContent).toBe('0');
+        expect([...container.querySelector('p')!.classList]).toEqual(DESCRIPTION);
+    });
+
+    it('draws a node in a plain block, without the sentence', () => {
+        const { container } = render(
+            <PageHeader
+                title="Brake service"
+                description={
+                    <dl data-testid="meta">
+                        <dt>Owner</dt>
+                        <dd>Mara Linden</dd>
+                    </dl>
+                }
+            />,
+        );
+        const block = container.querySelector('[data-slot="page-description"]')!;
+        expect(block.tagName).toBe('DIV');
+        expect([...block.classList]).toEqual(['mt-1']);
+        expect(block.querySelector('[data-testid="meta"]')).not.toBeNull();
+        expect(container.querySelector('p')).toBeNull();
+        expect(identity(container).lastElementChild).toBe(block);
+    });
+
+    it('draws nothing under the heading without a description', () => {
+        const { container } = render(<PageHeader title="Brake service" />);
+        expect(identity(container).children).toHaveLength(1);
+    });
+
+    it.each([
+        ['null', null],
+        ['false', false],
+        ['an empty string', ''],
+        ['undefined', undefined],
+    ])('draws nothing for %s', (_name, description) => {
+        const { container } = render(
+            <PageHeader title="Brake service" description={description} />,
+        );
+        expect(identity(container).children).toHaveLength(1);
+        expect(container.querySelector('[data-slot="page-description"]')).toBeNull();
+    });
+
+    it('keeps the actions, badges and tabs where they were beside a node', () => {
+        const { container } = render(
+            <PageHeader
+                title="Brake service"
+                description={<span>Mara Linden</span>}
+                badges={<span data-testid="badge">On the bench</span>}
+                actions={<button type="button">Mark done</button>}
+                tabs={<nav>Work</nav>}
+            />,
+        );
+        const heading = container.querySelector('h1')!;
+        expect(heading.querySelector('[data-testid="badge"]')).toBeNull();
+        expect(heading.parentElement!.querySelector('[data-testid="badge"]')).not.toBeNull();
+        const head = container.querySelector('[data-slot="page-head"]')!;
+        expect(head.children).toHaveLength(2);
+        expect(head.children[1]!.textContent).toBe('Mark done');
+        const root = container.querySelector('[data-slot="page-header"]')!;
+        expect([...root.children].map((child) => child.getAttribute('data-slot'))).toEqual([
+            'page-head',
+            'page-header-tabs',
+        ]);
+        expect([...identity(container).children].map((c) => c.getAttribute('data-slot'))).toEqual([
+            null,
+            'page-description',
+        ]);
+    });
+});

@@ -10,8 +10,11 @@ export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
     title?: ReactNode;
     /** The heading's element. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-    /** A line under the heading. */
-    description?: string;
+    /**
+     * Under the heading: a string or a number is the sentence, in the muted ink and capped at 70
+     * characters; any other node is drawn in a plain block, without the sentence's look.
+     */
+    description?: ReactNode;
     /** The back link's destination, a path or a route object, through the link door. */
     backTo?: LinkTarget;
     /** The back link's words. Needed with `backTo`. */
@@ -42,11 +45,15 @@ const HEADING_LINE = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
 const HEADING =
     'text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:text-[0.9375rem]';
 const DESCRIPTION = 'text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]';
+const DESCRIPTION_BLOCK = 'mt-1';
 const ACTIONS = 'flex flex-wrap items-center gap-2';
 const TABS =
     'px-3.5 sm:px-[18px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:px-3.5 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:px-3';
 
 const given = (node: ReactNode) => node !== undefined && node !== null && node !== false;
+// Words are the sentence under the heading; any other node is the caller's markup.
+const isSentence = (node: ReactNode): node is string | number =>
+    typeof node === 'string' || typeof node === 'number';
 
 /**
  * The head of a record or settings page: a back link, the page's heading with badges beside it, a
@@ -58,6 +65,11 @@ const given = (node: ReactNode) => node !== undefined && node !== null && node !
  * unbroken title (a file name, a reference) wraps anywhere, and the title is isolated in a `bdi`,
  * so a name in another direction does not reorder the line. `badges` are in the heading's line but outside the
  * heading element, so the page's name is the title alone.
+ *
+ * **The description** is a sentence under the heading when `description` is a string or a
+ * number, in the muted ink and capped at 70 characters. Any other node (a line of facts, a link,
+ * a badge row) is drawn in a plain block, `data-slot="page-description"`, without the sentence's
+ * ink and width cap. `null`, `undefined`, a boolean and `''` draw nothing.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
  * with no words has no name. It is drawn through the application's link door
@@ -149,7 +161,15 @@ export function PageHeader({
                         </Heading>
                         {badges}
                     </div>
-                    {description ? <p className={DESCRIPTION}>{description}</p> : null}
+                    {isSentence(description) ? (
+                        description === '' ? null : (
+                            <p className={DESCRIPTION}>{description}</p>
+                        )
+                    ) : given(description) && description !== true ? (
+                        <div data-slot="page-description" className={DESCRIPTION_BLOCK}>
+                            {description}
+                        </div>
+                    ) : null}
                 </div>
                 {given(actions) ? <div className={ACTIONS}>{actions}</div> : null}
             </div>

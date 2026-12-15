@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "A line under the heading.",
+            "description": "A line under the heading. The `description` slot replaces it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -83,6 +83,11 @@
             "name": "badges",
             "props": "",
             "description": "Badges beside the heading, outside the heading element."
+          },
+          {
+            "name": "description",
+            "props": "",
+            "description": "Content under the heading, in place of `description`."
           },
           {
             "name": "actions",
@@ -133,11 +138,11 @@
           },
           {
             "name": "description",
-            "type": "string",
+            "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "A line under the heading.",
-            "kind": "prop",
+            "description": "Under the heading: a string or a number is the sentence, in the muted ink and capped at 70 characters; any other node is drawn in a plain block, without the sentence's look.",
+            "kind": "render",
             "source": "brix"
           },
           {

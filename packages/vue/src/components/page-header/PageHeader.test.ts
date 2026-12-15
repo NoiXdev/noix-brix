@@ -1,6 +1,6 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { Comment, defineComponent, h } from 'vue';
 import PageHeader from './PageHeader.vue';
 
 enableAutoUnmount(afterEach);
@@ -181,5 +181,91 @@ describe('PageHeader', () => {
         warn.mockClear();
         mount(PageHeader, { slots: { title: () => 'Brake service' } });
         expect(warn).not.toHaveBeenCalled();
+    });
+});
+
+describe('PageHeader description', () => {
+    const DESCRIPTION = ['text-muted-foreground', 'mt-1', 'max-w-[70ch]', 'text-[13.5px]'];
+    const identity = (wrapper: ReturnType<typeof mount>) =>
+        wrapper.get('[data-slot="page-identity"]').element;
+
+    it("draws a string description in today's sentence", () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service', description: 'Mara Linden · city bike' },
+        });
+        const line = wrapper.get('p');
+        expect(line.text()).toBe('Mara Linden · city bike');
+        expect(line.classes()).toEqual(DESCRIPTION);
+        expect(line.attributes('data-slot')).toBeUndefined();
+        expect(wrapper.find('[data-slot="page-description"]').exists()).toBe(false);
+    });
+
+    it('draws a description slot in a plain block, without the sentence', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service', description: 'Not drawn' },
+            slots: {
+                description: () =>
+                    h('dl', { 'data-testid': 'meta' }, [h('dt', 'Owner'), h('dd', 'Mara Linden')]),
+            },
+        });
+        const block = wrapper.get('[data-slot="page-description"]');
+        expect(block.element.tagName).toBe('DIV');
+        expect(block.classes()).toEqual(['mt-1']);
+        expect(block.find('[data-testid="meta"]').exists()).toBe(true);
+        expect(wrapper.find('p').exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('Not drawn');
+        expect(identity(wrapper).lastElementChild).toBe(block.element);
+    });
+
+    it('draws nothing under the heading without a description', () => {
+        const wrapper = mount(PageHeader, { props: { title: 'Brake service' } });
+        expect(identity(wrapper).children).toHaveLength(1);
+    });
+
+    it('draws nothing for an empty description slot, and falls back to no prop', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service' },
+            slots: { description: () => [' ', h(Comment, 'none')] },
+        });
+        expect(identity(wrapper).children).toHaveLength(1);
+        expect(wrapper.find('[data-slot="page-description"]').exists()).toBe(false);
+    });
+
+    it('falls back to the prop when the slot is empty', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service', description: 'Mara Linden · city bike' },
+            slots: { description: () => [] },
+        });
+        expect(wrapper.get('p').text()).toBe('Mara Linden · city bike');
+        expect(wrapper.find('[data-slot="page-description"]').exists()).toBe(false);
+    });
+
+    it('keeps the actions, badges and tabs where they were beside a node', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service' },
+            slots: {
+                description: () => h('span', 'Mara Linden'),
+                badges,
+                actions: () => h('button', 'Mark done'),
+                tabs: () => h('nav', 'Work'),
+            },
+        });
+        const heading = wrapper.get('h1');
+        expect(heading.find('[data-testid="badge"]').exists()).toBe(false);
+        expect(
+            heading.element.parentElement!.querySelector('[data-testid="badge"]'),
+        ).not.toBeNull();
+        const head = wrapper.get('[data-slot="page-head"]').element;
+        expect(head.children).toHaveLength(2);
+        expect(head.children[1]!.textContent).toBe('Mark done');
+        const root = wrapper.get('[data-slot="page-header"]').element;
+        expect([...root.children].map((child) => child.getAttribute('data-slot'))).toEqual([
+            'page-head',
+            'page-header-tabs',
+        ]);
+        expect([...identity(wrapper).children].map((c) => c.getAttribute('data-slot'))).toEqual([
+            null,
+            'page-description',
+        ]);
     });
 });

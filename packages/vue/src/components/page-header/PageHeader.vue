@@ -5,6 +5,7 @@ import { computed, useSlots, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { useLinkDoor } from '../../lib/routerLink';
+import { hasContent } from '../../lib/slotContent';
 
 /**
  * The head of a record or settings page: a back link, the page's heading with badges beside it, a
@@ -17,6 +18,11 @@ import { useLinkDoor } from '../../lib/routerLink';
  * so a name in another direction does not reorder the line. The `badges` slot is in the heading's line but
  * outside the heading element, so the page's name is the title alone. The `title` slot replaces
  * `title` where the name needs markup.
+ *
+ * **The description** is a sentence under the heading, `description`, in the muted ink and
+ * capped at 70 characters. The `description` slot takes any content there instead (a line of
+ * facts, a link, a badge row), drawn in a plain block, `data-slot="page-description"`, without
+ * the sentence's ink and width cap; a slot that renders nothing falls back to the prop.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
  * with no words has no name. It is drawn through the application's link door (`createLinkDoor`),
@@ -42,6 +48,7 @@ import { useLinkDoor } from '../../lib/routerLink';
  * The attributes you pass and `class` land on the outer wrapper, which holds the head and the tabs.
  *
  * @slot title - - The heading's content, in place of `title`.
+ * @slot description - - Content under the heading, in place of `description`.
  * @slot back - - A back link of your own, in place of the one `backTo` draws.
  * @slot badges - - Badges beside the heading, outside the heading element.
  * @slot actions - - The page's actions.
@@ -53,7 +60,7 @@ const props = withDefaults(
         title?: string;
         /** The heading's element. */
         titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-        /** A line under the heading. */
+        /** A line under the heading. The `description` slot replaces it. */
         description?: string;
         /** The back link's destination, a path or a route object, through the link door. */
         backTo?: LinkTarget;
@@ -71,6 +78,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
+const hasDescriptionSlot = () => hasContent(slots.description);
 const door = useLinkDoor();
 const back = computed(() => {
     if (props.backTo === undefined) return undefined;
@@ -106,6 +114,7 @@ const HEADING_LINE = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
 const HEADING =
     'text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:text-[0.9375rem]';
 const DESCRIPTION = 'text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]';
+const DESCRIPTION_BLOCK = 'mt-1';
 const ACTIONS = 'flex flex-wrap items-center gap-2';
 const TABS =
     'px-3.5 sm:px-[18px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:px-3.5 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:px-3';
@@ -135,7 +144,14 @@ const TABS =
                     >
                     <slot name="badges" />
                 </div>
-                <p v-if="description" :class="DESCRIPTION">{{ description }}</p>
+                <div
+                    v-if="hasDescriptionSlot()"
+                    data-slot="page-description"
+                    :class="DESCRIPTION_BLOCK"
+                >
+                    <slot name="description" />
+                </div>
+                <p v-else-if="description" :class="DESCRIPTION">{{ description }}</p>
             </div>
             <div v-if="$slots.actions" :class="ACTIONS">
                 <slot name="actions" />
