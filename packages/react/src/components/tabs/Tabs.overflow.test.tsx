@@ -387,9 +387,9 @@ describe('Tabs, the bar hook', () => {
         expect(classes(bar(pill.container))).toEqual([]);
     });
 
-    it('merges barClassName after its own classes', () => {
+    it('merges barClass after its own classes', () => {
         const underline = render(
-            <Tabs items={jobTabs} value="work" listLabel="Job sections" barClassName="mb-3" />,
+            <Tabs items={jobTabs} value="work" listLabel="Job sections" barClass="mb-3" />,
         );
         expect(classes(bar(underline.container))).toEqual(['border-border', 'border-b', 'mb-3']);
         cleanup();
@@ -399,7 +399,7 @@ describe('Tabs, the bar hook', () => {
                 value="work"
                 listLabel="Job sections"
                 variant="pill"
-                barClassName="mb-3"
+                barClass="mb-3"
             />,
         );
         expect(classes(bar(pill.container))).toEqual(['mb-3']);
@@ -407,12 +407,7 @@ describe('Tabs, the bar hook', () => {
 
     it('lets a consumer class replace the rule', () => {
         const { container } = render(
-            <Tabs
-                items={jobTabs}
-                value="work"
-                listLabel="Job sections"
-                barClassName="border-b-0"
-            />,
+            <Tabs items={jobTabs} value="work" listLabel="Job sections" barClass="border-b-0" />,
         );
         expect(classes(bar(container))).toEqual(['border-border', 'border-b-0']);
     });
@@ -425,7 +420,7 @@ describe('Tabs, the bar hook', () => {
                 value="work"
                 listLabel="Job sections"
                 overflow="menu"
-                barClassName="mb-3"
+                barClass="mb-3"
             />,
         );
         expect(bar(container)).toBeNull();

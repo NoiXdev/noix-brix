@@ -5,7 +5,7 @@ let menuSeq = 0;
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import type { BreakpointName } from '@noix-dev/brix-core';
-import { computed, watchEffect } from 'vue';
+import { computed, watchEffect, type HTMLAttributes } from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -160,7 +160,7 @@ const props = defineProps<{
      * its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While
      * `overflow="menu"` draws the menu button there is no bar, and the class is not applied.
      */
-    barClass?: string;
+    barClass?: HTMLAttributes['class'];
     class?: string;
 }>();
 

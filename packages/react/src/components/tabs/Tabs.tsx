@@ -93,7 +93,7 @@ export type TabsProps = Omit<
      * its own, so a consumer class replaces the underline bar's rule (`border-b-0`, say). While
      * `overflow="menu"` draws the menu button there is no bar, and the class is not applied.
      */
-    barClassName?: string;
+    barClass?: string;
 };
 
 /**
@@ -217,7 +217,7 @@ export function Tabs({
     onNavigate,
     overflow,
     menuBelow,
-    barClassName,
+    barClass,
     className,
     ...consumer
 }: TabsProps) {
@@ -490,7 +490,7 @@ export function Tabs({
                 <div
                     data-slot="tabs-bar"
                     className={
-                        cn(pill ? undefined : 'border-border border-b', barClassName) || undefined
+                        cn(pill ? undefined : 'border-border border-b', barClass) || undefined
                     }
                 >
                     <List
