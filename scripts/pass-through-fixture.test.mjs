@@ -289,8 +289,9 @@ describe('checkFixture', () => {
     });
 
     it('fails a committed fixture that differs from a fresh generation', async () => {
-        // Without its first row, the dropped component gets four probe lines the file lacks.
-        const drops = DROPS_ATTRIBUTES.slice(1);
+        // A row of its own: `Box` loses the four probe lines the file holds for it, whatever the
+        // list holds today, empty included.
+        const drops = [...DROPS_ATTRIBUTES, { name: 'Box', reason: 'a row for this case only' }];
         assert.deepEqual(await checkFixture(repoRoot, { drops }), [
             'stale: packages/vue/typecheck/PassThroughEvery.vue',
         ]);
