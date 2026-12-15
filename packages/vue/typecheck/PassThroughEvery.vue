@@ -94,6 +94,7 @@ import {
     RelativeTime,
     RepeatableRows,
     ResultCount,
+    ResultWindow,
     ResultWindowTrigger,
     RowActions,
     SaveBar,
@@ -616,6 +617,10 @@ function noop(): void {}
     <RepeatableRows v-bind="need(RepeatableRows)" title="x" />
     <RepeatableRows v-bind="need(RepeatableRows)" @click="noop" />
     <RepeatableRows v-bind="need(RepeatableRows)" @focus="noop" />
+    <ResultWindow v-bind="need(ResultWindow)" id="x" />
+    <ResultWindow v-bind="need(ResultWindow)" title="x" />
+    <ResultWindow v-bind="need(ResultWindow)" @click="noop" />
+    <ResultWindow v-bind="need(ResultWindow)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />

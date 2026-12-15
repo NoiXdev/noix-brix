@@ -19,6 +19,7 @@ import { Keycap } from '../keycap';
 import { RecordAvatar } from '../record-avatar';
 import { Spinner } from '../spinner';
 import { splitMatches, type ResultRow, type ResultSection } from './results';
+import type { DialogPassThrough } from '../../lib/passThrough';
 
 /**
  * The window a product opens to search and jump: a field, grouped rows with the match
@@ -146,28 +147,30 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  * COPY comes from the label contract (`resultWindow*`) and none of it is a prop.
  */
 const props = withDefaults(
-    defineProps<{
-        /** Whether the window is open. */
-        open: boolean;
-        /** The sections to draw, in order. A section with no rows draws nothing. */
-        sections: ResultSection[];
-        /** The text in the field. */
-        query: string;
-        /** While true, Enter is held: it must not open a row from the previous answer. */
-        pending?: boolean;
-        /**
-         * The last answer failed: the window shows its failure state, and a held Enter opens
-         * nothing.
-         */
-        failed?: boolean;
-        /**
-         * The shortest query the caller searches for. Under it (and over nothing) the window shows
-         * a hint instead of rows. No default: without it nothing changes.
-         */
-        minQuery?: number;
-        /** Milliseconds from the last typed change to `search`. */
-        debounce?: number;
-    }>(),
+    defineProps<
+        {
+            /** Whether the window is open. */
+            open: boolean;
+            /** The sections to draw, in order. A section with no rows draws nothing. */
+            sections: ResultSection[];
+            /** The text in the field. */
+            query: string;
+            /** While true, Enter is held: it must not open a row from the previous answer. */
+            pending?: boolean;
+            /**
+             * The last answer failed: the window shows its failure state, and a held Enter opens
+             * nothing.
+             */
+            failed?: boolean;
+            /**
+             * The shortest query the caller searches for. Under it (and over nothing) the window shows
+             * a hint instead of rows. No default: without it nothing changes.
+             */
+            minQuery?: number;
+            /** Milliseconds from the last typed change to `search`. */
+            debounce?: number;
+        } & /* @vue-ignore */ DialogPassThrough
+    >(),
     { pending: false, failed: false, debounce: 250 },
 );
 

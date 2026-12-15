@@ -54,8 +54,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // result-window
-    'ResultWindow',
 ]);
 
 /**
