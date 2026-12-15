@@ -34,6 +34,11 @@ switched with the `dark` class:
 <html data-brix-theme="kingfisher" class="dark"></html>
 ```
 
+The package also sets the CSS `color-scheme` with the mode: `light` on the root
+and `dark` on any element carrying the `dark` class, so scrollbars and the native
+parts of form controls follow it, in a dark subtree under a light page too. It is
+in `wiring.css`, so it comes with every entry; no theme carries it.
+
 `graphite` (neutral greys, the one to copy when starting a palette), `noix`
 (cyan on cool greys) and `kingfisher` (deep teal and orange) ship with the
 package. No theme is imported for you: the contract says which roles exist, a

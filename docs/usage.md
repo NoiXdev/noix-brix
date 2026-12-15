@@ -824,8 +824,8 @@ ink and font. Two recipes cover a widget drawn where those rules do not fit
   entry, Preflight included, with `@noix-dev/brix-tokens/shadow.css` beside it.
 - **In a document page someone else owns, without Preflight**, for utilities and
   tokens on that page: `@noix-dev/brix-tokens/wiring.css`, which is the role
-  utilities, the variants, the density and control-size rules and the dark variant,
-  without Tailwind's entry and without the page rules. It styles no page. The
+  utilities, the variants, the density and control-size rules, the dark variant and
+  the `color-scheme` of the mode, without Tailwind's entry and without the page rules. It styles no page. The
   components are not promised to look right there (below).
 
 **Inside a shadow root.** One file, adopted by the root:

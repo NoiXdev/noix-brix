@@ -19,6 +19,26 @@
 @import './density.css';
 @import './control-size.css';
 
+/* The browser's own parts (scrollbars, the native parts of a date input, the popup of a
+   `<select>`) follow `color-scheme`, not our roles, so without it a dark page draws them in
+   their light form. The mode is a class, so the scheme follows it: light on the document root,
+   dark on any element carrying `dark`, which also covers a dark subtree under a light page.
+   `:host` sits beside `:root` so a shadow root starts light too, where `:root` matches nothing.
+
+   Here and not in the page rules, because this file is the one every consumer gets, including
+   a document page that imports the wiring without them (ADR 0032). Unlayered, so it needs no
+   layer statement that page may lack; no theme file carries it, since it is a mode and not a
+   theme. The dark rule comes second: both selectors weigh the same, and a root that is
+   `dark` must end up dark. */
+:root,
+:host {
+    color-scheme: light;
+}
+
+.dark {
+    color-scheme: dark;
+}
+
 /* A descendant variant, like shadcn's: `dark:bg-card` fires on anything *under* the
    element carrying `class="dark"`, never on that element itself. Harmless in practice,
    because the class goes on the document root and the markup is below it — but it is the
