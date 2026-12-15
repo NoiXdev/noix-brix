@@ -118,6 +118,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='split-button'] > [data-slot='split-button-trigger']": { width: true },
     // The switch and the radio circle are smaller than a target; their row is the target.
     "[data-slot='switch-field']": {},
+    // A press anywhere on the slider's row moves the nearest thumb there.
+    "[data-slot='slider-control']": {},
     "[data-slot='radio-option']": {},
     // The calendar's parts, in its popover and its phone sheet: a day 48 x 48 (the panel grows to
     // hold seven), the month buttons 48 x 48, the two selects and the footer's buttons.
@@ -298,6 +300,11 @@ const NOT_A_TARGET = new Set([
     "[data-slot='form-field-hint']",
     // The value at the end of a field's label line is read, not pressed.
     "[data-slot='form-field-label-end']",
+    // The slider sets its thumb's size and its track's thickness for its parts; its value and its
+    // end labels are read, not pressed.
+    "[data-slot='slider']",
+    "[data-slot='slider-value']",
+    "[data-slot='slider-bounds']",
     "[data-slot='copy-button'] svg:not([class*='size-'])",
     "[data-slot='copy-field-reveal'] svg:not([class*='size-'])",
     // The copy field's box is read, not pressed; the two buttons in it are the targets. A box

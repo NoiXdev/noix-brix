@@ -662,5 +662,7 @@
   "cronFieldNoRuns": "Kein Lauf in den nächsten {years} Jahren.",
   "qrCodeLoading": "Code wird geladen",
   "qrCodeTooLong": "Zu lang für einen QR-Code.",
-  "qrCodeFailed": "Der Code konnte nicht gezeichnet werden."
+  "qrCodeFailed": "Der Code konnte nicht gezeichnet werden.",
+  "sliderFrom": "Von",
+  "sliderTo": "Bis"
 }

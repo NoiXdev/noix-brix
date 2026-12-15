@@ -259,6 +259,12 @@ export const routes = [
         component: () => import('./views/RatingView.vue'),
     },
     {
+        path: '/slider',
+        name: 'slider',
+        meta: { nav: 'Slider' },
+        component: () => import('./views/SliderView.vue'),
+    },
+    {
         path: '/file-preview',
         name: 'file-preview',
         meta: { nav: 'File preview' },

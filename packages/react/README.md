@@ -377,6 +377,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`
   draws your own glyph.
+- `Slider`: a number in a range on a track, one thumb for a `number` and two for a
+  `[number, number]`, which meet and never pass. `value`, `defaultValue` and `onValueChange` hold
+  it, in the shape given; `onCommit` reports it when a drag or a key press ends. `min`, `max` and
+  `step` bound it, `format` writes it with its unit, `marker` draws a value of note with a caption,
+  and `ticks` a tick per step. Inside a `FormField` the value is drawn at the end of the label's
+  line; `hideValue` and `hideBounds` leave out the value and the end labels.
 - `Checkbox`: one box for a yes-or-no answer. `value` (`true`, `false` or `'indeterminate'`),
   `defaultValue` and `onValueChange` hold it; a press always reports a plain boolean, also from
   the half-ticked state, which is display only. `check` and `indeterminate` draw your own glyphs.

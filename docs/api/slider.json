@@ -1,0 +1,293 @@
+{
+  "schema": 1,
+  "family": "slider",
+  "title": "Slider",
+  "group": "Controls",
+  "summary": "A number in a range, picked on a horizontal track: one thumb for a `number`, two for a `[number, number]`, between which the track is filled.",
+  "playground": {
+    "vue": "/slider",
+    "react": "/slider"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Slider",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A number in a range, picked on a horizontal track: one thumb for a `number`, two for a `[number, number]`, between which the track is filled. The value emitted has the shape of the value given. Without `modelValue` the slider keeps its own, one thumb starting at `min`; once a parent has given a value, the parent owns it from then on.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "number | [number, number]",
+            "required": false,
+            "default": "undefined",
+            "description": "The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "The lower bound.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The upper bound.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "The distance between two values a thumb can take.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the slider and takes no key and no pointer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name the value is submitted under in a form: `name` for one thumb, `name[]` for each end of a range. A disabled slider submits nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a value with its unit: the value shown, the end labels and `aria-valuetext`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideValue",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the value nowhere.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideBounds",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Leaves out the end labels under the track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "marker",
+            "type": "{ value: number; label?: string }",
+            "required": false,
+            "default": "undefined",
+            "description": "A tick across the track at a value of note, with an optional caption under it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ticks",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a tick under the track at every step, up to 21 stops.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: number | [number, number]",
+            "description": "Called with the new value as a thumb moves, in the shape of the value given.",
+            "source": "brix"
+          },
+          {
+            "name": "commit",
+            "payload": "value: number | [number, number]",
+            "description": "Called with the value when a drag or a key press ends, if it changed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, Slider } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tubes = ref(6);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Spare tubes to keep\">\n        <Slider v-bind=\"attrs\" v-model=\"tubes\" :max=\"20\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Slider",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A number in a range, picked on a horizontal track: one thumb for a `number`, two for a `[number, number]`, between which the track is filled. The value reported has the shape of the value given. Without `value` the slider keeps its own, starting at `defaultValue` or one thumb at `min`; once a parent has given a value, the parent owns it from then on.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "V",
+            "required": false,
+            "default": null,
+            "description": "The value: a number for one thumb, a pair for a range. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "V",
+            "required": false,
+            "default": null,
+            "description": "The starting value while the slider keeps its own; `min` when neither is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: V) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the new value as a thumb moves, in the shape of the value given.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCommit",
+            "type": "(value: V) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value when a drag or a key press ends, if it changed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "The lower bound.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The upper bound.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "The distance between two values a thumb can take.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the slider and takes no key and no pointer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name the value is submitted under in a form: `name` for one thumb, `name[]` for each end of a range. A disabled slider submits nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a value with its unit: the value shown, the end labels and `aria-valuetext`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideValue",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the value nowhere.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideBounds",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Leaves out the end labels under the track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "marker",
+            "type": "{ value: number; label?: string }",
+            "required": false,
+            "default": null,
+            "description": "A tick across the track at a value of note, with an optional caption under it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ticks",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a tick under the track at every step, up to 21 stops.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { FormField, Slider } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [tubes, setTubes] = useState(6);\n\n    return (\n        <FormField label=\"Spare tubes to keep\">\n            {(field) => <Slider {...field.attrs} value={tubes} onValueChange={setTubes} max={20} />}\n        </FormField>\n    );\n}\n"
+  }
+}

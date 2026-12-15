@@ -418,6 +418,26 @@
     translate: 1.625rem 0;
 }
 
+/* ---- Slider: the row 48px and the target, a 28px thumb on a 6px track ----------
+   The thumb's size and the track's thickness are the two properties every part of the slider
+   positions itself by, so they are set on the slider rather than on the parts. The whole row is
+   pressable, so the row is the target; the value and the end labels take the field's type. */
+[data-brix-control-size='touch'] [data-slot='slider'] {
+    --brix-slider-thumb: 1.75rem;
+    --brix-slider-track: 0.375rem;
+}
+[data-brix-control-size='touch'] [data-slot='slider-control'] {
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='slider-value'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='slider-bounds'] {
+    height: 1.125rem;
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+}
+
 /* ---- Switch in a SwitchField: the row 48px and the target -------------------- */
 [data-brix-control-size='touch'] [data-slot='switch-field'] {
     min-height: 3rem;

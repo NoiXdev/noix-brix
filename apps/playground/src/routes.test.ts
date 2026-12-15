@@ -289,6 +289,15 @@ describe('the route table', () => {
         ]) {
             document.documentElement.style.setProperty(role, '#336699');
         }
+        // jsdom has no `ResizeObserver`, which the slider engine measures each thumb with.
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
         const failures: string[] = [];
         for (const route of routes) {
             const loaded = (await route.component()) as { default: Component };
@@ -305,6 +314,7 @@ describe('the route table', () => {
             }
         }
         document.documentElement.removeAttribute('style');
+        vi.unstubAllGlobals();
         expect(failures, 'routes whose view threw on mount').toEqual([]);
     });
 });

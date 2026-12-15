@@ -67,6 +67,7 @@ import { DurationFieldView } from './views/DurationFieldView';
 import { MoneyFieldView } from './views/MoneyFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
+import { SliderView } from './views/SliderView';
 import { RecordAvatarView } from './views/RecordAvatarView';
 import { CalloutView } from './views/CalloutView';
 import { DisclosureView } from './views/DisclosureView';
@@ -204,6 +205,7 @@ export const routes: FamilyRoute[] = [
     { path: '/money-field', family: 'money-field', view: MoneyFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },
+    { path: '/slider', family: 'slider', view: SliderView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
     { path: '/empty-state', family: 'empty-state', view: EmptyStateView },
     { path: '/disclosure', family: 'disclosure', view: DisclosureView },

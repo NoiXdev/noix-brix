@@ -205,6 +205,7 @@ export {
     type RepeatableRowsParse,
     type RowErrors,
 } from './components/repeatable-rows';
+export { Slider } from './components/slider';
 export { SortableList, type SortableItem } from './components/sortable-list';
 export {
     Select,

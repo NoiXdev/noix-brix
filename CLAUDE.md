@@ -110,7 +110,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **88**
-`pairs`, ink on a ground at 4.5:1, **67** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **72** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -602,7 +602,7 @@ them any more: the status dot's active dot against the column and the calendar's
 it. Figures are the gate's own, pair path for the pair and indicator path for the indicator.
 
 **Two indicators arrived with the toast's warning and neutral kinds**, the sixty-sixth and
-sixty-seventh and last of `indicators`, both enforced at 3:1: a warning toast's 4px edge and its
+sixty-seventh of `indicators`, both enforced at 3:1: a warning toast's 4px edge and its
 countdown bar, `--warning` against the toast's `--popover` panel (5.02 9.61 5.02 8.98 5.02 9.21 in
 house order), and the same bar against its `--muted` track (4.60 8.11 4.60 7.75 4.61 7.94), light
 the thinnest in every theme. Everything else the two kinds draw was an entry already and names the
@@ -640,6 +640,24 @@ pairing "The row under the pointer" above leaves to the owner. At rest the ink i
 `--popover`, the fifty-first of `pairs`, whose site names the row. In house order it reads 8.57 10.23
 8.84 5.58 5.32 6.47, noix light the thinnest. Figures are the gate's own, pair path, in all three
 themes and both dark preludes.
+
+**Five indicators arrived with the slider**, the sixty-eighth to the seventy-second and last of
+`indicators`, all recorded and none enforced, because none of them carries a cue. The first is the
+track against the page, `--muted` against `--background`, at 1.09 1.31 1.09 1.26 1.09 1.27 in house
+order: a track is a faint tint of its ground, as the toast's is of its panel, and against a card it
+is the skeleton's entry. The other four are the washes round a thumb, `--primary` at 15% under the
+pointer and at 20% while it is dragged, over a card and over the page: 1.28 1.42 1.29 1.29 1.24 1.30
+and 1.28 1.35 1.29 1.27 1.24 1.27 for the hover wash, 1.41 1.62 1.40 1.43 1.35 1.45 and 1.41 1.54
+1.40 1.40 1.35 1.42 for the drag wash. Everything the slider reads by was an entry already and names
+it as a site: a thumb's 2px `--primary` edge against its own `--background` face, the page and a
+card (5.79 at worst, noix light) and against the `--muted` track, which the filled part shares (the
+twenty-seventh of `indicators`, 5.32 at worst, noix light); the marker and the step ticks,
+`--muted-foreground` against the page and a card (4.74 at worst, kingfisher light) and the marker
+against the track (4.35); an invalid thumb's `--destructive` edge against the page, a card (4.90)
+and the track (4.50, kingfisher light); the value, `--foreground` on the page and on a card (15.29 and
+14.11 at worst, graphite dark); and the end labels and the marker's caption, `--muted-foreground` on
+the page and on a card (4.73 at worst, kingfisher light). Figures are the gate's own, indicator path
+for the indicators and pair path for the pairs, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -1800,7 +1818,9 @@ restates the recipe's `ring-2 ring-ring` one variant deeper (`group-aria-invalid
 a chosen part's invalid edge is restated the same way under `aria-checked:`. The halo is not
 drawn under focus there, and the full-strength border still carries the state.
 `radio-group/radioCascade.test.ts` (and its React twin) compiles the class strings and resolves
-every state in both rule orders.
+every state in both rule orders. A slider's thumb is the same shape: its invalid string restates the
+recipe's ring and its gap under `aria-invalid:focus-visible:`, with a `dark:` twin, and
+`slider/sliderCascade.test.ts` (and its React twin) resolves it the same way.
 
 `aria-invalid` has to reach the element the border is on. In a component that routes its
 attributes to an inner control, it goes on **both** — the inner control, because that is where
@@ -2028,7 +2048,9 @@ code:
   there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
   props land on the field's text input, where a consumer's handlers run first and veto nothing,
   and `tooltip`, the tenth, whose trigger is the consumer's own element: a consumer's `onFocus`
-  or `onPointerMove` on it runs first and a `preventDefault()` there keeps the tooltip shut) a
+  or `onPointerMove` on it runs first and a `preventDefault()` there keeps the tooltip shut, and
+  `slider`, the eleventh, whose consumer props land on a root of the family's own around the
+  library's parts, so a consumer's handler there runs after the thumb's and vetoes nothing) a
   consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
   the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an

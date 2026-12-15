@@ -88,6 +88,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/money-field', family: 'money-field' },
     { path: '/popover-panel', family: 'popover-panel' },
     { path: '/rating', family: 'rating' },
+    { path: '/slider', family: 'slider' },
     { path: '/record-avatar', family: 'record-avatar' },
     { path: '/empty-state', family: 'empty-state' },
     { path: '/disclosure', family: 'disclosure' },

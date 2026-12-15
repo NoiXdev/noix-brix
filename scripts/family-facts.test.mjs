@@ -123,6 +123,7 @@ describe('familyFacts, over the real tree', () => {
             'select',
             'session',
             'settings',
+            'slider',
             'sortable-list',
             'sparkline',
             'spinner',

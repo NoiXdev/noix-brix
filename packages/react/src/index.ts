@@ -54,6 +54,7 @@ export type {
     RepeatableRowsParse,
     RowErrors,
 } from './components/repeatable-rows';
+export { Slider } from './components/slider';
 export { SortableList } from './components/sortable-list';
 export type { SortableItem } from './components/sortable-list';
 export type { RadioOption } from './components/radio-group';

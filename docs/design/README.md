@@ -5940,7 +5940,9 @@ The page's three open points, decided as it recommends:
    `columnBrand`: the column draws its brand outside a drawer too, in the drawer head's look.
 2. **In `content` mode the footer sits under the content column only**, because the column runs to
    the bottom of the frame.
-3. **The third concerns the slider** and is recorded with it, in its own commit.
+3. **A marker's caption near an end hides that end's label** rather than taking a second line.
+   The slider measures the caption against the two end labels after layout, with a 12px gap, and
+   draws an end label it would cover `invisible`, so it keeps its place and stays out of sight.
 
 The page records the whole stage. The frame lands first; the `Slider` family follows in its own
 commit, which records what it draws differently from the page.
@@ -5954,3 +5956,23 @@ commit, which records what it draws differently from the page.
   beside the navigation region that holds the bar, the content region and the footer, where the
   page draws the frame as one grid with named areas. A frame without `barOver="content"` draws no
   such element.
+
+The slider (P1 to P7) differs from the page in these places:
+
+- **The value of a range folds a shared unit itself.** `format` is given one value at a time, so the
+  page's "10 – 40 days" cannot come from the caller: the slider writes both ends and drops the first
+  one's unit where the two end in the same unit after a space (core's `sliderRangeText`). "30 – 30
+  days" is written as the page draws it; a caller that wants "30 days" writes its own text beside a
+  slider with `hideValue`.
+- **Outside a `FormField` the value takes a row of its own** above the track, at the end of the row,
+  in the label line's value look, because there is no label line to put it at the end of. The page
+  draws the slider only inside a field.
+- **The thumb's hover and drag washes are rings of the thumb**, a 4px and a 6px `--primary` wash
+  at 15% and 20%, drawn outside the 2px edge, which the page names without drawing their widths.
+  They are recorded in `contract.json`, not enforced, as decoration.
+- **A press on two thumbs that have met moves the one the drag travels toward** (P5), decided on
+  the first move rather than on the press, since a press alone does not say which way it is going.
+  Home and End on a range move the focused thumb, as far as the other, where both engines would
+  move the first or the last thumb whichever has focus.
+- **The ticks' and the marker's positions are computed by the family** with the thumbs' formula;
+  the engines place the thumbs. Neither has been looked at in a browser (`docs/residuals.md`).

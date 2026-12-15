@@ -29,6 +29,7 @@ import CronField from './components/cron-field/CronField.vue';
 import MoneyField from './components/money-field/MoneyField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
+import Slider from './components/slider/Slider.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
 import LogViewer from './components/log-viewer/LogViewer.vue';
 import DiffView from './components/diff-view/DiffView.vue';
@@ -1832,6 +1833,14 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'slider',
+        part: 'a thumb',
+        mount: () => h(Slider, { modelValue: 30, 'aria-label': 'Spare tubes', ...on('keydown') }),
+        acting: (root) => $(root, '[data-slot="slider-thumb"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+    },
+    {
         family: 'rich-editor',
         part: 'a toolbar button',
         mount: () => h(RichEditor, { modelValue: '<p>Hi</p>', ...on('click') }),
@@ -2033,6 +2042,7 @@ const ANCESTOR: Record<string, string> = {
     'pin-field':
         'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above. With confirm the second row takes none.',
     rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
+    slider: "A thumb and the control row act, through the slider engine's listeners and the slider's own capture-phase ones on the row; a consumer listener lands on the root around them.",
     'rich-editor':
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':
@@ -2719,6 +2729,7 @@ describe('the families', () => {
             'repeatable-rows',
             'rich-editor',
             'segmented-choice',
+            'slider',
             'sortable-list',
             'split-button',
             'stepper',

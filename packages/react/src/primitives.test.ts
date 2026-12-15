@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * `radix-ui` is the headless primitive library of this package (ADR 0023), and only the ten
+ * `radix-ui` is the headless primitive library of this package (ADR 0023), and only the eleven
  * families built on it may import it: the seven primitive families, `nav`, whose flyout panel
  * is built on the library's popover parts (ADR 0023's amendment), `date-picker`, whose field
- * draws the library's popover and, below 640px, its dialog as a sheet, and `tooltip`, which draws
- * the library's tooltip parts. A family that composes one
- * of them imports the brix family (`../dialog`), never the library, so a behaviour difference
- * stays in one place.
+ * draws the library's popover and, below 640px, its dialog as a sheet, `tooltip`, which draws
+ * the library's tooltip parts, and `slider`, which draws the library's slider parts. A family
+ * that composes one of them imports the brix family (`../dialog`), never the library, so a
+ * behaviour difference stays in one place.
  */
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,6 +26,7 @@ const PRIMITIVE_FAMILIES = [
     'nav',
     'date-picker',
     'tooltip',
+    'slider',
 ];
 
 /** Every module specifier `text` imports or re-exports, static or dynamic. */
@@ -82,7 +83,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('the primitive library', () => {
-    it('names a family that imports radix-ui from outside the ten', () => {
+    it('names a family that imports radix-ui from outside the eleven', () => {
         const text = "import { Dialog as DialogPrimitive } from 'radix-ui';";
         expect(findings('src/components/combobox/Combobox.tsx', text)).toEqual([
             'src/components/combobox/Combobox.tsx imports radix-ui',
@@ -139,7 +140,7 @@ describe('the primitive library', () => {
         expect(findings('src/components/dialog/Dialog.tsx', text)).toEqual([]);
     });
 
-    // `Slot.tsx` is outside the ten, so the first rule names a subpath there whether or not the
+    // `Slot.tsx` is outside the eleven, so the first rule names a subpath there whether or not the
     // Slot rule would; what this case can catch is the Slot rule naming it a second time, which it
     // does the moment it stops leaving the library to the first rule.
     it('names a subpath under Slot once, not once per rule', () => {
@@ -162,7 +163,7 @@ describe('the primitive library', () => {
         expect(files).toContain('src/components/button/Button.tsx');
     });
 
-    it('is imported only by the ten families, never per primitive, and not by Slot', () => {
+    it('is imported only by the eleven families, never per primitive, and not by Slot', () => {
         const found = files
             .filter((file) => file !== 'src/primitives.test.ts')
             .flatMap((file) => findings(file, readFileSync(resolve(root, file), 'utf8')));

@@ -566,3 +566,39 @@ it keeps the tooltip shut. The Vue trigger runs the consumer's handler first and
 adds the content's id to whatever the child says), so with `as="label"` the shell removes the
 attribute after each commit, because a label is read once and the open tooltip is then not also a
 description.
+
+## Amendment (2026-12-15): the eleventh family, the slider
+
+`slider` is the eleventh family allowed to import `radix-ui`, in `components/slider/Slider.tsx`: it
+takes the library's `Slider` parts (`Root`, `Track`, `Range`, `Thumb`) for the WAI-ARIA slider keys,
+the pointer press and drag with its pointer capture, and a thumb kept inside its track. The Vue
+family takes the same parts from `reka-ui`. The list in `src/primitives.test.ts` names the
+directory.
+
+**No consumer prop reaches a library part.** A consumer's props land on the family's own root, a
+`div` around the library's `Root`; the names and the state a thumb needs (`id`, `aria-label`,
+`aria-labelledby`, `aria-describedby`, `aria-invalid`) are taken out of them and handed to the thumb
+by the family. A consumer's `onKeyDown` or `onPointerDown` therefore runs after the thumb's and the
+row's own, as a listener on an ancestor does, and vetoes nothing; the library's veto contract has
+nothing to act on here, as in `nav`'s flyout. The Vue family is the same shape
+(`packages/vue/src/handlerOrder.test.ts` lists it among the ancestors).
+
+**The family keeps a range's two thumbs apart itself, and does not use `preserveThumbOrder`.** The
+library sorts a range and, with that prop, clamps the moving thumb at its neighbour, which is half
+of the rule. The other half it does not have, and neither does `reka-ui`: a press on two thumbs
+that have met moves the first of them, so a drag to the right goes nowhere, and Home and End go to
+the first and the last thumb whichever has focus, and send nothing where that thumb is already at
+the end. So the family reads which thumb the engine moved from the sorted pair it asks for
+(core's `sliderRangeRequest`), holds that thumb for the rest of the gesture, stops it at the other
+(`placeRangeThumb`) and puts the focus back on it where the engine moved it; on two met thumbs the
+move goes to the one the pointer travels toward; and a range's Home and End move the focused thumb
+in the family's own capture-phase key handler. Both packages draw it from the same core functions.
+
+**The commit is the family's.** The library calls `onValueCommit` for a key press before the move
+reaches `onValueChange`, so the family reports `onCommit` a microtask later, from the value it last
+reported, and only if that value differs from the one the gesture started with.
+
+**The form value is the family's too.** The library renders a hidden native input per thumb inside
+a form, named from its `name`; the family passes it no `name`, so those inputs submit nothing, and
+writes its own hidden inputs (`name`, or `name[]` per end of a range, none while disabled), which
+the Vue family writes the same way.

@@ -9,6 +9,7 @@ import { LineChart } from './components/chart';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
 import { DateTimePicker } from './components/date-time-picker';
+import { Slider } from './components/slider';
 import {
     Button,
     Checkbox,
@@ -1199,6 +1200,20 @@ describe('the touch size reaches', () => {
         expect(declared(one(host, '[data-slot="label"]'))).toEqual(new Set(['font-size']));
         expect(declared(one(host, '[data-slot="form-field-label-end"]'))).toEqual(
             new Set(['font-size']),
+        );
+    });
+
+    it("a slider's row, its thumb's size and its type", () => {
+        const host = touch(<Slider value={4} aria-label="Spare tubes" />);
+        expect(declared(one(host, '[data-slot="slider"]'))).toEqual(
+            new Set(['--brix-slider-thumb', '--brix-slider-track']),
+        );
+        expect(declared(one(host, '[data-slot="slider-control"]'))).toEqual(
+            new Set(['min-height']),
+        );
+        expect(declared(one(host, '[data-slot="slider-value"]'))).toEqual(new Set(['font-size']));
+        expect(declared(one(host, '[data-slot="slider-bounds"]'))).toEqual(
+            new Set(['height', 'font-size', 'line-height']),
         );
     });
 

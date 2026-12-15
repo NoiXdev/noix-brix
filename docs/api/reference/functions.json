@@ -2963,6 +2963,13 @@
             "description": "The labels the session family reads, with their English defaults."
           },
           {
+            "name": "SLIDER_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ sliderFrom: string; sliderTo: string; }>",
+            "value": null,
+            "description": "The labels the slider family reads, with their English defaults."
+          },
+          {
             "name": "SORTABLE_LIST_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3133,6 +3140,7 @@
           "SegmentedBarLabels",
           "SelectLabels",
           "SessionLabels",
+          "SliderLabels",
           "SortableListLabels",
           "SparklineLabels",
           "SplitButtonLabels",
@@ -3988,6 +3996,71 @@
           }
         ],
         "types": ["SectionScroller", "SectionTop"]
+      },
+      {
+        "id": "slider",
+        "title": "Slider",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "placeRangeThumb",
+            "kind": "function",
+            "signature": "(drawn: readonly [number, number], index: 0 | 1, value: number) => [number, number]",
+            "value": null,
+            "description": "A range with thumb `index` moved to `value`, never past the other thumb: the first stops at the second's value and the second at the first's, so the two can meet and never cross."
+          },
+          {
+            "name": "SLIDER_MAX_TICKS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "21",
+            "description": "The most step ticks a slider draws; above this the ticks merge, so it draws none."
+          },
+          {
+            "name": "sliderBoundsCovered",
+            "kind": "function",
+            "signature": "(caption: SliderSpan | undefined, start: SliderSpan | undefined, end: SliderSpan | undefined, gap: number) => { start: boolean; end: boolean; }",
+            "value": null,
+            "description": "Which end label a marker's caption covers, laid out on one line: a label is covered where the caption reaches within `gap` of it. Nothing is covered without a caption, for a label that is not drawn, or where nothing has been laid out (every box zero wide, as on a server)."
+          },
+          {
+            "name": "sliderDrawnValues",
+            "kind": "function",
+            "signature": "(value: number | readonly number[], min: number, max: number) => number[]",
+            "value": null,
+            "description": "The values a slider draws for `value`: one number, or a range's two ends in order, each clamped into `min`..`max`. A value outside the bounds is drawn at the nearer bound; the caller's value is not changed by drawing it."
+          },
+          {
+            "name": "sliderPosition",
+            "kind": "function",
+            "signature": "(value: number, min: number, max: number) => number",
+            "value": null,
+            "description": "Where `value` sits between `min` (0) and `max` (1), clamped; 0 where the bounds meet."
+          },
+          {
+            "name": "sliderRangeRequest",
+            "kind": "function",
+            "signature": "(drawn: readonly [number, number], requested: readonly number[], held: 0 | 1 | undefined) => { index: 0 | 1; value: number; } | undefined",
+            "value": null,
+            "description": "Which thumb of a range the slider engine moved, and to what, read from the sorted pair it asks for (`requested`) and the pair drawn now. The engine sorts the pair, so a thumb moved past the other comes back in the other's place: the thumb is read from the end that stayed. Once a gesture holds a thumb (`held`), the engine moves that one. When the two have met, the pair goes to the thumb the move travels toward: the second for a higher value, the first for a lower. `undefined` where nothing moved."
+          },
+          {
+            "name": "sliderRangeText",
+            "kind": "function",
+            "signature": "(from: string, to: string) => string",
+            "value": null,
+            "description": "A range's text, \"from – to\" with one unit and an en dash with spaces: where both formatted ends finish with the same unit after a space (\"10 days\", \"40 days\"), the first loses it (\"10 – 40 days\"). A unit is the shared end that starts with a space and holds no digit; ends that share none are written whole (\"1 month – 24 months\")."
+          },
+          {
+            "name": "sliderTicks",
+            "kind": "function",
+            "signature": "(min: number, max: number, step: number) => number[]",
+            "value": null,
+            "description": "Every stop from `min` to `max` at `step`, ends included, or none when there are more than `SLIDER_MAX_TICKS` of them, when `step` is not positive or when `max` is not above `min`."
+          }
+        ],
+        "types": ["SliderSpan"]
       },
       {
         "id": "sparkline",

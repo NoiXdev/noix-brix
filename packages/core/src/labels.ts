@@ -46,6 +46,7 @@ import { PAGINATION_LABELS } from './labels/pagination';
 import { PIN_FIELD_LABELS } from './labels/pin-field';
 import { PROSE_LABELS } from './labels/prose';
 import { QR_CODE_LABELS } from './labels/qr-code';
+import { SLIDER_LABELS } from './labels/slider';
 import { REPEATABLE_ROWS_LABELS } from './labels/repeatable-rows';
 import { RESULT_WINDOW_LABELS } from './labels/result-window';
 import { RICH_EDITOR_LABELS } from './labels/rich-editor';
@@ -1371,6 +1372,10 @@ export interface UiLabels {
     qrCodeTooLong: string;
     /** What a `QrCode` shows when the code could not be drawn for any other reason. */
     qrCodeFailed: string;
+    /** The name of a range `Slider`'s first thumb, the one that holds the lower end. */
+    sliderFrom: string;
+    /** The name of a range `Slider`'s second thumb, the one that holds the upper end. */
+    sliderTo: string;
 }
 
 /**
@@ -1385,6 +1390,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_TIME_PICKER_LABELS,
     ...CRON_FIELD_LABELS,
     ...QR_CODE_LABELS,
+    ...SLIDER_LABELS,
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,

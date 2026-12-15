@@ -5925,3 +5925,38 @@ theme and no mode, at neither size.
 
 **Repair:** a bell with a marker on both playgrounds' notification pages, on the page, a card and
 a sidebar, then a look in the three themes and both modes, at both sizes, and in right-to-left.
+
+## Slider
+
+Shipped in both packages and held by `Slider.test.*`, `sliderCascade.test.*`, core's
+`slider.test.ts`, the reach suites and the token suites, in jsdom and on the stylesheet's text
+only. **Not seen in a browser**, in no theme and no mode, at neither control size.
+
+- **Where the thumb lands is the engine's, and where the marker and the ticks land is the
+  family's.** Both use the same formula, a thumb's centre running from half a thumb in from the
+  start to half a thumb in from the end (`sliderLeft`, the engines' thumb kept inside its bounds),
+  but the engines measure the thumb's size at run time and the family writes it from
+  `--brix-slider-thumb`. Whether a thumb set on the marker's value covers the tick exactly, at both
+  sizes and in both packages, has not been looked at.
+- **The covered end label is measured, not computed.** The family compares the caption's box with
+  the two end labels' boxes after the first layout and whenever the bounds row is resized
+  (`ResizeObserver`). A web font that loads later and widens the caption without resizing the row
+  is not seen until the next resize; nothing is measured on a server, where every label is drawn.
+- **Focus after the family overrides the engine.** Where the engine moves focus to the other thumb
+  (a range's thumb pushed onto the other, or Home and End), the family focuses the held thumb back
+  with `focus()`. Whether the browser keeps `:focus-visible` on it after a keyboard press is not
+  known; jsdom has no such state.
+- **The value at the end of a field's label line takes no page density.** `density.css` shrinks a
+  field's label under `compact` and `dense`, and nothing names `form-field-label-end`, so on a dense
+  form the value keeps the label's normal size beside a smaller label.
+- **A Vue slider in a `FormField` draws no value on a server.** The slider gives the field its text
+  in its own setup, after the field has rendered, so the server's markup has an empty label line
+  end and the value appears on mount. The hydration suites pass, because the end is not drawn
+  until it has text.
+- **The hover and drag washes are recorded, not enforced** (`contract.json`, 1.24 to 1.62): they
+  are decoration round the thumb, whose edge carries it.
+
+**Repair:** both playgrounds' slider pages in the three themes and both modes, at both control
+sizes, by pointer and by keyboard: a thumb on the marker, a marker near each end with a long
+caption, two thumbs met and dragged apart in each direction, and Home and End on each thumb of a
+range.

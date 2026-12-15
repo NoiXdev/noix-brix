@@ -53,6 +53,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Segmented choice', 'segmented-choice'),
             shipped('Radio group', 'radio-group'),
             shipped('Rating', 'rating'),
+            shipped('Slider', 'slider'),
             shipped('File preview', 'file-preview'),
             shipped('Form field', 'form-field'),
             shipped('Repeatable rows', 'repeatable-rows'),
