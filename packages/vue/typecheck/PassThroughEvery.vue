@@ -12,6 +12,7 @@ import {
     AutoFillDialog,
     Badge,
     BlockingScreen,
+    Board,
     Button,
     ConfirmDialog,
     Dialog,
@@ -70,6 +71,10 @@ function noop(): void {}
     <BlockingScreen v-bind="need(BlockingScreen)" title="x" />
     <BlockingScreen v-bind="need(BlockingScreen)" @click="noop" />
     <BlockingScreen v-bind="need(BlockingScreen)" @focus="noop" />
+    <Board v-bind="need(Board)" id="x" />
+    <Board v-bind="need(Board)" title="x" />
+    <Board v-bind="need(Board)" @click="noop" />
+    <Board v-bind="need(Board)" @focus="noop" />
     <Button v-bind="need(Button)" id="x" />
     <Button v-bind="need(Button)" title="x" />
     <Button v-bind="need(Button)" @click="noop" />
