@@ -21,6 +21,7 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -70,17 +71,19 @@ defineOptions({ inheritAttrs: false });
  *
  * NAMES. The panel is named by `label`, the contract's `tableActions` by default.
  */
-const props = defineProps<{
-    /** The menu's actions, in order: commands and links, as on row actions. */
-    actions: RowMenuAction[];
-    /** The menu's accessible name. Defaults to the contract's `tableActions`. */
-    label?: string;
-    /**
-     * The actions are reachable elsewhere too, so a target that cannot take focus is not a dead
-     * end for a keyboard or for iOS. Silences the development warning, and changes nothing else.
-     */
-    actionsElsewhere?: boolean;
-}>();
+const props = defineProps<
+    {
+        /** The menu's actions, in order: commands and links, as on row actions. */
+        actions: RowMenuAction[];
+        /** The menu's accessible name. Defaults to the contract's `tableActions`. */
+        label?: string;
+        /**
+         * The actions are reachable elsewhere too, so a target that cannot take focus is not a dead
+         * end for a keyboard or for iOS. Silences the development warning, and changes nothing else.
+         */
+        actionsElsewhere?: boolean;
+    } & /* @vue-ignore */ ElementPassThrough
+>();
 
 const emit = defineEmits<{
     /** A command row was chosen, after its handler: its `testid`, or its label without one. */

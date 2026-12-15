@@ -35,6 +35,7 @@ import {
     CommentAttachments,
     CommentThread,
     ConfirmDialog,
+    ContextMenu,
     Dialog,
     ExpandCaret,
     Input,
@@ -241,6 +242,10 @@ function noop(): void {}
     <SectionTitle v-bind="need(SectionTitle)" title="x" />
     <SectionTitle v-bind="need(SectionTitle)" @click="noop" />
     <SectionTitle v-bind="need(SectionTitle)" @focus="noop" />
+    <ContextMenu v-bind="need(ContextMenu)" id="x" />
+    <ContextMenu v-bind="need(ContextMenu)" title="x" />
+    <ContextMenu v-bind="need(ContextMenu)" @click="noop" />
+    <ContextMenu v-bind="need(ContextMenu)" @focus="noop" />
     <ExpandCaret v-bind="need(ExpandCaret)" id="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" title="x" />
     <ExpandCaret v-bind="need(ExpandCaret)" @click="noop" />
