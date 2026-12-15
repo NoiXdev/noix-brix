@@ -51,6 +51,15 @@ const press = async (wrapper: VueWrapper, key: string, index = 0, shiftKey = fal
 const values = (wrapper: VueWrapper) =>
     (wrapper.emitted('update:modelValue') ?? []).map(([value]) => value);
 
+function boxesBySlot(boxes: Record<string, [number, number]>) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        const [left, right] = boxes[this.dataset.slot ?? ''] ?? [0, 0];
+        return { left, right, top: 0, bottom: 0, width: right - left, height: 0 } as DOMRect;
+    });
+}
+
 describe('Slider', () => {
     describe('one thumb', () => {
         it('is a slider with its bounds and value, named by aria-label', async () => {
@@ -383,6 +392,62 @@ describe('Slider', () => {
             const wrapper = await make({
                 modelValue: 3,
                 marker: { value: 1, label: 'Default: 1' },
+            });
+            await nextTick();
+            expect(wrapper.get('[data-slot="slider-min"]').classes()).toContain('invisible');
+            expect(wrapper.get('[data-slot="slider-max"]').classes()).not.toContain('invisible');
+        });
+
+        it('holds a caption that would spill past an end to that end, and centres the rest', async () => {
+            const at = async (marker: [number, number]) => {
+                boxesBySlot({
+                    'slider-bounds': [0, 300],
+                    'slider-marker': marker,
+                    'slider-caption': [0, 90],
+                    'slider-min': [0, 10],
+                    'slider-max': [280, 300],
+                });
+                const wrapper = await make({
+                    modelValue: 50,
+                    marker: { value: 50, label: 'Reorder at 0%' },
+                });
+                await nextTick();
+                const caption = wrapper.get('[data-slot="slider-caption"]');
+                const seen = {
+                    align: caption.attributes('data-align'),
+                    classes: caption.classes(),
+                    left: (caption.element as HTMLElement).style.left,
+                };
+                wrapper.unmount();
+                vi.restoreAllMocks();
+                return seen;
+            };
+            const start = await at([4, 6]);
+            expect(start.align).toBe('start');
+            expect(start.classes).toContain('start-0');
+            expect(start.classes).not.toContain('-translate-x-1/2');
+            expect(start.left).toBe('');
+            const end = await at([294, 296]);
+            expect(end.align).toBe('end');
+            expect(end.classes).toContain('end-0');
+            expect(end.left).toBe('');
+            const middle = await at([149, 151]);
+            expect(middle.align).toBe('center');
+            expect(middle.classes).toContain('-translate-x-1/2');
+            expect(middle.left).not.toBe('');
+        });
+
+        it('hides the end label a caption held to that end covers', async () => {
+            boxesBySlot({
+                'slider-bounds': [0, 300],
+                'slider-marker': [4, 6],
+                'slider-caption': [-40, 50],
+                'slider-min': [0, 10],
+                'slider-max': [280, 300],
+            });
+            const wrapper = await make({
+                modelValue: 50,
+                marker: { value: 0, label: 'Reorder at 0%' },
             });
             await nextTick();
             expect(wrapper.get('[data-slot="slider-min"]').classes()).toContain('invisible');

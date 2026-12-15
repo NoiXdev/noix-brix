@@ -88,8 +88,20 @@ export const SLIDER_BOUND_MAX = 'absolute right-0';
 /** An end label the marker's caption would cover: kept in place for measuring, not drawn. */
 export const SLIDER_BOUND_COVERED = 'invisible';
 
-/** The marker's caption, centred under the marker. */
-export const SLIDER_CAPTION = 'absolute -translate-x-1/2 whitespace-nowrap';
+/**
+ * The marker's caption: centred under the marker, or held to the row's start or end where
+ * centring would take it past the track (core's `sliderCaptionPlace`).
+ */
+export const SLIDER_CAPTION = 'absolute whitespace-nowrap';
+
+/** A caption centred under its marker, whose `left` the marker's formula gives. */
+export const SLIDER_CAPTION_CENTER = '-translate-x-1/2';
+
+/** A caption held to the row's start edge, logical so that it holds in a right-to-left page. */
+export const SLIDER_CAPTION_START = 'start-0';
+
+/** A caption held to the row's end edge. */
+export const SLIDER_CAPTION_END = 'end-0';
 
 /** The CSS `left` of a mark at `position` (0 to 1) along the track, in the thumbs' formula. */
 export function sliderLeft(position: number): string {

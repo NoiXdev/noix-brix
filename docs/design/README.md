@@ -5943,6 +5943,9 @@ The page's three open points, decided as it recommends:
 3. **A marker's caption near an end hides that end's label** rather than taking a second line.
    The slider measures the caption against the two end labels after layout, with a 12px gap, and
    draws an end label it would cover `invisible`, so it keeps its place and stays out of sight.
+   A caption that centring would take past the track's start or end is held to that edge instead
+   (`start-0` or `end-0`, logical, so it holds in a right-to-left page; core's
+   `sliderCaptionPlace`), so it never leaves the slider's width.
 
 The page records the whole stage. The frame lands first; the `Slider` family follows in its own
 commit, which records what it draws differently from the page.

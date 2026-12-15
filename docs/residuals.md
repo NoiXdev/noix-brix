@@ -5941,7 +5941,11 @@ only. **Not seen in a browser**, in no theme and no mode, at neither control siz
 - **The covered end label is measured, not computed.** The family compares the caption's box with
   the two end labels' boxes after the first layout and whenever the bounds row is resized
   (`ResizeObserver`). A web font that loads later and widens the caption without resizing the row
-  is not seen until the next resize; nothing is measured on a server, where every label is drawn.
+  is not seen until the next resize; nothing is measured on a server, where every label is drawn
+  and the caption is centred under its marker until the first layout holds it to an end. Where the
+  caption lands is asserted only on mocked boxes in jsdom: that it sits flush with the track's
+  edge, in either direction, is seen only in a browser. The caption is held logically; the marker,
+  the ticks and the end labels still use physical sides.
 - **Focus after the family overrides the engine.** Where the engine moves focus to the other thumb
   (a range's thumb pushed onto the other, or Home and End), the family focuses the held thumb back
   with `focus()`. Whether the browser keeps `:focus-visible` on it after a keyboard press is not

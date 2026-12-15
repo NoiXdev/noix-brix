@@ -8,6 +8,7 @@ import {
     sliderRangeText,
     sliderTicks,
     placeRangeThumb,
+    sliderCaptionPlace,
 } from './index';
 
 describe('sliderDrawnValues', () => {
@@ -138,5 +139,36 @@ describe('sliderBoundsCovered', () => {
     it('covers nothing where nothing has been laid out', () => {
         const none = { left: 0, right: 0 };
         expect(sliderBoundsCovered(none, none, none, 12)).toEqual({ start: false, end: false });
+    });
+});
+
+describe('sliderCaptionPlace', () => {
+    const row = { left: 100, right: 400 };
+
+    it('centres a caption that fits under its marker', () => {
+        expect(sliderCaptionPlace(250, 80, row, false)).toEqual({
+            align: 'center',
+            span: { left: 210, right: 290 },
+        });
+    });
+
+    it("holds a caption to the row's start or end where centring would spill past it", () => {
+        expect(sliderCaptionPlace(108, 90, row, false)).toEqual({
+            align: 'start',
+            span: { left: 100, right: 190 },
+        });
+        expect(sliderCaptionPlace(392, 90, row, false)).toEqual({
+            align: 'end',
+            span: { left: 310, right: 400 },
+        });
+    });
+
+    it('names the sides logically in a right-to-left row', () => {
+        expect(sliderCaptionPlace(108, 90, row, true).align).toBe('end');
+        expect(sliderCaptionPlace(392, 90, row, true).align).toBe('start');
+    });
+
+    it('centres where nothing has been laid out', () => {
+        expect(sliderCaptionPlace(0, 0, { left: 0, right: 0 }, false).align).toBe('center');
     });
 });

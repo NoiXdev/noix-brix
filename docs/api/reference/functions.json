@@ -4025,6 +4025,13 @@
             "description": "Which end label a marker's caption covers, laid out on one line: a label is covered where the caption reaches within `gap` of it. Nothing is covered without a caption, for a label that is not drawn, or where nothing has been laid out (every box zero wide, as on a server)."
           },
           {
+            "name": "sliderCaptionPlace",
+            "kind": "function",
+            "signature": "(centre: number, width: number, row: SliderSpan, rtl: boolean) => { align: SliderCaptionAlign; span: SliderSpan; }",
+            "value": null,
+            "description": "Where a marker's caption goes, read from the marker's centre, the caption's width and the row it sits in, all in one horizontal coordinate: centred under the marker where that fits, held to the row's left or right edge where centring would spill past it, so the caption never leaves the track's width. `align` names the side logically (`start` is the right edge in a right-to-left row); `span` is the caption's box once placed. Centred where nothing has been laid out."
+          },
+          {
             "name": "sliderDrawnValues",
             "kind": "function",
             "signature": "(value: number | readonly number[], min: number, max: number) => number[]",
@@ -4060,7 +4067,7 @@
             "description": "Every stop from `min` to `max` at `step`, ends included, or none when there are more than `SLIDER_MAX_TICKS` of them, when `step` is not positive or when `max` is not above `min`."
           }
         ],
-        "types": ["SliderSpan"]
+        "types": ["SliderCaptionAlign", "SliderSpan"]
       },
       {
         "id": "sparkline",

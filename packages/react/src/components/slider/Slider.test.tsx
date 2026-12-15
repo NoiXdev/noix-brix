@@ -53,6 +53,15 @@ function owned(initial: Value, props: Partial<SliderProps> = {}) {
 }
 
 /** Lays the control out 100px wide from 0, so a pointer's clientX is the value on 0..100. */
+function boxesBySlot(boxes: Record<string, [number, number]>) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        const [left, right] = boxes[this.dataset.slot ?? ''] ?? [0, 0];
+        return { left, right, top: 0, bottom: 0, width: right - left, height: 0 } as DOMRect;
+    });
+}
+
 function layOut(container: HTMLElement) {
     const control = part(container, 'slider-control')!;
     control.getBoundingClientRect = () =>
@@ -393,6 +402,66 @@ describe('Slider', () => {
             });
             const { container } = render(
                 <Slider aria-label="Tubes" value={3} marker={{ value: 1, label: 'Default: 1' }} />,
+            );
+            expect(part(container, 'slider-min')!.classList).toContain('invisible');
+            expect(part(container, 'slider-max')!.classList).not.toContain('invisible');
+        });
+
+        it('holds a caption that would spill past an end to that end, and centres the rest', () => {
+            const at = (marker: [number, number]) => {
+                boxesBySlot({
+                    'slider-bounds': [0, 300],
+                    'slider-marker': marker,
+                    'slider-caption': [0, 90],
+                    'slider-min': [0, 10],
+                    'slider-max': [280, 300],
+                });
+                const { container } = render(
+                    <Slider
+                        aria-label="Spokes"
+                        value={50}
+                        marker={{ value: 50, label: 'Reorder at 0%' }}
+                    />,
+                );
+                const caption = part(container, 'slider-caption')!;
+                const seen = {
+                    align: caption.getAttribute('data-align'),
+                    classes: [...caption.classList],
+                    left: caption.style.left,
+                };
+                cleanup();
+                vi.restoreAllMocks();
+                return seen;
+            };
+            const start = at([4, 6]);
+            expect(start.align).toBe('start');
+            expect(start.classes).toContain('start-0');
+            expect(start.classes).not.toContain('-translate-x-1/2');
+            expect(start.left).toBe('');
+            const end = at([294, 296]);
+            expect(end.align).toBe('end');
+            expect(end.classes).toContain('end-0');
+            expect(end.left).toBe('');
+            const middle = at([149, 151]);
+            expect(middle.align).toBe('center');
+            expect(middle.classes).toContain('-translate-x-1/2');
+            expect(middle.left).not.toBe('');
+        });
+
+        it('hides the end label a caption held to that end covers', () => {
+            boxesBySlot({
+                'slider-bounds': [0, 300],
+                'slider-marker': [4, 6],
+                'slider-caption': [-40, 50],
+                'slider-min': [0, 10],
+                'slider-max': [280, 300],
+            });
+            const { container } = render(
+                <Slider
+                    aria-label="Spokes"
+                    value={50}
+                    marker={{ value: 0, label: 'Reorder at 0%' }}
+                />,
             );
             expect(part(container, 'slider-min')!.classList).toContain('invisible');
             expect(part(container, 'slider-max')!.classList).not.toContain('invisible');

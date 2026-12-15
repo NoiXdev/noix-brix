@@ -140,3 +140,36 @@ export function sliderBoundsCovered(
         end: Boolean(end && end.right > end.left && caption.right > end.left - gap),
     };
 }
+
+/** Where a marker's caption is drawn: centred under the marker, or held to an end of its row. */
+export type SliderCaptionAlign = 'start' | 'center' | 'end';
+
+/**
+ * Where a marker's caption goes, read from the marker's centre, the caption's width and the row
+ * it sits in, all in one horizontal coordinate: centred under the marker where that fits, held to
+ * the row's left or right edge where centring would spill past it, so the caption never leaves the
+ * track's width. `align` names the side logically (`start` is the right edge in a right-to-left
+ * row); `span` is the caption's box once placed. Centred where nothing has been laid out.
+ */
+export function sliderCaptionPlace(
+    centre: number,
+    width: number,
+    row: SliderSpan,
+    rtl: boolean,
+): { align: SliderCaptionAlign; span: SliderSpan } {
+    const centred = { left: centre - width / 2, right: centre + width / 2 };
+    if (row.right <= row.left || width <= 0) return { align: 'center', span: centred };
+    if (centred.left < row.left) {
+        return {
+            align: rtl ? 'end' : 'start',
+            span: { left: row.left, right: row.left + width },
+        };
+    }
+    if (centred.right > row.right) {
+        return {
+            align: rtl ? 'start' : 'end',
+            span: { left: row.right - width, right: row.right },
+        };
+    }
+    return { align: 'center', span: centred };
+}

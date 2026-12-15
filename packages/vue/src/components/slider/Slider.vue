@@ -16,6 +16,8 @@ import {
     SLIDER_LABELS,
     placeRangeThumb,
     sliderBoundsCovered,
+    sliderCaptionPlace,
+    type SliderCaptionAlign,
     sliderDrawnValues,
     sliderPosition,
     sliderRangeRequest,
@@ -33,6 +35,9 @@ import {
     SLIDER_BOUND_MAX,
     SLIDER_BOUND_MIN,
     SLIDER_CAPTION,
+    SLIDER_CAPTION_CENTER,
+    SLIDER_CAPTION_END,
+    SLIDER_CAPTION_START,
     SLIDER_CONTROL,
     SLIDER_CONTROL_DISABLED,
     SLIDER_CONTROL_TICKS,
@@ -311,17 +316,31 @@ function onEngineCommit(): void {
 
 const bounds = ref<HTMLElement | null>(null);
 const covered = ref({ start: false, end: false });
+const captionAlign = ref<SliderCaptionAlign>('center');
 function measure(): void {
     const row = bounds.value;
     if (!row) return;
-    const span = (selector: string) => {
-        const el = row.querySelector<HTMLElement>(selector);
+    const box = (el: Element | null | undefined) => {
         if (!el) return undefined;
-        const box = el.getBoundingClientRect();
-        return { left: box.left, right: box.right };
+        const rect = el.getBoundingClientRect();
+        return { left: rect.left, right: rect.right };
     };
+    const span = (selector: string) => box(row.querySelector(selector));
+    const markerBox = box(row.parentElement?.querySelector('[data-slot="slider-marker"]'));
+    const captionBox = span('[data-slot="slider-caption"]');
+    let placed = captionBox;
+    if (markerBox && captionBox) {
+        const place = sliderCaptionPlace(
+            (markerBox.left + markerBox.right) / 2,
+            captionBox.right - captionBox.left,
+            box(row)!,
+            getComputedStyle(row).direction === 'rtl',
+        );
+        captionAlign.value = place.align;
+        placed = place.span;
+    }
     covered.value = sliderBoundsCovered(
-        span('[data-slot="slider-caption"]'),
+        placed,
         span('[data-slot="slider-min"]'),
         span('[data-slot="slider-max"]'),
         12,
@@ -439,8 +458,16 @@ watch(
                 v-if="caption !== undefined && markerAt !== undefined"
                 :id="captionId"
                 data-slot="slider-caption"
-                :class="SLIDER_CAPTION"
-                :style="{ left: sliderLeft(markerAt) }"
+                :data-align="captionAlign"
+                :class="
+                    cn(
+                        SLIDER_CAPTION,
+                        captionAlign === 'center' && SLIDER_CAPTION_CENTER,
+                        captionAlign === 'start' && SLIDER_CAPTION_START,
+                        captionAlign === 'end' && SLIDER_CAPTION_END,
+                    )
+                "
+                :style="captionAlign === 'center' ? { left: sliderLeft(markerAt) } : undefined"
                 >{{ caption }}</span
             >
             <span
