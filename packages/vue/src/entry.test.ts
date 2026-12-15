@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as calendarView from './components/calendar-view';
 import * as chart from './components/chart';
@@ -447,5 +447,45 @@ describe('the QR code door', () => {
         const source = readFileSync(resolve(directory, 'loadGenerator.ts'), 'utf8');
         expect(source).toMatch(/import\('uqr'\)/);
         expect(source).not.toMatch(/from 'uqr'/);
+    });
+});
+
+// ADR 0037: the attribute types a consumer's strict template check asks for reach a consumer's
+// program only through an import, because a `.d.ts` in a dependency is read only when something
+// names it. So every entry the package exports names it, as a type, which leaves no runtime trace.
+describe('the attribute types for a strict template check', () => {
+    const pkg = () => JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+    const entries = (): [string, string][] =>
+        Object.entries(pkg().exports as Record<string, string>).filter(([, file]) =>
+            file.endsWith('.ts'),
+        );
+
+    it('reads the barrel and every door from the exports map', () => {
+        const names = entries().map(([name]) => name);
+        expect(names).toContain('.');
+        expect(names).toContain('./qr-code');
+        expect(names.length).toBeGreaterThan(1);
+    });
+
+    it('is imported as a type by every entry, by a path that reaches the one file', () => {
+        const target = resolve(__dirname, 'attributes.d.ts');
+        for (const [name, file] of entries()) {
+            const path = resolve(__dirname, '..', file);
+            const source = readFileSync(path, 'utf8');
+            const found = /^import type \{\} from '([^']+)';$/m.exec(source);
+            expect(found, name).not.toBeNull();
+            expect(resolve(dirname(path), `${found![1]}.d.ts`), name).toBe(target);
+        }
+    });
+
+    it('ships in the tarball as a declaration file, not as a suite', () => {
+        const files = pkg().files as string[];
+        expect(files).toContain('src');
+        expect(files.filter((f) => f.startsWith('!')).every((f) => !f.endsWith('.d.ts'))).toBe(
+            true,
+        );
+        const source = readFileSync(resolve(__dirname, 'attributes.d.ts'), 'utf8');
+        expect(source).toMatch(/declare module 'vue'/);
+        expect(source).not.toMatch(/\b(describe|it|expect)\(/);
     });
 });

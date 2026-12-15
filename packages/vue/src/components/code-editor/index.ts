@@ -8,3 +8,6 @@ export { default as CodeEditor } from './CodeEditor.vue';
 export { SYNTAX_ROLES, syntaxHighlighting } from './syntaxTheme';
 export type { SyntaxRoleNames } from './syntaxTheme';
 export type { CodeDiagnostic } from './diagnostics';
+
+// The attribute types a consumer's strict template check asks for (ADR 0037).
+import type {} from '../../attributes';

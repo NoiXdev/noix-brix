@@ -7,3 +7,6 @@ export type { LineSeries, LineThreshold } from './LineChart.vue';
 // swatch beside the canvas, or colouring anything to match a series, otherwise retypes the five
 // names one package out — the drift that ruling 23 built a gate against inside this package.
 export { SERIES_ROLES } from './chartColor';
+
+// The attribute types a consumer's strict template check asks for (ADR 0037).
+import type {} from '../../attributes';

@@ -12,3 +12,6 @@ export { default as RichEditor } from './RichEditor.vue';
 export type { RichEditorAction } from './action';
 export type { RichEditorMentionItem, RichEditorMentions, RichEditorUpload } from './presets';
 export type { RichEditorFeature } from '@noix-dev/brix-core';
+
+// The attribute types a consumer's strict template check asks for (ADR 0037).
+import type {} from '../../attributes';

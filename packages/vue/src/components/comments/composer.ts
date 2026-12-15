@@ -18,3 +18,6 @@
 // — not a precedent for re-exporting a type the barrel already has. The narrower door is also
 // the one `entry.test.ts` holds to an exact key list.
 export { default as CommentComposer } from './CommentComposer.vue';
+
+// The attribute types a consumer's strict template check asks for (ADR 0037).
+import type {} from '../../attributes';
