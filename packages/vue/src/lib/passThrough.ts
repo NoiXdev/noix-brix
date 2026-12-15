@@ -22,7 +22,8 @@ import type {
  * THEY NEVER REJECT WHAT VUE ACCEPTS. Once an attribute is typed on a component, every consumer's
  * checker reads it, strict or not, where before it was not checked at all; so each value accepts at
  * least what Vue's own type for that attribute on the element accepts (taken from Vue's types, not
- * restated), and `null` beside it, and each listener accepts any function. A consumer whose code
+ * restated; `id` also takes a number, which Vue renders), and `null` beside it, and each listener
+ * accepts any function. A consumer whose code
  * compiled before these types existed still compiles (ADR 0037; `typecheck/PassThroughAccepts.vue`
  * holds it). The keys are listed by hand because Vue's interfaces are too wide to intersect with a
  * component's props whole; `autocomplete` is `string`, which holds Vue's union of a thousand
@@ -43,8 +44,11 @@ type Loose<T> = { [K in keyof T]-?: T[K] | null | undefined };
 type Listener = (...args: any[]) => unknown;
 
 type Global = Loose<
-    Pick<HTMLAttributes, 'id' | 'title' | 'role' | 'tabindex' | 'hidden' | 'lang' | 'dir'>
->;
+    Pick<HTMLAttributes, 'title' | 'role' | 'tabindex' | 'hidden' | 'lang' | 'dir'>
+> & {
+    /** A number as well: an untyped attribute took a record's numeric id, and Vue renders it. */
+    id: HTMLAttributes['id'] | number | null | undefined;
+};
 
 /** The global attributes and the listeners every element takes. */
 export interface ElementPassThrough extends Partial<Global> {
