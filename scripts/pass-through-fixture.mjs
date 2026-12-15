@@ -56,9 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // repeatable-rows
-    'KeyValueRows',
-    'RepeatableRows',
     // result-window
     'ResultWindow',
     // rich-editor

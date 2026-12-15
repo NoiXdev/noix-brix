@@ -63,6 +63,7 @@ import {
     IconPicker,
     Input,
     JsonViewer,
+    KeyValueRows,
     Keycap,
     Label,
     LogViewer,
@@ -88,6 +89,7 @@ import {
     Rating,
     RecordAvatar,
     RelativeTime,
+    RepeatableRows,
     ResultCount,
     ResultWindowTrigger,
     Section,
@@ -547,6 +549,14 @@ function noop(): void {}
     <RelativeTime v-bind="need(RelativeTime)" title="x" />
     <RelativeTime v-bind="need(RelativeTime)" @click="noop" />
     <RelativeTime v-bind="need(RelativeTime)" @focus="noop" />
+    <KeyValueRows v-bind="need(KeyValueRows)" id="x" />
+    <KeyValueRows v-bind="need(KeyValueRows)" title="x" />
+    <KeyValueRows v-bind="need(KeyValueRows)" @click="noop" />
+    <KeyValueRows v-bind="need(KeyValueRows)" @focus="noop" />
+    <RepeatableRows v-bind="need(RepeatableRows)" id="x" />
+    <RepeatableRows v-bind="need(RepeatableRows)" title="x" />
+    <RepeatableRows v-bind="need(RepeatableRows)" @click="noop" />
+    <RepeatableRows v-bind="need(RepeatableRows)" @focus="noop" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" id="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" title="x" />
     <ResultWindowTrigger v-bind="need(ResultWindowTrigger)" @click="noop" />
