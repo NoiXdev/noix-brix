@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // pin-field
-    'PinField',
     // prose
     'Prose',
     'ProseTable',

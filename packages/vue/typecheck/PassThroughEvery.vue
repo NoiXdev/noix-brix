@@ -79,6 +79,7 @@ import {
     NotificationList,
     PageHeader,
     Pagination,
+    PinField,
     PopoverPanel,
     ResultCount,
     ResultWindowTrigger,
@@ -498,6 +499,10 @@ function noop(): void {}
     <Pagination v-bind="need(Pagination)" title="x" />
     <Pagination v-bind="need(Pagination)" @click="noop" />
     <Pagination v-bind="need(Pagination)" @focus="noop" />
+    <PinField v-bind="need(PinField)" id="x" />
+    <PinField v-bind="need(PinField)" title="x" />
+    <PinField v-bind="need(PinField)" @click="noop" />
+    <PinField v-bind="need(PinField)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />

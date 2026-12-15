@@ -16,6 +16,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { Listener } from '../../lib/consumerFirst';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import {
     injectFormField,
     provideNoFormField,
@@ -191,52 +192,54 @@ interface PinFieldLabels {
 }
 
 const props = withDefaults(
-    defineProps<{
-        /** The digits, as a string. */
-        modelValue?: string | null;
-        /** The number of boxes, 6 by default; 4 for a four-digit PIN. */
-        length?: number;
-        /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
-        interactive?: boolean;
-        /** Draw a bullet for a digit, and use a password input for the typed ones. */
-        masked?: boolean;
-        /** Focus the first empty box on mount (interactive only). */
-        autofocus?: boolean;
-        /** Greys the boxes out and takes them out of the tab order. */
-        disabled?: boolean;
-        /** The visible label above the boxes, which names the field. */
-        label?: string;
-        /** Overrides the six phrases below member by member; the rest keep the contract's. */
-        labels?: Partial<PinFieldLabels>;
-        /**
-         * The `autocomplete` of the first box (or of the one input with `variant="single"`); the
-         * other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.
-         */
-        autocomplete?: string;
-        /**
-         * `'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes,
-         * which a password manager can see as one field). Ignored when not interactive.
-         */
-        variant?: 'boxes' | 'single';
-        /**
-         * Ask for the code a second time, in a second row under the first (interactive only).
-         * `complete` then fires only when both rows hold the same code. Off by default.
-         */
-        confirm?: boolean;
-        /**
-         * The browser's own check: every box is `required` (an empty box fails the form) and takes
-         * a one-digit `pattern`; with `variant="single"` the one input is `required`, with a
-         * `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of
-         * `confirm` is never required, its own mismatch message being its check. Off by default.
-         */
-        required?: boolean;
-        /**
-         * With `variant="single"`, the one input's `pattern`, with or without `required`; with it, it
-         * replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.
-         */
-        pattern?: string;
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The digits, as a string. */
+            modelValue?: string | null;
+            /** The number of boxes, 6 by default; 4 for a four-digit PIN. */
+            length?: number;
+            /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
+            interactive?: boolean;
+            /** Draw a bullet for a digit, and use a password input for the typed ones. */
+            masked?: boolean;
+            /** Focus the first empty box on mount (interactive only). */
+            autofocus?: boolean;
+            /** Greys the boxes out and takes them out of the tab order. */
+            disabled?: boolean;
+            /** The visible label above the boxes, which names the field. */
+            label?: string;
+            /** Overrides the six phrases below member by member; the rest keep the contract's. */
+            labels?: Partial<PinFieldLabels>;
+            /**
+             * The `autocomplete` of the first box (or of the one input with `variant="single"`); the
+             * other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.
+             */
+            autocomplete?: string;
+            /**
+             * `'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes,
+             * which a password manager can see as one field). Ignored when not interactive.
+             */
+            variant?: 'boxes' | 'single';
+            /**
+             * Ask for the code a second time, in a second row under the first (interactive only).
+             * `complete` then fires only when both rows hold the same code. Off by default.
+             */
+            confirm?: boolean;
+            /**
+             * The browser's own check: every box is `required` (an empty box fails the form) and takes
+             * a one-digit `pattern`; with `variant="single"` the one input is `required`, with a
+             * `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of
+             * `confirm` is never required, its own mismatch message being its check. Off by default.
+             */
+            required?: boolean;
+            /**
+             * With `variant="single"`, the one input's `pattern`, with or without `required`; with it, it
+             * replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.
+             */
+            pattern?: string;
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         modelValue: '',
         length: 6,
