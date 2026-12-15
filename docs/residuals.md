@@ -57,9 +57,29 @@ leaves:
   popover content's type reordered unions in unrelated API data.
 - **A typed key the component sets after the spread is accepted and does nothing**: `type` on
   `SearchField`, `MoneyField`, `Dropdown` and `FilterCheckMenu`, among others.
-- **A record spread with `v-bind` is checked now.** Its keys that are named like a typed
-  attribute (`type`, `name`, `value`, …) are checked against that attribute's type, where nothing
-  checked them before. `id` takes a number as well for that reason.
+- **A typed attribute rejects a value its element would reject, for every consumer.** A value
+  is checked as Vue checks it on the element, with `null` beside it; `id` and `title` also take a
+  number, and a listener any function or `null` (ADR 0037). Most components took any value before
+  this round, so a template that bound another kind of value there now fails, strict or not.
+  Measured on 2026-12-15 with the package's `vue-tsc` and `strictTemplates: false`, against the
+  round's base and against the sources after it:
+  - newly rejected: `<Card :hidden="'yes'" />`, `<Card :lang="3" />`, `<Callout :role="3" />` and
+    `<Card :tabindex="true" />`;
+  - accepted at both: `<Card :title="n" />` and `<Card :id="n" />` with a number `n`,
+    `<Card v-bind="{ title: 5 }" />`, `<Card :on-click="on" />` with `on` a function or `null`,
+    `<Card :dir="'sideways'" />`, a handler typed for another event, and `<Card v-bind="attrs" />`
+    with `attrs: Record<string, unknown>`;
+  - rejected at both, on components typed before this round: `<Input :inputmode="mode" />` and
+    `<Button :referrerpolicy="policy" />` with a `string` variable, and `<Badge v-bind="row" />`
+    with `row = { id: 1, title: 2, hidden: 'yes' }`, for its `hidden`.
+- **Two components hand their attributes on only while their element is drawn.** `Stepper` binds
+  them on the list it draws while it has steps, and `ToastHost` on its viewport while it shows a
+  toast; with no step or no toast the attributes go nowhere, though the type accepts them.
+- **Three components typed before this round are not on their element's whole type.**
+  `ExpandCaret` (`data-table/`) and `ResultWindowTrigger` (`result-window/`) draw a `<button>` and
+  take the element's type, so a button's own keys (`disabled`, `name`, `value`, `form`, `type`)
+  stay rejected. `TimeZoneSelect` takes the element's type, though its attributes fall through to
+  `SearchSelect`, which takes the button's type less `id` and `disabled`.
 - **The slider's `tabindex` lands on its wrapper.** Only `id`, the naming `aria-*`, `disabled` and
   `class` go to the thumbs (`ROUTED`, `slider/Slider.vue`); every other attribute, `tabindex`
   included, lands on the root, which is not the control a keyboard reaches.

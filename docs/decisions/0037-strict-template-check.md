@@ -46,20 +46,22 @@ error a strict consumer otherwise silences with `dataAttributes`; on a component
 mistyped prop that happens to begin with `data` and a capital.
 
 **What a component passes through is typed on the component, and is public API.** A component that
-hands its attributes on takes them with
-`defineProps<Props & /* @vue-ignore */ …PassThrough>()`. This round typed the components whose
-attributes the package's own templates hand on, because those are what the repository's check
-reported, and the slider beside them; the other families are not typed yet (see "Consequence"). The comment keeps the type out of the
-runtime props, so the attributes still fall through and nothing rendered changes (the compiled
-output of every changed file was compared). An icon, which has no props of its own, names
+hands its attributes on takes them with `defineProps<Props & /* @vue-ignore */ …PassThrough>()`.
+Every exported component that hands its attributes on takes them that way (the amendment below
+says how that is held). The comment keeps the type out of the runtime props, so the attributes
+still fall through and nothing rendered changes (the compiled output of every changed file was
+compared). An icon, which has no props of its own, names
 `IconPassThrough`, an alias that carries the comment itself. The types live in
 `src/lib/passThrough.ts`, with keys listed by hand and the keys a template hands a component
-(`strokeWidth`, not `stroke-width`). **A pass-through type never rejects what Vue accepts**: once an
-attribute is typed on a component every consumer's checker reads it, strict or not, so each value
-takes at least Vue's own type for that attribute on the element (taken from Vue's attribute
-interfaces), with `null`, and each listener takes any function, and code that compiled before the
-types existed still compiles (`packages/vue/typecheck/PassThroughAccepts.vue`, and the proof's
-barrel application checked again without `strictTemplates`). `autocomplete` is `string`, which holds
+(`strokeWidth`, not `stroke-width`). **A typed attribute is checked as Vue checks it on the
+element**: once an attribute is typed on a component every consumer's checker reads it, strict or
+not, so each value takes Vue's own type for that attribute on the element (taken from Vue's
+attribute interfaces) with `null` beside it, and a few take more, for what an untyped attribute
+commonly took: `id` and `title` a number, each listener any function or `null`, a button's `type` a
+link's text. A value outside that is now the error the native element would give, for a consumer
+who is not strict as well (the amendment below names the cases measured). What is accepted is
+pinned in `packages/vue/typecheck/PassThroughAccepts.vue` and by the proof's barrel application,
+checked again without `strictTemplates`. `autocomplete` is `string`, which holds
 Vue's union of over a thousand tokens (that union made the checker give up on `useVModel`). A
 `Button` drawn `as="a"` takes a link's attributes as well. The API generator leaves a prop out of
 the data when the component's script does not declare it and every declaration lies in Vue's DOM
@@ -95,17 +97,16 @@ any error of their `vue-tsc`.
 
 A consumer may turn `strictTemplates` on and keep it on; until the `v-model` residual closes they
 set `strictVModel: false` beside it, or take the five errors from the package. The package's own
-files pass. What a consumer's own templates may hand a component is narrower: the components typed
-here take their attributes, so a consumer's `<Button type="submit" @click>` is checked rather than
-rejected, but most families are not typed yet, and a strict consumer's `id`, `title` or listener
-written literally on one of them is still an unknown prop. `docs/residuals.md` lists them, measured,
-with the way round it.
+files pass. A consumer's own template may hand every exported component the attributes it passes
+through, so a consumer's `<Button type="submit" @click>` or `<Card id="job-1042">` is checked
+rather than rejected; the four components that draw no element of their own drop every attribute
+and stay rejected. The price is that a value of another kind than the element takes, which no one
+checked while the attributes were untyped, is now an error for every consumer, strict or not;
+`docs/residuals.md` lists the cases measured.
 
-The repository's check holds the typing only where one of the package's own templates writes the
-attribute literally: a component no template hands an attribute to is not reported, however a
-consumer would use it, and the slider was such a case until it was typed. `PassThroughAccepts.vue`
-pins the shapes for the components it names. A new door has to import the attribute types:
-`entry.test.ts` fails otherwise.
+The repository's check holds the typing through the generated fixture (the amendment below), and
+`PassThroughAccepts.vue` pins the shapes for the components it names. A new door has to import the
+attribute types: `entry.test.ts` fails otherwise.
 
 ## If this turns out wrong
 
@@ -133,14 +134,14 @@ when a list in the script names a component that is not exported.
 
 Two lists in the script say what the file leaves out. `DROPS_ATTRIBUTES` holds a component whose
 attributes land on no element, with its reason: typing it would promise what is dropped. `OWN_PROP`
-leaves out the one probe a declared `id` or `title` prop makes pointless or ill-typed. The suite
-pins both by name. A third list, `PENDING`, held the components not typed yet: it started as the
-167 of 185 the measurement found and only shrank, and once every family was typed it was removed
-with its handling. The suite now asserts that every exported component is in the fixture or in
+leaves out the one probe a declared `id` or `title` prop makes pointless or ill-typed, and is empty
+today. The suite pins both by name. A third list, `PENDING`, held the components not typed yet: it
+started as the 167 of 185 the measurement found and only shrank, and once every family was typed it
+was removed with its handling. The suite now asserts that every exported component is in the fixture or in
 `DROPS_ATTRIBUTES`, so a component added to the package is typed, or listed with a reason, from its
-first commit, and never unseen. What "Consequence" says of the families not typed yet no longer
-holds: the four components in `DROPS_ATTRIBUTES` are the ones a strict consumer's `id`, `title` or
-listener is still an unknown prop on, and `docs/residuals.md` records what else the types leave.
+first commit, and never unseen. The four components in `DROPS_ATTRIBUTES` are the ones a strict
+consumer's `id`, `title` or listener is still an unknown prop on, and `docs/residuals.md` records
+what else the types leave.
 
 The walk that lists the components is textual. It throws on an export shape it cannot follow and
 on an `exports` target that is not a `.ts`, `.css` or `.json` file, and the suite holds its list
@@ -148,16 +149,24 @@ equal to the components the API data documents, which another script reads its o
 fixture's `need` takes only a component shape whose props it can read, so a component of another
 shape fails at its call rather than passing unchecked.
 
-Some types are wider than Vue's own for the same attribute, so that what an untyped attribute took
-still compiles. Every attribute value takes `null` beside Vue's type (`Loose` in
-`lib/passThrough.ts`), which a template binds to clear it. Every listener takes any function, where
-Vue types a listener by its event: a handler with a parameter of its own was a valid listener
-before. A button's `type` takes a link's free text beside the button's three values, `autocomplete`
-is any string, and `id` takes a number as well, because a record spread with `v-bind` carries a
-numeric id that Vue renders. Three members are not Vue's at all: the popover content's
+A typed value is checked as Vue checks it on the element, so a consumer gets on a component what
+they would get on the native element, widened in these places only. Every attribute value takes
+`null` beside Vue's type (`Loose` in `lib/passThrough.ts`), which a template binds to clear it.
+`id` and `title` also take a number, which Vue renders: a record spread with `v-bind` carries a
+numeric id, and a count is a common title. Every listener takes any function, where Vue types a
+listener by its event, so a handler with a parameter of its own stays valid, and `null`, which a
+template binds to remove it. A button's `type` takes a link's free text beside the button's three
+values, and `autocomplete` is any string. Three members are not Vue's at all: the popover content's
 `collisionPadding` and `avoidCollisions` are the engine's types with `null`, and the dialog's
 `portalTarget` is core's `PortalTarget`, whose `null` means drawn in place, as on the dialog's own
-prop. Listeners take no `null`.
+prop.
+
+A consumer, strict or not, whose template bound another kind of value to one of these attributes
+on a component that took any value before this round now gets the error the native element would
+give. Measured with the package's `vue-tsc` and `strictTemplates: false`: `:hidden="'yes'"`,
+`:lang="3"`, `:role="3"` and `:tabindex="true"` on `Card` or `Callout` compiled at the round's base
+and are rejected now; a numeric `title`, a `null` listener, a numeric `id` and a record typed
+`Record<string, unknown>` are accepted.
 
 If this turns out wrong: the four probes stand for the common case and prove nothing about the
 rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.

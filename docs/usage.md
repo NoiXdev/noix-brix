@@ -125,6 +125,11 @@ value is narrower than what the field emits (`docs/residuals.md`). Set it off be
   among a family's props in the reference. Four components draw no element of their own and drop
   every attribute (`Select`, `MenuRoot`, `MenuSub`, `SessionDialogs`), so a strict check reports
   one written on them. `docs/residuals.md` says what else the types leave.
+- **Those attributes are checked on every component, strict or not.** A value is checked as Vue
+  checks it on the element, with `null` beside it; `id` and `title` also take a number, and a
+  listener any function or `null`. Before, most components took any value there, so a template
+  that binds another kind (`:hidden="'yes'"`, `:lang="3"`, `:tabindex="true"`) now gets the error
+  the native element would give.
 - **No Node types are needed.** The sources read `process.env.NODE_ENV` for their development
   warnings, which your bundler replaces, and each file declares `process` itself.
 
