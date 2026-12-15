@@ -47,6 +47,7 @@ import {
     DIFF_TOOLBAR,
 } from './diffClasses';
 import type { DiffLayout } from './diffLayout';
+import type { ElementPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -89,28 +90,30 @@ declare const process: { env: { NODE_ENV?: string } };
  * the layout switch.
  */
 const props = withDefaults(
-    defineProps<{
-        /** The old text; the family computes a line diff against `after`. */
-        before?: string;
-        /** The new text. */
-        after?: string;
-        /** A prepared unified diff; wins over `before` and `after`. */
-        diff?: string;
-        /** The region's name, such as "Changes to the service checklist". */
-        label: string;
-        /** The layout switch and the counts above the surface. */
-        toolbar?: boolean;
-        /** The unchanged lines kept on either side of a change. */
-        context?: number;
-        /** The rows drawn before the first press of Show all. */
-        visibleLines?: number;
-        /** The cap: past this many changed lines a warning shows, and a press draws this many rows more. */
-        maxLines?: number;
-        /** The two gutters. */
-        lineNumbers?: boolean;
-        /** Merged over the root's own classes, through `tailwind-merge`. */
-        class?: HTMLAttributes['class'];
-    }>(),
+    defineProps<
+        {
+            /** The old text; the family computes a line diff against `after`. */
+            before?: string;
+            /** The new text. */
+            after?: string;
+            /** A prepared unified diff; wins over `before` and `after`. */
+            diff?: string;
+            /** The region's name, such as "Changes to the service checklist". */
+            label: string;
+            /** The layout switch and the counts above the surface. */
+            toolbar?: boolean;
+            /** The unchanged lines kept on either side of a change. */
+            context?: number;
+            /** The rows drawn before the first press of Show all. */
+            visibleLines?: number;
+            /** The cap: past this many changed lines a warning shows, and a press draws this many rows more. */
+            maxLines?: number;
+            /** The two gutters. */
+            lineNumbers?: boolean;
+            /** Merged over the root's own classes, through `tailwind-merge`. */
+            class?: HTMLAttributes['class'];
+        } & /* @vue-ignore */ ElementPassThrough
+    >(),
     {
         before: undefined,
         after: undefined,

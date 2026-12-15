@@ -45,8 +45,6 @@ export const PENDING = Object.freeze([
     'TableProgressRow',
     // dialog
     'DialogSurface',
-    // diff-view
-    'DiffView',
     // disclosure
     'Disclosure',
     // dropdown
