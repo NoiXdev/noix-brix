@@ -16,6 +16,7 @@ import {
     Breadcrumbs,
     BuildStamp,
     Button,
+    Callout,
     ConfirmDialog,
     Dialog,
     ExpandCaret,
@@ -94,6 +95,10 @@ function noop(): void {}
     <CalendarView v-bind="need(CalendarView)" title="x" />
     <CalendarView v-bind="need(CalendarView)" @click="noop" />
     <CalendarView v-bind="need(CalendarView)" @focus="noop" />
+    <Callout v-bind="need(Callout)" id="x" />
+    <Callout v-bind="need(Callout)" title="x" />
+    <Callout v-bind="need(Callout)" @click="noop" />
+    <Callout v-bind="need(Callout)" @focus="noop" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" id="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" title="x" />
     <ConfirmDialog v-bind="need(ConfirmDialog)" @click="noop" />
