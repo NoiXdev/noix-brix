@@ -56,8 +56,6 @@ export const PENDING = Object.freeze([
     'MenuSub',
     'MenuSubTrigger',
     'MenuTrigger',
-    // multi-select
-    'MultiSelect',
     // nav
     'NavGroup',
     'NavItem',

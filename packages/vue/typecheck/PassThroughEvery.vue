@@ -70,6 +70,7 @@ import {
     MenuSubContent,
     MoneyField,
     MorphSelect,
+    MultiSelect,
     PopoverPanel,
     ResultCount,
     ResultWindowTrigger,
@@ -453,6 +454,10 @@ function noop(): void {}
     <MorphSelect v-bind="need(MorphSelect)" title="x" />
     <MorphSelect v-bind="need(MorphSelect)" @click="noop" />
     <MorphSelect v-bind="need(MorphSelect)" @focus="noop" />
+    <MultiSelect v-bind="need(MultiSelect)" id="x" />
+    <MultiSelect v-bind="need(MultiSelect)" title="x" />
+    <MultiSelect v-bind="need(MultiSelect)" @click="noop" />
+    <MultiSelect v-bind="need(MultiSelect)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />
