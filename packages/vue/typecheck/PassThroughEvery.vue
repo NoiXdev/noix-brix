@@ -886,7 +886,6 @@ function noop(): void {}
     <SwitchField v-bind="need(SwitchField)" @click="noop" />
     <SwitchField v-bind="need(SwitchField)" @focus="noop" />
     <SwitchField v-bind="need(SwitchField)" type="button" />
-    <SwitchField v-bind="need(SwitchField)" target="_blank" />
     <Table v-bind="need(Table)" id="x" />
     <Table v-bind="need(Table)" title="x" />
     <Table v-bind="need(Table)" @click="noop" />

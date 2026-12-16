@@ -409,3 +409,16 @@ describe('SwitchField', () => {
  */
 const BASE_START =
     '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button id="sms" role="switch" type="button" aria-checked="false" aria-required="false" data-state="unchecked" data-slot="switch" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9" aria-describedby="d" value="on"><span data-state="unchecked" data-slot="switch-thumb" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';
+
+describe('SwitchField link keys', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no link keys, which do nothing on the button its attributes land on', () => {
+        const written: Partial<InstanceType<typeof SwitchField>['$props']>[] = [
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { href: '/parts' },
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { target: '_blank' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});

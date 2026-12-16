@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { computed, useAttrs, useId, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -90,7 +90,7 @@ const props = withDefaults(
             /** The id of the switch; generated when left out. */
             id?: string;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'id' | 'disabled'>
     >(),
     {
         modelValue: undefined,
