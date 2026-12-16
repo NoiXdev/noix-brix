@@ -56,9 +56,11 @@ leaves:
   them.
 - **`StatTile` takes the link's type on every branch.** It draws a link, a `button` (a `press`
   listener and no `to`) or a `div`, and takes `LinkPassThrough`, because it reads `target` and
-  `download` from its attributes to choose its link (`anchorOptionsOf`). The button and the `div`
-  take the link's keys and do nothing with them; the button's own keys (`disabled`, `name`,
-  `value`, `form`) stay rejected on the button tile.
+  `download` from its attributes to choose its link (`anchorOptionsOf`). The `div` takes the link's
+  keys and does nothing with them, and so does the button, but for `type`: the attributes are
+  spread after the button's own `type: 'button'` (`rootBind`), so a consumer's `type` wins there
+  and `type="submit"` makes the tile a submit button. The button's other own keys (`disabled`,
+  `name`, `value`, `form`) stay rejected on the button tile.
 - **`PinField` takes `name` and `form` on both shapes.** They reach the one input with
   `variant="single"`, where a form submits the code under that `name`. With boxes (the default),
   and when the field is not interactive, they land on the group's `div`, where they do nothing: no

@@ -180,16 +180,21 @@ component whose attributes land on a link in at least one branch: `NavItem` (a l
 and `StatTile` (a link, a button or a `div`), which reads `target` and `download` to choose its
 link. `NavItem` keeps the button's own four keys, which its type carried before, beside it, and
 `PinField` takes a field's `name` and `form`, which reach its single input; `docs/residuals.md`
-says what the other branches do with them.
+says what the other branches do with them. The keys these three newly type (on `StatTile` the
+link's eight, on `NavItem` `ping`, on `PinField` `name` and `form`) are now value-checked for
+every consumer, strict or not, as the Decision above accepts for every typed key: a value the
+element would reject, such as a `string` bound to `referrerpolicy`, which takes a union of
+literals, compiled before and is rejected now.
 
 The fixture reads which type each component's `defineProps` names (the text after each
 `@vue-ignore` comment, `Omit<…>` and `Pick<…>` included) and writes, after the four probes, the
 keys only that type carries (`TYPE_PROBES` in the script), less those the component omits. A
 component whose type the script does not know fails the run by name, so a new type is probed from
-its first use. Taking a key out of a type therefore fails `pnpm typecheck` on the fixture for every
-component that takes it, not only for those `PassThroughAccepts.vue` names: measured once by
-removing `collisionPadding` from the popover content's type, where the fixture's line for
-`Tooltip`, which nothing else hands that key, failed.
+its first use. Taking a probed key (one in `TYPE_PROBES`) out of a type therefore fails
+`pnpm typecheck` on the fixture for every component that takes it, not only for those
+`PassThroughAccepts.vue` names; a key the table does not probe (`rel`, `hreflang`) fails nothing
+there. Measured once by removing `collisionPadding` from the popover content's type, where the
+fixture's line for `Tooltip`, which nothing else hands that key, failed.
 
 An own prop or a declared emit whose name, or `on…` form, is a key of the type a component takes
 is always omitted from that type, so the prop's own declaration is the only one. It changed no

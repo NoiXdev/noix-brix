@@ -2318,9 +2318,9 @@ code:
   `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`
   (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
   template hands an element or a component that does not declare it. Every exported component is
-  handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the one or
-  two keys only the pass-through type it names carries (`TYPE_PROBES`: a button's `type` and
-  `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a
+  handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the keys
+  only the pass-through type it names carries, none, one or two (`TYPE_PROBES`: a button's `type`
+  and `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a
   popover's `collisionPadding`, a dialog's `portalTarget`, a link's `target`), less those it
   omits; `pnpm passthrough` generates it from the `exports` map and `pnpm passthrough:check` holds
   it; the only ones left out are those whose attributes land nowhere, named in the script's
