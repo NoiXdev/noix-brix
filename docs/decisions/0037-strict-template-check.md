@@ -205,12 +205,19 @@ keys through TypeScript).
 ## Amendment (2026-12-16): a model typed by the value bound to it
 
 The owner decided that the four components whose `v-model` failed `strictVModel` become generic
-over their model, so that what each emits is the type of the value bound to it:
+over their model, so that what each emits is the type of the value bound to it. A type must not
+promise a value the field never emits, which shaped the first two:
 
-- `Input`, `Textarea` and `LimitedTextarea`: `T extends string | number = string | number`, with
-  `modelValue?: T` and `update:modelValue` emitting `T`. `defaultValue` keeps `string | number`, so
-  it never narrows `T`. `LimitedTextarea` is the third because it hands its model to `Textarea` and
-  had the same gap.
+- `Input`: `T extends string | number = string | number`, with `modelValue?: T` and
+  `update:modelValue` emitting `T`. `defaultValue` keeps `string | number`, so it never narrows
+  `T`. `T` is the caller's promise, not a check: only a `type="number"` field emits a number, and
+  an emptied or unreadable one emits `''`, so a `number` model is bound only with `type="number"`
+  and has to expect `''`.
+- `Textarea` and `LimitedTextarea` are not generic. A textarea emits its text only, so
+  `update:modelValue` emits `string`, where it emitted `string | number`; `modelValue` still takes
+  `string | number`. A `string` model passes, a `string | number` one too, and a `number` model is
+  refused under `strictVModel`, as it was before. (They were generic over `T` for one commit, which
+  let a `number` model pass every check while typing wrote a string into it.)
 - `SegmentedChoice`: `V extends string = string`, shared by `modelValue`, `options`
   (`SegmentedOption<V>[]`, the option type taking the same parameter) and the emit, so a union of
   literals binds when the options are typed with it or written inline.
@@ -222,17 +229,23 @@ Each default is the type the component had, so a component bound to no model rea
 `packages/vue/tsconfig.json` no longer sets `strictVModel: false`, and neither do the tarball
 proof's strict applications; the barrel's binds a `string` to an `Input`'s `v-model`.
 `packages/vue/typecheck/StrictVModel.vue` pins the shapes a consumer writes: a `string`, a
-`number`, a value that may be `undefined`, a union of literals, a pair, and no model.
+`number` on an `Input` with `type="number"`, a value that may be `undefined`, `string | number`, a
+union of literals, a pair, and no model; the textareas' suites pin, with an `@ts-expect-error`,
+that a `number` model cannot hold what they emit.
 
-What it costs. The exported type of each is now a generic function rather than a component
-constructor, so `InstanceType<typeof Input>` (and of the other four) is an error where it compiled
-before; Vue's `ComponentInstance<typeof Input>` and the `ComponentProps` of
+What it costs. The exported type of each generic one is now a generic function rather than a
+component constructor, so `InstanceType<typeof Input>` (and of `SegmentedChoice` and `Slider`) is
+an error where it compiled before; Vue's `ComponentInstance<typeof Input>` and the `ComponentProps` of
 `vue-component-type-helpers` read them. Vue compiles an open type parameter to a runtime prop type
 of `null`, so a development build no longer warns on a model of another kind; the prop and emit
 names are unchanged, and nothing rendered changes. A union model bound beside options typed plain
 `SegmentedOption` reads back `string`, which is the error the strict check is for; typing the
 options closes it. `v-model.number` and the other modifiers are still an unknown prop to a
-consumer's check, strict or not (the components declare no `modelModifiers`), as they were.
+consumer's strict template check (the components declare no `modelModifiers`), as they were; a
+check that is not strict accepts them. `docs/residuals.md` lists what strict models still meet.
+
+The React `SegmentedChoice` takes the same parameter over `value`, `defaultValue`,
+`onValueChange` and its options, so a `useState` setter of a union fits its handler.
 
 If this turns out wrong: the default type parameters keep every unbound use as it was, so narrowing
 a model back means only taking the parameter out and restating `strictVModel: false`.

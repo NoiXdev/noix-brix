@@ -229,8 +229,8 @@ and the copy button, and copying the whole drawn value, write the plain `value`.
 ## Strict template checks
 
 The package ships its `.vue` files, so your `vue-tsc` checks them with your options. They pass
-`strictTemplates: true`, `strictVModel` included: a field, a segmented choice and a slider emit the
-type of the value bound to their `v-model`.
+`strictTemplates: true`, `strictVModel` included: a text field, a segmented choice and a slider
+emit the type of the value bound to their `v-model`, and a textarea emits text.
 
 ```json
 {

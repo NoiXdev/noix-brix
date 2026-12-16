@@ -103,7 +103,8 @@ the defaults stay what they were:
 ## Check your templates strictly
 
 The package ships its `.vue` files, so your `vue-tsc` checks them under your own
-`vueCompilerOptions`. They pass `strictTemplates: true` (ADR 0037), `strictVModel` included:
+`vueCompilerOptions`. They pass `strictTemplates: true` (ADR 0037), `strictVModel` included (your
+own `v-model`s still meet a few limits, `docs/residuals.md`):
 
 ```json
 {
@@ -111,13 +112,15 @@ The package ships its `.vue` files, so your `vue-tsc` checks them under your own
 }
 ```
 
-- **A model is typed by the value you bind to it.** `Input`, `Textarea` and `LimitedTextarea`
-  emit what their `v-model` holds, a `string` or a `number`; `SegmentedChoice` emits the type of
-  its options' values, so a union of literals binds when the options are typed with it
+- **A model is typed by the value you bind to it.** `Input` emits what its `v-model` holds, a
+  `string` or a `number`; a `number` only from a `type="number"` field, and `''` when that field is
+  emptied, so bind a `number` only with `type="number"` and expect `''`. `Textarea` and
+  `LimitedTextarea` emit text, so bind a `string`. `SegmentedChoice` emits the type of its
+  options' values, so a union of literals binds when the options are typed with it
   (`SegmentedOption<WheelSize>[]`) or written inline; `Slider` emits a `number` for one thumb and a
-  `[number, number]` for a range. Bound to no model, each emits what it did before. The five are
-  generic components, so a template ref is typed with Vue's `ComponentInstance<typeof Input>`
-  rather than `InstanceType<typeof Input>`.
+  `[number, number]` for a range. Bound to no model, each emits what it did before. `Input`,
+  `SegmentedChoice` and `Slider` are generic components, so a template ref is typed with Vue's
+  `ComponentInstance<typeof Input>` rather than `InstanceType<typeof Input>`.
 
 - **Importing the package adds attribute types to your program**, through the barrel and through
   every one of its own paths: any `data-*` attribute on an element, and any `data-*` (which a

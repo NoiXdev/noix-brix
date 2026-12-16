@@ -2319,7 +2319,8 @@ code:
   `strictVModel` with it, so `pnpm typecheck` reports any attribute a template hands an element or
   a component that does not declare it, and any `v-model` whose bound value is narrower than what
   the component emits: a model is typed by the value bound to it, with a type parameter whose
-  default is the type it had (`typecheck/StrictVModel.vue` pins the shapes). Every exported component is
+  default is the type it had, and never wider than what the component really emits (a textarea
+  emits a `string`; `typecheck/StrictVModel.vue` pins the shapes). Every exported component is
   handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the keys
   only the pass-through type it names carries, none, one or two (`TYPE_PROBES`: a button's `type`
   and `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a

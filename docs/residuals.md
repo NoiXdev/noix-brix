@@ -17,6 +17,37 @@ tree removes the record.
 
 ## Components
 
+### A literal-union model on `RadioGroup`, `ChoiceCards`, `SelectField`/`Select` and `Tabs` fails a consumer's `strictVModel`
+
+`strictVModel` is on in the repository (ADR 0037's amendment of 2026-12-16), and the package's own
+`v-model`s pass it. A consumer's own model still meets these limits, none of which the repository
+binds:
+
+- **A union of literals on four families that emit `string`.** `RadioGroup`
+  (`radio-group/RadioGroup.vue:47`, emit at `:98`), `ChoiceCards` (`radio-group/ChoiceCards.vue:47`,
+  emit at `:95`), `SelectField` (`select/SelectField.vue:40`, emit at `:60`) and `Tabs`
+  (`tabs/Tabs.vue:121`, emit at `:176`) emit a `string`, so a `ref<'front' | 'back'>` bound with
+  `v-model` is an error; a `string` model passes. `Select` emits the engine's `AcceptableValue`
+  (`defineEmits<SelectRootEmits>()`), so even a `string` model fails there. The React twins take a
+  `string` handler, which a `useState` setter of a union does not fit: `RadioGroup.tsx:36`,
+  `ChoiceCards.tsx:39`, `Tabs.tsx:50`, `SelectField.tsx:21` and `Select.tsx:32` under
+  `packages/react/src/components/`. **Repair:** the generic `SegmentedChoice` took, a value type
+  parameter shared by the model, the options and the emit, with `string` as its default; `Select`
+  narrows the engine's emit to it.
+- **The `.number` and `.trim` modifiers.** A component `v-model` with a modifier hands the component
+  a `modelModifiers` prop, which none declares, so a strict template check rejects it as an unknown
+  prop (a check that is not strict accepts it); at run time the object also falls through to the
+  element as an attribute. **Repair:** declare `modelModifiers` on the fields, a runtime change that
+  is the owner's to decide; until then, `Input` with `type="number"` gives a number.
+- **`as const` options on `SegmentedChoice`.** `options` is `SegmentedOption<V>[]`, so a readonly
+  array is refused (TS4104); `[...options]` or options typed `SegmentedOption<Union>[]` bind.
+  **Repair:** `readonly SegmentedOption<V>[]`, a change to the public type.
+- **`InstanceType<typeof X>` on the generic components** (`Input`, `SegmentedChoice`, `Slider`, and
+  `Combobox`, `Pagination` and the other generic families before them): a generic component's type
+  is a function, not a constructor, so the read is an error, with every config. **Repair:** none in
+  the package; a consumer writes Vue's `ComponentInstance<typeof X>`, or `ComponentProps` and
+  `ComponentExposed` from `vue-component-type-helpers`.
+
 ### What the strict check leaves of a component's passed-through attributes
 
 Every component the barrel and the doors export types the attributes it passes through, or is
