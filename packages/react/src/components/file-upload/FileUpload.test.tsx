@@ -262,7 +262,10 @@ describe('FileUpload', () => {
     });
 
     it('keeps the attributes a consumer must not overwrite', () => {
-        const { container } = render(<FileUpload role="link" tabIndex={-1} aria-disabled="true" />);
+        // The type takes neither `role` nor `tabIndex` (below), so they arrive untyped, as from
+        // JavaScript.
+        const foreign: Record<string, unknown> = { role: 'link', tabIndex: -1 };
+        const { container } = render(<FileUpload {...foreign} aria-disabled="true" />);
         const zone = zoneOf(container);
         expect(zone.getAttribute('role')).toBe('button');
         expect(zone.getAttribute('tabindex')).toBe('0');
@@ -1538,5 +1541,18 @@ describe('FileUpload', () => {
             expect(frameOf(container).classList).toContain('size-10');
             expect(rowOf(container).classList).toContain('items-center');
         });
+    });
+});
+
+describe('FileUpload types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role or tabIndex, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof FileUpload>[0]>[] = [
+            // @ts-expect-error — the dropzone writes its own `role`
+            { role: 'textbox' },
+            // @ts-expect-error — the dropzone writes its own `tabIndex`
+            { tabIndex: 0 },
+        ];
+        expect(written).toHaveLength(2);
     });
 });
