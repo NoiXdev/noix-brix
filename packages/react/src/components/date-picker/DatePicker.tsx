@@ -30,7 +30,15 @@ const READ_TYPED_ISO = true;
 
 export type DatePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'className' | 'style' | 'children'
+    | 'value'
+    | 'defaultValue'
+    | 'min'
+    | 'max'
+    | 'disabled'
+    | 'className'
+    | 'style'
+    | 'children'
+    | 'placeholder'
 > & {
     /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
     value?: string;

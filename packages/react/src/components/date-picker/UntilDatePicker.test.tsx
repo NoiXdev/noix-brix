@@ -216,3 +216,14 @@ describe('UntilDatePicker', () => {
         expect(picker.style.maxWidth).toBe('12rem');
     });
 });
+
+describe('UntilDatePicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no placeholder, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof UntilDatePicker>[0]>[] = [
+            // @ts-expect-error — the date picker inside writes its own `placeholder`
+            { placeholder: 'Pick a day' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
