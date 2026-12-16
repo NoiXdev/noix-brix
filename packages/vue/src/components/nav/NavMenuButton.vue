@@ -7,7 +7,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { MenuIcon } from '../icon';
 import { navMenuButtonClass, navMenuDotClass } from './navClasses';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 /**
  * The top bar's menu button, which opens a `NavSidebar` drawer: a ghost icon button with the menu
@@ -31,7 +31,7 @@ const props = defineProps<
         /** What waits in the menu. Above 0 the button carries a dot and says the number. */
         waiting?: number;
         class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
+    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
 >();
 
 const labels = useFamilyLabels(NAV_LABELS);

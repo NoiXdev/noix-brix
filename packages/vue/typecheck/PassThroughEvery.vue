@@ -647,7 +647,6 @@ function noop(): void {}
     <NavMenuButton v-bind="need(NavMenuButton)" @click="noop" />
     <NavMenuButton v-bind="need(NavMenuButton)" @focus="noop" />
     <NavMenuButton v-bind="need(NavMenuButton)" :disabled="true" />
-    <NavMenuButton v-bind="need(NavMenuButton)" target="_blank" />
     <NavSection v-bind="need(NavSection)" id="x" />
     <NavSection v-bind="need(NavSection)" title="x" />
     <NavSection v-bind="need(NavSection)" @click="noop" />
