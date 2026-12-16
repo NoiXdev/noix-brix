@@ -44,7 +44,7 @@ import {
     type TimelineItem,
 } from './timelineItem';
 
-export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
+export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'tabIndex'> &
     TimelineEntrySlots & {
         /** The entries, in the order they are drawn. */
         items: TimelineItem[];
