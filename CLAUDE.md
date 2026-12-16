@@ -2322,10 +2322,11 @@ code:
   default is the type it had, and never wider than what the component really emits (a textarea
   emits a `string`; `typecheck/StrictVModel.vue` pins the shapes). Every exported component is
   handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the keys
-  only the pass-through type it names carries, none, one or two (`TYPE_PROBES`: a button's `type`
-  and `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a
-  popover's `collisionPadding`, a dialog's `portalTarget`, a link's `target`), less those it
-  omits; `pnpm passthrough` generates it from the `exports` map and `pnpm passthrough:check` holds
+  only the pass-through type it names carries, none to three (`TYPE_PROBES`: a button's `type`
+  and `disabled`, with a link's `target` on a button that can be drawn as a link, a field's `name`
+  and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a popover's `collisionPadding`, a
+  dialog's `portalTarget`, a link's `target`), less those it omits and those the script's
+  `OWN_WRITE` names (an `id` or `title` the component writes over a consumer's); `pnpm passthrough` generates it from the `exports` map and `pnpm passthrough:check` holds
   it; the only ones left out are those whose attributes land nowhere, named in the script's
   `DROPS_ATTRIBUTES` with the reason. So a new family types each component that hands attributes
   on, in `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as props, by
@@ -2333,7 +2334,9 @@ code:
   `pnpm passthrough`. A type the script does not know fails the run by the component's name, so a
   new type gets its probes in `TYPE_PROBES`. An own prop or emit whose name, or `on…` form, is a
   key of the type is always omitted from it (`Omit<…>`), which the script's suite holds
-  (`collisionProblems`). A value or a key beyond the probes goes in
+  (`collisionProblems`), and so is a key the component writes after the attributes in every
+  branch, with an `@ts-expect-error` in its suite; a component whose attributes land on a button
+  in every branch takes `PlainButtonPassThrough`, which has no link keys. A value or a key beyond the probes goes in
   `typecheck/PassThroughAccepts.vue`, because the fixture probes a few keys per type only.
   An engine part that does not declare one gets a `<!-- @vue-ignore: … -->` naming it and why, or,
   for listeners only, an object of listeners, which leaves its other bindings checked;

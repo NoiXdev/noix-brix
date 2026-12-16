@@ -131,7 +131,9 @@ own `v-model`s still meet a few limits, `docs/residuals.md`):
 - **Every component types the attributes it hands on to its element**: a `Button`'s `type`,
   `disabled` and `@click`, a field's `id`, `placeholder` and `autocomplete`, a table cell's
   `colspan`, and an `id`, a `title` and listeners on every other component. They are not listed
-  among a family's props in the reference. Four components drop every attribute, so a strict
+  among a family's props in the reference. A key the component writes itself is left out, so a
+  strict check reports it where it would do nothing (a search field's `type`, a date picker's
+  `placeholder`), and a component that draws a button takes no link keys such as `href`. Four components drop every attribute, so a strict
   check reports one written on them: `Select`, `MenuRoot` and `MenuSub` draw no element of their
   own, and `SessionDialogs` draws two dialogs and no single element an attribute could go to. `docs/residuals.md` says what else the types leave.
 - **Those attributes are checked on every component, strict or not.** A value is checked as Vue

@@ -65,12 +65,16 @@ leaves:
   two, so which one takes it is left to the owner. The React twins type only their library
   root's props (`Select`, `MenuRoot`), or their own (`MenuSub`, `SessionDialogs`), and take no
   element's either.
-- **`NavItem` keeps four keys of the button's type.** It takes the link's type
-  (`LinkPassThrough`) and, beside it, the button's own `disabled`, `name`, `value` and `form`,
-  which the type it took before carried, though it draws a link or a `div` and never a button:
-  dropping them could reject a template that compiles today, so that is the owner's call. Its `div`
-  (no `to`, or a route object no link can be drawn for) takes the link's keys and does nothing with
-  them.
+- **`NavItem` keeps four keys of the button's type.** It takes the link's type less `title`
+  (`Omit<LinkPassThrough, 'title'>`) and, beside it, the button's own `disabled`, `name`, `value`
+  and `form`, though it draws a link or a `div` and never a button. The owner decided on
+  2026-12-16 that it loses them once none reaches an element in any branch, and they do: the row
+  spreads its attributes on whatever it draws, so the four land on the `a` and on the `div` as
+  attributes with no effect there (measured in jsdom on 2026-12-16), and on a link door's component
+  as whatever that component makes of them. So they stay, and whether attributes that reach an
+  element and do nothing there count as reaching it is the owner's call. Its `div` (no `to`, or a
+  route object no link can be drawn for) takes the link's keys and does nothing with them. The
+  React row's props are the anchor's and never carried the four.
 - **`StatTile` takes the link's type on every branch.** It draws a link, a `button` (a `press`
   listener and no `to`) or a `div`, and takes `LinkPassThrough`, because it reads `target` and
   `download` from its attributes to choose its link (`anchorOptionsOf`). The `div` takes the link's
@@ -84,8 +88,24 @@ leaves:
   box carries a `name`, so a form submits no code from the boxes.
 - **`ColumnMenu` takes the element's type**, though its attributes reach a popover's content: the
   popover content's type reordered unions in unrelated API data.
-- **A typed key the component sets after the spread is accepted and does nothing**: `type` on
-  `SearchField`, `MoneyField`, `Dropdown` and `FilterCheckMenu`, among others.
+- **A typed key a component writes after the spread left its type on 2026-12-16, by the owner's
+  decision, but only where a script finds the write.** Each component whose own template binds a
+  key after a consumer's attributes, in every branch, omits it (in both packages, where the React
+  twin writes it after `{...rest}` too), and its suite pins the omission with an
+  `@ts-expect-error`. Three kinds are left. A key the consumer's value still reaches in one branch
+  stays typed: `role` and `id` on `PinField` (its single input), `role` and `tabindex` on
+  `StatusDot` (its bare dot) and `role` on `Stepper` (its second shape). A key an engine part
+  writes over its attributes (a `reka-ui` or `radix-ui` trigger's `type` or `role`, say) is not
+  read by the script and has not been checked. And several React components write a key after
+  `{...rest}` where the script found no such write in the Vue twin's template (`role` on `Card`,
+  `RadioGroup`, `SegmentedChoice` and others, `id` on `CardTitle`, `type` on `UserMenu`'s trigger,
+  `title` on `BuildStamp`): there the two packages may behave differently, which has not been
+  probed, and which of them is right is the owner's call, so neither type changed.
+- **A component whose attributes land on a button in every branch takes no link keys**
+  (`PlainButtonPassThrough`, 2026-12-16). `Button`, `MenuTrigger` and `SelectTrigger` keep the
+  link keys, because each can be drawn as another element (`as`). An untyped `as` handed to a
+  component that passes its attributes to one of those three reaches that prop, read from the code
+  and not probed, and could draw a link there; the types do not offer it.
 - **A typed attribute rejects a value its element would reject, for every consumer.** A value
   is checked as Vue checks it on the element, with `null` beside it; `id` and `title` also take a
   number, and a listener any function or `null` (ADR 0037). Most components took any value before
@@ -110,7 +130,7 @@ leaves:
   stay rejected. `TimeZoneSelect` takes the element's type, though its attributes fall through to
   `SearchSelect`, which takes the button's type less `id` and `disabled`.
 - **The gate probes a few keys per type**: `id`, `title`, `@click` and `@focus` on every
-  component, and one or two keys only its type carries (`TYPE_PROBES` in
+  component, and up to three keys only its type carries (`TYPE_PROBES` in
   `scripts/pass-through-fixture.mjs`). The rest of each type's keys, and the values each key
   takes, are held by `packages/vue/typecheck/PassThroughAccepts.vue` for the components it names
   (`Button`, `Input`, `Textarea`, `TableCell`, `Dialog`, `ConfirmDialog`, `PopoverPanel`,
@@ -118,8 +138,10 @@ leaves:
 
 The paths are under `packages/vue/src/components/` where not given whole.
 
-**Repair:** a decision on whether `NavItem` drops the button's four keys, and on whether a
-component that sets a typed key after the spread omits it.
+**Repair:** a decision on whether `NavItem`'s four keys count as reaching its element, on the
+React components that write a key the Vue twin leaves to the consumer, on `StatTile`'s branches
+(typing each branch is a type over its props, below in ADR 0037's amendment), and a reading of
+the engine parts' overwrites.
 
 ### A counter carries its original host's spacing
 
