@@ -545,3 +545,14 @@ describe('Timeline', () => {
         expect(wrapper.get('[data-slot="timeline"]').classes()).toContain('max-w-xl');
     });
 });
+
+describe('Timeline types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no tabindex, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof Timeline>['$props']>[] = [
+            // @ts-expect-error — the list writes its own `tabindex`, `-1`
+            { tabindex: 0 },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});

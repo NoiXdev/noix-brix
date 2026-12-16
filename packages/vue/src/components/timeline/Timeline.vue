@@ -132,7 +132,7 @@ const props = withDefaults(
             loading?: boolean;
             /** The ids of the open groups (`v-model:open-groups`). Left out, the timeline holds them. */
             openGroups?: Array<string | number>;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'tabindex'>
     >(),
     {
         density: 'comfortable',
