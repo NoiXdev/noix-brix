@@ -638,3 +638,14 @@ describe('Slider', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('Slider types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof Slider>[0]>[] = [
+            // @ts-expect-error — the root writes its own `role`, `group` on a range and none on one thumb
+            { role: 'textbox' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});

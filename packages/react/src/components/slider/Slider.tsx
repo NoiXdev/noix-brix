@@ -56,7 +56,7 @@ type SliderValue = number | [number, number];
 
 export type SliderProps<V extends SliderValue = SliderValue> = Omit<
     ComponentPropsWithRef<'div'>,
-    'defaultValue' | 'onChange' | 'children' | 'value'
+    'defaultValue' | 'onChange' | 'children' | 'value' | 'role'
 > & {
     /** The value: a number for one thumb, a pair for a range. Give it and the caller owns it. */
     value?: V;
