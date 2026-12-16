@@ -285,6 +285,24 @@ export function passThroughMembers(source) {
 const MEMBER = /^(?:(Omit|Pick)<\s*(\w+)\s*,\s*((?:'[^']*'\s*\|?\s*)+)>|(\w+))$/;
 
 /**
+ * The pass-through members of the component `name`, read from its `source` as `passThroughMembers`
+ * reads them; fails naming it where a `@vue-ignore` member sits outside `defineProps`' own type
+ * argument (behind a local alias, `type Props = … & /* @vue-ignore *\/ X; defineProps<Props>()`),
+ * which neither the probes nor the collision check follow.
+ */
+export function membersOf(name, source) {
+    const members = passThroughMembers(source);
+    const written = members[0] === 'IconPassThrough' ? 0 : members.length;
+    if (source.split(IGNORE).length - 1 > written) {
+        throw new Error(
+            `${name}: a pass-through member behind a local alias, which the fixture cannot read; ` +
+                'write the `/* @vue-ignore */` member in defineProps itself',
+        );
+    }
+    return members;
+}
+
+/**
  * The type probes of one component, `name`, from its pass-through `members`: each named type's,
  * less the keys an `Omit` takes out, or only the keys a `Pick` keeps. Throws, naming the component,
  * on no member at all, on a member of another shape and on a type `TYPE_PROBES` does not hold.
@@ -317,17 +335,59 @@ function exportedTypes(lib) {
 }
 
 /**
+ * Every emit name the component `name` registers, read from Vue's compiled output (`compiled`) with
+ * Vue's own parser: the `emits` option of its default export, as an array of names, an object of
+ * validators, or `_mergeModels(…)` of those, which a `defineModel` beside `defineEmits` compiles to.
+ * Fails naming the component on any other shape, so an emit is never left unread.
+ */
+function emitNames(name, compiled, babelParse) {
+    const program = babelParse(compiled, { sourceType: 'module', plugins: ['typescript'] }).program;
+    const exported = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
+    let options = exported?.declaration;
+    if (options?.type === 'CallExpression') options = options.arguments[0];
+    if (options?.type !== 'ObjectExpression') {
+        throw new Error(`${name}: a compiled component whose options the check cannot read`);
+    }
+    const option = options.properties.find(
+        (node) => node.type === 'ObjectProperty' && (node.key.name ?? node.key.value) === 'emits',
+    );
+    const read = (node) => {
+        if (
+            node.type === 'ArrayExpression' &&
+            node.elements.every((e) => e?.type === 'StringLiteral')
+        ) {
+            return node.elements.map((element) => element.value);
+        }
+        if (node.type === 'ObjectExpression') {
+            return node.properties.map((property) => {
+                if (property.type !== 'ObjectProperty' && property.type !== 'ObjectMethod') {
+                    throw new Error(`${name}: emits the check cannot read`);
+                }
+                if (property.computed) throw new Error(`${name}: emits the check cannot read`);
+                return property.key.name ?? property.key.value;
+            });
+        }
+        if (node.type === 'CallExpression' && node.callee.name === '_mergeModels') {
+            return node.arguments.flatMap(read);
+        }
+        throw new Error(`${name}: emits the check cannot read`);
+    };
+    return option ? [...new Set(read(option.value))] : [];
+}
+
+/**
  * Every own prop or declared emit of a component that is also a key of the pass-through type it
  * takes, as messages: a collision is always omitted from the pass-through type (`Omit<…>`), so the
  * prop's own declaration is the only one. Read over every `.vue` file under `src/components/` whose
- * `defineProps` takes a pass-through member, exported or not. The own props and emits are Vue's
- * reading (`compileScript`, whose runtime props leave the `@vue-ignore` members out); the type's
+ * `defineProps` takes a pass-through member, exported or not. The own props are Vue's reading
+ * (`compileScript`, whose runtime props leave the `@vue-ignore` members out), and so are the emits
+ * (`emitNames`, every name the compiled `emits` option registers, a model's included); the type's
  * keys are TypeScript's, over the members as written, `Omit` and `Pick` included.
  */
 export function collisionProblems(root) {
     const pkgDir = resolve(root, VUE);
     const vueRequire = createRequire(join(SCRIPT_ROOT, VUE, 'package.json'));
-    const { parse, compileScript } = vueRequire(vueRequire.resolve('vue/compiler-sfc'));
+    const { babelParse, parse, compileScript } = vueRequire(vueRequire.resolve('vue/compiler-sfc'));
     const ts = createRequire(join(SCRIPT_ROOT, 'package.json'))('typescript');
     const dir = join(pkgDir, 'src', 'components');
     const files = readdirSync(dir, { recursive: true })
@@ -338,16 +398,16 @@ export function collisionProblems(root) {
     const rows = [];
     for (const file of files) {
         const source = readFileSync(file, 'utf8');
-        const members = passThroughMembers(source);
+        const name = relative(dir, file).split('\\').join('/');
+        const members = membersOf(name, source);
         if (members.length === 0) continue;
         const { descriptor } = parse(source, { filename: file });
         const compiled = compileScript(descriptor, { id: 'pass-through', fs: read });
         const props = Object.entries(compiled.bindings ?? {})
             .filter(([, kind]) => kind === 'props' || kind === 'props-aliased')
             .map(([key]) => key);
-        const listed = /\bemits: (\[[^\]]*\])/.exec(compiled.content);
-        const emits = listed ? JSON.parse(listed[1]) : [];
-        rows.push({ name: relative(dir, file).split('\\').join('/'), members, props, emits });
+        const emits = emitNames(name, compiled.content, babelParse);
+        rows.push({ name, members, props, emits });
     }
     // One module that names each component's type, read by one program.
     const lib = join(pkgDir, 'src', 'lib');
@@ -419,7 +479,7 @@ export async function renderFixture(root, lists = {}) {
                 `import { ${[...byEntry.get(entry)].sort().join(', ')} } from '${importPath(exports, entry)}';`,
         );
     const lines = components.flatMap(({ name, file }) => {
-        const members = passThroughMembers(readFileSync(join(root, VUE, file), 'utf8'));
+        const members = membersOf(name, readFileSync(join(root, VUE, file), 'utf8'));
         return [
             ...PROBES.filter(({ attribute }) => !left.has(`${name}#${attribute}`)),
             ...typeProbes(name, members),

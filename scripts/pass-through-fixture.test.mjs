@@ -385,6 +385,73 @@ describe('collisionProblems', () => {
             "a/Plain.vue: emit 'click' is a key of ElementPassThrough",
         ]);
     });
+
+    /** A throwaway package holding `components` (path below `src/components/` to script text). */
+    function scripts(components) {
+        const files = {
+            'package.json': packageJson({ '.': './src/index.ts' }),
+            'src/index.ts': '',
+            'src/lib/passThrough.ts': readFileSync(
+                join(repoRoot, 'packages', 'vue', 'src', 'lib', 'passThrough.ts'),
+                'utf8',
+            ),
+        };
+        for (const [path, script] of Object.entries(components)) {
+            files[`src/components/${path}`] = [
+                '<script setup lang="ts">',
+                "import type { ElementPassThrough } from '../../lib/passThrough';",
+                ...script,
+                '</script>',
+                '<template><div /></template>',
+                '',
+            ].join('\n');
+        }
+        const root = tree(files);
+        symlinkSync(
+            join(repoRoot, 'packages', 'vue', 'node_modules'),
+            join(root, 'packages', 'vue', 'node_modules'),
+        );
+        return root;
+    }
+
+    it('reads the emits of a component with a model beside defineEmits', () => {
+        // Compiled, the two are `_mergeModels([...], [...])`, not a plain array.
+        const root = scripts({
+            'a/Modelled.vue': [
+                'defineProps<{ tone?: string } & /* @vue-ignore */ ElementPassThrough>();',
+                'defineModel<string>();',
+                'defineEmits<{ focus: []; pick: [] }>();',
+            ],
+        });
+        assert.deepEqual(collisionProblems(root), [
+            "a/Modelled.vue: emit 'focus' is a key of ElementPassThrough",
+        ]);
+    });
+
+    it('reads the emits a runtime array declares', () => {
+        const root = scripts({
+            'a/Listed.vue': [
+                'defineProps<{ tone?: string } & /* @vue-ignore */ ElementPassThrough>();',
+                "defineEmits(['click', 'pick']);",
+            ],
+        });
+        assert.deepEqual(collisionProblems(root), [
+            "a/Listed.vue: emit 'click' is a key of ElementPassThrough",
+        ]);
+    });
+
+    it('fails by name on a pass-through member behind a local alias', () => {
+        const root = scripts({
+            'a/Aliased.vue': [
+                'type Props = { tone?: string } & /* @vue-ignore */ ElementPassThrough;',
+                'defineProps<Props>();',
+            ],
+        });
+        assert.throws(
+            () => collisionProblems(root),
+            /^Error: a\/Aliased\.vue: a pass-through member behind a local alias/,
+        );
+    });
 });
 
 describe('renderFixture', () => {
@@ -436,6 +503,24 @@ describe('renderFixture', () => {
             result.stderr,
             /Wheel: a pass-through type the fixture does not know: SpokePassThrough/,
         );
+    });
+
+    it('fails the run by name on a component whose type is behind a local alias', () => {
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts' }),
+            'src/index.ts': "export { default as Wheel } from './components/wheel/Wheel.vue';\n",
+            'src/components/wheel/Wheel.vue': [
+                '<script setup lang="ts">',
+                'type Props = { size?: number } & /* @vue-ignore */ ElementPassThrough;',
+                'defineProps<Props>();',
+                '</script>',
+                '<template><div /></template>',
+                '',
+            ].join('\n'),
+        });
+        const result = run(root, '--check');
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /Wheel: a pass-through member behind a local alias/);
     });
 
     it('imports a door component from its door', async () => {
