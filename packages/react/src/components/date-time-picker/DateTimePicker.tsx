@@ -55,7 +55,15 @@ const READ_TYPED_ISO = true;
 
 export type DateTimePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'id' | 'className' | 'style' | 'children' | 'min' | 'max'
+    | 'value'
+    | 'defaultValue'
+    | 'id'
+    | 'className'
+    | 'style'
+    | 'children'
+    | 'min'
+    | 'max'
+    | 'placeholder'
 > & {
     /** The moment in the form `model` names, or the empty value for none. */
     value?: string | null;
