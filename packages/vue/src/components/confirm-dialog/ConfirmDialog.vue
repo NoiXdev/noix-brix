@@ -102,7 +102,7 @@ const props = withDefaults(
             progress?: number | null;
             /** Text under the bar, for "12 of 38". Only drawn with a `progress`. */
             progressLabel?: string;
-        } & /* @vue-ignore */ DialogPassThrough
+        } & /* @vue-ignore */ Omit<DialogPassThrough, 'title'>
     >(),
     { tone: 'default' },
 );
