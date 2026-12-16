@@ -134,7 +134,7 @@ const props = defineProps<
          * navigation column's footer, which opens upward when `side` is absent.
          */
         trigger?: 'avatar' | 'row';
-    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'name'>
+    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'name' | 'type'>
 >();
 
 const emit = defineEmits<{

@@ -98,9 +98,12 @@ leaves:
   writes over its attributes (a `reka-ui` or `radix-ui` trigger's `type` or `role`, say) is not
   read by the script and has not been checked. And several React components write a key after
   `{...rest}` where the script found no such write in the Vue twin's template (`role` on `Card`,
-  `RadioGroup`, `SegmentedChoice` and others, `id` on `CardTitle`, `type` on `UserMenu`'s trigger,
-  `title` on `BuildStamp`): there the two packages may behave differently, which has not been
-  probed, and which of them is right is the owner's call, so neither type changed.
+  `RadioGroup`, `SegmentedChoice` and others, `id` on `CardTitle`, `title` on `BuildStamp`): there
+  the two packages may behave differently, which has not been probed, and which of them is right
+  is the owner's call, so neither type changed. `type` on `UserMenu`'s trigger was on that list in
+  error: the Vue trigger writes `type="button"` through `own-wins` (`TRIGGER_OWNS`), which the
+  script does not read, so a consumer's `type` never landed in either package, and the Vue
+  `UserMenu` omits it now as the React one did.
 - **A component whose attributes land on a button in every branch takes no link keys**
   (`PlainButtonPassThrough`, 2026-12-16). `Button`, `MenuTrigger` and `SelectTrigger` keep the
   link keys, because each can be drawn as another element (`as`). An untyped `as` handed to a

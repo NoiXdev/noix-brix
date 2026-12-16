@@ -806,4 +806,12 @@ describe('UserMenu link keys', () => {
         ];
         expect(written).toHaveLength(2);
     });
+
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof UserMenu>['$props']> = {
+            // @ts-expect-error — the trigger writes its own `type`, `button`
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
 });

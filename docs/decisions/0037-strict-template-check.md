@@ -269,10 +269,11 @@ The owner decided four things on 2026-12-16. Each is recorded here with what it 
    both would name two dialogs. Which of the two takes it is left to the owner. The Consequence
    above calls the four "components that draw no element of their own"; that is true of three.
 4. **A typed key a component cannot hand on leaves its type.** Three parts. A key a component
-   writes after a consumer's attributes in every branch is omitted: 25 Vue components and their
-   React twins, where the twin writes it after `{...rest}` too (`type`, `role`, `tabindex`,
-   `autocomplete`, `inputmode`, `spellcheck`, `placeholder`, and `title` on `NavItem`, which the
-   fixture leaves unprobed through a new list, `OWN_WRITE`). Fifteen components whose attributes
+   writes after a consumer's attributes in every branch is omitted: 26 Vue components (the 26th,
+   `UserMenu`'s `type`, written through `own-wins`, which the script does not read, was found by
+   the final review) and their React twins, where the twin writes it after `{...rest}` too
+   (`type`, `role`, `tabindex`, `autocomplete`, `inputmode`, `spellcheck`, `placeholder`, and
+   `title` on `NavItem`, which the fixture leaves unprobed through a new list, `OWN_WRITE`). Fifteen components whose attributes
    land on a button in every branch take `PlainButtonPassThrough`, the button's type without a
    link's six keys; `Button`, `MenuTrigger` and `SelectTrigger`, which can be drawn as another
    element, keep `ButtonPassThrough`. `NavItem` was to lose the button's `disabled`, `name`,
