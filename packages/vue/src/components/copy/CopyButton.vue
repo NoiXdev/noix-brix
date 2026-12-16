@@ -9,7 +9,7 @@ import { CheckIcon, CopyIcon } from '../icon';
 import { Tooltip } from '../tooltip';
 import { COPY_SR_ONLY, COPY_SURFACE_CODE, COPY_TICK } from './copyClasses';
 import { useCopy } from './useCopy';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 // The attributes are bound by hand: the button's own click goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -68,7 +68,7 @@ const props = withDefaults(
             failedLabel?: string;
             /** Takes the button out of use. */
             disabled?: boolean;
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'value' | 'disabled' | 'type'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'value' | 'disabled' | 'type'>
     >(),
     {
         value: undefined,
