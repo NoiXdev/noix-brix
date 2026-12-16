@@ -73,7 +73,7 @@ const props = withDefaults(
             exactFormat?: Intl.DateTimeFormatOptions;
             /** Whether the element is a tab stop. Turn it off where a row already opens the record. */
             focusable?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'tabindex'>
     >(),
     { focusable: true },
 );

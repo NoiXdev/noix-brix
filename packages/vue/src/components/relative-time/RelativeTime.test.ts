@@ -263,3 +263,14 @@ describe('RelativeTime', () => {
         expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('RelativeTime types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no tabindex, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof RelativeTime>['$props']>[] = [
+            // @ts-expect-error — the element writes its own `tabindex`, `0` when it can be focused and none otherwise
+            { tabindex: 0 },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
