@@ -186,7 +186,7 @@ const props = withDefaults(
              */
             previewSize?: 'sm' | 'md' | 'lg';
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex'>
     >(),
     {
         maxBytes: MAX_UPLOAD_BYTES,

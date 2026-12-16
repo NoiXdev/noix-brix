@@ -1243,3 +1243,16 @@ describe('FileUpload', () => {
         });
     });
 });
+
+describe('FileUpload types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role or tabindex, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof FileUpload>['$props']>[] = [
+            // @ts-expect-error — the dropzone writes its own `role`
+            { role: 'textbox' },
+            // @ts-expect-error — the dropzone writes its own `tabindex`
+            { tabindex: 0 },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});
