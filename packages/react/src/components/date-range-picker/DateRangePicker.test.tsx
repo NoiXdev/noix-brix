@@ -1335,3 +1335,14 @@ describe('DateRangePicker and the shared breakpoint', () => {
         expect(document.body.querySelector('[data-date="2026-10-15"]')).not.toBeNull();
     });
 });
+
+describe('DateRangePicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no placeholder, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof DateRangePicker>[0]>[] = [
+            // @ts-expect-error — the field is given the picker's own `placeholder`
+            { placeholder: 'Pick a day' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});

@@ -41,7 +41,7 @@ interface DateRange {
 
 export type DateRangePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'disabled' | 'className' | 'style' | 'children'
+    'value' | 'defaultValue' | 'disabled' | 'className' | 'style' | 'children' | 'placeholder'
 > & {
     /** The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start. */
     from?: string;
