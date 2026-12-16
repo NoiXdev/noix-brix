@@ -16,7 +16,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { Listener } from '../../lib/consumerFirst';
-import type { ElementPassThrough } from '../../lib/passThrough';
+import type { ElementPassThrough, FieldPassThrough } from '../../lib/passThrough';
 import {
     injectFormField,
     provideNoFormField,
@@ -178,7 +178,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * the repeat row of `confirm` is never required: its own mismatch message is its check.
  *
  * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
- * `variant="single"`); `class` and `style` on the outer element.
+ * `variant="single"`, where `name` and `form` reach the input too); `class` and `style` on the
+ * outer element.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -238,7 +239,10 @@ const props = withDefaults(
              */
             pattern?: string;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ ElementPassThrough &
+            // `name` and `form` reach the one input with `variant="single"`; the group of boxes
+            // takes them too and does nothing with them (`docs/residuals.md`).
+            /* @vue-ignore */ Pick<FieldPassThrough, 'name' | 'form'>
     >(),
     {
         modelValue: '',

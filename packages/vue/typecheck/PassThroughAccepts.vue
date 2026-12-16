@@ -16,6 +16,7 @@ import {
     Input,
     Label,
     NavItem,
+    PinField,
     PopoverPanel,
     Slider,
     StatTile,
@@ -119,5 +120,6 @@ function log(first: unknown, second?: unknown): void {
         Job 1042
     </NavItem>
     <NavItem to="/parts" :disabled="null" @click="toggle">Parts on the shelf</NavItem>
+    <PinField v-model="note" variant="single" name="pickup-code" form="pickup" @input="toggle" />
     <StatTile label="Open jobs" :value="12" to="/jobs" target="_blank" download rel="noopener" />
 </template>

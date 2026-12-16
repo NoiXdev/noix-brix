@@ -59,8 +59,10 @@ leaves:
   `download` from its attributes to choose its link (`anchorOptionsOf`). The button and the `div`
   take the link's keys and do nothing with them; the button's own keys (`disabled`, `name`,
   `value`, `form`) stay rejected on the button tile.
-- **One type is not the element's.** `PinField` takes the type its two variants share, so `name` on the
-  single input (`variant="single"`) stays rejected.
+- **`PinField` takes `name` and `form` on both shapes.** They reach the one input with
+  `variant="single"`, where a form submits the code under that `name`. With boxes (the default),
+  and when the field is not interactive, they land on the group's `div`, where they do nothing: no
+  box carries a `name`, so a form submits no code from the boxes.
 - **`ColumnMenu` takes the element's type**, though its attributes reach a popover's content: the
   popover content's type reordered unions in unrelated API data.
 - **A typed key the component sets after the spread is accepted and does nothing**: `type` on
