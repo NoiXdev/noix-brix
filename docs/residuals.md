@@ -105,9 +105,9 @@ leaves:
   script does not read, so a consumer's `type` never landed in either package, and the Vue
   `UserMenu` omits it now as the React one did.
 - **A component whose attributes never land on an anchor takes no link keys**
-  (`PlainButtonPassThrough`, 2026-12-16): a button in every branch, but for `Chip`'s static tag, a
-  `span`. `Button`, `MenuTrigger` and `SelectTrigger` keep the link keys, because each can be
-  drawn as another element (`as`). An untyped `as` handed to a component that passes its
+  (`PlainButtonPassThrough`, 2026-12-16): a button in every branch, but for `Chip`'s static or
+  removable tag, a `span`. `Button`, `MenuTrigger` and `SelectTrigger` keep the link keys, because
+  each can be drawn as another element (`as`). An untyped `as` handed to a component that passes its
   attributes to one of those three reaches that prop, read from the code and not probed, and could
   draw a link there; the types do not offer it.
 - **The plain button type holds `type` to the button's three values, for every consumer.** An

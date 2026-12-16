@@ -268,39 +268,39 @@ The owner decided four things on 2026-12-16. Each is recorded here with what it 
    `SessionDialogs` draws two `Dialog` roots and no element of its own, where an `id` handed to
    both would name two dialogs. Which of the two takes it is left to the owner. The Consequence
    above calls the four "components that draw no element of their own"; that is true of three.
-4. **A typed key a component cannot hand on leaves its type.** Three parts. A key a component
-   writes after a consumer's attributes in every branch is omitted: 26 Vue components (the 26th,
-   `UserMenu`'s `type`, written through `own-wins`, which the script does not read, was found by
-   the final review) and their React twins, where the twin writes it after `{...rest}` too
-   (`type`, `role`, `tabindex`, `autocomplete`, `inputmode`, `spellcheck`, `placeholder`, and
-   `title` on `NavItem`, which the fixture leaves unprobed through a new list, `OWN_WRITE`).
-   Fifteen components whose attributes never land on an anchor (a button in every branch, but for
-   `Chip`'s static tag, a `span`) take `PlainButtonPassThrough`, the button's type without a
-   link's six keys and with `type` held to the button's three values; `Button`, `MenuTrigger` and
+4. **A typed key a component cannot hand on leaves its type.** Three parts. A key a component writes
+   after a consumer's attributes in every branch is omitted: 26 Vue components (the 26th,
+   `UserMenu`'s `type`, written through `own-wins`, which the script does not read, was found by the
+   final review) and their React twins, where the twin writes it after `{...rest}` too (`type`,
+   `role`, `tabindex`, `autocomplete`, `inputmode`, `spellcheck`, `placeholder`, and `title` on
+   `NavItem`, which the fixture leaves unprobed through a new list, `OWN_WRITE`). Fifteen components
+   whose attributes never land on an anchor (a button in every branch, but for `Chip`'s static or
+   removable tag, a `span`) take `PlainButtonPassThrough`, the button's type without a link's six
+   keys and with `type` held to the button's three values; `Button`, `MenuTrigger` and
    `SelectTrigger`, which can be drawn as another element, keep `ButtonPassThrough`. `NavItem` was
-   to lose the button's `disabled`, `name`, `value` and `form` once none of them reached an
-   element, and they do: the row spreads its attributes on its `a` or `div`, where they land with
-   no effect, so they stay for the owner. What it costs: each omission rejects, under a strict
-   template check or in a React consumer's JSX, code that compiled and did nothing, which is its
-   point; a check that is not strict still accepts an omitted key as an attribute it does not
-   type. The narrowed `type` is different, because it stays typed: a typed key is checked by every
-   consumer, so a `type` bound to a value typed `string` is rejected whether the check is strict
-   or not. Measured with the package's `vue-tsc` and `strictTemplates: false`, `:type="aString"`
-   (`aString: string`) compiled at the round's base and is rejected now on `Checkbox`,
-   `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and `SwitchField`,
-   while `type="reset"` is accepted on each; on `UserMenu`, which omits `type` since the final
-   review, a check that is not strict accepts it again and a strict one rejects any `type`. A key
-   the consumer's value reaches in one branch stays (`PinField`, `StatusDot`, `Stepper`), a key an
+   to lose the button's `disabled`, `name`, `value` and `form` once none of them reached an element,
+   and they do: the row spreads its attributes on its `a` or `div`, where they land with no effect,
+   so they stay for the owner. What it costs: each omission rejects, under a strict template check
+   or in a React consumer's JSX, code that compiled and did nothing, which is its point; a check
+   that is not strict still accepts an omitted key as an attribute it does not type. The narrowed
+   `type` is different, because it stays typed: a typed key is checked by every consumer, so a
+   `type` bound to a value typed `string` is rejected whether the check is strict or not. Measured
+   with the package's `vue-tsc` and `strictTemplates: false`, `:type="aString"` (`aString: string`)
+   compiled at the round's base and is rejected now on `Checkbox`, `MorphSelect`,
+   `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and `SwitchField`, while
+   `type="reset"` is accepted on each; on `UserMenu`, which omits `type` since the final review, a
+   check that is not strict accepts it again and a strict one rejects any `type`. A key the
+   consumer's value reaches in one branch stays (`PinField`, `StatusDot`, `Stepper`), a key an
    engine part writes is not read, and `StatTile`, which draws a link, a button or a `div`, keeps
    the link's type on every branch: typing each branch needs the branch to be a function of its
-   props, and the button branch is chosen by a `press` listener, which `defineProps` cannot see,
-   so it would take a typed `defineComponent` signature in place of the single-file component's
-   props, a change of shape the owner has not asked for. Three commit bodies of the round
-   (`0f42bc66`, `78c090e9`, `4168525d`) say a removed `type` "had no effect" on `SearchField`,
-   `MultiSelect` and `TagInput`; it had one. The text model read the consumer's `type` rather than
-   the input's, so `type="number"` turned typed digits into a number in `SearchField`'s string
-   model and threw in the other two; that is fixed (the model reads the rendered element), and the
-   statement is corrected here rather than in the history. `docs/residuals.md` lists what is left.
+   props, and the button branch is chosen by a `press` listener, which `defineProps` cannot see, so
+   it would take a typed `defineComponent` signature in place of the single-file component's props,
+   a change of shape the owner has not asked for. Three commit bodies of the round (`0f42bc66`,
+   `78c090e9`, `4168525d`) say a removed `type` "had no effect" on `SearchField`, `MultiSelect` and
+   `TagInput`; it had one. The text model read the consumer's `type` rather than the input's, so
+   `type="number"` turned typed digits into a number in `SearchField`'s string model and threw in
+   the other two; that is fixed (the model reads the rendered element), and the statement is
+   corrected here rather than in the history. `docs/residuals.md` lists what is left.
 
 ## What an upgrade can break
 
