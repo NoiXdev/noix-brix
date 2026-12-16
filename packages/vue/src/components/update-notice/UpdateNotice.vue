@@ -57,7 +57,7 @@ defineProps<
     {
         /** Whether a newer build is known and not dismissed. False draws nothing. */
         available: boolean;
-    } & /* @vue-ignore */ ElementPassThrough
+    } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
 >();
 defineEmits<{
     /** The reader asked for the reload. Nothing has been reloaded. */

@@ -195,3 +195,14 @@ describe('UpdateNotice', () => {
         expect(classes).toContain('text-primary-foreground');
     });
 });
+
+describe('UpdateNotice types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof UpdateNotice>['$props']>[] = [
+            // @ts-expect-error — the notice writes its own `role`, `status`
+            { role: 'textbox' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
