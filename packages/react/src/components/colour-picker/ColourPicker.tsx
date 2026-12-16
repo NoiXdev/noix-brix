@@ -28,7 +28,7 @@ interface ColourPickerLabels {
 
 export type ColourPickerProps = Omit<
     ComponentPropsWithRef<'button'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'disabled' | 'onChange'
+    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'disabled' | 'onChange' | 'type'
 > & {
     /** `'#RRGGBB'`; `''` for no colour. */
     value?: string;
