@@ -2078,7 +2078,13 @@ code:
   child as well, so those three are the shell's in both packages. That is a slot the family draws: a
   part that draws none takes a consumer's `data-slot` in both packages, as `IconPicker`'s and
   `FilterCheckMenu`'s triggers do, while `NotificationList`'s bell draws
-  `notification-list-trigger` and keeps it, with its `type` (a consumer's wins on the Vue bell). The library spreads a consumer's
+  `notification-list-trigger` and keeps it, with its `type` (a consumer's wins on the Vue bell).
+  One React part lets the consumer's value win by design, and it is the slider thumbs' `tabIndex`
+  (ADR 0037's amendment of 2026-12-16, decision 2): `Slider` takes `tabIndex` out of `rest`
+  (`ROUTED`), so the root never gets it, and spreads it on every `SliderPrimitive.Thumb` as a
+  prop, which the library spreads after its own `tabIndex` of `0`, so the given value wins there.
+  It spreads nothing when no `tabIndex` is given, or while the slider is disabled, where the
+  library's `undefined` keeps the thumbs out of the tab order. The library spreads a consumer's
   props over its own state attributes, and with `asChild` the child's win, so in the seven
   families every part removes the names the library writes on it (`role`, `type`, `tabIndex`,
   `aria-*` state, `data-state`, `data-disabled`, `data-highlighted`, and the root's `dir` on the
@@ -2319,8 +2325,10 @@ code:
   `strictVModel` with it, so `pnpm typecheck` reports any attribute a template hands an element or
   a component that does not declare it, and any `v-model` whose bound value is narrower than what
   the component emits: a model is typed by the value bound to it, with a type parameter whose
-  default is the type it had, and never wider than what the component really emits (a textarea
-  emits a `string`; `typecheck/StrictVModel.vue` pins the shapes). Every exported component is
+  default is the type it had, and never wider than what the component can emit (a textarea
+  emits a `string`; `typecheck/StrictVModel.vue` pins the shapes). Where what it emits depends on
+  an attribute, the parameter is the caller's promise: `Input`'s `T` may be `number`, which it
+  emits only with `type="number"` (an emptied or unreadable field gives `''`), as its docblock says. Every exported component is
   handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the keys
   only the pass-through type it names carries, none to three (`TYPE_PROBES`: a button's `type`
   and `disabled`, with a link's `target` on a button that can be drawn as a link, a field's `name`
