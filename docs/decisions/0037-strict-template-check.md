@@ -126,8 +126,9 @@ families a strict consumer could not hand an `id`, a `title` or a listener. That
 now a file the check reads. `scripts/pass-through-fixture.mjs` lists every component a consumer
 can import, following the `exports` map from the barrel and every door, and writes
 `packages/vue/typecheck/PassThroughEvery.vue`: for each, four elements, `id="x"`, `title="x"`,
-`@click` and `@focus`, each with `v-bind` of the component's own props type so that a required
-prop does not hide the error. `pnpm typecheck` reads it under `strictTemplates`, so a component
+`@click` and `@focus`, and since the amendment below one more for each key only its type carries,
+each with `v-bind` of the component's own props type so that a required prop does not hide the
+error. `pnpm typecheck` reads it under `strictTemplates`, so a component
 that does not type what it passes through fails the check. `pnpm passthrough` writes the file and
 `pnpm passthrough:check`, in CI, fails when the committed file differs from a fresh generation or
 when a list in the script names a component that is not exported.
@@ -168,5 +169,30 @@ give. Measured with the package's `vue-tsc` and `strictTemplates: false`: `:hidd
 and are rejected now; a numeric `title`, a `null` listener, a numeric `id` and a record typed
 `Record<string, unknown>` are accepted.
 
-If this turns out wrong: the four probes stand for the common case and prove nothing about the
-rest of an element's attributes, which `PassThroughAccepts.vue` pins for the components it names.
+If this turns out wrong: the four probes, and the one or two per type the amendment below adds,
+stand for the common case and prove nothing about the rest of an element's attributes, which
+`PassThroughAccepts.vue` pins for the components it names.
+
+## Amendment (2026-12-16): a link's type, and probes per type
+
+`lib/passThrough.ts` gains `LinkPassThrough`, an anchor's own keys beside the global ones, for a
+component whose attributes land on a link in at least one branch: `NavItem` (a link or a `div`)
+and `StatTile` (a link, a button or a `div`), which reads `target` and `download` to choose its
+link. `NavItem` keeps the button's own four keys, which its type carried before, beside it, and
+`PinField` takes a field's `name` and `form`, which reach its single input; `docs/residuals.md`
+says what the other branches do with them.
+
+The fixture reads which type each component's `defineProps` names (the text after each
+`@vue-ignore` comment, `Omit<…>` and `Pick<…>` included) and writes, after the four probes, the
+keys only that type carries (`TYPE_PROBES` in the script), less those the component omits. A
+component whose type the script does not know fails the run by name, so a new type is probed from
+its first use. Taking a key out of a type therefore fails `pnpm typecheck` on the fixture for every
+component that takes it, not only for those `PassThroughAccepts.vue` names: measured once by
+removing `collisionPadding` from the popover content's type, where the fixture's line for
+`Tooltip`, which nothing else hands that key, failed.
+
+An own prop or a declared emit whose name, or `on…` form, is a key of the type a component takes
+is always omitted from that type, so the prop's own declaration is the only one. It changed no
+type, because each own type was narrower than the key's, and the script's suite holds it
+(`collisionProblems`, which reads the own props and emits through Vue's compiler and the type's
+keys through TypeScript).

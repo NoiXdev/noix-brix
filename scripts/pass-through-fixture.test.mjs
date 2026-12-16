@@ -19,12 +19,14 @@ import {
     DROPS_ATTRIBUTES,
     OWN_PROP,
     PROBES,
+    TYPE_PROBES,
     checkFixture,
     collisionProblems,
     exportedComponents,
     listProblems,
     passThroughMembers,
     renderFixture,
+    typeProbes,
 } from './pass-through-fixture.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -286,6 +288,64 @@ describe('passThroughMembers', () => {
     });
 });
 
+describe('typeProbes', () => {
+    it('holds the types it knows and the keys it probes for each, by name', () => {
+        assert.deepEqual(
+            Object.fromEntries(
+                Object.entries(TYPE_PROBES).map(([type, probes]) => [
+                    type,
+                    probes.map(({ attribute }) => attribute),
+                ]),
+            ),
+            {
+                ElementPassThrough: [],
+                ButtonPassThrough: ['type', 'disabled'],
+                FieldPassThrough: ['name', 'autocomplete'],
+                CellPassThrough: ['colspan'],
+                SvgPassThrough: ['viewBox'],
+                IconPassThrough: ['viewBox'],
+                PopoverContentPassThrough: ['collisionPadding'],
+                DialogPassThrough: ['portalTarget'],
+                LinkPassThrough: ['target'],
+            },
+        );
+        assert.ok(Object.isFrozen(TYPE_PROBES));
+    });
+
+    for (const type of Object.keys(TYPE_PROBES)) {
+        it(`gives ${type} its own probes`, () => {
+            assert.deepEqual(typeProbes('Wheel', [type]), [...TYPE_PROBES[type]]);
+        });
+    }
+
+    it('leaves out a key an Omit takes out, and keeps only the keys a Pick keeps', () => {
+        const attributes = (members) =>
+            typeProbes('Wheel', members).map(({ attribute }) => attribute);
+        assert.deepEqual(attributes(["Omit<ButtonPassThrough, 'id' | 'disabled'>"]), ['type']);
+        assert.deepEqual(attributes(["Omit< FieldPassThrough, 'name' | 'autocomplete' >"]), []);
+        assert.deepEqual(attributes(["Pick<FieldPassThrough, 'name' | 'form'>"]), ['name']);
+        assert.deepEqual(
+            attributes(['LinkPassThrough', "Pick<ButtonPassThrough, 'disabled' | 'name'>"]),
+            ['target', 'disabled'],
+        );
+    });
+
+    it('fails by name on a type it does not know, a shape it cannot read, and no member', () => {
+        assert.throws(
+            () => typeProbes('Wheel', ['SpokePassThrough']),
+            /^Error: Wheel: a pass-through type the fixture does not know: SpokePassThrough$/,
+        );
+        assert.throws(
+            () => typeProbes('Wheel', ['Partial<ElementPassThrough>']),
+            /Wheel: a pass-through type the fixture does not know: Partial<ElementPassThrough>/,
+        );
+        assert.throws(
+            () => typeProbes('Wheel', []),
+            /Wheel: no pass-through type in its defineProps/,
+        );
+    });
+});
+
 describe('collisionProblems', () => {
     it('is clean over the repository: every collision is omitted', () => {
         assert.deepEqual(collisionProblems(repoRoot), []);
@@ -337,6 +397,45 @@ describe('renderFixture', () => {
                 assert.equal(text.includes(line), !listed.has(name), `${name} ${probe}`);
             }
         }
+    });
+
+    it("writes each component's type probes after the four, less what it omits", async () => {
+        const text = await renderFixture(repoRoot);
+        const has = (name, probe) => text.includes(`<${name} v-bind="need(${name})" ${probe} />`);
+        assert.ok(has('Input', 'name="x"'));
+        assert.ok(has('Input', 'autocomplete="off"'));
+        assert.ok(has('TableCell', ':colspan="2"'));
+        assert.ok(has('Tooltip', ':collision-padding="8"'));
+        assert.ok(has('ConfirmDialog', ':portal-target="null"'));
+        assert.ok(has('StatTile', 'target="_blank"'));
+        assert.ok(has('Button', 'type="button"'));
+        assert.ok(has('Button', ':disabled="true"'));
+        // `Switch` omits its own `disabled`, and `DialogSurface` the dialog's `portalTarget`.
+        assert.ok(has('Switch', 'type="button"'));
+        assert.equal(has('Switch', ':disabled="true"'), false);
+        assert.equal(has('DialogSurface', ':portal-target="null"'), false);
+        // `Card` takes the element's type, which has no probe of its own.
+        assert.equal(text.match(/<Card v-bind="need\(Card\)"/g)?.length, PROBES.length);
+    });
+
+    it('fails the run by name on a component whose type it does not know', () => {
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts' }),
+            'src/index.ts': "export { default as Wheel } from './components/wheel/Wheel.vue';\n",
+            'src/components/wheel/Wheel.vue': [
+                '<script setup lang="ts">',
+                'defineProps<{ size?: number } & /* @vue-ignore */ SpokePassThrough>();',
+                '</script>',
+                '<template><div /></template>',
+                '',
+            ].join('\n'),
+        });
+        const result = run(root, '--check');
+        assert.equal(result.status, 1);
+        assert.match(
+            result.stderr,
+            /Wheel: a pass-through type the fixture does not know: SpokePassThrough/,
+        );
     });
 
     it('imports a door component from its door', async () => {

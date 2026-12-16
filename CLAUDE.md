@@ -2318,13 +2318,20 @@ code:
   `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`
   (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
   template hands an element or a component that does not declare it. Every exported component is
-  handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, which
-  `pnpm passthrough` generates from the `exports` map and `pnpm passthrough:check` holds; the
-  only ones left out are those whose attributes land nowhere, named in the script's
+  handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the one or
+  two keys only the pass-through type it names carries (`TYPE_PROBES`: a button's `type` and
+  `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a
+  popover's `collisionPadding`, a dialog's `portalTarget`, a link's `target`), less those it
+  omits; `pnpm passthrough` generates it from the `exports` map and `pnpm passthrough:check` holds
+  it; the only ones left out are those whose attributes land nowhere, named in the script's
   `DROPS_ATTRIBUTES` with the reason. So a new family types each component that hands attributes
   on, in `defineProps` from `lib/passThrough.ts`, behind `/* @vue-ignore */`, never as props, by
-  the element they land on, and runs `pnpm passthrough`; a key only its type carries goes in
-  `typecheck/PassThroughAccepts.vue`, because the fixture probes those four alone.
+  the element they land on in every branch (a link's type where one branch draws a link), and runs
+  `pnpm passthrough`. A type the script does not know fails the run by the component's name, so a
+  new type gets its probes in `TYPE_PROBES`. An own prop or emit whose name, or `on…` form, is a
+  key of the type is always omitted from it (`Omit<…>`), which the script's suite holds
+  (`collisionProblems`). A value or a key beyond the probes goes in
+  `typecheck/PassThroughAccepts.vue`, because the fixture probes a few keys per type only.
   An engine part that does not declare one gets a `<!-- @vue-ignore: … -->` naming it and why, or,
   for listeners only, an object of listeners, which leaves its other bindings checked;
   `@vue-expect-error` is never used, because a check that is not strict reports it. A new door imports `attributes.d.ts` as a type (`entry.test.ts`),

@@ -7,7 +7,8 @@ import { format, resolveConfig } from 'prettier';
 // The strict pass-through fixture: `packages/vue/typecheck/PassThroughEvery.vue`, which hands
 // every component a consumer can import (the barrel and every door in the `exports` map) the
 // four attributes a strict consumer writes most: `id`, `title`, `@click` and `@focus`, each on a
-// line of its own (ADR 0037). `pnpm typecheck` reads the file under `strictTemplates`, so a
+// line of its own, and then one or two keys only the pass-through type the component names
+// carries (`TYPE_PROBES`), read from its `defineProps` (ADR 0037). `pnpm typecheck` reads the file under `strictTemplates`, so a
 // component that does not type what it passes through fails the check. `pnpm passthrough`
 // writes it; `pnpm passthrough:check` fails when the committed file differs from what this
 // script writes, or when a list below names a component that is not exported. Every exported
@@ -67,6 +68,35 @@ export const DROPS_ATTRIBUTES = Object.freeze([
  * pointless or ill-typed: that one probe line is left out for it.
  */
 export const OWN_PROP = Object.freeze([]);
+
+const probe = (attribute, text) => Object.freeze({ attribute, text });
+const SVG_PROBES = Object.freeze([probe('viewBox', 'viewBox="0 0 24 24"')]);
+
+/**
+ * The pass-through types the fixture knows, by the name a component's `defineProps` gives, each
+ * with the probes only that type carries, written after the four every type takes (`PROBES`).
+ * `IconPassThrough` is the alias an icon names, `SvgPassThrough` with the comment on it. A
+ * component whose type names none of these fails the run by name, so a new type is probed from
+ * its first use. A key the component omits (`Omit<…>`) is not probed, and of a `Pick<…>` only the
+ * keys it keeps are.
+ */
+export const TYPE_PROBES = Object.freeze({
+    ElementPassThrough: Object.freeze([]),
+    ButtonPassThrough: Object.freeze([
+        probe('type', 'type="button"'),
+        probe('disabled', ':disabled="true"'),
+    ]),
+    FieldPassThrough: Object.freeze([
+        probe('name', 'name="x"'),
+        probe('autocomplete', 'autocomplete="off"'),
+    ]),
+    CellPassThrough: Object.freeze([probe('colspan', ':colspan="2"')]),
+    SvgPassThrough: SVG_PROBES,
+    IconPassThrough: SVG_PROBES,
+    PopoverContentPassThrough: Object.freeze([probe('collisionPadding', ':collision-padding="8"')]),
+    DialogPassThrough: Object.freeze([probe('portalTarget', ':portal-target="null"')]),
+    LinkPassThrough: Object.freeze([probe('target', 'target="_blank"')]),
+});
 
 // A line comment starts at the line's start or after white space, so a `//` inside a URL in a
 // string survives.
@@ -252,6 +282,34 @@ export function passThroughMembers(source) {
         );
 }
 
+const MEMBER = /^(?:(Omit|Pick)<\s*(\w+)\s*,\s*((?:'[^']*'\s*\|?\s*)+)>|(\w+))$/;
+
+/**
+ * The type probes of one component, `name`, from its pass-through `members`: each named type's,
+ * less the keys an `Omit` takes out, or only the keys a `Pick` keeps. Throws, naming the component,
+ * on no member at all, on a member of another shape and on a type `TYPE_PROBES` does not hold.
+ */
+export function typeProbes(name, members) {
+    if (members.length === 0) throw new Error(`${name}: no pass-through type in its defineProps`);
+    const found = new Map();
+    for (const member of members) {
+        const shape = MEMBER.exec(member);
+        const type = shape?.[2] ?? shape?.[4];
+        if (!shape || !Object.hasOwn(TYPE_PROBES, type)) {
+            throw new Error(`${name}: a pass-through type the fixture does not know: ${member}`);
+        }
+        const keys = shape[3] ? [...shape[3].matchAll(/'([^']*)'/g)].map(([, key]) => key) : [];
+        for (const one of TYPE_PROBES[type]) {
+            const kept =
+                shape[1] === 'Omit'
+                    ? !keys.includes(one.attribute)
+                    : shape[1] !== 'Pick' || keys.includes(one.attribute);
+            if (kept) found.set(one.attribute, one);
+        }
+    }
+    return [...found.values()];
+}
+
 /** The names `lib/passThrough.ts` exports, read from its declarations. */
 function exportedTypes(lib) {
     const source = readFileSync(join(lib, 'passThrough.ts'), 'utf8');
@@ -360,19 +418,22 @@ export async function renderFixture(root, lists = {}) {
             (entry) =>
                 `import { ${[...byEntry.get(entry)].sort().join(', ')} } from '${importPath(exports, entry)}';`,
         );
-    const lines = components.flatMap(({ name }) =>
-        PROBES.filter(({ attribute }) => !left.has(`${name}#${attribute}`)).map(
-            ({ text }) => `<${name} v-bind="need(${name})" ${text} />`,
-        ),
-    );
+    const lines = components.flatMap(({ name, file }) => {
+        const members = passThroughMembers(readFileSync(join(root, VUE, file), 'utf8'));
+        return [
+            ...PROBES.filter(({ attribute }) => !left.has(`${name}#${attribute}`)),
+            ...typeProbes(name, members),
+        ].map(({ text }) => `<${name} v-bind="need(${name})" ${text} />`);
+    });
     const text = [
         '<script setup lang="ts">',
         '/**',
         ' * Generated by `pnpm passthrough` (scripts/pass-through-fixture.mjs); never edit it by hand.',
         ' * Never mounted: `pnpm typecheck` reads it under `strictTemplates`. Every exported component',
         ' * not listed in the script takes `id`, `title`, `@click` and `@focus` from a strict',
-        " * consumer's template, each on a line of its own (ADR 0037). It is outside `src`, so it does",
-        ' * not ship.',
+        " * consumer's template, each on a line of its own, and then one or two keys only the",
+        ' * pass-through type it names carries (`TYPE_PROBES`, ADR 0037). It is outside `src`, so it',
+        ' * does not ship.',
         ' */',
         ...imports,
         '',
@@ -432,7 +493,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const at = process.argv.indexOf('--root');
     const root = at === -1 ? SCRIPT_ROOT : resolve(process.argv[at + 1]);
     const check = process.argv.includes('--check');
-    const problems = check ? await checkFixture(root) : await writeFixture(root);
+    // A component the fixture cannot probe throws, naming it: reported as a problem, not a trace.
+    const problems = await (check ? checkFixture(root) : writeFixture(root)).catch((error) => [
+        error.message,
+    ]);
     for (const problem of problems) console.error(problem);
     if (problems.length > 0) {
         console.error(

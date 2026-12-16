@@ -93,17 +93,17 @@ leaves:
 - **The slider's `tabindex` lands on its wrapper.** Only `id`, the naming `aria-*`, `disabled` and
   `class` go to the thumbs (`ROUTED`, `slider/Slider.vue`); every other attribute, `tabindex`
   included, lands on the root, which is not the control a keyboard reaches.
-- **The gate probes four attributes**: `id`, `title`, `@click` and `@focus`. The keys only the
-  button, field, cell, dialog and popover types carry are held by
-  `packages/vue/typecheck/PassThroughAccepts.vue` for the components it names (`Button`, `Input`,
-  `Textarea`, `TableCell`, `Dialog`, `ConfirmDialog`, `PopoverPanel`, among others), and by nothing
-  for the rest.
+- **The gate probes a few keys per type**: `id`, `title`, `@click` and `@focus` on every
+  component, and one or two keys only its type carries (`TYPE_PROBES` in
+  `scripts/pass-through-fixture.mjs`). The rest of each type's keys, and the values each key
+  takes, are held by `packages/vue/typecheck/PassThroughAccepts.vue` for the components it names
+  (`Button`, `Input`, `Textarea`, `TableCell`, `Dialog`, `ConfirmDialog`, `PopoverPanel`,
+  `NavItem`, `StatTile`, `PinField`, among others), and by nothing for the rest.
 
 The paths are under `packages/vue/src/components/` where not given whole.
 
-**Repair:** a link pass-through type for `NavItem` and `StatTile`, a type per variant for
-`PinField`, a decision on where the slider's `tabindex` belongs, and probes in the fixture for the
-keys each type carries.
+**Repair:** a decision on where the slider's `tabindex` belongs, on whether `NavItem` drops the
+button's four keys, and on whether a component that sets a typed key after the spread omits it.
 
 ### A counter carries its original host's spacing
 
