@@ -5,7 +5,7 @@ import EngineChild from '../../lib/EngineChild.vue';
 import { MenuContent, MenuRoot, MenuTrigger } from '../menu';
 import type { DropdownItem } from './dropdown';
 import DropdownItems from './DropdownItems.vue';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 /**
  * A dropdown menu written as data: a trigger, a panel, and `items` that say what is in it
@@ -69,7 +69,7 @@ const props = withDefaults(
             open?: boolean;
             /** Classes for the panel. `class` itself lands on the trigger. */
             panelClass?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
     >(),
     { label: undefined, side: undefined, align: undefined, open: undefined, panelClass: undefined },
 );
