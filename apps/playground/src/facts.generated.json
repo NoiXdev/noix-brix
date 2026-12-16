@@ -1029,7 +1029,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2433,
+    "lines": 2455,
     "roles": 19,
     "source": "brix",
     "tests": 2

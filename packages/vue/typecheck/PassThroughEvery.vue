@@ -933,7 +933,6 @@ function noop(): void {}
     <TagInput v-bind="need(TagInput)" @click="noop" />
     <TagInput v-bind="need(TagInput)" @focus="noop" />
     <TagInput v-bind="need(TagInput)" name="x" />
-    <TagInput v-bind="need(TagInput)" autocomplete="off" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" id="x" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" title="x" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" @click="noop" />

@@ -175,7 +175,14 @@ const props = withDefaults(
             ) => void | Promise<void | string>;
         } & /* @vue-ignore */ Omit<
             FieldPassThrough,
-            'id' | 'max' | 'disabled' | 'readonly' | 'placeholder'
+            | 'id'
+            | 'max'
+            | 'disabled'
+            | 'readonly'
+            | 'placeholder'
+            | 'type'
+            | 'role'
+            | 'autocomplete'
         >
     >(),
     {
