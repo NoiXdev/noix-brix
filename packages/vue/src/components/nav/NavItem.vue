@@ -136,7 +136,7 @@ const props = defineProps<
         /** What a screen reader hears for the count, in place of the number ("3 unread"). */
         countLabel?: string;
         class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ LinkPassThrough &
+    } & /* @vue-ignore */ Omit<LinkPassThrough, 'title'> &
         // The row is a link or a `div`, never a button. The button's own four keys are kept from
         // the type the row took before, so a template that wrote one still compiles.
         /* @vue-ignore */ Pick<ButtonPassThrough, 'disabled' | 'name' | 'value' | 'form'>

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import {
     DROPS_ATTRIBUTES,
     OWN_PROP,
+    OWN_WRITE,
     PROBES,
     TYPE_PROBES,
     checkFixture,
@@ -123,18 +124,25 @@ describe('the lists', () => {
         assert.deepEqual(missing, []);
     });
 
-    it('hold the DROPS_ATTRIBUTES rows by name and no OWN_PROP row yet', () => {
+    it('hold the DROPS_ATTRIBUTES and OWN_WRITE rows by name and no OWN_PROP row yet', () => {
         assert.deepEqual(
             DROPS_ATTRIBUTES.map(({ name }) => name),
             ['SessionDialogs', 'Select', 'MenuRoot', 'MenuSub'],
         );
         assert.deepEqual([...OWN_PROP], []);
+        assert.deepEqual(
+            OWN_WRITE.map(({ name, attribute }) => `${name}#${attribute}`),
+            ['NavItem#title'],
+        );
     });
 
     it('are frozen, and so is every row', () => {
         assert.ok(Object.isFrozen(DROPS_ATTRIBUTES));
         assert.ok(Object.isFrozen(OWN_PROP));
-        for (const row of [...DROPS_ATTRIBUTES, ...OWN_PROP]) assert.ok(Object.isFrozen(row));
+        assert.ok(Object.isFrozen(OWN_WRITE));
+        for (const row of [...DROPS_ATTRIBUTES, ...OWN_PROP, ...OWN_WRITE]) {
+            assert.ok(Object.isFrozen(row));
+        }
     });
 
     it('are sound against the exports', () => {
@@ -218,7 +226,7 @@ describe('exportedComponents, over a throwaway package', () => {
 });
 
 describe('listProblems', () => {
-    const none = { drops: [], ownProp: [] };
+    const none = { drops: [], ownProp: [], ownWrite: [] };
 
     it('fails a DROPS_ATTRIBUTES name that is no longer exported', () => {
         const drops = [{ name: 'Gone', reason: 'a fragment root' }];
@@ -254,6 +262,34 @@ describe('listProblems', () => {
             [
                 "OWN_PROP takes id or title, not 'click': Button",
                 'in both DROPS_ATTRIBUTES and OWN_PROP: Card',
+            ],
+        );
+    });
+});
+
+describe('listProblems on OWN_WRITE', () => {
+    const none = { drops: [], ownProp: [], ownWrite: [] };
+
+    it('fails a row for another attribute, with no reason, twice, or beside another list', () => {
+        assert.deepEqual(
+            listProblems(components, {
+                ...none,
+                drops: [{ name: 'Card', reason: 'a fragment root' }],
+                ownProp: [{ name: 'Button', attribute: 'title' }],
+                ownWrite: [
+                    { name: 'Gone', attribute: 'title', reason: 'written over' },
+                    { name: 'Badge', attribute: 'click', reason: 'written over' },
+                    { name: 'Input', attribute: 'id', reason: '' },
+                    { name: 'Button', attribute: 'title', reason: 'written over' },
+                    { name: 'Card', attribute: 'id', reason: 'written over' },
+                ],
+            }),
+            [
+                'not exported: Gone (OWN_WRITE)',
+                "OWN_WRITE takes id or title, not 'click': Badge",
+                'no reason: Input (OWN_WRITE)',
+                'in OWN_PROP and OWN_WRITE, or twice: Button',
+                'in both DROPS_ATTRIBUTES and OWN_WRITE: Card',
             ],
         );
     });
@@ -458,13 +494,17 @@ describe('collisionProblems', () => {
 });
 
 describe('renderFixture', () => {
-    it('writes the four probes for every component not listed', async () => {
+    it('writes the four probes for every component not listed, less a row that leaves one out', async () => {
         const text = await renderFixture(repoRoot);
         const listed = new Set(DROPS_ATTRIBUTES.map(({ name }) => name));
+        const left = new Set(
+            [...OWN_PROP, ...OWN_WRITE].map(({ name, attribute }) => `${name}#${attribute}`),
+        );
         for (const { name } of components) {
-            for (const { text: probe } of PROBES) {
+            for (const { attribute, text: probe } of PROBES) {
                 const line = `<${name} v-bind="need(${name})" ${probe} />`;
-                assert.equal(text.includes(line), !listed.has(name), `${name} ${probe}`);
+                const kept = !listed.has(name) && !left.has(`${name}#${attribute}`);
+                assert.equal(text.includes(line), kept, `${name} ${probe}`);
             }
         }
     });
@@ -532,6 +572,14 @@ describe('renderFixture', () => {
             text,
             /import \{[^}]*\bBarChart\b[^}]*\} from '\.\.\/src\/components\/chart\/index';/,
         );
+    });
+
+    it('leaves out the one probe an OWN_WRITE row names', async () => {
+        const text = await renderFixture(repoRoot, {
+            ownWrite: [{ name: 'Button', attribute: 'id', reason: 'written over' }],
+        });
+        assert.equal(text.includes('<Button v-bind="need(Button)" id="x" />'), false);
+        assert.equal(text.includes('<Button v-bind="need(Button)" title="x" />'), true);
     });
 
     it('leaves out the one probe an OWN_PROP row names', async () => {

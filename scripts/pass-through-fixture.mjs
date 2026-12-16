@@ -7,9 +7,10 @@ import { format, resolveConfig } from 'prettier';
 // The strict pass-through fixture: `packages/vue/typecheck/PassThroughEvery.vue`, which hands
 // every component a consumer can import (the barrel and every door in the `exports` map) the
 // four attributes a strict consumer writes most: `id`, `title`, `@click` and `@focus`, each on a
-// line of its own, and then one or two keys only the pass-through type the component names
-// carries (`TYPE_PROBES`), read from its `defineProps` (ADR 0037). `pnpm typecheck` reads the file under `strictTemplates`, so a
-// component that does not type what it passes through fails the check. `pnpm passthrough`
+// line of its own (less one that OWN_PROP or OWN_WRITE leaves out), and then one or two keys only
+// the pass-through type the component names carries (`TYPE_PROBES`), read from its `defineProps`
+// (ADR 0037). `pnpm typecheck` reads the file under `strictTemplates`, so a component that does
+// not type what it passes through fails the check. `pnpm passthrough`
 // writes it; `pnpm passthrough:check` fails when the committed file differs from what this
 // script writes, or when a list below names a component that is not exported. Every exported
 // component is in the fixture or in DROPS_ATTRIBUTES: there is no list of components still to
@@ -70,6 +71,19 @@ export const DROPS_ATTRIBUTES = Object.freeze([
  * pointless or ill-typed: that one probe line is left out for it.
  */
 export const OWN_PROP = Object.freeze([]);
+
+/**
+ * A component whose template writes its own `id` or `title` over a consumer's, whatever is given,
+ * and whose type therefore omits that key (the owner's decision of 2026-12-16): that one probe line
+ * is left out for it, because the key is now rejected. Each row says where the value is written.
+ */
+export const OWN_WRITE = Object.freeze([
+    Object.freeze({
+        name: 'NavItem',
+        attribute: 'title',
+        reason: 'the row binds `title` after the attributes, to its text while the column is collapsed and to nothing otherwise',
+    }),
+]);
 
 const probe = (attribute, text) => Object.freeze({ attribute, text });
 const SVG_PROBES = Object.freeze([probe('viewBox', 'viewBox="0 0 24 24"')]);
@@ -228,8 +242,11 @@ export function exportedComponents(root) {
     );
 }
 
-/** What is wrong with the two lists against the exported `components`, as messages. */
-export function listProblems(components, { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = {}) {
+/** What is wrong with the three lists against the exported `components`, as messages. */
+export function listProblems(
+    components,
+    { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP, ownWrite = OWN_WRITE } = {},
+) {
     const exported = new Set(components.map((component) => component.name));
     const problems = [];
     const seen = new Map();
@@ -255,6 +272,18 @@ export function listProblems(components, { drops = DROPS_ATTRIBUTES, ownProp = O
         if (ownSeen.has(`${name}#${attribute}`)) problems.push(`twice in OWN_PROP: ${name}`);
         ownSeen.add(`${name}#${attribute}`);
         if (seen.has(name)) problems.push(`in both ${seen.get(name)} and OWN_PROP: ${name}`);
+    }
+    for (const { name, attribute, reason } of ownWrite) {
+        if (!exported.has(name)) problems.push(`not exported: ${name} (OWN_WRITE)`);
+        if (attribute !== 'id' && attribute !== 'title') {
+            problems.push(`OWN_WRITE takes id or title, not '${attribute}': ${name}`);
+        }
+        if (!reason) problems.push(`no reason: ${name} (OWN_WRITE)`);
+        if (ownSeen.has(`${name}#${attribute}`)) {
+            problems.push(`in OWN_PROP and OWN_WRITE, or twice: ${name}`);
+        }
+        ownSeen.add(`${name}#${attribute}`);
+        if (seen.has(name)) problems.push(`in both ${seen.get(name)} and OWN_WRITE: ${name}`);
     }
     return problems;
 }
@@ -466,9 +495,11 @@ function importPath(exports, entry) {
 
 /** The fixture's text for the components under `root`, formatted as the repository formats. */
 export async function renderFixture(root, lists = {}) {
-    const { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP } = lists;
+    const { drops = DROPS_ATTRIBUTES, ownProp = OWN_PROP, ownWrite = OWN_WRITE } = lists;
     const skipped = new Set(drops.map(({ name }) => name));
-    const left = new Set(ownProp.map(({ name, attribute }) => `${name}#${attribute}`));
+    const left = new Set(
+        [...ownProp, ...ownWrite].map(({ name, attribute }) => `${name}#${attribute}`),
+    );
     const components = exportedComponents(root).filter(({ name }) => !skipped.has(name));
     const { exports } = JSON.parse(readFileSync(join(root, VUE, 'package.json'), 'utf8'));
     const byEntry = new Map();
@@ -533,6 +564,7 @@ export async function checkFixture(root, lists = {}) {
     const problems = listProblems(exportedComponents(root), {
         drops: lists.drops ?? DROPS_ATTRIBUTES,
         ownProp: lists.ownProp ?? OWN_PROP,
+        ownWrite: lists.ownWrite ?? OWN_WRITE,
     });
     const file = join(root, FIXTURE);
     const text = await renderFixture(root, lists);
@@ -546,6 +578,7 @@ export async function writeFixture(root, lists = {}) {
     const problems = listProblems(exportedComponents(root), {
         drops: lists.drops ?? DROPS_ATTRIBUTES,
         ownProp: lists.ownProp ?? OWN_PROP,
+        ownWrite: lists.ownWrite ?? OWN_WRITE,
     });
     if (problems.length === 0) writeFileSync(join(root, FIXTURE), await renderFixture(root, lists));
     return problems;

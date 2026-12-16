@@ -636,7 +636,6 @@ function noop(): void {}
     <NavGroup v-bind="need(NavGroup)" @click="noop" />
     <NavGroup v-bind="need(NavGroup)" @focus="noop" />
     <NavItem v-bind="need(NavItem)" id="x" />
-    <NavItem v-bind="need(NavItem)" title="x" />
     <NavItem v-bind="need(NavItem)" @click="noop" />
     <NavItem v-bind="need(NavItem)" @focus="noop" />
     <NavItem v-bind="need(NavItem)" target="_blank" />
@@ -645,7 +644,6 @@ function noop(): void {}
     <NavMenuButton v-bind="need(NavMenuButton)" title="x" />
     <NavMenuButton v-bind="need(NavMenuButton)" @click="noop" />
     <NavMenuButton v-bind="need(NavMenuButton)" @focus="noop" />
-    <NavMenuButton v-bind="need(NavMenuButton)" type="button" />
     <NavMenuButton v-bind="need(NavMenuButton)" :disabled="true" />
     <NavSection v-bind="need(NavSection)" id="x" />
     <NavSection v-bind="need(NavSection)" title="x" />

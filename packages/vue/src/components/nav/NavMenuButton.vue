@@ -31,7 +31,7 @@ const props = defineProps<
         /** What waits in the menu. Above 0 the button carries a dot and says the number. */
         waiting?: number;
         class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ButtonPassThrough
+    } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
 >();
 
 const labels = useFamilyLabels(NAV_LABELS);

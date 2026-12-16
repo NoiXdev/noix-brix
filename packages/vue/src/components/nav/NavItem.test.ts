@@ -480,3 +480,14 @@ describe('NavItem', () => {
         expect(live).toBe(0);
     });
 });
+
+describe('NavItem types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no title, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof NavItem>['$props']>[] = [
+            // @ts-expect-error — the row writes its own `title`, its text while the column is collapsed and none otherwise
+            { title: 'Front wheel' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
