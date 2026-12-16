@@ -84,7 +84,7 @@ const props = withDefaults(
              */
             timeZone?: string;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled'>
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled' | 'placeholder'>
     >(),
     {
         min: '',
