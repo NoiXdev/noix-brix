@@ -180,7 +180,10 @@ const props = withDefaults(
             /** Draws Clear and Done under the columns. Clear is left out on a required field. */
             footer?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'required' | 'disabled'>
+        } & /* @vue-ignore */ Omit<
+            FieldPassThrough,
+            'placeholder' | 'required' | 'disabled' | 'type' | 'inputmode' | 'autocomplete'
+        >
     >(),
     {
         modelValue: '',

@@ -954,7 +954,6 @@ function noop(): void {}
     <TimePicker v-bind="need(TimePicker)" @click="noop" />
     <TimePicker v-bind="need(TimePicker)" @focus="noop" />
     <TimePicker v-bind="need(TimePicker)" name="x" />
-    <TimePicker v-bind="need(TimePicker)" autocomplete="off" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" id="x" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" title="x" />
     <TimeZoneSelect v-bind="need(TimeZoneSelect)" @click="noop" />
