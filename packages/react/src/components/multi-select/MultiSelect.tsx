@@ -70,7 +70,15 @@ import type { MultiSelectOption } from './types';
 
 export type MultiSelectProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder' | 'readOnly'
+    | 'value'
+    | 'defaultValue'
+    | 'children'
+    | 'className'
+    | 'type'
+    | 'placeholder'
+    | 'readOnly'
+    | 'role'
+    | 'autoComplete'
 > & {
     /** The chosen ids, in the order they were chosen. */
     value?: string[];
