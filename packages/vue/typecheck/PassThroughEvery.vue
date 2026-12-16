@@ -319,7 +319,6 @@ function noop(): void {}
     <ColourPicker v-bind="need(ColourPicker)" title="x" />
     <ColourPicker v-bind="need(ColourPicker)" @click="noop" />
     <ColourPicker v-bind="need(ColourPicker)" @focus="noop" />
-    <ColourPicker v-bind="need(ColourPicker)" type="button" />
     <ColourPicker v-bind="need(ColourPicker)" :disabled="true" />
     <Combobox v-bind="need(Combobox)" id="x" />
     <Combobox v-bind="need(Combobox)" title="x" />

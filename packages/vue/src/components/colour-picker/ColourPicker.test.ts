@@ -797,3 +797,14 @@ describe('ColourPicker, mixing a colour', () => {
         expect(panel()).not.toBeNull();
     });
 });
+
+describe('ColourPicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof ColourPicker>['$props']> = {
+            // @ts-expect-error — the trigger writes its own `type`, `button`
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
+});

@@ -178,7 +178,7 @@ const props = withDefaults(
              */
             mixable?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
     >(),
     {
         modelValue: '',
