@@ -103,7 +103,7 @@ const props = withDefaults(
             mode?: 'page' | 'overlay';
             /** False draws nothing but the status region, so an announcement outlives the screen. */
             open?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
     >(),
     {
         titleAs: undefined,
