@@ -99,6 +99,7 @@ const ROUTED = [
     'aria-describedby',
     'aria-invalid',
     'aria-required',
+    'tabIndex',
 ] as const;
 
 /**
@@ -132,8 +133,10 @@ const ROUTED = [
  * label. A range is a `role="group"` named that way, and its two thumbs are named "From" and "To"
  * from the label contract (`sliderFrom`, `sliderTo`); `aria-describedby` and `aria-invalid` go to
  * both. `aria-invalid` draws the invalid look: the thumb's edge in `--destructive` with the halo.
- * `disabled` fades the whole slider by half and takes no key and no pointer. Every other prop, a
- * handler included, lands on the root.
+ * `disabled` fades the whole slider by half and takes no key and no pointer. `tabIndex` goes to
+ * every thumb, so `-1` takes a single slider or both ends of a range out of the tab order while
+ * the keys still work on a thumb that has focus; a disabled slider's thumbs stay out of it whatever
+ * is given. Every other prop, a handler included, lands on the root.
  *
  * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
  */
@@ -196,6 +199,11 @@ export function Slider<V extends SliderValue = SliderValue>({
     const describedBy =
         [consumer['aria-describedby'], caption ? captionId : undefined].filter(Boolean).join(' ') ||
         undefined;
+    // A consumer's `tabIndex`, for every thumb, spread only when given: the library writes its own
+    // `0` before the thumb's props, and an `undefined` there would take the thumb out of the tab
+    // order. Nothing while disabled, where the library leaves the thumbs out of it.
+    const thumbTabIndex =
+        consumer.tabIndex === undefined || disabled ? {} : { tabIndex: consumer.tabIndex };
 
     /* ---- Moving ---------------------------------------------------------------------------- */
 
@@ -412,6 +420,7 @@ export function Slider<V extends SliderValue = SliderValue>({
                         aria-invalid={invalid ? 'true' : undefined}
                         aria-valuetext={format ? format(each) : undefined}
                         data-dragging={dragging && index === dragThumb ? '' : undefined}
+                        {...thumbTabIndex}
                         className={cn(
                             SLIDER_THUMB,
                             disabled ? SLIDER_THUMB_DISABLED : SLIDER_THUMB_ACTIVE,
