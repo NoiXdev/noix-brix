@@ -31,10 +31,10 @@
           },
           {
             "name": "modelValue",
-            "type": "string | number",
+            "type": "T",
             "required": false,
             "default": null,
-            "description": "The field's text.",
+            "description": "The field's text. `T` is its type, taken from the bound value: a `string`, a `number` (a `type=\"number\"` field, or the `.number` modifier), or either.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "payload: string | number",
+            "payload": "payload: T",
             "description": "Called with the field's text after every change.",
             "source": "brix"
           }
