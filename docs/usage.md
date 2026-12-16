@@ -133,7 +133,11 @@ own `v-model`s still meet a few limits, `docs/residuals.md`):
   `colspan`, and an `id`, a `title` and listeners on every other component. They are not listed
   among a family's props in the reference. A key the component writes itself is left out, so a
   strict check reports it where it would do nothing (a search field's `type`, a date picker's
-  `placeholder`), and a component that draws a button takes no link keys such as `href`. Four components drop every attribute, so a strict
+  `placeholder`), and a component that draws a button takes no link keys such as `href`. Such a
+  component holds `type` to a button's three values, and that check is made whether your template
+  check is strict or not, so a `type` bound to a value typed `string` is an error there
+  (`Checkbox`, `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch`,
+  `SwitchField`). Four components drop every attribute, so a strict
   check reports one written on them: `Select`, `MenuRoot` and `MenuSub` draw no element of their
   own, and `SessionDialogs` draws two dialogs and no single element an attribute could go to. `docs/residuals.md` says what else the types leave.
 - **Those attributes are checked on every component, strict or not.** A value is checked as Vue

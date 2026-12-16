@@ -273,18 +273,88 @@ The owner decided four things on 2026-12-16. Each is recorded here with what it 
    `UserMenu`'s `type`, written through `own-wins`, which the script does not read, was found by
    the final review) and their React twins, where the twin writes it after `{...rest}` too
    (`type`, `role`, `tabindex`, `autocomplete`, `inputmode`, `spellcheck`, `placeholder`, and
-   `title` on `NavItem`, which the fixture leaves unprobed through a new list, `OWN_WRITE`). Fifteen components whose attributes
-   land on a button in every branch take `PlainButtonPassThrough`, the button's type without a
-   link's six keys; `Button`, `MenuTrigger` and `SelectTrigger`, which can be drawn as another
-   element, keep `ButtonPassThrough`. `NavItem` was to lose the button's `disabled`, `name`,
-   `value` and `form` once none of them reached an element, and they do: the row spreads its
-   attributes on its `a` or `div`, where they land with no effect, so they stay for the owner.
-   What it costs: each omission rejects, under a strict template check or in a React consumer's
-   JSX, code that compiled and did nothing, which is its point; a check that is not strict still
-   accepts the key as an attribute it does not type. A key the consumer's value reaches in one
-   branch stays (`PinField`, `StatusDot`, `Stepper`), a key an engine part writes is not read, and
-   `StatTile`, which draws a link, a button or a `div`, keeps the link's type on every branch:
-   typing each branch needs the branch to be a function of its props, and the button branch is
-   chosen by a `press` listener, which `defineProps` cannot see, so it would take a typed
-   `defineComponent` signature in place of the single-file component's props, a change of shape
-   the owner has not asked for. `docs/residuals.md` lists what is left.
+   `title` on `NavItem`, which the fixture leaves unprobed through a new list, `OWN_WRITE`).
+   Fifteen components whose attributes never land on an anchor (a button in every branch, but for
+   `Chip`'s static tag, a `span`) take `PlainButtonPassThrough`, the button's type without a
+   link's six keys and with `type` held to the button's three values; `Button`, `MenuTrigger` and
+   `SelectTrigger`, which can be drawn as another element, keep `ButtonPassThrough`. `NavItem` was
+   to lose the button's `disabled`, `name`, `value` and `form` once none of them reached an
+   element, and they do: the row spreads its attributes on its `a` or `div`, where they land with
+   no effect, so they stay for the owner. What it costs: each omission rejects, under a strict
+   template check or in a React consumer's JSX, code that compiled and did nothing, which is its
+   point; a check that is not strict still accepts an omitted key as an attribute it does not
+   type. The narrowed `type` is different, because it stays typed: a typed key is checked by every
+   consumer, so a `type` bound to a value typed `string` is rejected whether the check is strict
+   or not. Measured with the package's `vue-tsc` and `strictTemplates: false`, `:type="aString"`
+   (`aString: string`) compiled at the round's base and is rejected now on `Checkbox`,
+   `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and `SwitchField`,
+   while `type="reset"` is accepted on each; on `UserMenu`, which omits `type` since the final
+   review, a check that is not strict accepts it again and a strict one rejects any `type`. A key
+   the consumer's value reaches in one branch stays (`PinField`, `StatusDot`, `Stepper`), a key an
+   engine part writes is not read, and `StatTile`, which draws a link, a button or a `div`, keeps
+   the link's type on every branch: typing each branch needs the branch to be a function of its
+   props, and the button branch is chosen by a `press` listener, which `defineProps` cannot see,
+   so it would take a typed `defineComponent` signature in place of the single-file component's
+   props, a change of shape the owner has not asked for. Three commit bodies of the round
+   (`0f42bc66`, `78c090e9`, `4168525d`) say a removed `type` "had no effect" on `SearchField`,
+   `MultiSelect` and `TagInput`; it had one. The text model read the consumer's `type` rather than
+   the input's, so `type="number"` turned typed digits into a number in `SearchField`'s string
+   model and threw in the other two; that is fixed (the model reads the rendered element), and the
+   statement is corrected here rather than in the history. `docs/residuals.md` lists what is left.
+
+## What an upgrade can break
+
+Read against the code at the end of the round (base `c6698987`), so that a release note can be
+written from it. Each type change below rejects code that compiled before; none changes what is
+rendered, except the three behaviour changes at the end.
+
+Vue, for every consumer, whatever the template options:
+
+- `InstanceType<typeof Input>`, and of `SegmentedChoice` and `Slider`, no longer compiles (probed
+  with `vue-tsc` and `strictTemplates: false`); `ComponentInstance<typeof Input>` reads them.
+- `type` on `Checkbox`, `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch`
+  and `SwitchField` takes only `'button' | 'submit' | 'reset'` (and `null`), so a value typed
+  `string` is rejected (decision 4 above).
+
+Vue, under `strictTemplates` only (a check that is not strict accepts these as untyped
+attributes):
+
+- the six link keys (`href`, `target`, `rel`, `download`, `hreflang`, `referrerpolicy`) on the
+  fifteen components that take `PlainButtonPassThrough`: `Checkbox`, `Chip`, `ColourPicker`,
+  `CopyButton`, `Dropdown`, `FilterCheckMenu`, `IconPicker`, `MorphSelect`, `NavMenuButton`,
+  `NotificationList`, `SearchSelect`, `SelectField`, `Switch`, `SwitchField` and `UserMenu`;
+- `type` on `Chip`, `ColourPicker`, `CopyButton`, `Dropdown`, `FilterCheckMenu`, `IconPicker`,
+  `NavMenuButton`, `UserMenu`, `SearchField`, `Combobox`, `CronField`, `DurationField`,
+  `MoneyField`, `MultiSelect`, `TagInput` and `TimePicker`;
+- `role` on `Combobox`, `MultiSelect`, `TagInput`, `FileUpload`, `Slider` and `UpdateNotice`;
+- `autocomplete` on `Combobox`, `CronField`, `DurationField`, `MoneyField`, `MultiSelect`,
+  `TagInput` and `TimePicker`; `inputmode` on `DurationField`, `MoneyField` and `TimePicker`;
+  `spellcheck` on `CronField`;
+- `placeholder` on `DatePicker`, `UntilDatePicker`, `DateRangePicker` and `DateTimePicker`;
+- `tabindex` on `FileUpload`, `RelativeTime` and `Timeline`; `title` on `NavItem`.
+
+React, for every TypeScript consumer (a wrapper typed `ComponentProps<typeof X>` follows the
+type):
+
+- `type` on `ColourPicker`, `Combobox`, `FilterCheckMenu`, `IconPicker` and `NavMenuButton`;
+- `role` on `Combobox`, `MultiSelect`, `TagInput`, `FileUpload`, `Slider` and `UpdateNotice`;
+- `autoComplete` on `Combobox`, `CronField`, `DurationField`, `MoneyField`, `MultiSelect`,
+  `TagInput` and `TimePicker`; `inputMode` on `DurationField`, `MoneyField` and `TimePicker`;
+  `autoCapitalize` and `spellCheck` on `CronField`;
+- `placeholder` on `DatePicker`, `UntilDatePicker` (through `DatePickerProps`), `DateRangePicker`
+  and `DateTimePicker`;
+- `tabIndex` on `FileUpload`, `RelativeTime` and `Timeline`; `title` on `NavItem`.
+
+Behaviour, in a running application:
+
+- a `tabindex` (`tabIndex`) given to a `Slider` goes to its thumbs in both packages, where it went
+  to the root before (decision 2);
+- the Vue `Input`, `SegmentedChoice` and `Slider` no longer warn in a development build on a model
+  of another kind, because an open type parameter compiles to a runtime prop type of `null`;
+- a consumer's `type="number"` on the Vue `SearchField`, `MultiSelect`, `TagInput` and `Textarea`
+  (and so `LimitedTextarea`) no longer turns typed digits into a number: their models stay text,
+  where `MultiSelect` and `TagInput` used to throw. `Input` still emits a number for it.
+
+The version derived from the commit messages is a patch, because the type removals are `fix`
+commits without a breaking marker; a release that is to say it breaks needs its version set by
+hand.

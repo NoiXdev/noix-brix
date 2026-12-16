@@ -104,11 +104,21 @@ leaves:
   error: the Vue trigger writes `type="button"` through `own-wins` (`TRIGGER_OWNS`), which the
   script does not read, so a consumer's `type` never landed in either package, and the Vue
   `UserMenu` omits it now as the React one did.
-- **A component whose attributes land on a button in every branch takes no link keys**
-  (`PlainButtonPassThrough`, 2026-12-16). `Button`, `MenuTrigger` and `SelectTrigger` keep the
-  link keys, because each can be drawn as another element (`as`). An untyped `as` handed to a
-  component that passes its attributes to one of those three reaches that prop, read from the code
-  and not probed, and could draw a link there; the types do not offer it.
+- **A component whose attributes never land on an anchor takes no link keys**
+  (`PlainButtonPassThrough`, 2026-12-16): a button in every branch, but for `Chip`'s static tag, a
+  `span`. `Button`, `MenuTrigger` and `SelectTrigger` keep the link keys, because each can be
+  drawn as another element (`as`). An untyped `as` handed to a component that passes its
+  attributes to one of those three reaches that prop, read from the code and not probed, and could
+  draw a link there; the types do not offer it.
+- **The plain button type holds `type` to the button's three values, for every consumer.** An
+  omitted key is an untyped attribute to a check that is not strict, but this `type` stays typed,
+  so a `type` bound to a value typed `string` is rejected strict or not. Measured with the
+  package's `vue-tsc` and `strictTemplates: false`: `:type="aString"` compiled at the round's base
+  and is rejected on `Checkbox`, `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`,
+  `Switch` and `SwitchField`; `type="reset"` is accepted on each. `UserMenu` was on that list until
+  it omitted `type`. Three commit bodies (the search field's, the multi select's and the tag
+  input's `type` removals) say the key "had no effect": it did, through the text model, and that
+  is fixed and recorded in ADR 0037's fourth decision.
 - **A typed attribute rejects a value its element would reject, for every consumer.** A value
   is checked as Vue checks it on the element, with `null` beside it; `id` and `title` also take a
   number, and a listener any function or `null` (ADR 0037). Most components took any value before
