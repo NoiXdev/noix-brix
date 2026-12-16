@@ -13,7 +13,7 @@ import {
 } from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -178,7 +178,7 @@ const props = withDefaults(
              */
             mixable?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
     >(),
     {
         modelValue: '',
