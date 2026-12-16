@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * Never mounted: `pnpm typecheck` reads it under `strictTemplates` with `strictVModel`. Each
- * `v-model` below binds a value no wider than the component emits for it, the shapes a consumer
- * writes: a `string`, a `number`, a value that may be `undefined`, a union of literals, and a
- * component bound to no model at all. A modifier (`v-model.number`) is not among them: the components declare no
- * `modelModifiers`, so a strict check rejects it as an unknown prop whatever the model's type.
- * The script reads the exported props type as a consumer's helper would. Values come from the
- * demo world. It is outside `src`, so it does not ship.
+ * `v-model` below binds a value no narrower than what the component emits for it, the shapes a
+ * consumer writes: a `string`, a `number` (on an `Input` only with `type="number"`), a value that
+ * may be `undefined`, a union of literals, and a component bound to no model at all. A textarea
+ * emits text only, so a `number` model is refused there; `Textarea.test.ts` pins that. A modifier
+ * (`v-model.number`) is not among them: the components declare no `modelModifiers`, so a strict
+ * check rejects it as an unknown prop whatever the model's type. The script reads the exported
+ * props type as a consumer's helper would. Values come from the demo world. It is outside `src`,
+ * so it does not ship.
  */
 import { ref } from 'vue';
 import {
@@ -46,7 +48,7 @@ function kept(count: number): void {
 type InputProps = Parameters<typeof Input>[0];
 const readText: InputProps['modelValue'] = 'Spoke & Chain';
 const readNumber: InputProps['modelValue'] = 32;
-type TextareaProps = Parameters<typeof Textarea>[0];
+type TextareaProps = InstanceType<typeof Textarea>['$props'];
 const readNote: TextareaProps['modelValue'] = 'Rear hub runs rough';
 void [readText, readNumber, readNote];
 
@@ -65,12 +67,13 @@ function seen(value: string): void {
     <Input :model-value="workshop" aria-label="One way" @update:model-value="seen" />
 
     <Textarea v-model="workshop" aria-label="Workshop name" />
-    <Textarea v-model="spokes" aria-label="Spokes" />
+    <Textarea v-model="either" aria-label="Either" />
     <Textarea v-model="note" aria-label="Note" />
     <Textarea aria-label="Unbound" />
 
     <LimitedTextarea v-model="workshop" :limit="80" aria-label="Workshop name" />
     <LimitedTextarea v-model="note" :limit="80" aria-label="Note" />
+    <LimitedTextarea v-model="either" :limit="80" aria-label="Either" />
     <LimitedTextarea :limit="null" aria-label="Unbound" />
 
     <SegmentedChoice v-model="size" :options="sizes" group-label="Wheel size" />

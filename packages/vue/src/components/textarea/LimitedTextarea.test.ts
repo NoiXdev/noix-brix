@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
-import { nextTick } from 'vue';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { nextTick, ref } from 'vue';
 import LimitedTextarea from './LimitedTextarea.vue';
 
 const counterOf = (wrapper: ReturnType<typeof mount>) =>
@@ -211,5 +211,20 @@ describe('LimitedTextarea', () => {
                 expect(textarea.classes()).toContain('bg-warning/10');
             }
         });
+    });
+
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('emits text only, so a listener of a number does not fit', () => {
+        type Listener = NonNullable<
+            InstanceType<typeof LimitedTextarea>['$props']['onUpdate:modelValue']
+        >;
+        expectTypeOf<Parameters<Listener>[0]>().toEqualTypeOf<string>();
+        const spokes = ref(32);
+        const write: Listener = (value) => {
+            // @ts-expect-error — the field emits text, which a `number` model cannot hold
+            spokes.value = value;
+        };
+
+        expect(write).toBeTruthy();
     });
 });

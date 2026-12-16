@@ -22,10 +22,10 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "T",
+            "type": "string | number",
             "required": false,
             "default": null,
-            "description": "The field's text. `T` is its type, taken from the bound value: a `string`, a `number` (the `.number` modifier), or either.",
+            "description": "The field's text. A number is shown as its text; what the field emits is always text, so a `v-model` binds a `string` (or a `string | number`).",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "payload: T",
+            "payload": "payload: string",
             "description": "Called with the field's text after every change, whole even past the limit.",
             "source": "brix"
           }
@@ -96,10 +96,10 @@
           },
           {
             "name": "modelValue",
-            "type": "T",
+            "type": "string | number",
             "required": false,
             "default": null,
-            "description": "The field's text. `T` is its type, taken from the bound value: a `string`, a `number` (the `.number` modifier), or either.",
+            "description": "The field's text. A number is shown as its text; what the field emits is always text, so a `v-model` binds a `string` (or a `string | number`).",
             "kind": "prop",
             "source": "brix"
           }
@@ -108,7 +108,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "payload: T",
+            "payload": "payload: string",
             "description": "Called with the field's text after every change.",
             "source": "brix"
           }

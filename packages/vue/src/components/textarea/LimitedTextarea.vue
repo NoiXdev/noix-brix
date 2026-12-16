@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string | number = string | number">
+<script setup lang="ts">
 import { computed, useAttrs, useId } from 'vue';
 import { cn } from '../../lib/cn';
 import Textarea from './Textarea.vue';
@@ -17,10 +17,10 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<
     {
         /**
-         * The field's text. `T` is its type, taken from the bound value: a `string`, a `number`
-         * (the `.number` modifier), or either.
+         * The field's text. A number is shown as its text; what the field emits is always text, so
+         * a `v-model` binds a `string` (or a `string | number`).
          */
-        modelValue?: T;
+        modelValue?: string | number;
         /**
          * How many characters the text may have, counted after trimming; `null` for no limit and no
          * counter.
@@ -40,7 +40,7 @@ const props = defineProps<
 
 const emit = defineEmits<{
     /** Called with the field's text after every change, whole even past the limit. */
-    (e: 'update:modelValue', payload: T): void;
+    (e: 'update:modelValue', payload: string): void;
 }>();
 
 const attrs = useAttrs();

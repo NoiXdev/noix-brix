@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
-import { h, nextTick } from 'vue';
+import { h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import Textarea from './Textarea.vue';
 
 describe('Textarea', () => {
@@ -185,5 +185,18 @@ describe('Textarea', () => {
         const html = await renderToString(h(Textarea, { modelValue: 'Chain' }));
 
         expect(html).toContain('>Chain</textarea>');
+    });
+
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('emits text only, so a listener of a number does not fit', () => {
+        type Listener = NonNullable<InstanceType<typeof Textarea>['$props']['onUpdate:modelValue']>;
+        expectTypeOf<Parameters<Listener>[0]>().toEqualTypeOf<string>();
+        const spokes = ref(32);
+        const write: Listener = (value) => {
+            // @ts-expect-error — the field emits text, which a `number` model cannot hold
+            spokes.value = value;
+        };
+
+        expect(write).toBeTruthy();
     });
 });

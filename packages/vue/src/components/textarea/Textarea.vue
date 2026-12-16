@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string | number = string | number">
+<script setup lang="ts">
 import { useAttrs, type HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
@@ -16,24 +16,21 @@ const props = defineProps<
         /** The text the field starts with when no `v-model` is bound. */
         defaultValue?: string | number;
         /**
-         * The field's text. `T` is its type, taken from the bound value: a `string`, a `number`
-         * (the `.number` modifier), or either.
+         * The field's text. A number is shown as its text; what the field emits is always text, so
+         * a `v-model` binds a `string` (or a `string | number`).
          */
-        modelValue?: T;
+        modelValue?: string | number;
     } & /* @vue-ignore */ FieldPassThrough
 >();
 
 const emits = defineEmits<{
     /** Called with the field's text after every change. */
-    (e: 'update:modelValue', payload: T): void;
+    (e: 'update:modelValue', payload: string): void;
 }>();
 
-// `props` is read as its model alone: Vue's boolean-prop typing cannot resolve an open `T`. The
-// default is the start of a field no model is bound to, typed apart from the model so that it
-// never narrows `T`; the text the field emits afterwards is the textarea's own.
-const modelValue = useVModel(props as { modelValue?: T }, 'modelValue', emits, {
+const modelValue = useVModel(props, 'modelValue', emits, {
     passive: true,
-    defaultValue: props.defaultValue as T | undefined,
+    defaultValue: props.defaultValue,
 });
 const attrs = useAttrs();
 const { bound, vFieldValue } = useTextFieldModel(modelValue, attrs);
