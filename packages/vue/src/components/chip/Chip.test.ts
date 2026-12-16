@@ -381,3 +381,14 @@ describe('Chip', () => {
         expect(b).toBe(a);
     });
 });
+
+describe('Chip types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof Chip>['$props']> = {
+            // @ts-expect-error — the chip writes its own `type`: `button` on a toggle, none on a tag
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
+});

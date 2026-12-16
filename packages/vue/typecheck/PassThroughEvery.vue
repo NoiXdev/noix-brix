@@ -307,7 +307,6 @@ function noop(): void {}
     <Chip v-bind="need(Chip)" title="x" />
     <Chip v-bind="need(Chip)" @click="noop" />
     <Chip v-bind="need(Chip)" @focus="noop" />
-    <Chip v-bind="need(Chip)" type="button" />
     <ChipGroup v-bind="need(ChipGroup)" id="x" />
     <ChipGroup v-bind="need(ChipGroup)" title="x" />
     <ChipGroup v-bind="need(ChipGroup)" @click="noop" />
