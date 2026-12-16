@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="V extends string = string">
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { computed, nextTick, ref } from 'vue';
 import { cn } from '../../lib/cn';
@@ -22,10 +22,13 @@ import type { SegmentedOption } from './segmentedOption';
  */
 const props = defineProps<
     {
-        /** The value of the chosen option. */
-        modelValue: string;
+        /**
+         * The value of the chosen option. `V` is the type of the values, taken from this and the
+         * options: `string`, or a union of literals the options are typed with.
+         */
+        modelValue: V;
         /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
-        options: SegmentedOption[];
+        options: SegmentedOption<V>[];
         /** Names the group for a screen reader — it has no visible label of its own. */
         groupLabel: string;
         /** Greys every option out; none can be chosen. */
@@ -38,16 +41,16 @@ const props = defineProps<
 
 const emit = defineEmits<{
     /** Called with the value of the option a person chose. */
-    (e: 'update:modelValue', value: string): void;
+    (e: 'update:modelValue', value: V): void;
 }>();
 
 const buttons = ref<HTMLButtonElement[]>([]);
 
-function isOff(option: SegmentedOption): boolean {
+function isOff(option: SegmentedOption<V>): boolean {
     return props.disabled === true || option.disabled === true;
 }
 
-function choose(option: SegmentedOption): void {
+function choose(option: SegmentedOption<V>): void {
     if (isOff(option)) {
         return;
     }

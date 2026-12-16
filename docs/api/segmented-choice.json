@@ -22,16 +22,16 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "string",
+            "type": "V",
             "required": true,
             "default": null,
-            "description": "The value of the chosen option.",
+            "description": "The value of the chosen option. `V` is the type of the values, taken from this and the options: `string`, or a union of literals the options are typed with.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "options",
-            "type": "SegmentedOption[]",
+            "type": "SegmentedOption<V>[]",
             "required": true,
             "default": null,
             "description": "The options, all drawn side by side: each a `value` and a `label`, optionally disabled.",
@@ -70,7 +70,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "value: string",
+            "payload": "value: V",
             "description": "Called with the value of the option a person chose.",
             "source": "brix"
           }
