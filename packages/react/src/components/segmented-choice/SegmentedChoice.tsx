@@ -4,21 +4,22 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import type { SegmentedOption } from './segmentedOption';
 
-export type SegmentedChoiceProps = Omit<
+export type SegmentedChoiceProps<V extends string = string> = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role'
 > & {
     /**
      * The value of the chosen option. Give it and the caller owns it; leave it out and the group
-     * keeps its own.
+     * keeps its own. `V` is the type of the values, taken from this, `defaultValue`,
+     * `onValueChange` and the options: `string`, or a union of literals the options are typed with.
      */
-    value?: string;
+    value?: V;
     /** The value the group starts on while it keeps its own. */
-    defaultValue?: string;
+    defaultValue?: V;
     /** Called with the value of the option a person chose. */
-    onValueChange?: (value: string) => void;
+    onValueChange?: (value: V) => void;
     /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
-    options: SegmentedOption[];
+    options: SegmentedOption<V>[];
     /** Names the group for a screen reader — it has no visible label of its own. */
     groupLabel: string;
     /** Greys every option out; none can be chosen. */
@@ -43,7 +44,7 @@ export type SegmentedChoiceProps = Omit<
  * first enabled one while nothing is chosen), and the arrow keys move to the next or previous
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
  */
-export function SegmentedChoice({
+export function SegmentedChoice<V extends string = string>({
     value,
     defaultValue,
     onValueChange,
@@ -53,18 +54,19 @@ export function SegmentedChoice({
     testidPrefix,
     className,
     ...rest
-}: SegmentedChoiceProps) {
-    const [current, setCurrent] = useControllableState<string>({
+}: SegmentedChoiceProps<V>) {
+    const [current, setCurrent] = useControllableState<V>({
         value,
-        defaultValue: defaultValue ?? '',
+        // Nothing chosen: the empty value matches no option, as it did before `V`.
+        defaultValue: defaultValue ?? ('' as V),
         onChange: onValueChange,
     });
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
-    const isOff = (option: SegmentedOption): boolean =>
+    const isOff = (option: SegmentedOption<V>): boolean =>
         disabled === true || option.disabled === true;
 
-    const choose = (option: SegmentedOption): void => {
+    const choose = (option: SegmentedOption<V>): void => {
         if (isOff(option)) {
             return;
         }

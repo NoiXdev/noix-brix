@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { normalise, splitTopLevel } from '../../../../tokens/src/css';
-import { SegmentedChoice } from './SegmentedChoice';
+import { SegmentedChoice, type SegmentedChoiceProps } from './SegmentedChoice';
+import type { SegmentedOption } from './segmentedOption';
 
 afterEach(cleanup);
 
@@ -427,5 +428,38 @@ describe('SegmentedChoice', () => {
             expect(found.join(';'), level).toContain(`padding-block: ${padding}`);
             unmount();
         }
+    });
+
+    // Fails to compile if: the value stops following the options' union, so a `useState` setter
+    // of that union no longer fits `onValueChange`.
+    it('takes a setter of the union its options are typed with', () => {
+        type Bench = 'front' | 'back';
+        const benches: SegmentedOption<Bench>[] = [
+            { value: 'front', label: 'Front bench' },
+            { value: 'back', label: 'Back bench' },
+        ];
+        const seen: Bench[] = [];
+        function Host() {
+            const [bench, setBench] = useState<Bench>('front');
+            seen.push(bench);
+            return (
+                <SegmentedChoice
+                    value={bench}
+                    onValueChange={setBench}
+                    options={benches}
+                    groupLabel="Bench"
+                />
+            );
+        }
+        expectTypeOf<
+            Parameters<NonNullable<SegmentedChoiceProps<Bench>['onValueChange']>>[0]
+        >().toEqualTypeOf<Bench>();
+        expectTypeOf<
+            Parameters<NonNullable<SegmentedChoiceProps['onValueChange']>>[0]
+        >().toEqualTypeOf<string>();
+
+        const { container } = render(<Host />);
+        fireEvent.click(option(container, 'back'));
+        expect(seen.at(-1)).toBe('back');
     });
 });

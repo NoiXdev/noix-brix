@@ -96,16 +96,16 @@
         "props": [
           {
             "name": "value",
-            "type": "string",
+            "type": "V",
             "required": false,
             "default": null,
-            "description": "The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own.",
+            "description": "The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own. `V` is the type of the values, taken from this, `defaultValue`, `onValueChange` and the options: `string`, or a union of literals the options are typed with.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "string",
+            "type": "V",
             "required": false,
             "default": null,
             "description": "The value the group starts on while it keeps its own.",
@@ -114,7 +114,7 @@
           },
           {
             "name": "onValueChange",
-            "type": "(value: string) => void",
+            "type": "(value: V) => void",
             "required": false,
             "default": null,
             "description": "Called with the value of the option a person chose.",
@@ -123,7 +123,7 @@
           },
           {
             "name": "options",
-            "type": "SegmentedOption[]",
+            "type": "SegmentedOption<V>[]",
             "required": true,
             "default": null,
             "description": "The options, all drawn side by side: each a `value` and a `label`, optionally disabled.",
