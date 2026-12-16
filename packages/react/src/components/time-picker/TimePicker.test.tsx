@@ -1254,3 +1254,16 @@ describe('TimePicker typed forms on Enter and blur', () => {
         });
     });
 });
+
+describe('TimePicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no inputMode or autoComplete, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof TimePicker>[0]>[] = [
+            // @ts-expect-error — the input writes its own `inputMode`
+            { inputMode: 'text' },
+            // @ts-expect-error — the input writes its own `autoComplete`
+            { autoComplete: 'on' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});

@@ -49,7 +49,14 @@ interface TimePickerLabels {
 
 export type TimePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'type'
+    | 'value'
+    | 'defaultValue'
+    | 'children'
+    | 'className'
+    | 'style'
+    | 'type'
+    | 'inputMode'
+    | 'autoComplete'
 > & {
     /** `'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time. */
     value?: string;
