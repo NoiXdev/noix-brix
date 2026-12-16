@@ -1227,3 +1227,14 @@ describe('FilterCheckMenu search without accents', () => {
         expect(renderedKeys()).toEqual(['brugger']);
     });
 });
+
+describe('FilterCheckMenu types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof FilterCheckMenu>['$props']> = {
+            // @ts-expect-error — the trigger writes its own `type`, `button`
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
+});

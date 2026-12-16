@@ -128,7 +128,7 @@ const props = withDefaults(
              * names it here.
              */
             locale?: string;
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
     >(),
     {
         triggerLabel: undefined,
