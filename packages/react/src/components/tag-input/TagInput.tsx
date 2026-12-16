@@ -49,7 +49,15 @@ import {
 
 export type TagInputProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder' | 'readOnly'
+    | 'value'
+    | 'defaultValue'
+    | 'children'
+    | 'className'
+    | 'type'
+    | 'placeholder'
+    | 'readOnly'
+    | 'autoComplete'
+    | 'role'
 > & {
     /** The tags, in the order they were added. */
     value?: string[];

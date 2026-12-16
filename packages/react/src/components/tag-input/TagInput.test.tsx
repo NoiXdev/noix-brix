@@ -907,3 +907,16 @@ describe('TagInput', () => {
         });
     });
 });
+
+describe('TagInput types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no autoComplete or role, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof TagInput>[0]>[] = [
+            // @ts-expect-error — the input writes its own `autoComplete`
+            { autoComplete: 'on' },
+            // @ts-expect-error — the input writes its own `role`
+            { role: 'textbox' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});
