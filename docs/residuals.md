@@ -54,9 +54,12 @@ leaves:
   dropping them could reject a template that compiles today, so that is the owner's call. Its `div`
   (no `to`, or a route object no link can be drawn for) takes the link's keys and does nothing with
   them.
-- **Two types are not the element's.** `StatTile` reads `target` and `download` from its
-  attributes (`anchorOptionsOf`), though its type, the element's, has neither, so a strict consumer
-  cannot write them literally. `PinField` takes the type its two variants share, so `name` on the
+- **`StatTile` takes the link's type on every branch.** It draws a link, a `button` (a `press`
+  listener and no `to`) or a `div`, and takes `LinkPassThrough`, because it reads `target` and
+  `download` from its attributes to choose its link (`anchorOptionsOf`). The button and the `div`
+  take the link's keys and do nothing with them; the button's own keys (`disabled`, `name`,
+  `value`, `form`) stay rejected on the button tile.
+- **One type is not the element's.** `PinField` takes the type its two variants share, so `name` on the
   single input (`variant="single"`) stays rejected.
 - **`ColumnMenu` takes the element's type**, though its attributes reach a popover's content: the
   popover content's type reordered unions in unrelated API data.

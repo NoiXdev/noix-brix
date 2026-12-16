@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ElementPassThrough } from '../../lib/passThrough';
+import type { LinkPassThrough } from '../../lib/passThrough';
 import type { HTMLAttributes } from 'vue';
 import { STAT_TILE_LABELS, formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { onMounted, ref, useAttrs, useSlots, watch } from 'vue';
@@ -140,7 +140,7 @@ const props = withDefaults(
             /** Makes the tile a link to this destination, a path or a route object. */
             to?: LinkTarget;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ LinkPassThrough
     >(),
     { size: 'tile', chartDecorative: true, valueTone: false },
 );

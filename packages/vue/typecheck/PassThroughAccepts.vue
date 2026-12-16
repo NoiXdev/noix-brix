@@ -18,6 +18,7 @@ import {
     NavItem,
     PopoverPanel,
     Slider,
+    StatTile,
     TableCell,
     Textarea,
 } from '../src/index';
@@ -118,4 +119,5 @@ function log(first: unknown, second?: unknown): void {
         Job 1042
     </NavItem>
     <NavItem to="/parts" :disabled="null" @click="toggle">Parts on the shelf</NavItem>
+    <StatTile label="Open jobs" :value="12" to="/jobs" target="_blank" download rel="noopener" />
 </template>
