@@ -661,7 +661,6 @@ function noop(): void {}
     <NotificationList v-bind="need(NotificationList)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" type="button" />
     <NotificationList v-bind="need(NotificationList)" :disabled="true" />
-    <NotificationList v-bind="need(NotificationList)" target="_blank" />
     <PageHeader v-bind="need(PageHeader)" id="x" />
     <PageHeader v-bind="need(PageHeader)" title="x" />
     <PageHeader v-bind="need(PageHeader)" @click="noop" />

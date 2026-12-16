@@ -8,7 +8,7 @@ import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge';
 import { BellIcon, CheckIcon, ChevronDownIcon, MailDotIcon, XIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import type { Notification, NotificationFilter } from './notifications';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -186,7 +186,7 @@ const props = withDefaults(
              * bell's accessible name after the count's part.
              */
             marker?: string;
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ PlainButtonPassThrough
     >(),
     {
         cap: undefined,

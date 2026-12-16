@@ -610,3 +610,16 @@ describe('the count from the application', () => {
         expect(wrapper.get('[data-slot="badge"]').text()).toBe('3');
     });
 });
+
+describe('NotificationList link keys', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no link keys, which do nothing on the button its attributes land on', () => {
+        const written: Partial<InstanceType<typeof NotificationList>['$props']>[] = [
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { href: '/parts' },
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { target: '_blank' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});
