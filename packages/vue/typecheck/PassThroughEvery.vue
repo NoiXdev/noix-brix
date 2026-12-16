@@ -520,7 +520,6 @@ function noop(): void {}
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" @click="noop" />
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" @focus="noop" />
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" :disabled="true" />
-    <FilterCheckMenu v-bind="need(FilterCheckMenu)" target="_blank" />
     <FormField v-bind="need(FormField)" id="x" />
     <FormField v-bind="need(FormField)" title="x" />
     <FormField v-bind="need(FormField)" @click="noop" />

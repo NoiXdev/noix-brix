@@ -17,7 +17,7 @@ import { ChevronDownIcon, ChevronUpIcon } from '../icon';
 import { Input } from '../input';
 import { PopoverPanel } from '../popover-panel';
 import type { FilterCheckOption } from './filterCheckOption';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 /**
  * A filter dropdown: checkboxes, one level of grouping (a group's children are leaves, never
@@ -128,7 +128,7 @@ const props = withDefaults(
              * names it here.
              */
             locale?: string;
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
     >(),
     {
         triggerLabel: undefined,
