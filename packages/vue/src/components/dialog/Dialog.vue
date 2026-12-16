@@ -194,7 +194,7 @@ const props = withDefaults(
              * about. With `persistent`, Escape and a press outside do nothing and the close button asks.
              */
             confirmDiscard?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
     >(),
     { sheetHandle: true },
 );
