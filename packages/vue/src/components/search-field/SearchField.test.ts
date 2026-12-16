@@ -406,3 +406,14 @@ describe('SearchField', () => {
         expect(icon.findAll('svg')).toHaveLength(1);
     });
 });
+
+describe('SearchField types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof SearchField>['$props']> = {
+            // @ts-expect-error — the input writes its own `type`, `search`
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
+});

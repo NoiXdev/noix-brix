@@ -78,7 +78,10 @@ const props = withDefaults(
              */
             readonly?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'disabled' | 'readonly'>
+        } & /* @vue-ignore */ Omit<
+            FieldPassThrough,
+            'placeholder' | 'disabled' | 'readonly' | 'type'
+        >
     >(),
     {
         modelValue: undefined,
