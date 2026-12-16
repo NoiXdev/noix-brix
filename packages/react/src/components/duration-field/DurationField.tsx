@@ -17,7 +17,7 @@ declare const process: { env: { NODE_ENV?: string } };
 
 export type DurationFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step'
+    'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step' | 'inputMode' | 'autoComplete'
 > & {
     /** The duration in whole minutes from 0, `null` when empty. Give it and the caller owns it. */
     value?: number | null;
