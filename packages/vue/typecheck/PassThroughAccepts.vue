@@ -15,6 +15,7 @@ import {
     Dialog,
     Input,
     Label,
+    NavItem,
     PopoverPanel,
     Slider,
     TableCell,
@@ -113,4 +114,8 @@ function log(first: unknown, second?: unknown): void {
     <Card :title="spokes" :on-click="whileShown()">A numeric title and a null listener</Card>
     <Card v-bind="{ title: 5 }">A spread numeric title</Card>
     <Badge :on-focus="null">A null listener</Badge>
+    <NavItem to="/jobs/1042" target="_blank" rel="noopener" :download="null" ping="/seen">
+        Job 1042
+    </NavItem>
+    <NavItem to="/parts" :disabled="null" @click="toggle">Parts on the shelf</NavItem>
 </template>

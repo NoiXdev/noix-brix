@@ -90,6 +90,18 @@ type LinkOwn = Loose<
 >;
 
 /**
+ * A link's own attributes, beside the global ones. Take it where the attributes land on an anchor,
+ * a router link or a link door's component in at least one branch, and the other branches draw an
+ * element where these keys do nothing (a `div`); a component that may draw a button there takes
+ * `ButtonPassThrough`, which carries the link's keys beside the button's. A component that reads
+ * `target` or `download` from its attributes to choose its link (`anchorOptionsOf`) takes it too.
+ */
+export interface LinkPassThrough extends ElementPassThrough, Partial<LinkOwn> {
+    ping?: AnchorHTMLAttributes['ping'] | null;
+    type?: AnchorHTMLAttributes['type'] | null;
+}
+
+/**
  * A button's own attributes, beside the global ones, and a link's, for a button drawn `as="a"`. The
  * `type` takes a button's three values and a link's free text, because the element is either.
  */

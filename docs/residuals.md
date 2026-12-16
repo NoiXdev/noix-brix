@@ -48,10 +48,15 @@ leaves:
   `MenuSub` (each an engine root that draws no element). Vue drops an attribute given to them, and
   always has, so a strict consumer's `id`, `title` or listener on them stays an unknown prop: a
   type would promise what is dropped.
-- **Three types are not the element's.** `NavItem` takes the button's type, though it draws a link
-  or a `div`. `StatTile` reads `target` and `download` from its attributes (`anchorOptionsOf`),
-  though its type, the element's, has neither, so a strict consumer cannot write them literally.
-  There is no link type yet. `PinField` takes the type its two variants share, so `name` on the
+- **`NavItem` keeps four keys of the button's type.** It takes the link's type
+  (`LinkPassThrough`) and, beside it, the button's own `disabled`, `name`, `value` and `form`,
+  which the type it took before carried, though it draws a link or a `div` and never a button:
+  dropping them could reject a template that compiles today, so that is the owner's call. Its `div`
+  (no `to`, or a route object no link can be drawn for) takes the link's keys and does nothing with
+  them.
+- **Two types are not the element's.** `StatTile` reads `target` and `download` from its
+  attributes (`anchorOptionsOf`), though its type, the element's, has neither, so a strict consumer
+  cannot write them literally. `PinField` takes the type its two variants share, so `name` on the
   single input (`variant="single"`) stays rejected.
 - **`ColumnMenu` takes the element's type**, though its attributes reach a popover's content: the
   popover content's type reordered unions in unrelated API data.
