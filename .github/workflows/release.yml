@@ -91,10 +91,15 @@ jobs:
           npm_config_workspace_concurrency: 1
       - run: pnpm format:check
       - run: pnpm scrub:check
+      # The approved design records are read by no other gate; see scripts/design-record-check.mjs.
+      - run: pnpm records:check
       - run: pnpm components:check
       - run: pnpm numbers:check
       - run: pnpm parity:check
       - run: pnpm api:check
+      # The catalogue slices under packages/core/src/catalogues/<lang>/, against the whole
+      # catalogues and the family constants they are generated from (scripts/label-slices.mjs).
+      - run: pnpm labels:check
       # The strict pass-through fixture against the exports: `pnpm typecheck` above reads a stale
       # fixture and passes, so a new export that types nothing is seen only here.
       - run: pnpm passthrough:check
