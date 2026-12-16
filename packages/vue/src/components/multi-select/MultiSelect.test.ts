@@ -617,3 +617,18 @@ describe('MultiSelect', () => {
         });
     });
 });
+
+describe('MultiSelect types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, role or autocomplete, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof MultiSelect>['$props']>[] = [
+            // @ts-expect-error — the input writes its own `type`
+            { type: 'submit' },
+            // @ts-expect-error — the input writes its own `role`
+            { role: 'textbox' },
+            // @ts-expect-error — the input writes its own `autocomplete`
+            { autocomplete: 'on' },
+        ];
+        expect(written).toHaveLength(3);
+    });
+});

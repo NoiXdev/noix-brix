@@ -632,7 +632,6 @@ function noop(): void {}
     <MultiSelect v-bind="need(MultiSelect)" @click="noop" />
     <MultiSelect v-bind="need(MultiSelect)" @focus="noop" />
     <MultiSelect v-bind="need(MultiSelect)" name="x" />
-    <MultiSelect v-bind="need(MultiSelect)" autocomplete="off" />
     <NavGroup v-bind="need(NavGroup)" id="x" />
     <NavGroup v-bind="need(NavGroup)" title="x" />
     <NavGroup v-bind="need(NavGroup)" @click="noop" />
