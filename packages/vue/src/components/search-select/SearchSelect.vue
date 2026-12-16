@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import {
     SEARCH_SELECT_LABELS,
     formatLabel,
@@ -161,7 +161,7 @@ const props = withDefaults(
             // which reacts to `search` and feeds back a pre-filtered `options` list.
             serverFilter?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'id' | 'disabled'>
     >(),
     {
         placeholder: undefined,

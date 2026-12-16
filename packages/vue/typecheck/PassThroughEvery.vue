@@ -751,7 +751,6 @@ function noop(): void {}
     <SearchSelect v-bind="need(SearchSelect)" @click="noop" />
     <SearchSelect v-bind="need(SearchSelect)" @focus="noop" />
     <SearchSelect v-bind="need(SearchSelect)" type="button" />
-    <SearchSelect v-bind="need(SearchSelect)" target="_blank" />
     <SectionNav v-bind="need(SectionNav)" id="x" />
     <SectionNav v-bind="need(SectionNav)" title="x" />
     <SectionNav v-bind="need(SectionNav)" @click="noop" />

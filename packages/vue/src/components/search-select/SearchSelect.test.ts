@@ -1566,3 +1566,16 @@ describe('SearchSelect search without accents', () => {
         expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain('jana muller');
     });
 });
+
+describe('SearchSelect link keys', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no link keys, which do nothing on the button its attributes land on', () => {
+        const written: Partial<InstanceType<typeof SearchSelect>['$props']>[] = [
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { href: '/parts' },
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { target: '_blank' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});
