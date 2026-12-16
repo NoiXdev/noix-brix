@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
@@ -20,6 +21,10 @@ import { format, resolveConfig } from 'prettier';
 // FAMILY is the directory under `src/components/` that file lies in. Each element gets
 // `v-bind="need(C)"`, the component's own props type, so that a required prop does not hide the
 // excess-attribute error the line is there to provoke.
+//
+// `collisionProblems`, which the suite runs, holds one way of writing a pass-through type: an own
+// prop or a declared emit whose name (or `on…` form) is a key of the type is always omitted from it
+// (`Omit<…>`), so the prop's own declaration is the only one.
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VUE = join('packages', 'vue');
@@ -219,6 +224,117 @@ export function listProblems(components, { drops = DROPS_ATTRIBUTES, ownProp = O
         ownSeen.add(`${name}#${attribute}`);
         if (seen.has(name)) problems.push(`in both ${seen.get(name)} and OWN_PROP: ${name}`);
     }
+    return problems;
+}
+
+const IGNORE = '/* @vue-ignore */';
+
+/**
+ * The pass-through members of a component's `defineProps`: the text after each `@vue-ignore`
+ * comment in its type argument, with comments and the joining `&` taken out, or `IconPassThrough`
+ * for an icon's `defineProps<IconPassThrough>()`, the alias that carries the comment itself. Empty
+ * when there is none.
+ */
+export function passThroughMembers(source) {
+    const start = source.indexOf('defineProps<');
+    if (start === -1) return [];
+    const end = source.indexOf('>()', start);
+    const generic = source.slice(start + 'defineProps<'.length, end);
+    if (/^\s*IconPassThrough\s*$/.test(generic)) return ['IconPassThrough'];
+    return generic
+        .split(IGNORE)
+        .slice(1)
+        .map((part) =>
+            stripComments(part)
+                .replace(/\s+/g, ' ')
+                .replace(/\s*&\s*$/, '')
+                .trim(),
+        );
+}
+
+/** The names `lib/passThrough.ts` exports, read from its declarations. */
+function exportedTypes(lib) {
+    const source = readFileSync(join(lib, 'passThrough.ts'), 'utf8');
+    return [...source.matchAll(/^export (?:interface|type) (\w+)/gm)].map(([, name]) => name);
+}
+
+/**
+ * Every own prop or declared emit of a component that is also a key of the pass-through type it
+ * takes, as messages: a collision is always omitted from the pass-through type (`Omit<…>`), so the
+ * prop's own declaration is the only one. Read over every `.vue` file under `src/components/` whose
+ * `defineProps` takes a pass-through member, exported or not. The own props and emits are Vue's
+ * reading (`compileScript`, whose runtime props leave the `@vue-ignore` members out); the type's
+ * keys are TypeScript's, over the members as written, `Omit` and `Pick` included.
+ */
+export function collisionProblems(root) {
+    const pkgDir = resolve(root, VUE);
+    const vueRequire = createRequire(join(SCRIPT_ROOT, VUE, 'package.json'));
+    const { parse, compileScript } = vueRequire(vueRequire.resolve('vue/compiler-sfc'));
+    const ts = createRequire(join(SCRIPT_ROOT, 'package.json'))('typescript');
+    const dir = join(pkgDir, 'src', 'components');
+    const files = readdirSync(dir, { recursive: true })
+        .filter((path) => path.endsWith('.vue'))
+        .sort()
+        .map((path) => join(dir, path));
+    const read = { fileExists: existsSync, readFile: (path) => readFileSync(path, 'utf8') };
+    const rows = [];
+    for (const file of files) {
+        const source = readFileSync(file, 'utf8');
+        const members = passThroughMembers(source);
+        if (members.length === 0) continue;
+        const { descriptor } = parse(source, { filename: file });
+        const compiled = compileScript(descriptor, { id: 'pass-through', fs: read });
+        const props = Object.entries(compiled.bindings ?? {})
+            .filter(([, kind]) => kind === 'props' || kind === 'props-aliased')
+            .map(([key]) => key);
+        const listed = /\bemits: (\[[^\]]*\])/.exec(compiled.content);
+        const emits = listed ? JSON.parse(listed[1]) : [];
+        rows.push({ name: relative(dir, file).split('\\').join('/'), members, props, emits });
+    }
+    // One module that names each component's type, read by one program.
+    const lib = join(pkgDir, 'src', 'lib');
+    const probe = join(lib, '__pass_through_keys.ts');
+    const text = [
+        `import type { ${exportedTypes(lib).join(', ')} } from './passThrough';`,
+        ...rows.map((row, at) => `export type T${at} = ${row.members.join(' & ')};`),
+    ].join('\n');
+    const options = {
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        target: ts.ScriptTarget.ES2022,
+    };
+    const host = ts.createCompilerHost(options);
+    const { getSourceFile, fileExists, readFile } = host;
+    host.fileExists = (path) => path === probe || fileExists.call(host, path);
+    host.readFile = (path) => (path === probe ? text : readFile.call(host, path));
+    host.getSourceFile = (path, language, ...rest) =>
+        path === probe
+            ? ts.createSourceFile(path, text, language)
+            : getSourceFile.call(host, path, language, ...rest);
+    const program = ts.createProgram([probe], options, host);
+    const errors = ts.getPreEmitDiagnostics(program, program.getSourceFile(probe));
+    if (errors.length > 0) {
+        const first = ts.flattenDiagnosticMessageText(errors[0].messageText, '\n');
+        throw new Error(`the pass-through types do not read: ${first}`);
+    }
+    const checker = program.getTypeChecker();
+    const aliases = program.getSourceFile(probe).statements.filter(ts.isTypeAliasDeclaration);
+    const handler = (event) =>
+        `on${event.replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^\w/, (c) => c.toUpperCase())}`;
+    const problems = [];
+    rows.forEach((row, at) => {
+        const type = checker.getTypeAtLocation(aliases[at].name);
+        const keys = new Set(checker.getPropertiesOfType(type).map((symbol) => symbol.name));
+        for (const prop of row.props.filter((key) => keys.has(key))) {
+            problems.push(`${row.name}: own prop '${prop}' is a key of ${row.members.join(' & ')}`);
+        }
+        for (const event of row.emits.filter((key) => keys.has(handler(key)))) {
+            problems.push(`${row.name}: emit '${event}' is a key of ${row.members.join(' & ')}`);
+        }
+    });
     return problems;
 }
 

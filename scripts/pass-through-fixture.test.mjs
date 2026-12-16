@@ -9,6 +9,7 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,8 +20,10 @@ import {
     OWN_PROP,
     PROBES,
     checkFixture,
+    collisionProblems,
     exportedComponents,
     listProblems,
+    passThroughMembers,
     renderFixture,
 } from './pass-through-fixture.mjs';
 
@@ -251,6 +254,76 @@ describe('listProblems', () => {
                 'in both DROPS_ATTRIBUTES and OWN_PROP: Card',
             ],
         );
+    });
+});
+
+describe('passThroughMembers', () => {
+    it('reads each member after the comment, without comments or the joining &', () => {
+        const source = [
+            '<script setup lang="ts">',
+            'const props = withDefaults(',
+            '    defineProps<',
+            '        { label?: string } & /* @vue-ignore */ LinkPassThrough &',
+            "            // the button's own keys",
+            "            /* @vue-ignore */ Pick<ButtonPassThrough, 'disabled' | 'name'>",
+            '    >(),',
+            '    {},',
+            ');',
+            '</script>',
+        ].join('\n');
+        assert.deepEqual(passThroughMembers(source), [
+            'LinkPassThrough',
+            "Pick<ButtonPassThrough, 'disabled' | 'name'>",
+        ]);
+    });
+
+    it("reads an icon's alias, and nothing where defineProps takes no member", () => {
+        assert.deepEqual(passThroughMembers('defineProps<IconPassThrough>();'), [
+            'IconPassThrough',
+        ]);
+        assert.deepEqual(passThroughMembers('defineProps<{ label: string }>();'), []);
+        assert.deepEqual(passThroughMembers('<template><div /></template>'), []);
+    });
+});
+
+describe('collisionProblems', () => {
+    it('is clean over the repository: every collision is omitted', () => {
+        assert.deepEqual(collisionProblems(repoRoot), []);
+    });
+
+    it('names an own prop and an emit that the type carries, and passes an Omit of them', () => {
+        const vue = (props, emits) =>
+            [
+                '<script setup lang="ts">',
+                "import type { ElementPassThrough } from '../../lib/passThrough';",
+                `defineProps<{ title?: string; tone?: string } & /* @vue-ignore */ ${props}>();`,
+                `defineEmits<{ ${emits} }>();`,
+                '</script>',
+                '<template><div /></template>',
+                '',
+            ].join('\n');
+        const root = tree({
+            'package.json': packageJson({ '.': './src/index.ts' }),
+            'src/index.ts': '',
+            'src/lib/passThrough.ts': readFileSync(
+                join(repoRoot, 'packages', 'vue', 'src', 'lib', 'passThrough.ts'),
+                'utf8',
+            ),
+            'src/components/a/Plain.vue': vue('ElementPassThrough', 'click: []; pick: []'),
+            'src/components/a/Omitted.vue': vue(
+                "Omit<ElementPassThrough, 'title' | 'onClick'>",
+                'click: []',
+            ),
+        });
+        // The pass-through module's own imports (`vue`, core) resolve from the repository.
+        symlinkSync(
+            join(repoRoot, 'packages', 'vue', 'node_modules'),
+            join(root, 'packages', 'vue', 'node_modules'),
+        );
+        assert.deepEqual(collisionProblems(root), [
+            "a/Plain.vue: own prop 'title' is a key of ElementPassThrough",
+            "a/Plain.vue: emit 'click' is a key of ElementPassThrough",
+        ]);
     });
 });
 
