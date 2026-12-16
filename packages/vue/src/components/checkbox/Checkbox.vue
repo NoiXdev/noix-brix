@@ -20,7 +20,7 @@ const props = defineProps<
         /** The id of the box, so a `<label for>` can name it. */
         id?: string;
         class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ButtonPassThrough
+    } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
 >();
 const emits = defineEmits<{
     /** A press: the new state, always a plain boolean (a press on a half-ticked box is `true`). */
