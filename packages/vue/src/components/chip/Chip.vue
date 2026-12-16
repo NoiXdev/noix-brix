@@ -22,7 +22,7 @@ import {
     CHIP_TOGGLE,
     CHIP_TOGGLE_PRESSED,
 } from './chipClasses';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 // The attributes are bound by hand: the toggle's own click goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -71,7 +71,7 @@ const props = withDefaults(
              * owns it, and a later `undefined` is drawn as not pressed.
              */
             pressed?: boolean;
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'type'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'disabled' | 'type'>
     >(),
     {
         kind: 'static',
