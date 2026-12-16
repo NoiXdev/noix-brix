@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -33,7 +33,7 @@ const props = withDefaults(
             /** `sm` draws a smaller track and thumb. */
             size?: 'default' | 'sm';
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'id' | 'disabled'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'id' | 'disabled'>
     >(),
     // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled `false`.
     { modelValue: undefined, size: 'default' },
