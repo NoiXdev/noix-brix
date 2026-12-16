@@ -71,7 +71,7 @@ const props = withDefaults(
              * owns it, and a later `undefined` is drawn as not pressed.
              */
             pressed?: boolean;
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
     >(),
     {
         kind: 'static',
