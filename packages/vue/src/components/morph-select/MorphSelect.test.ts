@@ -660,3 +660,16 @@ describe('MorphSelect', () => {
         });
     });
 });
+
+describe('MorphSelect link keys', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no link keys, which do nothing on the button its attributes land on', () => {
+        const written: Partial<Parameters<typeof MorphSelect>[0]>[] = [
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { href: '/parts' },
+            // @ts-expect-error — the attributes land on a button in every branch, never on a link
+            { target: '_blank' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});

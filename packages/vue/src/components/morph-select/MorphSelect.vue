@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from 'vue
 import type { HTMLAttributes } from 'vue';
 import { Combobox } from '../combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 /**
  * Two controls that make one value: a type, then an entry of that type. Choosing a type
@@ -59,7 +59,7 @@ const props = withDefaults(
              * `true` for every type, or the type values that offer it.
              */
             creatable?: boolean | readonly string[];
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ PlainButtonPassThrough
     >(),
     { creatable: false },
 );

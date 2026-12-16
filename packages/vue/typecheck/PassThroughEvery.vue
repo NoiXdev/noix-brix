@@ -628,7 +628,6 @@ function noop(): void {}
     <MorphSelect v-bind="need(MorphSelect)" @focus="noop" />
     <MorphSelect v-bind="need(MorphSelect)" type="button" />
     <MorphSelect v-bind="need(MorphSelect)" :disabled="true" />
-    <MorphSelect v-bind="need(MorphSelect)" target="_blank" />
     <MultiSelect v-bind="need(MultiSelect)" id="x" />
     <MultiSelect v-bind="need(MultiSelect)" title="x" />
     <MultiSelect v-bind="need(MultiSelect)" @click="noop" />
