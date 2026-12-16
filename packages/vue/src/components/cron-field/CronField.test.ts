@@ -475,3 +475,18 @@ describe('CronField, the builder', () => {
         expect(dialog()).toBeNull();
     });
 });
+
+describe('CronField types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, autocomplete or spellcheck, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof CronField>['$props']>[] = [
+            // @ts-expect-error — the input writes its own `type`
+            { type: 'submit' },
+            // @ts-expect-error — the input writes its own `autocomplete`
+            { autocomplete: 'on' },
+            // @ts-expect-error — the input writes its own `spellcheck`
+            { spellcheck: true },
+        ];
+        expect(written).toHaveLength(3);
+    });
+});

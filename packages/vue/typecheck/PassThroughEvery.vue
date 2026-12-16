@@ -399,7 +399,6 @@ function noop(): void {}
     <CronField v-bind="need(CronField)" @click="noop" />
     <CronField v-bind="need(CronField)" @focus="noop" />
     <CronField v-bind="need(CronField)" name="x" />
-    <CronField v-bind="need(CronField)" autocomplete="off" />
     <ColumnMenu v-bind="need(ColumnMenu)" id="x" />
     <ColumnMenu v-bind="need(ColumnMenu)" title="x" />
     <ColumnMenu v-bind="need(ColumnMenu)" @click="noop" />

@@ -117,7 +117,10 @@ const props = withDefaults(
             /** Greys the field and its button out. */
             disabled?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'disabled'>
+        } & /* @vue-ignore */ Omit<
+            FieldPassThrough,
+            'placeholder' | 'disabled' | 'type' | 'autocomplete' | 'spellcheck'
+        >
     >(),
     {
         modelValue: undefined,
