@@ -233,7 +233,7 @@ const props = withDefaults(
              */
             foldDigraphs?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'type'>
     >(),
     {
         modelValue: '',

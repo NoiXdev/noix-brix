@@ -543,7 +543,6 @@ function noop(): void {}
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />
     <IconPicker v-bind="need(IconPicker)" @focus="noop" />
-    <IconPicker v-bind="need(IconPicker)" type="button" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" id="x" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" title="x" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" @click="noop" />
