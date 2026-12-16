@@ -35,7 +35,7 @@ const GROUP_LABEL = {
 
 export type IconPickerProps = Omit<
     ComponentPropsWithRef<'button'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'disabled' | 'onChange'
+    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'disabled' | 'onChange' | 'type'
 > & {
     /** The symbol itself; `''` for none. */
     value?: string;

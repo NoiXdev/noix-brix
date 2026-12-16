@@ -191,7 +191,7 @@ describe('IconPicker', () => {
                 'aria-describedby': undefined,
                 'aria-required': undefined,
                 id: undefined,
-            });
+            } as PickerProps);
             expect(trigger().getAttribute('type')).toBe('button');
             expect(trigger().getAttribute('aria-label')).toBe('Choose a symbol');
             expect(trigger().id).not.toBe('');
@@ -207,7 +207,7 @@ describe('IconPicker', () => {
                 'aria-label': 'Mine',
                 type: 'submit',
                 'aria-required': false,
-            });
+            } as PickerProps);
             expect(trigger().getAttribute('aria-label')).toBe('Choose a symbol, Symbol');
             expect(trigger().getAttribute('type')).toBe('button');
             expect(trigger().getAttribute('aria-required')).toBe('true');
@@ -1312,5 +1312,16 @@ describe('IconPicker', () => {
             expect(panel()).toBeNull();
             expect(trigger().textContent).toContain('🎾');
         });
+    });
+});
+
+describe('IconPicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof IconPicker>[0]>[] = [
+            // @ts-expect-error — the trigger writes its own `type`, `button`
+            { type: 'submit' },
+        ];
+        expect(written).toHaveLength(1);
     });
 });
