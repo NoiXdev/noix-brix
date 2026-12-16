@@ -246,6 +246,7 @@ function noop(): void {}
     <Button v-bind="need(Button)" @focus="noop" />
     <Button v-bind="need(Button)" type="button" />
     <Button v-bind="need(Button)" :disabled="true" />
+    <Button v-bind="need(Button)" target="_blank" />
     <CalendarView v-bind="need(CalendarView)" id="x" />
     <CalendarView v-bind="need(CalendarView)" title="x" />
     <CalendarView v-bind="need(CalendarView)" @click="noop" />
@@ -303,10 +304,12 @@ function noop(): void {}
     <Checkbox v-bind="need(Checkbox)" @click="noop" />
     <Checkbox v-bind="need(Checkbox)" @focus="noop" />
     <Checkbox v-bind="need(Checkbox)" type="button" />
+    <Checkbox v-bind="need(Checkbox)" target="_blank" />
     <Chip v-bind="need(Chip)" id="x" />
     <Chip v-bind="need(Chip)" title="x" />
     <Chip v-bind="need(Chip)" @click="noop" />
     <Chip v-bind="need(Chip)" @focus="noop" />
+    <Chip v-bind="need(Chip)" target="_blank" />
     <ChipGroup v-bind="need(ChipGroup)" id="x" />
     <ChipGroup v-bind="need(ChipGroup)" title="x" />
     <ChipGroup v-bind="need(ChipGroup)" @click="noop" />
@@ -320,6 +323,7 @@ function noop(): void {}
     <ColourPicker v-bind="need(ColourPicker)" @click="noop" />
     <ColourPicker v-bind="need(ColourPicker)" @focus="noop" />
     <ColourPicker v-bind="need(ColourPicker)" :disabled="true" />
+    <ColourPicker v-bind="need(ColourPicker)" target="_blank" />
     <Combobox v-bind="need(Combobox)" id="x" />
     <Combobox v-bind="need(Combobox)" title="x" />
     <Combobox v-bind="need(Combobox)" @click="noop" />
@@ -390,6 +394,7 @@ function noop(): void {}
     <CopyButton v-bind="need(CopyButton)" title="x" />
     <CopyButton v-bind="need(CopyButton)" @click="noop" />
     <CopyButton v-bind="need(CopyButton)" @focus="noop" />
+    <CopyButton v-bind="need(CopyButton)" target="_blank" />
     <CopyField v-bind="need(CopyField)" id="x" />
     <CopyField v-bind="need(CopyField)" title="x" />
     <CopyField v-bind="need(CopyField)" @click="noop" />
@@ -477,6 +482,7 @@ function noop(): void {}
     <Dropdown v-bind="need(Dropdown)" @click="noop" />
     <Dropdown v-bind="need(Dropdown)" @focus="noop" />
     <Dropdown v-bind="need(Dropdown)" :disabled="true" />
+    <Dropdown v-bind="need(Dropdown)" target="_blank" />
     <DurationField v-bind="need(DurationField)" id="x" />
     <DurationField v-bind="need(DurationField)" title="x" />
     <DurationField v-bind="need(DurationField)" @click="noop" />
@@ -519,6 +525,7 @@ function noop(): void {}
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" @click="noop" />
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" @focus="noop" />
     <FilterCheckMenu v-bind="need(FilterCheckMenu)" :disabled="true" />
+    <FilterCheckMenu v-bind="need(FilterCheckMenu)" target="_blank" />
     <FormField v-bind="need(FormField)" id="x" />
     <FormField v-bind="need(FormField)" title="x" />
     <FormField v-bind="need(FormField)" @click="noop" />
@@ -539,6 +546,7 @@ function noop(): void {}
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />
     <IconPicker v-bind="need(IconPicker)" @focus="noop" />
+    <IconPicker v-bind="need(IconPicker)" target="_blank" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" id="x" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" title="x" />
     <ImageCropDialog v-bind="need(ImageCropDialog)" @click="noop" />
@@ -615,6 +623,7 @@ function noop(): void {}
     <MenuTrigger v-bind="need(MenuTrigger)" @click="noop" />
     <MenuTrigger v-bind="need(MenuTrigger)" @focus="noop" />
     <MenuTrigger v-bind="need(MenuTrigger)" type="button" />
+    <MenuTrigger v-bind="need(MenuTrigger)" target="_blank" />
     <MoneyField v-bind="need(MoneyField)" id="x" />
     <MoneyField v-bind="need(MoneyField)" title="x" />
     <MoneyField v-bind="need(MoneyField)" @click="noop" />
@@ -626,6 +635,7 @@ function noop(): void {}
     <MorphSelect v-bind="need(MorphSelect)" @focus="noop" />
     <MorphSelect v-bind="need(MorphSelect)" type="button" />
     <MorphSelect v-bind="need(MorphSelect)" :disabled="true" />
+    <MorphSelect v-bind="need(MorphSelect)" target="_blank" />
     <MultiSelect v-bind="need(MultiSelect)" id="x" />
     <MultiSelect v-bind="need(MultiSelect)" title="x" />
     <MultiSelect v-bind="need(MultiSelect)" @click="noop" />
@@ -645,6 +655,7 @@ function noop(): void {}
     <NavMenuButton v-bind="need(NavMenuButton)" @click="noop" />
     <NavMenuButton v-bind="need(NavMenuButton)" @focus="noop" />
     <NavMenuButton v-bind="need(NavMenuButton)" :disabled="true" />
+    <NavMenuButton v-bind="need(NavMenuButton)" target="_blank" />
     <NavSection v-bind="need(NavSection)" id="x" />
     <NavSection v-bind="need(NavSection)" title="x" />
     <NavSection v-bind="need(NavSection)" @click="noop" />
@@ -659,6 +670,7 @@ function noop(): void {}
     <NotificationList v-bind="need(NotificationList)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" type="button" />
     <NotificationList v-bind="need(NotificationList)" :disabled="true" />
+    <NotificationList v-bind="need(NotificationList)" target="_blank" />
     <PageHeader v-bind="need(PageHeader)" id="x" />
     <PageHeader v-bind="need(PageHeader)" title="x" />
     <PageHeader v-bind="need(PageHeader)" @click="noop" />
@@ -749,6 +761,7 @@ function noop(): void {}
     <SearchSelect v-bind="need(SearchSelect)" @click="noop" />
     <SearchSelect v-bind="need(SearchSelect)" @focus="noop" />
     <SearchSelect v-bind="need(SearchSelect)" type="button" />
+    <SearchSelect v-bind="need(SearchSelect)" target="_blank" />
     <SectionNav v-bind="need(SectionNav)" id="x" />
     <SectionNav v-bind="need(SectionNav)" title="x" />
     <SectionNav v-bind="need(SectionNav)" @click="noop" />
@@ -770,6 +783,7 @@ function noop(): void {}
     <SelectField v-bind="need(SelectField)" @click="noop" />
     <SelectField v-bind="need(SelectField)" @focus="noop" />
     <SelectField v-bind="need(SelectField)" type="button" />
+    <SelectField v-bind="need(SelectField)" target="_blank" />
     <SelectGroup v-bind="need(SelectGroup)" id="x" />
     <SelectGroup v-bind="need(SelectGroup)" title="x" />
     <SelectGroup v-bind="need(SelectGroup)" @click="noop" />
@@ -803,6 +817,7 @@ function noop(): void {}
     <SelectTrigger v-bind="need(SelectTrigger)" @click="noop" />
     <SelectTrigger v-bind="need(SelectTrigger)" @focus="noop" />
     <SelectTrigger v-bind="need(SelectTrigger)" type="button" />
+    <SelectTrigger v-bind="need(SelectTrigger)" target="_blank" />
     <SelectValue v-bind="need(SelectValue)" id="x" />
     <SelectValue v-bind="need(SelectValue)" title="x" />
     <SelectValue v-bind="need(SelectValue)" @click="noop" />
@@ -878,11 +893,13 @@ function noop(): void {}
     <Switch v-bind="need(Switch)" @click="noop" />
     <Switch v-bind="need(Switch)" @focus="noop" />
     <Switch v-bind="need(Switch)" type="button" />
+    <Switch v-bind="need(Switch)" target="_blank" />
     <SwitchField v-bind="need(SwitchField)" id="x" />
     <SwitchField v-bind="need(SwitchField)" title="x" />
     <SwitchField v-bind="need(SwitchField)" @click="noop" />
     <SwitchField v-bind="need(SwitchField)" @focus="noop" />
     <SwitchField v-bind="need(SwitchField)" type="button" />
+    <SwitchField v-bind="need(SwitchField)" target="_blank" />
     <Table v-bind="need(Table)" id="x" />
     <Table v-bind="need(Table)" title="x" />
     <Table v-bind="need(Table)" @click="noop" />
@@ -986,4 +1003,5 @@ function noop(): void {}
     <UserMenu v-bind="need(UserMenu)" @focus="noop" />
     <UserMenu v-bind="need(UserMenu)" type="button" />
     <UserMenu v-bind="need(UserMenu)" :disabled="true" />
+    <UserMenu v-bind="need(UserMenu)" target="_blank" />
 </template>

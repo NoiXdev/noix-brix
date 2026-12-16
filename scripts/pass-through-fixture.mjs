@@ -101,6 +101,11 @@ export const TYPE_PROBES = Object.freeze({
     ButtonPassThrough: Object.freeze([
         probe('type', 'type="button"'),
         probe('disabled', ':disabled="true"'),
+        probe('target', 'target="_blank"'),
+    ]),
+    PlainButtonPassThrough: Object.freeze([
+        probe('type', 'type="button"'),
+        probe('disabled', ':disabled="true"'),
     ]),
     FieldPassThrough: Object.freeze([
         probe('name', 'name="x"'),

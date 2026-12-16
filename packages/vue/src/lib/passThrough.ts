@@ -110,6 +110,15 @@ export interface ButtonPassThrough
     type?: ButtonHTMLAttributes['type'] | AnchorHTMLAttributes['type'] | null;
 }
 
+/**
+ * A button's own attributes, beside the global ones, without a link's: for a component whose
+ * attributes land on a button in every branch and never on an anchor. `Button`, `MenuTrigger` and
+ * `SelectTrigger` take `ButtonPassThrough`, because each can be drawn as another element (`as`).
+ */
+export interface PlainButtonPassThrough extends ElementPassThrough, Partial<ButtonOwn> {
+    type?: ButtonHTMLAttributes['type'] | null;
+}
+
 type FieldOwn = Loose<
     Pick<
         InputHTMLAttributes,

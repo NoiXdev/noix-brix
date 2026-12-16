@@ -335,7 +335,8 @@ describe('typeProbes', () => {
             ),
             {
                 ElementPassThrough: [],
-                ButtonPassThrough: ['type', 'disabled'],
+                ButtonPassThrough: ['type', 'disabled', 'target'],
+                PlainButtonPassThrough: ['type', 'disabled'],
                 FieldPassThrough: ['name', 'autocomplete'],
                 CellPassThrough: ['colspan'],
                 SvgPassThrough: ['viewBox'],
@@ -357,7 +358,11 @@ describe('typeProbes', () => {
     it('leaves out a key an Omit takes out, and keeps only the keys a Pick keeps', () => {
         const attributes = (members) =>
             typeProbes('Wheel', members).map(({ attribute }) => attribute);
-        assert.deepEqual(attributes(["Omit<ButtonPassThrough, 'id' | 'disabled'>"]), ['type']);
+        assert.deepEqual(attributes(["Omit<ButtonPassThrough, 'id' | 'disabled'>"]), [
+            'type',
+            'target',
+        ]);
+        assert.deepEqual(attributes(["Omit<PlainButtonPassThrough, 'type'>"]), ['disabled']);
         assert.deepEqual(attributes(["Omit< FieldPassThrough, 'name' | 'autocomplete' >"]), []);
         assert.deepEqual(attributes(["Pick<FieldPassThrough, 'name' | 'form'>"]), ['name']);
         assert.deepEqual(attributes(["Omit< FieldPassThrough, | 'type' | 'autocomplete' >"]), [
