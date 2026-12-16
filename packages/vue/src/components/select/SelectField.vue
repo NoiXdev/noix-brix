@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { computed } from 'vue';
 import { SELECT_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -50,7 +50,7 @@ const props = withDefaults(
             required?: boolean;
             /** The trigger's height: `default`, or `sm` for a toolbar. */
             size?: 'sm' | 'default';
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'name'>
+        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'disabled' | 'name'>
     >(),
     { modelValue: undefined, placeholder: undefined, name: undefined, size: 'default' },
 );

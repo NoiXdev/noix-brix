@@ -772,7 +772,6 @@ function noop(): void {}
     <SelectField v-bind="need(SelectField)" @click="noop" />
     <SelectField v-bind="need(SelectField)" @focus="noop" />
     <SelectField v-bind="need(SelectField)" type="button" />
-    <SelectField v-bind="need(SelectField)" target="_blank" />
     <SelectGroup v-bind="need(SelectGroup)" id="x" />
     <SelectGroup v-bind="need(SelectGroup)" title="x" />
     <SelectGroup v-bind="need(SelectGroup)" @click="noop" />
