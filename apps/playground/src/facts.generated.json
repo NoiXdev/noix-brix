@@ -522,7 +522,7 @@
     "deps": ["@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 408,
+    "lines": 410,
     "roles": 13,
     "source": "brix",
     "tests": 1

@@ -15,8 +15,10 @@ const props = defineProps<
         /** The text the field starts with when no `v-model` is bound. */
         defaultValue?: string | number;
         /**
-         * The field's text. `T` is its type, taken from the bound value: a `string`, a `number`
-         * (a `type="number"` field, or the `.number` modifier), or either.
+         * The field's text. `T` is its type, taken from the bound value: a `string`, a `number`,
+         * or either. Only a `type="number"` field emits a number, and an emptied or unreadable
+         * one emits `''`, so a `number` model is the caller's promise: bind one only with
+         * `type="number"`, and expect `''` when the field is cleared.
          */
         modelValue?: T;
         /**
