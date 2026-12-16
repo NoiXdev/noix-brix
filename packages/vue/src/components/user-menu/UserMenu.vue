@@ -3,7 +3,7 @@ import { safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import EngineChild from '../../lib/EngineChild.vue';
-import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { useLinkDoor } from '../../lib/routerLink';
 import type { DrawnLink } from '../../lib/routerLink';
 import {
@@ -134,7 +134,7 @@ const props = defineProps<
          * navigation column's footer, which opens upward when `side` is absent.
          */
         trigger?: 'avatar' | 'row';
-    } & /* @vue-ignore */ Omit<ButtonPassThrough, 'name'>
+    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'name'>
 >();
 
 const emit = defineEmits<{

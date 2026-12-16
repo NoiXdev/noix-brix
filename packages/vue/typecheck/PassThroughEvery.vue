@@ -989,5 +989,4 @@ function noop(): void {}
     <UserMenu v-bind="need(UserMenu)" @focus="noop" />
     <UserMenu v-bind="need(UserMenu)" type="button" />
     <UserMenu v-bind="need(UserMenu)" :disabled="true" />
-    <UserMenu v-bind="need(UserMenu)" target="_blank" />
 </template>
