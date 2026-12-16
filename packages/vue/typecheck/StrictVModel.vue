@@ -13,6 +13,7 @@ import {
     Input,
     LimitedTextarea,
     SegmentedChoice,
+    Slider,
     Textarea,
     type SegmentedOption,
 } from '../src/index';
@@ -34,6 +35,12 @@ const benches: SegmentedOption[] = [
     { value: 'front', label: 'Front bench' },
     { value: 'back', label: 'Back bench' },
 ];
+/** One thumb and a range, the second a pair from the start. */
+const tubes = ref(6);
+const days = ref<[number, number]>([10, 40]);
+function kept(count: number): void {
+    tubes.value = count;
+}
 
 /** What a consumer reads off the exported component: the model's type with nothing bound. */
 type InputProps = Parameters<typeof Input>[0];
@@ -76,4 +83,8 @@ function seen(value: string): void {
         group-label="Wheel size"
     />
     <SegmentedChoice v-model="bench" :options="benches" group-label="Bench" />
+
+    <Slider v-model="tubes" :max="20" aria-label="Spare tubes" @commit="kept" />
+    <Slider v-model="days" :max="90" aria-label="Days to keep" />
+    <Slider aria-label="Unbound" />
 </template>

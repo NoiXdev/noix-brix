@@ -22,10 +22,10 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "number | [number, number]",
+            "type": "V",
             "required": false,
             "default": "undefined",
-            "description": "The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own.",
+            "description": "The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own. `V` is its type, taken from the bound value: `number` or `[number, number]`, or either when no model is bound.",
             "kind": "prop",
             "source": "brix"
           },
@@ -124,13 +124,13 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "value: number | [number, number]",
+            "payload": "value: V",
             "description": "Called with the new value as a thumb moves, in the shape of the value given.",
             "source": "brix"
           },
           {
             "name": "commit",
-            "payload": "value: number | [number, number]",
+            "payload": "value: V",
             "description": "Called with the value when a drag or a key press ends, if it changed.",
             "source": "brix"
           }

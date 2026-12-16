@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="V extends number | [number, number] = number | [number, number]">
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import {
     computed,
@@ -97,8 +97,12 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
     defineProps<
         {
-            /** The value: a number for one thumb, a pair for a range. Leave it out and the slider keeps its own. */
-            modelValue?: number | [number, number];
+            /**
+             * The value: a number for one thumb, a pair for a range. Leave it out and the slider
+             * keeps its own. `V` is its type, taken from the bound value: `number` or
+             * `[number, number]`, or either when no model is bound.
+             */
+            modelValue?: V;
             /** The lower bound. */
             min?: number;
             /** The upper bound. */
@@ -130,9 +134,9 @@ const props = withDefaults(
 );
 const emits = defineEmits<{
     /** Called with the new value as a thumb moves, in the shape of the value given. */
-    (e: 'update:modelValue', value: number | [number, number]): void;
+    (e: 'update:modelValue', value: V): void;
     /** Called with the value when a drag or a key press ends, if it changed. */
-    (e: 'commit', value: number | [number, number]): void;
+    (e: 'commit', value: V): void;
 }>();
 
 const attrs = useAttrs();
@@ -246,7 +250,8 @@ function emitValue(values: number[]): void {
     const next: number | [number, number] = isRange.value ? [values[0]!, values[1]!] : values[0]!;
     latest = [...values];
     model.set(next);
-    emits('update:modelValue', next);
+    // The shape follows the value given (`isRange`), which is the shape `V` was taken from.
+    emits('update:modelValue', next as V);
 }
 
 function onPointerDown(): void {
@@ -276,7 +281,7 @@ function onKeyDown(event: KeyboardEvent): void {
     if (next[0] === pair[0] && next[1] === pair[1]) return;
     emitValue(next);
     atStart = [...next];
-    emits('commit', next);
+    emits('commit', next as V);
 }
 
 /** Keeps focus on the thumb the gesture holds, where the engine moved it to the other. */
@@ -325,7 +330,7 @@ function onEngineCommit(): void {
         const now = latest;
         if (now.length === atStart.length && now.every((value, i) => value === atStart[i])) return;
         atStart = [...now];
-        emits('commit', isRange.value ? [now[0]!, now[1]!] : now[0]!);
+        emits('commit', (isRange.value ? [now[0]!, now[1]!] : now[0]!) as V);
     });
 }
 
