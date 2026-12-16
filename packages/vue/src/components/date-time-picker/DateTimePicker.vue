@@ -125,7 +125,7 @@ const props = withDefaults(
              */
             showTimeZone?: 'auto' | 'always' | 'never';
             class?: string;
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'id' | 'min' | 'max'>
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'id' | 'min' | 'max' | 'placeholder'>
     >(),
     {
         id: undefined,

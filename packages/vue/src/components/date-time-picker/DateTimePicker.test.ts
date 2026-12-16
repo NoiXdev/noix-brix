@@ -1006,3 +1006,14 @@ describe('DateTimePicker and the shared breakpoint', () => {
         expect(document.body.querySelector('[data-date="2026-11-05"]')).not.toBeNull();
     });
 });
+
+describe('DateTimePicker types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no placeholder, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof DateTimePicker>['$props']>[] = [
+            // @ts-expect-error — the field is given the picker's own `placeholder`, the typed format's
+            { placeholder: 'Pick a day' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
