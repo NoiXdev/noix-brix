@@ -539,15 +539,9 @@ describe('Combobox', () => {
         });
 
         it('keeps its own role, type and test hook against a consumer that passes others', () => {
-            render(
-                <Combobox
-                    value={null}
-                    options={options}
-                    role="textbox"
-                    type="number"
-                    data-testid="mine"
-                />,
-            );
+            // The type takes neither key (below), so the two arrive untyped, as from JavaScript.
+            const foreign: Record<string, string> = { role: 'textbox', type: 'number' };
+            render(<Combobox value={null} options={options} {...foreign} data-testid="mine" />);
             expect(input().type).toBe('text');
             expect(input().getAttribute('data-testid')).toBe('combobox-input');
         });
@@ -1109,5 +1103,20 @@ describe('Combobox', () => {
                 `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" type="text" value="Marta Lindqvist" aria-controls="ID0"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li class="px-2 py-1.5 text-xs text-muted-foreground">No matches</li></ul></div>"`,
             );
         });
+    });
+});
+
+describe('Combobox types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, role or autoComplete, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof Combobox>[0]>[] = [
+            // @ts-expect-error — the input writes its own `type`
+            { type: 'submit' },
+            // @ts-expect-error — the input writes its own `role`
+            { role: 'textbox' },
+            // @ts-expect-error — the input writes its own `autoComplete`
+            { autoComplete: 'on' },
+        ];
+        expect(written).toHaveLength(3);
     });
 });

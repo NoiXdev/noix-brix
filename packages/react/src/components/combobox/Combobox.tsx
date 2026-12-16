@@ -23,7 +23,7 @@ interface Option<T extends string | number> {
 
 export type ComboboxProps<T extends string | number = number> = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'size'
+    'value' | 'defaultValue' | 'children' | 'size' | 'type' | 'role' | 'autoComplete'
 > & {
     /**
      * The chosen option's id, or `null` for none. `null` is a controlled, empty field. `T` is the
