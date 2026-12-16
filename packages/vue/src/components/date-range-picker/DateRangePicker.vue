@@ -99,7 +99,7 @@ const props = withDefaults(
              */
             timeZone?: string;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'disabled'>
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'disabled' | 'placeholder'>
     >(),
     {
         disabled: false,
