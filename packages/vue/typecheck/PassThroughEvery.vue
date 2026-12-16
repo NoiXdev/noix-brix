@@ -621,7 +621,6 @@ function noop(): void {}
     <MoneyField v-bind="need(MoneyField)" @click="noop" />
     <MoneyField v-bind="need(MoneyField)" @focus="noop" />
     <MoneyField v-bind="need(MoneyField)" name="x" />
-    <MoneyField v-bind="need(MoneyField)" autocomplete="off" />
     <MorphSelect v-bind="need(MorphSelect)" id="x" />
     <MorphSelect v-bind="need(MorphSelect)" title="x" />
     <MorphSelect v-bind="need(MorphSelect)" @click="noop" />

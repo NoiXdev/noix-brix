@@ -99,7 +99,10 @@ const props = withDefaults(
             /** Greys the field out. */
             disabled?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'min' | 'max' | 'disabled'>
+        } & /* @vue-ignore */ Omit<
+            FieldPassThrough,
+            'placeholder' | 'min' | 'max' | 'disabled' | 'type' | 'inputmode' | 'autocomplete'
+        >
     >(),
     {
         modelValue: undefined,
