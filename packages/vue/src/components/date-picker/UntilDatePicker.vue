@@ -56,7 +56,7 @@ const props = withDefaults(
              */
             timeZone?: string;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ FieldPassThrough
+        } & /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled'>
     >(),
     {
         openEndLabel: undefined,
