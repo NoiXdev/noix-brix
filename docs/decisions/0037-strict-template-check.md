@@ -80,7 +80,8 @@ strict it is an unused directive and an error of its own.
 meet: seven sites, five of them shipped, bind a `string` to a field that emits `string | number`,
 a narrower union to a choice that emits `string`, or a `number` to a slider that emits a number or
 a pair. The repository's check runs with `strictTemplates: true` and
-`strictVModel: false`, and the sites are recorded in `docs/residuals.md`.
+`strictVModel: false`, and the sites are recorded in `docs/residuals.md`. (Superseded by the
+amendment of 2026-12-16, "a model typed by the value bound to it": the option is on.)
 
 **No shipped file leans on Node's types.** Each file that reads `process.env.NODE_ENV` declares
 `process` itself, narrowly, at module scope, which shadows Node's global where a program has it
@@ -89,15 +90,14 @@ expression and drops the warning from a production build.
 
 **The repository holds it.** `packages/vue/tsconfig.json` sets the option, so `pnpm typecheck` reads
 the sources, the suites and the usage examples strictly. The tarball proof type-checks two strict
-consumer applications without Node's types (`strictVModel: false` beside the option, for the reason
-above), one importing the barrel and one only a door, each with a template of its own, and fails on
-any error of their `vue-tsc`.
+consumer applications without Node's types (`strictVModel` on with the option since the amendment
+of 2026-12-16), one importing the barrel and one only a door, each with a template of its own, and
+fails on any error of their `vue-tsc`.
 
 ## Consequence
 
-A consumer may turn `strictTemplates` on and keep it on; until the `v-model` residual closes they
-set `strictVModel: false` beside it, or take the five errors from the package. The package's own
-files pass. A consumer's own template may hand every exported component the attributes it passes
+A consumer may turn `strictTemplates` on and keep it on, `strictVModel` included since the
+amendment of 2026-12-16. The package's own files pass. A consumer's own template may hand every exported component the attributes it passes
 through, so a consumer's `<Button type="submit" @click>` or `<Card id="job-1042">` is checked
 rather than rejected; the four components that draw no element of their own drop every attribute
 and stay rejected. The price is that a value of another kind than the element takes, which no one
@@ -201,3 +201,38 @@ is always omitted from that type, so the prop's own declaration is the only one.
 type, because each own type was narrower than the key's, and the script's suite holds it
 (`collisionProblems`, which reads the own props and emits through Vue's compiler and the type's
 keys through TypeScript).
+
+## Amendment (2026-12-16): a model typed by the value bound to it
+
+The owner decided that the four components whose `v-model` failed `strictVModel` become generic
+over their model, so that what each emits is the type of the value bound to it:
+
+- `Input`, `Textarea` and `LimitedTextarea`: `T extends string | number = string | number`, with
+  `modelValue?: T` and `update:modelValue` emitting `T`. `defaultValue` keeps `string | number`, so
+  it never narrows `T`. `LimitedTextarea` is the third because it hands its model to `Textarea` and
+  had the same gap.
+- `SegmentedChoice`: `V extends string = string`, shared by `modelValue`, `options`
+  (`SegmentedOption<V>[]`, the option type taking the same parameter) and the emit, so a union of
+  literals binds when the options are typed with it or written inline.
+- `Slider`: `V extends number | [number, number] = number | [number, number]`, shared by
+  `modelValue`, `update:modelValue` and `commit`, so one thumb reads back a `number` and a range a
+  `[number, number]`; the shape emitted was always the shape given.
+
+Each default is the type the component had, so a component bound to no model reads as before.
+`packages/vue/tsconfig.json` no longer sets `strictVModel: false`, and neither do the tarball
+proof's strict applications; the barrel's binds a `string` to an `Input`'s `v-model`.
+`packages/vue/typecheck/StrictVModel.vue` pins the shapes a consumer writes: a `string`, a
+`number`, a value that may be `undefined`, a union of literals, a pair, and no model.
+
+What it costs. The exported type of each is now a generic function rather than a component
+constructor, so `InstanceType<typeof Input>` (and of the other four) is an error where it compiled
+before; Vue's `ComponentInstance<typeof Input>` and the `ComponentProps` of
+`vue-component-type-helpers` read them. Vue compiles an open type parameter to a runtime prop type
+of `null`, so a development build no longer warns on a model of another kind; the prop and emit
+names are unchanged, and nothing rendered changes. A union model bound beside options typed plain
+`SegmentedOption` reads back `string`, which is the error the strict check is for; typing the
+options closes it. `v-model.number` and the other modifiers are still an unknown prop to a
+consumer's check, strict or not (the components declare no `modelModifiers`), as they were.
+
+If this turns out wrong: the default type parameters keep every unbound use as it was, so narrowing
+a model back means only taking the parameter out and restating `strictVModel: false`.

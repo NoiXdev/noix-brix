@@ -9,7 +9,6 @@
     "vitest.config.ts"
   ],
   "vueCompilerOptions": {
-    "strictTemplates": true,
-    "strictVModel": false
+    "strictTemplates": true
   }
 }

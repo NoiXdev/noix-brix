@@ -103,15 +103,21 @@ the defaults stay what they were:
 ## Check your templates strictly
 
 The package ships its `.vue` files, so your `vue-tsc` checks them under your own
-`vueCompilerOptions`. They pass `strictTemplates: true` (ADR 0037), with one exception for now:
-`strictVModel`, which the option turns on, reports five `v-model`s inside the package whose bound
-value is narrower than what the field emits (`docs/residuals.md`). Set it off beside the option:
+`vueCompilerOptions`. They pass `strictTemplates: true` (ADR 0037), `strictVModel` included:
 
 ```json
 {
-  "vueCompilerOptions": { "strictTemplates": true, "strictVModel": false }
+  "vueCompilerOptions": { "strictTemplates": true }
 }
 ```
+
+- **A model is typed by the value you bind to it.** `Input`, `Textarea` and `LimitedTextarea`
+  emit what their `v-model` holds, a `string` or a `number`; `SegmentedChoice` emits the type of
+  its options' values, so a union of literals binds when the options are typed with it
+  (`SegmentedOption<WheelSize>[]`) or written inline; `Slider` emits a `number` for one thumb and a
+  `[number, number]` for a range. Bound to no model, each emits what it did before. The five are
+  generic components, so a template ref is typed with Vue's `ComponentInstance<typeof Input>`
+  rather than `InstanceType<typeof Input>`.
 
 - **Importing the package adds attribute types to your program**, through the barrel and through
   every one of its own paths: any `data-*` attribute on an element, and any `data-*` (which a

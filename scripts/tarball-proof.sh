@@ -2889,11 +2889,12 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # The package ships its `.vue` files, so a consumer's checker reads them under the consumer's own
 # `vueCompilerOptions` (ADR 0037). Two applications install the three Vue-side tarballs, `vue`,
 # `typescript` and `vue-tsc`, and no Node types (`types` is empty, `@types/node` is not declared),
-# and type-check with `strictTemplates: true` (and `strictVModel: false`, the one part of the
-# option the package does not meet yet: `docs/residuals.md`). Each has an `App.vue` of its own,
-# with a `data-*` attribute on an element and attributes handed to a component, so the package's
-# attribute types have to reach the consumer's program, not only the package's:
-#   - the first imports the barrel and draws a `Button` with `type` and `@click`;
+# and type-check with `strictTemplates: true`, which turns `strictVModel` on with it. Each has an
+# `App.vue` of its own, with a `data-*` attribute on an element and attributes handed to a
+# component, so the package's attribute types have to reach the consumer's program, not only the
+# package's:
+#   - the first imports the barrel, draws a `Button` with `type` and `@click`, and binds a `string`
+#     to an `Input`'s `v-model`, which the field's generic model has to read back as a `string`;
 #   - the second imports only the QR code's door, and installs its generator, so it proves that
 #     the door's own entry brings the attribute types in, with no barrel in the program.
 # Either fails on any error its `vue-tsc` reports, in its own files or in the package's.
@@ -2937,7 +2938,7 @@ JSON
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "vueCompilerOptions": { "strictTemplates": true, "strictVModel": false },
+  "vueCompilerOptions": { "strictTemplates": true },
   "include": ["src"]
 }
 JSON
@@ -2968,9 +2969,10 @@ strict_vue_app "$STRICT_APP" brix-proof-strict-barrel-app ''
 cat >"$STRICT_APP/src/App.vue" <<'VUE'
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Badge, Button } from '@noix-dev/brix-vue';
+import { Badge, Button, Input } from '@noix-dev/brix-vue';
 
 const pressed = ref(0);
+const note = ref('Spoke tension first.');
 // A handler with a parameter of its own, which a consumer bound before the attributes were typed.
 function press(times?: number): void {
     pressed.value += times ?? 1;
@@ -2985,7 +2987,8 @@ function press(times?: number): void {
         <Button :value="pressed" :disabled="null" @click="press">Press</Button>
         <Button as="a" href="/jobs/1042" target="_blank">Job 1042</Button>
         <Badge data-testid="pressed" aria-label="Times pressed">{{ pressed }}</Badge>
-        <p id="hint">Spoke tension first.</p>
+        <Input v-model="note" aria-label="Note" />
+        <p id="hint">{{ note }}</p>
     </section>
 </template>
 VUE
@@ -2993,7 +2996,7 @@ strict_vue_check "$STRICT_APP" "barrel"
 # The same template under a check that is NOT strict, the default: typing the attributes a
 # component passes through must not reject what that check accepted before (ADR 0037). The handler
 # with its own parameter, the number and the `null` above are those shapes.
-sed 's/"strictTemplates": true, "strictVModel": false/"strictTemplates": false/' \
+sed 's/"strictTemplates": true/"strictTemplates": false/' \
     "$STRICT_APP/tsconfig.json" >"$STRICT_APP/tsconfig.loose.json"
 grep -q '"strictTemplates": false' "$STRICT_APP/tsconfig.loose.json" ||
     fail "the barrel application's loose tsconfig was not written"

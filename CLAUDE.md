@@ -2315,9 +2315,11 @@ code:
   language through `lib/pageLanguage.ts`. The React package makes no such promise ("For React
   contributors").
 - **The Vue sources pass a consumer's strict template check** (ADR 0037), because a consumer's
-  `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`
-  (with `strictVModel` off, `docs/residuals.md`), so `pnpm typecheck` reports any attribute a
-  template hands an element or a component that does not declare it. Every exported component is
+  `vue-tsc` reads them under its own options. `packages/vue/tsconfig.json` sets `strictTemplates`,
+  `strictVModel` with it, so `pnpm typecheck` reports any attribute a template hands an element or
+  a component that does not declare it, and any `v-model` whose bound value is narrower than what
+  the component emits: a model is typed by the value bound to it, with a type parameter whose
+  default is the type it had (`typecheck/StrictVModel.vue` pins the shapes). Every exported component is
   handed `id`, `title`, `@click` and `@focus` in `typecheck/PassThroughEvery.vue`, and the keys
   only the pass-through type it names carries, none, one or two (`TYPE_PROBES`: a button's `type`
   and `disabled`, a field's `name` and `autocomplete`, a cell's `colspan`, an icon's `viewBox`, a
