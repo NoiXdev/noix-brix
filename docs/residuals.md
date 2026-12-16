@@ -104,9 +104,6 @@ leaves:
   take the element's type, so a button's own keys (`disabled`, `name`, `value`, `form`, `type`)
   stay rejected. `TimeZoneSelect` takes the element's type, though its attributes fall through to
   `SearchSelect`, which takes the button's type less `id` and `disabled`.
-- **The slider's `tabindex` lands on its wrapper.** Only `id`, the naming `aria-*`, `disabled` and
-  `class` go to the thumbs (`ROUTED`, `slider/Slider.vue`); every other attribute, `tabindex`
-  included, lands on the root, which is not the control a keyboard reaches.
 - **The gate probes a few keys per type**: `id`, `title`, `@click` and `@focus` on every
   component, and one or two keys only its type carries (`TYPE_PROBES` in
   `scripts/pass-through-fixture.mjs`). The rest of each type's keys, and the values each key
@@ -116,8 +113,8 @@ leaves:
 
 The paths are under `packages/vue/src/components/` where not given whole.
 
-**Repair:** a decision on where the slider's `tabindex` belongs, on whether `NavItem` drops the
-button's four keys, and on whether a component that sets a typed key after the spread omits it.
+**Repair:** a decision on whether `NavItem` drops the button's four keys, and on whether a
+component that sets a typed key after the spread omits it.
 
 ### A counter carries its original host's spacing
 
@@ -6057,6 +6054,10 @@ right-to-left, the React playground, Safari and Firefox.
   (a range's thumb pushed onto the other, or Home and End), the family focuses the held thumb back
   with `focus()`. Whether the browser keeps `:focus-visible` on it after a keyboard press is not
   known; jsdom has no such state.
+- **A consumer's `tabindex` on the thumbs is held in jsdom only.** It goes to every thumb, and to
+  none while disabled; the Vue thumb is drawn through the engine's `as-child` so that its child's
+  `tabindex` wins over the engine's, which is written over the thumb's own attributes. That Tab
+  passes a slider given `-1` and that a pointer still focuses its thumb was not tried in a browser.
 - **The value at the end of a field's label line takes no page density.** `density.css` shrinks a
   field's label under `compact` and `dense`, and nothing names `form-field-label-end`, so on a dense
   form the value keeps the label's normal size beside a smaller label.

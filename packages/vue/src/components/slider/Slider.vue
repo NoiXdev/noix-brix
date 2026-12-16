@@ -90,7 +90,10 @@ defineOptions({ inheritAttrs: false });
  * the label contract (`sliderFrom`, `sliderTo`); `aria-describedby` and `aria-invalid` go to both.
  * `aria-invalid` draws the invalid look: the thumb's edge in `--destructive` with the halo.
  * `disabled` (or a `disabled` attribute, as `FormField` hands it) fades the whole slider by half
- * and takes no key and no pointer. Every other attribute, a listener included, lands on the root.
+ * and takes no key and no pointer. `tabindex` goes to every thumb, so `-1` takes a single slider or
+ * both ends of a range out of the tab order while the keys still work on a thumb that has focus; a
+ * disabled slider's thumbs stay out of it whatever is given. Every other attribute, a listener
+ * included, lands on the root.
  *
  * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
  */
@@ -191,6 +194,7 @@ const ROUTED = new Set([
     'aria-required',
     'disabled',
     'class',
+    'tabindex',
 ]);
 const rootAttrs = computed(() => {
     const out: Record<string, unknown> = {};
@@ -224,6 +228,19 @@ function thumbAttrs(index: number): Record<string, unknown> {
         'data-dragging': dragging.value && index === activeThumb() ? '' : undefined,
     };
 }
+
+/**
+ * A consumer's `tabindex`, for every thumb: `-1` takes a single slider or both ends of a range out
+ * of the tab order, and the keys still work on a thumb that has focus. Nothing while disabled, where
+ * the engine leaves the thumbs out of the tab order, and nothing when none is given, so the
+ * engine's own `0` stays. It is bound on the thumb's child (`as-child`), because the engine writes
+ * its own `tabindex` over the attributes the thumb is given, and a child's attribute wins over it.
+ */
+const thumbTabindex = computed((): { tabindex?: HTMLAttributes['tabindex'] } =>
+    attrs.tabindex === undefined || attrs.tabindex === null || isDisabled.value
+        ? {}
+        : { tabindex: attrs.tabindex as HTMLAttributes['tabindex'] },
+);
 
 /* ---- Moving -------------------------------------------------------------------------------- */
 
@@ -451,7 +468,10 @@ watch(
                         SLIDER_THUMB_INVALID,
                     )
                 "
-            />
+                as-child
+            >
+                <span v-bind="thumbTabindex" />
+            </SliderThumb>
         </SliderRoot>
         <!-- The value in a form: one field for one thumb, `name[]` for each end of a range. -->
         <template v-if="name">
