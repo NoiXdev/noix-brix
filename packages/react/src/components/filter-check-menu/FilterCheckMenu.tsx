@@ -22,7 +22,7 @@ import type { FilterCheckOption } from './filterCheckOption';
 
 export type FilterCheckMenuProps = Omit<
     ComponentPropsWithRef<'button'>,
-    'value' | 'defaultValue' | 'children' | 'onChange'
+    'value' | 'defaultValue' | 'children' | 'onChange' | 'type'
 > & {
     /** The panel's heading and the trigger's text, e.g. 'Job status'. */
     label: string;
