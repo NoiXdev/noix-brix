@@ -10,7 +10,10 @@ import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { Tooltip } from '../tooltip';
 
-export type RelativeTimeProps = Omit<ComponentProps<'time'>, 'children' | 'dateTime'> & {
+export type RelativeTimeProps = Omit<
+    ComponentProps<'time'>,
+    'children' | 'dateTime' | 'tabIndex'
+> & {
     /** The moment to word. A value that does not parse to a time is printed as it is. */
     datetime: Date | number | string;
     /**
