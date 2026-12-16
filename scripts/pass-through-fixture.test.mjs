@@ -324,6 +324,9 @@ describe('typeProbes', () => {
         assert.deepEqual(attributes(["Omit<ButtonPassThrough, 'id' | 'disabled'>"]), ['type']);
         assert.deepEqual(attributes(["Omit< FieldPassThrough, 'name' | 'autocomplete' >"]), []);
         assert.deepEqual(attributes(["Pick<FieldPassThrough, 'name' | 'form'>"]), ['name']);
+        assert.deepEqual(attributes(["Omit< FieldPassThrough, | 'type' | 'autocomplete' >"]), [
+            'name',
+        ]);
         assert.deepEqual(
             attributes(['LinkPassThrough', "Pick<ButtonPassThrough, 'disabled' | 'name'>"]),
             ['target', 'disabled'],

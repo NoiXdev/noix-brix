@@ -284,7 +284,8 @@ export function passThroughMembers(source) {
         );
 }
 
-const MEMBER = /^(?:(Omit|Pick)<\s*(\w+)\s*,\s*((?:'[^']*'\s*\|?\s*)+)>|(\w+))$/;
+// The union of keys may open with a bar, which Prettier writes when it breaks a long union.
+const MEMBER = /^(?:(Omit|Pick)<\s*(\w+)\s*,\s*\|?\s*((?:'[^']*'\s*\|?\s*)+)>|(\w+))$/;
 
 /**
  * The pass-through members of the component `name`, read from its `source` as `passThroughMembers`
