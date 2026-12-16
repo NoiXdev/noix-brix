@@ -18,7 +18,7 @@ import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { Callout } from '../callout';
-import { SegmentedChoice } from '../segmented-choice';
+import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
 import {
     DIFF_ADDED,
     DIFF_BODY,
@@ -230,7 +230,7 @@ function isMeta(row: DiffRow): boolean {
     return row.kind === 'line' && row.line.kind === 'meta';
 }
 
-const layoutOptions = computed(() => [
+const layoutOptions = computed<SegmentedOption<DiffLayout>[]>(() => [
     { value: 'unified', label: labels.value.diffViewUnified },
     { value: 'split', label: labels.value.diffViewSplit },
 ]);
