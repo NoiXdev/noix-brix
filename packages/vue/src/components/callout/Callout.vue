@@ -98,7 +98,7 @@ const props = withDefaults(
              * no dismiss control.
              */
             size?: 'md' | 'lg' | 'display';
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
     >(),
     {
         tone: 'info',
