@@ -41,7 +41,7 @@ import type { NavNavigate } from './navRegistry';
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
 
-export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> & {
+export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children' | 'title'> & {
     /** Reaches the row's element: the link, or the `div` of a row without `to`. */
     ref?: Ref<HTMLElement>;
     /** The destination, a path or a route object. With it the row is a link; without it a `div`. */

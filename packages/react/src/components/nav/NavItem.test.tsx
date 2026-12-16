@@ -419,8 +419,10 @@ describe('NavItem', () => {
         // bound after the consumer's, so a consumer's value is discarded even where the row
         // writes none (an expanded row). Pass `label` instead.
         it('discards a consumer aria-label and title, as the Vue row does', () => {
+            // The type takes no `title` (below), so it arrives untyped, as from JavaScript.
+            const foreign: Record<string, string> = { title: 'Mine' };
             const { container } = mountRow(
-                <NavItem to="/a" aria-label="Mine" title="Mine">
+                <NavItem to="/a" aria-label="Mine" {...foreign}>
                     Customers
                 </NavItem>,
             );
@@ -701,5 +703,16 @@ describe('NavItem', () => {
             expect(nameWarnings(warn)).toHaveLength(0);
             unmount();
         });
+    });
+});
+
+describe('NavItem types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no title, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof NavItem>[0]>[] = [
+            // @ts-expect-error — the row writes its own `title`, its text while the column is collapsed and none otherwise
+            { title: 'Brakes' },
+        ];
+        expect(written).toHaveLength(1);
     });
 });

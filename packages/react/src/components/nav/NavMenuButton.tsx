@@ -6,7 +6,7 @@ import { Button } from '../button';
 import { MenuIcon } from '../icon';
 import { navMenuButtonClass, navMenuDotClass } from './navClasses';
 
-export type NavMenuButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
+export type NavMenuButtonProps = Omit<ComponentProps<'button'>, 'children' | 'type'> & {
     /** What waits in the menu. Above 0 the button carries a dot and says the number. */
     waiting?: number;
 };

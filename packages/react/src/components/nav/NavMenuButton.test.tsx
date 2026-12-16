@@ -70,3 +70,14 @@ describe('NavMenuButton', () => {
         expect(button.getAttribute('data-slot')).toBe('button');
     });
 });
+
+describe('NavMenuButton types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof NavMenuButton>[0]>[] = [
+            // @ts-expect-error — the button is given `type="button"` after a consumer's props
+            { type: 'submit' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
