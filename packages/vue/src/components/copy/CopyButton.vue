@@ -68,7 +68,7 @@ const props = withDefaults(
             failedLabel?: string;
             /** Takes the button out of use. */
             disabled?: boolean;
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'value' | 'disabled'>
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'value' | 'disabled' | 'type'>
     >(),
     {
         value: undefined,

@@ -385,3 +385,14 @@ describe('CopyButton', () => {
         expect(nameOf(button())).toBe('Copy job link');
     });
 });
+
+describe('CopyButton types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const props: Partial<InstanceType<typeof CopyButton>['$props']> = {
+            // @ts-expect-error — the button is given `type="button"` after a consumer's attributes
+            type: 'submit',
+        };
+        expect(props).toBeTruthy();
+    });
+});

@@ -391,7 +391,6 @@ function noop(): void {}
     <CopyButton v-bind="need(CopyButton)" title="x" />
     <CopyButton v-bind="need(CopyButton)" @click="noop" />
     <CopyButton v-bind="need(CopyButton)" @focus="noop" />
-    <CopyButton v-bind="need(CopyButton)" type="button" />
     <CopyField v-bind="need(CopyField)" id="x" />
     <CopyField v-bind="need(CopyField)" title="x" />
     <CopyField v-bind="need(CopyField)" @click="noop" />
