@@ -481,3 +481,18 @@ describe('CronField, the builder', () => {
         expect(dialog()).toBeNull();
     });
 });
+
+describe('CronField types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no autoComplete, autoCapitalize or spellCheck, which it writes over a consumer's", () => {
+        const written: Partial<Parameters<typeof CronField>[0]>[] = [
+            // @ts-expect-error — the input writes its own `autoComplete`
+            { autoComplete: 'on' },
+            // @ts-expect-error — the input writes its own `autoCapitalize`
+            { autoCapitalize: 'on' },
+            // @ts-expect-error — the input writes its own `spellCheck`
+            { spellCheck: true },
+        ];
+        expect(written).toHaveLength(3);
+    });
+});

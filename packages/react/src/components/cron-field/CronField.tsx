@@ -49,7 +49,13 @@ import {
 
 export type CronFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'type' | 'children'
+    | 'value'
+    | 'defaultValue'
+    | 'type'
+    | 'children'
+    | 'autoComplete'
+    | 'autoCapitalize'
+    | 'spellCheck'
 > & {
     /** The expression as typed. Give it and the caller owns it. */
     value?: string;
