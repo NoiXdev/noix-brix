@@ -476,7 +476,6 @@ function noop(): void {}
     <Dropdown v-bind="need(Dropdown)" title="x" />
     <Dropdown v-bind="need(Dropdown)" @click="noop" />
     <Dropdown v-bind="need(Dropdown)" @focus="noop" />
-    <Dropdown v-bind="need(Dropdown)" type="button" />
     <Dropdown v-bind="need(Dropdown)" :disabled="true" />
     <DurationField v-bind="need(DurationField)" id="x" />
     <DurationField v-bind="need(DurationField)" title="x" />

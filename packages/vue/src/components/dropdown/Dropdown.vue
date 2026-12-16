@@ -69,7 +69,7 @@ const props = withDefaults(
             open?: boolean;
             /** Classes for the panel. `class` itself lands on the trigger. */
             panelClass?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ButtonPassThrough
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'type'>
     >(),
     { label: undefined, side: undefined, align: undefined, open: undefined, panelClass: undefined },
 );

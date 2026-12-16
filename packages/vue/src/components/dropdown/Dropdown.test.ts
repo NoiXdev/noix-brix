@@ -800,3 +800,14 @@ describe('Dropdown: a link row', () => {
         expect(at('open')?.tagName).toBe('A');
     });
 });
+
+describe('Dropdown types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof Dropdown>['$props']>[] = [
+            // @ts-expect-error — the trigger is given `type: 'button'` after a consumer's attributes
+            { type: 'submit' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
