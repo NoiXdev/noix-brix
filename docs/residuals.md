@@ -56,10 +56,15 @@ under `strictTemplates`, and `pnpm passthrough:check` holds that file to the exp
 leaves:
 
 - **Four components take no attribute.** `DROPS_ATTRIBUTES` in `scripts/pass-through-fixture.mjs`
-  names `SessionDialogs` (two `Dialog` roots and no `$attrs` binding), `Select`, `MenuRoot` and
-  `MenuSub` (each an engine root that draws no element). Vue drops an attribute given to them, and
+  names `Select`, `MenuRoot` and `MenuSub`, pure providers (each an engine root that draws no
+  element an attribute could go to), and `SessionDialogs`, which draws two `Dialog` roots, the
+  warning and the notice, and no element of its own. Vue drops an attribute given to them, and
   always has, so a strict consumer's `id`, `title` or listener on them stays an unknown prop: a
-  type would promise what is dropped.
+  type would promise what is dropped. The owner's decision of 2026-12-16 hands attributes on where
+  a component draws one element; for `SessionDialogs` an `id` handed to both dialogs would name
+  two, so which one takes it is left to the owner. The React twins type only their library
+  root's props (`Select`, `MenuRoot`), or their own (`MenuSub`, `SessionDialogs`), and take no
+  element's either.
 - **`NavItem` keeps four keys of the button's type.** It takes the link's type
   (`LinkPassThrough`) and, beside it, the button's own `disabled`, `name`, `value` and `form`,
   which the type it took before carried, though it draws a link or a `div` and never a button:

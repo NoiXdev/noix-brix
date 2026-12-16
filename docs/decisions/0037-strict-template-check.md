@@ -249,3 +249,22 @@ The React `SegmentedChoice` takes the same parameter over `value`, `defaultValue
 
 If this turns out wrong: the default type parameters keep every unbound use as it was, so narrowing
 a model back means only taking the parameter out and restating `strictVModel: false`.
+
+## Amendment (2026-12-16): the owner's four decisions on what a component hands on
+
+The owner decided four things on 2026-12-16. Each is recorded here with what it cost.
+
+1. **A model is typed by the value bound to it.** The amendment above, "a model typed by the value
+   bound to it", is that decision and its cost.
+2. **A consumer's `tabindex` on a `Slider` goes to the thumbs**, in both packages: every thumb
+   takes it, the root and a range's group none, and a disabled slider's thumbs stay out of the tab
+   order whatever is given. It is a change of behaviour: `-1` used to leave both thumbs in the tab
+   order and `0` to make the root a tab stop. The engine writes its own `tabindex` over the
+   attributes a Vue thumb is given, so the thumb is drawn `as-child` over a `span` whose binding
+   wins; with no `tabindex` the markup is the one before, which the suites pin byte for byte.
+3. **A component that draws one element of its own hands its attributes to it.** None of the four
+   in `DROPS_ATTRIBUTES` does, so all four rows stay and none changed: `Select`, `MenuRoot` and
+   `MenuSub` are pure providers, whose engine roots draw no element an attribute could go to, and
+   `SessionDialogs` draws two `Dialog` roots and no element of its own, where an `id` handed to
+   both would name two dialogs. Which of the two takes it is left to the owner. The Consequence
+   above calls the four "components that draw no element of their own"; that is true of three.

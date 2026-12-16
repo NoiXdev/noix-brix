@@ -42,24 +42,26 @@ export const PROBES = Object.freeze([
 /**
  * Components whose attributes land on no element (a fragment root with no `$attrs` binding, or
  * `inheritAttrs: false` with the attributes unused). They are not typed, because a type would
- * promise what is dropped; each row says why.
+ * promise what is dropped; each row says why. A component that draws exactly one element of its
+ * own hands its attributes to it instead (the owner's decision of 2026-12-16): three rows are pure
+ * providers, and the fourth draws two elements and none of its own.
  */
 export const DROPS_ATTRIBUTES = Object.freeze([
     Object.freeze({
         name: 'SessionDialogs',
-        reason: 'two `Dialog` roots and no `$attrs` binding, so Vue drops every attribute a consumer passes',
+        reason: "two `Dialog` roots, the warning and the notice, and no element of its own: an `id` handed to both would name two dialogs, so which one takes it is the owner's call; until then Vue drops every attribute",
     }),
     Object.freeze({
         name: 'Select',
-        reason: "its only root is the engine's `SelectRoot`, a provider that draws no element, so an attribute falls onto nothing",
+        reason: "a pure provider: its only root is the engine's `SelectRoot`, which draws only the hidden native select a named select submits and never an attribute's element, so an attribute falls onto nothing",
     }),
     Object.freeze({
         name: 'MenuRoot',
-        reason: "its only root is the engine's `DropdownMenuRoot`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
+        reason: "a pure provider: its only root is the engine's `DropdownMenuRoot`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
     }),
     Object.freeze({
         name: 'MenuSub',
-        reason: "its only root is the engine's `DropdownMenuSub`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
+        reason: "a pure provider: its only root is the engine's `DropdownMenuSub`, whose popper root has `inheritAttrs: false` and draws only its slot, so an attribute falls onto nothing",
     }),
 ]);
 
