@@ -488,3 +488,18 @@ describe('DurationField', () => {
         expect(input.classes()).toContain('text-end');
     });
 });
+
+describe('DurationField types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no type, inputmode or autocomplete, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof DurationField>['$props']>[] = [
+            // @ts-expect-error — the input writes its own `type`
+            { type: 'submit' },
+            // @ts-expect-error — the input writes its own `inputmode`
+            { inputmode: 'text' },
+            // @ts-expect-error — the input writes its own `autocomplete`
+            { autocomplete: 'on' },
+        ];
+        expect(written).toHaveLength(3);
+    });
+});

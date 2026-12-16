@@ -483,7 +483,6 @@ function noop(): void {}
     <DurationField v-bind="need(DurationField)" @click="noop" />
     <DurationField v-bind="need(DurationField)" @focus="noop" />
     <DurationField v-bind="need(DurationField)" name="x" />
-    <DurationField v-bind="need(DurationField)" autocomplete="off" />
     <EmptyState v-bind="need(EmptyState)" id="x" />
     <EmptyState v-bind="need(EmptyState)" title="x" />
     <EmptyState v-bind="need(EmptyState)" @click="noop" />

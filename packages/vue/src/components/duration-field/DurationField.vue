@@ -87,7 +87,14 @@ const props = withDefaults(
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<
             FieldPassThrough,
-            'min' | 'max' | 'step' | 'placeholder' | 'disabled'
+            | 'min'
+            | 'max'
+            | 'step'
+            | 'placeholder'
+            | 'disabled'
+            | 'type'
+            | 'inputmode'
+            | 'autocomplete'
         >
     >(),
     {
