@@ -68,7 +68,10 @@ const props = withDefaults(
             disabled?: boolean;
             /** Offers a quick-create row for a typed term that matches no option exactly. */
             creatable?: boolean;
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'placeholder' | 'disabled'>
+        } & /* @vue-ignore */ Omit<
+            FieldPassThrough,
+            'placeholder' | 'disabled' | 'type' | 'role' | 'autocomplete'
+        >
     >(),
     {
         placeholder: undefined,

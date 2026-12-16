@@ -325,7 +325,6 @@ function noop(): void {}
     <Combobox v-bind="need(Combobox)" @click="noop" />
     <Combobox v-bind="need(Combobox)" @focus="noop" />
     <Combobox v-bind="need(Combobox)" name="x" />
-    <Combobox v-bind="need(Combobox)" autocomplete="off" />
     <CommentAttachment v-bind="need(CommentAttachment)" id="x" />
     <CommentAttachment v-bind="need(CommentAttachment)" title="x" />
     <CommentAttachment v-bind="need(CommentAttachment)" @click="noop" />
