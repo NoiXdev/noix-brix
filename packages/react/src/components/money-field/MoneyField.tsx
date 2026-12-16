@@ -21,7 +21,7 @@ declare const process: { env: { NODE_ENV?: string } };
 
 export type MoneyFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step'
+    'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step' | 'inputMode' | 'autoComplete'
 > & {
     /** The amount in whole minor units, `null` when empty. Give it and the caller owns it. */
     value?: number | null;
