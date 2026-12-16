@@ -18,8 +18,9 @@ function looseToNumber(text: string): string | number {
  * sees the model as it was. What they do is what the directive did without modifiers (the
  * consumer's `v-model.trim` and `.number` are applied by Vue where the field emits):
  *
- * - `input` writes the text, as a number when the field is `type="number"`, and does nothing while
- *   an input method composes;
+ * - `input` writes the text, as a number when the rendered field is `type="number"` (read from the
+ *   element, so a consumer's `type` counts only where it reaches the element, as on `Input`), and
+ *   does nothing while an input method composes;
  * - `compositionstart` opens that state, and `compositionend` or `change` closes it and
  *   dispatches the `input` event the browser held back;
  * - the value is written into the field as the directive wrote it: in a server render into the
@@ -47,8 +48,10 @@ export function useTextFieldModel(
     const own: Record<string, Listener> = {
         onInput(event) {
             if (composing) return;
-            const text = (event.target as Field).value;
-            model.value = attrs.type === 'number' ? looseToNumber(text) : text;
+            const field = event.target as Field;
+            // The element's own type, never the consumer's attribute: a field that writes its own
+            // `type` after the attributes (a search field, a chip input, a textarea) stays text.
+            model.value = field.type === 'number' ? looseToNumber(field.value) : field.value;
         },
         onChange: endComposition,
         onCompositionstart() {

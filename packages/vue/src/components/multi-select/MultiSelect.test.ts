@@ -141,6 +141,21 @@ describe('MultiSelect', () => {
         ).toEqual(['Mara Linden']);
     });
 
+    it("filters on typed digits as text under a consumer's type, which it writes over", async () => {
+        const { wrapper, input } = render({
+            type: 'number',
+            options: [
+                { value: 'cassette', label: '12-speed cassette' },
+                { value: 'chain', label: 'Chain' },
+            ],
+        });
+        expect(input().attributes('type')).toBe('text');
+        await input().setValue('12');
+        const rows = wrapper.findAll('[role="option"]');
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.text()).toContain('12-speed cassette');
+    });
+
     it('keeps chips removable at the limit', async () => {
         const { wrapper, input } = render({ modelValue: ['mara', 'pavel', 'hannah'], max: 3 });
         expect(input().attributes('readonly')).toBeDefined();

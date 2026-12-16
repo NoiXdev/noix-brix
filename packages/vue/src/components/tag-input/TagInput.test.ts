@@ -244,6 +244,16 @@ describe('TagInput', () => {
         expect(offered.input().attributes('aria-expanded')).toBe('false');
     });
 
+    it("keeps typed text a string under a consumer's type, which it writes over", async () => {
+        const { wrapper, changes, input } = render({
+            type: 'number',
+            suggestions: [{ value: '12-speed', label: '12-speed' }],
+        });
+        expect(input().attributes('type')).toBe('text');
+        await type(wrapper, '12', 'Enter');
+        expect(changes.at(-1)).toEqual(['12']);
+    });
+
     const suggestions = [
         { value: 'wheel-true', label: 'wheel-true' },
         { value: 'wheel-build', label: 'wheel-build' },

@@ -17,6 +17,12 @@ describe('Textarea', () => {
         expect(wrapper.props('modelValue')).toBe('Replace the rear brake pads');
     });
 
+    it("emits text under a consumer's type, which a textarea has no use for", async () => {
+        const wrapper = mount(Textarea, { props: { modelValue: '' }, attrs: { type: 'number' } });
+        await wrapper.get('textarea').setValue('12');
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['12']);
+    });
+
     it('passes native attributes through', () => {
         const wrapper = mount(Textarea, { attrs: { rows: '4', placeholder: 'What is wrong?' } });
         expect(wrapper.get('textarea').attributes('rows')).toBe('4');

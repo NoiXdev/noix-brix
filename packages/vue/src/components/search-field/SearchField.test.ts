@@ -397,6 +397,13 @@ describe('SearchField', () => {
         expect(input.classes()).not.toContain('w-64');
     });
 
+    it("keeps the text a string under a consumer's type, which it writes over", async () => {
+        const { input, text } = harness({ type: 'number' });
+        expect(input.type).toBe('search');
+        await type(input, '12');
+        expect(text.value).toBe('12');
+    });
+
     it('draws a glyph of the caller in place of the magnifier', () => {
         const wrapper = mount(SearchField, {
             slots: { icon: () => h('svg', { 'data-testid': 'own' }) },
