@@ -93,7 +93,7 @@ defineOptions({ inheritAttrs: false });
  * and takes no key and no pointer. `tabindex` goes to every thumb, so `-1` takes a single slider or
  * both ends of a range out of the tab order while the keys still work on a thumb that has focus; a
  * disabled slider's thumbs stay out of it whatever is given. Every other attribute, a listener
- * included, lands on the root.
+ * included, lands on the root, but `role`, which the root writes itself and the type omits.
  *
  * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
  */
@@ -130,7 +130,7 @@ const props = withDefaults(
             /** Draws a tick under the track at every step, up to 21 stops. */
             ticks?: boolean;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
     >(),
     // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled value.
     { modelValue: undefined, min: 0, max: 100, step: 1, format: undefined, marker: undefined },
