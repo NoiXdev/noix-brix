@@ -592,7 +592,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show 4 entries\", or the count at compact density), unwashed, on a card"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card"
     },
     {
       "text": "--muted-foreground",

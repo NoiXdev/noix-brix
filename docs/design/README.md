@@ -3283,7 +3283,7 @@ family. The gutter on the washes has no spelling and is in `docs/residuals.md` (
 - **"No changes".** Two equal texts, or neither text, draw one line in `--syntax-comment` on the
   surface and no counts; the mockup does not show the case.
 - **The approximate diff past the budget.** Past `maxLines` changed lines the warning callout is
-  drawn with the real count ("48000 changed lines, more than 20000."), and past the search's
+  drawn with the real count ("Changed lines: 48000, more than 20000."), and past the search's
   distance or work bound the region between the common start and end is one removal and one
   addition, with "The comparison was simplified" in the callout. The mockup draws the warning only.
 - **Held-back rows are always one press away.** The mockup draws Show all under a cut diff and no
@@ -3346,7 +3346,7 @@ Shipped in both packages as the family `json-viewer` (`JsonViewer`, types `JsonP
 `parseJsonPath`, `matchJsonPath`, `initialCollapsed`, `jsonText`). Alternative A: the fold button
 and the copy buttons are in the Tab order, line by line, inside one region that is a tab stop of
 its own (owner decision O3). Keys, strings and numbers in the code editor's syntax roles, a folded
-node as `{…} 4 keys` with the count in `--syntax-comment` italic, and a masked value as the lock
+node as `{…} keys: 4` with the count in `--syntax-comment` italic, and a masked value as the lock
 and "hidden" in `--syntax-attribute` italic (decision 1, O4).
 
 **Contract.** No new entry. The gutter indicator and the code-surface ring indicator name this
@@ -3806,7 +3806,7 @@ express are in `docs/residuals.md`.
   (`absolute end-2.5 top-2.5`, with `pe-8` kept free in the header), so the tab order is the card
   stop and then the button, as the brief orders it, while a screen reader reads the heading and
   the count first.
-- **The count is drawn `aria-hidden` beside a hidden name** ("5 cards, limit 4"), not named with
+- **The count is drawn `aria-hidden` beside a hidden name** ("Cards: 5, limit 4"), not named with
   `aria-label` on a `span`, which a generic element does not take.
 - **The refusal is announced in a second live region**, `role="alert"` (`board-alert`), beside the
   polite one, because a region's politeness cannot be switched reliably while it is in the page.
@@ -4694,7 +4694,7 @@ Approved in the stage-3c mockup (`docs/design/stage-3c-page-and-shell.html`, "No
 owner decision O15.
 
 - When `unreadCount` is larger than the unread rows listed, the panel ends with a foot line,
-  "Showing the latest 8 of 30 unread." (`notificationsShowing`), 12.5px `--muted-foreground` on
+  "Showing the latest unread: 8 of 30." (`notificationsShowing`), 12.5px `--muted-foreground` on
   `--popover` (an enforced pair) under a `--border` rule, centred, and the `see-all` slot
   (`seeAll` in React) after it with `ms-1`. It is not live; it is read with the panel. It is not
   drawn while the list is loading, nor when no unread row is listed (an empty list included); with
@@ -5079,7 +5079,7 @@ search runs over what the filter shows.
   search field is `type="search"`, so a browser may draw its own clear control.
 - **ArrowDown and ArrowUp in the search field step the hits**, as Enter and Shift+Enter do.
 - **The count counts what it can reach**: the search stops at 1 000 hits ("1000+"), and the
-  filter's output at 1 000 results ("1000+ results", with a notice under the toolbar). The cap is
+  filter's output at 1 000 results ("Results: 1000+", with a notice under the toolbar). The cap is
   on the output only: every step before it may produce up to 100 000 items
   (`JSON_FILTER_WORK_LIMIT`), so a `select()` over a 2 000-item list sees all of them and counts
   every match; past either cap the view says it was cut. `..` descends at most 100 levels.
@@ -5144,8 +5144,9 @@ the change).
 The owner approved the arrangement from a mockup on 2026-12-10: a group is an ordinary entry whose
 line is the summary ("Jonas Brandt fitted 4 parts"), with its time the span of its entries
 ("11:05 – 11:40"); under that line a text toggle with a chevron and the count ("Show 4 entries",
-"Hide 4 entries"); open, the entries are compact dot rows on lines of their own, indented under
-the group's text behind a 1px guide line. Shipped in both packages, from the family's own classes.
+"Hide 4 entries", shipped as "Show entries: 4" and "Hide entries: 4"); open, the entries are
+compact dot rows on lines of their own, indented under the group's text behind a 1px guide
+line. Shipped in both packages, from the family's own classes.
 
 An item is a group when it has `children`, or a `childCount` while `children` is empty (so an
 application can load them when the group first opens; `childrenLoading` draws two skeleton rows in
@@ -5200,7 +5201,7 @@ both densities, with and without the other slots).
 - **The span reads "11:05 – to 11:40" to assistive technology**: the dash is hidden and the change
   diff's hidden "to" (`changeTo`) stands in for it, as in a state change.
 - **At compact density the toggle is the count and the chevron**, at the end of the one line, with
-  `aria-label` saying "Show 4 entries"; the visible count is part of that name.
+  `aria-label` saying "Show entries: 4"; the visible count is part of that name.
 - **`at` is optional on `TimelineItem` now**, because a group may leave it out. An entry that is
   not a group and has no `at` draws no time.
 - **The list's id is a counter (`brix-timeline-group-N`), not `useId()`**, so that an entry that is
@@ -5208,8 +5209,8 @@ both densities, with and without the other slots).
 - **The Vue entry draws the group's parts through a `v-for` over none or one**, not a `v-if`, so
   that an entry with no group and no actions leaves no comment node behind (the pins hold that).
 - **Wording**: `timelineShowEntries`, `timelineShowEntriesOne`, `timelineHideEntries`,
-  `timelineHideEntriesOne` in the label contract (EN "Show {count} entries" / "Show 1 entry", DE
-  "{count} Einträge zeigen" / "1 Eintrag zeigen", and the same with hide and verbergen); the
+  `timelineHideEntriesOne` in the label contract (EN "Show entries: {count}" / "Show 1 entry", DE
+  "Einträge zeigen: {count}" / "1 Eintrag zeigen", and the same with hide and verbergen); the
   singular is its own key, as `notificationsShowingOne` is.
 
 Both playgrounds carry "Entries that belong together" (a job's four status changes as one group,
@@ -5263,8 +5264,8 @@ the live expression in a bordered box, its description or its refusal, and its n
 - **An empty field after an edit is refused** (`empty`, "Enter a schedule."); an empty field
   nobody touched says nothing.
 - **A valid schedule can show no runs**: the search is bounded to 8 years (`CRON_SEARCH_YEARS`),
-  so 29 February on a Sunday says "No run in the next 8 years." A schedule no month allows at all
-  (`0 0 31 2 *`) is refused as `never-runs`.
+  so 29 February on a Sunday says "No run in the coming years. Years searched: 8." A schedule no
+  month allows at all (`0 0 31 2 *`) is refused as `never-runs`.
 - **Weekday names are `Intl`'s short names** in the field's language ("Mo." in German, where the
   mockup writes "Mo").
 - **A run in another year names its year.** The mockup's runs all fall in one year. A run whose
