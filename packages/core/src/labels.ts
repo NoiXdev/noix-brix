@@ -132,6 +132,11 @@ export interface UiLabels {
     tableSortAscending: string;
     /** Follows a sort choice's name in the sort menu: the descending entry. */
     tableSortDescending: string;
+    /**
+     * The name of a card list's sort control while a sort is in force; `{column}` is the sorted
+     * column's words, `{direction}` the direction's (`tableSortAscending` or `tableSortDescending`).
+     */
+    tableSortNamed: string;
     /** The build stamp's tooltip for a known build; `{version}` is the version. */
     buildStampTitle: string;
     /** The build stamp's tooltip when there is no build behind it. */

@@ -32,6 +32,11 @@ export interface DataTableColumn {
     headClass?: string;
     /** Classes on the body cells only, after `class`. */
     cellClass?: string;
+    /**
+     * `false` leaves the column out of a data table's card (`cardsBelow`); it stays in the table
+     * and in the column menu. The card's title and status columns are drawn whatever it says.
+     */
+    card?: boolean;
 }
 
 export interface DataTableSortChoice {

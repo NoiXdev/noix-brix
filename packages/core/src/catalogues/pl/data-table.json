@@ -28,6 +28,8 @@
   "tableSortClear": "Wyczyść sortowanie",
   "tableSortAscending": "A–Z",
   "tableSortDescending": "Z–A",
+  "tableSortNamed": "Sortowanie według: {column}, {direction}",
+  "descriptionEmpty": "Nie ustawiono",
   "sortableListHandle": "Zmień kolejność: {label}, pozycja {position} z {count}",
   "sortableListInstructions": "Naciśnij Spację lub Enter, aby podnieść. Strzałki przesuwają. Spacja lub Enter upuszcza. Escape anuluje.",
   "sortableListFixed": "{label}, stała pozycja",

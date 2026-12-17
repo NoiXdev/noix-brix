@@ -293,6 +293,7 @@
   "tableSortClear": "Wyczyść sortowanie",
   "tableSortAscending": "A–Z",
   "tableSortDescending": "Z–A",
+  "tableSortNamed": "Sortowanie według: {column}, {direction}",
   "buildStampTitle": "Kompilacja {version}",
   "buildStampDev": "Kompilacja deweloperska, nie wydanie",
   "notificationsName": "Powiadomienia",

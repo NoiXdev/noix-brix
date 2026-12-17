@@ -28,6 +28,8 @@
   "tableSortClear": "Sortierung aufheben",
   "tableSortAscending": "A–Z",
   "tableSortDescending": "Z–A",
+  "tableSortNamed": "Sortiert nach: {column}, {direction}",
+  "descriptionEmpty": "Nicht gesetzt",
   "sortableListHandle": "{label} verschieben, Position {position} von {count}",
   "sortableListInstructions": "Mit Leertaste oder Enter aufnehmen. Pfeiltasten verschieben. Leertaste oder Enter legt ab. Escape bricht ab.",
   "sortableListFixed": "{label}, fest an seinem Platz",

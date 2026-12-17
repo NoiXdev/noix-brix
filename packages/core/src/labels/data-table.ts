@@ -2,6 +2,7 @@
 // table of defaults.
 import type { UiLabels } from '../labels';
 import {
+    descriptionEmpty,
     noMatches,
     reset,
     search,
@@ -26,6 +27,7 @@ import {
 const dataTable = {
     tableLoading,
     tableActions,
+    descriptionEmpty,
     search,
     searchIn,
     noMatches,
@@ -65,6 +67,7 @@ const dataTable = {
     tableSortClear: 'Clear sort',
     tableSortAscending: 'A–Z',
     tableSortDescending: 'Z–A',
+    tableSortNamed: 'Sort by: {column}, {direction}',
 } satisfies Partial<UiLabels>;
 
 /** The labels the data table family reads, with their English defaults. */

@@ -293,6 +293,7 @@
   "tableSortClear": "Clear sort",
   "tableSortAscending": "A–Z",
   "tableSortDescending": "Z–A",
+  "tableSortNamed": "Sort by: {column}, {direction}",
   "buildStampTitle": "Build {version}",
   "buildStampDev": "Development build, not a release",
   "notificationsName": "Notifications",

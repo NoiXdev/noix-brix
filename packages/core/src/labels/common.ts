@@ -45,6 +45,9 @@ export const variants: UiLabels['variants'] = 'variants';
 /** The `tableLoading` label's English default. */
 export const tableLoading: UiLabels['tableLoading'] = 'Loading data…';
 
+/** The `descriptionEmpty` label's English default. */
+export const descriptionEmpty: UiLabels['descriptionEmpty'] = 'Not set';
+
 /** The `tableActions` label's English default. */
 export const tableActions: UiLabels['tableActions'] = 'Actions';
 

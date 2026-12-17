@@ -1,10 +1,11 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { descriptionEmpty } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const descriptionList = {
-    descriptionEmpty: 'Not set',
+    descriptionEmpty,
     descriptionCopy: 'Copy {label}',
 } satisfies Partial<UiLabels>;
 
