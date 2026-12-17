@@ -34,7 +34,7 @@ describe('the notification list page', () => {
         await page.get('[data-testid="notifications-foot"] button').trigger('click');
         await flushPromises();
         const foot = document.querySelector('[data-testid="notification-foot"]')!;
-        expect(foot.textContent).toContain('Showing the latest 8 of 30 unread.');
+        expect(foot.textContent).toContain('Showing the latest unread: 8 of 30.');
         expect(foot.querySelector('a')!.textContent).toBe('See all');
         page.unmount();
     });

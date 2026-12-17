@@ -306,7 +306,7 @@
   "notificationsEmpty": "Keine Benachrichtigungen",
   "notificationsLoading": "Benachrichtigungen werden geladen",
   "notificationsCount": "Benachrichtigungen: {count}",
-  "notificationsShowing": "Die neuesten {shown} von {total} ungelesenen werden angezeigt.",
+  "notificationsShowing": "Die neuesten ungelesenen werden angezeigt: {shown} von {total}.",
   "notificationsShowingOne": "Die neueste von {total} ungelesenen wird angezeigt.",
   "resultWindowName": "Suchen und springen zu",
   "resultWindowField": "Suche",

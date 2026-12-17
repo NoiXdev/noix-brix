@@ -15,7 +15,7 @@ const notificationList = {
     notificationsEmpty: 'No notifications',
     notificationsLoading: 'Loading notifications',
     notificationsCount: 'Notifications: {count}',
-    notificationsShowing: 'Showing the latest {shown} of {total} unread.',
+    notificationsShowing: 'Showing the latest unread: {shown} of {total}.',
     notificationsShowingOne: 'Showing the latest of {total} unread.',
 } satisfies Partial<UiLabels>;
 

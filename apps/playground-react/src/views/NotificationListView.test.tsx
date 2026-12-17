@@ -44,7 +44,7 @@ describe('the notification list page', () => {
         fireEvent.click(byTestid('notifications-foot')!.querySelector('button')!);
         await settle();
         const foot = byTestid('notification-foot')!;
-        expect(foot.textContent).toContain('Showing the latest 8 of 30 unread.');
+        expect(foot.textContent).toContain('Showing the latest unread: 8 of 30.');
         expect(foot.querySelector('a')!.textContent).toBe('See all');
     });
 

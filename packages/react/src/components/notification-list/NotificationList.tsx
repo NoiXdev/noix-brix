@@ -208,8 +208,8 @@ function defined<T extends object>(props: T): T {
  * - **`cap` has no default**: without it the count reads in full, and with it an unread count
  *   above `cap` reads `cap+`.
  * - **The foot line says how many more are unread.** When `unreadCount` is larger than the
- *   unread rows listed and at least one is listed, the panel ends with "Showing the latest 8 of 30
- *   unread." (`notificationsShowing`; `notificationsShowingOne` for one row), not live, and the
+ *   unread rows listed and at least one is listed, the panel ends with "Showing the latest unread: 8
+ *   of 30." (`notificationsShowing`; `notificationsShowingOne` for one row), not live, and the
  *   `seeAll` content after it, such as a link to every notification. Without `unreadCount`, or
  *   with no unread row listed, there is no foot. It assumes `items` is the latest-first window of
  *   the unread: under a filter that narrows the list, "latest" is the page's claim to keep true.

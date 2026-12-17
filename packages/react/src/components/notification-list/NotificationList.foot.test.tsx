@@ -73,7 +73,7 @@ describe('NotificationList, the foot line', () => {
         );
         await open();
         const line = foot()!;
-        expect(line.textContent).toContain('Showing the latest 8 of 30 unread.');
+        expect(line.textContent).toContain('Showing the latest unread: 8 of 30.');
         const link = line.querySelector('a')!;
         expect(link.textContent).toBe('See all');
         expect(link.parentElement!.className).toContain('ms-1');
