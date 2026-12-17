@@ -6,7 +6,7 @@ import type { UiLabels } from '../labels';
 const pinField = {
     pinFieldGroup: 'Security code',
     pinFieldDigit: 'Digit {position} of {total}',
-    pinFieldFilled: '{filled} of {total} digits entered',
+    pinFieldFilled: 'Digits entered: {filled} of {total}',
     pinFieldRepeat: 'Repeat the PIN',
     pinFieldMatch: 'The PINs match',
     pinFieldMismatch: 'The PINs do not match. Enter it again.',

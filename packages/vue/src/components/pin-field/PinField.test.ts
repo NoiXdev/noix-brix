@@ -391,7 +391,7 @@ describe('PinField', () => {
                 modelValue: '123',
                 length: 6,
             });
-            expect(wrapper.get('[role="group"]').text()).toContain('3 of 6 digits entered');
+            expect(wrapper.get('[role="group"]').text()).toContain('Digits entered: 3 of 6');
         });
 
         it('says the digits themselves when it is not masked', async () => {

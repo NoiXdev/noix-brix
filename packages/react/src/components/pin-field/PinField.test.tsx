@@ -468,7 +468,7 @@ describe('PinField', () => {
         it('says how many digits there are instead of reading out bullets', () => {
             const { root } = mountPin({ interactive: false, value: '123', length: 6 });
             expect(root.querySelector('[role="group"]')!.textContent).toContain(
-                '3 of 6 digits entered',
+                'Digits entered: 3 of 6',
             );
         });
 
