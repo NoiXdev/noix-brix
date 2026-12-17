@@ -469,4 +469,90 @@ describe('FrameSidebar', () => {
             ]);
         });
     });
+
+    describe('fill, for a pane frame', () => {
+        const FILLED = [
+            'grid',
+            'min-h-0',
+            'min-w-0',
+            'flex-1',
+            'grid-cols-1',
+            'grid-rows-[minmax(0,1fr)]',
+        ];
+        const framed = (props: Record<string, unknown>) =>
+            mount(FrameSidebar, {
+                props,
+                slots: {
+                    bar: () => h('p', 'Bar'),
+                    nav: () => h('p', 'Nav'),
+                    default: () => h('section', { class: 'h-full' }, 'Panes'),
+                    footer: () => h('p', 'Footer'),
+                },
+            });
+        afterEach(() => {
+            applyContentWidth('full', 'brix-test.contentWidth');
+            localStorage.clear();
+        });
+
+        // Reddened by: `fill` defaulting on, or reaching the region when it is false.
+        it('changes nothing when it is false', () => {
+            const without = framed({}).html();
+            expect(framed({ fill: false }).html()).toBe(without);
+            expect(framed({ fill: false, barOver: 'content' }).html()).toBe(
+                framed({ barOver: 'content' }).html(),
+            );
+        });
+
+        // Reddened by: leaving the padding or the scroll on the region, or keeping the box.
+        it('draws the region with no padding, no scroll and no box, as a one-column grid', () => {
+            for (const contentWidth of ['full', 'page', 'boxed', 'preference'] as const) {
+                const wrapper = framed({ fill: true, contentWidth });
+                expect(wrapper.get(CONTENT).classes()).toEqual(FILLED);
+                expect(wrapper.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+                expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('SECTION');
+            }
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            expect(
+                framed({ fill: true, contentWidth: 'preference' }).get(CONTENT).classes(),
+            ).toEqual(FILLED);
+        });
+
+        // Reddened by: dropping fill from the arrangement with the bar over the content column.
+        it('fills the region beside a bar over the content column too', () => {
+            const wrapper = framed({ fill: true, barOver: 'content' });
+            expect(wrapper.get(CONTENT).classes()).toEqual(FILLED);
+            expect(el(wrapper, CONTENT).parentElement?.getAttribute('data-slot')).toBe(
+                'frame-column',
+            );
+        });
+
+        // Reddened by: fill reaching document mode, where there is no region to fill.
+        it('changes nothing with scroll="document"', () => {
+            expect(framed({ fill: true, scroll: 'document' }).html()).toBe(
+                framed({ scroll: 'document' }).html(),
+            );
+            expect(framed({ fill: true, scroll: 'document', barOver: 'content' }).html()).toBe(
+                framed({ scroll: 'document', barOver: 'content' }).html(),
+            );
+        });
+
+        // Reddened by: a row that sizes to its content, so a tall pane frame would grow the
+        // region past the body and its panes would never scroll.
+        it('gives the child one row exactly as tall as the region', async () => {
+            const compiler = await compile('@tailwind utilities;', { base: '/' });
+            const css = compiler.build(FILLED);
+            expect(css).toMatch(/grid-template-rows: minmax\(0,1fr\);/);
+            expect(css).not.toMatch(/overflow|padding/);
+        });
+
+        // Reddened by: the region keeping a scroll position the scroll key would have to reset.
+        it('leaves scrollToTop harmless on a region that does not scroll', async () => {
+            const wrapper = framed({ fill: true, scrollKey: '/jobs' });
+            const vm = wrapper.vm as unknown as { scrollToTop(): void; content: HTMLElement };
+            expect(vm.content).toBe(el(wrapper, CONTENT));
+            await wrapper.setProps({ scrollKey: '/jobs/1043' });
+            vm.scrollToTop();
+            expect(el(wrapper, CONTENT).scrollTop).toBe(0);
+        });
+    });
 });

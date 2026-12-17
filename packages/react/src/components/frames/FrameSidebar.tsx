@@ -34,6 +34,12 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
      */
     barOver?: 'frame' | 'content';
     /**
+     * Draws the content region with no padding, no scroll and no content box, as a one-column grid
+     * that gives its child the whole height: for a pane frame such as `FrameListDetail`. With
+     * `scroll="document"` it changes nothing.
+     */
+    fill?: boolean;
+    /**
      * The content region's element. React's own `ref` on the frame is the root's, so the region
      * takes a prop of its own; the Vue family exposes it as `content`.
      */
@@ -48,6 +54,13 @@ const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
  */
 const BOX_FOLLOWS =
     'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
+
+/**
+ * The content region under `fill`: no padding and no scroll of its own, one column and one row
+ * that is exactly the region's height (`minmax(0,1fr)`, so a tall child cannot grow it), and no
+ * automatic minimum size, so the region never grows past the body in either arrangement.
+ */
+const FILL = 'grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)]';
 
 /** The footer's look, the same under the frame and under the content column. */
 const FOOTER =
@@ -171,6 +184,15 @@ const FOOTER =
  * breakpoint itself. `barOver="frame"`, the default, draws today's markup. The prop is not named
  * `bar`, the page's name, because `bar` is the bar's node here; the Vue family takes the same name.
  *
+ * `fill` hands the content region to a pane frame (`FrameListDetail`, stage 10's approved page):
+ * the region draws no padding, does not scroll and draws no content box whatever `contentWidth`
+ * says (the reader's `boxed` preference included, because a pane frame uses the whole region and
+ * its detail caps its own text), and it is a one-column grid whose one row is exactly its height, so
+ * a child with `h-full` fills it to the bar and the region's edges and scrolls its own panes.
+ * `scrollKey` then has no scroll to reset: the panes keep their own. With `scroll="document"` it
+ * changes nothing, because there is no region to fill; a pane frame sizes itself there. Without it
+ * the frame draws what it drew before the prop existed.
+ *
  * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
  * at run time remounts the bar and the navigation: open navigation groups, focus and any other
  * state inside them are lost. The content's own components stay mounted (the Vue family remounts
@@ -185,6 +207,7 @@ export function FrameSidebar({
     scrollKey,
     contentWidth = 'full',
     barOver = 'frame',
+    fill = false,
     contentRef,
     className,
     style,
@@ -192,6 +215,7 @@ export function FrameSidebar({
 }: FrameSidebarProps) {
     const documentScroll = scroll === 'document';
     const overContent = barOver === 'content';
+    const fills = fill && !documentScroll;
     // The bar is measured where something reads its height: the sticky navigation under a bar
     // across the frame in document mode, and a column's head beside a bar over the content column.
     const measured = documentScroll || overContent;
@@ -272,10 +296,12 @@ export function FrameSidebar({
                             className={
                                 documentScroll
                                     ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
-                                    : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                                    : fills
+                                      ? FILL
+                                      : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
                             }
                         >
-                            {contentWidth !== 'full' ? (
+                            {contentWidth !== 'full' && !fills ? (
                                 <div
                                     data-slot="frame-content-box"
                                     className={
@@ -345,10 +371,12 @@ export function FrameSidebar({
                         className={
                             documentScroll
                                 ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
-                                : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                                : fills
+                                  ? FILL
+                                  : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
                         }
                     >
-                        {contentWidth !== 'full' ? (
+                        {contentWidth !== 'full' && !fills ? (
                             <div
                                 data-slot="frame-content-box"
                                 className={

@@ -518,4 +518,84 @@ describe('FrameSidebar', () => {
             expect([...page.classList]).toEqual(['mx-auto', 'w-full', 'max-w-[1024px]']);
         });
     });
+
+    describe('fill, for a pane frame', () => {
+        const FILLED = [
+            'grid',
+            'min-h-0',
+            'min-w-0',
+            'flex-1',
+            'grid-cols-1',
+            'grid-rows-[minmax(0,1fr)]',
+        ];
+        const framed = (props: Partial<ComponentProps<typeof FrameSidebar>> = {}) =>
+            render(
+                <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} footer={<p>Footer</p>} {...props}>
+                    <section className="h-full">Panes</section>
+                </FrameSidebar>,
+            ).container;
+        const html = (props: Partial<ComponentProps<typeof FrameSidebar>> = {}) => {
+            const markup = framed(props).innerHTML;
+            cleanup();
+            return markup;
+        };
+        afterEach(() => {
+            act(() => applyContentWidth('full', 'brix-test.contentWidth'));
+            localStorage.clear();
+        });
+
+        // Reddened by: `fill` defaulting on, or reaching the region when it is false.
+        it('changes nothing when it is false', () => {
+            expect(html({ fill: false })).toBe(html());
+            expect(html({ fill: false, barOver: 'content' })).toBe(html({ barOver: 'content' }));
+        });
+
+        // Reddened by: leaving the padding or the scroll on the region, or keeping the box.
+        it('draws the region with no padding, no scroll and no box, as a one-column grid', () => {
+            for (const contentWidth of ['full', 'page', 'boxed', 'preference'] as const) {
+                const container = framed({ fill: true, contentWidth });
+                expect([...el(container, CONTENT).classList]).toEqual(FILLED);
+                expect(container.querySelector('[data-slot="frame-content-box"]')).toBeNull();
+                expect(el(container, CONTENT).firstElementChild?.tagName).toBe('SECTION');
+                cleanup();
+            }
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            const container = framed({ fill: true, contentWidth: 'preference' });
+            expect([...el(container, CONTENT).classList]).toEqual(FILLED);
+        });
+
+        // Reddened by: dropping fill from the arrangement with the bar over the content column.
+        it('fills the region beside a bar over the content column too', () => {
+            const container = framed({ fill: true, barOver: 'content' });
+            expect([...el(container, CONTENT).classList]).toEqual(FILLED);
+            expect(el(container, CONTENT).parentElement?.getAttribute('data-slot')).toBe(
+                'frame-column',
+            );
+        });
+
+        // Reddened by: fill reaching document mode, where there is no region to fill.
+        it('changes nothing with scroll="document"', () => {
+            expect(html({ fill: true, scroll: 'document' })).toBe(html({ scroll: 'document' }));
+            expect(html({ fill: true, scroll: 'document', barOver: 'content' })).toBe(
+                html({ scroll: 'document', barOver: 'content' }),
+            );
+        });
+
+        // Reddened by: the region keeping a scroll position the scroll key would have to reset.
+        it('hands the region to contentRef and leaves it unscrolled when the key changes', () => {
+            const contentRef = createRef<HTMLDivElement>();
+            const { container, rerender } = render(
+                <FrameSidebar fill scrollKey="/jobs" contentRef={contentRef}>
+                    <section className="h-full">Panes</section>
+                </FrameSidebar>,
+            );
+            expect(contentRef.current).toBe(el(container, CONTENT));
+            rerender(
+                <FrameSidebar fill scrollKey="/jobs/1043" contentRef={contentRef}>
+                    <section className="h-full">Panes</section>
+                </FrameSidebar>,
+            );
+            expect(el(container, CONTENT).scrollTop).toBe(0);
+        });
+    });
 });

@@ -93,6 +93,15 @@
             "description": "`frame` draws the bar across the whole frame; `content` draws it over the content column only, with the navigation column running from top to bottom beside it.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the content region with no padding, no scroll and no content box, as a one-column grid that gives its child the whole height: for a pane frame such as `FrameListDetail`. With `scroll=\"document\"` it changes nothing.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -289,6 +298,15 @@
             "required": false,
             "default": "'frame'",
             "description": "`frame` draws the bar across the whole frame; `content` draws it over the content column only, with the navigation column running from top to bottom beside it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the content region with no padding, no scroll and no content box, as a one-column grid that gives its child the whole height: for a pane frame such as `FrameListDetail`. With `scroll=\"document\"` it changes nothing.",
             "kind": "prop",
             "source": "brix"
           },

@@ -117,6 +117,15 @@
  * navigation as a drawer) the two arrangements look the same: the bar is full width. The frame
  * decides nothing by breakpoint itself. `barOver="frame"`, the default, draws today's markup.
  *
+ * `fill` hands the content region to a pane frame (`FrameListDetail`, stage 10's approved page):
+ * the region draws no padding, does not scroll and draws no content box whatever `contentWidth`
+ * says (the reader's `boxed` preference included, because a pane frame uses the whole region and
+ * its detail caps its own text), and it is a one-column grid whose one row is exactly its height, so
+ * a child with `h-full` fills it to the bar and the region's edges and scrolls its own panes.
+ * `scrollKey` and `scrollToTop()` then have no scroll to reset: the panes keep their own. With
+ * `scroll="document"` it changes nothing, because there is no region to fill; a pane frame sizes
+ * itself there. Without it the frame draws what it drew before the prop existed.
+ *
  * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
  * at run time remounts the frame's contents, the bar, the navigation and the content: their scroll
  * position, open navigation groups, focus and any other state inside them are lost.
@@ -145,6 +154,12 @@ const props = withDefaults(
              * only, with the navigation column running from top to bottom beside it.
              */
             barOver?: 'frame' | 'content';
+            /**
+             * Draws the content region with no padding, no scroll and no content box, as a
+             * one-column grid that gives its child the whole height: for a pane frame such as
+             * `FrameListDetail`. With `scroll="document"` it changes nothing.
+             */
+            fill?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -153,6 +168,7 @@ const props = withDefaults(
         scrollKey: undefined,
         contentWidth: 'full',
         barOver: 'frame',
+        fill: false,
     },
 );
 
@@ -178,6 +194,7 @@ const content = useTemplateRef<HTMLElement>('content');
 const bar = useTemplateRef<HTMLElement>('bar');
 const documentScroll = computed(() => props.scroll === 'document');
 const overContent = computed(() => props.barOver === 'content');
+const fills = computed(() => props.fill && !documentScroll.value);
 
 /** Scrolls the content region to the top. Does nothing in document mode or without a region. */
 function scrollToTop(): void {
@@ -194,6 +211,13 @@ const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
  */
 const BOX_FOLLOWS =
     'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
+
+/**
+ * The content region under `fill`: no padding and no scroll of its own, one column and one row
+ * that is exactly the region's height (`minmax(0,1fr)`, so a tall child cannot grow it), and no
+ * automatic minimum size, so the region never grows past the body in either arrangement.
+ */
+const FILL = 'grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)]';
 
 /** The footer's look, the same under the frame and under the content column. */
 const FOOTER =
@@ -260,11 +284,13 @@ defineExpose({ content, scrollToTop });
                 :class="
                     documentScroll
                         ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
-                        : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                        : fills
+                          ? FILL
+                          : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
                 "
             >
                 <div
-                    v-if="props.contentWidth !== 'full'"
+                    v-if="props.contentWidth !== 'full' && !fills"
                     data-slot="frame-content-box"
                     :class="
                         props.contentWidth === 'preference'
@@ -324,11 +350,13 @@ defineExpose({ content, scrollToTop });
                 :class="
                     documentScroll
                         ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
-                        : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                        : fills
+                          ? FILL
+                          : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
                 "
             >
                 <div
-                    v-if="props.contentWidth !== 'full'"
+                    v-if="props.contentWidth !== 'full' && !fills"
                     data-slot="frame-content-box"
                     :class="
                         props.contentWidth === 'preference'
