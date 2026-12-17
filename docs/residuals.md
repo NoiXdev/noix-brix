@@ -6240,3 +6240,18 @@ data table's cards"). These are not, and the family was built without a browser:
 **Repair:** the ground spelled as a wash for an indicator and for a pair, which the presence family,
 the month navigator and the calendar's today ring want too; and a sweep of the card section in the
 playground, in all three themes, both modes and the four table densities.
+
+## List-detail frame: what the contract cannot spell
+
+The list rows a `FrameListDetail`'s approved page draws are the table's body rows, and their
+grounds are entries wherever the gate can name them (CLAUDE.md, invariant 3, "the list-detail
+frame"). This one is not:
+
+- **A status on a hovered row.** A hovered row is the 50% `--muted` wash over the page
+  (`hover:bg-muted/50`), and a badge on it is its own 10% tone wash over that wash: a wash over a
+  wash, which no entry can spell. The badge's tones over a chosen row's opaque `--muted` are entries
+  (the danger tone recorded at 4.26-5.13, under 4.5 in three theme/mode pairs), and the stat tile's
+  hovered danger badge, a near but different ground, reads 4.43 by hand.
+
+**Repair:** the ground spelled as a wash for a pair, the repair the card list and the presence
+family name too.

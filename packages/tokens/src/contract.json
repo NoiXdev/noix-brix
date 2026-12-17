@@ -549,7 +549,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page"
     },
     {
       "text": "--muted-foreground",
@@ -570,7 +570,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page"
     },
     {
       "text": "--foreground",
@@ -1080,6 +1080,41 @@
       "mix": 0.05,
       "min": 4.5,
       "site": "data-table/ — the same group header over a card (a card list or a table inside a Card or a sheet): --foreground on the 5% --primary band over --card, 13.01 at worst (graphite dark). Under the pointer it is the month navigator's 10% entry over a card"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--info",
+      "over": "--muted",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "table/TableRow.vue — a badge in the info tone (`badge/index.ts`, stateToneClasses: --info-on-wash on its 10% --info wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 7.26 8.03 7.55 4.71 4.64 5.41 in house order, 4.64 at worst (noix light)"
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--success",
+      "over": "--muted",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "table/TableRow.vue — a badge in the success tone (`badge/index.ts`, stateToneClasses: --success-on-wash on its 10% --success wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 6.13 8.21 6.16 7.78 6.13 7.91 in house order, 6.13 at worst (light)"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--muted",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "table/TableRow.vue — a badge in the warning tone (`badge/index.ts`, stateToneClasses: --warning-on-wash on its 10% --warning wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 6.40 7.40 6.40 7.05 6.41 7.27 in house order, 6.40 at worst (light)"
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--muted",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "table/TableRow.vue — a badge in the danger tone (`badge/index.ts`, stateToneClasses: --destructive-on-wash on its 10% --destructive wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 4.26 4.60 5.13 4.39 4.48 5.08 in house order, 4.26 at worst (kingfisher light)",
+      "enforced": false,
+      "why": "A danger badge on a chosen list row reads under 4.5 in kingfisher light, graphite dark and noix light: the opaque --muted under the wash is a step darker (or lighter in dark) than the page the badge's own entry is measured on. It is the danger badge on a ground one step off the page, the shape the stat tile's hovered danger badge already has (4.43 by hand), so it travels with the owner's destructive-hover decision rather than with a darker ink chosen here.",
+      "recorded": [4.26, 5.13]
     }
   ],
   "indicators": [
@@ -1111,7 +1146,7 @@
       "ink": "--border",
       "against": "--background",
       "min": 3,
-      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page",
+      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.57]
@@ -1411,7 +1446,7 @@
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page"
     },
     {
       "ink": "--destructive",
@@ -1764,13 +1799,13 @@
       "ink": "--ring",
       "against": "--muted",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light)"
+      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane"
     },
     {
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page"
     },
     {
       "ink": "--muted",
@@ -1795,6 +1830,14 @@
       "against": "--primary",
       "min": 3,
       "site": "data-table/TableProgressRow — the same bar against its track over a card (a list or a table inside a Card or a sheet); 4.30 at worst (noix light)"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--background",
+      "against": "--ring",
+      "min": 3,
+      "site": "table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on the 50% --muted wash a hovered row takes over the page (`hover:bg-muted/50`), the list row stage 10 draws in a FrameListDetail's list pane. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 8.95 12.00 9.25 6.32 3.15 7.42 in house order, 3.15 at worst (noix light). The same ring on a chosen row's opaque --muted is the month navigator's --ring against --muted entry (3.01 at worst)"
     }
   ]
 }
