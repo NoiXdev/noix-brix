@@ -126,7 +126,7 @@
   "cropVariantAuto": "automatisch",
   "cropVariantsStatus": "{set} von {total} festgelegt",
   "cropVariantsPending": "Nicht festgelegt: {names}. Jede wird mittig zugeschnitten.",
-  "cropApplyAll": "{count} Zuschnitte übernehmen",
+  "cropApplyAll": "Alle Zuschnitte übernehmen ({count})",
   "cropUseOriginal": "Unverändert verwenden",
   "cropUseOriginalHint": "Behält das ganze Bild, ohne es zu drehen oder zu spiegeln.",
   "appearanceTitle": "Darstellung",

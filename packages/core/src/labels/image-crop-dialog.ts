@@ -25,7 +25,7 @@ const imageCropDialog = {
     cropVariantAuto: 'auto',
     cropVariantsStatus: '{set} of {total} set',
     cropVariantsPending: 'Not set: {names}. Each is cropped centred.',
-    cropApplyAll: 'Apply {count} crops',
+    cropApplyAll: 'Apply all crops ({count})',
     cropUseOriginal: 'Use as is',
     cropUseOriginalHint: 'Keeps the whole picture, without turning or mirroring it.',
 } satisfies Partial<UiLabels>;

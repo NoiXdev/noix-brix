@@ -84,8 +84,7 @@ declare const process: { env: { NODE_ENV?: string } };
  * the existing processing state. An export that fails is a whole apply that fails: no event, the
  * dialog stays open, and the set is never handed over with a variant missing from it. The footer
  * counts the variants that are framed and names the ones that are not; its button says
- * `cropApplyAll` only for more than one variant, since `formatLabel` knows no plural and "Apply 1
- * crops" is avoided by not asking the question.
+ * `cropApplyAll` only for more than one variant, and the plain apply for one.
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
  *
@@ -571,7 +570,7 @@ const variantsPending = computed(() =>
     }),
 );
 
-/** `cropApplyAll` only for a set: `formatLabel` has no plural, so one variant is not asked. */
+/** `cropApplyAll` only for a set: one variant is a plain apply. */
 const applyText = computed(() =>
     variantsReady.value && variantList.value.length > 1
         ? formatLabel(text.value.applyAll, { count: variantList.value.length })

@@ -125,7 +125,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.cropVariantsPending).toBe(
             'Not set: {names}. Each is cropped centred.',
         );
-        expect(DEFAULT_UI_LABELS.cropApplyAll).toBe('Apply {count} crops');
+        expect(DEFAULT_UI_LABELS.cropApplyAll).toBe('Apply all crops ({count})');
     });
 
     // The file-upload wording that is not the crop dialog's: the dropzone, the preview and the

@@ -1863,7 +1863,7 @@ describe('ImageCropDialog', () => {
         });
 
         it('shows the plain apply wording when there is exactly one variant', async () => {
-            // `formatLabel` knows no plural, so "Apply 1 crops" is avoided by not asking.
+            // One variant is a plain apply: `cropApplyAll` is for a set.
             expect(await withDialog({ variants: [orderedVariants()[2]!] }, footer)).toEqual({
                 line: status(1, 1),
                 status: status(1, 1),
