@@ -6145,9 +6145,9 @@ measured nowhere, and each is named here so that a later schema change knows wha
 - **The badge on any other ground a host puts the avatar on**: a selected table row's wash, a chat
   bubble, a code surface. An indicator's `against` is a bare role, so a washed ground has no
   spelling, and a ground the family cannot know is the host's to measure.
-- **The chip's dot and its pencil on the chip's 40% `--muted` wash.** The words on that wash are
-  entries over the page, a card and a popover; the dot and the glyph, read against the wash, are
-  not, because an indicator's ground is a bare role. The timer chip's dot is in the same place.
+- **The chip's dot, its pencil and the hidden state's crossed eye on the chip's 40% `--muted`
+  wash.** The words on that wash are entries over the page, a card and a popover; the dot and the
+  two glyphs, read against the wash, are not, because an indicator's ground is a bare role. The timer chip's dot is in the same place.
 - **The chip over a navigation column.** `--muted-foreground` on that wash over `--sidebar` is the
   recorded idle-chip entry at 4.46, under 4.5, and `--foreground` on it has no entry.
 - **The initials on the face** are `RecordAvatar`'s ink on its gradient, held at 4.5:1 by hand in
@@ -6156,3 +6156,23 @@ measured nowhere, and each is named here so that a later schema change knows wha
 **Repair:** a ground spelled as a wash for an indicator (the ground read as `wash(against,
 againstOver, againstMix)`, which the calendar's today ring wants too), and `parseColor` reading
 `color-mix(in oklab, <colour> <share>, <colour>)`, which is a change to the shipped colour maths.
+
+## Presence: what was decided without a browser
+
+- **A picture with transparent areas shows the initials through it.** `AvatarFace` keeps the
+  initials under a loaded picture, so that a picture that fails leaves them without a second
+  render. A cut-out logo or a picture with a transparent background therefore has the letters
+  behind it. Hiding the initials while a picture has loaded would cost a render on load and a
+  server markup that differs from the client's; it was left as it is.
+- **The mask's prefix depends on the consumer's build.** The class strings write the unprefixed
+  `mask` only. A production build through `@tailwindcss/vite` (the playground's, and the proof's
+  applications use the same plugin) emits `-webkit-mask` beside `mask`, measured on 2026-12-17 in
+  `apps/playground/dist`: both the badge cut and the stack's `rtl:` cuts carry both. Tailwind's
+  development output carries the unprefixed form only, so a browser that needs the prefix (Chrome
+  before 120, Safari before 15.4) draws no cut in development, and in production only where the
+  consumer's build prefixes. Nothing here can change that short of writing the prefixed property
+  too, which `parity:check` would hold in both packages.
+- **`StatusDot`'s tabindex.** The status dot writes its own `tabindex` (`0` with a title, none
+  without) and its pass-through type still offers the key, so a consumer's value is overwritten
+  without a type error. The presence chip, which has the same shape, omits it. Out of the presence
+  slice's scope; the fix is the same `Omit` and an `@ts-expect-error` pin.
