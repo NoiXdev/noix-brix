@@ -1,0 +1,7 @@
+{
+  "filterBarFold": "Filtry",
+  "filterBarFoldCount": "Filtry, aktywne: {count}",
+  "filterRemove": "Usuń filtr {label}",
+  "filterReset": "Resetuj filtry",
+  "resultCount": "{shown} z {total} {noun}"
+}

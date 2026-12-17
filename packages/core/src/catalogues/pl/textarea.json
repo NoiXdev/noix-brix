@@ -1,0 +1,4 @@
+{
+  "textLimitReached": "Osiągnięto limit.",
+  "textLimitOver": "Przekroczono limit o {excess}. W tej postaci nie można zapisać."
+}

@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "DD.MM.RRRR",
+  "dateRangePlaceholder": "Wybierz okres",
+  "dateInvalid": "Wprowadź poprawną datę (DD.MM.RRRR).",
+  "dateInvalidFormat": "Wprowadź poprawną datę ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "RRRR",
+  "dateRangeFrom": "od {date}",
+  "dateRangeTo": "do {date}",
+  "dateRangePickEnd": "Teraz wybierz datę końcową",
+  "datePresetToday": "Dzisiaj",
+  "datePresetThisWeek": "Ten tydzień",
+  "datePresetThisMonth": "Ten miesiąc",
+  "datePresetLastMonth": "Poprzedni miesiąc",
+  "datePresetLast30Days": "Ostatnie 30 dni",
+  "datePresetThisYear": "Ten rok",
+  "datePresetLastYear": "Poprzedni rok"
+}

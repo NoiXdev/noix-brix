@@ -1,0 +1,17 @@
+{
+  "datePlaceholder": "DD.MM.RRRR",
+  "dateOpen": "Otwórz kalendarz",
+  "dateCalendar": "Kalendarz",
+  "dateClear": "Wyczyść",
+  "dateToday": "Dzisiaj",
+  "dateOpenEnd": "do dzisiaj",
+  "dateInvalid": "Wprowadź poprawną datę (DD.MM.RRRR).",
+  "dateInvalidFormat": "Wprowadź poprawną datę ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "RRRR",
+  "datePrevMonth": "Poprzedni miesiąc",
+  "dateNextMonth": "Następny miesiąc",
+  "dateMonth": "Miesiąc",
+  "dateYear": "Rok"
+}

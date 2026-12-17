@@ -1,0 +1,16 @@
+{
+  "commentAttachments": "Załączniki",
+  "commentAttachmentName": "{name}, {size}",
+  "commentsUnread": "Nieprzeczytane",
+  "commentsLoading": "Wczytywanie komentarzy",
+  "commentsEmpty": "Brak komentarzy",
+  "commentsEmptyFiltered": "Brak komentarzy na tym poziomie",
+  "commentsAllLevels": "Wszystkie poziomy",
+  "commentsFilterName": "Filtruj komentarze według poziomu",
+  "commentsLevelName": "Kto może to przeczytać",
+  "commentsExternalWarning": "Wychodzi poza firmę. Ten komentarz będzie widoczny dla: {label}.",
+  "commentsNoEscalation": "Odpowiedź nie może sięgać dalej niż komentarz, na który odpowiada.",
+  "commentsSend": "Wyślij",
+  "commentsSending": "Wysyłanie…",
+  "commentsBody": "Komentarz"
+}

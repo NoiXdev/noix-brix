@@ -1,0 +1,7 @@
+{
+  "statusDotSuccess": "działa",
+  "statusDotWarning": "działa wolno",
+  "statusDotDanger": "nie działa",
+  "statusDotNeutral": "stan nieznany",
+  "statusDotInfo": "w toku"
+}

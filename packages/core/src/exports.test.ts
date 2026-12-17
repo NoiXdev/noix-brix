@@ -51,14 +51,17 @@ describe('package exports', () => {
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
-    it('reaches a catalogue slice through the catalogues pattern', () => {
-        // Resolved by the package's own name, so through its `exports` map: a subpath the map does
-        // not reach throws rather than resolving to the file beside it.
-        const resolved = createRequire(import.meta.url).resolve(
-            '@noix-dev/brix-core/catalogues/de/toast.json',
-        );
-        expect(resolved).toBe(resolve(root, 'src/catalogues/de/toast.json'));
-    });
+    it.each(['de/toast.json', 'pl/toast.json', 'pl.json'])(
+        'reaches the catalogue %s through the catalogues pattern',
+        (path) => {
+            // Resolved by the package's own name, so through its `exports` map: a subpath the map
+            // does not reach throws rather than resolving to the file beside it.
+            const resolved = createRequire(import.meta.url).resolve(
+                `@noix-dev/brix-core/catalogues/${path}`,
+            );
+            expect(resolved).toBe(resolve(root, `src/catalogues/${path}`));
+        },
+    );
 
     it('offers the content width helpers from the barrel and the appearance entry', async () => {
         for (const entry of [await import('./index'), await import('./appearance')]) {

@@ -1,0 +1,13 @@
+{
+  "copy": "Kopiuj",
+  "copyCode": "Kopiuj kod",
+  "copied": "Skopiowano",
+  "copyFailed": "Kopiowanie nie powiodło się.",
+  "copyPressKeys": "Aby skopiować, naciśnij {keys}.",
+  "copyRevealFirst": "Pokaż wartość, a potem naciśnij {keys}, aby skopiować.",
+  "copyReveal": "Pokaż wartość",
+  "copyMasked": "Ukryta wartość",
+  "copyOnceTitle": "Skopiuj tę wartość teraz.",
+  "copyOnceText": "Jest wyświetlana tylko raz i nie można jej pokazać ponownie.",
+  "codeSnippet": "Fragment kodu"
+}

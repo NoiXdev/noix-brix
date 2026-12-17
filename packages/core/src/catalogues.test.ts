@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import en from './catalogues/en.json';
+import pl from './catalogues/pl.json';
 import { DEFAULT_UI_LABELS, type UiLabels } from './labels';
 
 const german: Record<string, string> = de;
 const english: Record<string, string> = en;
+const polish: Record<string, string> = pl;
 
 /**
  * Keys whose German and English wording genuinely coincide. Every entry needs a reason:
@@ -39,13 +41,48 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
 };
 
+/**
+ * Keys whose Polish and English wording genuinely coincide, under the same rule as the German list
+ * above: a reason each, because this is where an untranslated key would hide.
+ */
+const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
+    idleTimerMinutes: 'The unit abbreviation "min" is the same in Polish and English.',
+    idleTimerSeconds: 'The unit symbol "s" is the same in Polish and English.',
+    datePlaceholderDay: 'The day placeholder "DD" is the same letters in Polish and English.',
+    datePlaceholderMonth: 'The month placeholder "MM" is the same letters in Polish and English.',
+    cropVariantAuto: 'A variant\'s "auto" is the word Polish interfaces use as well.',
+    timeZoneRegionAustralia: 'The region "Australia" is spelled the same in Polish and English.',
+    iconPickerGroupSport: 'The group heading "Sport" is the same word in Polish and English.',
+    commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
+    tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in Polish and English.',
+    tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Polish and English.',
+    navMenu: 'The button word "Menu" is the same word in Polish and English.',
+    lineChartReadout:
+        'The readout line is only its two placeholders and a colon in both languages.',
+    segmentedBarPart:
+        "A bar part's name is only its three placeholders and commas in both languages.",
+    multiSelectListName: "The chip list's name is the list label and a count, in either language.",
+    cronDayOfMonth: 'A day of the month is its bare number in Polish, as in English.',
+    cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
+    cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+};
+
+const CATALOGUES: Record<string, Record<string, string>> = { de: german, en: english, pl: polish };
+
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();
 
 describe('label catalogues', () => {
-    it('covers every contract key in both languages', () => {
+    it('covers every contract key in every language', () => {
         const keys = Object.keys(DEFAULT_UI_LABELS).sort();
-        expect(Object.keys(en).sort()).toEqual(keys);
-        expect(Object.keys(de).sort()).toEqual(keys);
+        for (const [lang, catalogue] of Object.entries(CATALOGUES)) {
+            expect(Object.keys(catalogue).sort(), lang).toEqual(keys);
+        }
+    });
+
+    it("lists every translation's keys in the English catalogue's order", () => {
+        for (const catalogue of [german, polish]) {
+            expect(Object.keys(catalogue)).toEqual(Object.keys(english));
+        }
     });
 
     it('leaves no English string in the German catalogue', () => {
@@ -55,10 +92,21 @@ describe('label catalogues', () => {
         }
     });
 
+    it('leaves no English string in the Polish catalogue', () => {
+        for (const key of Object.keys(pl)) {
+            if (key in SAME_IN_POLISH_AND_ENGLISH) continue;
+            expect(polish[key], key).not.toBe(english[key]);
+        }
+    });
+
     it('gives every allow-set entry a reason and keeps it free of stale keys', () => {
         for (const [key, reason] of Object.entries(SAME_IN_BOTH_LANGUAGES)) {
             expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
             expect(german[key], `${key} really coincides`).toBe(english[key]);
+        }
+        for (const [key, reason] of Object.entries(SAME_IN_POLISH_AND_ENGLISH)) {
+            expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
+            expect(polish[key], `${key} really coincides`).toBe(english[key]);
         }
     });
 
@@ -66,9 +114,10 @@ describe('label catalogues', () => {
         expect(en).toEqual(DEFAULT_UI_LABELS);
     });
 
-    it('keeps the same placeholders in both languages', () => {
+    it('keeps the same placeholders in every language', () => {
         for (const key of Object.keys(DEFAULT_UI_LABELS) as (keyof UiLabels)[]) {
             expect(placeholders(german[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
+            expect(placeholders(polish[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
         }
     });
 
@@ -77,8 +126,8 @@ describe('label catalogues', () => {
         expect((de as Record<string, string>).selectPlaceholder).toBe('Auswählen…');
     });
 
-    it('has no empty string in either catalogue', () => {
-        for (const catalogue of [german, english]) {
+    it('has no empty string in any catalogue', () => {
+        for (const catalogue of Object.values(CATALOGUES)) {
             for (const [key, value] of Object.entries(catalogue)) {
                 expect(value.trim(), key).not.toBe('');
             }
@@ -90,5 +139,10 @@ describe('the line chart summary', () => {
     it('reads with one series as with many in German, where the noun would have to agree', () => {
         // "1 Reihen" is wrong German: the count follows a colon, which reads for one and many.
         expect(german.lineChartSummary).toBe('{start} bis {end}, Reihen: {count}');
+    });
+
+    it('reads with one series as with many in Polish, where the noun has three forms', () => {
+        // Polish bends the noun for 1, for 2 to 4 and for 5 and more: a colon reads for all three.
+        expect(polish.lineChartSummary).toBe('od {start} do {end}, serie: {count}');
     });
 });

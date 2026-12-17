@@ -1,0 +1,15 @@
+{
+  "emptyStateEmptyTitle": "Na razie nic tu nie ma",
+  "emptyStateEmptyText": "Wpisy pojawią się tutaj, gdy tylko zostaną dodane.",
+  "emptyStateNoResultsTitle": "Brak dopasowań",
+  "emptyStateNoResultsText": "Nic nie pasuje do bieżących filtrów.",
+  "emptyStateResetFilters": "Resetuj filtry",
+  "emptyStateErrorTitle": "Nie udało się tego wczytać",
+  "emptyStateErrorText": "Coś poszło nie tak. Nic z tego, co było otwarte, się nie zmieniło.",
+  "emptyStateRetry": "Spróbuj ponownie",
+  "emptyStateNoAccessTitle": "Brak dostępu",
+  "emptyStateNoAccessText": "Poproś osobę, która tym zarządza, o udostępnienie.",
+  "emptyStateNotFoundTitle": "Nie znaleziono",
+  "emptyStateNotFoundText": "Mogło zostać przeniesione lub usunięte.",
+  "skeletonLoading": "Wczytywanie…"
+}

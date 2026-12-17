@@ -1,0 +1,10 @@
+{
+  "saveBarLabel": "Niezapisane zmiany",
+  "saveBarSaving": "Zapisywanie…",
+  "saveBarSaved": "Zapisano",
+  "saveBarError": "Nie zapisano: {error}",
+  "saveBarSave": "Zapisz",
+  "saveBarSaveClose": "Zapisz i zamknij",
+  "saveBarDiscard": "Odrzuć",
+  "saveBarRetry": "Spróbuj ponownie"
+}

@@ -1,0 +1,16 @@
+{
+  "search": "Szukaj…",
+  "loadingResults": "Wczytywanie…",
+  "noMatches": "Brak dopasowań",
+  "createOption": "Utwórz „{term}”",
+  "multiSelectListLabel": "Wybrane",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count} więcej",
+  "multiSelectShowMore": "Pokaż więcej wybranych: {count}",
+  "multiSelectShowFewer": "Pokaż mniej",
+  "multiSelectMaxReason": "Maksymalnie {max}. Usuń jedną pozycję, aby wybrać inną.",
+  "multiSelectLimitReached": "Osiągnięto limit",
+  "multiSelectAdded": "Dodano: {label}. Wybrane: {count}.",
+  "multiSelectRemoved": "Usunięto: {label}. Wybrane: {count}.",
+  "multiSelectUnfolded": "Wyświetlane są wszystkie wybrane: {count}. Ponowne naciśnięcie Backspace usunie: {label}."
+}

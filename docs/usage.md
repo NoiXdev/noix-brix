@@ -298,8 +298,9 @@ them through `createUiLabels` or `provideUiLabels` (Vue) or `UiLabelsProvider` (
 carries the English defaults only of the families it draws, with nothing to configure
 ([ADR 0035](decisions/0035-labels-per-family.md)).
 
-The German and English catalogues come whole, `@noix-dev/brix-core/catalogues/de.json`, and in
-one slice per family, `@noix-dev/brix-core/catalogues/de/<family>.json`, named after the family
+The German, English and Polish catalogues come whole, `@noix-dev/brix-core/catalogues/de.json`
+(`en.json`, `pl.json`), and in one slice per family,
+`@noix-dev/brix-core/catalogues/de/<family>.json` (`en/`, `pl/`), named after the family
 in lowercase with dashes (`toast`, `data-table`, `date-picker`, …). The whole catalogue still works, and it
 brings every family's wording into your bundle. To ship only what you draw, import the slice of
 each family you use and spread them into the provider:

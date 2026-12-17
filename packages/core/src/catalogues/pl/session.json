@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Wylogowanie za",
+  "idleTimerTitle": "Wylogowanie po bezczynności",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "Wkrótce nastąpi wylogowanie",
+  "warningText": "Sesja wkrótce się zakończy z powodu bezczynności. Niezapisane zmiany zostaną utracone.",
+  "warningLogout": "Wyloguj teraz",
+  "warningStay": "Kontynuuj sesję",
+  "endedTitle": "Wylogowano",
+  "endedIdle": "Sesja zakończyła się z powodu bezczynności. Zaloguj się ponownie, aby kontynuować.",
+  "endedExpired": "Sesja wygasła. Zaloguj się ponownie, aby kontynuować.",
+  "endedElsewhere": "Nastąpiło wylogowanie w innym oknie. Zaloguj się ponownie, aby kontynuować.",
+  "endedSignIn": "Zaloguj się ponownie",
+  "endedSignOut": "Wyloguj",
+  "endedAgainTitle": "Zalogowano ponownie",
+  "endedAgainText": "Wszystko na stronie pozostało tak, jak było.",
+  "warningChecking": "Sprawdzanie, czy sesja jest nadal aktywna…",
+  "warningCheckFailed": "Nie udało się sprawdzić sesji. Wkrótce nastąpi ponowna próba.",
+  "close": "Zamknij"
+}

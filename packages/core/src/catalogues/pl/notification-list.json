@@ -1,0 +1,15 @@
+{
+  "notificationsName": "Powiadomienia",
+  "notificationsNameUnread": "Powiadomienia (nieprzeczytane: {count})",
+  "notificationsReadAll": "Oznacz wszystkie jako przeczytane",
+  "notificationsReadOne": "Oznacz jako przeczytane",
+  "notificationsUnreadOne": "Oznacz jako nieprzeczytane",
+  "notificationsDismissOne": "Odrzuć",
+  "notificationsError": "Nie udało się wczytać powiadomień.",
+  "notificationsRetry": "Spróbuj ponownie",
+  "notificationsEmpty": "Brak powiadomień",
+  "notificationsLoading": "Wczytywanie powiadomień",
+  "notificationsCount": "Powiadomienia: {count}",
+  "notificationsShowing": "Wyświetlane najnowsze nieprzeczytane: {shown} z {total}.",
+  "notificationsShowingOne": "Wyświetlane najnowsze nieprzeczytane: 1 z {total}."
+}

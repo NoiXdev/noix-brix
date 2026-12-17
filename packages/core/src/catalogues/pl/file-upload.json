@@ -1,0 +1,17 @@
+{
+  "uploadTooLarge": "Plik „{name}” jest za duży ({size}) – maksymalny rozmiar to {max}.",
+  "uploadHint": "JPG, PNG lub PDF · maks. {max}",
+  "uploadDropzone": "Wybierz plik lub przeciągnij go tutaj",
+  "uploadPreviewPending": "Tworzenie podglądu…",
+  "uploadUploading": "Przesyłanie…",
+  "uploadReplace": "Zastąp plik",
+  "uploadOpen": "Otwórz",
+  "uploadOpenName": "Otwórz {name} w nowej karcie",
+  "uploadDownload": "Pobierz",
+  "uploadDownloadName": "Pobierz {name}",
+  "uploadRemoveName": "Usuń {name}",
+  "uploadRemoved": "Usunięto: {name}",
+  "uploadDone": "Przesłano",
+  "uploadUnnamed": "Plik",
+  "uploadRequired": "Wymagane"
+}

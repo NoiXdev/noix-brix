@@ -1,0 +1,10 @@
+{
+  "codeEditorProblemsCount": "Problemy: {count}",
+  "codeEditorProblem": "Wiersz {line}, kolumna {column}, {severity}: {message}",
+  "codeEditorError": "błąd",
+  "codeEditorWarning": "ostrzeżenie",
+  "codeEditorHint": "wskazówka",
+  "codeEditorTabHintShort": "{tab} – wcięcie · {esc}, potem {tab} – wyjście",
+  "codeEditorTabHint": "Tab wstawia wcięcie. Aby opuścić edytor, naciśnij Escape, a potem Tab.",
+  "codeEditorProblemsMore": "i jeszcze {count}"
+}

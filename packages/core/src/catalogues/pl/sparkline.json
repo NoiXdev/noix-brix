@@ -1,0 +1,5 @@
+{
+  "sparklineRangeText": "od {min} do {max}",
+  "sparklineFlatText": "stale {value}",
+  "sparklineEmpty": "brak danych"
+}

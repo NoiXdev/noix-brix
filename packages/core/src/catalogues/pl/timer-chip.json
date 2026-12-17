@@ -1,0 +1,14 @@
+{
+  "timerChipRunning": "Pomiar czasu trwa: {label}, od {time}",
+  "timerChipRunningUnnamed": "Pomiar czasu trwa od {time}",
+  "timerChipPausedName": "Pomiar czasu wstrzymany: {label}",
+  "timerChipPausedUnnamed": "Pomiar czasu wstrzymany",
+  "timerChipPausedWord": "Wstrzymano",
+  "timerChipStart": "Rozpocznij pomiar czasu",
+  "timerChipPause": "Wstrzymaj pomiar czasu",
+  "timerChipResume": "Wznów pomiar czasu",
+  "timerChipStop": "Zatrzymaj pomiar czasu",
+  "timerChipAnnounceRunning": "Pomiar czasu trwa",
+  "timerChipAnnouncePaused": "Pomiar czasu wstrzymany",
+  "timerChipAnnounceStopped": "Pomiar czasu zatrzymany"
+}

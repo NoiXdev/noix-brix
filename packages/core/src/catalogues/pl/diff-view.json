@@ -1,0 +1,21 @@
+{
+  "diffViewRemoved": "usunięto",
+  "diffViewAdded": "dodano",
+  "diffViewShowUnchanged": "Pokaż niezmienione wiersze: {count}",
+  "diffViewLinesShown": "Wyświetlone wiersze: {count}",
+  "diffViewShowing": "Wyświetlone wiersze: {shown} z {total}.",
+  "diffViewShowAll": "Pokaż wszystkie",
+  "diffViewTooLarge": "To porównanie jest zbyt duże, aby je wyświetlić",
+  "diffViewTooLargeText": "Zmienione wiersze: {total}, więcej niż {max}. Pełne teksty pozostają bez zmian.",
+  "diffViewNoChanges": "Brak zmian",
+  "diffViewLayout": "Układ",
+  "diffViewUnified": "Połączony",
+  "diffViewSplit": "Obok siebie",
+  "diffViewCounts": "usunięte: {removed}, dodane: {added}",
+  "diffViewShowMore": "Pokaż jeszcze {count}",
+  "diffViewSimplified": "Porównanie zostało uproszczone",
+  "diffViewSimplifiedText": "Poza wspólnym początkiem i końcem zmienione wiersze są pokazane jako jeden usunięty i jeden dodany blok.",
+  "diffViewOld": "poprzednia wersja",
+  "diffViewNew": "nowa wersja",
+  "diffViewBoth": "obie wersje"
+}

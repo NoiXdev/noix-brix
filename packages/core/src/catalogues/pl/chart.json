@@ -1,0 +1,6 @@
+{
+  "lineChartSummary": "od {start} do {end}, serie: {count}",
+  "lineChartSeries": "Serie",
+  "lineChartEmptyTitle": "Brak danych w tym przedziale",
+  "lineChartReadout": "{time}: {values}"
+}

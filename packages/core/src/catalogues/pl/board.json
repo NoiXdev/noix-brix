@@ -1,0 +1,18 @@
+{
+  "boardCount": "Karty: {count}",
+  "boardCountLimit": "Karty: {count}, limit {limit}",
+  "boardOverLimit": "{over} ponad limit {limit}",
+  "boardOverLimitMove": "{column}: przekroczono limit {limit}.",
+  "boardPickedUp": "Podniesiono: {card}, {column}, pozycja {position} z {count}.",
+  "boardMovedTo": "{column}, pozycja {position} z {count}.",
+  "boardDropped": "Upuszczono: {card}, {column}, pozycja {position} z {count}.",
+  "boardCancelled": "Anulowano. {card} – z powrotem w kolumnie {column}.",
+  "boardRemoved": "Usunięto: {card}.",
+  "boardRefused": "Nie przeniesiono: {card}. {reason}",
+  "boardRefusedLine": "{card} – nie można tu przenieść: {reason}",
+  "boardCollapse": "Zwiń kolumnę {column}",
+  "boardCollapsed": "{column}, {count}, zwinięta",
+  "boardEmpty": "Brak kart.",
+  "boardInstructions": "Naciśnij Spację, aby podnieść. Strzałki przesuwają. Spacja upuszcza. Escape anuluje. Enter otwiera.",
+  "boardHandle": "Przenieś: {card}"
+}

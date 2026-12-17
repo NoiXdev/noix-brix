@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Szukaj w logu",
+  "logViewerMatches": "{current} z {total}",
+  "logViewerNoMatches": "Brak dopasowań",
+  "logViewerPrevious": "Poprzednie dopasowanie",
+  "logViewerNext": "Następne dopasowanie",
+  "logViewerFollow": "Śledź",
+  "logViewerCopy": "Kopiuj cały log",
+  "logViewerDownload": "Pobierz log",
+  "logViewerJump": "Przejdź do najnowszych",
+  "logViewerNewLines": "Nowe: {count}",
+  "copied": "Skopiowano",
+  "copyFailed": "Kopiowanie nie powiodło się."
+}

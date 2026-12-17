@@ -1,0 +1,6 @@
+{
+  "blockingRetry": "Spróbuj teraz",
+  "blockingRetryIn": "Ponowna próba za {seconds} s",
+  "blockingReconnecting": "Ponowne łączenie…",
+  "blockingConnected": "Połączono"
+}

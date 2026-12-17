@@ -1,0 +1,16 @@
+{
+  "sortableListHandle": "Zmień kolejność: {label}, pozycja {position} z {count}",
+  "sortableListInstructions": "Naciśnij Spację lub Enter, aby podnieść. Strzałki przesuwają. Spacja lub Enter upuszcza. Escape anuluje.",
+  "sortableListFixed": "{label}, stała pozycja",
+  "sortableListPickedUp": "Podniesiono: {label}, pozycja {position} z {count}.",
+  "sortableListMoved": "Pozycja {position} z {count}.",
+  "sortableListDropped": "Upuszczono: {label}, pozycja {position} z {count}.",
+  "sortableListCancelled": "Anulowano. {label} – z powrotem na pozycji {position} z {count}.",
+  "sortableListRemoved": "Usunięto: {label}.",
+  "sortableListMoveUp": "Przesuń w górę: {label}",
+  "sortableListMoveDown": "Przesuń w dół: {label}",
+  "sortableListHintMove": "przesuń",
+  "sortableListHintDrop": "upuść",
+  "sortableListHintCancel": "anuluj",
+  "sortableListKeySpace": "Spacja"
+}

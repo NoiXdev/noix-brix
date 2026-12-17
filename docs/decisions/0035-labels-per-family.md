@@ -124,3 +124,45 @@ can also look under the old key and merge what it finds; that is a fallback with
 own (two shapes behind one contract), which is why it was not built. Moving the defaults out of
 core into each component package is the alternative this record rejected, and choosing it later
 reverses 0020's decision to keep the contract in core.
+
+## Amendment (2026-12-17): a Polish catalogue, and count labels that read for every number
+
+**A third catalogue ships.** `catalogues/pl.json` holds every key of `en.json`, in its order and
+with the same placeholders, and `pnpm labels` writes its slices to `catalogues/pl/<family>.json`
+as it does for German and English; `pnpm labels:check` holds them. Nothing in the generator
+changed: a language is every `<lang>.json` beside the slice directories. `catalogues.test.ts`
+holds that the Polish and the German catalogue each have exactly the English keys, in the English
+order, every value a non-empty string, with the same placeholder set per key as English, and that
+no Polish value equals its English one unless a reasoned list says the two coincide;
+`labels/slices.test.ts` reads the Polish slices beside the other two, and the proof asserts that
+`pl.json` and a Polish slice are in core's tarball.
+
+**The Polish wording was written by a model and has not been read by a native speaker.** It is
+complete and held to its placeholders, but nobody who speaks Polish as a first language has
+checked a word of it. Until someone has, treat it as a draft an application can start from and
+override, which is what every catalogue is for anyway.
+
+**A count label is worded so that it reads for every number.** Polish bends a noun after a
+number three ways (one, two to four, five and more, with 22 back to the second), so a label such
+as "{count} cards" cannot be written once for every count; English and German got the singular
+wrong in the same labels ("1 cards"). The label contract stays without plural forms, by the
+owner's decision of 2026-12-16. Instead the number goes where no word has to agree with it: after
+a colon (`Cards: {count}`, `Karty: {count}`), in parentheses (`Apply all crops ({count})`), beside
+a unit's abbreviation (`every {count} min`), or after "of" (`{from}–{to} of {total}`). A label is
+number-neutral when it reads right for 0, 1, 2, 5 and 22 in every catalogue without changing a
+word, and every count label that did not was reworded, in each catalogue where its wording was
+not neutral already (`{count} waiting` stays in English and German, and Polish says
+`Oczekujące: {count}`). Keys and placeholders did not change; only values did. A new label that holds
+a count follows the same rule, and a translation that cannot meet it in its own language picks
+another wording in that language rather than asking the contract for plurals.
+
+Two things the rule does not reach. A few families keep a separate label for exactly one
+(`calendarViewEvent`, `jsonViewerItem`, `timelineShowEntriesOne`, `cronEveryMinute`, …); they stay,
+and read "1 …" in each language. And a count that a component builds by putting a number before
+a label it reads as a bare noun (the filter check menu's `variants`, after a group's child count)
+has no placeholder to move, so its wording is still one form for every number; closing it takes
+a change to the component, not to a catalogue.
+
+If this turns out wrong — a language whose neutral wording reads too stiff to ship, or labels
+that cannot be made neutral without losing their meaning — the contract can still take plural
+forms later, as a new shape beside the string one; the neutral wordings stay valid values of it.

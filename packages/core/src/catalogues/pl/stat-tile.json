@@ -1,0 +1,9 @@
+{
+  "statTileNoValue": "Brak danych",
+  "statTileLoading": "Wczytywanie: {label}",
+  "statTileError": "Nie udało się wczytać tej wartości",
+  "statTileRetry": "Spróbuj ponownie",
+  "statTileUp": "Wzrost",
+  "statTileDown": "Spadek",
+  "statTileFlat": "Bez zmian"
+}

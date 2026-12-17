@@ -1,0 +1,13 @@
+{
+  "changeTo": "teraz",
+  "timelineToday": "Dzisiaj",
+  "timelineYesterday": "Wczoraj",
+  "timelineLoadMore": "Wczytaj starszą aktywność",
+  "timelineMoreLoaded": "Kolejne wpisy: {count}",
+  "timelineEmptyTitle": "Brak aktywności",
+  "timelineEmptyText": "Zmiany będą wyświetlane tutaj.",
+  "timelineShowEntries": "Pokaż wpisy: {count}",
+  "timelineShowEntriesOne": "Pokaż 1 wpis",
+  "timelineHideEntries": "Ukryj wpisy: {count}",
+  "timelineHideEntriesOne": "Ukryj 1 wpis"
+}

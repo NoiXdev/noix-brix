@@ -1,0 +1,12 @@
+{
+  "datePlaceholder": "DD.MM.RRRR",
+  "dateTimePlaceholder": "DD.MM.RRRR GG:MM",
+  "dateInvalid": "Wprowadź poprawną datę (DD.MM.RRRR).",
+  "dateInvalidFormat": "Wprowadź poprawną datę ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "RRRR",
+  "datePlaceholderTime": "GG:MM",
+  "dateTime": "Godzina",
+  "dateTimeZone": "Czas lokalny: {city}, {offset}"
+}

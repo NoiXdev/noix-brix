@@ -1,0 +1,22 @@
+{
+  "calendarViewTodayLabel": "Dzisiaj",
+  "calendarViewToday": "dzisiaj",
+  "calendarViewPreviousMonth": "Poprzedni miesiąc",
+  "calendarViewNextMonth": "Następny miesiąc",
+  "calendarViewPreviousWeek": "Poprzedni tydzień",
+  "calendarViewNextWeek": "Następny tydzień",
+  "calendarViewWeekNumber": "Tydz. {n}",
+  "calendarViewViews": "Widok",
+  "calendarViewMonth": "Miesiąc",
+  "calendarViewWeek": "Tydzień",
+  "calendarViewAgenda": "Harmonogram",
+  "calendarViewAllDay": "Cały dzień",
+  "calendarViewMore": "+{count} więcej",
+  "calendarViewEvents": "wydarzenia: {count}",
+  "calendarViewEvent": "1 wydarzenie",
+  "calendarViewEmptyTitle": "Nic nie zaplanowano",
+  "calendarViewEmptyText": "Brak wydarzeń w okresie od {start} do {end}.",
+  "calendarViewSpan": "od {start} do {end}",
+  "calendarViewContinued": "ciąg dalszy",
+  "calendarViewMoreName": "{day}: jeszcze {count}"
+}

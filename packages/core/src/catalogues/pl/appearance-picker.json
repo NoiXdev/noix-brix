@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Wygląd",
+  "appearanceOpen": "Ustawienia wyglądu: {theme}",
+  "appearanceTheme": "Motyw",
+  "appearanceThemeText": "Paleta kolorów używana w całej aplikacji.",
+  "appearanceMode": "Tryb",
+  "appearanceModeText": "Zgodnie z ustawieniem systemu albo na stałe jasny lub ciemny.",
+  "appearanceModeLight": "Jasny",
+  "appearanceModeDark": "Ciemny",
+  "appearanceModeSystem": "Systemowy",
+  "appearanceDensity": "Gęstość",
+  "appearanceTableDensity": "Gęstość tabel",
+  "appearanceTableDensityText": "Ile miejsca zajmuje każdy wiersz tabeli.",
+  "appearancePageDensity": "Gęstość stron",
+  "appearancePageDensityText": "Jak ciasno ułożone są strony rekordów i formularzy.",
+  "appearanceDensityTables": "Tabele",
+  "appearanceDensityPages": "Strony",
+  "appearanceDensityComfortable": "Wygodna",
+  "appearanceDensityNormal": "Normalna",
+  "appearanceDensityCompact": "Kompaktowa",
+  "appearanceDensityDense": "Gęsta"
+}

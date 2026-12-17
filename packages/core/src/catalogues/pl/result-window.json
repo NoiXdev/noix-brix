@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Wyszukaj i przejdź",
+  "resultWindowField": "Szukaj",
+  "resultWindowPlaceholder": "Wpisz, aby wyszukać",
+  "resultWindowEmpty": "Brak wyników",
+  "resultWindowFailed": "Nie udało się wczytać wyników",
+  "resultWindowCount": "Wyniki: {count}",
+  "resultWindowScope": "Wyświetlane: {scope}",
+  "resultWindowHintMove": "Przejdź",
+  "resultWindowHintOpen": "Otwórz",
+  "resultWindowHintClose": "Zamknij",
+  "resultWindowMinQuery": "Minimalna liczba znaków do wyszukania: {count}.",
+  "resultWindowSearching": "Wyszukiwanie…",
+  "resultWindowRetry": "Spróbuj ponownie"
+}
