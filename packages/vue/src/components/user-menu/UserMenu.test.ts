@@ -1,4 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { initialsOf } from '@noix-dev/brix-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { menuItemHintClass } from '../menu';
@@ -225,6 +226,16 @@ describe('UserMenu', () => {
             expect(trigger(long).get('[data-slot="record-avatar"]').text()).toBe('AM');
             const single = mountMenu({ name: 'madonna' });
             expect(trigger(single).get('[data-slot="record-avatar"]').text()).toBe('M');
+        });
+
+        it("draws core's initials, the rule the presence family reads too", () => {
+            for (const name of ['Nadia Kraus', 'Ølga Ñúñez', '𝒜da 😀', '  Teo  van Lindqvist ']) {
+                const wrapper = mountMenu({ name });
+                expect(trigger(wrapper).get('[data-slot="record-avatar"]').text()).toBe(
+                    initialsOf(name),
+                );
+            }
+            expect(initialsOf('𝒜da 😀')).toBe('𝒜😀');
         });
 
         it('draws the image instead of the initials when there is one', async () => {

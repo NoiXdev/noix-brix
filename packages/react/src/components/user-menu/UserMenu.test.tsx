@@ -1,3 +1,4 @@
+import { initialsOf } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -213,6 +214,15 @@ describe('UserMenu', () => {
             long.unmount();
             await mountMenu({ name: 'madonna' });
             expect(trigger().textContent).toBe('M');
+        });
+
+        it("draws core's initials, the rule the presence family reads too", async () => {
+            for (const name of ['Nadia Kraus', 'Ølga Ñúñez', '𝒜da 😀', '  Teo  van Lindqvist ']) {
+                const drawn = await mountMenu({ name });
+                expect(trigger().textContent).toBe(initialsOf(name));
+                drawn.unmount();
+            }
+            expect(initialsOf('𝒜da 😀')).toBe('𝒜😀');
         });
 
         it('draws the image instead of the initials when there is one', async () => {

@@ -1,4 +1,4 @@
-import { safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
+import { initialsOf, safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
 import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -103,15 +103,6 @@ function hrefOf(item: LinkRow): string | undefined {
 /** Whether a link row saves a file: it is then a plain anchor, never handed to `onNavigate`. */
 function saves(item: LinkRow): boolean {
     return item.download !== undefined && item.download !== false;
-}
-
-function initialsOf(name: string): string {
-    return name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0]?.toUpperCase() ?? '')
-        .join('');
 }
 
 /**

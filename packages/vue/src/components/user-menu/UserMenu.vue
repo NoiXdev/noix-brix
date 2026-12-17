@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
+import { initialsOf, safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import EngineChild from '../../lib/EngineChild.vue';
@@ -238,14 +238,7 @@ function linkMarks(item: LinkRow): ('outside' | 'new-tab')[] {
     return marks;
 }
 
-const initials = computed(() =>
-    props.name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0]?.toUpperCase() ?? '')
-        .join(''),
-);
+const initials = computed(() => initialsOf(props.name));
 </script>
 
 <template>
