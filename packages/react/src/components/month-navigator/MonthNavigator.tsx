@@ -348,6 +348,9 @@ export function MonthNavigator({
 
     const gridElement = useRef<HTMLTableElement>(null);
     const wantedSpot = useRef<CalendarGridSpot | null>(null);
+    // The month on show when a day in another month was asked for: while it is still on show, the
+    // parent has not applied the month yet, so the request waits for the render that draws it.
+    const wantedFrom = useRef<string | null>(null);
     useEffect(() => {
         const wanted = wantedSpot.current;
         const grid = gridElement.current;
@@ -357,8 +360,13 @@ export function MonthNavigator({
                 ? `[data-slot="month-navigator-day"][data-day="${wanted.day}"]`
                 : `[data-slot="month-navigator-week"][data-week="${wanted.start}"]`;
         const target = grid.querySelector<HTMLElement>(selector);
-        // Asked once: a spot that is not drawn now is dropped, so a later render cannot take focus.
+        // A day whose month was asked for and is not drawn yet keeps waiting while the month that
+        // was on show when it was asked still is (a parent may apply the month a tick later).
+        if (!target && wanted.kind === 'day' && wantedFrom.current === shownMonth) return;
+        // Otherwise asked once: a spot that is not drawn now is dropped, so a later render cannot
+        // take focus.
         wantedSpot.current = null;
+        wantedFrom.current = null;
         if (!target) return;
         const holder = document.activeElement;
         if (holder && holder !== document.body && !grid.contains(holder)) return;
@@ -368,9 +376,13 @@ export function MonthNavigator({
     const moveSpot = (spot: CalendarGridSpot) => {
         setOwnSpot(spot);
         wantedSpot.current = spot;
+        wantedFrom.current = null;
         if (spot.kind === 'day') {
             const month = spot.day.slice(0, 7);
-            if (month !== shownMonth) askMonth(month);
+            if (month !== shownMonth) {
+                wantedFrom.current = shownMonth;
+                askMonth(month);
+            }
         }
     };
 
@@ -405,6 +417,17 @@ export function MonthNavigator({
         moveSpot(next);
     };
 
+    /**
+     * A Space keyup on a button makes a native click in some engines even when its keydown was
+     * cancelled; the keydown already asked for the week, so that click is cancelled here. A
+     * pointer's click makes no keyup and still asks.
+     */
+    const onGridKeyUp = (event: KeyboardEvent<HTMLTableElement>) => {
+        const target = event.target as HTMLElement;
+        if (event.key === ' ' && target.getAttribute('data-slot') === 'month-navigator-week')
+            event.preventDefault();
+    };
+
     const onDayPress = (day: string) => {
         setOwnSpot({ kind: 'day', day });
         setDate(day);
@@ -418,6 +441,8 @@ export function MonthNavigator({
 
     const turn = (by: number) => {
         setOwnSpot(null);
+        wantedSpot.current = null;
+        wantedFrom.current = null;
         askMonth(addMonths(shownMonth, by));
     };
 
@@ -473,6 +498,7 @@ export function MonthNavigator({
                 aria-label={navigatorTitle}
                 className={MONTH_NAVIGATOR_GRID}
                 onKeyDown={onGridKeyDown}
+                onKeyUp={onGridKeyUp}
             >
                 <colgroup>
                     {weekNumbers ? (

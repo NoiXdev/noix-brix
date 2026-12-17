@@ -501,4 +501,75 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         await key(w, '2027-01-01', 'ArrowRight');
         expect(document.activeElement).toBe(day(w, '2027-01-02').element);
     });
+
+    it('keeps a day asked for in another month until a parent draws that month a tick later', async () => {
+        const month = ref('2026-12');
+        const Host = defineComponent(
+            () => () =>
+                h(MonthNavigator, {
+                    date: '2026-12-20',
+                    month: month.value,
+                    now: NOW,
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                    'onUpdate:month': (m: string) => setTimeout(() => (month.value = m), 20),
+                }),
+        );
+        const w = mount(Host, { attachTo: document.body });
+        mounted.push(w);
+        (day(w, '2026-12-20').element as HTMLElement).focus();
+        await key(w, '2026-12-20', 'PageDown');
+        // The month is not drawn yet: the focus stays where it was.
+        expect(document.activeElement).toBe(day(w, '2026-12-20').element);
+        await new Promise((r) => setTimeout(r, 40));
+        await w.vm.$nextTick();
+        expect(title(w)).toBe('January 2027');
+        expect(document.activeElement).toBe(day(w, '2027-01-20').element);
+    });
+
+    it('drops a waiting day once a parent draws another month instead', async () => {
+        const month = ref('2026-12');
+        const Host = defineComponent(
+            () => () =>
+                h(MonthNavigator, {
+                    date: '2026-12-20',
+                    month: month.value,
+                    now: NOW,
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                }),
+        );
+        const w = mount(Host, { attachTo: document.body });
+        mounted.push(w);
+        (day(w, '2026-12-20').element as HTMLElement).focus();
+        await key(w, '2026-12-20', 'PageDown');
+        month.value = '2026-06';
+        await w.vm.$nextTick();
+        expect(document.activeElement).toBe(document.body);
+        month.value = '2027-01';
+        await w.vm.$nextTick();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('cancels the click a Space keyup makes on a week number, and keeps the pointer click', async () => {
+        const picked: string[] = [];
+        const w = draw({ weekNumbers: true, onWeekSelect: (s: string) => picked.push(s) });
+        const week = w.get('[data-slot="month-navigator-week"][data-week="2026-12-07"]');
+        const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        week.element.dispatchEvent(up);
+        expect(up.defaultPrevented).toBe(true);
+        const enterUp = new KeyboardEvent('keyup', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        week.element.dispatchEvent(enterUp);
+        expect(enterUp.defaultPrevented).toBe(false);
+        const dayUp = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        day(w, '2026-12-09').element.dispatchEvent(dayUp);
+        expect(dayUp.defaultPrevented).toBe(false);
+        expect(picked).toEqual([]);
+        await week.trigger('click');
+        expect(picked).toEqual(['2026-12-07']);
+    });
 });

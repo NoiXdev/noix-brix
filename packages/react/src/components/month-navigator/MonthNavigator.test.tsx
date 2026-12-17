@@ -536,4 +536,76 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         key(container, '2027-01-01', 'ArrowRight');
         expect(document.activeElement).toBe(day(container, '2027-01-02'));
     });
+
+    it('keeps a day asked for in another month until a parent draws that month a tick later', async () => {
+        function Host() {
+            const [month, setMonth] = useState('2026-12');
+            return (
+                <MonthNavigator
+                    date="2026-12-20"
+                    month={month}
+                    onMonthChange={(m) => setTimeout(() => setMonth(m), 20)}
+                    now={NOW}
+                    timeZone="UTC"
+                    locale="en-GB"
+                />
+            );
+        }
+        const { container } = render(
+            <StrictMode>
+                <Host />
+            </StrictMode>,
+        );
+        act(() => day(container, '2026-12-20').focus());
+        key(container, '2026-12-20', 'PageDown');
+        // The month is not drawn yet: the focus stays where it was.
+        expect(document.activeElement).toBe(day(container, '2026-12-20'));
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 40));
+        });
+        expect(title(container)).toBe('January 2027');
+        expect(document.activeElement).toBe(day(container, '2027-01-20'));
+    });
+
+    it('drops a waiting day once a parent draws another month instead', () => {
+        let show: (m: string) => void = () => {};
+        function Host() {
+            const [month, setMonth] = useState('2026-12');
+            show = setMonth;
+            return (
+                <MonthNavigator
+                    date="2026-12-20"
+                    month={month}
+                    now={NOW}
+                    timeZone="UTC"
+                    locale="en-GB"
+                />
+            );
+        }
+        const { container } = render(
+            <StrictMode>
+                <Host />
+            </StrictMode>,
+        );
+        act(() => day(container, '2026-12-20').focus());
+        key(container, '2026-12-20', 'PageDown');
+        act(() => show('2026-06'));
+        expect(document.activeElement).toBe(document.body);
+        act(() => show('2027-01'));
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('cancels the click a Space keyup makes on a week number, and keeps the pointer click', () => {
+        const picked: string[] = [];
+        const { container } = draw({ weekNumbers: true, onWeekSelect: (s) => picked.push(s) });
+        const week = container.querySelector<HTMLElement>(
+            '[data-slot="month-navigator-week"][data-week="2026-12-07"]',
+        )!;
+        expect(fireEvent.keyUp(week, { key: ' ' })).toBe(false);
+        expect(fireEvent.keyUp(week, { key: 'Enter' })).toBe(true);
+        expect(fireEvent.keyUp(day(container, '2026-12-09'), { key: ' ' })).toBe(true);
+        expect(picked).toEqual([]);
+        fireEvent.click(week);
+        expect(picked).toEqual(['2026-12-07']);
+    });
 });

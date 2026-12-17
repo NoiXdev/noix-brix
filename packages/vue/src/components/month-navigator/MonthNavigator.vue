@@ -364,6 +364,9 @@ function isActive(spot: CalendarGridSpot): boolean {
 
 const gridElement = useTemplateRef<HTMLElement>('grid');
 let wantedSpot: CalendarGridSpot | null = null;
+// The month on show when a day in another month was asked for: while it is still on show, the
+// parent has not applied the month yet, so the request waits for the render that draws it.
+let wantedFrom: string | null = null;
 
 /** Focuses the spot the keyboard moved to once it is drawn, while the focus is in the grid. */
 function focusWantedSpot(): void {
@@ -374,8 +377,13 @@ function focusWantedSpot(): void {
             ? `[data-slot="month-navigator-day"][data-day="${wantedSpot.day}"]`
             : `[data-slot="month-navigator-week"][data-week="${wantedSpot.start}"]`;
     const target = grid?.querySelector<HTMLElement>(selector);
-    // Asked once: a spot that is not drawn now is dropped, so a later render cannot take focus.
+    // A day whose month was asked for and is not drawn yet keeps waiting while the month that was
+    // on show when it was asked still is (a parent may apply the month a tick later).
+    if (!target && wantedSpot.kind === 'day' && wantedFrom === shownMonth.value) return;
+    // Otherwise asked once: a spot that is not drawn now is dropped, so a later render cannot take
+    // focus.
     wantedSpot = null;
+    wantedFrom = null;
     if (!grid || !target) return;
     const holder = document.activeElement;
     if (holder && holder !== document.body && !grid.contains(holder)) return;
@@ -386,9 +394,13 @@ onUpdated(focusWantedSpot);
 function moveSpot(spot: CalendarGridSpot): void {
     ownSpot.value = spot;
     wantedSpot = spot;
+    wantedFrom = null;
     if (spot.kind === 'day') {
         const month = spot.day.slice(0, 7);
-        if (month !== shownMonth.value) askMonth(month);
+        if (month !== shownMonth.value) {
+            wantedFrom = shownMonth.value;
+            askMonth(month);
+        }
     }
     void nextTick(focusWantedSpot);
 }
@@ -425,6 +437,17 @@ function onGridKeydown(event: KeyboardEvent): void {
     moveSpot(next);
 }
 
+/**
+ * A Space keyup on a button makes a native click in some engines even when its keydown was
+ * cancelled; the keydown already asked for the week, so that click is cancelled here. A pointer's
+ * click makes no keyup and still asks.
+ */
+function onGridKeyup(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    if (event.key === ' ' && target.getAttribute('data-slot') === 'month-navigator-week')
+        event.preventDefault();
+}
+
 function onDayPress(day: string): void {
     ownSpot.value = { kind: 'day', day };
     askDate(day);
@@ -438,6 +461,8 @@ function onWeekPress(start: string): void {
 
 function turn(by: number): void {
     ownSpot.value = null;
+    wantedSpot = null;
+    wantedFrom = null;
     askMonth(addMonths(shownMonth.value, by));
 }
 
@@ -490,6 +515,7 @@ watch(navigatorTitle, (next) => {
             :aria-label="navigatorTitle"
             :class="MONTH_NAVIGATOR_GRID"
             @keydown="onGridKeydown"
+            @keyup="onGridKeyup"
         >
             <colgroup>
                 <col
