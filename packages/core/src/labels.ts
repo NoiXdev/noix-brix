@@ -30,6 +30,7 @@ import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
 import { FILTER_BAR_LABELS } from './labels/filter-bar';
 import { FILTER_CHECK_MENU_LABELS } from './labels/filter-check-menu';
+import { FRAMES_LABELS } from './labels/frames';
 import { FORM_FIELD_LABELS } from './labels/form-field';
 import { ICON_PICKER_LABELS } from './labels/icon-picker';
 import { IMAGE_CROP_DIALOG_LABELS } from './labels/image-crop-dialog';
@@ -1409,6 +1410,14 @@ export interface UiLabels {
     avatarGroupSummary: string;
     /** Read in a `MonthNavigator` day's name when its mark gives no count. */
     monthNavigatorMarked: string;
+    /** A `FrameListDetail`'s empty detail title, while nothing is open. */
+    frameListDetailEmptyTitle: string;
+    /** A `FrameListDetail`'s empty detail text, under its title. */
+    frameListDetailEmptyText: string;
+    /** A `FrameListDetail`'s skip link, from the list pane to the detail pane. */
+    frameListDetailSkip: string;
+    /** A resizable `FrameListDetail`'s separator, its accessible name. */
+    frameListDetailResize: string;
 }
 
 /**
@@ -1493,6 +1502,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TIMER_CHIP_LABELS,
     ...TIMELINE_LABELS,
     ...BLOCKING_SCREEN_LABELS,
+    ...FRAMES_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

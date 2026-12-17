@@ -678,5 +678,9 @@
   "presenceName": "{name}, {state}",
   "avatarGroupMore": "+{count}",
   "avatarGroupSummary": "{names} and {count} more",
-  "monthNavigatorMarked": "has events"
+  "monthNavigatorMarked": "has events",
+  "frameListDetailEmptyTitle": "Nothing selected",
+  "frameListDetailEmptyText": "Choose an item from the list to see it here.",
+  "frameListDetailSkip": "Skip to the details",
+  "frameListDetailResize": "Resize the list"
 }

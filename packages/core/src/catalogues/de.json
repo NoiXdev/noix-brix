@@ -678,5 +678,9 @@
   "presenceName": "{name}, {state}",
   "avatarGroupMore": "+{count}",
   "avatarGroupSummary": "{names} und weitere: {count}",
-  "monthNavigatorMarked": "hat Termine"
+  "monthNavigatorMarked": "hat Termine",
+  "frameListDetailEmptyTitle": "Nichts ausgewählt",
+  "frameListDetailEmptyText": "Einen Eintrag aus der Liste wählen, um ihn hier zu sehen.",
+  "frameListDetailSkip": "Zu den Details springen",
+  "frameListDetailResize": "Breite der Liste ändern"
 }

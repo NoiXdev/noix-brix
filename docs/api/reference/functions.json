@@ -2349,6 +2349,85 @@
         "types": []
       },
       {
+        "id": "frame-list-detail",
+        "title": "Frame list detail",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "clampFrameListWidth",
+            "kind": "function",
+            "signature": "(width: number, frameWidth?: number) => number",
+            "value": null,
+            "description": "`width` held into `frameListBounds(frameWidth)` and rounded to a whole pixel. A width that is not a number (`NaN`, `undefined` read as one) is the minimum."
+          },
+          {
+            "name": "FRAME_DETAIL_MIN_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "360",
+            "description": "The width a resizable list always leaves the detail pane, in CSS pixels."
+          },
+          {
+            "name": "FRAME_LIST_MAX_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "480",
+            "description": "The widest a resizable list is drawn, in CSS pixels."
+          },
+          {
+            "name": "FRAME_LIST_MIN_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "240",
+            "description": "The narrowest a resizable list is drawn, in CSS pixels."
+          },
+          {
+            "name": "FRAME_LIST_SIZES",
+            "kind": "constant",
+            "signature": "Readonly<{ sm: 280; md: 340; lg: 400 }>",
+            "value": null,
+            "description": "The list pane's named widths, in CSS pixels. Frozen."
+          },
+          {
+            "name": "FRAME_LIST_STEP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "16",
+            "description": "How far one separator arrow key press moves the list, in CSS pixels."
+          },
+          {
+            "name": "FRAME_LIST_STEP_LARGE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "64",
+            "description": "How far one separator arrow key press moves the list with Shift held, in CSS pixels."
+          },
+          {
+            "name": "frameListBounds",
+            "kind": "function",
+            "signature": "(frameWidth?: number) => FrameListBounds",
+            "value": null,
+            "description": "The range a resizable list's width is held to in a frame `frameWidth` pixels wide: `FRAME_LIST_MIN_WIDTH` to `FRAME_LIST_MAX_WIDTH`, and never so wide that the detail drops under `FRAME_DETAIL_MIN_WIDTH`. Where the frame is narrower than both minimums together the list keeps its minimum and `max` equals `min`: the list stays usable and the detail takes what is left. A width that is not known yet (the server, a first render before any measuring) leaves the upper bound at `FRAME_LIST_MAX_WIDTH`."
+          },
+          {
+            "name": "frameSeparatorDrag",
+            "kind": "function",
+            "signature": "(startWidth: number, dx: number, bounds: FrameListBounds, direction?: \"ltr\" | \"rtl\") => number",
+            "value": null,
+            "description": "The list's width while a pointer drags the separator: the width it had when the drag began, moved by the pointer's horizontal travel `dx` in the reading direction, clamped."
+          },
+          {
+            "name": "frameSeparatorStep",
+            "kind": "function",
+            "signature": "(press: FrameSeparatorKey, width: number, bounds: FrameListBounds, direction?: \"ltr\" | \"rtl\") => number | null",
+            "value": null,
+            "description": "The list's width after a key press on the separator, or `null` for a key the separator does not take. ArrowLeft and ArrowRight move it `FRAME_LIST_STEP` pixels, `FRAME_LIST_STEP_LARGE` with Shift, following the reading direction: the list is at the start, so the arrow that points away from it widens it (ArrowRight in a left-to-right page, ArrowLeft in a right-to-left one). Home goes to the minimum and End to the maximum. The result is clamped, so at either end a further press answers the same width: the separator clamps, it never wraps."
+          }
+        ],
+        "types": ["FrameListBounds", "FrameListSize", "FrameSeparatorKey"]
+      },
+      {
         "id": "group-text",
         "title": "Group text",
         "family": null,
@@ -2804,6 +2883,13 @@
             "description": "Fills `{name}` placeholders in a label template; an unknown placeholder stays as written."
           },
           {
+            "name": "FRAMES_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ frameListDetailEmptyTitle: string; frameListDetailEmptyText: string; frameListDetailSkip: string; frameListDetailResize: string; }>",
+            "value": null,
+            "description": "The labels the frames family reads, with their English defaults."
+          },
+          {
             "name": "ICON_PICKER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3159,6 +3245,7 @@
           "FilterBarLabels",
           "FilterCheckMenuLabels",
           "FormFieldLabels",
+          "FramesLabels",
           "IconPickerLabels",
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",
