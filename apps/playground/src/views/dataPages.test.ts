@@ -1,6 +1,6 @@
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { expand } from '../lib/dataDrive';
@@ -283,12 +283,41 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(13);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(14);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
             document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
         ).not.toBeNull();
+    });
+
+    // Fails if: the card section draws a table where a viewport answers, or loses its status.
+    it('draws the card section as cards where the viewport answers its query', async () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: media === '(min-width: 0px)',
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            })),
+        );
+        try {
+            mount(DataTableView, { attachTo: document.body });
+            await flushPromises();
+            const section = document.querySelector('[data-testid="datatable-cards"]')!;
+            expect(section.querySelector('table')).toBeNull();
+            const cards = section.querySelectorAll('[data-slot="data-table-card"]');
+            expect(cards).toHaveLength(4);
+            expect(
+                cards[0]!.querySelector('[data-slot="data-table-card-status"] [data-slot="badge"]'),
+            ).not.toBeNull();
+            expect(
+                section.querySelector('[data-testid="data-table-sort-control"]')?.textContent,
+            ).toContain('Due · A–Z');
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     // Fails if: the table does not draw the caller's empty state in its empty row, or the

@@ -1657,6 +1657,67 @@ describe('the touch size reaches', () => {
         expectTable(touch(jobTable()));
     });
 
+    it("a data table's cards: the box, the kebab, a caret, the select-all row, the sort control and the column menu", () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: true,
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            })),
+        );
+        try {
+            const root = touch(
+                <DataTable
+                    columns={JOB_COLUMNS.map((c) => ({ ...c, sortable: true }))}
+                    rows={JOB_ROWS}
+                    rowKey={(row) => row.tag}
+                    rowActions={() => [{ label: 'Reorder', handler: () => undefined }]}
+                    selectedKeys={[]}
+                    sort={null}
+                    cardsBelow="(min-width: 0px)"
+                    cells={{
+                        tag: ({ row }) => row.tag,
+                        job: ({ row }) => row.job,
+                        bay: ({ row }) => row.bay,
+                    }}
+                    expanded={() => 'Parts'}
+                />,
+            );
+            const card = one(root, '[data-slot="data-table-card"]');
+            expect(declared(card).size).toBe(0);
+            expect(declared(one(card, '[data-slot="data-table-card-head"]'))).toEqual(
+                new Set(['min-height']),
+            );
+            expect(declared(one(card, '[data-slot="data-table-card-select"]'))).toEqual(
+                new Set(['display', 'place-items', 'min-width', 'min-height', 'margin']),
+            );
+            expect(declared(one(card, '[data-slot="checkbox"]'))).toEqual(
+                new Set(['min-width', 'min-height', 'border-radius']),
+            );
+            expect(declared(one(card, '[data-slot="row-actions-trigger"]'))).toEqual(
+                new Set([...KEBAB, 'margin-block', 'margin-inline-end']),
+            );
+            expect(declared(one(card, '[data-slot="data-table-card-caret"] > button'))).toEqual(
+                new Set(['min-width', 'min-height', 'margin-block', 'margin-inline']),
+            );
+            expect(declared(one(root, '[data-slot="data-table-select-all"]'))).toEqual(
+                new Set(['min-height']),
+            );
+            const sort = one(root, '[data-testid="data-table-sort-control"]');
+            expect(sort.getAttribute('data-slot')).toBe('button');
+            expect(declared(sort).has('min-height')).toBe(true);
+            const columnsTrigger = one(root, '[data-slot="column-menu-trigger"]');
+            expect(declared(columnsTrigger)).toEqual(
+                new Set(['min-width', 'min-height', 'padding', 'border-radius']),
+            );
+            expect(declared(one(columnsTrigger, 'svg'))).toEqual(new Set(['width', 'height']));
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it("a row-actions list's kebab, and the row menu, portalled, through a touch root", async () => {
         await onRoot(TOUCH, async () => {
             const { container } = render(

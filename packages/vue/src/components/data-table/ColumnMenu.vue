@@ -102,9 +102,15 @@ const props = withDefaults(
              * The table draws that order only with `columnOrder="visibleKeys"`.
              */
             reorder?: boolean;
+            /**
+             * Draws the trigger as its glyph alone, named by `tableColumns`, with
+             * `data-slot="column-menu-trigger"`, which the touch size grows to 48 x 48. A data
+             * table's card list (`cardsBelow`) draws it so.
+             */
+            compact?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
-    { keepOrder: false, reorder: false },
+    { keepOrder: false, reorder: false, compact: false },
 );
 
 const emit = defineEmits<{
@@ -294,11 +300,22 @@ function onPanelKeydown(event: KeyboardEvent): void {
             <button
                 type="button"
                 data-testid="column-menu-trigger"
-                :class="cn(buttonVariants({ variant: 'outline', size: 'sm' }))"
+                :data-slot="props.compact ? 'column-menu-trigger' : undefined"
+                :aria-label="props.compact ? labels.tableColumns : undefined"
+                :class="
+                    cn(
+                        buttonVariants({
+                            variant: 'outline',
+                            size: props.compact ? 'icon-sm' : 'sm',
+                        }),
+                    )
+                "
             >
                 <slot name="columns-icon"><Columns3Icon /></slot>
-                <span>{{ labels.tableColumns }}</span>
-                <slot name="chevron-icon"><ChevronDownIcon class="text-muted-foreground" /></slot>
+                <span v-if="!props.compact">{{ labels.tableColumns }}</span>
+                <slot v-if="!props.compact" name="chevron-icon"
+                    ><ChevronDownIcon class="text-muted-foreground"
+                /></slot>
             </button>
         </template>
 

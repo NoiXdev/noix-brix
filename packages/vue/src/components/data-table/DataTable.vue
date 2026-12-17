@@ -27,8 +27,21 @@ import {
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
+import { Button } from '../button';
 import { Checkbox } from '../checkbox';
+import { ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
+import {
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuSeparator,
+    MenuTrigger,
+    menuLabelClass,
+} from '../menu';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import type { RowMenuAction } from '../row-actions/rowActions';
 import {
@@ -46,6 +59,8 @@ import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
 import {
     DATA_TABLE_LABELS,
+    cardParts,
+    cardsQuery,
     defaultVisibleKeys,
     formatLabel,
     headSelection,
@@ -60,10 +75,13 @@ import {
     rowMenuPoint,
     rowPanelId,
     rowStopKey,
+    sortEntries,
+    sortEntryLabel,
     treeKeyAction,
     treeRows,
     withPageSelected,
     withRowSelected,
+    type BreakpointName,
     type DataTableColumn,
     type RowActivatable,
     type SelectionKey,
@@ -77,6 +95,36 @@ import {
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
+import {
+    CARD,
+    CARD_ACTIONS,
+    CARD_EMPTY,
+    CARD_EXTRA,
+    CARD_FIELD,
+    CARD_FIELD_LABEL,
+    CARD_FIELD_VALUE,
+    CARD_FIELDS,
+    CARD_FLUSH,
+    CARD_FOCUS_RING,
+    CARD_FOOTER,
+    CARD_GROUP,
+    CARD_GROUP_BAND,
+    CARD_GROUP_LIST,
+    CARD_HEAD,
+    CARD_HOVER_WASH,
+    CARD_MENU_OPEN_WASH,
+    CARD_PANEL,
+    CARD_PANEL_FLUSH,
+    CARD_SELECT,
+    CARD_SELECT_ALL,
+    CARD_SELECTED_WASH,
+    CARD_STATE,
+    CARD_STATE_FLUSH,
+    CARD_STATUS,
+    CARD_TITLE,
+    CARDS,
+    CARDS_FLUSH,
+} from './cardClasses';
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
 import TableProgressRow from './TableProgressRow.vue';
@@ -244,8 +292,34 @@ defineOptions({ inheritAttrs: false });
  * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
  * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
  *
- * @slot cell:<key> { row: T } - The body of the cell in the column with that key. A key without
- * one draws an empty cell.
+ * CARDS (`cardsBelow`). While the viewport is narrower than the breakpoint named (`'md'` asks
+ * `(max-width: 767px)`), or while the media query a string in parentheses matches, the rows are
+ * drawn as a list of cards in the table's place: the table element is not drawn at all (core's
+ * `cardsQuery`; a misspelt name throws). On the server, in jsdom and in the first render of a
+ * hydrated page the table is drawn, and the cards follow on mount. A card's head line holds the
+ * panel's caret, the box, the title (`cardTitleColumn`, else `rowLinkColumn`, else the first drawn
+ * column; it carries the row link), the status (`cardStatusColumn`) and the `actions` slot and
+ * kebab; every other drawn column is a labelled field (`dl`), in the order the table draws them,
+ * unless it says `card: false` (`cardParts`). Values wrap; an empty one prints a dash read as
+ * `descriptionEmpty`. A column with an empty label is drawn under the fields with no term. The
+ * `cell:<key>` slot draws every value in both layouts and is told which (`layout`). The list is
+ * `ul role="list"` and takes the table's name; a card is an `li` with the row's states, washes,
+ * press, menu and keys, its ring the recipe's outset one (inset under `flush`). The heads' sort
+ * becomes one sort control in the toolbar, an outline `Button` opening the heads' menu
+ * (`sortEntries`), named `tableSortNamed` while a sort is in force; the head's box becomes a
+ * select-all row with `tableSelectAllRows` printed; the column menu keeps its glyph alone. Groups
+ * are a band above a nested list, a panel opens inside its card, the first load and the empty
+ * state are a box with the card's edge, the reload bar runs above the list and the footer sits
+ * under it. A right-click opens the row menu at the pointer only from a mouse; a touch's long
+ * press is the browser's. Crossing the breakpoint while a row or a card holds focus moves focus to
+ * the same row in the other layout. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
+ * and warns once in development; `treeFlat` draws cards, the path before the title. The control
+ * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the
+ * select-all row, the sort control and the column menu's trigger are 48px targets.
+ *
+ * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
+ * that key, in the table and on a card (a title, a status or a field's value). A key without one
+ * draws an empty cell, and an empty field on a card.
  */
 const props = withDefaults(
     defineProps<
@@ -373,6 +447,15 @@ const props = withDefaults(
             rowPath?: (row: T) => readonly string[];
             /** How many indent steps a tree draws at most; a deeper row keeps the last. */
             treeIndentLimit?: number;
+            /**
+             * Draws the rows as cards while the viewport is narrower than this breakpoint, or while
+             * this media query (a string in parentheses) matches. Unset: always the table.
+             */
+            cardsBelow?: BreakpointName | string;
+            /** The column whose cell is a card's title and carries the row link. */
+            cardTitleColumn?: string;
+            /** The column whose cell is drawn at a card's top end. Unset: no status. */
+            cardStatusColumn?: string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -405,6 +488,9 @@ const props = withDefaults(
         treeFlat: false,
         rowPath: undefined,
         treeIndentLimit: 4,
+        cardsBelow: undefined,
+        cardTitleColumn: undefined,
+        cardStatusColumn: undefined,
     },
 );
 
@@ -478,6 +564,8 @@ const slots = defineSlots<
         'chevron-icon'?(): unknown;
         /** The column menu's search glyph. */
         'search-icon'?(): unknown;
+        /** The card list's sort control's leading glyph. Defaults to up and down chevrons. */
+        'sort-icon'?(): unknown;
         /**
          * What the empty row says, in place of `emptyText`: an `EmptyState` (`size="block"`) is
          * its usual content. Drawn inside the empty row's cell, which then lets it wrap.
@@ -489,7 +577,7 @@ const slots = defineSlots<
          */
         footer?(): unknown;
     } & {
-        [K in `cell:${string}`]?: (props: { row: T }) => unknown;
+        [K in `cell:${string}`]?: (props: { row: T; layout: 'table' | 'card' }) => unknown;
     }
 >();
 
@@ -1360,9 +1448,23 @@ const stopKey = computed(() => rowStopKey(stopKeys.value, lastFocusedKey.value))
 // progress row are other kinds of row and are not among them, and a row of a folded group is not in the
 // document. The attribute is written on the rows that are stops, for this.
 function bodyRowsOf(tbody: Element): HTMLElement[] {
+    // A card list walks every card of the list, across its groups' nested lists.
+    const list = tbody.closest(CARD_LIST);
+    if (list !== null) {
+        return Array.from(list.querySelectorAll('[data-body-row]')).filter(
+            (el): el is HTMLElement => el instanceof HTMLElement && el.closest(CARD_LIST) === list,
+        );
+    }
     return Array.from(tbody.children).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
     );
+}
+
+// The card list's root, and the box a drawn row or card is walked in: the card list, else the
+// row's own `tbody`. A group's nested list folds away with its group; the root stays.
+const CARD_LIST = '[data-slot="data-table-cards"]';
+function rowsBox(row: Element): Element | null {
+    return row.closest(CARD_LIST) ?? row.parentElement;
 }
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -1413,8 +1515,8 @@ function settleFocus(
 // document, and only once the change is drawn. A row that left with its button is the watcher's.
 function onMenuCellLeave(node: unknown): void {
     const cell = node instanceof Element ? node : null;
-    const row = cell?.closest('tr');
-    const tbody = row?.parentElement;
+    const row = cell?.closest('[data-testid="data-table-row"]');
+    const tbody = row ? rowsBox(row) : null;
     const active = document.activeElement;
     const held =
         (active !== null && cell?.contains(active)) ||
@@ -1433,14 +1535,15 @@ function onMenuCellLeave(node: unknown): void {
 // that holds the trigger of a menu that is open (focus is then in the menu's panel, which is
 // portalled out of the row). An expanded panel is another kind of row and is never it.
 function heldRow(): HTMLElement | null {
-    const table = rootEl.value?.querySelector('table');
+    const table = rootEl.value?.querySelector(`table, ${CARD_LIST}`);
     const active = document.activeElement;
     if (!table) {
         return null;
     }
-    const drawn = 'tr[data-testid="data-table-row"][data-row-key]';
+    const box = table.tagName === 'TABLE' ? 'table' : CARD_LIST;
+    const drawn = '[data-testid="data-table-row"][data-row-key]';
     const own = (row: Element | null): HTMLElement | null =>
-        row instanceof HTMLElement && row.closest('table') === table ? row : null;
+        row instanceof HTMLElement && row.closest(box) === table ? row : null;
     const focused = active !== null && table.contains(active) ? own(active.closest(drawn)) : null;
     return (
         focused ??
@@ -1483,7 +1586,7 @@ watch([stopKeys, drawnKeys], async ([keys, drawn]) => {
     }
     const row = heldRow();
     const active = document.activeElement;
-    const tbody = row?.parentElement;
+    const tbody = row ? rowsBox(row) : null;
     if (!row || !tbody) {
         return;
     }
@@ -1655,6 +1758,365 @@ function syncRole(): void {
 onMounted(syncRole);
 onUpdated(syncRole);
 
+// CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is.
+const cardsMatch = useBreakpoint(() =>
+    props.cardsBelow === undefined ? '(max-width: 0px)' : cardsQuery(props.cardsBelow),
+);
+const cardsOn = computed(() => props.cardsBelow !== undefined && !isTree.value && cardsMatch.value);
+
+// A tree has no card form: say so once, in development.
+let warnedTreeCards = false;
+watch(
+    () => props.cardsBelow !== undefined && isTree.value,
+    (treeWithCards) => {
+        if (treeWithCards && !warnedTreeCards && process.env.NODE_ENV !== 'production') {
+            warnedTreeCards = true;
+            console.warn(
+                'Warning: `DataTable` with `parentKey` draws a tree, which has no card form, so it ignores `cardsBelow`.\n\nGive it `treeFlat` below the breakpoint for cards.',
+            );
+        }
+    },
+    { immediate: true },
+);
+
+// What a card draws of the drawn columns: its title, its status and its fields. A column with no
+// label is drawn under the fields, with no term to name it by.
+const parts = computed(() =>
+    cardParts(visibleColumns.value, {
+        titleColumn: props.cardTitleColumn,
+        statusColumn: props.cardStatusColumn,
+        linkColumn: props.rowLinkColumn,
+    }),
+);
+const namedFields = computed(() => parts.value.fields.filter((c) => c.label !== ''));
+const bareFields = computed(() => parts.value.fields.filter((c) => c.label === ''));
+
+/** Whether a card's value draws nothing, so the field prints the empty dash. */
+function cardValueEmpty(row: T, column: DataTableColumn): boolean {
+    const slot = slots[`cell:${column.key}`];
+    return !hasContent(
+        slot === undefined ? undefined : ((() => slot({ row, layout: 'card' })) as Slot),
+    );
+}
+
+/** The path a flat tree's card draws before its title, or `''`. */
+function cardPath(row: T): string {
+    const path = flatPath(row);
+    return path === '' ? '' : `${path} / `;
+}
+
+// The sort control's entries, its words and its name.
+const sortList = computed(() => sortEntries(visibleColumns.value));
+const sortWord = computed(() => {
+    const column = sortEntryLabel(props.sort, sortList.value, props.columns);
+    if (column === null || props.sort === null) {
+        return null;
+    }
+    const direction =
+        props.sort.direction === 'asc'
+            ? labels.value.tableSortAscending
+            : labels.value.tableSortDescending;
+    return { column, direction };
+});
+const sortName = computed(() =>
+    sortWord.value === null ? undefined : formatLabel(labels.value.tableSortNamed, sortWord.value),
+);
+function sortActive(column: string, direction: 'asc' | 'desc'): boolean {
+    return props.sort?.column === column && props.sort.direction === direction;
+}
+
+// A press inside a card's panel belongs to the panel, as a press in a table's panel row does.
+function onCardClick(event: MouseEvent, row: T): void {
+    if (event.target instanceof Element && event.target.closest('[data-slot="data-table-panel"]')) {
+        return;
+    }
+    onRowClick(event, row);
+}
+
+// A right-click on a card opens its menu at the pointer from a mouse only: a touch's long press
+// raises the same event in some browsers, and stays the browser's (text selection).
+function onCardContextmenu(event: MouseEvent, row: T): void {
+    const pointer = (event as PointerEvent).pointerType;
+    if (pointer === 'touch' || pointer === 'pen') {
+        return;
+    }
+    if (event.target instanceof Element && event.target.closest('[data-slot="data-table-panel"]')) {
+        return;
+    }
+    onRowContextmenu(event, row);
+}
+
+// FOCUS ACROSS THE SWAP. A row or a card that holds focus when the layout changes hands it to the
+// same row in the other layout, else to the stop at its position, by the rule above.
+watch(cardsOn, async () => {
+    const row = heldRow();
+    const box = row ? rowsBox(row) : null;
+    if (!row || !box || !row.contains(document.activeElement)) {
+        return;
+    }
+    const key = row.getAttribute('data-row-key');
+    const index = stopsBefore(box, row);
+    await nextTick();
+    const next = Array.from(
+        rootEl.value?.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]') ?? [],
+    ).find((el) => el.getAttribute('data-row-key') === key);
+    if (next?.hasAttribute('tabindex')) {
+        next.focus();
+        return;
+    }
+    const container = rootEl.value?.querySelector(`tbody, ${CARD_LIST}`);
+    if (container) {
+        settleFocus(container, index);
+    }
+});
+
+// THE CARD. Drawn by a render function so that a grouped list and a plain one draw the same card
+// from one place. It is the row with every state the row has: the stop, the washes, the press, the
+// menu, the keys and the panel, on an `li`.
+function cardContent(nodes: unknown): VNode[] {
+    return (Array.isArray(nodes) ? nodes : [nodes]) as VNode[];
+}
+
+function cardCell(row: T, column: DataTableColumn): VNode[] {
+    const slot = slots[`cell:${column.key}`];
+    return slot === undefined ? [] : cardContent(slot({ row, layout: 'card' }));
+}
+
+function cardTitle(row: T, column: DataTableColumn): VNode {
+    const path = cardPath(row);
+    const run = [...cardCell(row, column)];
+    if (path !== '') {
+        const pathClass = cn(TREE_PATH, isChosen(row) && 'text-foreground');
+        run.unshift(h('span', { 'data-slot': 'data-table-tree-path', class: pathClass }, path));
+    }
+    const href = linkOf(row);
+    let content: VNode | VNode[] = run;
+    if (href !== undefined) {
+        const door = rowDoor(href);
+        const bind = {
+            ...rowLinkBind(href),
+            'data-slot': 'data-table-row-link',
+            'aria-label': linkLabel(row),
+            class: ROW_LINK,
+        };
+        content =
+            typeof door.is === 'string'
+                ? h(door.is, bind, run)
+                : h(door.is, bind, { default: () => run });
+    }
+    return h(
+        'span',
+        {
+            'data-slot': 'data-table-card-title',
+            class: cn(CARD_TITLE, column.class, column.cellClass),
+        },
+        cardContent(content),
+    );
+}
+
+function cardHead(row: T, items: RowMenuAction[]): VNode {
+    const { title, status } = parts.value;
+    const icon = slots['expand-icon'];
+    const head: VNode[] = [];
+    if (hasExpansion.value) {
+        head.push(
+            h('span', { 'data-slot': 'data-table-card-caret', class: 'inline-flex shrink-0' }, [
+                h(
+                    ExpandCaret,
+                    {
+                        'data-testid': `data-table-expand-${props.rowKey(row)}`,
+                        expanded: isExpanded(row),
+                        'aria-controls': isExpanded(row) ? panelId(row) : undefined,
+                        'aria-label': caretName(row, isExpanded(row)),
+                        onClick: () => toggleRow(row),
+                    },
+                    icon === undefined ? undefined : { icon },
+                ),
+            ]),
+        );
+    }
+    if (hasSelection.value) {
+        head.push(
+            h(
+                'label',
+                {
+                    'data-slot': 'data-table-card-select',
+                    'data-selection-cell': '',
+                    class: CARD_SELECT,
+                },
+                [
+                    h(Checkbox, {
+                        'data-testid': `data-table-select-${props.rowKey(row)}`,
+                        'aria-label': selectName(row),
+                        modelValue: isChosen(row),
+                        disabled: !isSelectable(row),
+                        'onUpdate:modelValue': (on: boolean) => selectRow(row, on),
+                    }),
+                ],
+            ),
+        );
+    }
+    if (title !== null) {
+        head.push(cardTitle(row, title));
+    }
+    if (status !== null) {
+        head.push(
+            h(
+                'span',
+                {
+                    'data-slot': 'data-table-card-status',
+                    class: cn(CARD_STATUS, status.class, status.cellClass),
+                },
+                cardCell(row, status),
+            ),
+        );
+    }
+    if (hasActions.value) {
+        const kebab =
+            items.length === 0
+                ? []
+                : [
+                      h(
+                          'span',
+                          {
+                              'data-slot': 'row-actions',
+                              class: 'inline-flex',
+                              onVnodeBeforeUnmount: (vnode: VNode) => onMenuCellLeave(vnode.el),
+                          },
+                          [
+                              h(RowActionsMenu, {
+                                  actions: items,
+                                  kebabTestid: `data-table-row-menu-${props.rowKey(row)}`,
+                                  menuLabel: menuName(row),
+                                  open: menuOpen(row),
+                                  point: menuPoint(row),
+                                  returnFocus: menuReturn(row),
+                                  'onUpdate:open': (next: boolean) => onMenuOpen(row, next),
+                                  'onUpdate:point': (next: { x: number; y: number } | null) =>
+                                      onMenuPoint(row, next),
+                              }),
+                          ],
+                      ),
+                  ];
+        head.push(
+            h('span', { 'data-actions-cell': '', class: CARD_ACTIONS }, [
+                ...cardContent(slots.actions?.({ row }) ?? []),
+                ...kebab,
+            ]),
+        );
+    }
+    return h('div', { 'data-slot': 'data-table-card-head', class: CARD_HEAD }, head);
+}
+
+function cardFields(row: T): VNode[] {
+    const out: VNode[] = [];
+    if (namedFields.value.length > 0) {
+        out.push(
+            h(
+                'dl',
+                { 'data-slot': 'data-table-card-fields', class: CARD_FIELDS },
+                namedFields.value.map((column) =>
+                    h('div', { key: column.key, class: CARD_FIELD }, [
+                        h('dt', { class: CARD_FIELD_LABEL }, column.label),
+                        h(
+                            'dd',
+                            { class: cn(CARD_FIELD_VALUE, column.class, column.cellClass) },
+                            cardValueEmpty(row, column)
+                                ? [
+                                      h(
+                                          'span',
+                                          {
+                                              'data-slot': 'description-empty',
+                                              class: CARD_EMPTY,
+                                          },
+                                          [
+                                              h('span', { 'aria-hidden': 'true' }, '—'),
+                                              h(
+                                                  'span',
+                                                  { class: 'sr-only' },
+                                                  labels.value.descriptionEmpty,
+                                              ),
+                                          ],
+                                      ),
+                                  ]
+                                : cardCell(row, column),
+                        ),
+                    ]),
+                ),
+            ),
+        );
+    }
+    if (bareFields.value.length > 0) {
+        out.push(
+            h(
+                'div',
+                { 'data-slot': 'data-table-card-extra', class: CARD_EXTRA },
+                bareFields.value.map((column) =>
+                    h(
+                        'span',
+                        { key: column.key, class: cn(column.class, column.cellClass) },
+                        cardCell(row, column),
+                    ),
+                ),
+            ),
+        );
+    }
+    return out;
+}
+
+function cardItem(row: T, items: RowMenuAction[]): VNode {
+    const key = props.rowKey(row);
+    const stop = isStop(row);
+    const children: VNode[] = [cardHead(row, items), ...cardFields(row)];
+    if (hasExpansion.value && isExpanded(row)) {
+        children.push(
+            h(
+                'div',
+                {
+                    id: panelId(row),
+                    'data-slot': 'data-table-panel',
+                    'data-testid': 'data-table-expanded',
+                    class: props.flush ? CARD_PANEL_FLUSH : CARD_PANEL,
+                },
+                cardContent(slots.expanded?.({ row }) ?? []),
+            ),
+        );
+    }
+    return h(
+        'li',
+        {
+            key,
+            ref: (el: unknown) => menuTarget(el, row, items),
+            'data-testid': 'data-table-row',
+            'data-slot': 'data-table-card',
+            'data-body-row': stop ? '' : undefined,
+            'data-row-key': key,
+            'data-state': hasSelection.value && isChosen(row) ? 'selected' : undefined,
+            tabindex: rowTabindex(row),
+            'data-menu-open': menuOpen(row) ? '' : undefined,
+            'aria-haspopup': stop && items.length > 0 ? 'menu' : undefined,
+            class: cn(
+                props.flush ? CARD_FLUSH : CARD,
+                activates(row) && 'cursor-pointer',
+                activates(row) && CARD_HOVER_WASH,
+                stop && (props.flush ? ROW_FOCUS_RING : CARD_FOCUS_RING),
+                hasSelection.value && CARD_SELECTED_WASH,
+                menuOpen(row) && CARD_MENU_OPEN_WASH,
+            ),
+            onClick: (event: MouseEvent) => onCardClick(event, row),
+            onContextmenu: (event: MouseEvent) => onCardContextmenu(event, row),
+            onKeydown: (event: KeyboardEvent) => onRowKeydown(event, row),
+            onFocusin: () => onRowFocusin(row),
+        },
+        children,
+    );
+}
+
+/** A run of cards: one per row, each with its actions asked once in this render. */
+const CardItems: FunctionalComponent<{ rows: T[] }> = (run) =>
+    withMenus(run.rows).map(({ row, items }) => cardItem(row, items));
+CardItems.props = ['rows'];
+
 // The ColumnMenu bound to this table. Created once so its identity is stable across
 // re-renders: a fresh component per render would remount the menu and close its panel. The
 // glyph slots are read when it renders, not when it is made, so a caller's glyph follows.
@@ -1665,6 +2127,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
         : h(
               ColumnMenu,
               {
+                  compact: cardsOn.value || undefined,
                   columns: props.columns,
                   visibleKeys: effectiveKeys.value,
                   keepOrder: props.columnOrder === 'visibleKeys',
@@ -1688,22 +2151,95 @@ const BoundColumnMenu: FunctionalComponent = () =>
         v-bind="consumerFirst(rootAttrs(), { onKeydown: ownKeydown })"
     >
         <div
-            v-if="$slots.toolbar || columnMenu"
+            v-if="$slots.toolbar || columnMenu || (cardsOn && sortList.length > 0)"
             data-testid="data-table-toolbar"
             :class="
                 cn(
                     'flex flex-wrap items-center gap-2',
-                    !$slots.toolbar && 'justify-end',
+                    !$slots.toolbar &&
+                        (cardsOn && sortList.length > 0 ? 'justify-between' : 'justify-end'),
                     flush && 'px-4 pb-3',
                 )
             "
         >
+            <!-- The heads' sort, as one control: an outline button opening the heads' menu. -->
+            <MenuRoot v-if="cardsOn && sortList.length > 0">
+                <MenuTrigger as-child>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid="data-table-sort-control"
+                        :aria-label="sortName"
+                    >
+                        <slot name="sort-icon"><ChevronsUpDownIcon /></slot>
+                        <span v-if="sortWord === null">{{ labels.tableSortBy }}</span>
+                        <span v-else>{{ sortWord.column }} · {{ sortWord.direction }}</span>
+                        <ChevronDownIcon class="text-muted-foreground" />
+                    </Button>
+                </MenuTrigger>
+                <MenuContent align="start" class="min-w-52" data-testid="data-table-sort-menu">
+                    <MenuGroup>
+                        <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
+                        <template v-for="entry in sortList" :key="entry.column">
+                            <MenuItem
+                                v-for="dir in ['asc', 'desc'] as const"
+                                :key="dir"
+                                :data-testid="`data-table-sort-${entry.column}-${dir}`"
+                                :data-active="sortActive(entry.column, dir) || undefined"
+                                :class="
+                                    sortActive(entry.column, dir) &&
+                                    'text-primary-on-wash font-bold'
+                                "
+                                @select="
+                                    emit('update:sort', { column: entry.column, direction: dir })
+                                "
+                            >
+                                <span
+                                    >{{ entry.label }}
+                                    {{
+                                        dir === 'asc'
+                                            ? labels.tableSortAscending
+                                            : labels.tableSortDescending
+                                    }}</span
+                                >
+                                <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
+                            </MenuItem>
+                        </template>
+                    </MenuGroup>
+                    <template v-if="sortCycle !== 'asc-desc'">
+                        <MenuSeparator />
+                        <MenuItem
+                            data-testid="data-table-sort-none"
+                            :disabled="sort === null"
+                            @select="emit('update:sort', null)"
+                        >
+                            {{ labels.tableSortClear }}
+                        </MenuItem>
+                    </template>
+                </MenuContent>
+            </MenuRoot>
             <slot name="toolbar" :column-menu="BoundColumnMenu">
                 <BoundColumnMenu />
             </slot>
         </div>
 
+        <!-- The head's box, as a row of the toolbar with its words printed. -->
+        <label
+            v-if="cardsOn && hasSelection"
+            data-slot="data-table-select-all"
+            :class="cn(CARD_SELECT_ALL, flush && 'px-4 pb-2')"
+        >
+            <Checkbox
+                data-testid="data-table-select-all"
+                :model-value="head.checked"
+                :disabled="head.disabled"
+                @update:model-value="selectPage"
+            />
+            {{ labels.tableSelectAllRows }}
+        </label>
+
         <Table
+            v-if="!cardsOn"
             :aria-label="gridName('aria-label')"
             :aria-labelledby="gridName('aria-labelledby')"
             :loading="loading"
@@ -1899,7 +2435,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                             :chosen="isChosen(row)"
                                                             ><slot
                                                                 :name="`cell:${column.key}`"
-                                                                :row="row" /></CellRun
+                                                                :row="row"
+                                                                layout="table" /></CellRun
                                                     ></component>
                                                     <span
                                                         v-else
@@ -1918,7 +2455,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                             :chosen="isChosen(row)"
                                                             ><slot
                                                                 :name="`cell:${column.key}`"
-                                                                :row="row" /></CellRun
+                                                                :row="row"
+                                                                layout="table" /></CellRun
                                                     ></span>
                                                 </template>
                                                 <template #content>{{
@@ -1937,13 +2475,17 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                     :chosen="isChosen(row)"
                                                     ><slot
                                                         :name="`cell:${column.key}`"
-                                                        :row="row" /></CellRun
+                                                        :row="row"
+                                                        layout="table" /></CellRun
                                             ></component>
                                             <CellRun
                                                 v-else
                                                 :path="pathRun(row, column)"
                                                 :chosen="isChosen(row)"
-                                                ><slot :name="`cell:${column.key}`" :row="row"
+                                                ><slot
+                                                    :name="`cell:${column.key}`"
+                                                    :row="row"
+                                                    layout="table"
                                             /></CellRun>
                                             <template v-if="$slots['expand-icon']" #expand-icon>
                                                 <slot name="expand-icon" />
@@ -2017,5 +2559,108 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 </TableRow>
             </TableFooter>
         </Table>
+
+        <template v-else>
+            <!-- Reload: the cards stay (dimmed) and the table's 2px bar runs above the list. -->
+            <div
+                v-if="loading && rows.length > 0"
+                data-testid="data-table-progress"
+                role="progressbar"
+                :aria-label="loadingLabel"
+                class="bg-primary/20 relative h-0.5 w-full overflow-hidden"
+            >
+                <span
+                    class="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-60"
+                />
+            </div>
+            <!-- The first load and the empty state: TableEmpty's states, in a box with the card's edge. -->
+            <div
+                v-if="!showsRows"
+                :data-testid="
+                    loading && rows.length === 0 ? 'data-table-loading' : 'data-table-empty'
+                "
+                :aria-busy="loading || undefined"
+                :class="flush ? CARD_STATE_FLUSH : CARD_STATE"
+            >
+                <div
+                    data-slot="table-empty"
+                    :data-state="loading && rows.length === 0 ? 'loading' : 'empty'"
+                    role="status"
+                    :class="
+                        cn(
+                            'flex items-center justify-center gap-2 py-10',
+                            loading && rows.length === 0 && 'text-muted-foreground',
+                        )
+                    "
+                >
+                    <template v-if="loading && rows.length === 0">
+                        <span
+                            aria-hidden="true"
+                            class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+                        />
+                        {{ loadingLabel }}
+                    </template>
+                    <slot v-else-if="hasEmpty()" name="empty" />
+                    <span v-else class="text-muted-foreground">{{ emptyLabel }}</span>
+                </div>
+            </div>
+            <ul
+                v-else
+                role="list"
+                data-slot="data-table-cards"
+                :aria-label="gridName('aria-label')"
+                :aria-labelledby="gridName('aria-labelledby')"
+                :aria-busy="loading || undefined"
+                :class="cn(CARDS, flush && CARDS_FLUSH, loading && 'opacity-60 transition-opacity')"
+            >
+                <template v-for="section in sections" :key="section.key ?? '__all__'">
+                    <li v-if="section.key !== null" :class="CARD_GROUP">
+                        <div
+                            data-testid="data-table-group"
+                            :data-group-key="section.key"
+                            :class="cn(CARD_GROUP_BAND, flush && 'rounded-none px-4')"
+                            @click="onGroupClick($event, section.key)"
+                        >
+                            <ExpandCaret
+                                :expanded="!collapsed.has(section.key)"
+                                :aria-label="
+                                    groupCaretName(
+                                        section.key,
+                                        section.rows,
+                                        collapsed.has(section.key),
+                                    )
+                                "
+                            >
+                                <template v-if="$slots['expand-icon']" #icon>
+                                    <slot name="expand-icon" />
+                                </template>
+                            </ExpandCaret>
+                            <slot
+                                name="group"
+                                :group-key="section.key"
+                                :rows="section.rows"
+                                :collapsed="collapsed.has(section.key)"
+                            />
+                        </div>
+                        <ul
+                            v-if="!collapsed.has(section.key)"
+                            role="list"
+                            data-slot="data-table-card-group"
+                            :class="cn(CARD_GROUP_LIST, flush && 'gap-0')"
+                        >
+                            <CardItems :rows="section.rows" />
+                        </ul>
+                    </li>
+                    <CardItems v-else :rows="section.rows" />
+                </template>
+            </ul>
+            <div
+                v-if="$slots.footer"
+                data-slot="data-table-footer"
+                :class="cn(CARD_FOOTER, flush && 'px-4')"
+            >
+                <slot name="footer" />
+            </div>
+        </template>
     </div>
 </template>

@@ -61,7 +61,35 @@ describe('the data table page', () => {
         expect(card.querySelectorAll('[data-testid="data-table-row"]')).toHaveLength(2);
     });
 
-    it('renders its sections and its thirteen data tables', () => {
+    // Fails if: the card section draws a table where a viewport answers, or loses its status.
+    it('draws the card section as cards where the viewport answers its query', () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: media === '(min-width: 0px)',
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            })),
+        );
+        try {
+            const { container } = render(<DataTableView />);
+            const section = container.querySelector('[data-testid="datatable-cards"]')!;
+            expect(section.querySelector('table')).toBeNull();
+            const cards = section.querySelectorAll('[data-slot="data-table-card"]');
+            expect(cards).toHaveLength(4);
+            expect(
+                cards[0]!.querySelector('[data-slot="data-table-card-status"] [data-slot="badge"]'),
+            ).not.toBeNull();
+            expect(
+                section.querySelector('[data-testid="data-table-sort-control"]')?.textContent,
+            ).toContain('Due · A–Z');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('renders its sections and its fourteen data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
@@ -74,10 +102,11 @@ describe('the data table page', () => {
         expect(text).toContain('Small table');
         expect(text).toContain('Right-click a row');
         expect(text).toContain('Built by hand from the parts');
+        expect(text).toContain('As cards on a narrow screen');
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(13);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(14);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

@@ -2,11 +2,24 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import type { ComponentProps, ElementType, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
-import { hasContent } from '../../lib/slotContent';
+import { hasContent, nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
+import { useBreakpoint } from '../../lib/useBreakpoint';
+import { Button } from '../button';
 import { Checkbox } from '../checkbox';
+import { ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
+import {
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuSeparator,
+    MenuTrigger,
+    menuLabelClass,
+} from '../menu';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
 import type { RowMenuAction } from '../row-actions/rowAction';
 import {
@@ -24,6 +37,8 @@ import { ColumnMenu } from './ColumnMenu';
 import { ExpandCaret } from './ExpandCaret';
 import {
     DATA_TABLE_LABELS,
+    cardParts,
+    cardsQuery,
     defaultVisibleKeys,
     formatLabel,
     headSelection,
@@ -38,10 +53,13 @@ import {
     rowMenuPoint,
     rowPanelId,
     rowStopKey,
+    sortEntries,
+    sortEntryLabel,
     treeKeyAction,
     treeRows,
     withPageSelected,
     withRowSelected,
+    type BreakpointName,
     type DataTableColumn,
     type RowActivatable,
     type SelectionKey,
@@ -55,6 +73,36 @@ import {
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
+import {
+    CARD,
+    CARD_ACTIONS,
+    CARD_EMPTY,
+    CARD_EXTRA,
+    CARD_FIELD,
+    CARD_FIELD_LABEL,
+    CARD_FIELD_VALUE,
+    CARD_FIELDS,
+    CARD_FLUSH,
+    CARD_FOCUS_RING,
+    CARD_FOOTER,
+    CARD_GROUP,
+    CARD_GROUP_BAND,
+    CARD_GROUP_LIST,
+    CARD_HEAD,
+    CARD_HOVER_WASH,
+    CARD_MENU_OPEN_WASH,
+    CARD_PANEL,
+    CARD_PANEL_FLUSH,
+    CARD_SELECT,
+    CARD_SELECT_ALL,
+    CARD_SELECTED_WASH,
+    CARD_STATE,
+    CARD_STATE_FLUSH,
+    CARD_STATUS,
+    CARD_TITLE,
+    CARDS,
+    CARDS_FLUSH,
+} from './cardClasses';
 import { SortableHead } from './SortableHead';
 import { TableLoadingRow } from './TableLoadingRow';
 import { TableProgressRow } from './TableProgressRow';
@@ -155,8 +203,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     onSelectedKeysChange?: (keys: (string | number)[]) => void;
     // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
     selectable?: (row: T) => boolean;
-    /** One render function per column key: the body of that column's cell. A key without one draws an empty cell. */
-    cells?: Partial<Record<string, (state: { row: T }) => ReactNode>>;
+    /**
+     * One render function per column key: the body of that column's cell, in the table and on a
+     * card (a title, a status or a field's value), told which (`layout`). A key without one draws
+     * an empty cell, and an empty field on a card.
+     */
+    cells?: Partial<Record<string, (state: { row: T; layout: 'table' | 'card' }) => ReactNode>>;
     /** The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it. */
     actions?: (state: { row: T }) => ReactNode;
     /**
@@ -195,6 +247,8 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     chevronIcon?: ReactNode;
     /** The column menu's search glyph. */
     searchIcon?: ReactNode;
+    /** The card list's sort control's leading glyph. Defaults to up and down chevrons. */
+    sortIcon?: ReactNode;
     /** Draws the column menu. `false` draws none, and no toolbar row without a `toolbar`. */
     columnMenu?: boolean;
     /**
@@ -240,6 +294,15 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowPath?: (row: T) => readonly string[];
     /** How many indent steps a tree draws at most; a deeper row keeps the last. */
     treeIndentLimit?: number;
+    /**
+     * Draws the rows as cards while the viewport is narrower than this breakpoint, or while this
+     * media query (a string in parentheses) matches. Unset: always the table.
+     */
+    cardsBelow?: BreakpointName | string;
+    /** The column whose cell is a card's title and carries the row link. */
+    cardTitleColumn?: string;
+    /** The column whose cell is drawn at a card's top end. Unset: no status. */
+    cardStatusColumn?: string;
     /**
      * Called for a plain press on a row link or a menu's link row whose destination is an in-app
      * path; the consumer cancels the event and routes. It overrides the application's link door
@@ -385,9 +448,23 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
 // progress row are other kinds of row and are not among them, and a row of a folded group is not
 // in the document. The attribute is written on the rows that are stops, for this.
 function bodyRowsOf(tbody: Element): HTMLElement[] {
+    // A card list walks every card of the list, across its groups' nested lists.
+    const list = tbody.closest(CARD_LIST);
+    if (list !== null) {
+        return Array.from(list.querySelectorAll('[data-body-row]')).filter(
+            (el): el is HTMLElement => el instanceof HTMLElement && el.closest(CARD_LIST) === list,
+        );
+    }
     return Array.from(tbody.children).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
     );
+}
+
+// The card list's root, and the box a drawn row or card is walked in: the card list, else the
+// row's own `tbody`. A group's nested list folds away with its group; the root stays.
+const CARD_LIST = '[data-slot="data-table-cards"]';
+function rowsBox(row: Element): Element | null {
+    return row.closest(CARD_LIST) ?? row.parentElement;
 }
 
 // The number of stops drawn before `row` in its `tbody`: after `row` leaves, the stop at that
@@ -458,8 +535,8 @@ function menuCellRef(cell: HTMLSpanElement | null): (() => void) | undefined {
         return undefined;
     }
     return () => {
-        const row = cell.closest('tr');
-        const tbody = row?.parentElement;
+        const row = cell.closest('[data-testid="data-table-row"]');
+        const tbody = row ? rowsBox(row) : null;
         const active = document.activeElement;
         const held = (active !== null && cell.contains(active)) || hasOpenMenu(cell);
         if (!row || !tbody || !held) {
@@ -547,7 +624,7 @@ class RowTargets<T> {
     private rowKey: (row: T) => SelectionKey = () => '';
     private rowActions: ((row: T) => RowMenuAction[]) | undefined;
     private open: (row: T, point: RowMenuPoint, tr: HTMLElement) => void = () => undefined;
-    private readonly refs = new Map<string, (tr: HTMLTableRowElement | null) => () => void>();
+    private readonly refs = new Map<string, (tr: HTMLElement | null) => () => void>();
 
     update(
         rows: readonly T[],
@@ -561,7 +638,7 @@ class RowTargets<T> {
         this.open = open;
     }
 
-    refFor(key: SelectionKey): (tr: HTMLTableRowElement | null) => () => void {
+    refFor(key: SelectionKey): (tr: HTMLElement | null) => () => void {
         const id = reactKey(key);
         let callback = this.refs.get(id);
         if (callback === undefined) {
@@ -761,9 +838,34 @@ class RowTargets<T> {
  * its columns and its `role="status"` row, and the first load still draws the loading row. The boxes' checked state is their own
  * `aria-checked`, so one name per box is enough.
  *
- * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret, and
- * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu. Anything that draws nothing
- * falls back to the package's own glyph.
+ * CARDS (`cardsBelow`). While the viewport is narrower than the breakpoint named (`'md'` asks
+ * `(max-width: 767px)`), or while the media query a string in parentheses matches, the rows are
+ * drawn as a list of cards in the table's place: the table element is not drawn at all (core's
+ * `cardsQuery`; a misspelt name throws). On the server, in jsdom and in the first render of a
+ * hydrated page the table is drawn, and the cards follow once React reads the viewport. A card's
+ * head line holds the panel's caret, the box, the title (`cardTitleColumn`, else `rowLinkColumn`,
+ * else the first drawn column; it carries the row link), the status (`cardStatusColumn`) and the
+ * `actions` render prop and kebab; every other drawn column is a labelled field (`dl`), in the
+ * order the table draws them, unless it says `card: false` (`cardParts`). Values wrap; an empty
+ * one prints a dash read as `descriptionEmpty`. A column with an empty label is drawn under the
+ * fields with no term. `cells` draws every value in both layouts and is told which (`layout`).
+ * The list is `ul role="list"` and takes the table's name; a card is an `li` with the row's
+ * states, washes, press, menu and keys, its ring the recipe's outset one (inset under `flush`).
+ * The heads' sort becomes one sort control in the toolbar, an outline `Button` opening the heads'
+ * menu (`sortEntries`), named `tableSortNamed` while a sort is in force; the head's box becomes a
+ * select-all row with `tableSelectAllRows` printed; the column menu keeps its glyph alone. Groups
+ * are a band above a nested list, a panel opens inside its card, the first load and the empty
+ * state are a box with the card's edge, the reload bar runs above the list and the footer sits
+ * under it. A right-click opens the row menu at the pointer only from a mouse; a touch's long
+ * press is the browser's. Crossing the breakpoint while a row or a card holds focus moves focus to
+ * the same row in the other layout. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
+ * and warns once in development; `treeFlat` draws cards, the path before the title. The control
+ * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret,
+ * the select-all row, the sort control and the column menu's trigger are 48px targets.
+ *
+ * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
+ * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
+ * list's sort control. Anything that draws nothing falls back to the package's own glyph.
  *
  * Other attributes and `className` land on the outer element, where the Vue family's
  * fallthrough attributes land; its `data-testid` is the table's own and is written after them.
@@ -821,6 +923,10 @@ export function DataTable<T>({
     treeFlat = false,
     rowPath,
     treeIndentLimit = 4,
+    cardsBelow,
+    cardTitleColumn,
+    cardStatusColumn,
+    sortIcon,
     className,
     onKeyDown,
     ref,
@@ -869,6 +975,24 @@ export function DataTable<T>({
     // TREE ROWS. A tree is drawn with `parentKey`, unless `treeFlat` lays it out as a plain list.
     const isTree = parentKey !== undefined && !treeFlat;
     const isFlatTree = parentKey !== undefined && treeFlat;
+
+    // CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is.
+    const cardsMatch = useBreakpoint(
+        cardsBelow === undefined ? '(max-width: 0px)' : cardsQuery(cardsBelow),
+    );
+    const cardsOn = cardsBelow !== undefined && !isTree && cardsMatch;
+
+    // A tree has no card form: say so once, in development.
+    const warnedTreeCards = useRef(false);
+    const treeWithCards = cardsBelow !== undefined && isTree;
+    useEffect(() => {
+        if (treeWithCards && !warnedTreeCards.current && process.env.NODE_ENV !== 'production') {
+            warnedTreeCards.current = true;
+            console.warn(
+                'Warning: `DataTable` with `parentKey` draws a tree, which has no card form, so it ignores `cardsBelow`.\n\nGive it `treeFlat` below the breakpoint for cards.',
+            );
+        }
+    }, [treeWithCards]);
     // Whether a row opens: `rowActivatable` for the whole table, or its answer for this row.
     const activates = (row: T): boolean => isRowActivatable(rowActivatable, row);
     // Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat
@@ -1069,7 +1193,7 @@ export function DataTable<T>({
 
     // The whole header toggles its group, except the controls inside it (a link to the
     // group's record keeps its own click).
-    function onGroupClick(event: MouseEvent<HTMLTableRowElement>, key: string | number): void {
+    function onGroupClick(event: MouseEvent<HTMLElement>, key: string | number): void {
         const target = event.target;
         if (target instanceof Element && target.closest('a, input, select, textarea, label')) {
             return;
@@ -1419,7 +1543,7 @@ export function DataTable<T>({
     // bubbles through the row although it is not inside it. One whose point lies outside the row
     // was raised from the keyboard, at a point of the platform's choosing, and opens under the
     // kebab (`rowMenuPoint`).
-    function onRowContextMenu(event: MouseEvent<HTMLTableRowElement>, row: T): void {
+    function onRowContextMenu(event: MouseEvent<HTMLElement>, row: T): void {
         const element = event.currentTarget;
         if (
             menuActions(row).length === 0 ||
@@ -1486,7 +1610,7 @@ export function DataTable<T>({
     } | null>(null);
     if (lastFocused !== null && !stopKeys.includes(lastFocused.key)) {
         const { row } = lastFocused;
-        const tbody = row.parentElement;
+        const tbody = rowsBox(row);
         const gone = !drawnKeys.includes(lastFocused.key);
         const inside = row.contains(document.activeElement);
         // With the row's menu open and the row still drawn, the move only takes focus from the
@@ -1511,7 +1635,7 @@ export function DataTable<T>({
     }
     if (heldRefused !== null && !drawnKeys.includes(heldRefused.key)) {
         const { row } = heldRefused;
-        const tbody = row.parentElement;
+        const tbody = rowsBox(row);
         if (tbody !== null && (row.contains(document.activeElement) || hasOpenMenu(row))) {
             setPending({
                 tbody: new WeakRef(tbody),
@@ -1540,7 +1664,7 @@ export function DataTable<T>({
     // The arrows walk the body rows the table has drawn, which are the `data-body-row` children
     // of the row's own `tbody`: a group heading, a panel and a progress row are other kinds of
     // row and are not among them, and a row of a folded group is not in the document.
-    function onRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>, row: T): void {
+    function onRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
         const element = event.currentTarget;
         if (!isStop(row)) {
             return;
@@ -1561,7 +1685,7 @@ export function DataTable<T>({
             openRowMenu(row, null, element);
             return;
         }
-        const siblings = bodyRowsOf(element.parentElement ?? element);
+        const siblings = bodyRowsOf(rowsBox(element) ?? element);
         const info = treeOf(row);
         const plainKey =
             event.target === element &&
@@ -1609,10 +1733,28 @@ export function DataTable<T>({
         }
     }
 
+    // A row or a card that takes focus becomes the stop, or is held as a refused row. The element
+    // is read by the caller before this runs: the updater may run in the render, after React has
+    // cleared `currentTarget`.
+    function onRowFocus(element: HTMLElement, row: T): void {
+        if (!isStop(row)) {
+            holdRefused(row, element);
+            return;
+        }
+        setLastFocused((prev) =>
+            prev?.key === rowKey(row) && prev.row === element
+                ? prev
+                : {
+                      key: rowKey(row),
+                      row: element,
+                  },
+        );
+    }
+
     // A click on a row's data cells opens the record. Genuine controls (links, the kebab
     // button + its menu items, form fields) and the trailing actions cell keep their own
     // click, so only a click on the plain cells activates the row.
-    function onRowClick(event: MouseEvent<HTMLTableRowElement>, row: T): void {
+    function onRowClick(event: MouseEvent<HTMLElement>, row: T): void {
         if (!activates(row) || !isRowActivationTarget(event.nativeEvent, event.currentTarget)) {
             return;
         }
@@ -1633,12 +1775,317 @@ export function DataTable<T>({
         onRowActivate?.(row);
     }
 
+    // What a card draws of the drawn columns: its title, its status and its fields. A column with
+    // no label is drawn under the fields, with no term to name it by.
+    const parts = cardParts(visibleColumns, {
+        titleColumn: cardTitleColumn,
+        statusColumn: cardStatusColumn,
+        linkColumn: rowLinkColumn,
+    });
+    const namedFields = parts.fields.filter((c) => c.label !== '');
+    const bareFields = parts.fields.filter((c) => c.label === '');
+
+    /** What a card draws for a column's value: the `cells` render function, told the layout. */
+    function cardCell(row: T, column: DataTableColumn): ReactNode {
+        return cells?.[column.key]?.({ row, layout: 'card' });
+    }
+
+    /** The path a flat tree's card draws before its title, or `''`. */
+    function cardPath(row: T): string {
+        const path = flatPath(row);
+        return path === '' ? '' : `${path} / `;
+    }
+
+    // The sort control's entries, its words and its name.
+    const sortList = sortEntries(visibleColumns);
+    const sortColumn = sortEntryLabel(sort, sortList, columns);
+    const sortWord =
+        sortColumn === null || sort === null
+            ? null
+            : {
+                  column: sortColumn,
+                  direction:
+                      sort.direction === 'asc'
+                          ? labels.tableSortAscending
+                          : labels.tableSortDescending,
+              };
+    const sortName = sortWord === null ? undefined : formatLabel(labels.tableSortNamed, sortWord);
+    function sortActive(column: string, direction: 'asc' | 'desc'): boolean {
+        return sort?.column === column && sort.direction === direction;
+    }
+    const drawsSort = cardsOn && sortList.length > 0;
+
+    // A press inside a card's panel belongs to the panel, as a press in a table's panel row does.
+    function onCardClick(event: MouseEvent<HTMLElement>, row: T): void {
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[data-slot="data-table-panel"]')
+        ) {
+            return;
+        }
+        onRowClick(event, row);
+    }
+
+    // A right-click on a card opens its menu at the pointer from a mouse only: a touch's long press
+    // raises the same event in some browsers, and stays the browser's (text selection).
+    function onCardContextMenu(event: MouseEvent<HTMLElement>, row: T): void {
+        const pointer = (event.nativeEvent as PointerEvent).pointerType;
+        if (pointer === 'touch' || pointer === 'pen') {
+            return;
+        }
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[data-slot="data-table-panel"]')
+        ) {
+            return;
+        }
+        onRowContextMenu(event, row);
+    }
+
+    // FOCUS ACROSS THE SWAP. A row or a card that holds focus when the layout changes hands it to
+    // the same row in the other layout, else to the stop at its position. The render still sees
+    // the old layout, so this is where the row is read; the layout effect focuses once it is gone.
+    const [drawnCards, setDrawnCards] = useState(cardsOn);
+    const [swapFocus, setSwapFocus] = useState<{ key: string | null; index: number } | null>(null);
+    if (drawnCards !== cardsOn) {
+        setDrawnCards(cardsOn);
+        const active = typeof document === 'undefined' ? null : document.activeElement;
+        const row =
+            active !== null && rootEl.current?.contains(active)
+                ? active.closest('[data-testid="data-table-row"][data-row-key]')
+                : null;
+        const box = row ? rowsBox(row) : null;
+        setSwapFocus(
+            row && box
+                ? { key: row.getAttribute('data-row-key'), index: stopsBefore(box, row) }
+                : null,
+        );
+    }
+    useLayoutEffect(() => {
+        if (swapFocus === null) {
+            return;
+        }
+        const next = Array.from(
+            rootEl.current?.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]') ?? [],
+        ).find((el) => el.getAttribute('data-row-key') === swapFocus.key);
+        if (next?.hasAttribute('tabindex')) {
+            next.focus();
+            return;
+        }
+        const container = rootEl.current?.querySelector(`tbody, ${CARD_LIST}`);
+        if (container) {
+            settleFocus(container, swapFocus.index, null);
+        }
+    }, [swapFocus]);
+
+    // THE CARD. It is the row with every state the row has: the stop, the washes, the press, the
+    // menu, the keys and the panel, on an `li`.
+    function cardTitle(row: T, column: DataTableColumn): ReactNode {
+        const path = cardPath(row);
+        const run = (
+            <>
+                {path === '' ? null : (
+                    <span
+                        data-slot="data-table-tree-path"
+                        className={cn(TREE_PATH, isChosen(row) && 'text-foreground')}
+                    >
+                        {path}
+                    </span>
+                )}
+                {cardCell(row, column)}
+            </>
+        );
+        const href = linkOf(row);
+        const link = rowLink(href);
+        const RowLink: ElementType = link?.as ?? 'a';
+        return (
+            <span
+                data-slot="data-table-card-title"
+                className={cn(CARD_TITLE, column.class, column.cellClass)}
+            >
+                {href !== undefined ? (
+                    <RowLink
+                        {...link?.props}
+                        data-slot="data-table-row-link"
+                        aria-label={rowLinkLabel?.(row)}
+                        className={ROW_LINK}
+                        onClick={linkPress(link)}
+                    >
+                        {run}
+                    </RowLink>
+                ) : (
+                    run
+                )}
+            </span>
+        );
+    }
+
+    function cardHead(row: T, items: RowMenuAction[]): ReactNode {
+        const { title, status } = parts;
+        return (
+            <div data-slot="data-table-card-head" className={CARD_HEAD}>
+                {hasExpansion ? (
+                    <span data-slot="data-table-card-caret" className="inline-flex shrink-0">
+                        <ExpandCaret
+                            data-testid={`data-table-expand-${rowKey(row)}`}
+                            expanded={isExpanded(row)}
+                            aria-controls={isExpanded(row) ? panelId(row) : undefined}
+                            aria-label={caretName(row, isExpanded(row))}
+                            icon={expandIcon}
+                            onClick={() => toggleRow(row)}
+                        />
+                    </span>
+                ) : null}
+                {hasSelection ? (
+                    <label
+                        data-slot="data-table-card-select"
+                        data-selection-cell=""
+                        className={CARD_SELECT}
+                    >
+                        <Checkbox
+                            data-testid={`data-table-select-${rowKey(row)}`}
+                            aria-label={selectName(row)}
+                            value={isChosen(row)}
+                            disabled={!isSelectable(row)}
+                            onValueChange={(on) => selectRow(row, on)}
+                        />
+                    </label>
+                ) : null}
+                {title !== null ? cardTitle(row, title) : null}
+                {status !== null ? (
+                    <span
+                        data-slot="data-table-card-status"
+                        className={cn(CARD_STATUS, status.class, status.cellClass)}
+                    >
+                        {cardCell(row, status)}
+                    </span>
+                ) : null}
+                {hasActions ? (
+                    <span data-actions-cell="" className={CARD_ACTIONS}>
+                        {actions?.({ row })}
+                        {items.length > 0 ? (
+                            <span ref={menuCellRef} data-slot="row-actions" className="inline-flex">
+                                <RowActionsMenu
+                                    actions={items}
+                                    kebabTestid={`data-table-row-menu-${rowKey(row)}`}
+                                    menuLabel={menuName(row)}
+                                    open={isMenuOf(row) && rowMenu!.open}
+                                    onOpenChange={(next) => onMenuOpen(row, next)}
+                                    point={isMenuOf(row) ? rowMenu!.point : null}
+                                    onPointChange={(next) => onMenuPoint(row, next)}
+                                    returnFocus={menuReturn(row)}
+                                    onNavigate={onNavigate}
+                                />
+                            </span>
+                        ) : null}
+                    </span>
+                ) : null}
+            </div>
+        );
+    }
+
+    function cardFields(row: T): ReactNode {
+        return (
+            <>
+                {namedFields.length > 0 ? (
+                    <dl data-slot="data-table-card-fields" className={CARD_FIELDS}>
+                        {namedFields.map((column) => {
+                            const value = cardCell(row, column);
+                            return (
+                                <div key={column.key} className={CARD_FIELD}>
+                                    <dt className={CARD_FIELD_LABEL}>{column.label}</dt>
+                                    <dd
+                                        className={cn(
+                                            CARD_FIELD_VALUE,
+                                            column.class,
+                                            column.cellClass,
+                                        )}
+                                    >
+                                        {hasContent(value) ? (
+                                            value
+                                        ) : (
+                                            <span
+                                                data-slot="description-empty"
+                                                className={CARD_EMPTY}
+                                            >
+                                                <span aria-hidden="true">—</span>
+                                                <span className="sr-only">
+                                                    {labels.descriptionEmpty}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                ) : null}
+                {bareFields.length > 0 ? (
+                    <div data-slot="data-table-card-extra" className={CARD_EXTRA}>
+                        {bareFields.map((column) => (
+                            <span key={column.key} className={cn(column.class, column.cellClass)}>
+                                {cardCell(row, column)}
+                            </span>
+                        ))}
+                    </div>
+                ) : null}
+            </>
+        );
+    }
+
+    function cardItem(row: T): ReactNode {
+        // Asked once per card per render; every place below reads it.
+        const items = menuActions(row);
+        const stop = isStop(row);
+        const menuOpen = isMenuOf(row) && rowMenu!.open;
+        return (
+            <li
+                key={reactKey(rowKey(row))}
+                ref={items.length > 0 ? rowTargets.refFor(rowKey(row)) : undefined}
+                data-testid="data-table-row"
+                data-slot="data-table-card"
+                data-body-row={stop ? '' : undefined}
+                data-row-key={rowKey(row)}
+                data-state={hasSelection && isChosen(row) ? 'selected' : undefined}
+                tabIndex={stop ? (rowKey(row) === stopKey ? 0 : -1) : undefined}
+                data-menu-open={menuOpen ? '' : undefined}
+                aria-haspopup={stop && items.length > 0 ? 'menu' : undefined}
+                className={cn(
+                    flush ? CARD_FLUSH : CARD,
+                    activates(row) && 'cursor-pointer',
+                    activates(row) && CARD_HOVER_WASH,
+                    stop && (flush ? ROW_FOCUS_RING : CARD_FOCUS_RING),
+                    hasSelection && CARD_SELECTED_WASH,
+                    menuOpen && CARD_MENU_OPEN_WASH,
+                )}
+                onClick={(event) => onCardClick(event, row)}
+                onContextMenu={(event) => onCardContextMenu(event, row)}
+                onKeyDown={(event) => onRowKeyDown(event, row)}
+                onFocus={(event) => onRowFocus(event.currentTarget, row)}
+            >
+                {cardHead(row, items)}
+                {cardFields(row)}
+                {hasExpansion && isExpanded(row) ? (
+                    <div
+                        id={panelId(row)}
+                        data-slot="data-table-panel"
+                        data-testid="data-table-expanded"
+                        className={flush ? CARD_PANEL_FLUSH : CARD_PANEL}
+                    >
+                        {expanded?.({ row })}
+                    </div>
+                ) : null}
+            </li>
+        );
+    }
+
     // The ColumnMenu bound to this table: an element of the module-level component, so a
     // re-render of the table re-renders the menu and never remounts it (its panel stays open,
     // its search stays typed). The glyphs are read now, so a caller's glyph follows.
     // With `columnMenu` false it is nothing, so a toolbar that places it needs no check.
     const columnMenu = drawsColumnMenu ? (
         <ColumnMenu
+            compact={cardsOn || undefined}
             columns={columns}
             visibleKeys={effectiveKeys}
             keepOrder={columnOrder === 'visibleKeys'}
@@ -1659,440 +2106,669 @@ export function DataTable<T>({
             className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
             onKeyDown={onRootKeyDown}
         >
-            {toolbar !== undefined || drawsColumnMenu ? (
+            {toolbar !== undefined || drawsColumnMenu || drawsSort ? (
                 <div
                     data-testid="data-table-toolbar"
                     className={cn(
                         'flex flex-wrap items-center gap-2',
-                        toolbar === undefined && 'justify-end',
+                        toolbar === undefined && (drawsSort ? 'justify-between' : 'justify-end'),
                         flush && 'px-4 pb-3',
                     )}
                 >
+                    {/* The heads' sort, as one control: an outline button opening the heads' menu. */}
+                    {drawsSort ? (
+                        <MenuRoot>
+                            <MenuTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    data-testid="data-table-sort-control"
+                                    aria-label={sortName}
+                                >
+                                    {nodeOr(sortIcon, <ChevronsUpDownIcon />)}
+                                    {sortWord === null ? (
+                                        <span>{labels.tableSortBy}</span>
+                                    ) : (
+                                        <span>
+                                            {sortWord.column} · {sortWord.direction}
+                                        </span>
+                                    )}
+                                    <ChevronDownIcon className="text-muted-foreground" />
+                                </Button>
+                            </MenuTrigger>
+                            <MenuContent
+                                align="start"
+                                className="min-w-52"
+                                data-testid="data-table-sort-menu"
+                            >
+                                <MenuGroup>
+                                    <MenuLabel className={menuLabelClass}>
+                                        {labels.tableSortBy}
+                                    </MenuLabel>
+                                    {sortList.map((entry) =>
+                                        (['asc', 'desc'] as const).map((dir) => (
+                                            <MenuItem
+                                                key={`${entry.column}-${dir}`}
+                                                data-testid={`data-table-sort-${entry.column}-${dir}`}
+                                                data-active={
+                                                    sortActive(entry.column, dir)
+                                                        ? 'true'
+                                                        : undefined
+                                                }
+                                                className={
+                                                    sortActive(entry.column, dir)
+                                                        ? 'text-primary-on-wash font-bold'
+                                                        : undefined
+                                                }
+                                                onSelect={() =>
+                                                    onSortChange?.({
+                                                        column: entry.column,
+                                                        direction: dir,
+                                                    })
+                                                }
+                                            >
+                                                <span>
+                                                    {entry.label}{' '}
+                                                    {dir === 'asc'
+                                                        ? labels.tableSortAscending
+                                                        : labels.tableSortDescending}
+                                                </span>
+                                                <span aria-hidden="true">
+                                                    {dir === 'asc' ? '↑' : '↓'}
+                                                </span>
+                                            </MenuItem>
+                                        )),
+                                    )}
+                                </MenuGroup>
+                                {sortCycle !== 'asc-desc' ? (
+                                    <>
+                                        <MenuSeparator />
+                                        <MenuItem
+                                            data-testid="data-table-sort-none"
+                                            disabled={sort === null}
+                                            onSelect={() => onSortChange?.(null)}
+                                        >
+                                            {labels.tableSortClear}
+                                        </MenuItem>
+                                    </>
+                                ) : null}
+                            </MenuContent>
+                        </MenuRoot>
+                    ) : null}
                     {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
                 </div>
             ) : null}
 
-            <Table
-                aria-label={gridNames[0]}
-                aria-labelledby={gridNames[1]}
-                loading={loading}
-                containerClass={flush ? 'border-t border-border' : undefined}
-                className={
-                    flush
-                        ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
-                        : undefined
-                }
-            >
-                <TableHeader>
-                    <TableRow className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}>
-                        {hasSelection ? (
-                            <TableHead className="w-px">
-                                <Checkbox
-                                    data-testid="data-table-select-all"
-                                    aria-label={labels.tableSelectAllRows}
-                                    value={head.checked}
-                                    disabled={head.disabled}
-                                    onValueChange={selectPage}
-                                />
-                            </TableHead>
-                        ) : null}
-                        {hasExpansion ? (
-                            <TableHead className="w-px">
-                                <span className="sr-only">{labels.tableExpandRow}</span>
-                            </TableHead>
-                        ) : null}
-                        {visibleColumns.map((column) => (
-                            <SortableHead
-                                key={column.key}
-                                column={column}
-                                sort={sort}
-                                clearable={sortCycle !== 'asc-desc'}
-                                onCycle={cycleSort}
-                                onChoose={(next) => onSortChange?.(next)}
-                            />
-                        ))}
-                        {hasActions ? (
-                            <TableHead
-                                data-testid="data-table-actions-head"
-                                className={cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])}
-                            >
-                                <span className="sr-only">{labels.tableActions}</span>
-                            </TableHead>
-                        ) : null}
-                    </TableRow>
-                    {/* Reload: stale rows stay (dimmed) and a 2px bar runs right under the header. */}
-                    {loading && rows.length > 0 ? (
-                        <TableProgressRow colspan={colspan} label={loadingLabel} />
-                    ) : null}
-                </TableHeader>
-                <TableBody className={cn(loading && 'opacity-60 transition-opacity')}>
-                    {loading && rows.length === 0 ? (
-                        <TableLoadingRow colspan={colspan} label={loadingLabel} />
-                    ) : !showsRows ? (
-                        <TableEmpty
-                            data-testid="data-table-empty"
-                            colspan={colspan}
-                            className={hasEmpty ? EMPTY_SLOT_CELL : undefined}
-                        >
-                            {hasEmpty ? (
-                                emptyContent
-                            ) : (
-                                <span className="text-muted-foreground">{emptyLabel}</span>
-                            )}
-                        </TableEmpty>
-                    ) : null}
-                    {showsRows
-                        ? sections.map((section) => {
-                              const sectionKey = section.key;
-                              const folded = sectionKey !== null && collapsed.has(sectionKey);
+            {/* The head's box, as a row of the toolbar with its words printed. */}
+            {cardsOn && hasSelection ? (
+                <label
+                    data-slot="data-table-select-all"
+                    className={cn(CARD_SELECT_ALL, flush && 'px-4 pb-2')}
+                >
+                    <Checkbox
+                        data-testid="data-table-select-all"
+                        value={head.checked}
+                        disabled={head.disabled}
+                        onValueChange={selectPage}
+                    />
+                    {labels.tableSelectAllRows}
+                </label>
+            ) : null}
 
-                              return (
-                                  <Fragment
-                                      key={sectionKey === null ? '__all__' : reactKey(sectionKey)}
-                                  >
-                                      {sectionKey !== null ? (
-                                          <TableRow
-                                              data-testid="data-table-group"
-                                              data-group-key={sectionKey}
-                                              className="bg-primary/5 hover:bg-primary/10 cursor-pointer"
-                                              onClick={(event) => onGroupClick(event, sectionKey)}
-                                          >
-                                              <TableCell colSpan={colspan} className="py-2">
-                                                  <div className="flex items-center gap-2">
-                                                      <ExpandCaret
-                                                          expanded={!folded}
-                                                          aria-label={groupCaretName(
-                                                              sectionKey,
-                                                              section.rows,
-                                                              folded,
-                                                          )}
-                                                          icon={expandIcon}
-                                                      />
-                                                      {group?.({
-                                                          groupKey: sectionKey,
-                                                          rows: section.rows,
-                                                          collapsed: folded,
-                                                      })}
-                                                  </div>
-                                              </TableCell>
-                                          </TableRow>
-                                      ) : null}
-                                      {folded
-                                          ? null
-                                          : section.rows.map((row) => {
-                                                // Asked once per row per render; every place below reads it.
-                                                const items = menuActions(row);
-                                                return (
-                                                    <Fragment key={reactKey(rowKey(row))}>
-                                                        <TableRow
-                                                            data-testid="data-table-row"
-                                                            data-body-row={
-                                                                isStop(row) ? '' : undefined
-                                                            }
-                                                            data-row-key={rowKey(row)}
-                                                            data-state={
-                                                                hasSelection && isChosen(row)
-                                                                    ? 'selected'
-                                                                    : undefined
-                                                            }
-                                                            tabIndex={
-                                                                isStop(row)
-                                                                    ? rowKey(row) === stopKey
-                                                                        ? 0
-                                                                        : -1
-                                                                    : undefined
-                                                            }
-                                                            {...treeRowProps(row)}
-                                                            data-menu-open={
-                                                                isMenuOf(row) && rowMenu!.open
-                                                                    ? ''
-                                                                    : undefined
-                                                            }
-                                                            aria-haspopup={
-                                                                isStop(row) && items.length > 0
-                                                                    ? 'menu'
-                                                                    : undefined
-                                                            }
-                                                            ref={
-                                                                items.length > 0
-                                                                    ? rowTargets.refFor(rowKey(row))
-                                                                    : undefined
-                                                            }
-                                                            className={cn(
-                                                                activates(row) && 'cursor-pointer',
-                                                                isStop(row) && ROW_FOCUS_RING,
-                                                                hasExpansion &&
-                                                                    isExpanded(row) &&
-                                                                    'border-b-0',
-                                                                hasSelection && SELECTED_ROW_WASH,
-                                                                isMenuOf(row) &&
-                                                                    rowMenu!.open &&
-                                                                    MENU_OPEN_ROW_WASH,
-                                                            )}
-                                                            onClick={(event) =>
-                                                                onRowClick(event, row)
-                                                            }
-                                                            onContextMenu={(event) =>
-                                                                onRowContextMenu(event, row)
-                                                            }
-                                                            onKeyDown={(event) =>
-                                                                onRowKeyDown(event, row)
-                                                            }
-                                                            onFocus={(event) => {
-                                                                if (!isStop(row)) {
-                                                                    holdRefused(
-                                                                        row,
-                                                                        event.currentTarget,
-                                                                    );
-                                                                } else {
-                                                                    // Read before the updater: it may
-                                                                    // run in the render, after React
-                                                                    // has cleared `currentTarget`.
-                                                                    const element =
-                                                                        event.currentTarget;
-                                                                    setLastFocused((prev) =>
-                                                                        prev?.key === rowKey(row) &&
-                                                                        prev.row === element
-                                                                            ? prev
-                                                                            : {
-                                                                                  key: rowKey(row),
-                                                                                  row: element,
-                                                                              },
-                                                                    );
+            {cardsOn ? null : (
+                <Table
+                    aria-label={gridNames[0]}
+                    aria-labelledby={gridNames[1]}
+                    loading={loading}
+                    containerClass={flush ? 'border-t border-border' : undefined}
+                    className={
+                        flush
+                            ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
+                            : undefined
+                    }
+                >
+                    <TableHeader>
+                        <TableRow className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}>
+                            {hasSelection ? (
+                                <TableHead className="w-px">
+                                    <Checkbox
+                                        data-testid="data-table-select-all"
+                                        aria-label={labels.tableSelectAllRows}
+                                        value={head.checked}
+                                        disabled={head.disabled}
+                                        onValueChange={selectPage}
+                                    />
+                                </TableHead>
+                            ) : null}
+                            {hasExpansion ? (
+                                <TableHead className="w-px">
+                                    <span className="sr-only">{labels.tableExpandRow}</span>
+                                </TableHead>
+                            ) : null}
+                            {visibleColumns.map((column) => (
+                                <SortableHead
+                                    key={column.key}
+                                    column={column}
+                                    sort={sort}
+                                    clearable={sortCycle !== 'asc-desc'}
+                                    onCycle={cycleSort}
+                                    onChoose={(next) => onSortChange?.(next)}
+                                />
+                            ))}
+                            {hasActions ? (
+                                <TableHead
+                                    data-testid="data-table-actions-head"
+                                    className={cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])}
+                                >
+                                    <span className="sr-only">{labels.tableActions}</span>
+                                </TableHead>
+                            ) : null}
+                        </TableRow>
+                        {/* Reload: stale rows stay (dimmed) and a 2px bar runs right under the header. */}
+                        {loading && rows.length > 0 ? (
+                            <TableProgressRow colspan={colspan} label={loadingLabel} />
+                        ) : null}
+                    </TableHeader>
+                    <TableBody className={cn(loading && 'opacity-60 transition-opacity')}>
+                        {loading && rows.length === 0 ? (
+                            <TableLoadingRow colspan={colspan} label={loadingLabel} />
+                        ) : !showsRows ? (
+                            <TableEmpty
+                                data-testid="data-table-empty"
+                                colspan={colspan}
+                                className={hasEmpty ? EMPTY_SLOT_CELL : undefined}
+                            >
+                                {hasEmpty ? (
+                                    emptyContent
+                                ) : (
+                                    <span className="text-muted-foreground">{emptyLabel}</span>
+                                )}
+                            </TableEmpty>
+                        ) : null}
+                        {showsRows
+                            ? sections.map((section) => {
+                                  const sectionKey = section.key;
+                                  const folded = sectionKey !== null && collapsed.has(sectionKey);
+
+                                  return (
+                                      <Fragment
+                                          key={
+                                              sectionKey === null ? '__all__' : reactKey(sectionKey)
+                                          }
+                                      >
+                                          {sectionKey !== null ? (
+                                              <TableRow
+                                                  data-testid="data-table-group"
+                                                  data-group-key={sectionKey}
+                                                  className="bg-primary/5 hover:bg-primary/10 cursor-pointer"
+                                                  onClick={(event) =>
+                                                      onGroupClick(event, sectionKey)
+                                                  }
+                                              >
+                                                  <TableCell colSpan={colspan} className="py-2">
+                                                      <div className="flex items-center gap-2">
+                                                          <ExpandCaret
+                                                              expanded={!folded}
+                                                              aria-label={groupCaretName(
+                                                                  sectionKey,
+                                                                  section.rows,
+                                                                  folded,
+                                                              )}
+                                                              icon={expandIcon}
+                                                          />
+                                                          {group?.({
+                                                              groupKey: sectionKey,
+                                                              rows: section.rows,
+                                                              collapsed: folded,
+                                                          })}
+                                                      </div>
+                                                  </TableCell>
+                                              </TableRow>
+                                          ) : null}
+                                          {folded
+                                              ? null
+                                              : section.rows.map((row) => {
+                                                    // Asked once per row per render; every place below reads it.
+                                                    const items = menuActions(row);
+                                                    return (
+                                                        <Fragment key={reactKey(rowKey(row))}>
+                                                            <TableRow
+                                                                data-testid="data-table-row"
+                                                                data-body-row={
+                                                                    isStop(row) ? '' : undefined
                                                                 }
-                                                            }}
-                                                        >
-                                                            {hasSelection ? (
-                                                                <TableCell
-                                                                    className="w-px"
-                                                                    data-selection-cell=""
-                                                                >
-                                                                    <Checkbox
-                                                                        data-testid={`data-table-select-${rowKey(row)}`}
-                                                                        aria-label={selectName(row)}
-                                                                        value={isChosen(row)}
-                                                                        disabled={
-                                                                            !isSelectable(row)
-                                                                        }
-                                                                        onValueChange={(on) =>
-                                                                            selectRow(row, on)
-                                                                        }
-                                                                    />
-                                                                </TableCell>
-                                                            ) : null}
-                                                            {hasExpansion ? (
-                                                                <TableCell className="w-px pr-0">
-                                                                    <ExpandCaret
-                                                                        data-testid={`data-table-expand-${rowKey(row)}`}
-                                                                        expanded={isExpanded(row)}
-                                                                        aria-controls={
-                                                                            isExpanded(row)
-                                                                                ? panelId(row)
-                                                                                : undefined
-                                                                        }
-                                                                        aria-label={caretName(
-                                                                            row,
-                                                                            isExpanded(row),
-                                                                        )}
-                                                                        icon={expandIcon}
-                                                                        onClick={() =>
-                                                                            toggleRow(row)
-                                                                        }
-                                                                    />
-                                                                </TableCell>
-                                                            ) : null}
-                                                            {visibleColumns.map((column, at) => {
-                                                                const first = at === 0;
-                                                                const href = linkIn(row, column);
-                                                                const RowLink: ElementType =
-                                                                    rowLink(href)?.as ?? 'a';
-                                                                const content = cells?.[
-                                                                    column.key
-                                                                ]?.({
-                                                                    row,
-                                                                });
-                                                                return (
+                                                                data-row-key={rowKey(row)}
+                                                                data-state={
+                                                                    hasSelection && isChosen(row)
+                                                                        ? 'selected'
+                                                                        : undefined
+                                                                }
+                                                                tabIndex={
+                                                                    isStop(row)
+                                                                        ? rowKey(row) === stopKey
+                                                                            ? 0
+                                                                            : -1
+                                                                        : undefined
+                                                                }
+                                                                {...treeRowProps(row)}
+                                                                data-menu-open={
+                                                                    isMenuOf(row) && rowMenu!.open
+                                                                        ? ''
+                                                                        : undefined
+                                                                }
+                                                                aria-haspopup={
+                                                                    isStop(row) && items.length > 0
+                                                                        ? 'menu'
+                                                                        : undefined
+                                                                }
+                                                                ref={
+                                                                    items.length > 0
+                                                                        ? rowTargets.refFor(
+                                                                              rowKey(row),
+                                                                          )
+                                                                        : undefined
+                                                                }
+                                                                className={cn(
+                                                                    activates(row) &&
+                                                                        'cursor-pointer',
+                                                                    isStop(row) && ROW_FOCUS_RING,
+                                                                    hasExpansion &&
+                                                                        isExpanded(row) &&
+                                                                        'border-b-0',
+                                                                    hasSelection &&
+                                                                        SELECTED_ROW_WASH,
+                                                                    isMenuOf(row) &&
+                                                                        rowMenu!.open &&
+                                                                        MENU_OPEN_ROW_WASH,
+                                                                )}
+                                                                onClick={(event) =>
+                                                                    onRowClick(event, row)
+                                                                }
+                                                                onContextMenu={(event) =>
+                                                                    onRowContextMenu(event, row)
+                                                                }
+                                                                onKeyDown={(event) =>
+                                                                    onRowKeyDown(event, row)
+                                                                }
+                                                                onFocus={(event) =>
+                                                                    onRowFocus(
+                                                                        event.currentTarget,
+                                                                        row,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {hasSelection ? (
                                                                     <TableCell
-                                                                        key={column.key}
-                                                                        className={cn(
-                                                                            column.align ===
-                                                                                'right' &&
-                                                                                'text-right',
-                                                                            column.truncate &&
-                                                                                'max-w-0',
-                                                                            column.class,
-                                                                            column.cellClass,
-                                                                        )}
+                                                                        className="w-px"
+                                                                        data-selection-cell=""
                                                                     >
-                                                                        {framed(
+                                                                        <Checkbox
+                                                                            data-testid={`data-table-select-${rowKey(row)}`}
+                                                                            aria-label={selectName(
+                                                                                row,
+                                                                            )}
+                                                                            value={isChosen(row)}
+                                                                            disabled={
+                                                                                !isSelectable(row)
+                                                                            }
+                                                                            onValueChange={(on) =>
+                                                                                selectRow(row, on)
+                                                                            }
+                                                                        />
+                                                                    </TableCell>
+                                                                ) : null}
+                                                                {hasExpansion ? (
+                                                                    <TableCell className="w-px pr-0">
+                                                                        <ExpandCaret
+                                                                            data-testid={`data-table-expand-${rowKey(row)}`}
+                                                                            expanded={isExpanded(
+                                                                                row,
+                                                                            )}
+                                                                            aria-controls={
+                                                                                isExpanded(row)
+                                                                                    ? panelId(row)
+                                                                                    : undefined
+                                                                            }
+                                                                            aria-label={caretName(
+                                                                                row,
+                                                                                isExpanded(row),
+                                                                            )}
+                                                                            icon={expandIcon}
+                                                                            onClick={() =>
+                                                                                toggleRow(row)
+                                                                            }
+                                                                        />
+                                                                    </TableCell>
+                                                                ) : null}
+                                                                {visibleColumns.map(
+                                                                    (column, at) => {
+                                                                        const first = at === 0;
+                                                                        const href = linkIn(
                                                                             row,
-                                                                            first,
-                                                                            column.truncate ? (
-                                                                                <CutCell
-                                                                                    link={rowLink(
-                                                                                        href,
-                                                                                    )}
-                                                                                    linkLabel={rowLinkLabel?.(
-                                                                                        row,
-                                                                                    )}
-                                                                                    onLinkClick={linkPress(
-                                                                                        rowLink(
-                                                                                            href,
-                                                                                        ),
-                                                                                    )}
-                                                                                >
-                                                                                    {pathRun(
-                                                                                        row,
-                                                                                        first,
-                                                                                        content,
-                                                                                    )}
-                                                                                </CutCell>
-                                                                            ) : href !==
-                                                                              undefined ? (
-                                                                                <RowLink
-                                                                                    {...rowLink(
-                                                                                        href,
-                                                                                    )?.props}
-                                                                                    data-slot="data-table-row-link"
-                                                                                    aria-label={rowLinkLabel?.(
-                                                                                        row,
-                                                                                    )}
-                                                                                    className={
-                                                                                        ROW_LINK
-                                                                                    }
-                                                                                    onClick={linkPress(
-                                                                                        rowLink(
-                                                                                            href,
-                                                                                        ),
-                                                                                    )}
-                                                                                >
-                                                                                    {pathRun(
-                                                                                        row,
-                                                                                        first,
-                                                                                        content,
-                                                                                    )}
-                                                                                </RowLink>
-                                                                            ) : (
-                                                                                pathRun(
+                                                                            column,
+                                                                        );
+                                                                        const RowLink: ElementType =
+                                                                            rowLink(href)?.as ??
+                                                                            'a';
+                                                                        const content = cells?.[
+                                                                            column.key
+                                                                        ]?.({
+                                                                            row,
+                                                                            layout: 'table',
+                                                                        });
+                                                                        return (
+                                                                            <TableCell
+                                                                                key={column.key}
+                                                                                className={cn(
+                                                                                    column.align ===
+                                                                                        'right' &&
+                                                                                        'text-right',
+                                                                                    column.truncate &&
+                                                                                        'max-w-0',
+                                                                                    column.class,
+                                                                                    column.cellClass,
+                                                                                )}
+                                                                            >
+                                                                                {framed(
                                                                                     row,
                                                                                     first,
-                                                                                    content,
-                                                                                )
-                                                                            ),
-                                                                        )}
-                                                                    </TableCell>
-                                                                );
-                                                            })}
-                                                            {hasActions ? (
-                                                                <TableCell
-                                                                    className={cn(
-                                                                        'text-right',
-                                                                        flush && [
-                                                                            PINNED_CELL,
-                                                                            PINNED_CELL_HOVER_WASH,
-                                                                        ],
-                                                                        flush &&
-                                                                            hasSelection &&
-                                                                            PINNED_CELL_SELECTED_WASH,
-                                                                        flush &&
-                                                                            isMenuOf(row) &&
-                                                                            rowMenu!.open &&
-                                                                            PINNED_CELL_MENU_OPEN_WASH,
-                                                                    )}
-                                                                    data-actions-cell=""
-                                                                >
-                                                                    {actions?.({ row })}
-                                                                    {items.length > 0 ? (
-                                                                        <span
-                                                                            ref={menuCellRef}
-                                                                            data-slot="row-actions"
-                                                                            className="inline-flex"
-                                                                        >
-                                                                            <RowActionsMenu
-                                                                                actions={items}
-                                                                                kebabTestid={`data-table-row-menu-${rowKey(row)}`}
-                                                                                menuLabel={menuName(
-                                                                                    row,
+                                                                                    column.truncate ? (
+                                                                                        <CutCell
+                                                                                            link={rowLink(
+                                                                                                href,
+                                                                                            )}
+                                                                                            linkLabel={rowLinkLabel?.(
+                                                                                                row,
+                                                                                            )}
+                                                                                            onLinkClick={linkPress(
+                                                                                                rowLink(
+                                                                                                    href,
+                                                                                                ),
+                                                                                            )}
+                                                                                        >
+                                                                                            {pathRun(
+                                                                                                row,
+                                                                                                first,
+                                                                                                content,
+                                                                                            )}
+                                                                                        </CutCell>
+                                                                                    ) : href !==
+                                                                                      undefined ? (
+                                                                                        <RowLink
+                                                                                            {...rowLink(
+                                                                                                href,
+                                                                                            )
+                                                                                                ?.props}
+                                                                                            data-slot="data-table-row-link"
+                                                                                            aria-label={rowLinkLabel?.(
+                                                                                                row,
+                                                                                            )}
+                                                                                            className={
+                                                                                                ROW_LINK
+                                                                                            }
+                                                                                            onClick={linkPress(
+                                                                                                rowLink(
+                                                                                                    href,
+                                                                                                ),
+                                                                                            )}
+                                                                                        >
+                                                                                            {pathRun(
+                                                                                                row,
+                                                                                                first,
+                                                                                                content,
+                                                                                            )}
+                                                                                        </RowLink>
+                                                                                    ) : (
+                                                                                        pathRun(
+                                                                                            row,
+                                                                                            first,
+                                                                                            content,
+                                                                                        )
+                                                                                    ),
                                                                                 )}
-                                                                                open={
-                                                                                    isMenuOf(row) &&
-                                                                                    rowMenu!.open
-                                                                                }
-                                                                                onOpenChange={(
-                                                                                    next,
-                                                                                ) =>
-                                                                                    onMenuOpen(
-                                                                                        row,
-                                                                                        next,
-                                                                                    )
-                                                                                }
-                                                                                point={
-                                                                                    isMenuOf(row)
-                                                                                        ? rowMenu!
-                                                                                              .point
-                                                                                        : null
-                                                                                }
-                                                                                onPointChange={(
-                                                                                    next,
-                                                                                ) =>
-                                                                                    onMenuPoint(
-                                                                                        row,
-                                                                                        next,
-                                                                                    )
-                                                                                }
-                                                                                returnFocus={menuReturn(
-                                                                                    row,
-                                                                                )}
-                                                                                onNavigate={
-                                                                                    onNavigate
-                                                                                }
-                                                                            />
-                                                                        </span>
-                                                                    ) : null}
-                                                                </TableCell>
-                                                            ) : null}
-                                                        </TableRow>
-                                                        {hasExpansion && isExpanded(row) ? (
-                                                            <TableRow
-                                                                id={panelId(row)}
-                                                                data-testid="data-table-expanded"
-                                                                data-row-key={rowKey(row)}
-                                                                className="hover:bg-transparent"
-                                                            >
-                                                                <TableCell
-                                                                    colSpan={colspan}
-                                                                    className="bg-muted/40 p-0 pb-3"
-                                                                >
-                                                                    <div
-                                                                        data-slot="data-table-panel"
+                                                                            </TableCell>
+                                                                        );
+                                                                    },
+                                                                )}
+                                                                {hasActions ? (
+                                                                    <TableCell
                                                                         className={cn(
-                                                                            PANEL,
-                                                                            flush && PANEL_FLUSH,
+                                                                            'text-right',
+                                                                            flush && [
+                                                                                PINNED_CELL,
+                                                                                PINNED_CELL_HOVER_WASH,
+                                                                            ],
+                                                                            flush &&
+                                                                                hasSelection &&
+                                                                                PINNED_CELL_SELECTED_WASH,
+                                                                            flush &&
+                                                                                isMenuOf(row) &&
+                                                                                rowMenu!.open &&
+                                                                                PINNED_CELL_MENU_OPEN_WASH,
                                                                         )}
+                                                                        data-actions-cell=""
                                                                     >
-                                                                        {expanded?.({ row })}
-                                                                    </div>
-                                                                </TableCell>
+                                                                        {actions?.({ row })}
+                                                                        {items.length > 0 ? (
+                                                                            <span
+                                                                                ref={menuCellRef}
+                                                                                data-slot="row-actions"
+                                                                                className="inline-flex"
+                                                                            >
+                                                                                <RowActionsMenu
+                                                                                    actions={items}
+                                                                                    kebabTestid={`data-table-row-menu-${rowKey(row)}`}
+                                                                                    menuLabel={menuName(
+                                                                                        row,
+                                                                                    )}
+                                                                                    open={
+                                                                                        isMenuOf(
+                                                                                            row,
+                                                                                        ) &&
+                                                                                        rowMenu!
+                                                                                            .open
+                                                                                    }
+                                                                                    onOpenChange={(
+                                                                                        next,
+                                                                                    ) =>
+                                                                                        onMenuOpen(
+                                                                                            row,
+                                                                                            next,
+                                                                                        )
+                                                                                    }
+                                                                                    point={
+                                                                                        isMenuOf(
+                                                                                            row,
+                                                                                        )
+                                                                                            ? rowMenu!
+                                                                                                  .point
+                                                                                            : null
+                                                                                    }
+                                                                                    onPointChange={(
+                                                                                        next,
+                                                                                    ) =>
+                                                                                        onMenuPoint(
+                                                                                            row,
+                                                                                            next,
+                                                                                        )
+                                                                                    }
+                                                                                    returnFocus={menuReturn(
+                                                                                        row,
+                                                                                    )}
+                                                                                    onNavigate={
+                                                                                        onNavigate
+                                                                                    }
+                                                                                />
+                                                                            </span>
+                                                                        ) : null}
+                                                                    </TableCell>
+                                                                ) : null}
                                                             </TableRow>
-                                                        ) : null}
-                                                    </Fragment>
-                                                );
+                                                            {hasExpansion && isExpanded(row) ? (
+                                                                <TableRow
+                                                                    id={panelId(row)}
+                                                                    data-testid="data-table-expanded"
+                                                                    data-row-key={rowKey(row)}
+                                                                    className="hover:bg-transparent"
+                                                                >
+                                                                    <TableCell
+                                                                        colSpan={colspan}
+                                                                        className="bg-muted/40 p-0 pb-3"
+                                                                    >
+                                                                        <div
+                                                                            data-slot="data-table-panel"
+                                                                            className={cn(
+                                                                                PANEL,
+                                                                                flush &&
+                                                                                    PANEL_FLUSH,
+                                                                            )}
+                                                                        >
+                                                                            {expanded?.({ row })}
+                                                                        </div>
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            ) : null}
+                                                        </Fragment>
+                                                    );
+                                                })}
+                                      </Fragment>
+                                  );
+                              })
+                            : null}
+                    </TableBody>
+                    {hasContent(footer) ? (
+                        <TableFooter className={FOOTER}>
+                            <TableRow className="hover:bg-transparent">
+                                <TableCell colSpan={colspan} className="px-2.5 py-2">
+                                    <div data-slot="data-table-footer">{footer}</div>
+                                </TableCell>
+                            </TableRow>
+                        </TableFooter>
+                    ) : null}
+                </Table>
+            )}
+
+            {cardsOn ? (
+                <>
+                    {/* Reload: the cards stay (dimmed) and the table's 2px bar runs above the list. */}
+                    {loading && rows.length > 0 ? (
+                        <div
+                            data-testid="data-table-progress"
+                            role="progressbar"
+                            aria-label={loadingLabel}
+                            className="bg-primary/20 relative h-0.5 w-full overflow-hidden"
+                        >
+                            <span className="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-60" />
+                        </div>
+                    ) : null}
+                    {/* The first load and the empty state: TableEmpty's states, in a box with the card's edge. */}
+                    {!showsRows ? (
+                        <div
+                            data-testid={
+                                loading && rows.length === 0
+                                    ? 'data-table-loading'
+                                    : 'data-table-empty'
+                            }
+                            aria-busy={loading || undefined}
+                            className={flush ? CARD_STATE_FLUSH : CARD_STATE}
+                        >
+                            <div
+                                data-slot="table-empty"
+                                data-state={loading && rows.length === 0 ? 'loading' : 'empty'}
+                                role="status"
+                                className={cn(
+                                    'flex items-center justify-center gap-2 py-10',
+                                    loading && rows.length === 0 && 'text-muted-foreground',
+                                )}
+                            >
+                                {loading && rows.length === 0 ? (
+                                    <>
+                                        <span
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+                                        />
+                                        {loadingLabel}
+                                    </>
+                                ) : hasEmpty ? (
+                                    emptyContent
+                                ) : (
+                                    <span className="text-muted-foreground">{emptyLabel}</span>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <ul
+                            role="list"
+                            data-slot="data-table-cards"
+                            aria-label={gridNames[0]}
+                            aria-labelledby={gridNames[1]}
+                            aria-busy={loading || undefined}
+                            className={cn(
+                                CARDS,
+                                flush && CARDS_FLUSH,
+                                loading && 'opacity-60 transition-opacity',
+                            )}
+                        >
+                            {sections.map((section) => {
+                                const sectionKey = section.key;
+                                if (sectionKey === null) {
+                                    return (
+                                        <Fragment key="__all__">
+                                            {section.rows.map((row) => cardItem(row))}
+                                        </Fragment>
+                                    );
+                                }
+                                const folded = collapsed.has(sectionKey);
+                                return (
+                                    <li key={reactKey(sectionKey)} className={CARD_GROUP}>
+                                        <div
+                                            data-testid="data-table-group"
+                                            data-group-key={sectionKey}
+                                            className={cn(
+                                                CARD_GROUP_BAND,
+                                                flush && 'rounded-none px-4',
+                                            )}
+                                            onClick={(event) => onGroupClick(event, sectionKey)}
+                                        >
+                                            <ExpandCaret
+                                                expanded={!folded}
+                                                aria-label={groupCaretName(
+                                                    sectionKey,
+                                                    section.rows,
+                                                    folded,
+                                                )}
+                                                icon={expandIcon}
+                                            />
+                                            {group?.({
+                                                groupKey: sectionKey,
+                                                rows: section.rows,
+                                                collapsed: folded,
                                             })}
-                                  </Fragment>
-                              );
-                          })
-                        : null}
-                </TableBody>
-                {hasContent(footer) ? (
-                    <TableFooter className={FOOTER}>
-                        <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={colspan} className="px-2.5 py-2">
-                                <div data-slot="data-table-footer">{footer}</div>
-                            </TableCell>
-                        </TableRow>
-                    </TableFooter>
-                ) : null}
-            </Table>
+                                        </div>
+                                        {folded ? null : (
+                                            <ul
+                                                role="list"
+                                                data-slot="data-table-card-group"
+                                                className={cn(CARD_GROUP_LIST, flush && 'gap-0')}
+                                            >
+                                                {section.rows.map((row) => cardItem(row))}
+                                            </ul>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    {hasContent(footer) ? (
+                        <div
+                            data-slot="data-table-footer"
+                            className={cn(CARD_FOOTER, flush && 'px-4')}
+                        >
+                            {footer}
+                        </div>
+                    ) : null}
+                </>
+            ) : null}
         </div>
     );
 }

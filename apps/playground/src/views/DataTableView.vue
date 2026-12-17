@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    Badge,
     Button,
     Card,
     Checkbox,
@@ -284,6 +285,48 @@ function shelfPath(part: ShelfPart): string[] {
     }
     return out;
 }
+
+/**
+ * The card list: four jobs drawn as cards at every width (`cardsBelow` with a query that always
+ * matches), so the page shows them on a desktop too. With `cardsBelow="md"` the same table swaps
+ * to these cards on a phone. Bike leaves the card (`card: false`) and stays in the column menu.
+ */
+const CARDS = 'datatable-cards';
+const cardColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Job', sortable: true },
+    { key: 'customer', label: 'Customer', sortable: true },
+    { key: 'bike', label: 'Bike', card: false },
+    { key: 'stage', label: 'Stage' },
+    { key: 'service', label: 'Service' },
+    { key: 'mechanic', label: 'Mechanic' },
+    { key: 'dueOn', label: 'Due', sortable: true },
+    { key: 'total', label: 'Total', sortable: true, align: 'right' },
+];
+const cardVisible = ref(defaultVisibleKeys(cardColumns));
+const cardSort = ref<TableSort>({ column: 'dueOn', direction: 'asc' });
+const cardChosen = ref<(string | number)[]>(['W-1042']);
+const cardExpanded = ref<(string | number)[]>([]);
+const cardOpened = ref('nothing yet');
+const cardFlush = ref(false);
+const cardRows = computed(() => {
+    const by = cardSort.value;
+    const jobs = repairJobs.slice(0, 4);
+    if (by === null) return jobs;
+    const sign = by.direction === 'desc' ? -1 : 1;
+    return [...jobs].sort((a, b) => {
+        const x = sortValue(a, by.column);
+        const y = sortValue(b, by.column);
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+});
+const stageTone: Record<JobStage, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
+    intake: 'neutral',
+    'in-workshop': 'info',
+    'waiting-for-part': 'warning',
+    ready: 'success',
+    collected: 'neutral',
+    cancelled: 'danger',
+};
 
 const openStates: OpenState[] = [columnMenuState(), sortMenuState('Dates'), pinnedCellState(MAIN)];
 
@@ -909,6 +952,65 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
         </template>
 
         <template #states>
+            <DemoBlock
+                title="As cards on a narrow screen"
+                note="`cardsBelow` draws the rows as a list of cards while the viewport is narrower
+                      than a breakpoint; this one is given a query that always matches, so the page
+                      shows the cards at every width. The Job column is the title and the row link,
+                      Stage is the status at the top end, and every other drawn column is a labelled
+                      field; Bike says `card: false`. The heads' sort is the Sort by button, the
+                      head's box is Select all with its words printed, and the column menu keeps its
+                      glyph. A press on a card opens it, the arrows walk the cards, and a right-click
+                      opens its menu. Flush draws one divided list with the inset ring, for a list
+                      inside a Card or a sheet. With the touch size set the box, the kebab, the sort
+                      control and the column menu are 48px targets."
+            >
+                <div :data-testid="CARDS" class="grid max-w-sm gap-3">
+                    <label class="flex items-center gap-2 text-sm">
+                        <Checkbox v-model="cardFlush" /> Flush, inside a card
+                    </label>
+                    <component :is="cardFlush ? Card : 'div'" :class="cardFlush && 'gap-0 py-3'">
+                        <DataTable
+                            v-model:visible-keys="cardVisible"
+                            v-model:sort="cardSort"
+                            v-model:selected-keys="cardChosen"
+                            v-model:expanded-keys="cardExpanded"
+                            aria-label="Jobs on the bench"
+                            cards-below="(min-width: 0px)"
+                            card-status-column="stage"
+                            row-activatable
+                            :flush="cardFlush"
+                            :columns="cardColumns"
+                            :rows="cardRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            :row-label="(job: RepairJob) => job.id"
+                            :row-actions="jobMenu"
+                            @row-activate="(job: RepairJob) => (cardOpened = `card ${job.id}`)"
+                        >
+                            <template #cell:id="{ row }">{{ row.id }}</template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:bike="{ row }">{{ row.bike }}</template>
+                            <template #cell:stage="{ row }"
+                                ><Badge :tone="stageTone[row.stage]">{{
+                                    stageLabels[row.stage]
+                                }}</Badge></template
+                            >
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                            <template #cell:mechanic="{ row }">{{ row.mechanic }}</template>
+                            <template #cell:dueOn="{ row }">{{ formatDate(row.dueOn) }}</template>
+                            <template #cell:total="{ row }">{{
+                                formatMoney(row.totalCents)
+                            }}</template>
+                            <template #expanded="{ row }">{{ row.note }}</template>
+                        </DataTable>
+                    </component>
+                    <p class="text-muted-foreground text-sm">
+                        Opened: <b class="text-foreground">{{ cardOpened }}</b>
+                    </p>
+                </div>
+            </DemoBlock>
             <DemoBlock
                 title="Loading, reloading and empty"
                 note="First load has no rows to keep, so it draws the loading row. A reload keeps the

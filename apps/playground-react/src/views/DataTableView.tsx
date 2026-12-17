@@ -1,5 +1,6 @@
 import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 import {
+    Badge,
     Button,
     Card,
     Checkbox,
@@ -289,6 +290,51 @@ function pinnedCellState(wrapper: string): OpenState {
  * What the page hands the contrast instrument on top of the resting page. Each surface here
  * exists only after an interaction, and each carries a pairing nothing else measures.
  */
+/**
+ * The card list: four jobs drawn as cards at every width (`cardsBelow` with a query that always
+ * matches), so the page shows them on a desktop too. With `cardsBelow="md"` the same table swaps
+ * to these cards on a phone. Bike leaves the card (`card: false`) and stays in the column menu.
+ */
+const CARDS = 'datatable-cards';
+const cardColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Job', sortable: true },
+    { key: 'customer', label: 'Customer', sortable: true },
+    { key: 'bike', label: 'Bike', card: false },
+    { key: 'stage', label: 'Stage' },
+    { key: 'service', label: 'Service' },
+    { key: 'mechanic', label: 'Mechanic' },
+    { key: 'dueOn', label: 'Due', sortable: true },
+    { key: 'total', label: 'Total', sortable: true, align: 'right' },
+];
+function cardRowsFor(by: TableSort): RepairJob[] {
+    const jobs = repairJobs.slice(0, 4);
+    if (by === null) return jobs;
+    const sign = by.direction === 'desc' ? -1 : 1;
+    return [...jobs].sort((a, b) => {
+        const x = sortValue(a, by.column);
+        const y = sortValue(b, by.column);
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+}
+const stageTone: Record<JobStage, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
+    intake: 'neutral',
+    'in-workshop': 'info',
+    'waiting-for-part': 'warning',
+    ready: 'success',
+    collected: 'neutral',
+    cancelled: 'danger',
+};
+const cardCells: Record<string, (state: { row: RepairJob }) => ReactNode> = {
+    id: ({ row }) => row.id,
+    customer: ({ row }) => customerOf(row)?.name,
+    bike: ({ row }) => row.bike,
+    stage: ({ row }) => <Badge tone={stageTone[row.stage]}>{stageLabels[row.stage]}</Badge>,
+    service: ({ row }) => row.service,
+    mechanic: ({ row }) => row.mechanic,
+    dueOn: ({ row }) => formatDate(row.dueOn),
+    total: ({ row }) => formatMoney(row.totalCents),
+};
+
 const openStates: OpenState[] = [columnMenuState, sortMenuState('Dates'), pinnedCellState(MAIN)];
 
 // The form section: the parts on one job, as lines of a form.
@@ -464,6 +510,12 @@ export function DataTableView() {
     const [shelfFlat, setShelfFlat] = useState(false);
     const [shelfOpened, setShelfOpened] = useState('nothing yet');
     const [lastRoute, setLastRoute] = useState('none yet');
+    const [cardVisible, setCardVisible] = useState(() => defaultVisibleKeys(cardColumns));
+    const [cardSort, setCardSort] = useState<TableSort>({ column: 'dueOn', direction: 'asc' });
+    const [cardChosen, setCardChosen] = useState<(string | number)[]>(['W-1042']);
+    const [cardExpanded, setCardExpanded] = useState<(string | number)[]>([]);
+    const [cardOpened, setCardOpened] = useState('nothing yet');
+    const [cardFlush, setCardFlush] = useState(false);
     const [ownKeys, setOwnKeys] = useState<string[]>(OWN_KEYS);
     const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
     const [smallPage, setSmallPage] = useState(1);
@@ -1102,76 +1154,156 @@ export function DataTableView() {
                 </>
             }
             states={
-                <DemoBlock
-                    title="Loading, reloading and empty"
-                    note="First load has no rows to keep, so it draws the loading row. A reload keeps the
+                <>
+                    <DemoBlock
+                        title="As cards on a narrow screen"
+                        note="`cardsBelow` draws the rows as a list of cards while the viewport is narrower
+                  than a breakpoint; this one is given a query that always matches, so the page
+                  shows the cards at every width. The Job column is the title and the row link,
+                  Stage is the status at the top end, and every other drawn column is a labelled
+                  field; Bike says `card: false`. The heads' sort is the Sort by button, the
+                  head's box is Select all with its words printed, and the column menu keeps its
+                  glyph. A press on a card opens it, the arrows walk the cards, and a right-click
+                  opens its menu. Flush draws one divided list with the inset ring, for a list
+                  inside a Card or a sheet. With the touch size set the box, the kebab, the sort
+                  control and the column menu are 48px targets."
+                    >
+                        <div data-testid={CARDS} className="grid max-w-sm gap-3">
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox value={cardFlush} onValueChange={setCardFlush} /> Flush,
+                                inside a card
+                            </label>
+                            {cardFlush ? (
+                                <Card className="gap-0 py-3">
+                                    <DataTable<RepairJob>
+                                        aria-label="Jobs on the bench"
+                                        cardsBelow="(min-width: 0px)"
+                                        cardStatusColumn="stage"
+                                        rowActivatable
+                                        flush={cardFlush}
+                                        columns={cardColumns}
+                                        rows={cardRowsFor(cardSort)}
+                                        rowKey={(job) => job.id}
+                                        rowLabel={(job) => job.id}
+                                        rowActions={jobMenu}
+                                        visibleKeys={cardVisible}
+                                        onVisibleKeysChange={setCardVisible}
+                                        sort={cardSort}
+                                        onSortChange={setCardSort}
+                                        selectedKeys={cardChosen}
+                                        onSelectedKeysChange={setCardChosen}
+                                        expandedKeys={cardExpanded}
+                                        onExpandedKeysChange={setCardExpanded}
+                                        onNavigate={route}
+                                        onRowActivate={(job) => setCardOpened(`card ${job.id}`)}
+                                        cells={cardCells}
+                                        expanded={({ row }) => row.note}
+                                    />
+                                </Card>
+                            ) : (
+                                <div>
+                                    <DataTable<RepairJob>
+                                        aria-label="Jobs on the bench"
+                                        cardsBelow="(min-width: 0px)"
+                                        cardStatusColumn="stage"
+                                        rowActivatable
+                                        flush={cardFlush}
+                                        columns={cardColumns}
+                                        rows={cardRowsFor(cardSort)}
+                                        rowKey={(job) => job.id}
+                                        rowLabel={(job) => job.id}
+                                        rowActions={jobMenu}
+                                        visibleKeys={cardVisible}
+                                        onVisibleKeysChange={setCardVisible}
+                                        sort={cardSort}
+                                        onSortChange={setCardSort}
+                                        selectedKeys={cardChosen}
+                                        onSelectedKeysChange={setCardChosen}
+                                        expandedKeys={cardExpanded}
+                                        onExpandedKeysChange={setCardExpanded}
+                                        onNavigate={route}
+                                        onRowActivate={(job) => setCardOpened(`card ${job.id}`)}
+                                        cells={cardCells}
+                                        expanded={({ row }) => row.note}
+                                    />
+                                </div>
+                            )}
+                            <p className="text-muted-foreground text-sm">
+                                Opened: <b className="text-foreground">{cardOpened}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Loading, reloading and empty"
+                        note="First load has no rows to keep, so it draws the loading row. A reload keeps the
                   rows it has, dimmed, under a bar. With nothing to show the table says so in
                   the caller's words or the contract's, or draws the caller's empty state: the
                   last table's filter hides every job, and its reset brings them back."
-                >
-                    <div className="grid gap-4">
-                        <Card className="gap-0 py-3">
-                            <DataTable<RepairJob>
-                                visibleKeys={partKeys}
-                                onVisibleKeysChange={setPartKeys}
-                                sort={noSort}
-                                loading
-                                columns={partColumns}
-                                rows={emptyRows}
-                                rowKey={(line) => line.id}
-                            />
-                        </Card>
-                        <Card className="gap-0 py-3">
-                            <DataTable<RepairJob>
-                                visibleKeys={partKeys}
-                                onVisibleKeysChange={setPartKeys}
-                                sort={noSort}
-                                loading
-                                columns={partColumns}
-                                rows={repairJobs.slice(0, 2)}
-                                rowKey={(job) => job.id}
-                                cells={{
-                                    sku: ({ row }) => row.id,
-                                    quantity: ({ row }) => row.hours,
-                                }}
-                            />
-                        </Card>
-                        <Card className="gap-0 py-3">
-                            <DataTable<RepairJob>
-                                visibleKeys={partKeys}
-                                onVisibleKeysChange={setPartKeys}
-                                sort={noSort}
-                                columns={partColumns}
-                                rows={emptyRows}
-                                rowKey={(line) => line.id}
-                                emptyText="No jobs on the bench."
-                            />
-                        </Card>
-                        <Card className="gap-0 py-3" data-testid="table-empty-slot">
-                            <DataTable<RepairJob>
-                                visibleKeys={partKeys}
-                                onVisibleKeysChange={setPartKeys}
-                                sort={noSort}
-                                columns={partColumns}
-                                rows={filteredJobs}
-                                rowKey={(job) => job.id}
-                                cells={{
-                                    sku: ({ row }) => row.id,
-                                    quantity: ({ row }) => row.hours,
-                                }}
-                                empty={
-                                    <EmptyState
-                                        variant="no-results"
-                                        size="block"
-                                        title="No jobs match"
-                                        description={`Nothing on the bench is in the stage ${stageFilter}.`}
-                                        onReset={() => setStageFilter(null)}
-                                    />
-                                }
-                            />
-                        </Card>
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid gap-4">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={partKeys}
+                                    onVisibleKeysChange={setPartKeys}
+                                    sort={noSort}
+                                    loading
+                                    columns={partColumns}
+                                    rows={emptyRows}
+                                    rowKey={(line) => line.id}
+                                />
+                            </Card>
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={partKeys}
+                                    onVisibleKeysChange={setPartKeys}
+                                    sort={noSort}
+                                    loading
+                                    columns={partColumns}
+                                    rows={repairJobs.slice(0, 2)}
+                                    rowKey={(job) => job.id}
+                                    cells={{
+                                        sku: ({ row }) => row.id,
+                                        quantity: ({ row }) => row.hours,
+                                    }}
+                                />
+                            </Card>
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={partKeys}
+                                    onVisibleKeysChange={setPartKeys}
+                                    sort={noSort}
+                                    columns={partColumns}
+                                    rows={emptyRows}
+                                    rowKey={(line) => line.id}
+                                    emptyText="No jobs on the bench."
+                                />
+                            </Card>
+                            <Card className="gap-0 py-3" data-testid="table-empty-slot">
+                                <DataTable<RepairJob>
+                                    visibleKeys={partKeys}
+                                    onVisibleKeysChange={setPartKeys}
+                                    sort={noSort}
+                                    columns={partColumns}
+                                    rows={filteredJobs}
+                                    rowKey={(job) => job.id}
+                                    cells={{
+                                        sku: ({ row }) => row.id,
+                                        quantity: ({ row }) => row.hours,
+                                    }}
+                                    empty={
+                                        <EmptyState
+                                            variant="no-results"
+                                            size="block"
+                                            title="No jobs match"
+                                            description={`Nothing on the bench is in the stage ${stageFilter}.`}
+                                            onReset={() => setStageFilter(null)}
+                                        />
+                                    }
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

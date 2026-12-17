@@ -55,6 +55,15 @@
             "description": "Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`. The table draws that order only with `columnOrder=\"visibleKeys\"`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "compact",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the trigger as its glyph alone, named by `tableColumns`, with `data-slot=\"column-menu-trigger\"`, which the touch size grows to 48 x 48. A data table's card list (`cardsBelow`) draws it so.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:visibleKeys"],
@@ -367,6 +376,33 @@
             "description": "How many indent steps a tree draws at most; a deeper row keeps the last.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "cardsBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the rows as cards while the viewport is narrower than this breakpoint, or while this media query (a string in parentheses) matches. Unset: always the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cardTitleColumn",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The column whose cell is a card's title and carries the row link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cardStatusColumn",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The column whose cell is drawn at a card's top end. Unset: no status.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [
@@ -463,6 +499,11 @@
             "description": "The column menu's search glyph."
           },
           {
+            "name": "sort-icon",
+            "props": "",
+            "description": "The card list's sort control's leading glyph. Defaults to up and down chevrons."
+          },
+          {
             "name": "empty",
             "props": "",
             "description": "What the empty row says, in place of `emptyText`: an `EmptyState` (`size=\"block\"`) is its usual content. Drawn inside the empty row's cell, which then lets it wrap."
@@ -474,8 +515,8 @@
           },
           {
             "name": "cell:<key>",
-            "props": "{ row: T }",
-            "description": "The body of the cell in the column with that key. A key without one draws an empty cell."
+            "props": "{ row: T, layout: 'table' | 'card' }",
+            "description": "The body of the cell in the column with that key, in the table and on a card (a title, a status or a field's value). A key without one draws an empty cell, and an empty field on a card."
           }
         ],
         "exposed": []
@@ -872,6 +913,15 @@
             "source": "brix"
           },
           {
+            "name": "compact",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the trigger as its glyph alone, named by `tableColumns`, with `data-slot=\"column-menu-trigger\"`, which the touch size grows to 48 x 48. A data table's card list (`cardsBelow`) draws it so.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "columnsIcon",
             "type": "ReactNode",
             "required": false,
@@ -1111,10 +1161,10 @@
           },
           {
             "name": "cells",
-            "type": "Partial<Record<string, (state: { row: T }) => ReactNode>>",
+            "type": "Partial<Record<string, (state: { row: T; layout: 'table' | 'card' }) => ReactNode>>",
             "required": false,
             "default": null,
-            "description": "One render function per column key: the body of that column's cell. A key without one draws an empty cell.",
+            "description": "One render function per column key: the body of that column's cell, in the table and on a card (a title, a status or a field's value), told which (`layout`). A key without one draws an empty cell, and an empty field on a card.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1187,6 +1237,15 @@
             "required": false,
             "default": null,
             "description": "The column menu's search glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "sortIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The card list's sort control's leading glyph. Defaults to up and down chevrons.",
             "kind": "render",
             "source": "brix"
           },
@@ -1331,6 +1390,33 @@
             "required": false,
             "default": "4",
             "description": "How many indent steps a tree draws at most; a deeper row keeps the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cardsBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": null,
+            "description": "Draws the rows as cards while the viewport is narrower than this breakpoint, or while this media query (a string in parentheses) matches. Unset: always the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cardTitleColumn",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The column whose cell is a card's title and carries the row link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cardStatusColumn",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The column whose cell is drawn at a card's top end. Unset: no status.",
             "kind": "prop",
             "source": "brix"
           },

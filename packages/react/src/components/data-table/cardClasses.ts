@@ -1,0 +1,87 @@
+// The class strings of `DataTable`'s card list (`cardsBelow`), stage 10's approved page. Private
+// to the family: the list is drawn by the table in its place, never on its own. Every ink on a
+// card is a contract entry (invariant 3, "the data table's cards").
+
+/** The list of cards: one per row, 10px apart, no markers. */
+export const CARDS = 'm-0 grid list-none gap-2.5 p-0';
+
+/** A `flush` list: one divided list run to its container's edges, under a line. */
+export const CARDS_FLUSH = 'border-border gap-0 border-t';
+
+/**
+ * A card: `Card`'s edge and corner at its small size, restated on an `li`, with 12px of padding
+ * and 10px between its lines. Its edge is `ring-foreground/10`, decoration as on every card.
+ */
+export const CARD =
+    'ring-foreground/10 bg-card text-card-foreground grid gap-2.5 rounded-xl p-3 text-sm ring-1';
+
+/** A `flush` card: no edge and no corner, parted from the next by the table's own row rule. */
+export const CARD_FLUSH =
+    'bg-card text-card-foreground border-border grid gap-2.5 border-b px-4 py-3 text-sm';
+
+/**
+ * The row's washes on a card: `bg-muted/50` over the card, as one opaque mix so the wash is the
+ * same over whatever the list sits on. Under the pointer only on a card that opens.
+ */
+export const CARD_HOVER_WASH = 'hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+export const CARD_SELECTED_WASH =
+    'data-[state=selected]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+export const CARD_MENU_OPEN_WASH =
+    'data-[menu-open]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+
+/**
+ * A card's focus ring: the recipe's outset form with its gap, in place of the card's edge. A list
+ * of cards does not scroll sideways, so nothing clips it. A `flush` card takes the table row's
+ * inset ring instead (`ROW_FOCUS_RING`), because a Card around a divided list clips.
+ */
+export const CARD_FOCUS_RING =
+    'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** The head line: the caret, the box, the title, the status and the kebab. */
+export const CARD_HEAD = 'flex min-h-6 items-center gap-2';
+
+/** The title: the title column's cell, which carries the row link, and wraps. */
+export const CARD_TITLE = 'min-w-0 flex-1 font-semibold wrap-anywhere';
+
+/** The status: the status column's cell, whole, at the head line's end. */
+export const CARD_STATUS = 'flex shrink-0 items-center';
+
+/** The actions slot's content and the kebab, at the end of the head line. */
+export const CARD_ACTIONS = 'flex shrink-0 items-center gap-1';
+
+/** The fields: one line per field, the label at the start and the value at the end. */
+export const CARD_FIELDS = 'm-0 grid gap-1 text-[13px]';
+export const CARD_FIELD = 'flex min-w-0 items-baseline justify-between gap-3';
+export const CARD_FIELD_LABEL =
+    'text-muted-foreground max-w-[45%] flex-none text-[12.5px] font-medium';
+export const CARD_FIELD_VALUE = 'text-foreground m-0 min-w-0 text-end tabular-nums wrap-anywhere';
+
+/** An empty value: the description list's dash, in the label's ink. */
+export const CARD_EMPTY = 'text-muted-foreground';
+
+/** A column with no label: its value under the fields, with nothing to name it by. */
+export const CARD_EXTRA = 'flex min-w-0 flex-wrap items-center gap-2';
+
+/** An expanded panel inside its card: the table's `bg-muted/40`, run to the card's edges. */
+export const CARD_PANEL = 'bg-muted/40 -mx-3 -mb-3 rounded-b-xl px-3 pt-2.5 pb-3';
+export const CARD_PANEL_FLUSH = 'bg-muted/40 -mx-4 -mb-3 px-4 pt-2.5 pb-3';
+
+/** A group: its header band above its own list of cards. */
+export const CARD_GROUP = 'grid gap-2';
+export const CARD_GROUP_LIST = 'm-0 grid list-none gap-2.5 p-0';
+/** The group's header: the table's group row as a band, `bg-primary/5`. */
+export const CARD_GROUP_BAND =
+    'bg-primary/5 hover:bg-primary/10 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold';
+
+/** The toolbar's select-all row: the head's box with its words printed. */
+export const CARD_SELECT_ALL = 'flex cursor-pointer items-center gap-2.5 self-start text-sm';
+
+/** The card's own box, in a label: the hit target the touch size grows to 48 x 48. */
+export const CARD_SELECT = 'inline-flex shrink-0 items-center justify-center';
+
+/** The first load and the empty state: `TableEmpty`'s states in a box with the card's edge. */
+export const CARD_STATE = 'ring-foreground/10 bg-card rounded-xl px-4 text-sm ring-1';
+export const CARD_STATE_FLUSH = 'border-border border-t px-4 text-sm';
+
+/** The footer, under the list. */
+export const CARD_FOOTER = 'px-2.5 py-2';

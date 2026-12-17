@@ -48,6 +48,12 @@ export type ColumnMenuProps = Omit<
      * The table draws that order only with `columnOrder="visibleKeys"`.
      */
     reorder?: boolean;
+    /**
+     * Draws the trigger as its glyph alone, named by `tableColumns`, with
+     * `data-slot="column-menu-trigger"`, which the touch size grows to 48 x 48. A data table's
+     * card list (`cardsBelow`) draws it so.
+     */
+    compact?: boolean;
     /** Called with nothing when the reset button is pressed. */
     onReset?: () => void;
     /** The trigger's leading glyph. Defaults to three columns in a box. */
@@ -142,6 +148,7 @@ export function ColumnMenu({
     onReset,
     keepOrder = false,
     reorder = false,
+    compact = false,
     columnsIcon,
     chevronIcon,
     searchIcon,
@@ -298,11 +305,20 @@ export function ColumnMenu({
                 <button
                     type="button"
                     data-testid="column-menu-trigger"
-                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                    data-slot={compact ? 'column-menu-trigger' : undefined}
+                    aria-label={compact ? labels.tableColumns : undefined}
+                    className={cn(
+                        buttonVariants({ variant: 'outline', size: compact ? 'icon-sm' : 'sm' }),
+                    )}
                 >
                     {nodeOr(columnsIcon, <Columns3Icon />)}
-                    <span>{labels.tableColumns}</span>
-                    {nodeOr(chevronIcon, <ChevronDownIcon className="text-muted-foreground" />)}
+                    {compact ? null : <span>{labels.tableColumns}</span>}
+                    {compact
+                        ? null
+                        : nodeOr(
+                              chevronIcon,
+                              <ChevronDownIcon className="text-muted-foreground" />,
+                          )}
                 </button>
             }
             panel={
