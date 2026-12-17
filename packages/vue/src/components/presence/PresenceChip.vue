@@ -101,16 +101,18 @@ const until = computed(() =>
         : '',
 );
 const manual = computed(() => !hidden.value && props.manual);
-const dotClass = computed(() => {
-    const tone = presenceTone(presence.value);
-    return cn(
+const dotTone = computed(() => presenceTone(presence.value));
+const dotClass = computed(() =>
+    cn(
         PRESENCE_CHIP_DOT,
-        tone === 'neutral' || tone === null ? STATUS_DOT_HOLLOW : stateToneDotClasses[tone],
-    );
-});
+        dotTone.value === 'neutral' || dotTone.value === null
+            ? STATUS_DOT_HOLLOW
+            : stateToneDotClasses[dotTone.value],
+    ),
+);
 const titled = computed(() => Boolean(props.title?.trim()));
 const rootAttrs = computed(() => ({ ...attrs, class: undefined }));
-const rootClass = computed(() =>
+const chipClass = computed(() =>
     cn(
         PRESENCE_CHIP,
         person.value !== '' && PRESENCE_CHIP_WITH_FACE,
@@ -129,7 +131,7 @@ const rootClass = computed(() =>
                 :data-presence="presence"
                 :data-face="person !== '' ? '' : undefined"
                 :tabindex="titled ? 0 : undefined"
-                :class="rootClass"
+                :class="chipClass"
                 ><template v-if="person !== ''"
                     ><span
                         v-if="!hidden"

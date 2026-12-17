@@ -87,8 +87,8 @@ const props = withDefaults(
 const size = computed(() => avatarSize(props.size));
 /** The presence drawn as a badge: none for no presence and for `hidden`. */
 const shown = computed(() => {
-    const presence = normalizePresence(props.presence);
-    return presence === undefined || presence === 'hidden' ? undefined : presence;
+    const normal = normalizePresence(props.presence);
+    return normal === undefined || normal === 'hidden' ? undefined : normal;
 });
 const word = computed(() => {
     if (shown.value === undefined) return '';
@@ -104,15 +104,17 @@ const label = computed(() => {
 const silent = computed(() => props.decorative || label.value === '');
 const letters = computed(() => props.initials ?? initialsOf(props.name));
 const rootAttrs = computed(() => ({ ...attrs, class: undefined }));
-const rootClass = computed(() =>
+const avatarClass = computed(() =>
     cn(AVATAR_ROOT, avatarBoxClass(size.value), attrs.class as ClassValue),
 );
-const cut = computed(() => (shown.value === undefined ? undefined : avatarCutClass(size.value)));
+const badgeCut = computed(() =>
+    shown.value === undefined ? undefined : avatarCutClass(size.value),
+);
 const badgeClass = computed(() =>
     cn(
         AVATAR_BADGE,
         avatarBadgeSizeClass(size.value),
-        avatarBadgeToneClass(presenceTone(shown.value ?? 'unknown') ?? 'neutral'),
+        avatarBadgeToneClass(presenceTone(shown.value as Presence) ?? 'neutral'),
     ),
 );
 const glyphClass = computed(() => avatarGlyphClass(size.value));
@@ -136,8 +138,8 @@ const glyph = computed(() =>
         :role="silent ? undefined : 'img'"
         :aria-label="silent ? undefined : label"
         :aria-hidden="silent ? 'true' : undefined"
-        :class="rootClass"
-        ><AvatarFace :initials="letters" :src="props.src" :class="cut" /><span
+        :class="avatarClass"
+        ><AvatarFace :initials="letters" :src="props.src" :class="badgeCut" /><span
             v-if="shown"
             data-slot="avatar-badge"
             aria-hidden="true"

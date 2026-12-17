@@ -84,7 +84,7 @@ const named = computed(() => !props.summary && name.value !== '');
 const rootAttrs = computed(() => ({ ...attrs, class: undefined }));
 const boxClass = computed(() => avatarBoxClass(size.value));
 const overlap = computed(() => avatarGroupOverlapClass(size.value));
-const cut = computed(() => avatarGroupCutClass(size.value));
+const stackCut = computed(() => avatarGroupCutClass(size.value));
 /** How many parts the stack draws: the faces and the counter, if any. */
 const parts = computed(() => faces.value.length + (split.value.more > 0 ? 1 : 0));
 </script>
@@ -110,7 +110,7 @@ const parts = computed(() => faces.value.length + (split.value.more > 0 ? 1 : 0)
                 ><AvatarFace
                     :initials="person.initials ?? initialsOf(person.name)"
                     :src="person.src"
-                    :class="index < parts - 1 && cut" /></span
+                    :class="index < parts - 1 && stackCut" /></span
             ><span
                 v-if="split.more > 0"
                 data-slot="avatar-group-face"

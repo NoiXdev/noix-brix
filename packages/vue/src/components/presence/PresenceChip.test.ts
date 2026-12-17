@@ -113,6 +113,13 @@ describe('PresenceChip', () => {
         expect(read(draw({ name: 'Ωmega', presence: 'busy' }))).toBe('Ωmega Busy');
     });
 
+    it('draws the plain form for a blank name', () => {
+        const wrapper = draw({ name: '  ', presence: 'busy' });
+        expect(root(wrapper).attributes('data-face')).toBeUndefined();
+        expect(part(wrapper, 'presence-chip-face').exists()).toBe(false);
+        expect(read(wrapper)).toBe('Busy');
+    });
+
     it('is not focusable without a title', () => {
         const chip = root(draw({ presence: 'busy' }));
         expect(chip.attributes('tabindex')).toBeUndefined();

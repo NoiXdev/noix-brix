@@ -231,6 +231,13 @@ export {
 export type { SettingsRowSlotProps } from './components/settings';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';
+export {
+    Avatar,
+    AvatarGroup,
+    PresenceChip,
+    type AvatarGroupPerson,
+    type Presence,
+} from './components/presence';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';
