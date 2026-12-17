@@ -441,6 +441,23 @@ describe('control size CSS beside a page density', () => {
         ).toEqual([]);
     });
 
+    it("needs no twin for a data table's card parts, on which density sets only spacing", () => {
+        // Density names the card and its fields, for padding and gaps (stage 10, C6); the touch
+        // rules name the card's box, head line, caret, select-all row and compact column menu
+        // trigger, for sizes. Neither names a part the other sets.
+        expect(
+            naming([
+                'data-table-card-select',
+                'data-table-card-head',
+                'data-table-card-caret',
+                'data-table-select-all',
+                'column-menu-trigger',
+            ]),
+        ).toEqual([]);
+        expect(css.includes("[data-slot='data-table-card']")).toBe(false);
+        expect(css.includes("[data-slot='data-table-card-fields']")).toBe(false);
+    });
+
     it("keeps the row kebab's glyph and its cell's padding beside a table density", () => {
         // Density sets the cell's block padding and, when dense, the kebab's type; touch drops the
         // actions cell's padding to 0 and keeps the kebab's 18px glyph, each a rule that outranks

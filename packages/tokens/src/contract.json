@@ -1064,6 +1064,22 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "month-navigator/ — a hovered chevron's glyph in a navigation column, --primary on its 10% --primary wash over --sidebar, 4.78 at worst (noix light); a glyph, held to the text floor"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--background",
+      "mix": 0.05,
+      "min": 4.5,
+      "site": "data-table/ — a group's header: the `group` slot's words in --foreground on the group band's 5% --primary wash over the page, in a card list (cardClasses.ts, CARD_GROUP_BAND) and in a table's group row; 14.28 at worst (graphite dark). Under the pointer the band is 10%, the rich editor's selected-cell entry"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--card",
+      "mix": 0.05,
+      "min": 4.5,
+      "site": "data-table/ — the same group header over a card (a card list or a table inside a Card or a sheet): --foreground on the 5% --primary band over --card, 13.01 at worst (graphite dark). Under the pointer it is the month navigator's 10% entry over a card"
     }
   ],
   "indicators": [
@@ -1736,7 +1752,7 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light)"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest"
     },
     {
       "ink": "--ring",
@@ -1749,6 +1765,36 @@
       "against": "--muted",
       "min": 3,
       "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light)"
+    },
+    {
+      "ink": "--ring",
+      "against": "--background",
+      "min": 3,
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.2,
+      "over": "--background",
+      "against": "--primary",
+      "min": 3,
+      "site": "data-table/TableProgressRow — the reload bar's --primary against its 20% --primary track over the page, above a card list (cardClasses.ts) and under a table's head; spelled the other way round, the track as the ink, because a ground is a bare role. 4.30 at worst (noix light)"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.2,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "data-table/TableProgressRow — the same bar against its track over a card (a list or a table inside a Card or a sheet); 4.30 at worst (noix light)"
     }
   ]
 }

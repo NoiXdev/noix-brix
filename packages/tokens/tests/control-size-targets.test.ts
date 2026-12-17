@@ -164,6 +164,16 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='row-actions-trigger']",
     },
     "[data-slot='data-table-sort']": {},
+    // A data table's cards (stage 10): the card's box label 48 x 48, the kebab in a card the row
+    // kebab's, a caret 48 x 48, the select-all row at least 48px high and the compact column menu
+    // trigger 48 x 48.
+    "[data-slot='data-table-card-select']": { width: true },
+    "[data-slot='data-table-card-head'] [data-slot='row-actions-trigger']": {
+        from: "[data-slot='row-actions-trigger']",
+    },
+    "[data-slot='data-table-card-caret'] > button": { width: true },
+    "[data-slot='data-table-select-all']": {},
+    "[data-slot='column-menu-trigger']": { width: true },
     // The selector is the trigger AND the clear button beside it; the trigger is the target, and
     // the clear button's own rule (`UNDER`) takes the height back to the trigger's inside.
     "[data-slot='search-select'] > button": {},
@@ -385,6 +395,10 @@ const NOT_A_TARGET = new Set([
     WEEK,
     "[data-slot='calendar-view-run-on']",
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
+    // A card's head line, which holds the 48px box, title, status and kebab; the compact column
+    // menu trigger's glyph.
+    "[data-slot='data-table-card-head']",
+    "[data-slot='column-menu-trigger'] svg",
     // A data table's actions cell drops its block padding, so its row is the kebab's 48px.
     "[data-slot='table-cell'][data-actions-cell]",
     // The search select's chevron and clear glyph at 20px, and the value's room for the clear

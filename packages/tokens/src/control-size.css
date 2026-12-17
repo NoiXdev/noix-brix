@@ -800,6 +800,51 @@
     min-height: 3rem;
 }
 
+/* ---- A data table's cards ---------------------------------------------------------
+   Stage 10's approved page (C3, C4, C5). The card's own box (`data-table-card-select`, the label
+   round its checkbox) is a 48 x 48 hit target drawn into the card's padding by a negative
+   margin, the 28px box centred in it; the head line is at least 28px. The kebab in a card is the
+   row kebab's 48 x 48, pulled into the padding the same way; a caret (`data-table-card-caret`) is
+   48 x 48 too. The toolbar's select-all row (`data-table-select-all`, the box and its printed
+   words) is at least 48px high, and the column menu's trigger in its compact form
+   (`column-menu-trigger`, drawn in card mode only) is 48 x 48 with a 20px glyph and a 12px
+   radius. The sort control is a `Button` and takes the button's rules. */
+[data-brix-control-size='touch'] [data-slot='data-table-card-select'] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 3rem;
+    min-height: 3rem;
+    margin: -0.625rem;
+}
+[data-brix-control-size='touch'] [data-slot='data-table-card-head'] {
+    min-height: 1.75rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='data-table-card-head']
+    [data-slot='row-actions-trigger'] {
+    margin-block: -0.75rem;
+    margin-inline-end: -0.625rem;
+}
+[data-brix-control-size='touch'] [data-slot='data-table-card-caret'] > button {
+    min-width: 3rem;
+    min-height: 3rem;
+    margin-block: -0.75rem;
+    margin-inline: -0.75rem -0.375rem;
+}
+[data-brix-control-size='touch'] [data-slot='data-table-select-all'] {
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='column-menu-trigger'] {
+    min-width: 3rem;
+    min-height: 3rem;
+    padding: 0;
+    border-radius: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='column-menu-trigger'] svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
 /* ---- The legend, Reset and the mix well ------------------------------------------
    Stage 4's approved page. A line chart's legend button (`line-chart-series`) is at least 48px
    high with 18px type, 12px of inline padding, a 10px gap and a 12px radius; its line glyph is

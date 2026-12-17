@@ -112,8 +112,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **five** kinds of entry — **94**
-`pairs`, ink on a ground at 4.5:1, **85** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **five** kinds of entry — **96**
+`pairs`, ink on a ground at 4.5:1, **89** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -681,7 +681,7 @@ its wash, and the chip over a sidebar have no spelling and are in `docs/residual
 the gate's own, indicator path, in all three themes and both dark preludes.
 
 **Six pairs and nine indicators arrived with the month navigator**, the eighty-ninth to the
-ninety-fourth and last of `pairs` and the seventy-seventh to the eighty-fifth and last of
+ninety-fourth of `pairs` and the seventy-seventh to the eighty-fifth of
 `indicators`. The pairs, all enforced at 4.5:1, are a day's number where the family is drawn and the
 date fields' panel was not measured: `--foreground` on `--popover` (19.79 17.17 17.80 14.11 17.39
 14.59 in house order) and on `--sidebar` (18.96 17.17 16.74 14.11 16.55 14.59); a hovered day's
@@ -704,6 +704,28 @@ week numbers in `--muted-foreground`, and a banded day's `--foreground` on `--mu
 10% hover wash has no spelling (an indicator's ground is a bare role) and is in `docs/residuals.md`.
 Figures are the gate's own, pair path for the pairs and indicator path for the indicators, in all
 three themes and both dark preludes.
+
+**Two pairs and four indicators arrived with the data table's cards**, the ninety-fifth and
+ninety-sixth and last of `pairs` and the eighty-sixth to the eighty-ninth and last of
+`indicators`. The pairs, enforced at 4.5:1, are a group's header, `--foreground` on the group
+band's 5% `--primary` wash, over the page (18.21 17.70 16.44 14.28 16.21 15.00 in house order) and
+over a card (18.21 15.50 16.44 13.01 16.21 13.51), graphite dark the thinnest; a table's group row
+draws the same band, which no entry measured before. Two indicators are enforced at 3:1: a card's
+outset focus ring, `--ring` against the page beyond its gap (9.34 13.38 9.65 7.00 3.28 8.21), and the
+reload bar, `--primary` against its 20% `--primary` track over the page and over a card (6.64 8.66
+6.87 5.00 4.30 5.78 and 6.64 7.46 6.87 4.53 4.30 5.18), noix light the thinnest, which a table's
+progress row draws too. The fourth is a `flush` card's inset ring on the 50% `--muted` wash a
+hovered, chosen or menu-open card takes, spelled the wash as the ink and the ring as the ground,
+enforced at 3:1 and reading 8.95 11.14 9.25 6.02 **3.15** 6.97, noix light with 0.15 to spare; a
+table's activatable row draws the same ring on the same wash, which the seventh kind of inset ring
+below left unmeasured. The `flush` card's ring at rest is the `--ring` against `--card` entry,
+whose site names it. Everything else a card reads by was an entry already: the title and values
+in `--foreground` on a card, the field labels and the empty dash in `--muted-foreground` on a card,
+the badges' tones on a card, a card's 50% `--muted` wash under the muted text, the panel's 40%
+`--muted` wash over a card, and the box and kebab as the table draws them. A badge on a card's wash
+is a wash over a wash and has no spelling (`docs/residuals.md`). Figures are the gate's own, pair
+path for the pairs and indicator path for the indicators, in all three themes and both dark
+preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -894,7 +916,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 94 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 96 pairings
 over twenty-two inks (`--primary-on-wash` ten times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -909,8 +931,8 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, the QR code's themed placeholder sentence on that wash over a popover, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` sixteen times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, and a hovered calendar row's title on a 50% wash over a card and over a popover, `--code-foreground` seven times, on
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` eighteen times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, `--code-foreground` seven times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
@@ -1004,7 +1026,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 94 entries and a gate that is
+Knowing this is the difference between a gate with 96 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1730,7 +1752,8 @@ table, the arrows, `Home`, `End`, `Enter`), and it stays inset for the reason th
 gives: the table's box scrolls sideways and clips the inline axis, so an outset ring and its gap
 would be cut at the first and the last column. Its ink is `--ring`, over the row's own fill, which
 is the page while the row is at rest and a wash while the pointer is over it or the row is chosen
-(`bg-muted/50`). **No figure is recorded for those washes: that pairing has not been measured.**
+(`bg-muted/50`). Over a card that wash is measured since the data table's cards drew the same
+ring on it (invariant 3: 3.15 at worst, noix light); over the page it is not measured.
 The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-visible` true) and
 has not been checked in Safari or Firefox, nor where an opaque pinned actions cell of a `flush`
 table might cover the ring's end (`docs/residuals.md`).
