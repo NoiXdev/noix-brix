@@ -778,6 +778,30 @@ browser pane, which is Chromium, in three themes and both modes (`docs/design/RE
 6"). They were not looked at in Safari or Firefox, and the data table's declared open states were
 not driven. **Repair:** the same walk in the other two engines.
 
+### Label wording the catalogues leave open
+
+The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendment of 2026-12-17)
+leave four things as they are.
+
+- **`variants` takes one form for every number.** `FilterCheckMenu` joins a group's child count
+  and the noun itself (`${count} ${children}`, the toggle's `aria-label`), so one value has to
+  read after every number. It reads wrong for 1 in English and German ("1 variants",
+  "1 Varianten") and for 1 and 5 to 21 in Polish ("warianty" is the form for 2 to 4 and 22 to
+  24). No catalogue value closes it. **Repair:** a component change that hands the count to the
+  label (`Variants: {count}`, as the other count labels read), with a new key or a changed one.
+- **The Polish catalogue is model-written and no native speaker has read it.** A reviewer who
+  reads Polish well but is not a native speaker read it once, and the corrections of that read are
+  in. **Repair:** a native speaker's read of `pl.json`, in the components where each value is
+  drawn.
+- **German "weitere" after a count of one does not agree.** `codeEditorProblemsMore` and
+  `changeRest` ("und {count} weitere") read "und 1 weitere" where one problem or one change wants
+  "weiteres", and `calendarViewMoreName` ("{count} weitere am {day}") reads "1 weitere am …"
+  where one event wants "weiterer". The elliptic plural is accepted, as in "+{count} weitere", and
+  left as it is.
+- **The German cron frequency ends in an abbreviation's full stop.** `cronEveryMinutes` is
+  "alle {count} Min.", so a description that ends with it ("Alle 15 Min.") ends in that full stop.
+  A caller who closes the description with a full stop of its own draws two.
+
 ## Tokens and themes
 
 ### Accent sets are measured by no gate
