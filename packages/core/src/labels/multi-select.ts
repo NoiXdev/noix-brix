@@ -18,7 +18,7 @@ const multiSelect = {
     multiSelectLimitReached: 'Limit reached',
     multiSelectAdded: '{label} added. {count} chosen.',
     multiSelectRemoved: '{label} removed. {count} chosen.',
-    multiSelectUnfolded: 'All {count} chosen are shown. Backspace again removes {label}.',
+    multiSelectUnfolded: 'All chosen are shown: {count}. Backspace again removes {label}.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the multi select family reads, with their English defaults. */

@@ -449,7 +449,7 @@ describe('MultiSelect', () => {
             expect(onValueChange).not.toHaveBeenCalled();
             expect(container.querySelectorAll('li [data-slot="chip-label"]')).toHaveLength(3);
             expect(screen.getByRole('status').textContent).toBe(
-                'All 3 chosen are shown. Backspace again removes Pavel Idris.',
+                'All chosen are shown: 3. Backspace again removes Pavel Idris.',
             );
             press(input(), 'Backspace');
             expect(onValueChange).toHaveBeenLastCalledWith(['mara', 'tomas']);

@@ -506,7 +506,7 @@
   "multiSelectLimitReached": "Grenze erreicht",
   "multiSelectAdded": "{label} hinzugefügt. {count} ausgewählt.",
   "multiSelectRemoved": "{label} entfernt. {count} ausgewählt.",
-  "multiSelectUnfolded": "Alle {count} ausgewählten werden gezeigt. Noch einmal Rücktaste entfernt {label}.",
+  "multiSelectUnfolded": "Alle ausgewählten werden gezeigt: {count}. Noch einmal Rücktaste entfernt {label}.",
   "tagInputListLabel": "Schlagwörter",
   "tagInputRemove": "Schlagwort {tag} entfernen",
   "tagInputAdded": "Schlagwort {tag} hinzugefügt",

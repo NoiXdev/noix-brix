@@ -492,7 +492,7 @@ describe('MultiSelect', () => {
             expect(changes).toEqual([]);
             expect(wrapper.findAll('li [data-slot="chip-label"]')).toHaveLength(3);
             expect(wrapper.get('[role="status"]').text()).toBe(
-                'All 3 chosen are shown. Backspace again removes Pavel Idris.',
+                'All chosen are shown: 3. Backspace again removes Pavel Idris.',
             );
             await press(input().element, 'Backspace');
             expect(changes.at(-1)).toEqual(['mara', 'tomas']);

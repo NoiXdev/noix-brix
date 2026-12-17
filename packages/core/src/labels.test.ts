@@ -464,7 +464,7 @@ describe('formatLabel', () => {
         ).toBe('Hannah Voss removed. 2 chosen.');
         expect(
             formatLabel(DEFAULT_UI_LABELS.multiSelectUnfolded, { count: 5, label: 'Hannah Voss' }),
-        ).toBe('All 5 chosen are shown. Backspace again removes Hannah Voss.');
+        ).toBe('All chosen are shown: 5. Backspace again removes Hannah Voss.');
     });
 
     it('ships the tag input wording, every tag and count a placeholder', () => {
