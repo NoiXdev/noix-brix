@@ -5870,26 +5870,6 @@ What each section proposes:
 
 **What the shipped parts do differently from the page:** recorded below as each family lands.
 
-**The Vue family** (`packages/vue/src/components/presence/`), read against the page and not yet
-looked at in a browser:
-
-- The badge sits at the bottom **end** (`end-0`), and each cut-out mask has an `rtl:` twin, so in
-  a right-to-left page the badge and the cut move to the bottom start together; the page drew the
-  left-to-right case only. A stack's masks have the same twin.
-- The glyphs are drawn on a 12-unit grid at the badge's size less 3px (7, 9 and 11px), stroke 2,
-  round caps: a tick, a 2-unit centre dot, two clock hands and a bar. They follow the page's shapes
-  but are this family's drawing, not a copy of the page's paths.
-- A stack's overlap is a fixed length per size (28% of 22, 28, 34 and 44px: 6.16, 7.84, 9.52 and
-  12.32px), and its cut is centred 1.22 faces from the face's start, because a mask cannot take a
-  percentage of a sibling.
-- In a compact or dense table the face form folds to a dot **before** the name, and the dot and
-  separator after the name are hidden with the face (`density.css`), so a folded chip reads
-  "dot, name, word" rather than "name, dot, word". The plain chip only gets smaller there.
-- The stack's accessible name, with nothing printed, is every name joined by a comma and no "and":
-  the label contract has no list pattern, and adding one for a single join was not worth a key.
-- A picture that fails leaves the initials; a failure before hydration is read from the image on
-  mount.
-
 - **The bare dot keeps the item's root**, a `span` with `STATUS_DOT_ROOT` (an inline flex row,
   centred), carrying `role="img"`, the name and `data-bare`, around the `aria-hidden` dot, where the
   page draws the bare dot either as an `inline-grid` box around the dot (P1 a) or as the dot itself
@@ -6043,3 +6023,27 @@ What each section proposes:
    tone map in core, twelve labels.
 
 **What the shipped parts do differently from the page:** recorded below as each family lands.
+
+**The Vue family** (`packages/vue/src/components/presence/`), read against the page and not yet
+looked at in a browser:
+
+- The badge sits at the bottom **end** (`end-0`), and each cut-out mask has an `rtl:` twin, so in
+  a right-to-left page the badge and the cut move to the bottom start together; the page drew the
+  left-to-right case only (`right: 0`). A stack's masks have the same twin.
+- The badge glyphs are the page's own paths, byte for byte, at the page's size (the badge less 3px).
+  The chip's two marks are not the page's symbols: the pencil of a state set by hand and the crossed
+  eye of the hidden state are the icon family's `PenLineIcon` and `EyeOffIcon`, at 12px.
+- A stack's overlap is a fixed length per size (28% of 22, 28, 34 and 44px: 6.16, 7.84, 9.52 and
+  12.32px), and its cut is centred 1.22 faces from the face's start, because a mask cannot take a
+  percentage of a sibling.
+- In a compact or dense table the face form folds to a dot before the name, as the page's compact
+  row does, and the dot after the name goes with the face. The page keeps the separator there
+  ("dot, name, ·, word"); the shipped rule hides it too, so the folded chip reads "dot, name, word"
+  (`density.css`). The plain chip only gets smaller.
+- The stack's accessible name, with nothing printed, is every name joined by a comma and no "and":
+  the label contract has no list pattern, and adding one for a single join was not worth a key.
+- A person whose name is blank is skipped by a stack everywhere: no face, no count, no name. The
+  page has no such person.
+- A picture that fails leaves the initials; a failure before hydration is read from the image on
+  mount. The initials stay under a loaded picture, so a picture with transparent areas shows them
+  through it (`docs/residuals.md`).
