@@ -4001,9 +4001,6 @@ rather than a small change, and the first family that wires the engine is its de
 - **In light themes the two washes are not told apart by fill**: 1.04 to 1.09 off the surface and
   1.03 to 1.05 from each other. The marker and its hidden word carry the change; the fill is no cue
   there, not a weak one (owner item 5 of the review).
-- **"Show 1 unchanged lines"**: D5 folds a run one line over the context, so a fold row can hide a
-  single line, and the wording has no singular (`diffViewShowUnchanged`, `diffViewLinesShown`); the
-  label contract has no plural scheme.
 - **A prepared diff that is not a diff draws "No changes"** (`'not a diff'`, `''`, "Binary files
   differ"), and the file headers of a multi-file diff are skipped, so hunks of different files
   follow each other with nothing between them and line numbers restart without a reason on screen.

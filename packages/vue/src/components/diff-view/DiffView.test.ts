@@ -128,7 +128,7 @@ describe('DiffView', () => {
     it('folds a long unchanged run and opens it', async () => {
         const wrapper = render();
         const fold = wrapper.find('[data-slot="diff-view-fold"]');
-        expect(fold.text()).toBe('Show 14 unchanged lines');
+        expect(fold.text()).toBe('Show unchanged lines: 14');
         expect(fold.attributes('aria-expanded')).toBe('false');
         expect(fold.attributes('type')).toBe('button');
         const before = rows(wrapper).length;
@@ -137,7 +137,7 @@ describe('DiffView', () => {
         expect(rows(wrapper).length).toBe(before + 14);
         expect(wrapper.find('[data-slot="diff-view-fold"]').exists()).toBe(false);
         expect(document.activeElement).toBe(wrapper.find('[role="region"]').element);
-        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('14 lines shown');
+        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('Lines shown: 14');
         expect(wrapper.find('[data-slot="diff-view-status"]').attributes('role')).toBe('status');
     });
 
@@ -184,7 +184,7 @@ describe('DiffView', () => {
         const wrapper = render({ before: '', after: long, visibleLines: 40 });
         expect(drawnRows(wrapper)).toBe(40);
         const limit = wrapper.find('[data-slot="diff-view-limit"]');
-        expect(limit.text()).toContain('Showing 40 of 128 lines.');
+        expect(limit.text()).toContain('Lines shown: 40 of 128.');
         const showAll = limit.find('button');
         expect(showAll.text()).toBe('Show all');
         await showAll.trigger('click');
@@ -192,7 +192,7 @@ describe('DiffView', () => {
         expect(drawnRows(wrapper)).toBe(128);
         expect(wrapper.find('[data-slot="diff-view-limit"]').exists()).toBe(false);
         expect(document.activeElement).toBe(wrapper.find('[role="region"]').element);
-        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('88 lines shown');
+        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('Lines shown: 88');
     });
 
     it('offers more past the cap with the defaults, and says what is true', () => {
@@ -201,9 +201,9 @@ describe('DiffView', () => {
         expect(drawnRows(wrapper)).toBe(400);
         const callout = wrapper.find('[data-slot="diff-view-callout"]');
         expect(callout.text()).toContain('This diff is too large to show');
-        expect(callout.text()).toContain('20001 changed lines, more than 20000.');
+        expect(callout.text()).toContain('Changed lines: 20001, more than 20000.');
         const limit = wrapper.find('[data-slot="diff-view-limit"]');
-        expect(limit.text()).toContain('Showing 400 of 20002 lines.');
+        expect(limit.text()).toContain('Lines shown: 400 of 20002.');
         expect(limit.find('button').text()).toBe('Show 19600 more');
     });
 
@@ -225,7 +225,7 @@ describe('DiffView', () => {
         await nextTick();
         expect(drawnRows(wrapper)).toBe(20);
         expect(document.activeElement).toBe(wrapper.find('[role="region"]').element);
-        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('10 lines shown');
+        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('Lines shown: 10');
         expect(button().text()).toBe('Show all');
         await button().trigger('click');
         expect(drawnRows(wrapper)).toBe(33);
@@ -240,7 +240,7 @@ describe('DiffView', () => {
         const callout = render({ before: old, after: next, maxLines: 50 }).find(
             '[data-slot="diff-view-callout"]',
         );
-        expect(callout.text()).toContain('120 changed lines, more than 50.');
+        expect(callout.text()).toContain('Changed lines: 120, more than 50.');
         expect(callout.text()).toContain(
             'Past the common start and end, the changed lines are shown as one removed block',
         );
@@ -281,7 +281,7 @@ describe('DiffView', () => {
         const wrapper = render({ visibleLines: 11 });
         // Rows: a header and seven lines, then the fold at index 8, so 3 of its 14 fit.
         await wrapper.find('[data-slot="diff-view-fold"]').trigger('click');
-        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('3 lines shown');
+        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('Lines shown: 3');
     });
 
     it('draws split with filler rows', () => {

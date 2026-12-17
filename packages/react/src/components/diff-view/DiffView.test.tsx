@@ -130,7 +130,7 @@ describe('DiffView', () => {
     it('folds a long unchanged run and opens it', () => {
         const root = draw();
         const fold = root.querySelector('[data-slot="diff-view-fold"]')!;
-        expect(fold.textContent).toBe('Show 14 unchanged lines');
+        expect(fold.textContent).toBe('Show unchanged lines: 14');
         expect(fold.getAttribute('aria-expanded')).toBe('false');
         const count = rows(root).length;
         act(() => fireEvent.click(fold));
@@ -138,7 +138,7 @@ describe('DiffView', () => {
         expect(root.querySelector('[data-slot="diff-view-fold"]')).toBeNull();
         expect(document.activeElement).toBe(root.querySelector('[role="region"]'));
         const status = root.querySelector('[data-slot="diff-view-status"]')!;
-        expect(status.textContent).toBe('14 lines shown');
+        expect(status.textContent).toBe('Lines shown: 14');
         expect(status.getAttribute('role')).toBe('status');
     });
 
@@ -179,7 +179,7 @@ describe('DiffView', () => {
         const root = draw({ before: '', after: long, visibleLines: 40 });
         expect(drawnRows(root)).toBe(40);
         const limit = root.querySelector('[data-slot="diff-view-limit"]')!;
-        expect(limit.textContent).toContain('Showing 40 of 128 lines.');
+        expect(limit.textContent).toContain('Lines shown: 40 of 128.');
         const showAll = limit.querySelector('button')!;
         expect(showAll.textContent).toBe('Show all');
         act(() => fireEvent.click(showAll));
@@ -187,7 +187,7 @@ describe('DiffView', () => {
         expect(root.querySelector('[data-slot="diff-view-limit"]')).toBeNull();
         expect(document.activeElement).toBe(root.querySelector('[role="region"]'));
         expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
-            '88 lines shown',
+            'Lines shown: 88',
         );
     });
 
@@ -197,9 +197,9 @@ describe('DiffView', () => {
         expect(drawnRows(root)).toBe(400);
         const callout = root.querySelector('[data-slot="diff-view-callout"]')!;
         expect(callout.textContent).toContain('This diff is too large to show');
-        expect(callout.textContent).toContain('20001 changed lines, more than 20000.');
+        expect(callout.textContent).toContain('Changed lines: 20001, more than 20000.');
         const limit = root.querySelector('[data-slot="diff-view-limit"]')!;
-        expect(limit.textContent).toContain('Showing 400 of 20002 lines.');
+        expect(limit.textContent).toContain('Lines shown: 400 of 20002.');
         expect(limit.querySelector('button')!.textContent).toBe('Show 19600 more');
     });
 
@@ -221,7 +221,7 @@ describe('DiffView', () => {
         expect(drawnRows(root)).toBe(20);
         expect(document.activeElement).toBe(root.querySelector('[role="region"]'));
         expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
-            '10 lines shown',
+            'Lines shown: 10',
         );
         expect(button()!.textContent).toBe('Show all');
         act(() => fireEvent.click(button()!));
@@ -237,7 +237,7 @@ describe('DiffView', () => {
         const callout = draw({ before: old, after: next, maxLines: 50 }).querySelector(
             '[data-slot="diff-view-callout"]',
         )!;
-        expect(callout.textContent).toContain('120 changed lines, more than 50.');
+        expect(callout.textContent).toContain('Changed lines: 120, more than 50.');
         expect(callout.textContent).toContain(
             'Past the common start and end, the changed lines are shown as one removed block',
         );
@@ -281,7 +281,7 @@ describe('DiffView', () => {
         // Rows: a header and seven lines, then the fold at index 8, so 3 of its 14 fit.
         act(() => fireEvent.click(root.querySelector('[data-slot="diff-view-fold"]')!));
         expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
-            '3 lines shown',
+            'Lines shown: 3',
         );
     });
 

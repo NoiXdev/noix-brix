@@ -15,10 +15,10 @@ describe('the diff view page', () => {
             expect(text).toContain(title);
         expect(container.querySelectorAll('[data-slot="diff-view"]')).toHaveLength(6);
         expect(container.querySelector('[data-slot="diff-view-fold"]')!.textContent).toBe(
-            'Show 13 unchanged lines',
+            'Show unchanged lines: 13',
         );
         expect(container.querySelector('[data-slot="diff-view-limit"]')!.textContent).toContain(
-            'Showing 400 of',
+            'Lines shown: 400 of',
         );
     });
 });

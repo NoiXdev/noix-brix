@@ -311,13 +311,13 @@ describe('ui labels', () => {
     it('ships the diff view wording, with its counts as templates', () => {
         expect(DEFAULT_UI_LABELS.diffViewRemoved).toBe('removed');
         expect(DEFAULT_UI_LABELS.diffViewAdded).toBe('added');
-        expect(DEFAULT_UI_LABELS.diffViewShowUnchanged).toBe('Show {count} unchanged lines');
-        expect(DEFAULT_UI_LABELS.diffViewLinesShown).toBe('{count} lines shown');
-        expect(DEFAULT_UI_LABELS.diffViewShowing).toBe('Showing {shown} of {total} lines.');
+        expect(DEFAULT_UI_LABELS.diffViewShowUnchanged).toBe('Show unchanged lines: {count}');
+        expect(DEFAULT_UI_LABELS.diffViewLinesShown).toBe('Lines shown: {count}');
+        expect(DEFAULT_UI_LABELS.diffViewShowing).toBe('Lines shown: {shown} of {total}.');
         expect(DEFAULT_UI_LABELS.diffViewShowAll).toBe('Show all');
         expect(DEFAULT_UI_LABELS.diffViewTooLarge).toBe('This diff is too large to show');
         expect(DEFAULT_UI_LABELS.diffViewTooLargeText).toBe(
-            '{total} changed lines, more than {max}. The full texts are unchanged.',
+            'Changed lines: {total}, more than {max}. The full texts are unchanged.',
         );
         expect(DEFAULT_UI_LABELS.diffViewNoChanges).toBe('No changes');
         expect(DEFAULT_UI_LABELS.diffViewLayout).toBe('Layout');

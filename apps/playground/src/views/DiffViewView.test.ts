@@ -15,8 +15,8 @@ describe('the diff view page', () => {
         for (const title of ['Unified', 'Split', 'A prepared diff', 'Limits', 'No changes'])
             expect(text).toContain(title);
         expect(page.findAll('[data-slot="diff-view"]')).toHaveLength(6);
-        expect(page.find('[data-slot="diff-view-fold"]').text()).toBe('Show 13 unchanged lines');
-        expect(page.find('[data-slot="diff-view-limit"]').text()).toContain('Showing 400 of');
+        expect(page.find('[data-slot="diff-view-fold"]').text()).toBe('Show unchanged lines: 13');
+        expect(page.find('[data-slot="diff-view-limit"]').text()).toContain('Lines shown: 400 of');
         expect(text).toContain('No changes');
     });
 });
