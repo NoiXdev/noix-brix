@@ -708,7 +708,8 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
 | the code editor's selection band under the comment token | `packages/vue/src/components/code-editor/CodeEditor.vue`      | **1.67** both modes | 2.12 / 2.06     |
 
 1. **badge hue `orange`** (the `hue` prop, not a semantic `tone`) — `--brand-alt-dark` / `--brand-alt-light` on a wash of `--brand-alt`.
-   The one rung pairing **with text on it**, and the rule's cost rather than a precedent: the
+   The one rung pairing **with text on it** that nothing measures (the initials on the two faces'
+   gradient, below, are measured by hand), and the rule's cost rather than a precedent: the
    alternate ramp has rungs and no role pair to bind. All three themes are above 7 in dark, and
    the comment above the `brand` variant in `components/button/index.ts` says why that button
    names `--primary` instead.
@@ -731,19 +732,26 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      against outline), which its docblock records. A reader of that table should know the
      figures all the same, which is why they are here.
    - `components/record-avatar/RecordAvatar.vue` uses `var(--brand-alt)` as the far stop of a
-     gradient, and `components/input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is
-     read on either, which is the case the last line of this section allows.
+     gradient, and its initials are read on it: `--primary-foreground` at weight 700 on a
+     `--primary` to `--brand-alt` mix that stops at 65/35, which its docblock holds at 4.5:1 or
+     better in all six theme/mode pairs, measured by hand and by no entry, because the gate refuses
+     a `color-mix()` (the second limit below). `components/input/Input.vue` takes a 4% tint of
+     `--brand` as a shadow, and nothing is read on that, which is the case the last line of this
+     section allows.
    - `components/date-picker/CalendarPanel.vue` draws today's day with an inset 1.5px shadow of
      `--brand-alt` (`--brand-alt-light` in dark). It is a ring, not ink: no text is read on
      it, and the day's own number is `--foreground`. That makes the badge's `orange` the
-     one site where a rung carries **text** again — `UntilDatePicker`'s open-end label named
+     one site where a rung's own ink carries **text** again (the two faces' initials are a role's
+     ink on a mix that reaches a rung) — `UntilDatePicker`'s open-end label named
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
      `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell.
    - `components/presence/presenceClasses.ts` (`AVATAR_FACE`) takes `RecordAvatar`'s gradient
      for the presence face, the same `--brand-alt` far stop at the same 65/35 mix. The initials
      are read on it, as on the record avatar, and are held at 4.5:1 by that component's docblock
-     and by no entry (`docs/residuals.md`, "Presence: what the contract cannot spell").
+     and by no entry (`docs/residuals.md`, "Presence: what the contract cannot spell"). The two
+     faces are not a seventh row of the table above, because they are measured, by hand, and clear
+     4.5:1 everywhere; what they lack is an entry the gate could hold them to.
 
 2. **badge hue `neutral`** — `bg-muted text-muted-foreground`, and the hue a badge gets when
    the caller names neither `tone` nor `hue`; the semantic `tone="neutral"` is `--foreground` on

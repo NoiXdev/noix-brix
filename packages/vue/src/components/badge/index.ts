@@ -22,7 +22,7 @@ export { default as Badge } from './Badge.vue';
  * `--primary-on-wash`.
  *
  * `orange` is where the rung half of that rule is spent, and the only place in
- * `packages/vue/src` where a ramp rung carries **text** or is carried on. There are six other
+ * `packages/vue/src` where a rung's own ink carries **text** or is carried on. There are six other
  * production sites that bind a rung — `grep -rnE -- '--brand|brand-alt' packages/vue/src`
  * finds them, where a bare `--brand` misses the utilities:
  *
@@ -30,12 +30,15 @@ export { default as Badge } from './Badge.vue';
  *     It is a glyph rather than text and clears the 3:1 a graphic needs in all six theme/mode
  *     pairs (3.04 at its floor, kingfisher light), with a shape cue beside the colour; the six
  *     figures and that judgement are in CLAUDE.md's invariant 3, item 1.
- *   - `../record-avatar/RecordAvatar.vue` takes `var(--brand-alt)` as a gradient stop and
- *     `../input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is read on either.
+ *   - `../record-avatar/RecordAvatar.vue` takes `var(--brand-alt)` as a gradient stop, and its
+ *     initials are read on it: `--primary-foreground` on a 65/35 mix of `--primary` and
+ *     `--brand-alt`, held at 4.5:1 or better by hand in its docblock and by no entry.
+ *     `../input/Input.vue` takes a 4% tint of `--brand` as a shadow; nothing is read on that.
  *   - `../date-picker/CalendarPanel.vue` draws today's day with an inset ring of
  *     `--brand-alt`. A ring, not ink: the day's number is `--foreground`.
  *     `../calendar-view/calendarClasses.ts` draws the same ring on its today cell.
- *   - `../presence/presenceClasses.ts` takes the record avatar's gradient for the presence face.
+ *   - `../presence/presenceClasses.ts` takes the record avatar's gradient for the presence face,
+ *     and its initials are read on it as on the record avatar, by the same hand measurement.
  *
  * The button's gradient and shadows name `--primary`, and the comment above its `brand`
  * variant in `../button/index.ts` says why.
