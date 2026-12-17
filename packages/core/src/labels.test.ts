@@ -350,7 +350,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.cronErrorOutOfRange).toBe(
             '{field}: {value} is outside {min} to {max}.',
         );
-        expect(DEFAULT_UI_LABELS.cronEveryMinutes).toBe('every {count} minutes');
+        expect(DEFAULT_UI_LABELS.cronEveryMinutes).toBe('every {count} min');
         expect(DEFAULT_UI_LABELS.cronFieldBuilderTitle).toBe('Set the schedule');
         expect(DEFAULT_UI_LABELS.cronFieldApply).toBe('Apply');
         expect(DEFAULT_UI_LABELS.cronFieldNextRuns).toBe('Next runs ({zone})');

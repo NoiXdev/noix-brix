@@ -6,7 +6,7 @@
   "cronFieldMonth": "Monat",
   "cronFieldDayOfWeek": "Wochentag",
   "cronEveryMinute": "jede Minute",
-  "cronEveryMinutes": "alle {count} Minuten",
+  "cronEveryMinutes": "alle {count} Min.",
   "cronHourlyAt": "stündlich zur Minute {minute}",
   "cronAt": "um {time}",
   "cronEveryDay": "täglich",
@@ -53,5 +53,5 @@
   "cronBuilderNoDay": "Wählen Sie mindestens einen Tag.",
   "cronFieldApply": "Übernehmen",
   "cronFieldNextRuns": "Nächste Läufe ({zone})",
-  "cronFieldNoRuns": "Kein Lauf in den nächsten {years} Jahren."
+  "cronFieldNoRuns": "Kein Lauf in den kommenden Jahren. Durchsuchte Jahre: {years}."
 }

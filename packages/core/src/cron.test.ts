@@ -414,14 +414,14 @@ describe('describeCron', () => {
 
     it('says the common patterns in English', () => {
         expect(en('* * * * *')).toBe('Every minute');
-        expect(en('*/15 * * * *')).toBe('Every 15 minutes');
+        expect(en('*/15 * * * *')).toBe('Every 15 min');
         expect(en('5 * * * *')).toBe('Every hour at :05');
         expect(en('30 7 * * *')).toBe('Every day at 07:30');
         expect(en('30 7 * * 1-5')).toBe('Monday to Friday at 07:30');
         expect(en('0 18 * * 6,0')).toBe('Saturday and Sunday at 18:00');
         expect(en('0 8 1 * *')).toBe('On day 1 of the month at 08:00');
         expect(en('0 8,12 * * *')).toBe('Every day at 08:00 and 12:00');
-        expect(en('*/10 * * * 1-5')).toBe('Monday to Friday, every 10 minutes');
+        expect(en('*/10 * * * 1-5')).toBe('Monday to Friday, every 10 min');
         expect(en('0 0 1 1,7 *')).toBe('On day 1 of the month at 00:00, in January and July');
         expect(en('0 0 13 * 5')).toBe('On day 13 of the month or Friday at 00:00');
     });
@@ -429,7 +429,7 @@ describe('describeCron', () => {
     it('says the same patterns in German, from the German labels', () => {
         expect(deText('30 7 * * 1-5')).toBe('Montag bis Freitag um 07:30');
         expect(deText('* * * * *')).toBe('Jede Minute');
-        expect(deText('*/15 * * * *')).toBe('Alle 15 Minuten');
+        expect(deText('*/15 * * * *')).toBe('Alle 15 Min.');
         expect(deText('30 7 * * *')).toBe('Täglich um 07:30');
         expect(deText('0 8 1,15 * *')).toBe('Am 1. und 15. des Monats um 08:00');
         expect(deText('0 0 * 1-3 *')).toBe('Täglich um 00:00, im Januar bis März');

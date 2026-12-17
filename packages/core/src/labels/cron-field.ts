@@ -12,7 +12,7 @@ const cronField = {
     cronFieldMonth: 'Month',
     cronFieldDayOfWeek: 'Day of the week',
     cronEveryMinute: 'every minute',
-    cronEveryMinutes: 'every {count} minutes',
+    cronEveryMinutes: 'every {count} min',
     cronHourlyAt: 'every hour at :{minute}',
     cronAt: 'at {time}',
     cronEveryDay: 'every day',
@@ -61,7 +61,7 @@ const cronField = {
     cronBuilderNoDay: 'Choose at least one day.',
     cronFieldApply: 'Apply',
     cronFieldNextRuns: 'Next runs ({zone})',
-    cronFieldNoRuns: 'No run in the next {years} years.',
+    cronFieldNoRuns: 'No run in the coming years. Years searched: {years}.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the cron field family reads, with their English defaults. */

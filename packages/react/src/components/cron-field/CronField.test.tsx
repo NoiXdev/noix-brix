@@ -320,7 +320,7 @@ describe('CronField, the description and the preview', () => {
         );
         expect(none.container.querySelectorAll('time')).toHaveLength(0);
         expect(q('[data-slot="cron-field-preview"]')?.textContent).toContain(
-            'No run in the next 8 years.',
+            'No run in the coming years. Years searched: 8.',
         );
     });
 
