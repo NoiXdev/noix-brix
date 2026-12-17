@@ -3,7 +3,7 @@ import de from '@noix-dev/brix-core/catalogues/de.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
-import { StrictMode, useSyncExternalStore } from 'react';
+import { StrictMode, useState, useSyncExternalStore } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -895,5 +895,54 @@ describe('DataTable cards, the default sort and the slot of a hand-made toolbar'
             el.getAttribute('data-testid'),
         );
         expect(order).toEqual(['data-table-sort-control', 'filter', 'column-menu-trigger']);
+    });
+
+    // Fails if: the toolbar or the column menu sits in a branch the swap replaces, so it
+    // remounts: an open column menu closes, the toolbar's own state resets and focus falls to body.
+    it('keeps the toolbar slot and the column menu mounted across the swap, both ways', async () => {
+        function Filter() {
+            const [typed, setTyped] = useState('');
+            return (
+                <input
+                    data-testid="filter"
+                    aria-label="Filter"
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                />
+            );
+        }
+        const { viewport } = mountJobs(
+            {
+                toolbar: ({ columnMenu }) => (
+                    <>
+                        <Filter />
+                        {columnMenu}
+                    </>
+                ),
+            },
+            DESKTOP,
+        );
+        const filter = () => document.querySelector<HTMLInputElement>('[data-testid="filter"]')!;
+        const first = filter();
+        fireEvent.change(first, { target: { value: 'Tandem' } });
+        act(() => first.focus());
+        await viewport.resize(PHONE);
+        expect(filter()).toBe(first);
+        expect(filter().value).toBe('Tandem');
+        expect(document.activeElement).toBe(first);
+        await viewport.resize(DESKTOP);
+        expect(filter()).toBe(first);
+        expect(document.activeElement).toBe(first);
+
+        const trigger = document.querySelector<HTMLElement>('[data-testid="column-menu-trigger"]')!;
+        fireEvent.click(trigger);
+        await settle();
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
+        await viewport.resize(PHONE);
+        expect(document.querySelector('[data-testid="column-menu-trigger"]')).toBe(trigger);
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
+        await viewport.resize(DESKTOP);
+        expect(document.querySelector('[data-testid="column-menu-trigger"]')).toBe(trigger);
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
     });
 });

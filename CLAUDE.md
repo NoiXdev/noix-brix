@@ -721,10 +721,11 @@ table's activatable row draws the same ring on the same wash, which the seventh 
 below left unmeasured. **What it measures is the row's wash, not the card's.** The gate composites
 the share in gamma sRGB, which is what a row's `bg-muted/50` draws; a card draws
 `color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read, so for the card
-the entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.21
-9.24 6.03 **3.14** 7.01, 0.01 under the entry in noix light, and the field labels' `--muted-foreground`
-4.53 6.40 5.36 6.71 5.31 7.10 against the entry's 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light
-the thinnest at 0.03 over 4.5 in both. The `flush` card's ring at rest is the `--ring` against `--card` entry,
+the entry is a stand-in. By hand on the oklab mix, with the gate's maths and in house order, the ring
+reads 8.95 11.27 9.23 6.04 **3.14** 7.04, 0.01 under the entry in noix light, and the field labels'
+`--muted-foreground` 4.53 6.43 5.35 6.72 5.30 7.13 (the stat tile's hover figures, the same mix)
+against the entry's 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light the thinnest at 0.03 over 4.5 in
+both. The `flush` card's ring at rest is the `--ring` against `--card` entry,
 whose site names it. Everything else a card reads by was an entry already: the title and values
 in `--foreground` on a card, the field labels and the empty dash in `--muted-foreground` on a card,
 the badges' tones on a card, a card's 50% `--muted` wash under the muted text (the row's sRGB

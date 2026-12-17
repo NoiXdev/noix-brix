@@ -974,4 +974,60 @@ describe('DataTable cards, the default sort and the slot of a hand-made toolbar'
         );
         expect(order).toEqual(['data-table-sort-control', 'filter', 'column-menu-trigger']);
     });
+
+    // Fails if: the toolbar slot or the column menu sits in a branch the swap replaces, so it
+    // remounts: an open column menu closes, the slot's own state resets and focus falls to body.
+    it('keeps the toolbar slot and the column menu mounted across the swap, both ways', async () => {
+        const Filter = {
+            setup() {
+                const typed = ref('');
+                return () =>
+                    h('input', {
+                        'data-testid': 'filter',
+                        'aria-label': 'Filter',
+                        value: typed.value,
+                        onInput: (event: Event) => {
+                            typed.value = (event.target as HTMLInputElement).value;
+                        },
+                    });
+            },
+        };
+        const { viewport } = mountJobs(
+            {},
+            {
+                toolbar: ({ columnMenu }: { columnMenu: object }) => [
+                    h(Filter),
+                    h(columnMenu as never),
+                ],
+            },
+            DESKTOP,
+        );
+        const filter = () => document.querySelector<HTMLInputElement>('[data-testid="filter"]')!;
+        const first = filter();
+        first.value = 'Tandem';
+        first.dispatchEvent(new Event('input'));
+        first.focus();
+        await viewport.resize(PHONE);
+        await settle();
+        expect(filter()).toBe(first);
+        expect(filter().value).toBe('Tandem');
+        expect(document.activeElement).toBe(first);
+        await viewport.resize(DESKTOP);
+        await settle();
+        expect(filter()).toBe(first);
+        expect(document.activeElement).toBe(first);
+
+        const trigger = document.querySelector<HTMLElement>('[data-testid="column-menu-trigger"]')!;
+        trigger.click();
+        await settle();
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
+        await viewport.resize(PHONE);
+        await settle();
+        expect(document.querySelector('[data-testid="column-menu-trigger"]')).toBe(trigger);
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
+        await viewport.resize(DESKTOP);
+        await settle();
+        expect(document.querySelector('[data-testid="column-menu-trigger"]')).toBe(trigger);
+        expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
+    });
 });

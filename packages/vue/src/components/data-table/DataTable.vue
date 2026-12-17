@@ -2221,6 +2221,13 @@ CardItems.props = ['rows'];
 // re-renders: a fresh component per render would remount the menu and close its panel. The
 // glyph slots are read when it renders, not when it is made, so a caller's glyph follows.
 // With `columnMenu: false` it draws nothing, so a toolbar slot that places it needs no check.
+//
+// The template has one outlet for the toolbar slot and this menu while `cardsBelow` is given, so
+// the card swap patches them in place: an open column menu stays open, a slot's own state
+// survives and focus on a toolbar control stays put; the sort control is the only part that comes
+// and goes. A table without `cardsBelow` takes the other branch, which writes no anchor for a sort
+// control it never draws, so its server markup is the markup from before the cards. Giving or
+// taking `cardsBelow` itself moves between the two branches and remounts the slot once.
 const BoundColumnMenu: FunctionalComponent = () =>
     !props.columnMenu
         ? null
@@ -2262,8 +2269,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 )
             "
         >
-            <template v-if="cardsOn && sortList.length > 0">
-                <MenuRoot>
+            <template v-if="cardsBelow !== undefined">
+                <MenuRoot v-if="cardsOn && sortList.length > 0">
                     <MenuTrigger as-child>
                         <Button
                             variant="outline"
