@@ -92,6 +92,7 @@ import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
 import RelativeTime from './components/relative-time/RelativeTime.vue';
 import StatusDot from './components/status-dot/StatusDot.vue';
+import PresenceChip from './components/presence/PresenceChip.vue';
 import Prose from './components/prose/Prose.vue';
 import ProseTable from './components/prose/ProseTable.vue';
 import Tooltip from './components/tooltip/Tooltip.vue';
@@ -655,6 +656,22 @@ const STATUS_DOT_ITEM: Row = {
     family: 'status-dot',
     part: 'the item with a title',
     mount: () => h(StatusDot, { label: 'Server', title: 'Checked now', ...on('focus') }),
+    target: (root) => $(root, 'span'),
+    event: 'focus',
+    effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
+    applied: (root) => $(root, 'span').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
+
+/**
+ * `PresenceChip` with a title: the chip is the tooltip's trigger, as `StatusDot`'s titled item is,
+ * and the caller's attributes land on it. `Avatar` and `AvatarGroup` have no listener of their
+ * own; a consumer's listener on their root stands alone, and the chip without a title the same.
+ */
+const PRESENCE_CHIP_ITEM: Row = {
+    family: 'presence',
+    part: 'the chip with a title',
+    mount: () => h(PresenceChip, { presence: 'busy', title: 'Set by hand', ...on('focus') }),
     target: (root) => $(root, 'span'),
     event: 'focus',
     effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
@@ -1562,6 +1579,7 @@ const ROWS: Row[] = [
     TOOLTIP_TRIGGER,
     RELATIVE_TIME_TIME,
     STATUS_DOT_ITEM,
+    PRESENCE_CHIP_ITEM,
     STAT_TILE_BUTTON,
     ...LINK_DOOR_ROWS,
     ...DIALOG_CONTENTS,
@@ -2684,6 +2702,7 @@ describe('the families', () => {
             'tooltip: the trigger, focus',
             'relative-time: the time, focus',
             'status-dot: the item with a title, focus',
+            'presence: the chip with a title, focus',
             'stat-tile: the tile as a button, click',
             'nav: a row given a link door with navigate, click',
             'stat-tile: the tile as a link given a link door with navigate, click',

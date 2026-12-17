@@ -78,6 +78,54 @@
 [data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='row-actions'] > button {
     font-size: 0.9375rem;
 }
+/* A presence chip in a table cell is 20px high at the two denser settings: 1px of block padding
+   inside its 1px edge round a 16px line, 11.5px text and a 5px gap. The face form folds its 20px
+   face to the status dot before the name, and the dot and separator after the name go with it,
+   so a row of people reads as dots and names (the approved page, P5 B). 'normal' and
+   'comfortable' keep the chip as drawn. */
+[data-brix-table-density='compact'] [data-slot='table-cell'] [data-slot='presence-chip'],
+[data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='presence-chip'] {
+    padding: 1px 0.5rem;
+    gap: 5px;
+    font-size: 11.5px;
+    line-height: 16px;
+}
+[data-brix-table-density='compact']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-face'],
+[data-brix-table-density='compact']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-separator'],
+[data-brix-table-density='compact']
+    [data-slot='table-cell']
+    [data-face]
+    > [data-slot='presence-chip-dot'],
+[data-brix-table-density='dense']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-face'],
+[data-brix-table-density='dense']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-separator'],
+[data-brix-table-density='dense']
+    [data-slot='table-cell']
+    [data-face]
+    > [data-slot='presence-chip-dot'] {
+    display: none;
+}
+[data-brix-table-density='compact']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-lead-dot'],
+[data-brix-table-density='dense']
+    [data-slot='table-cell']
+    [data-slot='presence-chip']
+    > [data-slot='presence-chip-lead-dot'] {
+    display: inline-block;
+}
 
 /* Page density, set as `data-brix-page-density` on the document root. It shapes the record and
    create/edit pages that opt in: the head, status band, tab bars, overview <dl>s, the

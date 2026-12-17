@@ -12,6 +12,8 @@ import {
     AddressField,
     AppearancePicker,
     AutoFillDialog,
+    Avatar,
+    AvatarGroup,
     Badge,
     BlockingScreen,
     Board,
@@ -97,6 +99,7 @@ import {
     Pagination,
     PinField,
     PopoverPanel,
+    PresenceChip,
     Prose,
     ProseTable,
     RadioGroup,
@@ -679,6 +682,18 @@ function noop(): void {}
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" :collision-padding="8" />
+    <Avatar v-bind="need(Avatar)" id="x" />
+    <Avatar v-bind="need(Avatar)" title="x" />
+    <Avatar v-bind="need(Avatar)" @click="noop" />
+    <Avatar v-bind="need(Avatar)" @focus="noop" />
+    <AvatarGroup v-bind="need(AvatarGroup)" id="x" />
+    <AvatarGroup v-bind="need(AvatarGroup)" title="x" />
+    <AvatarGroup v-bind="need(AvatarGroup)" @click="noop" />
+    <AvatarGroup v-bind="need(AvatarGroup)" @focus="noop" />
+    <PresenceChip v-bind="need(PresenceChip)" id="x" />
+    <PresenceChip v-bind="need(PresenceChip)" title="x" />
+    <PresenceChip v-bind="need(PresenceChip)" @click="noop" />
+    <PresenceChip v-bind="need(PresenceChip)" @focus="noop" />
     <Prose v-bind="need(Prose)" id="x" />
     <Prose v-bind="need(Prose)" title="x" />
     <Prose v-bind="need(Prose)" @click="noop" />

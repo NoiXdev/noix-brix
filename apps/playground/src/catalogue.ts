@@ -171,6 +171,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Result window', 'result-window'),
             shipped('Build stamp', 'build-stamp'),
             shipped('Status dot', 'status-dot'),
+            shipped('Presence', 'presence'),
             shipped('Update notice', 'update-notice'),
             shipped('Autofill', 'autofill'),
             shipped('Blocking screen', 'blocking-screen'),

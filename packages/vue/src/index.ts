@@ -32,6 +32,13 @@ export {
 export { BlockingScreen } from './components/blocking-screen';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';
+export {
+    Avatar,
+    AvatarGroup,
+    PresenceChip,
+    type AvatarGroupPerson,
+    type Presence,
+} from './components/presence';
 export { Button, buttonVariants, type ButtonVariants } from './components/button';
 export {
     Card,

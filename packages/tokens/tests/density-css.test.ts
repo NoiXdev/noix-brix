@@ -195,6 +195,20 @@ describe('density CSS', () => {
         });
     });
 
+    it('folds the presence chip in a table cell at compact and dense only', () => {
+        // The chip's face form folds to the dot before the name; normal and comfortable keep it.
+        const chip = selectors().filter((s) => s.includes("data-slot='presence-chip"));
+        expect(chip.length).toBe(10);
+        for (const selector of chip) {
+            expect(selector).toMatch(
+                /^\[data-brix-table-density='(compact|dense)'\] \[data-slot='table-cell'\] /,
+            );
+        }
+        expect(css).toMatch(
+            /padding: 1px 0\.5rem;\s*gap: 5px;\s*font-size: 11\.5px;\s*line-height: 16px;/,
+        );
+    });
+
     it('puts every form field and control rule inside a form section', () => {
         // Inline sections in a tab panel use the same field component and keep the normal size.
         const control =
