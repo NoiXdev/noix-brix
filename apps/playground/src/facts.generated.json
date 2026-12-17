@@ -593,6 +593,18 @@
     "source": "brix",
     "tests": 2
   },
+  "month-navigator": {
+    "composes": {
+      "icon": { "deps": [], "files": 71, "fixed": 0, "lines": 2475, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 1006,
+    "roles": 27,
+    "source": "brix",
+    "tests": 1
+  },
   "morph-select": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],

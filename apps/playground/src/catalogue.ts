@@ -120,6 +120,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Date + time', 'date-time-picker'),
             shipped('Time picker', 'time-picker'),
             shipped('Calendar view', 'calendar-view'),
+            shipped('Month navigator', 'month-navigator'),
         ],
     },
     {

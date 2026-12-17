@@ -559,6 +559,12 @@ export const routes = [
         component: () => import('./views/CalendarViewView.vue'),
     },
     {
+        path: '/month-navigator',
+        name: 'month-navigator',
+        meta: { nav: 'Month navigator' },
+        component: () => import('./views/MonthNavigatorView.vue'),
+    },
+    {
         path: '/time-picker',
         name: 'time-picker',
         meta: { nav: 'Time picker' },

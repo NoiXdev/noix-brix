@@ -28,12 +28,12 @@ import { stripComments, withoutComments } from './source-comments.mjs';
 // points into it. An internal directory (`icon/`, ADR 0013) is excluded by both, without a
 // list to maintain.
 //
-// The second door is ADR 0014: the ten Vue families behind a door leave the barrel for
-// `@noix-dev/brix-vue/<family>`. Five of them import an optional peer themselves — `chart`,
-// `code-editor`, `date-picker`, `image-crop-dialog`, `rich-editor` — and the other five reach
-// one through a family that does: `comments` through `rich-editor`, `calendar-view`,
-// `date-range-picker` and `date-time-picker` through `date-picker`, `image-upload` through
-// `image-crop-dialog`. The
+// The second door is ADR 0014: the twelve Vue families behind a door leave the barrel for
+// `@noix-dev/brix-vue/<family>`. Six of them import an optional peer themselves — `chart`,
+// `code-editor`, `date-picker`, `image-crop-dialog`, `qr-code`, `rich-editor` — and the other
+// six reach one through a family that does: `comments` through `rich-editor`, `calendar-view`,
+// `month-navigator`, `date-range-picker` and `date-time-picker` through `date-picker`,
+// `image-upload` through `image-crop-dialog`. The
 // names are written out because the split is what rots: this sentence said "seven carry an
 // optional peer, the eighth imports a family that does" when there were eight doors and the
 // true split of those eight was five and three — so the total was not the only figure wrong,

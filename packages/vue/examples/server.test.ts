@@ -166,6 +166,7 @@ describe('the server suite itself', () => {
             'date-time-picker',
             'image-crop-dialog',
             'image-upload',
+            'month-navigator',
             'qr-code',
             'rich-editor',
         ]);
@@ -202,6 +203,7 @@ describe('the server suite itself', () => {
             'date-picker',
             'date-range-picker',
             'date-time-picker',
+            'month-navigator',
             'qr-code',
             'rich-editor',
         ]);

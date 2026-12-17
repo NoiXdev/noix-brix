@@ -188,6 +188,7 @@ import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
+import { MonthNavigator } from '../src/components/month-navigator/index';
 import { QrCode } from '../src/components/qr-code/index';
 import { RichEditor } from '../src/components/rich-editor/index';
 
@@ -625,6 +626,10 @@ function noop(): void {}
     <MoneyField v-bind="need(MoneyField)" @click="noop" />
     <MoneyField v-bind="need(MoneyField)" @focus="noop" />
     <MoneyField v-bind="need(MoneyField)" name="x" />
+    <MonthNavigator v-bind="need(MonthNavigator)" id="x" />
+    <MonthNavigator v-bind="need(MonthNavigator)" title="x" />
+    <MonthNavigator v-bind="need(MonthNavigator)" @click="noop" />
+    <MonthNavigator v-bind="need(MonthNavigator)" @focus="noop" />
     <MorphSelect v-bind="need(MorphSelect)" id="x" />
     <MorphSelect v-bind="need(MorphSelect)" title="x" />
     <MorphSelect v-bind="need(MorphSelect)" @click="noop" />

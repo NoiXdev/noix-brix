@@ -114,6 +114,7 @@ import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
 import CalendarView from './components/calendar-view/CalendarView.vue';
+import MonthNavigator from './components/month-navigator/MonthNavigator.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -2133,6 +2134,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'calendar-view':
         "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
     card: 'A bare div: no listener of its own, in the card or its parts.',
+    'month-navigator':
+        "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
     'description-list':
         'The root is a bare div: no listener of its own. The copy buttons inside it are the copy family, which is measured there.',
@@ -2385,6 +2388,15 @@ describe('where a part has no own handler', () => {
                 h(CalendarView, {
                     events: [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00Z' }],
                     date: '2026-12-09',
+                    timeZone: 'UTC',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'month-navigator': {
+            month: () =>
+                h(MonthNavigator, {
+                    date: '2026-12-09',
+                    now: '2026-12-09T10:00:00Z',
                     timeZone: 'UTC',
                     ...onAll(NO_OWN_EVENTS),
                 }),
@@ -2806,6 +2818,7 @@ describe('the families', () => {
             'icon',
             'json-viewer',
             'keycap',
+            'month-navigator',
             'page-header',
             'prose',
             'qr-code',

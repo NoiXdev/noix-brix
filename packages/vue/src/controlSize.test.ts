@@ -17,6 +17,7 @@ vi.mock('vue-chartjs', async () => {
     };
 });
 import { CalendarView } from './components/calendar-view';
+import { MonthNavigator } from './components/month-navigator';
 import { LineChart } from './components/chart';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
@@ -1543,6 +1544,43 @@ describe('the touch size reaches', () => {
                 touch(() => calendar(view)),
                 view,
             );
+    });
+
+    it("the month navigator's days, chevrons, week numbers, marks and width", () => {
+        const root = touch(() =>
+            h(MonthNavigator, {
+                now: '2026-12-09T08:00:00Z',
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                weekNumbers: true,
+                marks: [{ day: '2026-12-10' }],
+                onWeekSelect: () => {},
+            }),
+        );
+        const navigator = one(root, '[data-slot="month-navigator"]');
+        expect(declared(navigator)).toEqual(new Set(['max-width']));
+        expect(declared(one(root, '[data-slot="month-navigator-week-col"]'))).toEqual(
+            new Set(['width']),
+        );
+        const days = root.querySelectorAll('[data-slot="month-navigator-day"]');
+        expect(days).toHaveLength(42);
+        for (const day of days) expect(declared(day)).toEqual(new Set(['min-height', 'font-size']));
+        for (const nav of root.querySelectorAll('[data-slot="month-navigator-nav"]'))
+            expect(declared(nav)).toEqual(new Set(['min-width', 'min-height']));
+        const weeks = root.querySelectorAll('[data-slot="month-navigator-week"]');
+        expect(weeks).toHaveLength(6);
+        for (const week of weeks)
+            expect(declared(week)).toEqual(new Set(['min-height', 'font-size']));
+        expect(declared(one(root, '[data-slot="month-navigator-mark"]'))).toEqual(
+            new Set(['bottom', 'width', 'height']),
+        );
+        expect(declared(one(root, '[data-slot="month-navigator-title"]'))).toEqual(
+            new Set(['font-size']),
+        );
+        expect(declared(one(root, '[data-slot="month-navigator-number"]'))).toEqual(
+            new Set(['top']),
+        );
     });
 
     it('the rows of a crowded day\'s "+n more" panel, portalled, through a touch root', async () => {
