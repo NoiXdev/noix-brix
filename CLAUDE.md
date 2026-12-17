@@ -739,9 +739,10 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    the comment above the `brand` variant in `components/button/index.ts` says why that button
    names `--primary` instead.
 
-   **Seven production sites bind a rung, not two** (re-derived with the presence family, which
-   added one; the calendar view's today ring had been missed before it), and the command has to
-   be able to find them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all seven. A bare `--brand`
+   **Eight production sites bind a rung, not two** (re-derived with the month navigator, which
+   added one, as the presence family had before it; the calendar view's today ring had been missed
+   before that), and the command has to
+   be able to find them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all eight. A bare `--brand`
    does **not** — a utility is written `text-brand-alt`, with no `--` in it, so the family whose
    figures this paragraph adds is absent from that output altogether. Two earlier revisions
    named the bare form, the second of them while correcting the first for the same species of
@@ -770,7 +771,11 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      ink on a mix that reaches a rung) — `UntilDatePicker`'s open-end label named
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
-     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell.
+     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell, and
+     `components/month-navigator/monthNavigatorClasses.ts` (`MONTH_NAVIGATOR_DAY_TODAY`) on its
+     today day, the panel's string; against the column its light ring is recorded at 2.91-5.79
+     and against the band's `--muted` at 2.78-5.58, both under 3:1 in kingfisher light only, and
+     the dark ring is enforced (invariant 3, the month navigator's paragraph).
    - `components/presence/presenceClasses.ts` (`AVATAR_FACE`) takes `RecordAvatar`'s gradient
      for the presence face, the same `--brand-alt` far stop at the same 65/35 mix. The initials
      are read on it, as on the record avatar, and are held at 4.5:1 by that component's docblock
@@ -1333,7 +1338,7 @@ an accent set all change the same utility at runtime.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-eleven — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+twelve — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1342,6 +1347,9 @@ as `@noix-dev/brix-vue/image-crop-dialog` and `@noix-dev/brix-vue/image-upload`,
 declared the same way. `ImageUpload` carries no import of the library itself: it statically
 imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
+`MonthNavigator` ships as `@noix-dev/brix-vue/month-navigator` for the calendar view's reason: it
+takes the week-start rule from `date-picker/CalendarPanel.vue` and declares no peer of its own
+(the ADR's amendment of 2026-12-17).
 `RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
 `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
@@ -1394,7 +1402,8 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `calendar-view` (a door for the date libraries it reaches through `../date-picker`),
+names `calendar-view` and `month-navigator` (doors for the date libraries they reach through
+`../date-picker`),
 `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
@@ -1407,8 +1416,9 @@ every library declared in the same three
 places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
 crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
-reach their libraries only through `../date-picker`, as in Vue, and so does `calendar-view`, which
-takes only the calendar's week-start rule and the private date defaults from there. The React families drive their
+reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
+`month-navigator`, which take only the calendar's week-start rule and the private date defaults
+from there. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
@@ -1591,9 +1601,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twelve kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty-five declarations**, out of
-the **one hundred and fourteen** lines that grep prints. One more is a declaration but not of a focus ring: the
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Thirteen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-eight declarations**, out of
+the **one hundred and seventeen** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
 edge and not this exception. The other sixty-eight are not declarations:
 sixty-six assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
@@ -1764,13 +1774,23 @@ field's ground, which is the page or a card in light and a 30% `--input` wash in
 against the page and a card are in "Focus" above (3.28 at worst, noix light), and the dark wash is
 not measured.
 
+**The thirteenth kind is three declarations in one family**: the month navigator's day, its
+pressable week number and its two chevrons (`MONTH_NAVIGATOR_DAY`, `MONTH_NAVIGATOR_WEEK` and
+`MONTH_NAVIGATOR_NAV`, `month-navigator/monthNavigatorClasses.ts`). The days sit edge to edge in a
+grid whose band runs across them, and the family is drawn in a navigation column and in popovers,
+so an outset ring and its gap would land on the next day or clip at the column's edge. The ink is
+`--ring`, enforced against a card, a popover and the band's `--muted` (3.28, 3.28 and 3.01 at
+worst, noix light); against the column it is the navigation row's entry. A selected day names
+`focus-visible:ring-primary-foreground`, as the date fields' selected day does, which is enforced
+against `--primary` (5.79 at worst, noix light).
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirteen** lines: **forty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and sixteen** lines: **forty-eight**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's sixteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's six, the eleventh's one and the twelfth's one), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's six, the eleventh's one, the twelfth's one and the thirteenth's three), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **sixty-four** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in

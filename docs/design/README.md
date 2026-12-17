@@ -6097,7 +6097,23 @@ What each section proposes:
 7. **Where it lives** (M7): a new family on core's maths, behind its own door.
 8. **The API** (M8): `MonthNavigator`, `MonthMark` and `calendarMarks` in core, the labels.
 
-**What the shipped parts do differently from the page:** recorded below as each family lands.
+**What the shipped parts do differently from the page** (the month navigator, both packages):
+
+- **The mark is one element.** The page draws a container holding a dot; the family draws the dot
+  alone, a `span` under the number (`MONTH_NAVIGATOR_MARK`), hidden from assistive technology,
+  because a day draws one dot at most and the count is in the day's name.
+- **The band is rounded at each row's ends as well as at the range's.** The page rounds the
+  range's two ends; a range that wraps onto a second week would then run square into the grid's
+  edge, so a band day in the first or the last column takes the rounded end too.
+- **A selected day keeps its fill inside the band**, as the page's recommendation on today keeps
+  the panel's look: the band is a ground, and the selected day is drawn on it, not under it.
+- **Under the touch size a day is 48px high, not 48px wide.** The width follows the container up to
+  22rem (24.625rem with week numbers, read with `:has` on the week column rather than with an
+  attribute of its own), so a day in a narrower container is narrower than 48px. It is recorded in
+  `docs/residuals.md` rather than counted as a target the size meets.
+- **The calendar view's keys changed with it.** Both families now take the arrows, Home and End
+  from core's `calendarGridKey`, so in the calendar view Home and End with Alt or Meta are the
+  browser's, as a modified arrow already was.
 
 ## Stage 10: table cards (`stage-10-table-cards.html`, 2026-12-17)
 

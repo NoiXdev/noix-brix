@@ -10,7 +10,7 @@ accent sets and density are set. For installation and a three-line start, see th
 import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 ```
 
-Four components are **not** in that barrel, because they draw a calendar or reach the
+Five components are **not** in that barrel, because they draw a calendar or reach the
 date fields' one, and that calendar needs a third-party library. Import each from its own
 path:
 
@@ -20,10 +20,12 @@ import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';
 // The calendar view reads its week start from the date fields' calendar, so it is a door too.
 import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
+// So does the month navigator, for the same reason.
+import { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';
 ```
 
 `@internationalized/date` is an optional peer dependency of `@noix-dev/brix-vue`. If you
-render one of the three date fields or the calendar view, install it yourself
+render one of the three date fields, the calendar view or the month navigator, install it yourself
 (`pnpm add @internationalized/date`): those subpaths rely on you declaring it.
 No other module of `@noix-dev/brix-vue` imports it. It is nonetheless present in your
 dependency tree when you declare nothing, transitively through `reka-ui`, which the
@@ -265,10 +267,12 @@ import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 // The calendar view reads its week start from the date fields' calendar, so it is a door too.
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
+// So does the month navigator, for the same reason.
+import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 ```
 
 `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
-are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field or the calendar view, install them
+are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, the calendar view or the month navigator, install them
 yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
 never imports them installs and builds without them. The date fields take the same props as the Vue
 ones (`locale`, `format`, `weekStart`, and on the date and time field its zone, model and bounds)
@@ -369,9 +373,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do six doors:
-`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `qr-code` and
-`rich-editor`. The
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do seven doors:
+`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
+`qr-code` and `rich-editor`. The
 other doors are client-only: `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and
 `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is
@@ -410,7 +414,7 @@ same.
   `provideUiLanguage(language)` sets it for a subtree and takes a ref or a getter. A family's
   own `locale` wins, and for the date families a date defaults provider's `locale` comes next.
   Where a family's default is the runtime's language (the cron field, the relative time, the
-  timeline, the calendar view, and the numbers of the segmented bar, the filter check menu and
+  timeline, the calendar view, the month navigator, and the numbers of the segmented bar, the filter check menu and
   the text limit counter, which take the provided language but never the document's), a
   server and a browser with different defaults write different words unless you give it. The
   document's `lang` is read once, after mount: an application that switches language at runtime
@@ -422,7 +426,8 @@ same.
   the timer chip (the running chip's accessible name writes its start in the process's own zone,
   and it has no `timeZone` prop; its running time is read from the clock), the cron field's
   preview (`timeZone`, `now`), the timeline (`timeZone`, `now`), the relative time (`now`,
-  `timeZone`) and the calendar view (`timeZone`, `now`; its today and now line follow the clock).
+  `timeZone`), the calendar view (`timeZone`, `now`; its today and now line follow the clock) and
+  the month navigator (`timeZone`, `now`; its today follows the clock).
 
 - **Raise toasts on the client.** Where there is no document, `toast()` and its siblings do
   nothing, with one warning per process in development, because the queue would be shared by
@@ -608,8 +613,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 });
 ```
 
-**`pages/index.vue`.** The page draws barrel families and two of the six covered doors, the date
-picker and the calendar view, and they render on the server; the other four covered doors are
+**`pages/index.vue`.** The page draws barrel families and two of the seven covered doors, the date
+picker and the calendar view, and they render on the server; the other five covered doors are
 covered by the package's own server suites, not by this application. The chart is the one
 client-only door the page draws: inside `<ClientOnly>`, here with a fallback text, and with its
 optional peers installed, or the build fails although the server never draws it. The other

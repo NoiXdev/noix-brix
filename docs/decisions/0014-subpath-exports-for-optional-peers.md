@@ -359,3 +359,30 @@ modules and `__vite-optional-peer-dep:uqr:@noix-dev/brix-react:false`. No run wa
 graph check taken out. Whether the build fails without it is not measured: the generator is
 reached by `import()` of a namespace, not a named binding, so the cropper's case is the likely
 one.
+
+## Amendment (2026-12-17): the month navigator door, a door for what it imports
+
+`@noix-dev/brix-vue/month-navigator` and `@noix-dev/brix-react/month-navigator` export
+`MonthNavigator`, and neither barrel names it. It is a door for the calendar view's reason: it
+takes the week-start rule from the date fields' calendar (`date-picker/CalendarPanel.vue`, and
+`CalendarPanel.tsx` in React), which carries the date library, or the three date libraries in
+React. It declares no peer of its own and names no library itself, which each package's entry
+suite holds. Its grid, its keys and its marks are core's (`monthGrid`, `calendarGridKey`,
+`calendarMarks`), so the only reach into the date family is that one rule. Moving the locale week
+start into core would let both calendar families leave their doors; that is a separate decision
+for both, and the stage 10 page left it so.
+
+The Vue door is in `DOORS_COVERED`: it renders under a server and hydrates without a warning,
+as the calendar view does (ADR 0034).
+
+The proof opens it the usual ways. Its first Vue application and its React application import it
+from its subpath and render it. The React application asserts a family witness held to the
+one-writer rule, the week column's `data-slot`, `month-navigator-week-col`, written in
+`MonthNavigator.tsx` alone. The bare React application's date check now names the family's
+directory beside the four date families. The bare Vue application needs no new line: a barrel that
+reached the family would reach `CalendarPanel.vue`, a module of `@noix-dev/brix-vue` that imports
+the date library, and that importer is what its graph check fails on.
+
+**Not measured for this door.** No run exported `MonthNavigator` from either barrel on purpose, so
+the claim that the graph checks catch it rests on the calendar view's and the date fields' runs,
+which reach the libraries through the same file.
