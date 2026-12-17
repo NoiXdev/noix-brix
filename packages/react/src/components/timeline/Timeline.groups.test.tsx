@@ -48,7 +48,7 @@ describe('Timeline groups', () => {
         expect(toggle.getAttribute('type')).toBe('button');
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
         expect(toggle.hasAttribute('aria-controls')).toBe(false);
-        expect(words(toggle.textContent)).toBe('Show 4 entries');
+        expect(words(toggle.textContent)).toBe('Show entries: 4');
         expect(q(container, '[data-slot="timeline-children"]')).toBeNull();
         expect(all(container, '[data-slot="timeline-entry"]')).toHaveLength(3);
         for (const name of [
@@ -67,7 +67,7 @@ describe('Timeline groups', () => {
         fireEvent.click(toggleOf(container));
         const toggle = toggleOf(container);
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
-        expect(words(toggle.textContent)).toBe('Hide 4 entries');
+        expect(words(toggle.textContent)).toBe('Hide entries: 4');
         const list = q(container, '[data-slot="timeline-children"]')!;
         expect(list.tagName).toBe('UL');
         expect(toggle.getAttribute('aria-controls')).toBe(list.id);
@@ -97,7 +97,7 @@ describe('Timeline groups', () => {
                 <Timeline items={job} now={NOW} timeZone={ZONE} locale="de-DE" />
             </UiLabelsProvider>,
         );
-        expect(words(toggleOf(container).textContent)).toBe('4 Einträge zeigen');
+        expect(words(toggleOf(container).textContent)).toBe('Einträge zeigen: 4');
     });
 
     it('starts open where the item asks', () => {
@@ -148,7 +148,7 @@ describe('Timeline groups', () => {
             childCount: 3,
         };
         const { container, rerender } = draw({ items: [lazy] });
-        expect(words(toggleOf(container).textContent)).toBe('Show 3 entries');
+        expect(words(toggleOf(container).textContent)).toBe('Show entries: 3');
         fireEvent.click(toggleOf(container));
         expect(q(container, '[data-slot="timeline-children"]')).toBeNull();
         expect(toggleOf(container).hasAttribute('aria-controls')).toBe(false);
@@ -279,12 +279,12 @@ describe('Timeline groups', () => {
         const { container } = draw({ density: 'compact', label: 'Activity' });
         const toggle = toggleOf(container);
         expect(toggle.textContent).toBe('4');
-        expect(toggle.getAttribute('aria-label')).toBe('Show 4 entries');
+        expect(toggle.getAttribute('aria-label')).toBe('Show entries: 4');
         const entry = all(container, '[data-slot="timeline-entry"]')[1]!;
         expect(entry.classList).toContain('grid-cols-[16px_minmax(0,1fr)_auto]');
         expect(entry.children[2]).toBe(toggle);
         fireEvent.click(toggle);
-        expect(toggleOf(container).getAttribute('aria-label')).toBe('Hide 4 entries');
+        expect(toggleOf(container).getAttribute('aria-label')).toBe('Hide entries: 4');
         expect(all(container, '[data-slot="timeline-child"]')).toHaveLength(4);
     });
 

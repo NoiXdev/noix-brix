@@ -233,7 +233,7 @@ describe('Timeline', () => {
         expect(all(container, 'timeline-item')).toHaveLength(3);
         expect(document.activeElement).toBe(button);
         const status = one(container, '[data-slot="timeline-status"]');
-        expect(status.textContent).toBe('2 more entries');
+        expect(status.textContent).toBe('More entries: 2');
         expect(status.getAttribute('role')).toBe('status');
     });
 
@@ -318,15 +318,15 @@ describe('Timeline', () => {
         press();
         act(() => handle.arrive(page(3, 3)));
         await act(async () => {});
-        expect(status.textContent).toBe('3 more entries');
+        expect(status.textContent).toBe('More entries: 3');
         press();
         await act(async () => {});
         expect(status.textContent).toBe('');
         act(() => handle.arrive(page(6, 3)));
         await act(async () => {});
-        expect(status.textContent).toBe('3 more entries');
+        expect(status.textContent).toBe('More entries: 3');
         observer.disconnect();
-        expect(seen.filter((text) => text === '3 more entries')).toHaveLength(2);
+        expect(seen.filter((text) => text === 'More entries: 3')).toHaveLength(2);
     });
 
     it('draws a button that does not submit the form it is in', () => {

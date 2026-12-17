@@ -4183,8 +4183,6 @@ rather than a small change, and the first family that wires the engine is its de
   midnight keeps "Today" over yesterday's entries, and an entry arriving after midnight opens a
   group headed with the long date above it. Only a new `now` prop moves it; a re-render does not.
   The times themselves tick on the relative time's shared clock. The owner's decision.
-- **"1 more entries".** `timelineMoreLoaded` has one form, so a single arriving entry reads as a
-  plural; parked until the label contract has plural forms.
 - **The comfortable line wraps as two blocks**, the actor and then the whole action, where the
   page fills the first line with the action's words; parked until a narrow column is looked at.
 - **The no-glyph marker's 6px dot sits on its own tone's wash and is not measured.** It is

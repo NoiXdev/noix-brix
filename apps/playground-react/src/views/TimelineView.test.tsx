@@ -51,7 +51,7 @@ describe('the grouped blocks', () => {
             ...container.querySelectorAll<HTMLElement>('[data-slot="timeline-toggle"]'),
         ];
         expect(toggles()).toHaveLength(4);
-        expect(toggles()[0]!.textContent).toContain('Show 4 entries');
+        expect(toggles()[0]!.textContent).toContain('Show entries: 4');
         fireEvent.click(toggles()[0]!);
         expect(container.querySelectorAll('[data-slot="timeline-child"]')).toHaveLength(4);
         expect(container.textContent).toContain('Open job');

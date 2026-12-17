@@ -9,12 +9,12 @@ const timeline = {
     timelineToday: 'Today',
     timelineYesterday: 'Yesterday',
     timelineLoadMore: 'Load older activity',
-    timelineMoreLoaded: '{count} more entries',
+    timelineMoreLoaded: 'More entries: {count}',
     timelineEmptyTitle: 'No activity yet',
     timelineEmptyText: 'Changes will be listed here.',
-    timelineShowEntries: 'Show {count} entries',
+    timelineShowEntries: 'Show entries: {count}',
     timelineShowEntriesOne: 'Show 1 entry',
-    timelineHideEntries: 'Hide {count} entries',
+    timelineHideEntries: 'Hide entries: {count}',
     timelineHideEntriesOne: 'Hide 1 entry',
 } satisfies Partial<UiLabels>;
 

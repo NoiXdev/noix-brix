@@ -110,7 +110,7 @@ import {
  * change diff's hidden "to" between them, or at compact density the two names as text.
  *
  * A GROUP is an item with `children`, or with a `childCount` while none are loaded. Under its text
- * it draws a toggle, a real button that says how many entries it holds ("Show 4 entries") and
+ * it draws a toggle, a real button that says how many entries it holds ("Show entries: 4") and
  * names the children's list while that list is drawn; at compact density the group stays one
  * line, and the toggle at its end carries the count. Open, the children are an `ul` of compact
  * dot rows indented under the text, each a `TimelineEntry` at compact density; shut, they are

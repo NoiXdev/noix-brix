@@ -61,7 +61,7 @@ describe('Timeline groups', () => {
         expect(toggle.attributes('type')).toBe('button');
         expect(toggle.attributes('aria-expanded')).toBe('false');
         expect(toggle.attributes('aria-controls')).toBeUndefined();
-        expect(words(toggle.text())).toBe('Show 4 entries');
+        expect(words(toggle.text())).toBe('Show entries: 4');
         expect(wrapper.find('[data-slot="timeline-children"]').exists()).toBe(false);
         // Only the three top-level entries are drawn.
         expect(wrapper.findAll('[data-slot="timeline-entry"]')).toHaveLength(3);
@@ -79,7 +79,7 @@ describe('Timeline groups', () => {
         await toggleOf(wrapper).trigger('click');
         const toggle = toggleOf(wrapper);
         expect(toggle.attributes('aria-expanded')).toBe('true');
-        expect(words(toggle.text())).toBe('Hide 4 entries');
+        expect(words(toggle.text())).toBe('Hide entries: 4');
         const list = wrapper.get('[data-slot="timeline-children"]');
         expect(list.element.tagName).toBe('UL');
         expect(toggle.attributes('aria-controls')).toBe(list.attributes('id'));
@@ -113,7 +113,7 @@ describe('Timeline groups', () => {
         });
         mounted.push(wrapper);
         expect(words(wrapper.get('[data-slot="timeline-toggle"]').text())).toBe(
-            '4 Einträge zeigen',
+            'Einträge zeigen: 4',
         );
     });
 
@@ -164,7 +164,7 @@ describe('Timeline groups', () => {
             childCount: 3,
         };
         const wrapper = draw({ items: [lazy] });
-        expect(words(toggleOf(wrapper).text())).toBe('Show 3 entries');
+        expect(words(toggleOf(wrapper).text())).toBe('Show entries: 3');
         await toggleOf(wrapper).trigger('click');
         expect(wrapper.find('[data-slot="timeline-children"]').exists()).toBe(false);
         expect(toggleOf(wrapper).attributes('aria-controls')).toBeUndefined();
@@ -289,12 +289,12 @@ describe('Timeline groups', () => {
         const wrapper = draw({ density: 'compact', label: 'Activity' });
         const toggle = toggleOf(wrapper);
         expect(toggle.text()).toBe('4');
-        expect(toggle.attributes('aria-label')).toBe('Show 4 entries');
+        expect(toggle.attributes('aria-label')).toBe('Show entries: 4');
         const entry = wrapper.findAll('[data-slot="timeline-entry"]')[1]!;
         expect(entry.classes()).toContain('grid-cols-[16px_minmax(0,1fr)_auto]');
         expect(entry.element.children[2]).toBe(toggle.element);
         await toggle.trigger('click');
-        expect(toggleOf(wrapper).attributes('aria-label')).toBe('Hide 4 entries');
+        expect(toggleOf(wrapper).attributes('aria-label')).toBe('Hide entries: 4');
         expect(wrapper.findAll('[data-slot="timeline-child"]')).toHaveLength(4);
     });
 

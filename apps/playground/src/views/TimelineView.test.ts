@@ -60,7 +60,7 @@ describe('the grouped blocks', () => {
         const page = mount(TimelineView, { attachTo: document.body });
         const toggles = () => page.findAll('[data-slot="timeline-toggle"]');
         expect(toggles()).toHaveLength(4);
-        expect(toggles()[0]!.text()).toContain('Show 4 entries');
+        expect(toggles()[0]!.text()).toContain('Show entries: 4');
         await toggles()[0]!.trigger('click');
         expect(page.findAll('[data-slot="timeline-child"]')).toHaveLength(4);
         expect(page.text()).toContain('Open job');
