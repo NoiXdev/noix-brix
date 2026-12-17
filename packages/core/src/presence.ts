@@ -150,7 +150,9 @@ export interface AvatarGroupSummaryParts {
  * names of the people whose faces are drawn, joined by a comma, and, when the counter counts
  * anyone, `template` (the `avatarGroupSummary` label, "{names} and {count} more") filled with that
  * count on both sides of `{names}`. With no counter the sentence is the first names alone. A
- * template without `{names}` is put after the names, with a space. Blank names are left out.
+ * template without `{names}` is put after the names, with a space. The names are set apart at the
+ * first `{names}` only: a second one in the same template is left in `after` as written, because
+ * the names are one part and are printed once. Blank names are left out.
  */
 export function avatarGroupSummaryParts(
     shownNames: readonly string[],

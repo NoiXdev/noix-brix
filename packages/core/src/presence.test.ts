@@ -211,6 +211,16 @@ describe('avatarGroupSummaryParts', () => {
         });
     });
 
+    it('sets the names apart at the first {names} only, and leaves a second one as written', () => {
+        expect(
+            avatarGroupSummaryParts(['Nadia Kraus'], 2, '{names} and {count} more: {names}'),
+        ).toEqual({
+            before: '',
+            names: 'Nadia',
+            after: ' and 2 more: {names}',
+        });
+    });
+
     it('is the first names alone when nobody is counted, blank names left out', () => {
         expect(avatarGroupSummaryParts(['Nadia Kraus', ' '], 0, templates.en)).toEqual({
             before: '',
