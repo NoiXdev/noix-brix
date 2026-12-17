@@ -28,6 +28,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
 | `stage-6-settings-and-qr.html`        | the settings parts, an untitled empty state, the QR code, approved 2026-12-14 | —    |
 | `stage-7-actions-and-levels.html`     | a bare status dot, select actions, a muted threshold, approved 2026-12-15     | —    |
+| `stage-9-presence.html`               | the avatar with a presence badge, the presence chip, the stack, 2026-12-17    | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 | `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
@@ -5987,3 +5988,38 @@ The slider (P1 to P7) differs from the page in these places:
 - **The ticks' and the marker's positions are computed by the family** with the thumbs' formula;
   the engines place the thumbs. Whether a thumb set on the marker's value covers its tick exactly
   has not been looked at (`docs/residuals.md`).
+
+## Stage 9: presence (`stage-9-presence.html`, 2026-12-17)
+
+**Status: approved by the owner on 2026-12-17, with all nine of the page's recommendations**: a new
+`Avatar`, with `RecordAvatar` unchanged and no other family moved onto it; the state roles as the
+tones, with no new role and no new token; a centre dot of its own for "in a meeting"; badge
+separation P1 B, the face cut out round the badge with a CSS mask (a 2px gap, 1.5px at 22px); P2
+as drawn, a glyph per state from the 10px badge up and fill against hollow only at 22px; chip P3
+A, filled, `CHIP_BASE` on the timer chip's resting 40% `--muted` ground; `until` as a string the
+caller formatted; no "offline" state, `unknown` covering it and `state` renaming the word;
+`AvatarGroup` named by everyone when nothing is printed and by the sentence with `summary`; and
+`AvatarGroup` shipped (P5 B), without badges and without a press on the counter. The page's banner
+now says so; its section tags still read "proposed", as the page was drawn. The page draws each
+look in a light pane and a dark one; **no figure on it was computed for it**: every figure it
+quotes is an existing contract entry, and the pairings it names as new are measured or recorded
+where the family ships (`contract.json`, `docs/residuals.md`).
+
+What each section proposes:
+
+1. **The badge and its separation** (P1): four sizes, 22, 28, 34 and 44px, with an 8, 10, 12 and
+   14px badge on the edge at the bottom end; B cuts the face round the badge, so the gap shows
+   whatever the avatar sits on.
+2. **The state beyond colour** (P2): a tick for available, a solid fill for busy, a centre dot for
+   in a meeting, clock hands for away, a bar for do not disturb, a hollow ring for unknown, and no
+   badge for hidden; the avatar is an image named "name, state".
+3. **The presence chip** (P3): the dot or a 20px face with the name, the state word, an optional
+   "until" time and a pencil for a state set by hand; a tab stop with a tooltip only with `title`.
+4. **In context** (P4): a card's list with decorative faces and chips, and a navigation column whose
+   faces are named by their state.
+5. **The stack** (P5): overlapping faces cut round the next one, a counter of `--muted` with
+   `--foreground` ink, and a printed sentence with `summary`.
+6. **The API** (P6): `Avatar`, `PresenceChip` and `AvatarGroup` in one family, `Presence` and its
+   tone map in core, twelve labels.
+
+**What the shipped parts do differently from the page:** recorded below as each family lands.

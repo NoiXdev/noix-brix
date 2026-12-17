@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 9, presence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 9 mockups — a person's round avatar with a presence badge, a presence
+   chip, and an optional stack of avatars. A PROPOSAL awaiting approval, not a
+   record of one.
+
+   Every colour here is a role, except the picture stand-in (a photo is content,
+   not a role). The shipped parts are restated from their class strings at the
+   theme's own radius: `record-avatar/RecordAvatar.vue` (the gradient, the
+   initials ink, `shape="round"`), the call sites' avatar sizes
+   (`rich-editor/RichEditorMentionList.vue` 22px, `timeline/timelineClasses.ts`
+   TIMELINE_AVATAR 28px, `comments/CommentMessage.vue` 34px, the page head's
+   44px), `status-dot/statusDotClasses.ts` (STATUS_DOT_DOT, STATUS_DOT_HOLLOW),
+   `badge/index.ts` (stateToneDotClasses), `chip/chipClasses.ts` (CHIP_BASE,
+   CHIP_LABEL, CHIP_ICON), `timer-chip/TimerChip.vue` (RESTING: the 40% --muted
+   ground), `tooltip/Tooltip.vue` (TIP), `card/Card.vue`, `nav/navClasses.ts`
+   (the column, a row, a section heading).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The avatar matrices are written by the script before that copy. Parts that
+   are NEW carry `data-new`, outlined by the review bar. Hover and focus are
+   drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:flex;flex-direction:column;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cd.pad{padding:14px 16px}
+
+/* ---- the three grounds a matrix is drawn on -------------------------------
+   --gr is the ground's colour; proposal A's ring takes it, B needs none of it. */
+.gnd{padding:10px 12px;border-radius:10px}
+.g-page{--gr:var(--background);background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.g-card{--gr:var(--card);background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.g-side{--gr:var(--sidebar);background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px var(--sidebar-border)}
+.gnd>.gl{margin-bottom:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.mx{border-collapse:collapse;font-size:10.5px}
+.mx th{padding:0 4px 6px;font-weight:600;color:var(--muted-foreground);text-align:center;vertical-align:bottom;line-height:1.2;max-width:54px}
+.mx th:first-child,.mx td:first-child{text-align:left;padding-left:0;color:var(--muted-foreground);font-weight:600;white-space:nowrap}
+.mx td{padding:4px;text-align:center;vertical-align:middle}
+
+/* ======================= AVATAR ============================================= */
+/* NEW: the round person avatar. The face is RecordAvatar's: --primary-foreground
+   initials on the --primary -> --brand-alt mix, `font-bold`, `rounded-full`.
+   Sizes: xs 22 (mention list), sm 28 (rows, timeline), md 34 (a message), lg 44
+   (the page head), each with its badge size. */
+.av{--av:28px;--bd:10px;--gp:2px;--fs:11px;position:relative;display:inline-block;flex:none;width:var(--av);height:var(--av);vertical-align:middle}
+.s-xs{--av:22px;--bd:8px;--gp:1.5px;--fs:9px}
+.s-sm{--av:28px;--bd:10px;--fs:11px}
+.s-md{--av:34px;--bd:12px;--fs:12px}
+.s-lg{--av:44px;--bd:14px;--fs:14px}
+.s-chip{--av:20px;--fs:8.5px}
+.av-f{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:var(--fs);font-weight:700;line-height:1}
+/* a stand-in for a picture: fixed colours, because a photo is content and not a role */
+.av-f.pic{background:radial-gradient(circle at 50% 38%,#e8c7a8 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#3f5d73 0 45%,transparent 46%),linear-gradient(160deg,#b9c4c9,#7d8b91)}
+/* the counter of a stack: --foreground on --muted, an existing pair */
+.av-f.more{background:var(--muted);color:var(--foreground);font-weight:700}
+/* NEW: the badge on the edge, its centre on the circle at 45 degrees (bottom end) */
+.av-b{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:var(--bd);height:var(--bd);border-radius:50%}
+.av-b svg{width:calc(var(--bd) - 3px);height:calc(var(--bd) - 3px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.av-b svg .fl{fill:currentColor;stroke:none}
+.s-xs .av-b svg{display:none}
+/* the tones: the state roles, each with the ink an existing pair holds on it */
+.p-av{background:var(--success);color:var(--success-foreground)}
+.p-busy,.p-mtg,.p-dnd{background:var(--destructive);color:var(--background)}
+.p-away{background:var(--warning);color:var(--warning-foreground)}
+.p-unk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+/* A: a ring in the ground's colour round the badge (and round each stacked face) */
+.sepA .av-b{box-shadow:0 0 0 var(--gp) var(--gr,var(--background))}
+.sepA .av-b.p-unk{background:var(--gr,var(--background));box-shadow:inset 0 0 0 1.5px var(--muted-foreground),0 0 0 var(--gp) var(--gr,var(--background))}
+/* B: a cut-out — the face is masked round the badge, so whatever is behind shows */
+.sepB .av.hb .av-f{-webkit-mask:radial-gradient(circle at calc(100% - var(--bd) / 2) calc(100% - var(--bd) / 2),#0000 calc(var(--bd) / 2 + var(--gp)),#000 calc(var(--bd) / 2 + var(--gp) + .5px));mask:radial-gradient(circle at calc(100% - var(--bd) / 2) calc(100% - var(--bd) / 2),#0000 calc(var(--bd) / 2 + var(--gp)),#000 calc(var(--bd) / 2 + var(--gp) + .5px))}
+
+/* the glyph legend, drawn at a reading size */
+.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 18px}
+.leg>div{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px}
+.leg .big{--av:56px;--bd:20px;--gp:3px;--fs:18px}
+.leg small{display:block;font-size:11.5px;color:var(--muted-foreground)}
+
+/* ---- a navigation column, for the sidebar ground in context ---------------- */
+.col{display:grid;gap:1px;width:240px;max-width:100%;padding:8px;border-radius:10px;background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px var(--sidebar-border);--gr:var(--sidebar)}
+.nsh{padding:8px 8px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.nr{display:flex;align-items:center;gap:9px;height:34px;padding:0 8px;border-radius:6px;font-size:12.5px;font-weight:500;white-space:nowrap;min-width:0}
+.nr>.t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nr.hov{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.nr .lab{margin:0 0 0 auto;font-size:10.5px}
+
+/* ======================= PRESENCE CHIP ====================================== */
+/* NEW. A: CHIP_BASE's shape on the timer chip's resting ground: `rounded-full border
+   px-2.5 py-[3px] text-xs leading-[18px]`, `border-border bg-muted/40
+   text-muted-foreground`. The word is --foreground at 600, the time stays muted. */
+.pc{position:relative;display:inline-flex;max-width:100%;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--border);border-radius:99px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--muted-foreground);font-size:12px;line-height:18px;white-space:nowrap;vertical-align:middle}
+.pc .w{font-weight:600;color:var(--foreground)}
+.pc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--foreground)}
+.pc .sep{color:var(--muted-foreground)}
+.pc .mk{width:12px;height:12px;flex:none}
+.pc.wa{padding-left:3px}
+.pc.wa .av{margin-right:1px}
+.pc.lim{max-width:230px}
+/* B: no fill and no edge — the status dot's labelled line */
+.pc.bare{gap:5px;padding:0;border:0;background:none}
+/* compact table density: 20px high, the avatar form folds to the dot */
+.pc.cmp{gap:5px;padding:1px 8px;font-size:11.5px;line-height:16px}
+/* the dot: STATUS_DOT_DOT, a tone from stateToneDotClasses; unknown is STATUS_DOT_HOLLOW */
+.pd{flex:none;width:7px;height:7px;border-radius:50%}
+.pd.p-av{background:var(--success)}
+.pd.p-busy,.pd.p-mtg,.pd.p-dnd{background:var(--destructive)}
+.pd.p-away{background:var(--warning)}
+.pd.p-unk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+/* a titled chip: a tab stop with the recipe's ring and gap, a tooltip as description */
+.pc.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.tipwrap{position:relative;display:inline-block;padding-top:34px}
+.tip{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max-content;max-width:240px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;white-space:nowrap}
+.tip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 22px;align-items:end}
+.stg>div{display:grid;gap:8px;justify-items:start;min-width:0}
+.stg .lab{margin:0}
+
+/* ======================= IN CONTEXT ========================================= */
+.lst{display:grid}
+.lr{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 16px;border-top:1px solid var(--border)}
+.lr:first-child{border-top:0}
+.lr .who{display:grid;min-width:0;flex:1}
+.lr .who b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .who span{font-size:12px;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdh{padding:14px 16px 6px}
+.cdh h3{margin:0;font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0}
+.cdh p{font-size:12.5px;color:var(--muted-foreground)}
+
+/* ======================= STACK ============================================== */
+/* NEW: overlapping faces, each later one over the one before, 28% of a face overlapped */
+.stk{display:inline-flex;align-items:center}
+.stk>.av+.av{margin-left:calc(var(--av) * -.28)}
+.sepA.stk>.av .av-f{box-shadow:0 0 0 var(--gp) var(--gr,var(--background))}
+/* B: each face but the last is cut round the next one */
+.sepB.stk>.av:not(:last-child) .av-f{-webkit-mask:radial-gradient(circle at calc(var(--av) * 1.22) 50%,#0000 calc(var(--av) / 2 + var(--gp)),#000 calc(var(--av) / 2 + var(--gp) + .5px));mask:radial-gradient(circle at calc(var(--av) * 1.22) 50%,#0000 calc(var(--av) / 2 + var(--gp)),#000 calc(var(--av) / 2 + var(--gp) + .5px))}
+.stkl{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.stkl .t{color:var(--muted-foreground)}
+.stkl .t b{font-weight:600;color:var(--foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2.5 12S6 19 12 19a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 9 — presence</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-17, with all nine recommendations</b>: a new <code>Avatar</code> beside an unchanged <code>RecordAvatar</code>; the state roles as the tones, with no new role or token; a centre dot of its own for "in a meeting"; badge separation B, the face cut out round the badge with a mask (2px gap, 1.5px at 22px); chip A, filled, on the timer chip's resting 40% <code>--muted</code> ground; <code>until</code> as a string the caller formatted; no "offline" state, <code>unknown</code> renamed by <code>state</code>; <code>AvatarGroup</code> named by everyone when nothing is printed and by the sentence with <code>summary</code>; and <code>AvatarGroup</code> shipped, without badges and without a press on the counter. The section tags below still read "proposed", as the page was drawn. The shipped family records its deviations in the README.</p>
+<p class="lede">As drawn for the owner: a person's presence, drawn for the owner before its code is written: a round <b>Avatar</b> with an optional presence badge on its edge, a <b>PresenceChip</b> (the dot or the avatar, the status word, an optional "until" time, a marker for a status set by hand), and an optional <b>AvatarGroup</b>, a stack of faces with "and 3 more". The states: available, busy, in a meeting (derived from a calendar), away, do not disturb, unknown, and hidden for a viewer who may not see presence.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. Figures quoted are the contract's own, as CLAUDE.md records them; no figure was computed for this page, and the pairings that would be new are named as unmeasured. Names come from the bicycle workshop: its mechanics on the bench.</p>
+<p class="toc"><a class="lk" href="#p1">P1 Badge and separation</a><a class="lk" href="#p2">P2 Beyond colour</a><a class="lk" href="#p3">P3 Presence chip</a><a class="lk" href="#p4">P4 In context</a><a class="lk" href="#p5">P5 Stack</a><a class="lk" href="#p6">P6 API</a><a class="lk" href="#decisions">Summary and open questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= P1. BADGE AND SEPARATION ======================= -->
+<section class="sec" id="p1">
+  <header>
+    <p class="n">Stage 9 · Avatar · P1</p>
+    <h2>P1 — Every state, every size, three grounds, two ways to part the badge <span class="prop">proposed</span></h2>
+    <p>The face is <code>RecordAvatar</code>'s, round. The four sizes are the ones its call sites already draw: 22px (the mention list), 28px (rows, the timeline), 34px (a message), 44px (the page head). The badge sits on the edge at the bottom end, its centre on the circle: 8, 10, 12 and 14px.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a ring in the ground's colour round the badge</p>
+        <div class="gnd g-page sepA"><p class="gl">Page</p><div data-matrix></div></div>
+        <div class="gnd g-card sepA"><p class="gl">Card</p><div data-matrix></div></div>
+        <div class="gnd g-side sepA"><p class="gl">Sidebar</p><div data-matrix></div></div>
+        <div class="col sepA">
+          <p class="nsh">Bench crew</p>
+          <div class="nr"><span class="av s-sm hb" role="img" aria-label="Nadia Kraus, Available"><span class="av-f">NK</span><span class="av-b p-av" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span class="t">Nadia Kraus</span><span class="lab">rest</span></div>
+          <div class="nr hov"><span class="av s-sm hb" role="img" aria-label="Finn Oduya, Busy"><span class="av-f">FO</span><span class="av-b p-busy" data-new aria-hidden="true"></span></span><span class="t">Finn Oduya</span><span class="lab">hovered row</span></div>
+        </div>
+        <p class="lab">On the hovered row the ring keeps the column's colour, because the component cannot know the row's fill: a pale seam round the badge.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a cut-out: the face is masked round the badge <span>· recommended</span></p>
+        <div class="gnd g-page sepB"><p class="gl">Page</p><div data-matrix></div></div>
+        <div class="gnd g-card sepB"><p class="gl">Card</p><div data-matrix></div></div>
+        <div class="gnd g-side sepB"><p class="gl">Sidebar</p><div data-matrix></div></div>
+        <div class="col sepB">
+          <p class="nsh">Bench crew</p>
+          <div class="nr"><span class="av s-sm hb" role="img" aria-label="Nadia Kraus, Available"><span class="av-f">NK</span><span class="av-b p-av" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span class="t">Nadia Kraus</span><span class="lab">rest</span></div>
+          <div class="nr hov"><span class="av s-sm hb" role="img" aria-label="Finn Oduya, Busy"><span class="av-f">FO</span><span class="av-b p-busy" data-new aria-hidden="true"></span></span><span class="t">Finn Oduya</span><span class="lab">hovered row</span></div>
+        </div>
+        <p class="lab">The gap is transparent, so the hovered row's fill shows through it: no seam on any ground.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>B</b> (recommended): the face is cut round the badge with a 2px gap (1.5px at 22px), so the badge is always read against whatever the avatar sits on, and nothing has to be told what that is. It holds on a hovered row, a selected table row, a chat bubble and a picture alike.</li>
+    <li><b>A</b> rings the badge in <code>--background</code> by default and needs the caller to name another ground (a prop or a custom property). The focus ring's gap makes the same trade (CLAUDE.md, "The known deviation"), and here it costs a visible seam on every filled row.</li>
+    <li><b>The tones are the state roles</b>: available <code>--success</code>, busy, in a meeting and do not disturb <code>--destructive</code>, away <code>--warning</code>, unknown the status dot's hollow <code>--muted-foreground</code> ring. Hidden draws <b>no badge</b>, the same face as an avatar given no presence.</li>
+    <li><b>Read against the ground</b>, every badge is an existing enforced <code>indicators</code> entry at 3:1: against the page, a card and the sidebar these are the status dot's own entries (5.48 / 5.02 / 4.90 / 4.74 at worst against the page; 5.16 / 4.72 / 4.70 / 4.54 against the sidebar), and against a popover <code>--success</code>, <code>--warning</code>, <code>--destructive</code> and <code>--muted-foreground</code> are entries too.</li>
+    <li><b>Not measured, and named</b>: the badge against <code>--sidebar-accent</code> (the hovered row in B) for <code>--success</code>, <code>--warning</code> and <code>--destructive</code> has no entry; only <code>--muted-foreground</code> has one. Under A, the ground-coloured ring against the face's gradient cannot be measured at all, because the gradient's far stop is a <code>color-mix()</code> the gate refuses (CLAUDE.md, invariant 3's second limit); under B the same is true of the gap. Against a picture nothing can be measured. The initials ink on the gradient is RecordAvatar's, held at 4.5:1 by hand in its docblock and by no entry.</li>
+  </ul>
+</section>
+
+<!-- ======================= P2. BEYOND COLOUR ======================= -->
+<section class="sec" id="p2">
+  <header>
+    <p class="n">Stage 9 · Avatar · P2</p>
+    <h2>P2 — The state beyond colour: a shape or a glyph, and the name <span class="prop">proposed</span></h2>
+    <p>Three states share <code>--destructive</code>, so colour alone cannot tell them apart. Each state has its own shape inside the badge; the glyph's ink is the one an existing pair already holds on that fill.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="leg sepB">
+      <div><span class="av big hb" role="img" aria-label="Nadia Kraus, Available"><span class="av-f">NK</span><span class="av-b p-av" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span>Available<small>a tick</small></span></div>
+      <div><span class="av big hb" role="img" aria-label="Rike Steinbach, Busy"><span class="av-f">RS</span><span class="av-b p-busy" data-new aria-hidden="true"></span></span><span>Busy<small>solid, no glyph</small></span></div>
+      <div><span class="av big hb" role="img" aria-label="Finn Oduya, In a meeting"><span class="av-f">FO</span><span class="av-b p-mtg" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><circle class="fl" cx="6" cy="6" r="2"/></svg></span></span><span>In a meeting<small>a centre dot</small></span></div>
+      <div><span class="av big hb" role="img" aria-label="Jonas Brekke, Away"><span class="av-f">JB</span><span class="av-b p-away" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 3v3.2l2 1.3"/></svg></span></span><span>Away<small>clock hands</small></span></div>
+      <div><span class="av big hb" role="img" aria-label="Mira Albrecht-Vasconcelos, Do not disturb"><span class="av-f">MA</span><span class="av-b p-dnd" data-new aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 6h6"/></svg></span></span><span>Do not disturb<small>a bar</small></span></div>
+      <div><span class="av big hb" role="img" aria-label="Teo Lindqvist, Unknown"><span class="av-f">TL</span><span class="av-b p-unk" data-new aria-hidden="true"></span></span><span>Unknown<small>a hollow ring</small></span></div>
+      <div><span class="av big" role="img" aria-label="Paul Wendt"><span class="av-f">PW</span></span><span>Hidden<small>no badge</small></span></div>
+    </div>
+    <table class="ch">
+      <thead><tr><th>State</th><th>Fill</th><th>Glyph and its ink</th><th>Accessible name of the avatar</th></tr></thead>
+      <tbody>
+        <tr><td>available</td><td><code>--success</code></td><td>tick, <code>--success-foreground</code> (an existing pair)</td><td>"Nadia Kraus, Available"</td></tr>
+        <tr><td>busy</td><td><code>--destructive</code></td><td>none: the solid fill is the shape</td><td>"Rike Steinbach, Busy"</td></tr>
+        <tr><td>in a meeting</td><td><code>--destructive</code></td><td>centre dot, <code>--background</code> (the pair on a solid <code>--destructive</code>, 4.90 at worst)</td><td>"Finn Oduya, In a meeting"</td></tr>
+        <tr><td>away</td><td><code>--warning</code></td><td>clock hands, <code>--warning-foreground</code> (an existing pair)</td><td>"Jonas Brekke, Away"</td></tr>
+        <tr><td>do not disturb</td><td><code>--destructive</code></td><td>bar, <code>--background</code> (as in a meeting)</td><td>"Mira Albrecht-Vasconcelos, Do not disturb"</td></tr>
+        <tr><td>unknown</td><td>none</td><td>1.5px <code>--muted-foreground</code> ring, STATUS_DOT_HOLLOW</td><td>"Teo Lindqvist, Unknown"</td></tr>
+        <tr><td>hidden</td><td colspan="2">no badge</td><td>"Paul Wendt": nothing is said about presence, not even that it is hidden</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The glyph is drawn from the 10px badge up</b> (28px faces and larger). At 22px the badge is 8px and keeps only fill against hollow; the three <code>--destructive</code> states look alike there, and the name says which. P1's top row shows it.</li>
+    <li><b>The name carries the state.</b> The avatar is <code>role="img"</code>, named "name, state word"; the badge is hidden from assistive technology. With <code>decorative</code> the whole avatar is hidden, for a row that prints the name and the state in words beside it (P4's list).</li>
+    <li><b>Hidden</b> is what the viewer is not allowed to know, so the avatar says nothing at all; it must not read "Status hidden" on a face in a list where every other face reads a state, because that is itself a signal. The chip, which a caller puts there on purpose, does say it (P3).</li>
+    <li>Nothing moves and nothing speaks: no pulse, and a change of state is not announced, as the status dot.</li>
+  </ul>
+</section>
+
+<!-- ======================= P3. PRESENCE CHIP ======================= -->
+<section class="sec" id="p3">
+  <header>
+    <p class="n">Stage 9 · PresenceChip · P3</p>
+    <h2>P3 — The presence chip <span class="prop">proposed</span></h2>
+    <p>The dot (or a small face), the status word, an optional "until" time and a marker when the status was set by hand. The dot is the status dot's; the words carry the state.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a filled chip: CHIP_BASE on the timer chip's 40% <code>--muted</code> ground <span>· recommended</span></p>
+        <div class="cd pad"><div class="stg">
+          <div><p class="lab">dot, word</p><span class="pc" data-new><span class="pd p-av" aria-hidden="true"></span><span class="w">Available</span></span></div>
+          <div><p class="lab">with until</p><span class="pc" data-new><span class="pd p-mtg" aria-hidden="true"></span><span class="w">In a meeting</span><span>until 11:00</span></span></div>
+          <div><p class="lab">set by hand, with until</p><span class="pc" data-new><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">, set by hand</span></span></div>
+          <div><p class="lab">away</p><span class="pc" data-new><span class="pd p-away" aria-hidden="true"></span><span class="w">Away</span></span></div>
+          <div><p class="lab">do not disturb, by hand</p><span class="pc" data-new><span class="pd p-dnd" aria-hidden="true"></span><span class="w">Do not disturb</span><span>until 16:00</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">, set by hand</span></span></div>
+          <div><p class="lab">unknown</p><span class="pc" data-new><span class="pd p-unk" aria-hidden="true"></span><span class="w">Unknown</span></span></div>
+          <div><p class="lab">hidden</p><span class="pc" data-new><svg class="ic mk" aria-hidden="true"><use href="#i-eyeoff"/></svg><span>Status hidden</span></span></div>
+          <div><p class="lab">a face and the name</p><span class="pc wa" data-new><span class="av s-chip" aria-hidden="true"><span class="av-f">RS</span></span><span class="nm">Rike Steinbach</span><span class="sep" aria-hidden="true">·</span><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span></span></div>
+          <div><p class="lab">a long name truncates; the state never does</p><span class="pc wa lim" data-new><span class="av s-chip" aria-hidden="true"><span class="av-f">MA</span></span><span class="nm">Mira Albrecht-Vasconcelos</span><span class="sep" aria-hidden="true">·</span><span class="pd p-dnd" aria-hidden="true"></span><span class="w">Do not disturb</span></span></div>
+        </div></div>
+        <p class="colh" style="margin:12px 0 0">With a <code>title</code>: a tab stop, a tooltip as description</p>
+        <div class="cd pad"><div class="stg">
+          <div><p class="lab">rest</p><span class="pc" tabindex="0" data-new><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">, set by hand</span></span></div>
+          <div><p class="lab">hover: the tooltip, no fill change</p><span class="tipwrap"><span class="tip" data-new>Set by Rike at 09:10</span><span class="pc"><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg></span></span></div>
+          <div><p class="lab">focus-visible: the recipe's ring and gap, and the tooltip</p><span class="tipwrap"><span class="tip">Set by Rike at 09:10</span><span class="pc foc"><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg></span></span></div>
+        </div></div>
+        <p class="colh" style="margin:12px 0 0">Compact and dense table density</p>
+        <div class="cd pad"><div class="stg">
+          <div><p class="lab">20px high, 11.5px type</p><span class="pc cmp" data-new><span class="pd p-mtg" aria-hidden="true"></span><span class="w">In a meeting</span><span>until 11:00</span></span></div>
+          <div><p class="lab">the face form folds to the dot</p><span class="pc cmp" data-new><span class="pd p-busy" aria-hidden="true"></span><span class="nm">Rike Steinbach</span><span class="sep" aria-hidden="true">·</span><span class="w">Busy</span></span></div>
+          <div><p class="lab">unknown</p><span class="pc cmp" data-new><span class="pd p-unk" aria-hidden="true"></span><span class="w">Unknown</span></span></div>
+        </div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · no fill and no edge: the status dot's labelled line</p>
+        <div class="cd pad"><div class="stg">
+          <div><p class="lab">dot, word</p><span class="pc bare" data-new><span class="pd p-av" aria-hidden="true"></span><span class="w">Available</span></span></div>
+          <div><p class="lab">with until</p><span class="pc bare" data-new><span class="pd p-mtg" aria-hidden="true"></span><span class="w">In a meeting</span><span>until 11:00</span></span></div>
+          <div><p class="lab">set by hand, with until</p><span class="pc bare" data-new><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg></span></div>
+          <div><p class="lab">away</p><span class="pc bare" data-new><span class="pd p-away" aria-hidden="true"></span><span class="w">Away</span></span></div>
+          <div><p class="lab">unknown</p><span class="pc bare" data-new><span class="pd p-unk" aria-hidden="true"></span><span class="w">Unknown</span></span></div>
+          <div><p class="lab">hidden</p><span class="pc bare" data-new><svg class="ic mk" aria-hidden="true"><use href="#i-eyeoff"/></svg><span>Status hidden</span></span></div>
+          <div><p class="lab">a face and the name</p><span class="pc bare" data-new><span class="av s-chip" aria-hidden="true"><span class="av-f">RS</span></span><span class="nm">Rike Steinbach</span><span class="sep" aria-hidden="true">·</span><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span></span></div>
+        </div></div>
+        <p class="lab">B is what <code>StatusDot</code> already draws with a label and a state word; a presence family drawn this way adds little beside it except the words and the marker.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): a chip reads as one fact in a row of other facts and survives a busy table cell. The ground is the timer chip's: <code>--muted-foreground</code> on the 40% <code>--muted</code> wash is an entry over the page, a card and a popover (4.57 at worst), and <code>--foreground</code> on it too (14.11 over the page, 13.34 over a card and a popover). The resting <code>--border</code> edge is the recorded one, decoration beside the words.</li>
+    <li><b>The word is printed for every state</b>, available included (the status dot hides its fine state's word; presence has no "fine" state to leave unsaid). The "until" time goes through the label contract ("until {time}"), formatted by the caller.</li>
+    <li><b>Set by hand</b> is a 12px pencil in the muted ink, with "set by hand" read but not printed. A derived state (a meeting from the calendar) carries no marker.</li>
+    <li><b>Hidden</b> prints "Status hidden" with a crossed eye and no dot, so it is never mistaken for unknown.</li>
+    <li><b>Truncation</b>: the name takes CHIP_LABEL's <code>min-w-0 truncate</code>; the dot, the word and the time never shrink.</li>
+    <li><b>Interactive only with <code>title</code></b>, as the status dot: a tab stop, the outset recipe ring with its gap, the tooltip as description. Hover changes no fill, because nothing happens on a press. A chip that sets one's own status is the application's menu, whose trigger may hold the chip.</li>
+    <li><b>Compact and dense</b> table density take the chip to 20px, by a <code>[data-slot='presence-chip']</code> rule in <code>density.css</code>, and fold the face form to the dot.</li>
+    <li><b>Not measured</b>: the dot against the chip's 40% wash (an indicator's ground is a bare role, so a wash has no spelling: the timer chip's dot is in the same place); the chip on the sidebar, where <code>--muted-foreground</code> on that wash is recorded at 4.46, under 4.5, and <code>--foreground</code> on it has no entry.</li>
+  </ul>
+</section>
+
+<!-- ======================= P4. IN CONTEXT ======================= -->
+<section class="sec" id="p4">
+  <header>
+    <p class="n">Stage 9 · composed · P4</p>
+    <h2>P4 — The bench crew, in a card and in the column</h2>
+    <p>The recommendations together: B's cut-out badge, A's chip. In the card's list the name and the chip are printed, so the face is <code>decorative</code>; in the column the name is printed but not the state, so the face is named by its state.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd sepB">
+        <div class="cdh"><h3>On the bench today</h3><p>Six mechanics, two bays and the frame jig.</p></div>
+        <div class="lst">
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f">NK</span><span class="av-b p-av"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span class="who"><b>Nadia Kraus</b><span>Bay 1 · wheels and brakes</span></span><span class="pc" data-new><span class="pd p-av" aria-hidden="true"></span><span class="w">Available</span></span></div>
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f">FO</span><span class="av-b p-mtg"><svg viewBox="0 0 12 12"><circle class="fl" cx="6" cy="6" r="2"/></svg></span></span><span class="who"><b>Finn Oduya</b><span>Bay 1 · customer handover</span></span><span class="pc" data-new><span class="pd p-mtg" aria-hidden="true"></span><span class="w">In a meeting</span><span>until 11:00</span></span></div>
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f pic"></span><span class="av-b p-busy"></span></span><span class="who"><b>Rike Steinbach</b><span>Bay 2 · frame jig</span></span><span class="pc" data-new><span class="pd p-busy" aria-hidden="true"></span><span class="w">Busy</span><span>until 14:30</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">, set by hand</span></span></div>
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f">JB</span><span class="av-b p-away"><svg viewBox="0 0 12 12"><path d="M6 3v3.2l2 1.3"/></svg></span></span><span class="who"><b>Jonas Brekke</b><span>Bay 2 · gears and chains</span></span><span class="pc" data-new><span class="pd p-away" aria-hidden="true"></span><span class="w">Away</span></span></div>
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f">MA</span><span class="av-b p-dnd"><svg viewBox="0 0 12 12"><path d="M3 6h6"/></svg></span></span><span class="who"><b>Mira Albrecht-Vasconcelos</b><span>Frame jig · wheel truing and spoke tension</span></span><span class="pc" data-new><span class="pd p-dnd" aria-hidden="true"></span><span class="w">Do not disturb</span><span>until 16:00</span><svg class="ic mk" aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">, set by hand</span></span></div>
+          <div class="lr"><span class="av s-sm hb" aria-hidden="true"><span class="av-f">TL</span><span class="av-b p-unk"></span></span><span class="who"><b>Teo Lindqvist</b><span>Apprentice</span></span><span class="pc" data-new><span class="pd p-unk" aria-hidden="true"></span><span class="w">Unknown</span></span></div>
+          <div class="lr"><span class="av s-sm" aria-hidden="true"><span class="av-f">PW</span></span><span class="who"><b>Paul Wendt</b><span>Front desk</span></span><span class="pc" data-new><svg class="ic mk" aria-hidden="true"><use href="#i-eyeoff"/></svg><span>Status hidden</span></span></div>
+        </div>
+      </div>
+      <div class="vr">
+        <div class="col sepB">
+          <p class="nsh">Bench crew</p>
+          <div class="nr"><span class="av s-xs hb" role="img" aria-label="Nadia Kraus, Available"><span class="av-f">NK</span><span class="av-b p-av"></span></span><span class="t">Nadia Kraus</span></div>
+          <div class="nr hov"><span class="av s-xs hb" role="img" aria-label="Finn Oduya, In a meeting"><span class="av-f">FO</span><span class="av-b p-mtg"></span></span><span class="t">Finn Oduya</span></div>
+          <div class="nr"><span class="av s-xs hb" role="img" aria-label="Rike Steinbach, Busy"><span class="av-f pic"></span><span class="av-b p-busy"></span></span><span class="t">Rike Steinbach</span></div>
+          <div class="nr"><span class="av s-xs hb" role="img" aria-label="Mira Albrecht-Vasconcelos, Do not disturb"><span class="av-f">MA</span><span class="av-b p-dnd"></span></span><span class="t">Mira Albrecht-Vasconcelos</span></div>
+          <div class="nr"><span class="av s-xs hb" role="img" aria-label="Teo Lindqvist, Unknown"><span class="av-f">TL</span><span class="av-b p-unk"></span></span><span class="t">Teo Lindqvist</span></div>
+        </div>
+        <p class="lab">At 22px the three <code>--destructive</code> states share one look (P2); the column's rows read the state aloud through each face's name. The second row is hovered.</p>
+        <div class="col sepB">
+          <p class="nsh">Bench crew</p>
+          <div class="nr"><span class="av s-sm hb" role="img" aria-label="Nadia Kraus, Available"><span class="av-f">NK</span><span class="av-b p-av"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span class="t">Nadia Kraus</span></div>
+          <div class="nr hov"><span class="av s-sm hb" role="img" aria-label="Finn Oduya, In a meeting"><span class="av-f">FO</span><span class="av-b p-mtg"><svg viewBox="0 0 12 12"><circle class="fl" cx="6" cy="6" r="2"/></svg></span></span><span class="t">Finn Oduya</span></div>
+          <div class="nr"><span class="av s-sm hb" role="img" aria-label="Mira Albrecht-Vasconcelos, Do not disturb"><span class="av-f">MA</span><span class="av-b p-dnd"><svg viewBox="0 0 12 12"><path d="M3 6h6"/></svg></span></span><span class="t">Mira Albrecht-Vasconcelos</span></div>
+        </div>
+        <p class="lab">The same column at 28px, where the glyphs part them.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= P5. STACK ======================= -->
+<section class="sec" id="p5">
+  <header>
+    <p class="n">Stage 9 · AvatarGroup · P5</p>
+    <h2>P5 — A stack of faces for a group or the people on a job <span class="prop">proposed, optional in the request</span></h2>
+    <p>Three faces and a counter, each later face over the one before and 28% of a face overlapped. The faces are parted the way P1 parts the badge.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">B · cut-out, no badges <span>· recommended</span></p>
+        <div class="cd pad" style="gap:14px">
+          <span class="stk sepB" role="img" aria-label="Nadia Kraus, Finn Oduya, Rike Steinbach, Jonas Brekke, Mira Albrecht-Vasconcelos and Teo Lindqvist" data-new><span class="av s-sm" aria-hidden="true"><span class="av-f">NK</span></span><span class="av s-sm" aria-hidden="true"><span class="av-f">FO</span></span><span class="av s-sm" aria-hidden="true"><span class="av-f pic"></span></span><span class="av s-sm" aria-hidden="true"><span class="av-f more">+3</span></span></span>
+          <span class="stkl"><span class="stk sepB" aria-hidden="true" data-new><span class="av s-md"><span class="av-f">NK</span></span><span class="av s-md"><span class="av-f">FO</span></span><span class="av s-md"><span class="av-f more">+4</span></span></span><span class="t" data-new><b>Nadia, Finn</b> and 4 more</span></span>
+          <p class="lab">Above: the stack alone, named by everyone in it. Below: with the sentence printed beside it, the stack is hidden from assistive technology and the sentence is read.</p>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · a ground-coloured ring round each face</p>
+        <div class="cd pad" style="gap:14px">
+          <span class="stk sepA" style="--gr:var(--card)" aria-hidden="true" data-new><span class="av s-sm"><span class="av-f">NK</span></span><span class="av s-sm"><span class="av-f">FO</span></span><span class="av s-sm"><span class="av-f pic"></span></span><span class="av s-sm"><span class="av-f more">+3</span></span></span>
+          <p class="lab">The ring is the card's colour here because the caller said so; on a hovered row it shows as in P1.</p>
+        </div>
+        <p class="colh" style="margin:6px 0 0">B with badges, to show why not</p>
+        <div class="cd pad sepB">
+          <span class="stk sepB" aria-hidden="true"><span class="av s-sm hb"><span class="av-f">NK</span><span class="av-b p-av"><svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4"/></svg></span></span><span class="av s-sm hb"><span class="av-f">FO</span><span class="av-b p-mtg"><svg viewBox="0 0 12 12"><circle class="fl" cx="6" cy="6" r="2"/></svg></span></span><span class="av s-sm hb"><span class="av-f pic"></span><span class="av-b p-busy"></span></span><span class="av s-sm"><span class="av-f more">+3</span></span></span>
+          <p class="lab">Each badge lands under the next face's edge, and the last face's badge is the only one whole.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>No badges in a stack.</b> The overlap covers them, and a stack says who, not how they are. Presence of a group's members is a list (P4).</li>
+    <li><b>The counter</b> is a face of <code>--muted</code> with <code>--foreground</code> "+3", an existing pair (12.18 at worst). It shows when there are more people than <code>max</code> (default 3); with exactly <code>max + 1</code> people the last face is drawn instead of "+1".</li>
+    <li><b>The name</b>: the stack is <code>role="img"</code> named by everyone in it, so a screen reader hears the names the counter hides. With <code>summary</code> the sentence "Nadia, Finn and 4 more" is printed beside it from the label contract, and the faces are then hidden.</li>
+    <li><b>Not measured</b>: the parting of one face from the next. Under A a ring against the gradient, under B a gap; neither can be measured, for the reason P1 gives.</li>
+  </ul>
+</section>
+
+<!-- ======================= P6. API ======================= -->
+<section class="sec" id="p6">
+  <header>
+    <p class="n">Stage 9 · P6</p>
+    <h2>P6 — The proposed API, what is reused and what is added <span class="prop">proposed</span></h2>
+    <p>Three components in one family, <code>presence</code>, in the barrel of both packages (no library). React takes the same names under the fixed translation.</p>
+  </header>
+
+  <h3 class="dh"><code>Avatar</code> (new; <code>data-slot="avatar"</code>, the badge <code>avatar-badge</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td><code>string</code></td><td>required</td><td>The person's name: the accessible name, and the initials when there is no picture (the first letter of the first two words, the user menu's rule).</td></tr>
+      <tr><td><code>src</code></td><td><code>string | null</code></td><td>—</td><td>The picture. Null, undefined or empty all mean "no picture", as <code>RecordAvatar</code>.</td></tr>
+      <tr><td><code>initials</code></td><td><code>string</code></td><td>derived</td><td>Replaces the derived initials.</td></tr>
+      <tr><td><code>size</code></td><td><code>'xs' | 'sm' | 'md' | 'lg'</code></td><td><code>'sm'</code></td><td>22, 28, 34 or 44px; the badge is 8, 10, 12 or 14px.</td></tr>
+      <tr><td><code>presence</code></td><td><code>Presence</code></td><td>—</td><td>Draws the badge. Without it, or with <code>'hidden'</code>, no badge and no state in the name.</td></tr>
+      <tr><td><code>state</code></td><td><code>string</code></td><td>—</td><td>Replaces the state word in the name, as <code>StatusDot</code>'s <code>state</code>.</td></tr>
+      <tr><td><code>decorative</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Hides the avatar from assistive technology, for a row that prints the name and the state.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">No slots and no events: presentational, no focus, no input. <code>Presence</code> is a type in core: <code>'available' | 'busy' | 'meeting' | 'away' | 'do-not-disturb' | 'unknown' | 'hidden'</code>, with the tone map beside it, so both packages read one table.</p>
+
+  <h3 class="dh"><code>PresenceChip</code> (new; <code>data-slot="presence-chip"</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>presence</code></td><td><code>Presence</code></td><td>required</td><td>The state: its dot and its word.</td></tr>
+      <tr><td><code>name</code></td><td><code>string</code></td><td>—</td><td>Draws the face form: a 20px face, the name, then the dot and the word.</td></tr>
+      <tr><td><code>src</code></td><td><code>string | null</code></td><td>—</td><td>The face's picture, in the face form.</td></tr>
+      <tr><td><code>until</code></td><td><code>string</code></td><td>—</td><td>The time the state ends, already formatted by the caller ("14:30"); printed as "until {time}".</td></tr>
+      <tr><td><code>manual</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Set by hand: the pencil, and "set by hand" read.</td></tr>
+      <tr><td><code>state</code></td><td><code>string</code></td><td>—</td><td>Replaces the label contract's word.</td></tr>
+      <tr><td><code>title</code></td><td><code>string</code></td><td>—</td><td>A tooltip that describes the chip; the chip becomes a tab stop with the focus ring, as <code>StatusDot</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">No slots and no events. <code>class</code> lands on the root.</p>
+
+  <h3 class="dh"><code>AvatarGroup</code> (new, optional in the request; <code>data-slot="avatar-group"</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>people</code></td><td><code>{ name: string; src?: string | null; initials?: string }[]</code></td><td>required</td><td>Everyone in the group, in order. Data rather than slotted avatars, so the group can count and name them.</td></tr>
+      <tr><td><code>max</code></td><td><code>number</code></td><td><code>3</code></td><td>Faces drawn before the counter.</td></tr>
+      <tr><td><code>size</code></td><td><code>'xs' | 'sm' | 'md' | 'lg'</code></td><td><code>'sm'</code></td><td>As <code>Avatar</code>.</td></tr>
+      <tr><td><code>summary</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Prints "Nadia, Finn and 4 more" beside the stack (first names: the first word of each name).</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Reused, not invented</h3>
+  <ul class="kb">
+    <li><code>record-avatar</code>: the face (the gradient, the initials ink, <code>font-bold</code>, the picture over the gradient so a broken image leaves a coloured circle). <code>user-menu</code>: the initials rule, which moves to core so both read it.</li>
+    <li><code>status-dot</code> and <code>badge</code>: STATUS_DOT_DOT and STATUS_DOT_HOLLOW for the chip's dot, <code>stateToneDotClasses</code> for the tones (available success, the three busy states danger, away warning, unknown neutral).</li>
+    <li><code>chip</code>: CHIP_BASE's shape, CHIP_LABEL's truncation, CHIP_ICON's 13px slot (the marker draws 12px inside it). <code>timer-chip</code>: the RESTING ground. <code>tooltip</code>: the titled chip.</li>
+    <li>No new role and no new token: the badge and the dot draw the state roles.</li>
+  </ul>
+
+  <h3 class="dh">Labels it adds (<code>packages/core/src/labels/presence.ts</code>, <code>PRESENCE_LABELS</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th></tr></thead>
+    <tbody>
+      <tr><td><code>presenceAvailable</code></td><td>Available</td></tr>
+      <tr><td><code>presenceBusy</code></td><td>Busy</td></tr>
+      <tr><td><code>presenceMeeting</code></td><td>In a meeting</td></tr>
+      <tr><td><code>presenceAway</code></td><td>Away</td></tr>
+      <tr><td><code>presenceDoNotDisturb</code></td><td>Do not disturb</td></tr>
+      <tr><td><code>presenceUnknown</code></td><td>Unknown</td></tr>
+      <tr><td><code>presenceHidden</code></td><td>Status hidden</td></tr>
+      <tr><td><code>presenceUntil</code></td><td>until {time}</td></tr>
+      <tr><td><code>presenceManual</code></td><td>set by hand</td></tr>
+      <tr><td><code>presenceName</code></td><td>{name}, {state}</td></tr>
+      <tr><td><code>avatarGroupMore</code></td><td>+{count}</td></tr>
+      <tr><td><code>avatarGroupSummary</code></td><td>{names} and {count} more</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Keyboard and assistive technology</h3>
+  <ul class="kb">
+    <li><b>Avatar</b>: <code>role="img"</code>, named "Nadia Kraus, Available"; with no presence or hidden, "Nadia Kraus". Never a tab stop. The badge and the face's letters are <code>aria-hidden</code>. <code>decorative</code> hides it all.</li>
+    <li><b>PresenceChip</b>: no role; read in order "Busy until 14:30, set by hand". The dot, the face and the separator are hidden. With <code>title</code> it is one tab stop, the tooltip opens on keyboard focus and on hover and is its description; Escape closes the tooltip, as everywhere.</li>
+    <li><b>AvatarGroup</b>: <code>role="img"</code> named by every person in it; with <code>summary</code> the printed sentence is read and the faces are hidden. Never a tab stop.</li>
+    <li><b>No announcement</b> when a state changes, and no animation: a caller who wants a change said raises its own live region.</li>
+    <li>Server rendering: nothing reads the document while rendering; the family goes into the server and hydration suites like any barrel family.</li>
+  </ul>
+</section>
+
+<!-- ======================= SUMMARY ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 9 · for the owner</p>
+    <h2>Summary</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>P1 Badge separation</td><td>A a ring in the ground's colour · B a cut-out</td><td><b>B</b>, on every ground with no prop</td></tr>
+      <tr><td>P2 Beyond colour</td><td>a glyph per state from the 10px badge up; the state in the accessible name</td><td>as drawn; at 22px fill against hollow only</td></tr>
+      <tr><td>P3 Chip</td><td>A filled, the timer chip's ground · B bare, the status dot's line</td><td><b>A</b>; interactive only with <code>title</code></td></tr>
+      <tr><td>P4 In context</td><td>a card's list (decorative face, chip) and the column (named face)</td><td>as drawn</td></tr>
+      <tr><td>P5 Stack</td><td>B cut-out · A ring · badges in the stack</td><td><b>B</b>, no badges, named by everyone</td></tr>
+      <tr><td>P6 API</td><td><code>Avatar</code>, <code>PresenceChip</code>, <code>AvatarGroup</code>; <code>Presence</code> in core</td><td>as tabled</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>A new <code>Avatar</code>, or <code>RecordAvatar</code> grows a person variant?</b> <code>RecordAvatar</code> already has <code>shape="round"</code> for a person's account, and adding sizes, a name and a badge to it would make a record's square carry props that mean nothing for a record. <i>Recommendation:</i> a new <code>Avatar</code>; <code>RecordAvatar</code> stays as it is, and moving the user menu, the comments, the timeline and the mention list onto <code>Avatar</code> is a later, separate change.</li>
+    <li><b>The tones: the state roles, or presence roles of their own?</b> The request asks that a theme can recolour presence and that the gate checks it. The state roles do both today, and every badge is already an entry against the page, a card, a popover and the sidebar. Optional roles (<code>--presence-available</code>, <code>--presence-busy</code>, <code>--presence-away</code>, falling back to the state roles as the info roles fall back to the primary) would let a theme part presence from success and error, at the cost of new entries in every ground and a partial-binding rule. <i>Recommendation:</i> the state roles now; optional roles only when an application needs busy not to be the error colour.</li>
+    <li><b>In a meeting: its own glyph, or busy's look?</b> It is a kind of busy, and drawing it alike is common. <i>Recommendation:</i> its own centre dot, as drawn, because the request names it as a state and the derived state is the one a person most wants to tell apart from a hand-set busy.</li>
+    <li><b>Separation: B (cut-out) or A (ring)?</b> <i>Recommendation:</i> B. It needs a CSS mask, which every supported browser draws; to check in Safari and Firefox on a picture and on a hovered row.</li>
+    <li><b>The chip: A (filled) or B (bare)?</b> <i>Recommendation:</i> A; B is <code>StatusDot</code> with other words.</li>
+    <li><b>"until": a formatted string, or a date the chip formats?</b> <i>Recommendation:</i> a string. The chip then needs no time zone and no language, and the caller already formats times for the rest of the row.</li>
+    <li><b>Is "offline" a state of its own?</b> The request lists none. <i>Recommendation:</i> no; <code>unknown</code> covers it, and <code>state="Offline"</code> renames the word where an application knows.</li>
+    <li><b>The stack's accessible name: everyone, or the printed sentence?</b> <i>Recommendation:</i> everyone when nothing is printed; the sentence when <code>summary</code> prints it. A long group is a long name; past twenty people a list is the better part.</li>
+    <li><b>Do we ship <code>AvatarGroup</code> at all?</b> The request marks it optional. <i>Recommendation:</i> yes, in the same family, without badges and without a press on the counter; a list of everyone behind "+3" is the application's popover.</li>
+  </ol>
+
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry as CLAUDE.md records it. New and unmeasured: the badge against <code>--sidebar-accent</code> for <code>--success</code>, <code>--warning</code> and <code>--destructive</code> (B on a hovered row; the <code>--muted-foreground</code> one is an entry); the ring or gap against the face's gradient (a <code>color-mix()</code> the gate refuses) and against a picture; the chip's dot against its 40% <code>--muted</code> wash (no spelling for a washed ground); the chip over the sidebar (<code>--muted-foreground</code> recorded at 4.46, <code>--foreground</code> on that wash no entry). The glyph inks are existing pairs on their fills.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The matrices: every state at every size. Written before the dark copy below.
+  var STATES=[
+    ['Available','p-av','<path d="M3 6.2l2 2 4-4.4"/>'],
+    ['Busy','p-busy',''],
+    ['In a meeting','p-mtg','<circle class="fl" cx="6" cy="6" r="2"/>'],
+    ['Away','p-away','<path d="M6 3v3.2l2 1.3"/>'],
+    ['Do not disturb','p-dnd','<path d="M3 6h6"/>'],
+    ['Unknown','p-unk',''],
+    ['Hidden','','']
+  ];
+  var SIZES=[['xs','22'],['sm','28'],['md','34'],['lg','44']];
+  function face(size,st,pic){
+    var badge=st[1]?'<span class="av-b '+st[1]+'" data-new aria-hidden="true">'+(st[2]?'<svg viewBox="0 0 12 12">'+st[2]+'</svg>':'')+'</span>':'';
+    var label='Nadia Kraus'+(st[1]?', '+st[0]:'');
+    return '<span class="av s-'+size+(st[1]?' hb':'')+'" role="img" aria-label="'+label+'"><span class="av-f'+(pic?' pic':'')+'">'+(pic?'':'NK')+'</span>'+badge+'</span>';
+  }
+  document.querySelectorAll('[data-matrix]').forEach(function(m){
+    var h='<table class="mx"><thead><tr><th></th>'+STATES.map(function(s){return '<th>'+s[0]+'</th>'}).join('')+'</tr></thead><tbody>';
+    SIZES.forEach(function(z){
+      h+='<tr><td>'+z[1]+'</td>'+STATES.map(function(s){return '<td>'+face(z[0],s,false)+'</td>'}).join('')+'</tr>';
+    });
+    h+='<tr><td>34, picture</td>'+STATES.map(function(s){return '<td>'+face('md',s,true)+'</td>'}).join('')+'</tr>';
+    m.innerHTML=h+'</tbody></table>';
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
