@@ -291,7 +291,7 @@ export type {
     SortCycle,
     TableSort,
 } from './components/data-table';
-export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';
+export { FrameCentred, FrameListDetail, FrameSidebar, FrameSplit } from './components/frames';
 // `AppearanceGroup` and `AppearanceOption` are deliberately not re-exported: they describe
 // the props of a private child component, which a consumer can neither construct nor pass
 // anything to. `AppearanceLayout` is, because it types the `layout` prop.

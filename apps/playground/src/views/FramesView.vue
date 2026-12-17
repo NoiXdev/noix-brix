@@ -110,9 +110,10 @@ const readout = (name: string): string => submitted[name] ?? 'nothing sent yet';
               its own. Below 640px of the frame's own width the brand region becomes a band above
               the form; a slot that renders nothing leaves no element behind, and the other region
               takes the whole frame. The frame takes its height from the box it sits in.
-              FrameSidebar and FrameCentred are built too, but a frame cannot be shown inside this
-              page's bordered column: they are drawn full-bleed on their own pages, /frame-sidebar
-              and /frame-centred. This page shows FrameSplit."
+              FrameSidebar, FrameListDetail and FrameCentred are built too, but a frame cannot be
+              shown inside this page's bordered column: they are drawn full-bleed on their own
+              pages, /frame-sidebar, /frame-list-detail and /frame-centred. This page shows
+              FrameSplit."
     >
         <template #variants>
             <template

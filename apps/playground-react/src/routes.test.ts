@@ -29,11 +29,11 @@ describe('the route table', () => {
     });
 
     test('lets a page with no family be a bleed page, and nothing else', () => {
-        // A route without a family is a page of the Vue catalogue's `pages` groups. The two
+        // A route without a family is a page of the Vue catalogue's `pages` groups. The three
         // frame pages are the only ones here, and both are full-bleed like their Vue routes.
         expect(
             routes.filter((route) => route.family === undefined).map((route) => route.path),
-        ).toEqual(['/frame-centred', '/frame-sidebar']);
+        ).toEqual(['/frame-centred', '/frame-sidebar', '/frame-list-detail']);
         for (const route of routes.filter((entry) => entry.family === undefined)) {
             expect(route.bleed, route.path).toBe(true);
         }

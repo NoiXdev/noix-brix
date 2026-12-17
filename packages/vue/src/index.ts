@@ -126,7 +126,7 @@ export {
     type FormFieldLabelVariant,
     type FormFieldSlotProps,
 } from './components/form-field';
-export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';
+export { FrameCentred, FrameListDetail, FrameSidebar, FrameSplit } from './components/frames';
 export { IconPicker } from './components/icon-picker';
 export { Input } from './components/input';
 export { Keycap } from './components/keycap';

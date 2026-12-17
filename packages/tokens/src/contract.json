@@ -658,7 +658,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page"
+      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background"
     },
     {
       "text": "--muted-foreground",

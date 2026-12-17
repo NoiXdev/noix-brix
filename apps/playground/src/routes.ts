@@ -655,6 +655,12 @@ export const routes = [
         component: () => import('./views/FrameSidebarView.vue'),
     },
     {
+        path: '/frame-list-detail',
+        name: 'frame-list-detail',
+        meta: { nav: 'Frame list and detail', bleed: true },
+        component: () => import('./views/FrameListDetailView.vue'),
+    },
+    {
         path: '/frame-centred',
         name: 'frame-centred',
         meta: { nav: 'Frame centred', bleed: true },

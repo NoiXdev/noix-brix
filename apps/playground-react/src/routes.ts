@@ -48,6 +48,7 @@ import { RepeatableRowsView } from './views/RepeatableRowsView';
 import { FormFieldView } from './views/FormFieldView';
 import { FrameCentredView } from './views/FrameCentredView';
 import { FrameSidebarView } from './views/FrameSidebarView';
+import { FrameListDetailView } from './views/FrameListDetailView';
 import { FramesView } from './views/FramesView';
 import { IconPickerView } from './views/IconPickerView';
 import { ImageCropDialogView } from './views/ImageCropDialogView';
@@ -188,6 +189,7 @@ export const routes: FamilyRoute[] = [
     { path: '/save-bar', family: 'save-bar', view: SaveBarView },
     { path: '/frame-centred', view: FrameCentredView, bleed: true },
     { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },
+    { path: '/frame-list-detail', view: FrameListDetailView, bleed: true },
     { path: '/frames', family: 'frames', view: FramesView },
     { path: '/icon-picker', family: 'icon-picker', view: IconPickerView },
     { path: '/image-crop-dialog', family: 'image-crop-dialog', view: ImageCropDialogView },

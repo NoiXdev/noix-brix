@@ -189,6 +189,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Jobs table', 'jobs'),
             shipped('Job record', 'job'),
             shipped('Frame sidebar', 'frame-sidebar'),
+            shipped('Frame list and detail', 'frame-list-detail'),
             shipped('Frame centred', 'frame-centred'),
         ],
     },

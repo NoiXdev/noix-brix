@@ -3,7 +3,7 @@
   "family": "frames",
   "title": "Frames",
   "group": "Structure & overlays",
-  "summary": "Page frames that lay out an application's regions: split, sidebar and centred.",
+  "summary": "Page frames that lay out an application's regions: split, sidebar, centred, and a list beside its detail.",
   "playground": {
     "vue": "/frames",
     "react": "/frames"
@@ -50,6 +50,224 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "FrameListDetail",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A list pane beside a detail pane (stage 10's approved page): the frame of an inbox, a queue or a list of records, where choosing a row shows it beside the list and a phone shows one at a time.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "An item is open: the detail is drawn, and a stacked frame shows it instead of the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The list pane's accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detailLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The detail pane's accessible name while an item is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listSize",
+            "type": "FrameListSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The list's width: 280, 340 or 400px; the start and the reset of a resizable frame.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resizable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the separator that resizes the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this width of the frame itself, one column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backTo",
+            "type": "LinkTarget",
+            "required": false,
+            "default": "undefined",
+            "description": "The back control's destination, through the link door; without it the control emits `back`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The back control's words; `listLabel` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detailScrollKey",
+            "type": "unknown",
+            "required": false,
+            "default": "undefined",
+            "description": "A value whose change scrolls the detail body to the top: the open item's id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyTitle",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The empty detail's title, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The empty detail's text, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyHidden",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no empty detail: for an empty or a failed list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listBusy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The list is loading: `aria-busy` on its pane, and no empty detail.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detailBusy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The detail is loading: `aria-busy` on its pane.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The list's width in pixels, with `resizable`. Written per key and at the end of a drag.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:listWidth"],
+        "events": [
+          {
+            "name": "update:listWidth",
+            "payload": "value: number | undefined",
+            "description": "Emitted with the new value when `listWidth` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "back",
+            "payload": "event: MouseEvent",
+            "description": "The back control was pressed and there is no `backTo`.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "list-head",
+            "props": "",
+            "description": "The list pane's head: a search, a filter, a count."
+          },
+          {
+            "name": "list",
+            "props": "",
+            "description": "The list pane's body: the rows."
+          },
+          {
+            "name": "list-foot",
+            "props": "",
+            "description": "The list pane's foot."
+          },
+          {
+            "name": "detail-head",
+            "props": "",
+            "description": "The detail pane's head row: the item's heading and its actions."
+          },
+          {
+            "name": "detail",
+            "props": "",
+            "description": "The detail pane's body, drawn while an item is open."
+          },
+          {
+            "name": "detail-foot",
+            "props": "",
+            "description": "The detail pane's foot, drawn while an item is open: a composer."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "The detail while nothing is open, in place of the empty state."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "list",
+            "type": "HTMLElement | null",
+            "description": ""
+          },
+          {
+            "name": "detail",
+            "type": "HTMLElement | null",
+            "description": ""
+          },
+          {
+            "name": "focusList",
+            "type": "() => void",
+            "description": ""
+          },
+          {
+            "name": "focusDetail",
+            "type": "() => void",
+            "description": ""
+          }
+        ]
       },
       {
         "name": "FrameSidebar",
@@ -166,7 +384,7 @@
       }
     ],
     "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { FrameCentred } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { FrameCentred, FrameListDetail } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\nconst chosen = ref<string | null>(null);\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n    <FrameListDetail\n        :open=\"chosen !== null\"\n        list-label=\"Repair jobs\"\n        :detail-label=\"chosen ?? undefined\"\n        @back=\"chosen = null\"\n    >\n        <template #list>\n            <button v-for=\"job in jobs\" :key=\"job\" type=\"button\" @click=\"chosen = job\">\n                {{ job }}\n            </button>\n        </template>\n        <template #detail>\n            <p>{{ chosen }} is on the bench.</p>\n        </template>\n    </FrameListDetail>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -221,6 +439,283 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "FrameListDetail",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A list pane beside a detail pane (stage 10's approved page): the frame of an inbox, a queue or a list of records, where choosing a row shows it beside the list and a phone shows one at a time.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "An item is open: the detail is drawn, and a stacked frame shows it instead of the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The list pane's accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detailLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The detail pane's accessible name while an item is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listSize",
+            "type": "FrameListSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The list's width: 280, 340 or 400px; the start and the reset of a resizable frame.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resizable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the separator that resizes the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The list's width in pixels, with `resizable`. The parent owns it when given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultListWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The list's starting width while the parent gives none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onListWidthChange",
+            "type": "(width: number) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the width per separator key and at the end of a drag.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this width of the frame itself, one column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backTo",
+            "type": "LinkTarget",
+            "required": false,
+            "default": null,
+            "description": "The back control's destination, through the link door; without it the control calls `onBack`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The back control's words; `listLabel` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onBack",
+            "type": "(event: MouseEvent<HTMLButtonElement>) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the back control is pressed and there is no `backTo`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called with a string `backTo` and the press for a primary press without modifier keys on the back link, so the application can route it: cancel the event and navigate. It overrides the application's link door for the back link.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "detailScrollKey",
+            "type": "unknown",
+            "required": false,
+            "default": null,
+            "description": "A value whose change scrolls the detail body to the top: the open item's id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The empty detail's title, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The empty detail's text, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyHidden",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no empty detail: for an empty or a failed list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listBusy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The list is loading: `aria-busy` on its pane, and no empty detail.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detailBusy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The detail is loading: `aria-busy` on its pane.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listHead",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The list pane's head: a search, a filter, a count.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "list",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The list pane's body: the rows.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "listFoot",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The list pane's foot.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "detailHead",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The detail pane's head row: the item's heading and its actions.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "detail",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The detail pane's body, drawn while an item is open.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "detailFoot",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The detail pane's foot, drawn while an item is open: a composer.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The detail while nothing is open, in place of the empty state.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<FrameListDetailHandle>",
+            "required": false,
+            "default": null,
+            "description": "The two body elements and the two focus moves.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "list",
+            "type": "HTMLDivElement | null",
+            "description": "The list pane's body, its scroller."
+          },
+          {
+            "name": "detail",
+            "type": "HTMLDivElement | null",
+            "description": "The detail pane's body, its scroller."
+          },
+          {
+            "name": "focusList",
+            "type": "void",
+            "description": "Focus to the list element that last held it, else the current row, else the list pane."
+          },
+          {
+            "name": "focusDetail",
+            "type": "void",
+            "description": "Focus to the detail pane."
+          }
+        ]
       },
       {
         "name": "FrameSidebar",
@@ -358,6 +853,6 @@
       }
     ],
     "types": [],
-    "example": "import { FrameCentred } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n            <p>Three repair jobs are open.</p>\n        </FrameCentred>\n    );\n}\n"
+    "example": "import { FrameCentred, FrameListDetail } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    return (\n        <>\n            <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n                <p>Three repair jobs are open.</p>\n            </FrameCentred>\n            <FrameListDetail\n                open={chosen !== null}\n                listLabel=\"Repair jobs\"\n                detailLabel={chosen ?? undefined}\n                onBack={() => setChosen(null)}\n                list={jobs.map((job) => (\n                    <button key={job} type=\"button\" onClick={() => setChosen(job)}>\n                        {job}\n                    </button>\n                ))}\n                detail={<p>{chosen} is on the bench.</p>}\n            />\n        </>\n    );\n}\n"
   }
 }

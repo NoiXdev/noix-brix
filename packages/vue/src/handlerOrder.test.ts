@@ -144,6 +144,7 @@ import Section from './components/containers/Section.vue';
 import FilePreview from './components/file-preview/FilePreview.vue';
 import FormField from './components/form-field/FormField.vue';
 import FrameCentred from './components/frames/FrameCentred.vue';
+import FrameListDetail from './components/frames/FrameListDetail.vue';
 import FrameSidebar from './components/frames/FrameSidebar.vue';
 import FrameSplit from './components/frames/FrameSplit.vue';
 import StarIcon from './components/icon/StarIcon.vue';
@@ -2355,6 +2356,8 @@ describe('where a part has no own handler', () => {
         },
         frames: {
             centred: () => h(FrameCentred, onAll(NO_OWN_EVENTS), () => 'x'),
+            'list-detail': () =>
+                h(FrameListDetail, { listLabel: 'Jobs', ...onAll(NO_OWN_EVENTS) }, () => 'x'),
             sidebar: () => h(FrameSidebar, onAll(NO_OWN_EVENTS), () => 'x'),
             split: () => h(FrameSplit, onAll(NO_OWN_EVENTS), { form: () => 'x' }),
         },

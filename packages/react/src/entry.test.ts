@@ -69,6 +69,7 @@ describe('the root barrel', () => {
             'FilterCheckMenu',
             'FormField',
             'FrameCentred',
+            'FrameListDetail',
             'FrameSidebar',
             'FrameSplit',
             'IDLE_TIMER_ORANGE_MS',

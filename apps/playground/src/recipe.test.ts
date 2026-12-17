@@ -42,6 +42,9 @@ const classTokens = (source: string): string[] =>
 /** The runs between quotes: a utility only means something together with the ones beside it. */
 const classStrings = (source: string): string[] => source.split(/['"`]/);
 
+/** The pages whose rows sit in a clipping list body and take the inset ring, by name. */
+const INSET = new Set(['views/FrameListDetailView.vue']);
+
 describe('the demo follows the control-state recipe', () => {
     const files = vueFiles('.');
 
@@ -64,6 +67,9 @@ describe('the demo follows the control-state recipe', () => {
                     continue;
                 }
                 checked += 1;
+                // The one inset ring the demo draws: a list-detail frame's row, in a list body that
+                // clips, takes the data table's activatable row ring (CLAUDE.md's seventh kind).
+                if (INSET.has(file) && tokens.includes('focus-visible:ring-inset')) continue;
                 expect(string, `${file}: a focus ring with no --background gap`).toMatch(
                     /ring-offset-background/,
                 );

@@ -53,6 +53,6 @@ describe('the catalogue', () => {
             'Foundations',
             'Patterns',
         ]);
-        expect(allEntries()).toHaveLength(108);
+        expect(allEntries()).toHaveLength(109);
     });
 });

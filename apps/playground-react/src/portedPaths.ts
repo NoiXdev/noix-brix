@@ -69,6 +69,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/save-bar', family: 'save-bar' },
     { path: '/frame-centred' },
     { path: '/frame-sidebar' },
+    { path: '/frame-list-detail' },
     { path: '/frames', family: 'frames' },
     { path: '/icon-picker', family: 'icon-picker' },
     { path: '/image-crop-dialog', family: 'image-crop-dialog' },
