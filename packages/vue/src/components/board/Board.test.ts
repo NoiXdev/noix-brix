@@ -143,10 +143,10 @@ describe('Board', () => {
         expect(waiting.style.width).toBe('272px');
         const count = waiting.querySelector('[data-slot="board-count"]')!;
         expect(count.querySelector('[aria-hidden="true"]')!.textContent).toBe('3');
-        expect(count.querySelector('.sr-only')!.textContent).toBe('3 cards');
+        expect(count.querySelector('.sr-only')!.textContent).toBe('Cards: 3');
         expect(
             column('bench').querySelector('[data-slot="board-count"] .sr-only')!.textContent,
-        ).toBe('2 cards, limit 2');
+        ).toBe('Cards: 2, limit 2');
         expect(
             column('bench').querySelector('[data-slot="board-count"] [aria-hidden]')!.textContent,
         ).toBe('2 / 2');
@@ -358,7 +358,7 @@ describe('Board', () => {
         const strip = document.querySelector<HTMLElement>('[data-slot="board-collapsed"]')!;
         expect(strip.tagName).toBe('BUTTON');
         expect(strip.getAttribute('aria-expanded')).toBe('false');
-        expect(strip.getAttribute('aria-label')).toBe('Ready for pick-up, 1 cards, collapsed');
+        expect(strip.getAttribute('aria-label')).toBe('Ready for pick-up, Cards: 1, collapsed');
         expect(column('ready')).toBeNull();
         // A collapsed column is skipped, by the focus and by a carry.
         card('1043').focus();

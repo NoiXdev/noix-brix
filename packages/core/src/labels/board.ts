@@ -4,8 +4,8 @@ import type { UiLabels } from '../labels';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const board = {
-    boardCount: '{count} cards',
-    boardCountLimit: '{count} cards, limit {limit}',
+    boardCount: 'Cards: {count}',
+    boardCountLimit: 'Cards: {count}, limit {limit}',
     boardOverLimit: '{over} over the limit of {limit}',
     boardOverLimitMove: '{column} is over its limit of {limit}.',
     boardPickedUp: '{card} picked up, {column}, position {position} of {count}.',

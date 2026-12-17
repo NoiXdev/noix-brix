@@ -35,7 +35,7 @@ describe('the board page', () => {
         );
         expect(
             container.querySelector('[data-slot="board-collapsed"]')!.getAttribute('aria-label'),
-        ).toBe('Collected, 1 cards, collapsed');
+        ).toBe('Collected, Cards: 1, collapsed');
     });
 
     it('refuses a move into Waiting for parts and takes one into Ready', async () => {

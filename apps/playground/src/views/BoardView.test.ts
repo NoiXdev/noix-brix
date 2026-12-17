@@ -31,7 +31,7 @@ describe('the board page', () => {
         expect(page.findAll('[data-slot="board"]')).toHaveLength(3);
         expect(page.find('[data-slot="board-over-limit"]').text()).toBe('1 over the limit of 4');
         expect(page.find('[data-slot="board-collapsed"]').attributes('aria-label')).toBe(
-            'Collected, 1 cards, collapsed',
+            'Collected, Cards: 1, collapsed',
         );
     });
 

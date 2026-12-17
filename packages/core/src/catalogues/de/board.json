@@ -1,6 +1,6 @@
 {
-  "boardCount": "{count} Karten",
-  "boardCountLimit": "{count} Karten, Grenze {limit}",
+  "boardCount": "Karten: {count}",
+  "boardCountLimit": "Karten: {count}, Grenze {limit}",
   "boardOverLimit": "{over} über der Grenze von {limit}",
   "boardOverLimitMove": "{column} ist über der Grenze von {limit}.",
   "boardPickedUp": "{card} aufgenommen, {column}, Position {position} von {count}.",
