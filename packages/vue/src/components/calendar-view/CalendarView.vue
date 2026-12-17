@@ -6,6 +6,7 @@ import {
     calendarDate,
     calendarEventName,
     calendarEventTime,
+    calendarGridKey,
     calendarLocale,
     calendarMonth,
     calendarRange,
@@ -407,33 +408,18 @@ function onGridKeydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (target.getAttribute('data-slot') !== 'calendar-view-day') return;
     const day = target.getAttribute('data-day')!;
-    const back = isRtl(target) ? 1 : -1;
-    // A modified arrow is the browser's (Alt+Left is back) or the reader's own shortcut.
-    if (event.key.startsWith('Arrow') && (event.altKey || event.ctrlKey || event.metaKey)) return;
-    const weekFirst = addDays(
-        day,
-        -((new Date(`${day}T00:00:00Z`).getUTCDay() - weekStartDay.value + 7) % 7),
-    );
     let next: string | null = null;
     switch (event.key) {
-        case 'ArrowLeft':
-            next = addDays(day, back);
-            break;
-        case 'ArrowRight':
-            next = addDays(day, -back);
-            break;
         case 'ArrowUp':
-            // In the week the browser keeps Up and Down, which scroll the hours.
-            if (view.value === 'month') next = addDays(day, -7);
-            break;
         case 'ArrowDown':
-            if (view.value === 'month') next = addDays(day, 7);
+            // In the week the browser keeps Up and Down, which scroll the hours.
+            if (view.value !== 'month') return;
             break;
         case 'Home':
-            next = event.ctrlKey ? range.value.start : weekFirst;
-            break;
         case 'End':
-            next = event.ctrlKey ? range.value.end : addDays(weekFirst, 6);
+            if (event.ctrlKey && !event.altKey && !event.metaKey) {
+                next = event.key === 'Home' ? range.value.start : range.value.end;
+            }
             break;
         case 'PageUp':
             next = calendarStep(view.value, day, -1);
@@ -447,8 +433,16 @@ function onGridKeydown(event: KeyboardEvent): void {
                 emit('day-open', day);
             }
             return;
-        default:
-            return;
+    }
+    if (next === null) {
+        // The arrows and Home and End are core's, one rule for both calendar grids; a modified
+        // arrow is the browser's (Alt+Left is back) or the reader's own shortcut.
+        const spot = calendarGridKey(
+            event,
+            { kind: 'day', day },
+            { weekStart: weekStartDay.value, rtl: isRtl(target) },
+        );
+        if (spot?.kind === 'day') next = spot.day;
     }
     if (next === null) return;
     event.preventDefault();
