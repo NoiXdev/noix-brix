@@ -4657,9 +4657,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   the tray were measured over the page only, not with the tray over a card or a popover.
 - **A focus move re-renders the whole board** and the tab stop is worked out per card; not measured
   at hundreds of cards per column.
-- **"1 cards"**: `boardCount` has one form; `countLabel` is the way to a singular. The strip reads
-  "collapsed" twice (its name and `aria-expanded`), and the open column's button carries no
-  `aria-expanded`; both are the page's wording.
+- **The strip reads "collapsed" twice** (its name and `aria-expanded`), and the open column's
+  button carries no `aria-expanded`; both are the page's wording.
 - **The strip is as tall as the tallest column and keeps the neutral count past its limit**, where
   the page draws it content-high; a folded column over its limit shows no warning.
 - **Announcements**: the over-limit sentence is said on every step inside a full column; a key
