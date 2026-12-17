@@ -1042,7 +1042,7 @@ describe('ResultWindow as the command palette', () => {
             ],
         },
     ];
-    const HINT = 'Type at least 2 characters to search.';
+    const HINT = 'Minimum characters to search: 2.';
     const minHint = () => q('[data-testid="result-min-query"]');
 
     // Fails if: the shipped rows move without the new props.

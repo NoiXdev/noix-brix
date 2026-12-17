@@ -20,7 +20,7 @@ describe('the result window page', () => {
         input.value = 'l';
         input.dispatchEvent(new Event('input', { bubbles: true }));
         await flushPromises();
-        expect(palette.textContent).toContain('Type at least 2 characters to search.');
+        expect(palette.textContent).toContain('Minimum characters to search: 2.');
         page.unmount();
     });
 

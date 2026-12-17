@@ -14,7 +14,7 @@ const resultWindow = {
     resultWindowHintMove: 'Move',
     resultWindowHintOpen: 'Open',
     resultWindowHintClose: 'Close',
-    resultWindowMinQuery: 'Type at least {count} characters to search.',
+    resultWindowMinQuery: 'Minimum characters to search: {count}.',
     resultWindowSearching: 'Searching…',
     resultWindowRetry: 'Try again',
 } satisfies Partial<UiLabels>;

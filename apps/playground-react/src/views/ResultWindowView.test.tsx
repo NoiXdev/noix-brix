@@ -44,9 +44,7 @@ describe('the result window page', () => {
         expect(palette.textContent).toContain('Oyelaran, Tomás');
         fireEvent.change(palette.querySelector('input')!, { target: { value: 'l' } });
         await settle();
-        expect(at('result-palette')!.textContent).toContain(
-            'Type at least 2 characters to search.',
-        );
+        expect(at('result-palette')!.textContent).toContain('Minimum characters to search: 2.');
     });
 
     it('renders its sections and the family it takes its facts from', async () => {
