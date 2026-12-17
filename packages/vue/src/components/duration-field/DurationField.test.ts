@@ -143,7 +143,7 @@ describe('DurationField', () => {
         expect(input.element.value).toBe('0:45');
         expect(heard.values).toEqual([45]);
         const status = wrapper.get('[data-slot="duration-field-status"]');
-        expect(status.text()).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+        expect(status.text()).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
         expect(input.attributes('aria-describedby')?.split(' ')).toContain(status.attributes('id'));
         await type(input, '0:4');
         expect(wrapper.find('[data-slot="duration-field-status"]').exists()).toBe(false);
@@ -430,10 +430,10 @@ describe('DurationField', () => {
             await input.setValue('0:38');
             expect(region.text()).toBe('');
             await input.trigger('blur');
-            expect(region.text()).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+            expect(region.text()).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
             vi.advanceTimersByTime(800);
             await wrapper.vm.$nextTick();
-            expect(region.text()).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+            expect(region.text()).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
         } finally {
             vi.useRealTimers();
         }

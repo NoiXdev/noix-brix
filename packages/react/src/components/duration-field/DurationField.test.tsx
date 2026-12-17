@@ -151,7 +151,7 @@ describe('DurationField', () => {
         expect(input.value).toBe('0:45');
         expect(heard.values).toEqual([45]);
         const line = status(view.container)!;
-        expect(line.textContent).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+        expect(line.textContent).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
         expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(line.id);
         type(input, '0:4');
         expect(status(view.container)).toBeNull();
@@ -484,11 +484,11 @@ describe('DurationField', () => {
             type(input, '0:38');
             expect(region.textContent).toBe('');
             blur(input);
-            expect(region.textContent).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+            expect(region.textContent).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
             act(() => {
                 vi.advanceTimersByTime(800);
             });
-            expect(region.textContent).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+            expect(region.textContent).toBe('Rounded up to a multiple of 15 min (typed 0:38).');
         } finally {
             vi.useRealTimers();
         }

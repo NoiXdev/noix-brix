@@ -336,7 +336,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.durationFieldUnitShort).toBe('h');
         expect(DEFAULT_UI_LABELS.durationFieldReading).toBe('= {duration} h');
         expect(DEFAULT_UI_LABELS.durationFieldRounded).toBe(
-            'Rounded up to the next {step} minutes (typed {typed}).',
+            'Rounded up to a multiple of {step} min (typed {typed}).',
         );
         expect(DEFAULT_UI_LABELS.durationFieldAtMost).toBe('At most {max} h.');
         expect(DEFAULT_UI_LABELS.durationFieldAtLeast).toBe('At least {min} h.');
