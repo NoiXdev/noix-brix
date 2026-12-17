@@ -9,6 +9,7 @@ import { StepperView } from './views/StepperView';
 import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { StatusDotView } from './views/StatusDotView';
+import { PresenceView } from './views/PresenceView';
 import { ProseView } from './views/ProseView';
 import { QrCodeView } from './views/QrCodeView';
 import { CardView } from './views/CardView';
@@ -140,6 +141,7 @@ export const routes: FamilyRoute[] = [
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/status-dot', family: 'status-dot', view: StatusDotView },
+    { path: '/presence', family: 'presence', view: PresenceView },
     { path: '/prose', family: 'prose', view: ProseView },
     { path: '/qr-code', family: 'qr-code', view: QrCodeView },
     { path: '/callout', family: 'callout', view: CalloutView },

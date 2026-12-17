@@ -27,6 +27,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/button', family: 'button' },
     { path: '/build-stamp', family: 'build-stamp' },
     { path: '/status-dot', family: 'status-dot' },
+    { path: '/presence', family: 'presence' },
     { path: '/prose', family: 'prose' },
     { path: '/qr-code', family: 'qr-code' },
     { path: '/callout', family: 'callout' },
