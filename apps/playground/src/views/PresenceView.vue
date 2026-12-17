@@ -122,19 +122,19 @@ const mechanic = ref('Finn Weber');
         <template #states>
             <DemoBlock
                 title="On a navigation row"
-                note="Resting on the column and on a hovered or current row's fill, which the cut-out shows round the badge."
+                note="Resting on the column and on a hovered or current row's fill, which the cut-out shows round the badge. Each face is named by its person and its state."
             >
                 <div class="bg-sidebar text-sidebar-foreground w-56 rounded-md p-2 text-sm">
                     <div class="flex items-center gap-2 rounded-md px-2 py-1.5">
-                        <Avatar name="Nadia Kraus" size="xs" presence="available" decorative />
+                        <Avatar name="Nadia Kraus" size="xs" presence="available" />
                         Nadia Kraus
                     </div>
                     <div class="bg-sidebar-accent flex items-center gap-2 rounded-md px-2 py-1.5">
-                        <Avatar name="Finn Weber" size="xs" presence="away" decorative />
+                        <Avatar name="Finn Weber" size="xs" presence="away" />
                         Finn Weber
                     </div>
                     <div class="bg-sidebar-accent flex items-center gap-2 rounded-md px-2 py-1.5">
-                        <Avatar name="Lea Brandt" size="xs" presence="busy" decorative />
+                        <Avatar name="Lea Brandt" size="xs" presence="busy" />
                         Lea Brandt
                     </div>
                 </div>
