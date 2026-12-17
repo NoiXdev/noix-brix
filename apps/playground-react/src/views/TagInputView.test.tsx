@@ -23,7 +23,7 @@ describe('the tag input page', () => {
         const inputs = Array.from(
             container.querySelectorAll<HTMLInputElement>('input[type="text"]'),
         );
-        expect(inputs.map((input) => input.placeholder)).toContain('3 of 3 tags');
+        expect(inputs.map((input) => input.placeholder)).toContain('Tags: 3 of 3');
     });
 
     it('adds a tag on Tab in the field that commits on Tab, and keeps the Tab', () => {

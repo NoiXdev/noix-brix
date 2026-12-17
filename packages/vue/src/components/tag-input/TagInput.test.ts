@@ -143,7 +143,7 @@ describe('TagInput', () => {
         expect(input().element.value).toBe('Rush!');
         expect(refusals).toEqual(['Tags take lowercase letters, digits and dashes.']);
         await nextTick();
-        expect(wrapper.get('[role="status"]').text()).toBe('2 tags added, 1 refused');
+        expect(wrapper.get('[role="status"]').text()).toBe('Tags added: 2, refused: 1');
     });
 
     it('lets a paste with no separator land as text', async () => {
@@ -209,7 +209,7 @@ describe('TagInput', () => {
             max: 3,
         });
         expect(input().attributes('readonly')).toBeDefined();
-        expect(input().attributes('placeholder')).toBe('3 of 3 tags');
+        expect(input().attributes('placeholder')).toBe('Tags: 3 of 3');
         await type(wrapper, 'more', 'Enter');
         expect(changes).toEqual([]);
         await removeButtons(wrapper)[0]!.trigger('click');
@@ -524,7 +524,7 @@ describe('TagInput', () => {
             expect(changes.at(-1)).toHaveLength(201);
             await nextTick();
             expect(wrapper.get('[role="status"]').text()).toBe(
-                '200 tags added, 1 refused. 19799 more not read: one paste adds at most 200.',
+                'Tags added: 200, refused: 1. 19799 more not read: one paste adds at most 200.',
             );
         });
 

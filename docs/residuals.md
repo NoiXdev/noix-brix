@@ -4154,7 +4154,6 @@ rather than a small change, and the first family that wires the engine is its de
 - **The duplicate's ring is not drawn under reduced motion**, as specified; the status line is then
   the only cue for which chip is meant. The owner may want the ring regardless.
 - **A paste ignores the caret and the selection**: it is appended to the text, never spliced in.
-- **"1 tags added, 1 refused"**: the paste count has one form, and the contract has no plural.
 - **A chip is keyed by its tag**, so a value the caller hands in with a repeat draws duplicate keys.
 - **Text after a refused part is dropped on the input path** (a separator inserted mid-text).
 - **The arrows between the chips' buttons follow DOM order**, so in a right-to-left page ArrowLeft

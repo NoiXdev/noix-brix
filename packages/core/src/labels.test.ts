@@ -477,13 +477,13 @@ describe('formatLabel', () => {
             'warranty is already a tag.',
         );
         expect(formatLabel(DEFAULT_UI_LABELS.tagInputPasted, { added: 2, refused: 1 })).toBe(
-            '2 tags added, 1 refused',
+            'Tags added: 2, refused: 1',
         );
         expect(formatLabel(DEFAULT_UI_LABELS.tagInputPasteDropped, { count: 9, max: 200 })).toBe(
             '9 more not read: one paste adds at most 200.',
         );
         expect(formatLabel(DEFAULT_UI_LABELS.tagInputCount, { count: 3, max: 3 })).toBe(
-            '3 of 3 tags',
+            'Tags: 3 of 3',
         );
         expect(formatLabel(DEFAULT_UI_LABELS.tagInputSuggestionHint, { term: 'wh' })).toBe(
             'Enter adds "wh" as typed; ↓ picks a suggestion.',

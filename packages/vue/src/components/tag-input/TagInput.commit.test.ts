@@ -280,7 +280,7 @@ describe('TagInput with commit', () => {
         await settle(() => second.resolve());
         expect(changes).toEqual([['rush', 'abc', 'dd']]);
         expect(input().element.value).toBe('RUSH');
-        expect(live().text()).toBe('2 tags added, 1 refused');
+        expect(live().text()).toBe('Tags added: 2, refused: 1');
     });
 
     it('keeps text that arrived with a separator while its commit waits', async () => {

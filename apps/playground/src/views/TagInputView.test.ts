@@ -26,7 +26,7 @@ describe('the tag input page', () => {
             page
                 .findAll('[data-slot="tag-input-input"]')
                 .map((input) => input.attributes('placeholder')),
-        ).toContain('3 of 3 tags');
+        ).toContain('Tags: 3 of 3');
     });
 
     it('hands a refusal to the form field and takes it away on the next keystroke', async () => {

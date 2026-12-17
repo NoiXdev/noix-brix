@@ -154,7 +154,7 @@ describe('TagInput', () => {
             'Tags take lowercase letters, digits and dashes.',
         );
         await wait();
-        expect(live().textContent).toBe('2 tags added, 1 refused');
+        expect(live().textContent).toBe('Tags added: 2, refused: 1');
     });
 
     it('lets a paste with no separator land as text', () => {
@@ -216,7 +216,7 @@ describe('TagInput', () => {
             max: 3,
         });
         expect(input().readOnly).toBe(true);
-        expect(input().placeholder).toBe('3 of 3 tags');
+        expect(input().placeholder).toBe('Tags: 3 of 3');
         type(input(), 'more', 'Enter');
         expect(onValueChange).not.toHaveBeenCalled();
         fireEvent.click(removeButtons()[0]!);
@@ -526,7 +526,7 @@ describe('TagInput', () => {
             expect(onValueChange.mock.calls.at(-1)![0]).toHaveLength(201);
             await wait();
             expect(live().textContent).toBe(
-                '200 tags added, 1 refused. 19799 more not read: one paste adds at most 200.',
+                'Tags added: 200, refused: 1. 19799 more not read: one paste adds at most 200.',
             );
         });
 
