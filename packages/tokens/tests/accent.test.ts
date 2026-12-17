@@ -96,7 +96,14 @@ describe('accentRoles', () => {
             expect(reading.passes).toBe(true);
         }
         const ring = report.roles.find((role) => role.token === '--ring')!;
-        expect(ring.readings).toHaveLength(2);
+        // Its two grounds, then the enforced entries it is drawn on whose grounds the call gives:
+        // the month navigator's ring against a card and against a popover.
+        expect(ring.readings.map((each) => each.against)).toEqual([
+            '--background',
+            '--card',
+            '--card',
+            '--popover',
+        ]);
         for (const reading of ring.readings) {
             expect(reading.ratio).toBeCloseTo(contrastRatio(roles['--ring']!, '#ffffff'), 6);
             expect(reading.min).toBe(3);

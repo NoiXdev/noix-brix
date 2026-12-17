@@ -6186,3 +6186,26 @@ againstOver, againstMix)`, which the calendar's today ring wants too), and `pars
   without) and its pass-through type still offers the key, so a consumer's value is overwritten
   without a type error. The presence chip, which has the same shape, omits it. Out of the presence
   slice's scope; the fix is the same `Omit` and an `@ts-expect-error` pin.
+
+## Month navigator: what the contract cannot spell
+
+The month navigator's grounds are entries wherever the gate can name them (CLAUDE.md, invariant 3).
+Three are not, and one size depends on the host:
+
+- **A mark's dot on a hovered day.** A day under the pointer takes the 10% `--primary` wash, and
+  the dot under its number is read against that wash. An indicator's ground is a bare role, so the
+  wash has no spelling; the dot's figures against the card, the popover, the column and the band
+  are entries.
+- **Today's ring and the focus ring on a hovered day**, for the same reason; against the unwashed
+  grounds both are entries. Today's ring in light is recorded under 3:1 in kingfisher against the
+  column (2.91) and the band (2.78), with the date fields' panel's ring, which it is.
+- **A day of another month** is the panel's `text-muted-foreground/60`, and an unavailable day its
+  `/50` with a strike: halved inks, which no entry measures, as in the panel.
+- **The touch size's width.** A day is 48px high under the touch control size and the root is at
+  most 352px (394px with week numbers), so seven days are 48 wide only where the host gives the
+  root that room. In a narrower column a day takes its seventh and falls under 48 wide, as the
+  phone sheet's do on a narrow screen. `control-size-targets.test.ts` holds the height only. A
+  pressable week number is 48 high in its 40px column (`UNDER`).
+
+**Repair:** the ground spelled as a wash for an indicator, which the presence family and the
+calendar's today ring want too.

@@ -286,9 +286,18 @@
     }
   ],
   "optionalRoles": [
-    { "token": "--info", "fallback": "--primary" },
-    { "token": "--info-foreground", "fallback": "--primary-foreground" },
-    { "token": "--info-on-wash", "fallback": "--primary-on-wash" }
+    {
+      "token": "--info",
+      "fallback": "--primary"
+    },
+    {
+      "token": "--info-foreground",
+      "fallback": "--primary-foreground"
+    },
+    {
+      "token": "--info-on-wash",
+      "fallback": "--primary-on-wash"
+    }
   ],
   "series": {
     "tokens": ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"],
@@ -340,7 +349,8 @@
       "text": "--primary-foreground",
       "on": "--primary",
       "over": "--primary",
-      "min": 4.5
+      "min": 4.5,
+      "site": "month-navigator/ — the selected day's number on its --primary fill"
     },
     {
       "text": "--warning-on-wash",
@@ -417,7 +427,7 @@
       },
       "min": 4.5,
       "enforced": false,
-      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment \u2014 a darker ink, or an inversion to a filled button \u2014 which is a palette decision rather than a code fix, and it is open with the owner.",
+      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment — a darker ink, or an inversion to a filled button — which is a palette decision rather than a code fix, and it is open with the owner.",
       "recorded": [3.83, 4.68]
     },
     {
@@ -432,7 +442,7 @@
       },
       "min": 4.5,
       "enforced": false,
-      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment \u2014 a darker ink, or an inversion to a filled button \u2014 which is a palette decision rather than a code fix, and it is open with the owner. On a panel it is the worst host: 3.58.",
+      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment — a darker ink, or an inversion to a filled button — which is a palette decision rather than a code fix, and it is open with the owner. On a panel it is the worst host: 3.58.",
       "recorded": [3.58, 4.68]
     },
     {
@@ -449,7 +459,8 @@
       "text": "--muted-foreground",
       "on": "--sidebar",
       "over": "--sidebar",
-      "min": 4.5
+      "min": 4.5,
+      "site": "month-navigator/ — the weekday heads, a week number and a chevron at rest"
     },
     {
       "text": "--sidebar-foreground",
@@ -531,7 +542,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band"
     },
     {
       "text": "--muted-foreground",
@@ -545,7 +556,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card; month-navigator/ — the weekday heads, a week number and a chevron at rest"
     },
     {
       "text": "--background",
@@ -559,7 +570,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page"
     },
     {
       "text": "--foreground",
@@ -654,7 +665,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest"
     },
     {
       "text": "--accent-foreground",
@@ -822,7 +833,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground"
+      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number in a popover"
     },
     {
       "text": "--primary",
@@ -837,7 +848,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover"
+      "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover; month-navigator/ — a hovered chevron's glyph in a popover"
     },
     {
       "text": "--muted-foreground",
@@ -878,7 +889,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge"
+      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page"
     },
     {
       "text": "--code-foreground",
@@ -1007,6 +1018,52 @@
       "over": "--muted",
       "min": 4.5,
       "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light"
+    },
+    {
+      "text": "--foreground",
+      "on": "--popover",
+      "over": "--popover",
+      "min": 4.5,
+      "site": "month-navigator/ — a day's number, the title and a week number's hover ink in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
+    },
+    {
+      "text": "--foreground",
+      "on": "--sidebar",
+      "over": "--sidebar",
+      "min": 4.5,
+      "site": "month-navigator/ — a day's number and the title in a navigation column: --foreground on --sidebar, 14.11 at worst (graphite dark)"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark)"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--sidebar",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "month-navigator/ — a hovered day's number, and a hovered week number, in a navigation column: --foreground on the 10% --primary hover wash over --sidebar, 12.02 at worst (graphite dark)"
+    },
+    {
+      "text": "--primary",
+      "on": "--primary",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "month-navigator/ — a hovered chevron's glyph on a card, --primary on its 10% --primary wash over --card, 5.03 at worst (noix light); a glyph, held to the text floor because the gate has no glyph-on-wash shape. Over a popover it is the calendar's Today entry"
+    },
+    {
+      "text": "--primary",
+      "on": "--primary",
+      "over": "--sidebar",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "month-navigator/ — a hovered chevron's glyph in a navigation column, --primary on its 10% --primary wash over --sidebar, 4.78 at worst (noix light); a glyph, held to the text floor"
     }
   ],
   "indicators": [
@@ -1014,7 +1071,7 @@
       "ink": "--input",
       "against": "--background",
       "min": 3,
-      "site": "button/index.ts:27 \u2014 the outline button, written dark:border-input, so light draws no such edge",
+      "site": "button/index.ts:27 — the outline button, written dark:border-input, so light draws no such edge",
       "modes": {
         "light": null
       },
@@ -1026,7 +1083,7 @@
       "ink": "--input",
       "against": "--card",
       "min": 3,
-      "site": "button/index.ts:27 \u2014 the same edge where the button sits on a card",
+      "site": "button/index.ts:27 — the same edge where the button sits on a card",
       "modes": {
         "light": null
       },
@@ -1038,7 +1095,7 @@
       "ink": "--border",
       "against": "--background",
       "min": 3,
-      "site": "tabs/Tabs.vue:109 \u2014 the resting pill's edge; pagination/Pagination.vue:206 \u2014 the pager's container; keycap/Keycap.vue \u2014 a key's edge, read on the page",
+      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.57]
@@ -1047,7 +1104,7 @@
       "ink": "--border",
       "against": "--muted",
       "min": 3,
-      "site": "keycap/Keycap.vue \u2014 a key's edge, read against its own --muted face and against a --muted surface the keycap is placed on",
+      "site": "keycap/Keycap.vue — a key's edge, read against its own --muted face and against a --muted surface the keycap is placed on",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.15, 1.37]
@@ -1056,7 +1113,7 @@
       "ink": "--border",
       "against": "--card",
       "min": 3,
-      "site": "appearance-picker/AppearancePicker.vue:375 \u2014 divide-border between rows on a card; row-actions/RowActions.vue:222 \u2014 a row rule",
+      "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.43]
@@ -1067,7 +1124,7 @@
       "over": "--primary",
       "against": "--primary",
       "min": 3,
-      "site": "split-button/SplitButton.vue:103 \u2014 border-l-primary-foreground/35, the join between the two halves",
+      "site": "split-button/SplitButton.vue:103 — border-l-primary-foreground/35, the join between the two halves",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.74, 2.63]
@@ -1078,7 +1135,7 @@
       "over": "--background",
       "against": "--card",
       "min": 3,
-      "site": "card/Card.vue:22, dialog/Dialog.vue:211, select/SelectContent.vue:44, menu/menuClasses.ts, appearance-picker/AppearancePicker.vue:375 \u2014 ring-foreground/10, read against the panel it rings",
+      "site": "card/Card.vue:22, dialog/Dialog.vue:211, select/SelectContent.vue:44, menu/menuClasses.ts, appearance-picker/AppearancePicker.vue:375 — ring-foreground/10, read against the panel it rings",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.13, 1.24]
@@ -1100,7 +1157,7 @@
       "over": "--muted",
       "against": "--muted",
       "min": 3,
-      "site": "appearance-picker/AppearanceSegment.vue:145 \u2014 ring-foreground/25 on the swatch, read against the group's bg-muted behind it",
+      "site": "appearance-picker/AppearanceSegment.vue:145 — ring-foreground/25 on the swatch, read against the group's bg-muted behind it",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.7, 2.23]
@@ -1111,7 +1168,7 @@
       "over": "--muted",
       "against": "--primary",
       "min": 3,
-      "site": "appearance-picker/AppearanceSegment.vue:145 \u2014 the same ring, read against the --primary fill it circles",
+      "site": "appearance-picker/AppearanceSegment.vue:145 — the same ring, read against the --primary fill it circles",
       "enforced": false,
       "why": "Clears 3:1 against the fill in five of the six theme/mode pairs and misses in graphite dark; off the diagonal the graphite swatch misses in every dark mode, because the swatch carries the offered theme while the ground is the current one. Recorded with the other edges, since it is the same palette decision.",
       "recorded": [2.65, 5.18]
@@ -1123,7 +1180,7 @@
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the inset ring marking today, on the popover surface the panel sits on; calendar-view/ \u2014 the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode"
+      "site": "date-picker/CalendarPanel.vue:211 — the inset ring marking today, on the popover surface the panel sits on; calendar-view/ — the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode; month-navigator/ — today's inset ring on a day, in a popover and on a card"
     },
     {
       "ink": "--brand-alt-light",
@@ -1132,7 +1189,7 @@
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the same ring in dark mode, which takes the lighter role; calendar-view/ \u2014 the same ring on today's number in dark mode, on a card"
+      "site": "date-picker/CalendarPanel.vue:211 — the same ring in dark mode, which takes the lighter role; calendar-view/ — the same ring on today's number in dark mode, on a card; month-navigator/ — today's inset ring on a day, in a popover and on a card"
     },
     {
       "ink": "--brand-alt",
@@ -1141,7 +1198,7 @@
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the today ring on a selected day, read against the --primary fill it sits on",
+      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day, read against the --primary fill it sits on",
       "enforced": false,
       "why": "Under 3:1 in light mode in graphite (1.70) and noix (1.05); kingfisher clears it (3.08). The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
       "recorded": [1.05, 3.08]
@@ -1153,7 +1210,7 @@
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the today ring on a selected day in dark mode, read against the --primary fill it sits on",
+      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day in dark mode, read against the --primary fill it sits on",
       "enforced": false,
       "why": "Under 3:1 in dark mode in every theme: kingfisher 1.53, graphite 1.21, noix 1.03. The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
       "recorded": [1.03, 1.53]
@@ -1188,7 +1245,7 @@
       "ink": "--ring",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor"
+      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column"
     },
     {
       "ink": "--ring",
@@ -1236,7 +1293,7 @@
       "ink": "--success",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of a plain toast, read against the toast's own --popover panel; presence/ — an Avatar's available badge, read through the cut-out round it in a popover or a dialog"
+      "site": "toast/ToastHost.vue — the countdown bar of a plain toast, read against the toast's own --popover panel; presence/ — an Avatar's available badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
     },
     {
       "ink": "--primary",
@@ -1248,7 +1305,7 @@
       "ink": "--success",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along"
+      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band"
     },
     {
       "ink": "--primary",
@@ -1260,19 +1317,19 @@
       "ink": "--destructive",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
     },
     {
       "ink": "--destructive",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on; month-navigator/ — a mark's dot on the --muted band"
     },
     {
       "ink": "--muted",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel",
+      "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel; month-navigator/ — the shown range's opaque --muted band in a popover",
       "enforced": false,
       "why": "The unfilled track of a progress bar, read against the panel behind it. `--muted` is a deliberately faint tint of the surface in every theme, so the track reads 1.09 to 1.18 in all three themes and both modes, under 3:1 everywhere. The track is not what carries the progress: the filled part is the enforced entries above, and the bar's length against the track's carries the amount, so the track is measured to keep a theme that bound `--muted` to the panel's own value (1.00, a bar with no visible extent) from passing unnoticed.",
       "recorded": [1.09, 1.18]
@@ -1287,7 +1344,7 @@
       "ink": "--muted",
       "against": "--card",
       "min": 3,
-      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in; slider/ — the track (`bg-muted`), read against the card it lies on",
+      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in; slider/ — the track (`bg-muted`), read against the card it lies on; month-navigator/ — the shown range's opaque --muted band on a card",
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]
@@ -1308,13 +1365,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
     },
     {
       "ink": "--success",
@@ -1326,13 +1383,13 @@
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
     },
     {
       "ink": "--muted-foreground",
@@ -1344,7 +1401,7 @@
       "ink": "--destructive",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column"
+      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
     },
     {
       "ink": "--destructive",
@@ -1356,7 +1413,7 @@
       "ink": "--muted-foreground",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column"
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
     },
     {
       "ink": "--muted-foreground",
@@ -1368,13 +1425,13 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band"
     },
     {
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
     },
     {
       "ink": "--border",
@@ -1389,7 +1446,7 @@
       "ink": "--muted",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the neutral count's fill, read against the --sidebar column",
+      "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column",
       "enforced": false,
       "why": "The fill of a neutral navigation count, `--muted` on the `--sidebar` column. It reads 1.03 to 1.18 across the three themes and both modes, under 3:1 everywhere, and that is what the fill is for: a faint opaque tint that gives the number a ground which is the same on the column, on a hovered row and on the current row. The number is what carries the count, and its ink is the gated `--foreground` on `--muted` pair, so the fill is measured only to catch a theme that bound `--muted` to the column's own value (1.00, a count with no ground) instead of shipping it unnoticed.",
       "recorded": [1.03, 1.18]
@@ -1453,13 +1510,13 @@
       "ink": "--success",
       "against": "--sidebar",
       "min": 3,
-      "site": "status-dot/StatusDot.vue — the fine dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 5.16 at worst, graphite light; presence/ — an Avatar's available badge, read through the cut-out round it on a navigation column"
+      "site": "status-dot/StatusDot.vue — the fine dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 5.16 at worst, graphite light; presence/ — an Avatar's available badge, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
     },
     {
       "ink": "--warning",
       "against": "--sidebar",
       "min": 3,
-      "site": "status-dot/StatusDot.vue — the slow dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.72 at worst, graphite light; presence/ — an Avatar's away badge, read through the cut-out round it on a navigation column"
+      "site": "status-dot/StatusDot.vue — the slow dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.72 at worst, graphite light; presence/ — an Avatar's away badge, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
     },
     {
       "ink": "--success",
@@ -1504,19 +1561,19 @@
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md)"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card"
     },
     {
       "ink": "--info",
       "against": "--popover",
       "min": 3,
-      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry"
+      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover"
     },
     {
       "ink": "--info",
       "against": "--sidebar",
       "min": 3,
-      "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column, and a bare dot on the column. Unbound, --info reads as --primary; this entry replaced the --primary against --sidebar entry, whose only site this was"
+      "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column, and a bare dot on the column. Unbound, --info reads as --primary; this entry replaced the --primary against --sidebar entry, whose only site this was; month-navigator/ — a mark's dot in a navigation column"
     },
     {
       "ink": "--info",
@@ -1533,13 +1590,13 @@
       "ink": "--warning",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog"
+      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
     },
     {
       "ink": "--warning",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along"
+      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band"
     },
     {
       "ink": "--muted",
@@ -1620,6 +1677,78 @@
       "against": "--sidebar-accent",
       "min": 3,
       "site": "presence/ — an Avatar's busy, in a meeting and do not disturb badges on a hovered or current navigation row, read against the row's --sidebar-accent fill, which the cut-out round the badge shows; 4.50 at worst, kingfisher light"
+    },
+    {
+      "ink": "--brand-alt",
+      "against": "--sidebar",
+      "min": 3,
+      "modes": {
+        "dark": null
+      },
+      "site": "month-navigator/ — today's inset ring in light, on a day in a navigation column",
+      "enforced": false,
+      "recorded": [2.91, 5.79],
+      "why": "The today ring the date fields' panel draws, read against the navigation column: --brand-alt reads 2.91 in kingfisher light, under 3:1, and 5.35 and 5.79 in graphite and noix. It is the panel's ring unchanged, which the approved page keeps as one decision with the panel's; the day's name says \"today\" and aria-current marks it, so the ring is not the only cue. It travels with the owner's ring and rung decisions (CLAUDE.md, invariant 3)."
+    },
+    {
+      "ink": "--brand-alt-light",
+      "against": "--sidebar",
+      "min": 3,
+      "modes": {
+        "light": null
+      },
+      "site": "month-navigator/ — today's inset ring in dark, on a day in a navigation column: --brand-alt-light against --sidebar, 7.28 at worst (noix dark)"
+    },
+    {
+      "ink": "--brand-alt",
+      "against": "--muted",
+      "min": 3,
+      "modes": {
+        "dark": null
+      },
+      "site": "month-navigator/ — today's inset ring in light, on a day inside the shown range's --muted band",
+      "enforced": false,
+      "recorded": [2.78, 5.58],
+      "why": "The today ring on the band the navigator draws for the range the main view shows: --brand-alt reads 2.78 in kingfisher light against --muted, under 3:1, and 5.21 and 5.58 in graphite and noix. The day's name and aria-current carry today; the ring is the panel's and moves with it."
+    },
+    {
+      "ink": "--brand-alt-light",
+      "against": "--muted",
+      "min": 3,
+      "modes": {
+        "light": null
+      },
+      "site": "month-navigator/ — today's inset ring in dark, on a day inside the shown range's --muted band: --brand-alt-light against --muted, 6.28 at worst (noix dark)"
+    },
+    {
+      "ink": "--info",
+      "against": "--muted",
+      "min": 3,
+      "site": "month-navigator/ — an info mark's dot on a day inside the shown range's --muted band, 5.32 at worst (noix light), the reading of --primary against --muted while the info roles are unbound"
+    },
+    {
+      "ink": "--primary-foreground",
+      "against": "--primary",
+      "min": 3,
+      "site": "month-navigator/ — a mark's dot on the selected day, which every tone turns to --primary-foreground on the --primary fill, 5.79 at worst (noix light); the same roles are the pair a selected day's number reads on"
+    },
+    {
+      "ink": "--ring",
+      "against": "--card",
+      "min": 3,
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light)"
+    },
+    {
+      "ink": "--ring",
+      "against": "--popover",
+      "min": 3,
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue)"
+    },
+    {
+      "ink": "--ring",
+      "against": "--muted",
+      "min": 3,
+      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light)"
     }
   ]
 }

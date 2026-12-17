@@ -426,6 +426,21 @@ describe('control size CSS beside a page density', () => {
         ).toEqual([]);
     });
 
+    it('needs no twin for the month navigator, on which density sets nothing', () => {
+        // A navigator is a control, not a table or a page (stage 10, M5): no density rule names
+        // one of its parts.
+        expect(
+            naming([
+                'month-navigator',
+                'month-navigator-day',
+                'month-navigator-nav',
+                'month-navigator-week',
+                'month-navigator-week-col',
+                'month-navigator-mark',
+            ]),
+        ).toEqual([]);
+    });
+
     it("keeps the row kebab's glyph and its cell's padding beside a table density", () => {
         // Density sets the cell's block padding and, when dense, the kebab's type; touch drops the
         // actions cell's padding to 0 and keeps the kebab's 18px glyph, each a rule that outranks

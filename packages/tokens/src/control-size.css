@@ -45,7 +45,8 @@
    notification list's head and its mark-all button have no slot, and their markup is pinned as
    it was before this axis reached them, so they alone are named by a test id, from the panel:
    `:has(> [data-testid='notification-status']) > div:first-child` for the head and
-   `[data-testid='notification-read-all']` for the button. Five attributes
+   `[data-testid='notification-read-all']` for the button. The month navigator's root is read
+   from its week column, `:has([data-slot='month-navigator-week-col'])`. Five attributes
    beside a slot tell parts or layouts of one family apart: `data-rail` on the navigation column
    that is a rail, `data-trigger` on the user menu's row and avatar triggers, `data-layout` on
    the calendar panel (one month, two, or the phone sheet), `data-view` on the calendar view
@@ -541,6 +542,51 @@
     [data-slot='calendar-panel'][data-layout='sheet']
     [data-slot='calendar-day'] {
     min-width: 0;
+}
+
+/* ---- The month navigator: the calendar's 48 x 48 days and month buttons ------------
+   Stage 10's approved page (M5): the date fields' panel's touch size, on a family drawn in
+   place rather than in a popover. A day is 48px high with the panel's 18px type, and the root
+   that holds seven of them and the grid's 8 x 2px spacing is 352px, `22rem`, at most; with the
+   ISO week column (40px at this size, `2.5rem`, and one more 2px of spacing) 394px,
+   `24.625rem`, which the root reads from its column, `:has([data-slot='month-navigator-week-col'])`.
+   The width follows the container up to that, so in a narrower column a day takes its seventh
+   and falls under 48 wide, as the phone sheet's days do on a narrow screen; its height stays 48
+   (`docs/residuals.md`). The chevrons are 48 x 48 and the title 16px; a pressable week number is
+   48 high in its 40px column with 13px type. The mark grows to 6px, 7px over the day's foot, and
+   the number moves up by half of it and 1px, as the page draws it. */
+[data-brix-control-size='touch'] [data-slot='month-navigator'] {
+    max-width: 22rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='month-navigator']:has([data-slot='month-navigator-week-col']) {
+    max-width: 24.625rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-week-col'] {
+    width: 2.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-day'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-nav'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-title'] {
+    font-size: 1rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-week'] {
+    min-height: 3rem;
+    font-size: 0.8125rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-mark'] {
+    bottom: 0.4375rem;
+    width: 0.375rem;
+    height: 0.375rem;
+}
+[data-brix-control-size='touch'] [data-slot='month-navigator-number'] {
+    top: -0.25rem;
 }
 
 /* ---- The time picker: 48px rows, a clock 48 wide ------------------------------

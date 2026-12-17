@@ -184,6 +184,11 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='notification-retry']": {},
     "[data-slot='notification-row'] > button:first-child": {},
     "[data-slot='notification-row'] > button:not(:first-child)": { width: true },
+    // The month navigator, as stage 10's page draws it: a day 48px high (its width is the root's
+    // seventh, 48 at the root's 352px and under it in a narrower column, `docs/residuals.md`) and
+    // the chevrons 48 x 48.
+    "[data-slot='month-navigator-day']": {},
+    "[data-slot='month-navigator-nav']": { width: true },
 };
 
 /**
@@ -265,6 +270,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='calendar-view-event'][data-kind='block']": {
         declares: { 'min-height': '2rem' },
         why: "a 32px floor under the block's computed height",
+    },
+    // A pressable week number, 48 high in the week column the page draws 40px wide.
+    "[data-slot='month-navigator-week']": {
+        declares: { 'min-height': '3rem', 'font-size': '0.8125rem' },
+        why: "48 x 40: 48px high in the approved page's 40px week column",
     },
     "[data-slot='switch']": {
         declares: { width: '3.5rem', height: '2rem' },
@@ -402,6 +412,14 @@ const NOT_A_TARGET = new Set([
     "[data-slot='notification-list-after'] > h3",
     // The bell's marker, a dot that is read, not pressed.
     "[data-slot='notification-list-marker']",
+    // The month navigator's width, its week column, its title, a mark's dot and a day's number:
+    // read, not pressed.
+    "[data-slot='month-navigator']",
+    "[data-slot='month-navigator']:has([data-slot='month-navigator-week-col'])",
+    "[data-slot='month-navigator-week-col']",
+    "[data-slot='month-navigator-title']",
+    "[data-slot='month-navigator-mark']",
+    "[data-slot='month-navigator-number']",
 ]);
 
 describe('touch hit targets', () => {
