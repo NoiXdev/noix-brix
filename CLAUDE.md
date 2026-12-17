@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **88**
-`pairs`, ink on a ground at 4.5:1, **73** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **76** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -644,7 +644,7 @@ pairing "The row under the pointer" above leaves to the owner. At rest the ink i
 8.84 5.58 5.32 6.47, noix light the thinnest. Figures are the gate's own, pair path, in all three
 themes and both dark preludes.
 
-**Six indicators arrived with the slider**, the sixty-eighth to the seventy-third and last of
+**Six indicators arrived with the slider**, the sixty-eighth to the seventy-third of
 `indicators`, all recorded and none enforced, because none of them carries a cue alone. The first is the
 track against the page, `--muted` against `--background`, at 1.09 1.31 1.09 1.26 1.09 1.27 in house
 order: a track is a faint tint of its ground, as the toast's is of its panel, and against a card it
@@ -664,6 +664,21 @@ and the track (4.50, kingfisher light); the value, `--foreground` on the page an
 14.11 at worst, graphite dark); and the end labels and the marker's caption, `--muted-foreground` on
 the page and on a card (4.73 at worst, kingfisher light). Figures are the gate's own, indicator path
 for the indicators and pair path for the pairs, in all three themes and both dark preludes.
+
+**Three indicators arrived with the presence family**, the seventy-fourth to the seventy-sixth and
+last of `indicators`, all enforced at 3:1: an `Avatar`'s badge on a hovered or current navigation
+row, read against the row's `--sidebar-accent` fill, which the cut-out round the badge shows. In
+house order `--success` (available) reads 5.03 7.86 4.71 7.52 4.84 7.70, `--warning` (away) 4.60
+8.11 4.32 7.75 4.43 7.94 and `--destructive` (busy, in a meeting, do not disturb) 4.50 5.26 5.65
+5.04 5.02 5.91, light the thinnest but in graphite for the danger badge. The unknown badge's hollow
+ring on that fill is the rail count dot's `--muted-foreground` entry. Everything else the family
+reads by was an entry already and names it as a site: the badge against the page, a card, the
+column and a popover; the glyphs on their fills (`--success-foreground` on `--success`,
+`--warning-foreground` on `--warning`, `--background` on a solid `--destructive`); the chip's words
+on its 40% `--muted` wash over the page, a card and a popover; and the stack's counter,
+`--foreground` on `--muted`. The badge against the face's gradient or a picture, the chip's dot on
+its wash, and the chip over a sidebar have no spelling and are in `docs/residuals.md`. Figures are
+the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 

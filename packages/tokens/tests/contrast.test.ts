@@ -297,7 +297,13 @@ describe('the contrast gate', () => {
     it('measures the success family, in both of the shapes the warning family uses', () => {
         expect(pairs).toEqual(
             expect.arrayContaining([
-                { text: '--success-foreground', on: '--success', over: '--success', min: 4.5 },
+                // The entry names its site (the presence badge's tick), which is not the shape.
+                expect.objectContaining({
+                    text: '--success-foreground',
+                    on: '--success',
+                    over: '--success',
+                    min: 4.5,
+                }),
                 {
                     text: '--success-on-wash',
                     on: '--success',

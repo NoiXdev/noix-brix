@@ -6131,3 +6131,28 @@ right-to-left, the React playground, Safari and Firefox.
 sizes, right-to-left and in Safari and Firefox, by pointer and by keyboard: a thumb on the marker,
 a marker near each end with a long caption, two thumbs met and dragged apart in each direction,
 and Home and End on each thumb of a range.
+
+## Presence: what the contract cannot spell
+
+The presence family's badge and chip read on grounds no `contract.json` entry can name. Each was
+measured nowhere, and each is named here so that a later schema change knows what to reach for.
+
+- **The badge's gap against the face.** The face is cut out round the badge (the approved P1 B), so
+  the gap shows whatever the avatar sits on: the badge is read against that ground, which is an
+  entry on the page, a card, the column, a hovered row and a popover. What the gap itself parts the
+  badge from is the face's gradient, whose far stop is a `color-mix()` the gate refuses (invariant
+  3's second limit), or a picture, which is content and no role. Neither can be measured.
+- **The badge on any other ground a host puts the avatar on**: a selected table row's wash, a chat
+  bubble, a code surface. An indicator's `against` is a bare role, so a washed ground has no
+  spelling, and a ground the family cannot know is the host's to measure.
+- **The chip's dot and its pencil on the chip's 40% `--muted` wash.** The words on that wash are
+  entries over the page, a card and a popover; the dot and the glyph, read against the wash, are
+  not, because an indicator's ground is a bare role. The timer chip's dot is in the same place.
+- **The chip over a navigation column.** `--muted-foreground` on that wash over `--sidebar` is the
+  recorded idle-chip entry at 4.46, under 4.5, and `--foreground` on it has no entry.
+- **The initials on the face** are `RecordAvatar`'s ink on its gradient, held at 4.5:1 by hand in
+  that component's docblock and by no entry, for the same `color-mix()` reason.
+
+**Repair:** a ground spelled as a wash for an indicator (the ground read as `wash(against,
+againstOver, againstMix)`, which the calendar's today ring wants too), and `parseColor` reading
+`color-mix(in oklab, <colour> <share>, <colour>)`, which is a change to the shipped colour maths.
