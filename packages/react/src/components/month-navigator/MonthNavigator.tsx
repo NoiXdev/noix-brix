@@ -17,6 +17,7 @@ import {
 } from '@noix-dev/brix-core';
 import {
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -33,6 +34,7 @@ import { useDateDefaults } from '../date-picker/dateDefaults';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import {
     MONTH_NAVIGATOR_CELL,
+    MONTH_NAVIGATOR_CHEVRON,
     MONTH_NAVIGATOR_DAY,
     MONTH_NAVIGATOR_DAY_BAND,
     MONTH_NAVIGATOR_DAY_BAND_END,
@@ -127,9 +129,12 @@ function nowOf(now: number | string | undefined, clock: number): number {
  *
  * Two models under the fixed prop translation: `date`, the selected day ('YYYY-MM-DD'; none when
  * not given, or when it is not a day), and `month`, the month on show ('YYYY-MM'; the date's,
- * else today's). When the date changes, the month follows it and asks for it through
- * `onMonthChange`. A press, or Enter or Space, on an available day asks for that day; the
- * chevrons, the page keys and the arrows past the month's edge ask for a month.
+ * else today's). The fill is `date`, or with `defaultDate` the component's own day: a press, or
+ * Enter or Space, on an available day asks for that day through `onDateChange`, and with neither
+ * `date` nor `defaultDate` nothing is filled, so a host that uses the navigator only to move a
+ * view decides what a press means. When the date changes, the month follows it before the next
+ * paint and asks for it through `onMonthChange`; the chevrons, the page keys and the arrows past
+ * the month's edge ask for a month.
  *
  * `marks` are read raw, as the calendar view reads its events: give a new array to change them. A
  * day with several marks draws one dot in the most urgent tone among them, and its name says the
@@ -139,17 +144,19 @@ function nowOf(now: number | string | undefined, clock: number): number {
  * shorter than the month on show; the calendar view's `onRangeChange` payload fits it as it is.
  *
  * Today is the day `now` falls on in `timeZone` (else the date defaults' zone, else the
- * runtime's), read again every minute without `now`. The language and the week start are read as
- * the calendar view reads them.
+ * runtime's), read again every minute without `now`, and at once when `now` stops being given.
+ * The language and the week start are read as the calendar view reads them.
  *
  * The grid is one tab stop: the selected day in the month on show, else today there, else the
  * month's first available day. The arrows move a day in the reading direction and Up and Down a
  * week, Home and End go to the week's ends, PageUp and PageDown a month keeping the day and a year
  * with Shift; a move past `min` or `max` stops at it, and an arrow with Alt, Ctrl or Meta is left to
  * the browser. With `weekNumbers` and `onWeekSelect`, each week's number is a button in the same
- * tab stop: ArrowLeft on a week's first day reaches it, ArrowRight returns, Up and Down move
- * between numbers. A polite status line says the title when the month changes. A consumer's `ref`
- * and props land on the root.
+ * tab stop: ArrowLeft on a week's first available day reaches it, ArrowRight returns, Up and Down
+ * move between the six numbers and stop at the first and the last, and Enter or Space asks for the
+ * week once however long it is held. A week wholly past `min` or `max` has its number disabled.
+ * The chevrons mirror in a right-to-left reading direction. A polite status line says the title
+ * when the month changes. A consumer's `ref` and props land on the root.
  */
 export function MonthNavigator({
     date: dateProp,
@@ -181,6 +188,13 @@ export function MonthNavigator({
     // --- the clock -------------------------------------------------------------------------
     const [navigatorClock, setNavigatorClock] = useState(() => Date.now());
     const ticks = now === undefined;
+    // When `now` goes away the clock is read at once, while rendering (React's pattern for state
+    // that follows a prop), rather than a minute later at the next tick.
+    const [tickedFor, setTickedFor] = useState(ticks);
+    if (tickedFor !== ticks) {
+        setTickedFor(ticks);
+        if (ticks) setNavigatorClock(() => Date.now());
+    }
     useEffect(() => {
         if (!ticks) return undefined;
         const ticking = setInterval(() => setNavigatorClock(Date.now()), 60_000);
@@ -206,12 +220,17 @@ export function MonthNavigator({
     const todayDay = zonedDay(nowOf(now, navigatorClock), navigatorZone);
 
     // --- the models ------------------------------------------------------------------------------
-    const [givenDate, setDate] = useControllableState<string | undefined>({
-        value: dateProp,
-        defaultValue: defaultDate,
-        onChange: onDateChange as ((next: string | undefined) => void) | undefined,
-    });
+    // The fill is `date`, or with `defaultDate` the component's own day; with neither a press asks
+    // through `onDateChange` and fills nothing, so the host decides what it means. Not
+    // `useControllableState`, which would keep a pressed day with no `defaultDate` given.
+    const [keepsOwnDate] = useState(() => defaultDate !== undefined);
+    const [ownDate, setOwnDate] = useState(defaultDate);
+    const givenDate = dateProp !== undefined ? dateProp : keepsOwnDate ? ownDate : undefined;
     const selected = readSelected(givenDate);
+    const setDate = (day: string) => {
+        if (dateProp === undefined && keepsOwnDate) setOwnDate(day);
+        onDateChange?.(day);
+    };
 
     const [givenMonth, setMonth] = useControllableState<string>({
         value: calendarMonthOf(monthProp) ?? undefined,
@@ -226,9 +245,9 @@ export function MonthNavigator({
         setMonth(next);
     };
 
-    // The month follows the selected day.
+    // The month follows the selected day, before the browser paints the old month beside it.
     const followed = useRef(selected);
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (followed.current === selected) return;
         followed.current = selected;
         const month = calendarMonthOf(selected);
@@ -248,6 +267,9 @@ export function MonthNavigator({
     const prevDisabled = min !== undefined && min >= `${shownMonth}-01`;
     const nextDisabled = max !== undefined && max < `${addMonths(shownMonth, 1)}-01`;
     const weekButtons = weekNumbers && onWeekSelect !== undefined;
+    /** A week whose every day is past `min` or `max`: its number is disabled and never reached. */
+    const weekOut = (start: string): boolean =>
+        weeks.find((w) => w.start === start)?.days.every((d) => d.disabled) ?? true;
 
     const dayName = (day: string): string => {
         const parts = [words.fullDate(day)];
@@ -313,8 +335,7 @@ export function MonthNavigator({
             weeks.some((w) => w.days.some((d) => d.day === spot.day && !d.disabled))
         )
             return spot;
-        if (spot?.kind === 'week' && weekButtons && weeks.some((w) => w.start === spot.start))
-            return spot;
+        if (spot?.kind === 'week' && weekButtons && !weekOut(spot.start)) return spot;
         return restingDay === null ? null : { kind: 'day', day: restingDay };
     })();
 
@@ -336,8 +357,9 @@ export function MonthNavigator({
                 ? `[data-slot="month-navigator-day"][data-day="${wanted.day}"]`
                 : `[data-slot="month-navigator-week"][data-week="${wanted.start}"]`;
         const target = grid.querySelector<HTMLElement>(selector);
-        if (!target) return;
+        // Asked once: a spot that is not drawn now is dropped, so a later render cannot take focus.
         wantedSpot.current = null;
+        if (!target) return;
         const holder = document.activeElement;
         if (holder && holder !== document.body && !grid.contains(holder)) return;
         target.focus();
@@ -364,11 +386,10 @@ export function MonthNavigator({
         else if (slot === 'month-navigator-week')
             from = { kind: 'week', start: target.getAttribute('data-week')! };
         else return;
-        if (event.key === 'Enter' && from.kind === 'week') {
-            if (!event.repeat) {
-                event.preventDefault();
-                onWeekSelect?.(from.start);
-            }
+        if ((event.key === 'Enter' || event.key === ' ') && from.kind === 'week') {
+            // Taken whole, so a held key's repeats cannot activate the button again with a click.
+            event.preventDefault();
+            if (!event.repeat) onWeekPress(from.start);
             return;
         }
         const next = calendarGridKey(event, from, {
@@ -377,6 +398,7 @@ export function MonthNavigator({
             min,
             max,
             weekColumn: weekButtons,
+            weeks: { first: weeks[0]!.start, last: weeks[weeks.length - 1]!.start },
         });
         if (next === null) return;
         event.preventDefault();
@@ -389,6 +411,7 @@ export function MonthNavigator({
     };
 
     const onWeekPress = (start: string) => {
+        if (weekOut(start)) return;
         setOwnSpot({ kind: 'week', start });
         onWeekSelect?.(start);
     };
@@ -423,7 +446,7 @@ export function MonthNavigator({
                     className={MONTH_NAVIGATOR_NAV}
                     onClick={() => turn(-1)}
                 >
-                    {prevIcon ?? <ChevronLeftIcon />}
+                    {prevIcon ?? <ChevronLeftIcon className={MONTH_NAVIGATOR_CHEVRON} />}
                 </button>
                 <span
                     data-slot="month-navigator-title"
@@ -440,7 +463,7 @@ export function MonthNavigator({
                     className={MONTH_NAVIGATOR_NAV}
                     onClick={() => turn(1)}
                 >
-                    {nextIcon ?? <ChevronRightIcon />}
+                    {nextIcon ?? <ChevronRightIcon className={MONTH_NAVIGATOR_CHEVRON} />}
                 </button>
             </div>
             <table
@@ -489,6 +512,7 @@ export function MonthNavigator({
                                             data-slot="month-navigator-week"
                                             data-week={week.start}
                                             aria-label={weekName(week.week)}
+                                            disabled={weekOut(week.start)}
                                             tabIndex={
                                                 isActive({ kind: 'week', start: week.start })
                                                     ? 0

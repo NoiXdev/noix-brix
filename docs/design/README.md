@@ -6111,9 +6111,21 @@ What each section proposes:
   22rem (24.625rem with week numbers, read with `:has` on the week column rather than with an
   attribute of its own), so a day in a narrower container is narrower than 48px. It is recorded in
   `docs/residuals.md` rather than counted as a target the size meets.
+- **A week number is a little more than the page draws.** Its ArrowUp and ArrowDown stop at the
+  first and the last of the six weeks, as a listbox's arrows do; Enter and Space are taken whole,
+  so a held key asks for the week once; the number of a week wholly past `min` or `max` is
+  disabled with the recipe's `opacity-50` and is never reached; and back from the first available
+  day of a week that `min` cuts reaches that week's number.
+- **The chevrons mirror in a right-to-left reading direction**, as the calendar view's do
+  (`rtl:-scale-x-100`), where the date fields' panel they are restated from does not.
+- **The fill is the page's rule, after a fix wave.** The first commit kept a pressed day filled
+  with no `date` given, and the Vue family kept a cleared `date` filled. Now the fill is the given
+  `date` alone (and in React `defaultDate` with the component's own day, under the fixed
+  translation); a press only asks.
 - **The calendar view's keys changed with it.** Both families now take the arrows, Home and End
   from core's `calendarGridKey`, so in the calendar view Home and End with Alt or Meta are the
-  browser's, as a modified arrow already was.
+  browser's, as a modified arrow already was, and with Ctrl as well; each calendar view suite
+  holds it.
 
 ## Stage 10: table cards (`stage-10-table-cards.html`, 2026-12-17)
 

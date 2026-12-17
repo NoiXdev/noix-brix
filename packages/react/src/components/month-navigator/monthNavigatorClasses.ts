@@ -32,7 +32,7 @@ export const MONTH_NAVIGATOR_WEEK_PLAIN =
     'text-muted-foreground grid h-8 place-items-center text-[10.5px] tabular-nums';
 /** A week number something listens to. */
 export const MONTH_NAVIGATOR_WEEK =
-    'text-muted-foreground hover:bg-primary/10 hover:text-foreground block h-8 w-full rounded-md text-[10.5px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
+    'text-muted-foreground hover:bg-primary/10 hover:text-foreground block h-8 w-full rounded-md text-[10.5px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50';
 export const MONTH_NAVIGATOR_WEEK_LARGE = 'h-10';
 
 /** The day: the panel's day, in every state. */
@@ -74,3 +74,6 @@ export const MONTH_NAVIGATOR_MARK_TONE: Record<MonthMarkTone, string> = {
 
 export const MONTH_NAVIGATOR_STATUS = 'sr-only';
 export const MONTH_NAVIGATOR_HIDDEN = 'sr-only';
+
+/** A chevron's glyph, mirrored in a right-to-left reading direction as the calendar view's are. */
+export const MONTH_NAVIGATOR_CHEVRON = 'rtl:-scale-x-100';

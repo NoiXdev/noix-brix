@@ -663,6 +663,30 @@ describe('CalendarView, after the review', () => {
         expect(said.filter((s) => s !== '')).toEqual(['January 2027']);
     });
 
+    it('leaves Home and End with Alt or Meta to the browser, Ctrl with them too', async () => {
+        const w = draw();
+        const modifiers: Record<string, boolean>[] = [
+            { altKey: true },
+            { metaKey: true },
+            { ctrlKey: true, altKey: true },
+            { ctrlKey: true, metaKey: true },
+        ];
+        for (const mods of modifiers) {
+            for (const k of ['Home', 'End']) {
+                const event = new KeyboardEvent('keydown', {
+                    key: k,
+                    ...mods,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                cell(w, '2026-12-09').element.dispatchEvent(event);
+                await nextTick();
+                expect(event.defaultPrevented, `${k} ${Object.keys(mods).join('+')}`).toBe(false);
+                expect(active(w)).toEqual(['2026-12-09']);
+            }
+        }
+    });
+
     it('leaves an arrow with Alt, Ctrl or Meta to the browser, and Up and Down in a week', async () => {
         const w = draw();
         for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {

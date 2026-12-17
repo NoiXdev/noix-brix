@@ -287,6 +287,31 @@ describe('calendarGridKey', () => {
             week('2027-01-04'),
         );
         expect(calendarGridKey({ key: 'Home' }, week('2026-12-07'), withWeeks)).toBeNull();
+        // A number stops at the first and the last week the grid draws.
+        const drawn = { ...withWeeks, weeks: { first: '2026-11-30', last: '2027-01-04' } };
+        expect(calendarGridKey({ key: 'ArrowUp' }, week('2026-11-30'), drawn)).toEqual(
+            week('2026-11-30'),
+        );
+        expect(calendarGridKey({ key: 'ArrowDown' }, week('2027-01-04'), drawn)).toEqual(
+            week('2027-01-04'),
+        );
+        expect(calendarGridKey({ key: 'ArrowDown' }, week('2026-12-28'), drawn)).toEqual(
+            week('2027-01-04'),
+        );
+        // Back from a week's first available day reaches its number when `min` cuts the week.
+        const cut = { ...withWeeks, min: '2026-12-03' };
+        expect(calendarGridKey({ key: 'ArrowLeft' }, day('2026-12-03'), cut)).toEqual(
+            week('2026-11-30'),
+        );
+        expect(calendarGridKey({ key: 'ArrowLeft' }, day('2026-12-04'), cut)).toEqual(
+            day('2026-12-03'),
+        );
+        expect(
+            calendarGridKey({ key: 'ArrowLeft' }, day('2026-12-03'), {
+                ...options,
+                min: '2026-12-03',
+            }),
+        ).toEqual(day('2026-12-03'));
         // In right-to-left, the number is on the right.
         expect(
             calendarGridKey({ key: 'ArrowRight' }, day('2026-12-07'), { ...withWeeks, rtl: true }),

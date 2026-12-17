@@ -1,6 +1,9 @@
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
+import { createUiLabels } from '../../labels';
 import MonthNavigator from './MonthNavigator.vue';
 
 const NOW = '2026-12-09T10:40:00Z';
@@ -12,10 +15,11 @@ afterEach(() => {
     document.documentElement.removeAttribute('dir');
 });
 
-function draw(props: Record<string, unknown> = {}): VueWrapper {
+function draw(props: Record<string, unknown> = {}, labels?: Record<string, string>): VueWrapper {
     const w = mount(MonthNavigator, {
         props: { now: NOW, timeZone: 'UTC', locale: 'en-GB', ...props },
         attachTo: document.body,
+        global: labels ? { plugins: [createUiLabels(labels)] } : {},
     });
     mounted.push(w);
     return w;
@@ -338,5 +342,163 @@ describe('MonthNavigator', () => {
         expect(w.classes()).toEqual(expect.arrayContaining(['max-w-75', 'mt-4']));
         expect(w.attributes('id')).toBe('mini');
         expect(day(w, '2026-12-09').classes()).toContain('h-10');
+    });
+});
+
+describe('MonthNavigator, the fill and the week numbers', () => {
+    const filled = (w: VueWrapper) =>
+        w.findAll('[aria-selected="true"]').map((c) => c.get('button').attributes('data-day'));
+
+    it('asks for a pressed day without a date, and fills nothing', async () => {
+        const w = draw();
+        await day(w, '2026-12-12').trigger('click');
+        expect(w.emitted('update:date')).toEqual([['2026-12-12']]);
+        expect(filled(w)).toEqual([]);
+        expect(day(w, '2026-12-12').classes()).not.toContain('bg-primary');
+    });
+
+    it('clears the fill when the parent clears a given date', async () => {
+        const w = draw({ date: '2026-12-09' });
+        expect(filled(w)).toEqual(['2026-12-09']);
+        await day(w, '2026-12-12').trigger('click');
+        // The parent has not answered: the given date is still the fill.
+        expect(filled(w)).toEqual(['2026-12-09']);
+        await w.setProps({ date: undefined });
+        expect(filled(w)).toEqual([]);
+    });
+
+    it('stops a week number at the first and the last drawn week', async () => {
+        const w = draw({ weekNumbers: true, onWeekSelect: () => {} });
+        await key(w, '2026-11-30', 'ArrowLeft');
+        expect(stop(w)).toEqual(['week 2026-11-30']);
+        await key(w, 'week 2026-11-30', 'ArrowUp');
+        expect(stop(w)).toEqual(['week 2026-11-30']);
+        expect(document.activeElement?.getAttribute('data-week')).toBe('2026-11-30');
+        for (let n = 0; n < 6; n++) {
+            const at = stop(w)[0]!;
+            await key(w, at, 'ArrowDown');
+        }
+        expect(stop(w)).toEqual(['week 2027-01-04']);
+        expect(document.activeElement?.getAttribute('data-week')).toBe('2027-01-04');
+    });
+
+    it('takes Enter and Space on a week number whole, and asks once while they are held', async () => {
+        const picked: string[] = [];
+        const w = draw({ weekNumbers: true, onWeekSelect: (s: string) => picked.push(s) });
+        const week = w.get('[data-slot="month-navigator-week"][data-week="2026-12-07"]');
+        for (const k of ['Enter', ' ']) {
+            const first = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+            week.element.dispatchEvent(first);
+            const held = new KeyboardEvent('keydown', {
+                key: k,
+                repeat: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            week.element.dispatchEvent(held);
+            expect(first.defaultPrevented).toBe(true);
+            expect(held.defaultPrevented).toBe(true);
+        }
+        expect(picked).toEqual(['2026-12-07', '2026-12-07']);
+    });
+
+    it('disables the number of a week wholly past min or max, and reaches a cut week', async () => {
+        const picked: string[] = [];
+        const w = draw({
+            weekNumbers: true,
+            onWeekSelect: (s: string) => picked.push(s),
+            min: '2026-12-03',
+            max: '2026-12-27',
+        });
+        const number = (start: string) =>
+            w.get(`[data-slot="month-navigator-week"][data-week="${start}"]`);
+        expect(number('2026-11-30').attributes('disabled')).toBeUndefined();
+        expect(number('2026-12-28').attributes('disabled')).toBeDefined();
+        expect(number('2026-12-28').classes()).toContain('disabled:opacity-50');
+        await number('2026-12-28').trigger('click');
+        expect(picked).toEqual([]);
+        // Back from the first available day of a week that starts before `min` reaches its number.
+        await key(w, '2026-12-03', 'ArrowLeft');
+        expect(stop(w)).toEqual(['week 2026-11-30']);
+        // A wholly unavailable week is not reached from the one above it.
+        await key(w, 'week 2026-11-30', 'ArrowDown');
+        await key(w, 'week 2026-12-07', 'ArrowDown');
+        await key(w, 'week 2026-12-14', 'ArrowDown');
+        await key(w, 'week 2026-12-21', 'ArrowDown');
+        expect(stop(w)).toEqual(['week 2026-12-21']);
+    });
+
+    it('mirrors the chevrons in a right-to-left reading direction', () => {
+        const w = draw();
+        for (const nav of w.findAll('[data-slot="month-navigator-nav"]')) {
+            expect(nav.get('svg').classes()).toContain('rtl:-scale-x-100');
+        }
+    });
+});
+
+describe('MonthNavigator, languages, bounds and edges', () => {
+    const marks = [
+        { day: '2026-12-09', count: 1 },
+        { day: '2026-12-10', count: 22 },
+    ];
+
+    it('says a count of 1 and 22 in German and in Polish', () => {
+        const german = draw({ marks, locale: 'de-DE' }, de);
+        expect(day(german, '2026-12-09').attributes('aria-label')).toBe(
+            'Mittwoch, 9. Dezember 2026, heute, 1 Termin',
+        );
+        expect(day(german, '2026-12-10').attributes('aria-label')).toContain('Termine: 22');
+        const polish = draw({ marks, locale: 'pl-PL' }, pl);
+        expect(day(polish, '2026-12-09').attributes('aria-label')).toContain('1 wydarzenie');
+        expect(day(polish, '2026-12-10').attributes('aria-label')).toContain('wydarzenia: 22');
+    });
+
+    it("starts the week where the language does with weekStart 'locale'", () => {
+        const american = draw({ weekStart: 'locale', locale: 'en-US' });
+        expect(days(american)[0]!.attributes('data-day')).toBe('2026-11-29');
+        const british = draw({ weekStart: 'locale', locale: 'en-GB' });
+        expect(days(british)[0]!.attributes('data-day')).toBe('2026-11-30');
+    });
+
+    it('fills a given date past min, and rests the tab stop on the first available day', () => {
+        const w = draw({ date: '2026-12-01', min: '2026-12-10' });
+        const chosen = day(w, '2026-12-01');
+        expect(chosen.attributes('disabled')).toBeDefined();
+        expect(chosen.element.parentElement!.getAttribute('aria-selected')).toBe('true');
+        expect(stop(w)).toEqual(['2026-12-10']);
+    });
+
+    it('draws the day the clocks change on once, and today in the zone', () => {
+        const w = draw({
+            month: '2026-03',
+            now: '2026-03-29T00:30:00Z',
+            timeZone: 'Europe/Berlin',
+        });
+        const drawn = days(w).map((d) => d.attributes('data-day'));
+        expect(new Set(drawn).size).toBe(42);
+        expect(drawn.filter((d) => d === '2026-03-29')).toHaveLength(1);
+        expect(day(w, '2026-03-29').attributes('aria-current')).toBe('date');
+        expect(day(w, '2026-03-30').attributes('aria-label')).toBe('Monday, 30 March 2026');
+    });
+
+    it('marks a day of the next month the grid draws', () => {
+        const w = draw({ marks: [{ day: '2027-01-02', tone: 'warning' }] });
+        const outside = day(w, '2027-01-02');
+        expect(outside.attributes('data-outside')).toBe('');
+        expect(outside.get('[data-slot="month-navigator-mark"]').classes()).toContain('bg-warning');
+        expect(outside.attributes('aria-label')).toBe('Saturday, 2 January 2027, has events');
+    });
+
+    it('leaves the focus on a chevron after a turn, with one tab stop in the new month', async () => {
+        const w = draw({ date: '2026-12-09' });
+        const next = w.findAll('[data-slot="month-navigator-nav"]')[1]!;
+        (next.element as HTMLElement).focus();
+        await next.trigger('click');
+        expect(document.activeElement).toBe(next.element);
+        expect(stop(w)).toEqual(['2027-01-01']);
+        // Tab lands on that stop; the keys then move from it.
+        (day(w, '2027-01-01').element as HTMLElement).focus();
+        await key(w, '2027-01-01', 'ArrowRight');
+        expect(document.activeElement).toBe(day(w, '2027-01-02').element);
     });
 });

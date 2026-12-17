@@ -20,7 +20,7 @@ export function MonthNavigatorView() {
     const [pickedWeek, setPickedWeek] = useState('none yet');
     const [largeDate, setLargeDate] = useState('2026-12-09');
     const [boundedDate, setBoundedDate] = useState('2026-12-10');
-    const [noDate, setNoDate] = useState<string | undefined>(undefined);
+    const [askedDay, setAskedDay] = useState('none yet');
     const [sidebarDate, setSidebarDate] = useState('2026-12-09');
     const [pairedDate, setPairedDate] = useState('2026-12-09');
     const [pairedView, setPairedView] = useState<CalendarViewName>('week');
@@ -102,16 +102,20 @@ export function MonthNavigatorView() {
                         />
                     </DemoBlock>
                     <DemoBlock
-                        title="No day selected"
-                        note="Without a date nothing is filled; the tab stop rests on today."
+                        title="Navigation only"
+                        note="No date is bound, so nothing is filled: a press asks for the day and the
+                      host decides what it means. The tab stop rests on today."
                     >
                         <MonthNavigator
-                            date={noDate}
-                            onDateChange={setNoDate}
+                            data-testid="month-navigator-navigation-only"
+                            onDateChange={setAskedDay}
                             now={benchNow}
                             timeZone={zone}
                             locale="en-GB"
                         />
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Last day asked for: {askedDay}
+                        </p>
                     </DemoBlock>
                     <DemoBlock
                         title="In a navigation column"

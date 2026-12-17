@@ -78,6 +78,11 @@ export interface CalendarGridKeyOptions {
     max?: string;
     /** The rows carry pressable week numbers, which the keys reach from a week's first day. */
     weekColumn?: boolean;
+    /**
+     * The first days of the first and the last week the grid draws. A week number's ArrowUp and
+     * ArrowDown stop at them, as a listbox's arrows stop at its ends.
+     */
+    weeks?: { first: string; last: string };
 }
 
 const MONTH = /^(\d{4})-(\d{2})$/;
@@ -219,7 +224,9 @@ export function monthBand(
  * week's first and last day, PageUp and PageDown a month keeping the day (the month's last when it
  * has fewer), and a year with Shift. An arrow, Home, End or a page key with Alt, Ctrl or Meta is
  * left to the browser, and so is every other key. A day past `min` or `max` is never landed on: the
- * move stops at the bound, and a week wholly past one is not reached.
+ * move stops at the bound, and a week wholly past one is not reached. Back from the first available
+ * day of a week that starts before `min` reaches that week's number, and a number's ArrowUp and
+ * ArrowDown stop at the first and the last of `weeks`.
  */
 export function calendarGridKey(
     event: CalendarGridKeyEvent,
@@ -233,8 +240,11 @@ export function calendarGridKey(
     const { min, max } = options;
     const day = (at: string): CalendarGridSpot => ({ kind: 'day', day: clampDay(at, min, max) });
     if (from.kind === 'week') {
+        const { weeks } = options;
         const week = (start: string): CalendarGridSpot | null =>
-            (min && addDays(start, 6) < min) || (max && start > max)
+            (min && addDays(start, 6) < min) ||
+            (max && start > max) ||
+            (weeks && (start < weeks.first || start > weeks.last))
                 ? null
                 : { kind: 'week', start };
         switch (event.key) {
@@ -257,7 +267,8 @@ export function calendarGridKey(
         case forward:
             return day(addDays(at, 1));
         case back:
-            return options.weekColumn && at === first
+            // The number is the next stop back from the week's first available day.
+            return options.weekColumn && (at === first || (min && addDays(at, -1) < min))
                 ? { kind: 'week', start: first }
                 : day(addDays(at, -1));
         case 'ArrowUp':

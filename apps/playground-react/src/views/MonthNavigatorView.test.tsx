@@ -29,7 +29,7 @@ describe('the month navigator page', () => {
             'Week numbers',
             'Large',
             'Bounded',
-            'No day selected',
+            'Navigation only',
             'In a navigation column',
             'Beside the calendar view',
             'Usage',
@@ -61,5 +61,13 @@ describe('the month navigator page', () => {
         ]);
         fireEvent.click(paired.querySelector('[data-day="2026-12-16"]')!);
         expect(band()[0]).toBe('2026-12-14');
+    });
+
+    it('asks for a day in the navigation-only demo and fills nothing', () => {
+        const { container } = render(<MonthNavigatorView />);
+        const only = container.querySelector('[data-testid="month-navigator-navigation-only"]')!;
+        fireEvent.click(only.querySelector('[data-day="2026-12-16"]')!);
+        expect(only.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+        expect(container.textContent).toContain('Last day asked for: 2026-12-16');
     });
 });

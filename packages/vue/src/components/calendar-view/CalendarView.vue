@@ -145,7 +145,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * are left to the browser, which scrolls the hours), Home and End to the week's ends, Ctrl+Home and
  * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
  * Enter calls `day-open` when it has a listener (a press on a day calls nothing). An arrow with
- * Alt, Ctrl or Meta is left to the browser. Left and right follow the reading direction. Tab from
+ * Alt, Ctrl or Meta, and Home or End with Alt or Meta, Ctrl or not, is left to the
+ * browser. Left and right follow the reading direction. Tab from
  * the active day walks its events, all-day first, then "+n more", then leaves; only the active
  * day's events are in the sequence. Escape on an event returns to its day. A month cell draws
  * three rows; a crowded day draws two and "+n more", which opens the day's whole list in a panel

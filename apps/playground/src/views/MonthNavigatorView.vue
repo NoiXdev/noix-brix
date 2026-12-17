@@ -19,7 +19,7 @@ const weekDate = ref('2026-12-09');
 const pickedWeek = ref('none yet');
 const largeDate = ref('2026-12-09');
 const boundedDate = ref('2026-12-10');
-const noDate = ref<string | undefined>(undefined);
+const askedDay = ref('none yet');
 const sidebarDate = ref('2026-12-09');
 
 const pairedDate = ref('2026-12-09');
@@ -103,15 +103,18 @@ function onRange(range: CalendarRange): void {
             </DemoBlock>
 
             <DemoBlock
-                title="No day selected"
-                note="Without a date nothing is filled; the tab stop rests on today."
+                title="Navigation only"
+                note="No date is bound, so nothing is filled: a press asks for the day and the host
+                  decides what it means. The tab stop rests on today."
             >
                 <MonthNavigator
-                    v-model:date="noDate"
+                    data-testid="month-navigator-navigation-only"
                     :now="benchNow"
                     :time-zone="zone"
                     locale="en-GB"
+                    @update:date="askedDay = $event"
                 />
+                <p class="text-muted-foreground mt-2 text-sm">Last day asked for: {{ askedDay }}</p>
             </DemoBlock>
 
             <DemoBlock

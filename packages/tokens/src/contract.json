@@ -833,7 +833,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number in a popover"
+      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number and a hovered week number's ink in a popover, both on that 10% --primary hover wash"
     },
     {
       "text": "--primary",
@@ -1024,7 +1024,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number, the title and a week number's hover ink in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
     },
     {
       "text": "--foreground",

@@ -36,6 +36,7 @@ import { useDateDefaults } from '../date-picker/dateDefaults';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import {
     MONTH_NAVIGATOR_CELL,
+    MONTH_NAVIGATOR_CHEVRON,
     MONTH_NAVIGATOR_DAY,
     MONTH_NAVIGATOR_DAY_BAND,
     MONTH_NAVIGATOR_DAY_BAND_END,
@@ -76,10 +77,12 @@ import {
  * can be pressed.
  *
  * Two models: `date`, the selected day ('YYYY-MM-DD'; none when not given, or when it is not a
- * day), and `month`, the month on show ('YYYY-MM'; the date's, else today's). When the date
- * changes, the month follows it and asks for it through `update:month`. A press, or Enter or
- * Space, on an available day asks for that day; the chevrons, the page keys and the arrows past
- * the month's edge ask for a month.
+ * day), and `month`, the month on show ('YYYY-MM'; the date's, else today's). The fill is the
+ * `date` given and nothing else: a press, or Enter or Space, on an available day asks for that
+ * day through `update:date`, and without a bound `date` nothing is filled, so a host that uses the
+ * navigator only to move a view decides what a press means. When the date changes, the month
+ * follows it and asks for it through `update:month`; the chevrons, the page keys and the arrows
+ * past the month's edge ask for a month.
  *
  * `marks` are read raw, as the calendar view reads its events: give a new array to change them. A
  * day with several marks draws one dot in the most urgent tone among them, and its name says the
@@ -97,8 +100,11 @@ import {
  * week, Home and End go to the week's ends, PageUp and PageDown a month keeping the day and a year
  * with Shift; a move past `min` or `max` stops at it, and an arrow with Alt, Ctrl or Meta is left to
  * the browser. With `weekNumbers` and a `week-select` listener, each week's number is a button in
- * the same tab stop: ArrowLeft on a week's first day reaches it, ArrowRight returns, Up and Down
- * move between numbers. A polite status line says the title when the month changes.
+ * the same tab stop: ArrowLeft on a week's first available day reaches it, ArrowRight returns, Up
+ * and Down move between the six numbers and stop at the first and the last, and Enter or Space
+ * asks for the week once however long it is held. A week wholly past `min` or `max` has its number
+ * disabled. The chevrons mirror in a right-to-left reading direction. A polite status line says
+ * the title when the month changes.
  *
  * @slot prev-icon - - The previous month's chevron, as the date fields' panel's (ADR 0013).
  * @slot next-icon - - The next month's chevron.
@@ -209,9 +215,9 @@ const todayDay = computed(() => zonedDay(navigatorNow.value, navigatorZone.value
 
 // --- the models ------------------------------------------------------------------------------
 
-const ownDate = ref<string | undefined>(props.date);
+// The fill is the given date only: a press asks, and the host answers by binding `date`.
 const selected = computed(() => {
-    const given = props.date ?? ownDate.value;
+    const given = props.date;
     if (typeof given !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(given)) return null;
     return calendarDate(given);
 });
@@ -228,7 +234,6 @@ function askMonth(next: string): void {
 }
 
 function askDate(day: string): void {
-    ownDate.value = day;
     emit('update:date', day);
 }
 
@@ -275,6 +280,11 @@ function dayName(day: string): string {
         else parts.push(formatLabel(labels.value.calendarViewEvents, { count: mark.count }));
     }
     return parts.join(', ');
+}
+
+/** A week whose every day is past `min` or `max`: its number is disabled and never reached. */
+function weekOut(start: string): boolean {
+    return weeks.value.find((w) => w.start === start)?.days.every((d) => d.disabled) ?? true;
 }
 
 function weekName(week: number): string {
@@ -340,12 +350,7 @@ const activeSpot = computed<CalendarGridSpot | null>(() => {
         weeks.value.some((w) => w.days.some((d) => d.day === spot.day && !d.disabled))
     )
         return spot;
-    if (
-        spot?.kind === 'week' &&
-        weekButtons.value &&
-        weeks.value.some((w) => w.start === spot.start)
-    )
-        return spot;
+    if (spot?.kind === 'week' && weekButtons.value && !weekOut(spot.start)) return spot;
     return restingDay.value === null ? null : { kind: 'day', day: restingDay.value };
 });
 
@@ -369,9 +374,10 @@ function focusWantedSpot(): void {
             ? `[data-slot="month-navigator-day"][data-day="${wantedSpot.day}"]`
             : `[data-slot="month-navigator-week"][data-week="${wantedSpot.start}"]`;
     const target = grid?.querySelector<HTMLElement>(selector);
+    // Asked once: a spot that is not drawn now is dropped, so a later render cannot take focus.
+    wantedSpot = null;
     if (!grid || !target) return;
     const holder = document.activeElement;
-    wantedSpot = null;
     if (holder && holder !== document.body && !grid.contains(holder)) return;
     target.focus();
 }
@@ -400,11 +406,10 @@ function onGridKeydown(event: KeyboardEvent): void {
     else if (slot === 'month-navigator-week')
         from = { kind: 'week', start: target.getAttribute('data-week')! };
     else return;
-    if (event.key === 'Enter' && from.kind === 'week') {
-        if (!event.repeat) {
-            event.preventDefault();
-            emit('week-select', from.start);
-        }
+    if ((event.key === 'Enter' || event.key === ' ') && from.kind === 'week') {
+        // Taken whole, so a held key's repeats cannot activate the button again with a click.
+        event.preventDefault();
+        if (!event.repeat) onWeekPress(from.start);
         return;
     }
     const next = calendarGridKey(event, from, {
@@ -413,6 +418,7 @@ function onGridKeydown(event: KeyboardEvent): void {
         min: props.min,
         max: props.max,
         weekColumn: weekButtons.value,
+        weeks: { first: weeks.value[0]!.start, last: weeks.value[weeks.value.length - 1]!.start },
     });
     if (next === null) return;
     event.preventDefault();
@@ -425,6 +431,7 @@ function onDayPress(day: string): void {
 }
 
 function onWeekPress(start: string): void {
+    if (weekOut(start)) return;
     ownSpot.value = { kind: 'week', start };
     emit('week-select', start);
 }
@@ -457,7 +464,7 @@ watch(navigatorTitle, (next) => {
                 :class="MONTH_NAVIGATOR_NAV"
                 @click="turn(-1)"
             >
-                <slot name="prev-icon"><ChevronLeftIcon /></slot>
+                <slot name="prev-icon"><ChevronLeftIcon :class="MONTH_NAVIGATOR_CHEVRON" /></slot>
             </button>
             <span
                 data-slot="month-navigator-title"
@@ -473,7 +480,7 @@ watch(navigatorTitle, (next) => {
                 :class="MONTH_NAVIGATOR_NAV"
                 @click="turn(1)"
             >
-                <slot name="next-icon"><ChevronRightIcon /></slot>
+                <slot name="next-icon"><ChevronRightIcon :class="MONTH_NAVIGATOR_CHEVRON" /></slot>
             </button>
         </div>
         <table
@@ -516,6 +523,7 @@ watch(navigatorTitle, (next) => {
                             data-slot="month-navigator-week"
                             :data-week="week.start"
                             :aria-label="weekName(week.week)"
+                            :disabled="weekOut(week.start)"
                             :tabindex="isActive({ kind: 'week', start: week.start }) ? 0 : -1"
                             :class="cn(MONTH_NAVIGATOR_WEEK, large && MONTH_NAVIGATOR_WEEK_LARGE)"
                             @click="onWeekPress(week.start)"

@@ -1,6 +1,9 @@
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
 import { MonthNavigator, type MonthNavigatorProps } from './MonthNavigator';
 
 afterEach(() => {
@@ -10,10 +13,11 @@ afterEach(() => {
 
 const NOW = '2026-12-09T10:40:00Z';
 
-function draw(props: Partial<MonthNavigatorProps> = {}) {
+function draw(props: Partial<MonthNavigatorProps> = {}, labels?: Record<string, string>) {
+    const navigator = <MonthNavigator now={NOW} timeZone="UTC" locale="en-GB" {...props} />;
     return render(
         <StrictMode>
-            <MonthNavigator now={NOW} timeZone="UTC" locale="en-GB" {...props} />
+            {labels ? <UiLabelsProvider labels={labels}>{navigator}</UiLabelsProvider> : navigator}
         </StrictMode>,
     );
 }
@@ -351,5 +355,185 @@ describe('MonthNavigator', () => {
         expect(classes(root(container))).toEqual(expect.arrayContaining(['max-w-75', 'mt-4']));
         expect(root(container).id).toBe('mini');
         expect(classes(day(container, '2026-12-09'))).toContain('h-10');
+    });
+});
+
+describe('MonthNavigator, the fill and the week numbers', () => {
+    const filled = (c: HTMLElement) =>
+        [...c.querySelectorAll('[aria-selected="true"]')].map((cell) =>
+            cell.querySelector('button')!.getAttribute('data-day'),
+        );
+    const number = (c: HTMLElement, start: string) =>
+        c.querySelector<HTMLElement>(`[data-slot="month-navigator-week"][data-week="${start}"]`)!;
+
+    it('asks for a pressed day without a date, and fills nothing', () => {
+        const onDateChange = vi.fn();
+        const { container } = draw({ onDateChange });
+        fireEvent.click(day(container, '2026-12-12'));
+        expect(onDateChange).toHaveBeenCalledWith('2026-12-12');
+        expect(filled(container)).toEqual([]);
+        expect(classes(day(container, '2026-12-12'))).not.toContain('bg-primary');
+    });
+
+    it('keeps its own day only when a default date is given', () => {
+        const { container } = draw({ defaultDate: '2026-12-09' });
+        expect(filled(container)).toEqual(['2026-12-09']);
+        fireEvent.click(day(container, '2026-12-12'));
+        expect(filled(container)).toEqual(['2026-12-12']);
+    });
+
+    it('clears the fill when the parent clears a given date', () => {
+        const { container, rerender } = draw({ date: '2026-12-09' });
+        expect(filled(container)).toEqual(['2026-12-09']);
+        fireEvent.click(day(container, '2026-12-12'));
+        // The parent has not answered: the given date is still the fill.
+        expect(filled(container)).toEqual(['2026-12-09']);
+        rerender(<MonthNavigator now={NOW} timeZone="UTC" locale="en-GB" date={undefined} />);
+        expect(filled(container)).toEqual([]);
+    });
+
+    it('stops a week number at the first and the last drawn week', () => {
+        const { container } = draw({ weekNumbers: true, onWeekSelect: () => {} });
+        key(container, '2026-11-30', 'ArrowLeft');
+        expect(stop(container)).toEqual(['week 2026-11-30']);
+        key(container, 'week 2026-11-30', 'ArrowUp');
+        expect(stop(container)).toEqual(['week 2026-11-30']);
+        expect(document.activeElement?.getAttribute('data-week')).toBe('2026-11-30');
+        for (let n = 0; n < 6; n++) key(container, stop(container)[0]!, 'ArrowDown');
+        expect(stop(container)).toEqual(['week 2027-01-04']);
+        expect(document.activeElement?.getAttribute('data-week')).toBe('2027-01-04');
+    });
+
+    it('takes Enter and Space on a week number whole, and asks once while they are held', () => {
+        const picked = vi.fn();
+        const { container } = draw({ weekNumbers: true, onWeekSelect: picked });
+        const week = number(container, '2026-12-07');
+        for (const k of ['Enter', ' ']) {
+            // `fireEvent` answers false when the event's default was prevented.
+            expect(fireEvent.keyDown(week, { key: k })).toBe(false);
+            expect(fireEvent.keyDown(week, { key: k, repeat: true })).toBe(false);
+        }
+        expect(picked.mock.calls).toEqual([['2026-12-07'], ['2026-12-07']]);
+    });
+
+    it('disables the number of a week wholly past min or max, and reaches a cut week', () => {
+        const picked = vi.fn();
+        const { container } = draw({
+            weekNumbers: true,
+            onWeekSelect: picked,
+            min: '2026-12-03',
+            max: '2026-12-27',
+        });
+        expect(number(container, '2026-11-30').hasAttribute('disabled')).toBe(false);
+        expect(number(container, '2026-12-28').hasAttribute('disabled')).toBe(true);
+        expect(classes(number(container, '2026-12-28'))).toContain('disabled:opacity-50');
+        fireEvent.click(number(container, '2026-12-28'));
+        expect(picked).not.toHaveBeenCalled();
+        // Back from the first available day of a week that starts before `min` reaches its number.
+        key(container, '2026-12-03', 'ArrowLeft');
+        expect(stop(container)).toEqual(['week 2026-11-30']);
+        // A wholly unavailable week is not reached from the one above it.
+        for (const start of ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'])
+            key(container, `week ${start}`, 'ArrowDown');
+        expect(stop(container)).toEqual(['week 2026-12-21']);
+    });
+
+    it('mirrors the chevrons in a right-to-left reading direction', () => {
+        const { container } = draw();
+        for (const nav of container.querySelectorAll('[data-slot="month-navigator-nav"]')) {
+            expect(classes(nav.querySelector('svg')!)).toContain('rtl:-scale-x-100');
+        }
+    });
+
+    it('reads the clock at once when now stops being given', () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            vi.setSystemTime(new Date('2027-03-15T12:00:00Z'));
+            const { container, rerender } = render(
+                <MonthNavigator now={NOW} timeZone="UTC" locale="en-GB" month="2027-03" />,
+            );
+            expect(container.querySelector('[aria-current="date"]')).toBeNull();
+            rerender(<MonthNavigator timeZone="UTC" locale="en-GB" month="2027-03" />);
+            expect(container.querySelector('[aria-current="date"]')?.getAttribute('data-day')).toBe(
+                '2027-03-15',
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
+describe('MonthNavigator, languages, bounds and edges', () => {
+    const marks = [
+        { day: '2026-12-09', count: 1 },
+        { day: '2026-12-10', count: 22 },
+    ];
+
+    it('says a count of 1 and 22 in German and in Polish', () => {
+        const german = draw({ marks, locale: 'de-DE' }, de).container;
+        expect(day(german, '2026-12-09').getAttribute('aria-label')).toBe(
+            'Mittwoch, 9. Dezember 2026, heute, 1 Termin',
+        );
+        expect(day(german, '2026-12-10').getAttribute('aria-label')).toContain('Termine: 22');
+        cleanup();
+        const polish = draw({ marks, locale: 'pl-PL' }, pl).container;
+        expect(day(polish, '2026-12-09').getAttribute('aria-label')).toContain('1 wydarzenie');
+        expect(day(polish, '2026-12-10').getAttribute('aria-label')).toContain('wydarzenia: 22');
+    });
+
+    it("starts the week where the language does with weekStart 'locale'", () => {
+        const american = draw({ weekStart: 'locale', locale: 'en-US' }).container;
+        expect(days(american)[0]!.getAttribute('data-day')).toBe('2026-11-29');
+        cleanup();
+        const british = draw({ weekStart: 'locale', locale: 'en-GB' }).container;
+        expect(days(british)[0]!.getAttribute('data-day')).toBe('2026-11-30');
+    });
+
+    it('fills a given date past min, and rests the tab stop on the first available day', () => {
+        const { container } = draw({ date: '2026-12-01', min: '2026-12-10' });
+        const chosen = day(container, '2026-12-01');
+        expect(chosen.hasAttribute('disabled')).toBe(true);
+        expect(chosen.parentElement!.getAttribute('aria-selected')).toBe('true');
+        expect(stop(container)).toEqual(['2026-12-10']);
+    });
+
+    it('draws the day the clocks change on once, and today in the zone', () => {
+        const { container } = draw({
+            month: '2026-03',
+            now: '2026-03-29T00:30:00Z',
+            timeZone: 'Europe/Berlin',
+        });
+        const drawn = days(container).map((d) => d.getAttribute('data-day'));
+        expect(new Set(drawn).size).toBe(42);
+        expect(drawn.filter((d) => d === '2026-03-29')).toHaveLength(1);
+        expect(day(container, '2026-03-29').getAttribute('aria-current')).toBe('date');
+        expect(day(container, '2026-03-30').getAttribute('aria-label')).toBe(
+            'Monday, 30 March 2026',
+        );
+    });
+
+    it('marks a day of the next month the grid draws', () => {
+        const { container } = draw({ marks: [{ day: '2027-01-02', tone: 'warning' }] });
+        const outside = day(container, '2027-01-02');
+        expect(outside.getAttribute('data-outside')).toBe('');
+        expect(classes(outside.querySelector('[data-slot="month-navigator-mark"]')!)).toContain(
+            'bg-warning',
+        );
+        expect(outside.getAttribute('aria-label')).toBe('Saturday, 2 January 2027, has events');
+    });
+
+    it('leaves the focus on a chevron after a turn, with one tab stop in the new month', () => {
+        const { container } = draw({ date: '2026-12-09' });
+        const next = container.querySelectorAll<HTMLElement>(
+            '[data-slot="month-navigator-nav"]',
+        )[1]!;
+        act(() => next.focus());
+        fireEvent.click(next);
+        expect(document.activeElement).toBe(next);
+        expect(stop(container)).toEqual(['2027-01-01']);
+        // Tab lands on that stop; the keys then move from it.
+        act(() => day(container, '2027-01-01').focus());
+        key(container, '2027-01-01', 'ArrowRight');
+        expect(document.activeElement).toBe(day(container, '2027-01-02'));
     });
 });
