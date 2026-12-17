@@ -8,5 +8,5 @@
   "datePlaceholderYear": "RRRR",
   "datePlaceholderTime": "GG:MM",
   "dateTime": "Godzina",
-  "dateTimeZone": "Czas lokalny: {city}, {offset}"
+  "dateTimeZone": "Strefa czasowa: {city}, {offset}"
 }

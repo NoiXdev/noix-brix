@@ -1,7 +1,7 @@
 {
   "boardCount": "Karty: {count}",
   "boardCountLimit": "Karty: {count}, limit {limit}",
-  "boardOverLimit": "{over} ponad limit {limit}",
+  "boardOverLimit": "Przekroczono limit {limit} o {over}",
   "boardOverLimitMove": "{column}: przekroczono limit {limit}.",
   "boardPickedUp": "Podniesiono: {card}, {column}, pozycja {position} z {count}.",
   "boardMovedTo": "{column}, pozycja {position} z {count}.",

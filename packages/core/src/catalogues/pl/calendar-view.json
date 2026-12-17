@@ -9,7 +9,7 @@
   "calendarViewViews": "Widok",
   "calendarViewMonth": "Miesiąc",
   "calendarViewWeek": "Tydzień",
-  "calendarViewAgenda": "Harmonogram",
+  "calendarViewAgenda": "Lista",
   "calendarViewAllDay": "Cały dzień",
   "calendarViewMore": "+{count} więcej",
   "calendarViewEvents": "wydarzenia: {count}",
@@ -18,5 +18,5 @@
   "calendarViewEmptyText": "Brak wydarzeń w okresie od {start} do {end}.",
   "calendarViewSpan": "od {start} do {end}",
   "calendarViewContinued": "ciąg dalszy",
-  "calendarViewMoreName": "{day}: jeszcze {count}"
+  "calendarViewMoreName": "{count} więcej – {day}"
 }

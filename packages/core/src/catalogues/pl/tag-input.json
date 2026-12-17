@@ -7,7 +7,7 @@
   "tagInputRemoved": "Usunięto tag {tag}",
   "tagInputDuplicate": "Tag {tag} już istnieje.",
   "tagInputPasted": "Dodane tagi: {added}, odrzucone: {refused}",
-  "tagInputPasteDropped": "Nieodczytane: {count}. Jedno wklejenie dodaje maksymalnie {max}.",
+  "tagInputPasteDropped": "Pominięte: {count}. Jedno wklejenie dodaje maksymalnie {max}.",
   "tagInputCount": "Tagi: {count} z {max}",
   "tagInputSuggestionHint": "Enter dodaje „{term}” tak, jak wpisano; ↓ wybiera sugestię.",
   "tagInputNotAdded": "Nie dodano tagu {tag}",

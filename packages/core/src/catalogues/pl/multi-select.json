@@ -6,7 +6,7 @@
   "multiSelectListLabel": "Wybrane",
   "multiSelectListName": "{label}: {count}",
   "multiSelectMore": "+{count} więcej",
-  "multiSelectShowMore": "Pokaż więcej wybranych: {count}",
+  "multiSelectShowMore": "Pokaż {count} więcej wybranych",
   "multiSelectShowFewer": "Pokaż mniej",
   "multiSelectMaxReason": "Maksymalnie {max}. Usuń jedną pozycję, aby wybrać inną.",
   "multiSelectLimitReached": "Osiągnięto limit",

@@ -62,9 +62,16 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
-    cronDayOfMonth: 'A day of the month is its bare number in Polish, as in English.',
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+};
+
+// Polish values that are the German one as well. A value that is also the English one is left
+// to the list above, because it is a notation every language shares rather than a German word.
+const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
+    timeZoneRegionEurope: 'The region "Europa" is spelled the same in Polish and German.',
+    iconPickerGroupSymbols: 'The group heading "Symbole" is the plural in Polish and in German.',
+    cronDayOfMonth: 'A day of the month is an ordinal, a number and a full stop, in both.',
 };
 
 const CATALOGUES: Record<string, Record<string, string>> = { de: german, en: english, pl: polish };
@@ -99,6 +106,14 @@ describe('label catalogues', () => {
         }
     });
 
+    it('leaves no German string in the Polish catalogue', () => {
+        for (const key of Object.keys(pl)) {
+            if (key in SAME_IN_POLISH_AND_GERMAN) continue;
+            if (polish[key] === english[key]) continue;
+            expect(polish[key], key).not.toBe(german[key]);
+        }
+    });
+
     it('gives every allow-set entry a reason and keeps it free of stale keys', () => {
         for (const [key, reason] of Object.entries(SAME_IN_BOTH_LANGUAGES)) {
             expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
@@ -107,6 +122,11 @@ describe('label catalogues', () => {
         for (const [key, reason] of Object.entries(SAME_IN_POLISH_AND_ENGLISH)) {
             expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
             expect(polish[key], `${key} really coincides`).toBe(english[key]);
+        }
+        for (const [key, reason] of Object.entries(SAME_IN_POLISH_AND_GERMAN)) {
+            expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
+            expect(polish[key], `${key} really coincides`).toBe(german[key]);
+            expect(polish[key], `${key} is not an English notation`).not.toBe(english[key]);
         }
     });
 
