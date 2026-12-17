@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 10, list and detail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 10 mockups — a list–detail frame: a list pane beside a detail pane, one
+   column on a phone. A PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings: `frames/FrameSidebar.vue` (the bar, the navigation region, the content
+   region's 18/20/24 padding), `nav/navClasses.ts` (navSidebarClass at 216px, a
+   row at depth 0, the current row and its bar, a section head),
+   `page-header/PageHeader.vue` (BACK, BACK_CARET), `empty-state/EmptyState.vue`
+   (the block size: tile, title, description), `empty-state/Skeleton.vue`
+   (PULSE: `bg-muted`), `badge/index.ts` (the base string, stateToneClasses),
+   `table/` and `data-table/` (a body row: `hover:bg-muted/50`,
+   `data-[state=selected]:bg-muted`, ROW_FOCUS_RING's inset ring),
+   `button/index.ts` (default and outline, size sm), `card/Card.vue`,
+   `dialog/dialogEdges.ts` (the bottom sheet: `rounded-t-[18px]`, `max-h-[85dvh]`)
+   and `dialog/DialogSurface.vue` (the scrim, `bg-black/40`).
+
+   The list rows and the detail's content stand for what a caller puts in the
+   slots (a list family of its own is a separate request); the frame draws the
+   panes, their heads and feet, the separator, the back control and the empty
+   state. Each pane is drawn twice: once in light, and once in a pane that carries
+   the theme and the `dark` class itself, filled from the light pane by the
+   script. The rows and the detail are written by the script before that copy.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover, focus
+   and drag are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:72ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .ld[data-new],body.mark .ph[data-new],body.mark .pf[data-new]{outline-offset:-2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.vr{display:grid;gap:10px;min-width:0}
+.vr>.lab{margin:0}
+.stack{display:grid;gap:26px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+/* the desktop layout beside a phone */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:24px 28px;align-items:start}
+@media(max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,375px);gap:24px 28px;justify-content:start}
+
+/* ======================= THE PAGE FRAME (shipped, restated) ================= */
+.app{display:flex;flex-direction:column;height:560px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.app.h420{height:420px}
+.app.h340{height:340px}
+/* frame-bar: the caller's bar, in the frame's bar slot */
+.tb{display:flex;align-items:center;gap:10px;flex:none;height:46px;padding:0 14px;border-bottom:1px solid var(--border)}
+.tb .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.tb .crumb{color:var(--muted-foreground);font-size:12.5px}
+.tb .sp{margin-inline-start:auto}
+.tb .mb{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--foreground)}
+.fbody{display:flex;flex:1;min-height:0}
+/* navSidebarClass: `flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3` */
+.side{display:flex;flex-direction:column;gap:1px;width:216px;flex:none;padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border);overflow:hidden}
+.side.rail{width:56px;align-items:center;padding:8px 6px 12px}
+.shd{padding:11px 8px 4px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.srow{position:relative;display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;white-space:nowrap}
+.srow .ic{width:15px;height:15px;opacity:.72}
+.srow.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.srow.cur .ic{opacity:1}
+.srow.cur::before{content:"";position:absolute;inset-inline-start:-8px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent-base)}
+.side.rail .srow{width:38px;height:34px;justify-content:center;padding:0}
+.side.rail .srow.cur::before{inset-inline-start:-6px}
+.srow .cnt{margin-inline-start:auto;font-size:11px;color:var(--muted-foreground);font-weight:600}
+/* frame-content: today padded and scrolling; with the proposed `fill`, neither */
+.fcontent{flex:1;min-width:0;min-height:0;display:flex}
+.fcontent.padded{padding:18px 20px 24px}
+
+/* ======================= THE LIST–DETAIL FRAME (new) ========================= */
+.ld{position:relative;display:flex;flex:1;min-width:0;min-height:0;--lw:340px}
+.lp{display:flex;flex-direction:column;flex:none;width:var(--lw);min-height:0;min-width:0;border-inline-end:1px solid var(--border)}
+.ld.sxd>.lp{border-inline-end:0}
+.dp{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.ap{display:flex;flex-direction:column;flex:none;width:200px;min-height:0;border-inline-end:1px solid var(--border)}
+/* B: two cards inside the padded region */
+.ld.cards{gap:16px}
+.ld.cards>.lp,.ld.cards>.dp{border:0;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden}
+/* the pane head: does not scroll, so it needs no `sticky` */
+.ph{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:8px 16px;border-bottom:1px solid var(--border)}
+.ph.col{flex-direction:column;align-items:stretch;gap:4px;padding:10px 16px}
+.ph .row{display:flex;align-items:center;gap:8px;min-width:0}
+.ph .pt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:650;color:var(--foreground)}
+.ph .ps{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.ph .sp{margin-inline-start:auto}
+/* the pane body: the pane's own scroller (drawn clipped here, it is static) */
+.pb{flex:1;min-height:0;overflow:hidden;position:relative}
+.pb.pad{padding:16px 20px}
+.pb.center{display:grid;place-items:center}
+.pf{flex:none;border-top:1px solid var(--border);padding:10px 12px}
+/* a scrollbar stand-in, so the reader sees which part scrolls */
+.pb.sc::after{content:"";position:absolute;top:var(--st,6px);inset-inline-end:3px;width:4px;height:var(--sh,38%);border-radius:4px;background:color-mix(in oklab,var(--foreground) 22%,transparent)}
+.pb.pad.sc::after{inset-inline-end:3px}
+
+/* ---- the separator (new) ---- */
+.sx{position:relative;flex:none;width:1px;background:var(--border);z-index:1}
+.sx::before{content:"";position:absolute;top:0;bottom:0;left:-4px;right:-4px}
+.sx .grip{position:absolute;top:50%;left:50%;width:4px;height:28px;margin:-14px 0 0 -2px;border-radius:99px;background:var(--muted-foreground)}
+.sx.nogrip .grip{display:none}
+.sx.hov,.sx.drag{background:var(--ring);box-shadow:0 0 0 1px var(--ring)}
+.sx.hov .grip,.sx.drag .grip{background:var(--ring)}
+.sx.foc .grip{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.sx.nogrip.foc{background:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.sxdemo{display:flex;height:150px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--background)}
+.sxdemo>.half{flex:1;padding:10px 12px;font-size:12px;color:var(--muted-foreground)}
+.sxdemo>.half:first-child{flex:none;width:44%}
+.sxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 18px}
+.sxgrid>div{display:grid;gap:6px}
+.sxgrid .lab{margin:0}
+.wtag{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:5px;background:var(--muted);color:var(--foreground);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.widths{display:grid;gap:12px}
+.wrow{display:flex;height:64px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--background);font-size:12px}
+.wrow>.l{flex:none;display:grid;place-items:center;border-inline-end:1px solid var(--border);background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--foreground);font-weight:600}
+.wrow>.r{flex:1;display:grid;place-items:center;color:var(--muted-foreground)}
+
+/* ---- the back control (new in the pane head; PageHeader's BACK) ---- */
+.back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;border-radius:4px;font-size:12.5px;color:var(--muted-foreground);text-decoration:none}
+.back .ic{width:14px;height:14px}
+.back.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* the skip link: visually hidden until it takes focus */
+.skip{position:absolute;inset-inline-start:8px;top:8px;z-index:2;padding:6px 10px;border-radius:8px;background:var(--background);color:var(--primary-on-wash);font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= CALLER'S CONTENT (stand-ins) ======================== */
+/* a list row: a body row's grounds (`hover:bg-muted/50`, `data-[state=selected]:bg-muted`) */
+.jr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:9px 16px;border-bottom:1px solid var(--border)}
+.jr .a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--foreground)}
+.jr .a small{margin-inline-end:6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.jr .d{font-size:11.5px;color:var(--muted-foreground);text-align:end;white-space:nowrap}
+.jr .b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted-foreground)}
+.jr .e{text-align:end}
+.jr.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.jr.sel{background:var(--muted)}
+.jr.sel .a small,.jr.sel .d,.jr.sel .b{color:var(--foreground)}
+.jr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* the badge: `inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap` */
+.bd{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:1.4;white-space:nowrap}
+.t-neutral{background:var(--muted);color:var(--foreground)}
+.t-info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.t-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.t-warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.t-danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+/* the detail's content */
+.dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 14px;margin:0;font-size:13px}
+.dl dt{color:var(--muted-foreground)}
+.dl dd{margin:0;min-width:0}
+.dt{margin-top:18px;font-size:12px;font-weight:700;color:var(--foreground)}
+.dp p.note{margin-top:6px;max-width:62ch;font-size:13px;line-height:1.55}
+.parts{margin-top:6px;display:grid;gap:0;font-size:12.5px}
+.parts>div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)}
+.parts>div span:last-child{margin-inline-start:auto;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* buttons: default and outline, size sm */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border:1px solid transparent;border-radius:10px;background:var(--primary);color:var(--primary-foreground);font-size:13px;font-weight:500;white-space:nowrap}
+.btn.sm{height:28px;padding:0 10px;font-size:12.8px;border-radius:min(var(--radius),12px)}
+.btn.o{background:var(--background);border-color:var(--border);color:var(--foreground)}
+.dark .btn.o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.btn.g{background:transparent;color:var(--foreground)}
+.btn .ic{width:14px;height:14px}
+/* a search field stand-in in a pane head: the field's resting edge is --muted-foreground */
+.fld{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:30px;padding:0 9px;border:1px solid var(--muted-foreground);border-radius:min(var(--radius),10px);color:var(--muted-foreground);font-size:12.5px}
+.dark .fld{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fld .ic{width:14px;height:14px}
+/* a composer stand-in in the detail pane's foot */
+.compose{display:flex;align-items:flex-end;gap:8px}
+.cbox{flex:1;min-height:36px;padding:8px 10px;border:1px solid var(--muted-foreground);border-radius:min(var(--radius),10px);color:var(--muted-foreground);font-size:13px}
+.dark .cbox{background:color-mix(in oklab,var(--input) 30%,transparent)}
+/* Skeleton: PULSE `bg-muted motion-safe:animate-pulse`, a line `h-2.5 rounded-[5px]` */
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.skrow{display:grid;gap:7px;padding:12px 16px;border-bottom:1px solid var(--border)}
+/* EmptyState, size="block" */
+.es{display:grid;justify-items:center;gap:6px;padding:32px 24px;text-align:center}
+.es .tile{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:var(--muted);color:var(--muted-foreground)}
+.es .tile .ic{width:20px;height:20px}
+.es .tile.err{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.es h3{margin:0;font-family:var(--font-heading);font-size:15px;font-weight:700;letter-spacing:-.01em}
+.es p{max-width:44ch;font-size:13px;color:var(--muted-foreground)}
+.es .acts{margin-top:10px;display:flex;gap:8px;justify-content:center}
+
+/* ======================= PHONE ============================================== */
+.phw{display:grid;gap:8px;justify-items:start;min-width:0}
+.phw .lab{margin:0}
+.phone{position:relative;display:flex;flex-direction:column;width:375px;max-width:100%;height:720px;border-radius:30px;overflow:hidden;background:var(--background);color:var(--foreground);font-size:13px;box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .notch{flex:none;height:26px}
+.phone .ld{flex-direction:column}
+.phone .lp,.phone .dp{width:auto;flex:1;border:0}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0 / 40%);z-index:3}
+.sheet{position:absolute;inset-inline:0;bottom:0;z-index:4;display:flex;flex-direction:column;max-height:85%;border-radius:18px 18px 0 0;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.sheet .hdl{width:36px;height:4px;margin:8px auto 0;border-radius:99px;background:var(--border)}
+.sheet .ph{border-bottom-color:var(--border)}
+/* an onscreen keyboard stand-in */
+.kbd{flex:none;height:210px;background:color-mix(in oklab,var(--foreground) 14%,var(--background));display:grid;place-items:center;color:var(--muted-foreground);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 10 — list and detail</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-17, with all ten recommendations</b>: flush panes (A); <code>fill</code> on <code>FrameSidebar</code>, additive, as the seam; no boxed content width under <code>fill</code>; <code>resizable</code> opt-in with the width as a model and no storage in the frame; the back control a link through the door by default, <code>@back</code> for a caller that steps back; focus on the back control when the detail opens on a phone; no empty detail while <code>listBusy</code> is set, and <code>emptyHidden</code> for an empty or failed list; no key between the panes now; <code>stackBelow</code> as a prop taking a breakpoint name, <code>md</code> by default; and no third pane. The page's summary is the rest of the decision: named list sizes (<code>md</code> 340px), the separator's grip at rest, the empty detail built in and loading composed, the phone's swap in place with the list kept mounted, the list rows' inset ring, a container query on the frame, a skip link and two named regions, and the API as tabled. The section tags below still read "proposed", as the page was drawn. Not built yet.</p>
+<p class="lede">As drawn for the owner: a new frame in the <code>frames</code> family, <b>FrameListDetail</b>, drawn for the owner before its code is written: a list pane beside a detail pane, each scrolling on its own and keeping its place while the other changes, with an optional resize handle, an empty detail state ("nothing chosen yet"), and one column on a phone, where the list shows until an item is opened and the detail then shows with a back control. It sits inside the shipped sidebar frame's content region and is the place where a dense list family and a record reader, both separate requests, will later be put.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The phone states are drawn in a framed 375px pane beside the desktop layout. Figures quoted are the contract's own, as CLAUDE.md records them; no figure was computed for this page, and the pairings that would be new are named as unmeasured. Names and data come from the bicycle workshop: its repair jobs, customers and parts.</p>
+<p class="toc"><a class="lk" href="#l1">L1 Two panes</a><a class="lk" href="#l2">L2 List width</a><a class="lk" href="#l3">L3 Empty and loading</a><a class="lk" href="#l4">L4 Phone</a><a class="lk" href="#l5">L5 Pane anatomy</a><a class="lk" href="#l6">L6 A third pane</a><a class="lk" href="#l7">L7 Behaviour</a><a class="lk" href="#l8">L8 API</a><a class="lk" href="#decisions">Summary and open questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= L1. TWO PANES ======================= -->
+<section class="sec" id="l1">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L1</p>
+    <h2>L1 — Two panes at desktop, inside the sidebar frame <span class="prop">proposed</span></h2>
+    <p>The frame fills the sidebar frame's content region from its bar to its bottom edge. The list pane is 340px (L2); the detail pane takes the rest. Two looks: panes flush to the region's edges, parted by a rule, or two cards inside the region's padding.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div class="vr"><p class="colh" style="margin:0">A · flush panes, parted by a 1px <code>--border</code> rule <span>· recommended</span></p>
+        <div class="app">
+          <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Repair jobs</span><span class="sp"></span><span class="btn sm o">New job</span></div>
+          <div class="fbody">
+            <div class="side">
+              <p class="shd">Bench</p>
+              <div class="srow cur"><svg class="ic"><use href="#i-wrench"/></svg>Repair jobs<span class="cnt">12</span></div>
+              <div class="srow"><svg class="ic"><use href="#i-users"/></svg>Customers</div>
+              <div class="srow"><svg class="ic"><use href="#i-box"/></svg>Parts shelf</div>
+              <div class="srow"><svg class="ic"><use href="#i-cal"/></svg>Bench calendar</div>
+            </div>
+            <div class="fcontent" data-new>
+              <div class="ld" data-new>
+                <div class="lp">
+                  <div class="ph" data-new><span class="pt">Repair jobs</span><span class="ps">12</span><span class="sp"></span><span class="btn sm g"><svg class="ic"><use href="#i-filter"/></svg>Open only</span></div>
+                  <div class="pb sc" data-rows="10" data-sel="W-1042" data-hov="W-1044"></div>
+                </div>
+                <div class="dp">
+                  <div class="ph" data-new><span class="pt">W-1042 · Drivetrain overhaul</span><span class="bd t-info">In workshop</span><span class="sp"></span><span class="btn sm o">Mark ready</span><span class="btn sm g" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></span></div>
+                  <div class="pb pad sc" style="--sh:55%" data-detail="W-1042"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="lab">The content region is drawn with the proposed <code>fill</code> (L7): no padding and no scroll of its own, so the frame reaches the bar and the region's edges. The list's chosen row is the table row's <code>data-[state=selected]:bg-muted</code>; the third row is hovered (<code>bg-muted/50</code>). The row content is a stand-in for what the caller slots in.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · two cards inside the content region's padding</p>
+        <div class="app h420">
+          <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Repair jobs</span><span class="sp"></span><span class="btn sm o">New job</span></div>
+          <div class="fbody">
+            <div class="side">
+              <p class="shd">Bench</p>
+              <div class="srow cur"><svg class="ic"><use href="#i-wrench"/></svg>Repair jobs<span class="cnt">12</span></div>
+              <div class="srow"><svg class="ic"><use href="#i-users"/></svg>Customers</div>
+              <div class="srow"><svg class="ic"><use href="#i-box"/></svg>Parts shelf</div>
+            </div>
+            <div class="fcontent padded">
+              <div class="ld cards" data-new>
+                <div class="lp">
+                  <div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span></div>
+                  <div class="pb sc" data-rows="7" data-sel="W-1042"></div>
+                </div>
+                <div class="dp">
+                  <div class="ph"><span class="pt">W-1042 · Drivetrain overhaul</span><span class="bd t-info">In workshop</span><span class="sp"></span><span class="btn sm o">Mark ready</span></div>
+                  <div class="pb pad sc" data-detail="W-1042"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="lab">Needs no change to the sidebar frame: a child with <code>h-full</code> fills the padded region exactly, so the region does not scroll. The cost is 20px of page ground on each side and 16px between the cards, which a 340px list and a phone both feel.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): flush panes, the look of every application that puts a list beside a reader. The list keeps its full width for two-line rows, and the frame is the same edge to edge on a phone (L4). It needs one addition to the shipped <code>FrameSidebar</code>: <code>fill</code>, which takes the content region's padding and its scroll away so a child can take the height (L7, question 2).</li>
+    <li><b>B</b> works today, but a frame of panes inside a page of cards reads as a widget on a page, and the gaps come out of the list's width.</li>
+    <li><b>The rule between the panes</b> is the list pane's <code>border-e border-border</code>, the recorded <code>--border</code> against the page (1.26–1.57, under 3:1 and not enforced): decoration, because the two panes are already parted by their content and their heads. With <code>resizable</code> the rule becomes the separator (L2).</li>
+    <li><b>Each pane has a head</b> (48px at least, the frame's), <b>a body that scrolls on its own</b> and <b>an optional foot</b>; L5 shows them. The heads' rules line up across the two panes.</li>
+    <li><b>Inks</b>, all existing entries: the row text <code>--foreground</code> on the page (15.29 at worst) and <code>--muted-foreground</code> on it (4.73); the chosen row's <code>--foreground</code> on an opaque <code>--muted</code> (12.18 at worst, the neutral tone's entry), which is why the chosen row's second line switches to <code>--foreground</code> as the search select's chosen row does; the hovered row's <code>--muted-foreground</code> and <code>--foreground</code> on the 50% <code>--muted</code> wash over the page (4.53 and 13.79 at worst).</li>
+    <li><b>Not measured, and named</b>: a badge's tone wash over the chosen row's opaque <code>--muted</code> (no entry spells a wash over <code>--muted</code>), and over the hovered row's 50% wash. The nearest recorded figure is a warning, not a measurement: CLAUDE.md records a danger badge at 4.43 in kingfisher light, under 4.5, on the stat tile's hover ground, a 50% oklab mix of <code>--muted</code> and <code>--card</code>, which is close to this row's hover ground but not the same colour. A cancelled job on a hovered row likely belongs with the owner's destructive-hover decision.</li>
+  </ul>
+</section>
+
+<!-- ======================= L2. LIST WIDTH ======================= -->
+<section class="sec" id="l2">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L2</p>
+    <h2>L2 — The list's width: fixed, named sizes, or a handle <span class="prop">proposed</span></h2>
+    <p>Three ways to set it, and the separator a resizable frame draws between the panes, in its states.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Named sizes, <code>listSize</code> <span>· recommended, <code>md</code> by default</span></p>
+        <div class="widths" data-new>
+          <div class="wrow"><div class="l" style="width:280px">sm · 280px</div><div class="r">detail</div></div>
+          <div class="wrow"><div class="l" style="width:340px">md · 340px</div><div class="r">detail</div></div>
+          <div class="wrow"><div class="l" style="width:400px">lg · 400px</div><div class="r">detail</div></div>
+        </div>
+        <p class="lab">Drawn at their real widths. One fixed width (320px) is the simplest form; three named sizes cover a one-line list, a two-line list and a wide list with a preview line, without a number in every caller.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">With <code>resizable</code>: the separator <span>· opt-in</span></p>
+        <div class="sxgrid">
+          <div><p class="lab">rest: the rule and a grip</p><div class="sxdemo"><div class="half">Repair jobs</div><div class="sx" data-new><span class="grip"></span></div><div class="half">W-1042</div></div></div>
+          <div><p class="lab">hover: the rule takes <code>--ring</code>, 3px</p><div class="sxdemo"><div class="half">Repair jobs</div><div class="sx hov" data-new><span class="grip"></span></div><div class="half">W-1042</div></div></div>
+          <div><p class="lab">focus-visible: the recipe's ring and gap round the grip</p><div class="sxdemo"><div class="half">Repair jobs</div><div class="sx foc" data-new><span class="grip"></span></div><div class="half">W-1042</div></div><span class="wtag">340 · 240–480</span></div>
+          <div><p class="lab">dragging: as hover, the cursor <code>col-resize</code></p><div class="sxdemo"><div class="half" style="width:52%">Repair jobs</div><div class="sx drag" data-new><span class="grip"></span></div><div class="half">W-1042</div></div><span class="wtag">372</span></div>
+          <div><p class="lab">B · no grip: the rule alone until hover or focus</p><div class="sxdemo"><div class="half">Repair jobs</div><div class="sx nogrip" data-new><span class="grip"></span></div><div class="half">W-1042</div></div></div>
+          <div><p class="lab">B · focus-visible: the ring round the rule</p><div class="sxdemo"><div class="half">Repair jobs</div><div class="sx nogrip foc" data-new><span class="grip"></span></div><div class="half">W-1042</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Named sizes</b> (recommended): <code>listSize</code> <code>'sm' | 'md' | 'lg'</code>, 280, 340 and 400px, <code>md</code> by default. Not a pixel prop: a size no approval covers is the thing <code>FrameSplit</code>'s docblock refuses for the same reason.</li>
+    <li><b>Resizable as an opt-in</b>, <code>resizable</code>, over the named size as its start and its reset. The width is a model (<code>v-model:listWidth</code>; React <code>listWidth</code>, <code>onListWidthChange</code>, <code>defaultListWidth</code>), in pixels, clamped to 240–480 and never so wide that the detail drops under 360px. <b>Storing it is the caller's</b> (application state enters by props, ADR 0017): the frame writes no storage. Question 4 asks whether it should take a storage key all the same.</li>
+    <li><b>The separator</b> (<code>data-slot="frame-list-detail-separator"</code>): <code>role="separator"</code>, <code>aria-orientation="vertical"</code>, <code>aria-valuenow</code>, <code>aria-valuemin</code> and <code>aria-valuemax</code> in pixels, <code>aria-controls</code> naming the list pane, named "Resize the list" by the label contract, one tab stop. Its hit area is 9px wide over a 1px rule, on layer <code>z-10</code> (layering inside one component, ADR 0018), so it is painted over the panes' edges it overlaps.</li>
+    <li><b>Keys</b>: ArrowLeft and ArrowRight move it 16px, with Shift 64px, following the reading direction (in a right-to-left page ArrowLeft widens the list); Home to the minimum, End to the maximum. At either end it <b>clamps</b>, the listbox rule of "Keyboard ends". No Enter, no collapse: the panes collapse by breakpoint, not by hand. A double press on the separator returns to the named size.</li>
+    <li><b>Pointer</b>: the drag goes through core's pointer engine (ADR 0028), so the cursor, the capture and a cancel on Escape are the ones every dragged part has. The width is committed per key press and at the end of a drag; during a drag it moves the panes and emits nothing.</li>
+    <li><b>A</b> (recommended) draws the grip at rest: a 4×28px pill of <code>--muted-foreground</code>, read against the page on the radio circle's enforced entry (4.74 at worst), so the handle can be found without hovering. <b>B</b> draws the rule alone, which is the recorded 1.26–1.57 and nothing to find.</li>
+    <li><b>Focus</b>: the outset recipe ring and gap round the grip, <code>--ring</code> against the page at 3.28–13.38 (3.28 in noix light). The separator is not inside a scroller, so the ring is not clipped. Hover and drag draw the rule in <code>--ring</code> at 3px, the same pairing. Under B the ring is round the rule.</li>
+  </ul>
+</section>
+
+<!-- ======================= L3. EMPTY AND LOADING ======================= -->
+<section class="sec" id="l3">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L3</p>
+    <h2>L3 — Nothing chosen, loading, empty and failed <span class="prop">proposed</span></h2>
+    <p>The detail pane's empty state is the frame's own, from <code>EmptyState</code>; loading and the list's own states are the caller's, composed from <code>Skeleton</code> and <code>EmptyState</code>, and the frame only gives them a place.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Nothing chosen: the frame's empty detail <span>· drawn when <code>open</code> is false</span></p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:280px"><div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span></div><div class="pb" data-rows="6"></div></div>
+          <div class="dp"><div class="pb center">
+            <div class="es" data-new><span class="tile"><svg class="ic"><use href="#i-inbox"/></svg></span><h3>No job chosen</h3><p>Choose a repair job from the list to see it here.</p></div>
+          </div></div>
+        </div></div></div>
+        <p class="lab">The words are the caller's here ("No job chosen", through the <code>empty</code> slot or <code>emptyTitle</code>); with neither, the label contract's "Nothing selected" and "Choose an item from the list to see it here."</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The detail loading: the head and the body in skeletons</p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:280px"><div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span></div><div class="pb" data-rows="6" data-sel="W-1044"></div></div>
+          <div class="dp" aria-busy="true">
+            <div class="ph"><span class="sk" style="width:46%;height:12px"></span><span class="sp"></span><span class="sk" style="width:80px;height:24px;border-radius:8px"></span></div>
+            <div class="pb pad" style="display:grid;gap:10px;align-content:start"><span class="sk" style="width:60%"></span><span class="sk" style="width:48%"></span><span class="sk" style="width:54%"></span><span class="sk" style="width:40%"></span><span class="sk" style="width:100%;height:64px;border-radius:8px;margin-top:8px"></span></div>
+          </div>
+        </div></div></div>
+        <p class="lab">The list keeps the chosen row and its scroll; only the detail waits. The pane carries <code>aria-busy="true"</code>, which the caller passes through <code>detailBusy</code>.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The list loading: skeleton rows, and nothing chosen yet</p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:280px" aria-busy="true"><div class="ph"><span class="pt">Repair jobs</span></div><div class="pb">
+            <div class="skrow"><span class="sk" style="width:70%"></span><span class="sk" style="width:50%"></span></div>
+            <div class="skrow"><span class="sk" style="width:62%"></span><span class="sk" style="width:44%"></span></div>
+            <div class="skrow"><span class="sk" style="width:74%"></span><span class="sk" style="width:38%"></span></div>
+            <div class="skrow"><span class="sk" style="width:58%"></span><span class="sk" style="width:48%"></span></div>
+            <div class="skrow"><span class="sk" style="width:66%"></span><span class="sk" style="width:41%"></span></div>
+          </div></div>
+          <div class="dp"><div class="pb center">
+            <div class="es"><span class="tile"><svg class="ic"><use href="#i-inbox"/></svg></span><h3>No job chosen</h3><p>Choose a repair job from the list to see it here.</p></div>
+          </div></div>
+        </div></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The list failed, or is empty: <code>EmptyState</code> in the list pane</p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:280px"><div class="ph"><span class="pt">Repair jobs</span></div><div class="pb center">
+            <div class="es"><span class="tile err"><svg class="ic"><use href="#i-alert"/></svg></span><h3>The jobs could not be loaded</h3><p>Check the connection and try again.</p><div class="acts"><span class="btn sm o"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div></div>
+          </div></div>
+          <div class="dp"><div class="pb"></div></div>
+        </div></div></div>
+        <p class="lab">With no list to choose from, the detail pane draws nothing at all rather than "choose from the list": the caller leaves the <code>empty</code> slot empty with <code>emptyHidden</code>, or the frame does it when the list pane is <code>aria-busy</code> (question 7).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The empty detail is the frame's</b>: an <code>EmptyState</code> of size <code>block</code> and variant <code>empty</code>, centred in the detail pane, with the frame's own words from the label contract. The <code>empty</code> slot replaces it whole; <code>emptyTitle</code> and <code>emptyText</code> replace only the words. It has no role and no live region, as <code>EmptyState</code>, and its title is an <code>h2</code> rather than the block's <code>h3</code>, because it is the detail pane's heading while nothing is chosen.</li>
+    <li><b>Loading is composed, not a prop.</b> The caller draws <code>Skeleton</code> lines in either pane and passes <code>listBusy</code> or <code>detailBusy</code>, which set <code>aria-busy</code> on that pane and nothing else. The frame cannot know the shape of a row or a record, so a built-in skeleton would be the wrong shape for every caller.</li>
+    <li><b>Inks</b>, all existing entries: the tile's glyph, <code>--muted-foreground</code> against <code>--muted</code> (4.35 at worst, kingfisher light); the title <code>--foreground</code> on the page (15.29); the description <code>--muted-foreground</code> on the page (4.73); the error tile's danger wash over the page. The skeleton's <code>--muted</code> against the page is the recorded track figure (1.09–1.31), a tint by design.</li>
+  </ul>
+</section>
+
+<!-- ======================= L4. PHONE ======================= -->
+<section class="sec" id="l4">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L4</p>
+    <h2>L4 — One column on a phone <span class="prop">proposed</span></h2>
+    <p>Below the breakpoint (768px of the frame's own width, L7) the frame shows one pane. The list shows while <code>open</code> is false; when the caller opens an item the detail replaces it, with a back control above its heading. The desktop layout in the same state is drawn beside it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div class="stage">
+        <div class="vr"><p class="colh" style="margin:0">Desktop, W-1043 open</p>
+          <div class="app" style="height:720px">
+            <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Repair jobs / W-1043</span><span class="sp"></span></div>
+            <div class="fbody">
+              <div class="side rail"><div class="srow cur"><svg class="ic"><use href="#i-wrench"/></svg></div><div class="srow"><svg class="ic"><use href="#i-users"/></svg></div><div class="srow"><svg class="ic"><use href="#i-box"/></svg></div></div>
+              <div class="fcontent"><div class="ld" data-new>
+                <div class="lp"><div class="ph"><div class="fld"><svg class="ic"><use href="#i-search"/></svg>Search jobs</div></div><div class="pb sc" data-rows="14" data-sel="W-1043"></div></div>
+                <div class="dp">
+                  <div class="ph"><span class="pt">W-1043 · Rear derailleur, new</span><span class="bd t-warning">Waiting for part</span></div>
+                  <div class="pb pad sc" data-detail="W-1043"></div>
+                  <div class="pf" data-new><div class="compose"><div class="cbox">Add a note for the bench…</div><span class="btn" aria-label="Add note"><svg class="ic"><use href="#i-send"/></svg></span></div></div>
+                </div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phw"><p class="colh" style="margin:0">Phone, the same route: the detail with its back link</p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld" data-new>
+              <div class="dp">
+                <div class="ph col" data-new><a class="back" href="#l4" data-new><svg class="ic"><use href="#i-left"/></svg>Repair jobs</a><div class="row"><span class="pt">W-1043 · Rear derailleur, new</span></div><div class="row"><span class="bd t-warning">Waiting for part</span></div></div>
+                <div class="pb pad sc" data-detail="W-1043"></div>
+                <div class="pf"><div class="compose"><div class="cbox">Add a note for the bench…</div><span class="btn" aria-label="Add note"><svg class="ic"><use href="#i-send"/></svg></span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="phones">
+        <div class="phw"><p class="lab">1 · the list, nothing open</p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld" data-new>
+              <div class="lp"><div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span><span class="sp"></span><span class="btn sm g"><svg class="ic"><use href="#i-filter"/></svg>Open only</span></div><div class="pb sc" style="--sh:30%" data-rows="13"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phw"><p class="lab">2 · back again: the list where it was scrolled, the row that opened it focused</p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld" data-new>
+              <div class="lp"><div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span><span class="sp"></span><span class="btn sm g"><svg class="ic"><use href="#i-filter"/></svg>Open only</span></div><div class="pb sc" style="--st:40%;--sh:30%" data-rows="13" data-from="4" data-foc="W-1047"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phw"><p class="lab">3 · the detail loading, the back link already there and focused</p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld" data-new>
+              <div class="dp" aria-busy="true">
+                <div class="ph col"><a class="back foc" href="#l4" data-new><svg class="ic"><use href="#i-left"/></svg>Repair jobs</a><span class="sk" style="width:70%;height:13px;margin:3px 0"></span><span class="sk" style="width:90px;height:18px;border-radius:99px"></span></div>
+                <div class="pb pad" style="display:grid;gap:10px;align-content:start"><span class="sk" style="width:70%"></span><span class="sk" style="width:52%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:100%;height:90px;border-radius:8px;margin-top:8px"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phw"><p class="lab">4 · the composer with the keyboard up: the foot stays above it, the body shrinks</p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld" data-new>
+              <div class="dp">
+                <div class="ph col"><a class="back" href="#l4"><svg class="ic"><use href="#i-left"/></svg>Repair jobs</a><div class="row"><span class="pt">W-1043 · Rear derailleur, new</span></div></div>
+                <div class="pb pad sc" style="--st:60%;--sh:25%" data-detail="W-1043"></div>
+                <div class="pf"><div class="compose"><div class="cbox" style="color:var(--foreground);border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)">Called the supplier, Thursday confirmed</div><span class="btn" aria-label="Add note"><svg class="ic"><use href="#i-send"/></svg></span></div></div>
+              </div>
+            </div>
+            <div class="kbd">keyboard</div>
+          </div>
+        </div>
+        <div class="phw"><p class="lab">B · the detail as the dialog's bottom sheet over the list <span>· not recommended</span></p>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="tb"><span class="mb" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></span><span class="brand">Workshop</span></div>
+            <div class="ld">
+              <div class="lp"><div class="ph"><span class="pt">Repair jobs</span><span class="ps">12</span></div><div class="pb" data-rows="13" data-sel="W-1043"></div></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet" data-new>
+              <span class="hdl"></span>
+              <div class="ph"><span class="pt">W-1043 · Rear derailleur, new</span><span class="sp"></span><span class="bd t-warning">Waiting for part</span></div>
+              <div class="pb pad" data-detail="W-1043"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): the panes swap in place. The detail takes the whole column, and its head draws a back link above the caller's heading, in <code>PageHeader</code>'s BACK look (<code>text-muted-foreground hover:text-foreground … text-[12.5px]</code>, the left caret at 14px), so a phone reads the same "‹ Repair jobs" a record page already draws. On a wide frame the back link is not drawn at all.</li>
+    <li><b>The back link goes through the link door</b> (ADR 0029): <code>backTo</code> (the list's route) and <code>backLabel</code> ("Repair jobs"). Without <code>backTo</code> it is a button of the same look that emits <code>back</code>, for a caller whose list and detail share one route. Question 5 asks whether the link should push the list's route or step back in history.</li>
+    <li><b>Which pane shows is the caller's</b>: the frame has an <code>open</code> prop and no state of its own. The caller derives it from its route (the list at <code>/jobs</code>, the detail at <code>/jobs/W-1043</code>), so the browser's back button, a shared link and a reload all show the right pane with no code in the frame. The frame imports no router.</li>
+    <li><b>The list stays mounted while the detail shows</b>, hidden with <code>invisible</code> and taken out of the flow, so its scroll position, its filter and the row that opened the detail are all there when the reader comes back (2). <code>invisible</code> also takes it out of the tab order and away from assistive technology, which <code>display: none</code> would do too, but <code>display: none</code> throws the scroll position away.</li>
+    <li><b>Focus</b>: when <code>open</code> turns true while the frame is one column, focus moves to the detail pane's back control (3), the first thing in the pane and the way out; the pane's name is read with it. When it turns false, focus returns to the element in the list that last held it (the row that opened the detail), else the list's <code>[aria-current]</code> or <code>[aria-selected="true"]</code> row, else the list pane. On a wide frame opening an item moves nothing, so arrow keys go on walking the list.</li>
+    <li><b>The foot stays at the bottom of the pane</b> and the body between head and foot shrinks when the onscreen keyboard comes up (4), because the frame takes the height it is given (<code>h-full</code>, as every frame) and the application gives it the dynamic viewport.</li>
+    <li><b>B</b>, the detail as a bottom sheet over the list (the dialog's phone sheet, <code>rounded-t-[18px]</code>, a <code>bg-black/40</code> scrim on layer 50): it keeps the list in view, but a sheet is modal and traps focus, a record opened from a link would open as a sheet over a list nobody chose, its 85% height wastes the top of a small screen, and its swipe and Escape close it outside the router. Drawn to show why not.</li>
+    <li><b>Inks</b>: the back link is <code>--muted-foreground</code> on the page (4.73 at worst), its hover <code>--foreground</code> (15.29), its focus ring the recipe's (3.28–13.38). The composer stand-in's field edge is <code>--muted-foreground</code> against the page (4.73–8.32) and its placeholder the field ground entry (4.73 at worst). B's sheet would draw on <code>--popover</code>, whose inks are entries; its handle is the recorded <code>--border</code> against <code>--popover</code> (1.26–1.43).</li>
+  </ul>
+</section>
+
+<!-- ======================= L5. PANE ANATOMY ======================= -->
+<section class="sec" id="l5">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L5</p>
+    <h2>L5 — Each pane: a head that holds still, a body that scrolls, a foot <span class="prop">proposed</span></h2>
+    <p>The list has been scrolled and the detail has been scrolled further; neither moved the other. The heads hold still without <code>sticky</code>, because they are outside the scroller. The detail's foot holds the caller's composer.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="app" style="height:520px">
+      <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Repair jobs / W-1048</span></div>
+      <div class="fbody"><div class="fcontent"><div class="ld sxd" data-new style="--lw:372px">
+        <div class="lp">
+          <div class="ph" data-new><div class="fld"><svg class="ic"><use href="#i-search"/></svg>Search jobs</div><span class="btn sm g"><svg class="ic"><use href="#i-filter"/></svg></span></div>
+          <div class="pb sc" style="--st:46%;--sh:28%" data-rows="12" data-from="3" data-sel="W-1048" data-foc="W-1048"></div>
+          <div class="pf" data-new style="font-size:12px;color:var(--muted-foreground);padding:9px 16px">12 jobs · 4 open</div>
+        </div>
+        <div class="sx" data-new><span class="grip"></span></div>
+        <div class="dp">
+          <div class="ph" data-new><span class="pt">W-1048 · Wheel build, rear</span><span class="bd t-warning">Waiting for part</span><span class="sp"></span><span class="btn sm o">Order part</span></div>
+          <div class="pb pad sc" style="--st:58%;--sh:34%" data-detail="W-1048" data-scrolled="1"></div>
+          <div class="pf" data-new><div class="compose"><div class="cbox">Add a note for the bench…</div><span class="btn" aria-label="Add note"><svg class="ic"><use href="#i-send"/></svg></span></div></div>
+        </div>
+      </div></div></div>
+    </div>
+    <p class="lab">Resizable, at 372px. The chosen row has keyboard focus: its ring is inset (ROW_FOCUS_RING's <code>focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring</code>), because the list body is a scroller.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Slots per pane</b>: <code>list-head</code>, <code>list</code>, <code>list-foot</code>, and <code>detail-head</code>, <code>detail</code>, <code>detail-foot</code>. A head or a foot whose slot is empty draws no element, as the frames' regions (decided per use on the slot's vnodes, with the frames' caveat that a slot whose only node is a component counts as filled).</li>
+    <li><b>The body is the only scroller of its pane</b> (<code>min-h-0 flex-1 overflow-y-auto</code>), as the sidebar frame's content region is the only scroller of that frame. Each body keeps its own scroll while the other changes. <code>detailScrollKey</code> (the chosen item's id) scrolls the detail body to the top when it changes, the sidebar frame's <code>scrollKey</code> rule; the list has none, because a list should stay where the reader left it.</li>
+    <li><b>The 4px a scroller owes a focus ring.</b> The list body clips, so a full-width row in it takes the inset ring, the seventh kind of the recipe's exception (the table's activatable row); that is a rule for what goes in the list, and the frame's docblock says so. The detail body carries 16px and 20px of padding, more than the 4px an outset ring and its gap need, so controls in it keep the ordinary recipe. A list-head control sits outside the scroller, on the pane's own 8px padding. The frame root clips at its own edge (<code>overflow-hidden</code>), and nothing focusable touches that edge.</li>
+    <li><b>The foot</b> is <code>shrink-0 border-t border-border</code> with no fill of its own: the composer, a count, a "load more". It is the pane's, not the page's, so it does not collide with the sidebar frame's footer, which a frame with <code>fill</code> still draws under the content column if the caller gives one.</li>
+    <li><b>Not measured, and named</b>: the inset <code>--ring</code> on the chosen row's opaque <code>--muted</code>, and on the hovered row's 50% wash. CLAUDE.md records no figure for the table row's ring on those grounds ("that pairing has not been measured"); the list family that draws the rows inherits the gap, and the frame draws neither.</li>
+  </ul>
+</section>
+
+<!-- ======================= L6. A THIRD PANE ======================= -->
+<section class="sec" id="l6">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L6</p>
+    <h2>L6 — A third pane for groups of the list, or not <span class="prop">proposed</span></h2>
+    <p>An application that files its items into groups puts the groups in a third column. Two ways to have it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · the navigation column is the third pane <span>· recommended</span></p>
+        <div class="app h420">
+          <div class="tb"><span class="brand">Workshop</span></div>
+          <div class="fbody">
+            <div class="side" style="width:180px">
+              <p class="shd">Repair jobs</p>
+              <div class="srow cur"><svg class="ic"><use href="#i-wrench"/></svg>Bay 1<span class="cnt">5</span></div>
+              <div class="srow"><svg class="ic"><use href="#i-wrench"/></svg>Bay 2<span class="cnt">4</span></div>
+              <div class="srow"><svg class="ic"><use href="#i-wrench"/></svg>Frame jig<span class="cnt">1</span></div>
+              <div class="srow"><svg class="ic"><use href="#i-box"/></svg>Waiting for parts<span class="cnt">2</span></div>
+            </div>
+            <div class="fcontent"><div class="ld" style="--lw:200px" data-new>
+              <div class="lp"><div class="ph"><span class="pt">Bay 1</span></div><div class="pb" data-rows="6" data-sel="W-1042" data-short="1"></div></div>
+              <div class="dp"><div class="ph"><span class="pt">W-1042</span></div><div class="pb pad" data-detail="W-1042" data-short="1"></div></div>
+            </div></div>
+          </div>
+        </div>
+        <p class="lab">The groups are navigation rows in the sidebar frame's column, with their counts, so the frame stays two panes. On a phone the column is the drawer it already is.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · an <code>aside</code> slot: a third pane inside the frame</p>
+        <div class="app h420">
+          <div class="tb"><span class="brand">Workshop</span></div>
+          <div class="fbody">
+            <div class="side rail"><div class="srow cur"><svg class="ic"><use href="#i-wrench"/></svg></div><div class="srow"><svg class="ic"><use href="#i-users"/></svg></div></div>
+            <div class="fcontent"><div class="ld" style="--lw:200px" data-new>
+              <div class="ap" data-new><div class="ph"><span class="pt">Bays</span></div><div class="pb" style="padding:6px 8px;display:grid;gap:2px;align-content:start">
+                <div class="jr sel" style="padding:7px 10px;border:0;border-radius:6px"><span class="a">Bay 1</span><span class="d">5</span></div>
+                <div class="jr" style="padding:7px 10px;border:0"><span class="a">Bay 2</span><span class="d">4</span></div>
+                <div class="jr" style="padding:7px 10px;border:0"><span class="a">Frame jig</span><span class="d">1</span></div>
+              </div></div>
+              <div class="lp"><div class="ph"><span class="pt">Bay 1</span></div><div class="pb" data-rows="6" data-sel="W-1042" data-short="1"></div></div>
+              <div class="dp"><div class="ph"><span class="pt">W-1042</span></div><div class="pb pad" data-detail="W-1042" data-short="1"></div></div>
+            </div></div>
+          </div>
+        </div>
+        <p class="lab">Three panes need about 1100px before the detail is worth reading, and the phone then needs a third step (groups, list, detail) with two back links and a second <code>open</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): no third pane in the frame. The groups are the sidebar frame's navigation column (a <code>NavSection</code> of rows with counts), which already scrolls itself, already becomes a rail and a drawer, and already has its keyboard and its link door. The list–detail frame stays a two-state machine on a phone.</li>
+    <li><b>B</b> adds an <code>aside</code> slot at 200px with its own head and scroll, hidden below a second breakpoint. It is a real need for an application whose main navigation must stay beside the groups; if the owner wants it, it should be a later, additive prop, after the two-pane frame has a caller.</li>
+  </ul>
+</section>
+
+<!-- ======================= L7. BEHAVIOUR ======================= -->
+<section class="sec" id="l7">
+  <header>
+    <p class="n">Stage 10 · FrameListDetail · L7</p>
+    <h2>L7 — How it decides, where it sits, and what assistive technology hears <span class="prop">proposed</span></h2>
+    <p>The behaviour that has no picture: the layout's switch, the page frame, the states across the breakpoint, the landmarks and the way between the panes.</p>
+  </header>
+
+  <h3 class="dh">Who decides the layout: CSS or script</h3>
+  <table class="ch">
+    <thead><tr><th></th><th>A · a container query on the frame's own width (recommended)</th><th>B · script: <code>useBreakpoint</code> on the viewport</th></tr></thead>
+    <tbody>
+      <tr><td>What is measured</td><td>The frame's width, as <code>FrameSplit</code> does (<code>@container/frame-list-detail</code>, <code>@max-[768px]/frame-list-detail:</code>). A frame in a narrow embed stacks while the window is wide.</td><td>The window, as <code>DetailLayout</code> does. A frame beside a 216px column in a 900px window is laid out as wide although it has 684px.</td></tr>
+      <tr><td>Server rendering</td><td>The server writes one markup for every width and the browser lays it out before any script; nothing differs at hydration.</td><td>The server cannot know the width: the first render guesses (<code>initial</code>), and a phone is drawn two-pane and swapped after hydration, a visible jump.</td></tr>
+      <tr><td>What is mounted</td><td>Both panes, always; the stacked layout hides one with <code>invisible</code>. Nothing remounts when the width crosses the line.</td><td>The rule against two copies would have it swap with <code>v-if</code>, which remounts the list and throws its scroll and its state away on every crossing.</td></tr>
+      <tr><td>What still needs script</td><td>Focus moves (L4) and the separator. The frame learns that it is stacked from a <code>ResizeObserver</code> on itself, after mount and never while rendering, so the server and hydration suites hold it like any barrel family.</td><td>The same, plus the layout.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The breakpoint</b> is a name from core's <code>BREAKPOINTS</code>, applied to the frame's width: <code>stackBelow</code>, <code>'md'</code> (768px) by default. With a 216px column the frame has two panes from a 984px window; below 1024px an application usually draws its navigation as a drawer, and the frame then has the whole width.</p>
+
+  <h3 class="dh">The states, wide and stacked</h3>
+  <table class="ch">
+    <thead><tr><th>Situation</th><th>Wide (two panes)</th><th>Stacked (one column)</th></tr></thead>
+    <tbody>
+      <tr><td><code>open</code> false</td><td>The list, and the empty detail (L3).</td><td>The list.</td></tr>
+      <tr><td><code>open</code> true</td><td>The list with its chosen row, and the detail.</td><td>The detail with its back control; the list mounted and invisible.</td></tr>
+      <tr><td><code>open</code> false → true</td><td>Focus stays where it is (in the list).</td><td>Focus to the back control.</td></tr>
+      <tr><td><code>open</code> true → false (back, or the browser's back)</td><td>Focus stays where it is; the detail shows the empty state.</td><td>Focus to the list element that last held it, else the current row, else the list pane.</td></tr>
+      <tr><td>Rotation or resize across the line, nothing open</td><td colspan="2">The list either way; nothing moves.</td></tr>
+      <tr><td>Widening, an item open</td><td colspan="2">Both panes show; nothing remounts; focus stays where it was.</td></tr>
+      <tr><td>Narrowing, an item open, focus in the list</td><td colspan="2">The detail shows; focus would be left on an invisible element, so the frame moves it to the back control.</td></tr>
+      <tr><td>A link straight to an item (a reload, a shared link)</td><td>Both panes, the item open; no focus is moved on the first render.</td><td>The detail; no focus is moved on the first render.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">In the page frame, and the content width</h3>
+  <ul class="kb">
+    <li><b>The frame takes the height it is given</b> (<code>h-full</code>, never a viewport unit), the rule every frame states. In the sidebar frame that height is the content region's, which today pads and scrolls: <b>a new <code>fill</code> prop on <code>FrameSidebar</code></b> draws the region with no padding and no scroll, as a one-column grid, so the list–detail frame fills it to the bar and the edges. <code>fill</code> is additive: without it the frame draws what it draws today.</li>
+    <li><b>The content width</b>: a pane frame uses the whole region. Under <code>fill</code> the region draws no box, whatever <code>contentWidth</code> says, the reader's <code>boxed</code> preference included; the detail body may box its own text (a 70ch measure is the caller's). Question 3 asks the owner to confirm that <code>boxed</code> does not apply here.</li>
+    <li><b>The document scroll mode</b> (<code>scroll="document"</code>) has no region to fill: there the list–detail frame takes the viewport less the bar (<code>h-[calc(100svh-var(--brix-frame-bar-height,0px))]</code>) and sticks under the bar, so its panes still scroll on their own.</li>
+    <li><b>Layers</b>: the frame draws no layer except the separator's <code>z-10</code>. On a phone the panes swap in place, so nothing covers the page; a menu or a dialog opened from a pane portals out as usual (the frame clips, as <code>FrameSplit</code>'s docblock warns, and anything anchored in a pane rather than portalled is clipped by that pane's body; under a portal target of <code>null</code> every overlay drawn in place is).</li>
+  </ul>
+
+  <h3 class="dh">Landmarks, names, and the way between the panes</h3>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a skip link, first in the list pane, shown on focus <span>· recommended</span></p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:300px;position:relative"><a class="skip" href="#l7" data-new>Skip to the details</a><div class="ph"><span class="pt">Repair jobs</span></div><div class="pb" data-rows="6" data-sel="W-1049"></div></div>
+          <div class="dp"><div class="ph"><span class="pt">W-1049 · Lights and cables</span><span class="bd t-success">Ready</span></div><div class="pb pad" data-detail="W-1049" data-short="1"></div></div>
+        </div></div></div>
+        <p class="lab">The list pane's first stop, visually hidden until it takes keyboard focus, drawn only while an item is open on a wide frame. It moves focus to the detail pane.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · F6 moves between the panes</p>
+        <div class="app h340"><div class="fbody"><div class="ld" data-new>
+          <div class="lp" style="--lw:300px"><div class="ph"><span class="pt">Repair jobs</span></div><div class="pb" data-rows="6" data-sel="W-1049"></div></div>
+          <div class="dp" style="box-shadow:inset 0 0 0 2px var(--ring)"><div class="ph"><span class="pt">W-1049 · Lights and cables</span><span class="bd t-success">Ready</span></div><div class="pb pad" data-detail="W-1049" data-short="1"></div></div>
+        </div></div></div>
+        <p class="lab">The desktop convention for panes. Browsers take F6 for their own address bar, a laptop needs Fn for it, and nothing on screen says the key exists, so it can only be an addition to A.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Each pane is a named region</b>: a <code>&lt;section&gt;</code> named by <code>listLabel</code> ("Repair jobs", required) and one named by <code>detailLabel</code> (the open item, "W-1049, Lights and cables"; while nothing is open, the empty state's title). The frame draws no <code>main</code>: it sits inside the page's own, as the sidebar frame leaves its landmarks to the slots. Two named regions are what a screen reader's landmark list shows, and what the skip link and a focus move land on.</li>
+    <li><b>A</b> (recommended): the skip link ("Skip to the details", label contract) plus the landmarks. In DOM order the list comes first, so Tab already reaches the detail after the list; the skip link spares a keyboard user a long list's tab stops (most lists are one stop with arrow keys, which is why it is a convenience and not a necessity).</li>
+    <li><b>No key of the frame's own moves between the panes</b> under A. The list's arrows are the list's, and they clamp at the ends (a listbox); the separator's arrows are the separator's. B, F6, is question 8.</li>
+    <li><b>The separator</b> is one tab stop between the panes, named "Resize the list", its value read in pixels.</li>
+  </ul>
+</section>
+
+<!-- ======================= L8. API ======================= -->
+<section class="sec" id="l8">
+  <header>
+    <p class="n">Stage 10 · L8</p>
+    <h2>L8 — The proposed API, what is reused and what is added <span class="prop">proposed</span></h2>
+    <p>One component in the <code>frames</code> family, in the barrel of both packages (no library), and one prop on <code>FrameSidebar</code>. React takes the same names under the fixed translation.</p>
+  </header>
+
+<pre class="code">&lt;FrameSidebar fill&gt;
+  &lt;template #bar&gt;…&lt;/template&gt;
+  &lt;template #nav&gt;&lt;NavSidebar … /&gt;&lt;/template&gt;
+  &lt;FrameListDetail
+    :open="route.params.job !== undefined"
+    list-label="Repair jobs"
+    :detail-label="job ? `${job.id}, ${job.service}` : undefined"
+    :back-to="{ name: 'jobs' }"
+    back-label="Repair jobs"
+    :detail-scroll-key="job?.id"
+    resizable
+    v-model:list-width="jobsListWidth"
+  &gt;
+    &lt;template #list-head&gt;&lt;SearchField … /&gt;&lt;/template&gt;
+    &lt;template #list&gt;…the rows…&lt;/template&gt;
+    &lt;template #detail-head&gt;…the job's heading and actions…&lt;/template&gt;
+    &lt;template #detail&gt;…the job…&lt;/template&gt;
+    &lt;template #detail-foot&gt;…a composer…&lt;/template&gt;
+  &lt;/FrameListDetail&gt;
+&lt;/FrameSidebar&gt;</pre>
+
+  <h3 class="dh"><code>FrameListDetail</code> (new; <code>data-slot="frame-list-detail"</code>, the panes <code>frame-list</code> and <code>frame-detail</code>, their parts <code>frame-pane-head</code>, <code>frame-pane-body</code>, <code>frame-pane-foot</code>, the separator <code>frame-list-detail-separator</code>, the back control <code>frame-list-detail-back</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>open</code></td><td><code>boolean</code></td><td><code>false</code></td><td>An item is open: the detail slot is drawn instead of the empty state, and a stacked frame shows the detail instead of the list. The caller derives it from its route.</td></tr>
+      <tr><td><code>listLabel</code></td><td><code>string</code></td><td>required</td><td>The list pane's accessible name.</td></tr>
+      <tr><td><code>detailLabel</code></td><td><code>string</code></td><td>—</td><td>The detail pane's accessible name while an item is open; while none is, the empty state's title names it.</td></tr>
+      <tr><td><code>listSize</code></td><td><code>'sm' | 'md' | 'lg'</code></td><td><code>'md'</code></td><td>280, 340 or 400px; the start and the reset of a resizable frame.</td></tr>
+      <tr><td><code>resizable</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Draws the separator between the panes.</td></tr>
+      <tr><td><code>listWidth</code> (<code>v-model</code>)</td><td><code>number</code></td><td>the size's</td><td>The list's width in pixels with <code>resizable</code>, clamped to 240–480 and to what leaves the detail 360px. Storing it is the caller's.</td></tr>
+      <tr><td><code>stackBelow</code></td><td><code>BreakpointName</code></td><td><code>'md'</code></td><td>Below this width of the frame itself, one column.</td></tr>
+      <tr><td><code>backTo</code></td><td><code>LinkTarget</code></td><td>—</td><td>The back control's destination, through the link door. Without it the control is a button that emits <code>back</code>.</td></tr>
+      <tr><td><code>backLabel</code></td><td><code>string</code></td><td>the list label</td><td>The back control's words; falls back to <code>listLabel</code>, so the control always has a name.</td></tr>
+      <tr><td><code>detailScrollKey</code></td><td><code>unknown</code></td><td>—</td><td>A value whose change scrolls the detail body to the top, such as the open item's id.</td></tr>
+      <tr><td><code>emptyTitle</code>, <code>emptyText</code></td><td><code>string</code></td><td>the contract's</td><td>The empty detail's words. <code>emptyHidden</code> draws no empty state at all.</td></tr>
+      <tr><td><code>listBusy</code>, <code>detailBusy</code></td><td><code>boolean</code></td><td><code>false</code></td><td><code>aria-busy</code> on that pane. The skeletons are the caller's.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Slot</th><th>What it holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>list-head</code>, <code>list</code>, <code>list-foot</code></td><td>The list pane's head (a search, a filter), its scrolling body, its foot. An empty head or foot draws no element.</td></tr>
+      <tr><td><code>detail-head</code>, <code>detail</code>, <code>detail-foot</code></td><td>The detail pane's head (after the back control when stacked), its scrolling body, its foot (a composer). Drawn while <code>open</code>.</td></tr>
+      <tr><td><code>empty</code></td><td>Replaces the empty detail whole.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Event</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>back</code></td><td>The back control was pressed and there is no <code>backTo</code>.</td></tr>
+      <tr><td><code>update:listWidth</code></td><td>Per separator key press, and at the end of a drag.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Exposed: <code>list</code> and <code>detail</code> (the two body elements), <code>focusList()</code> and <code>focusDetail()</code>. <code>class</code> and the attributes land on the root. React: <code>open</code>, <code>listWidth</code>, <code>onListWidthChange</code>, <code>defaultListWidth</code>, <code>onBack</code>, the slots as <code>listHead</code>, <code>list</code>, <code>listFoot</code>, <code>detailHead</code>, <code>detail</code>, <code>detailFoot</code>, <code>empty</code>, and the exposed parts on a <code>ref</code>.</p>
+
+  <h3 class="dh"><code>FrameSidebar</code> (shipped; one prop added)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>fill</code></td><td><code>boolean</code></td><td><code>false</code></td><td>The content region draws no padding, no scroll and no content box, and gives its child the whole height (a one-column grid). For a pane frame. With <code>scroll="document"</code> it changes nothing; the pane frame then sizes itself (L7).</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Reused, not invented</h3>
+  <ul class="kb">
+    <li><code>frames</code>: <code>FrameSplit</code>'s container query and its clipping root; <code>FrameSidebar</code>'s scroll rule (one scroller per region), its <code>scrollKey</code> and its "regions render only when their slot has content".</li>
+    <li><code>page-header</code>: BACK and BACK_CARET for the back control, through the same link door (ADR 0029).</li>
+    <li><code>empty-state</code>: <code>EmptyState</code> at <code>block</code> for the empty detail; <code>Skeleton</code> for the caller's loading.</li>
+    <li>core: <code>BREAKPOINTS</code> for <code>stackBelow</code>; the pointer engine (ADR 0028) for the drag; <code>holdFocusReturn</code>'s idea for the way back into the list.</li>
+    <li>No new role, no new token, no new contract entry: every ink is an existing one (the table and the L-sections name the new pairings that stay unmeasured).</li>
+  </ul>
+
+  <h3 class="dh">Labels it adds (<code>packages/core/src/labels/frames.ts</code>, <code>FRAMES_LABELS</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th></tr></thead>
+    <tbody>
+      <tr><td><code>frameListDetailEmptyTitle</code></td><td>Nothing selected</td></tr>
+      <tr><td><code>frameListDetailEmptyText</code></td><td>Choose an item from the list to see it here.</td></tr>
+      <tr><td><code>frameListDetailSkip</code></td><td>Skip to the details</td></tr>
+      <tr><td><code>frameListDetailResize</code></td><td>Resize the list</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">The family reads them through <code>useFamilyLabels(FRAMES_LABELS)</code>; the German catalogue gets the four keys and <code>pnpm labels</code> writes the slice. The back control's words are the caller's (<code>backLabel</code>, else <code>listLabel</code>), so it needs no key.</p>
+
+  <h3 class="dh">Keyboard and assistive technology</h3>
+  <ul class="kb">
+    <li><b>Panes</b>: two <code>&lt;section&gt;</code> regions, named by <code>listLabel</code> and <code>detailLabel</code>; in a stacked frame the hidden one is <code>invisible</code> and so neither read nor reachable. No <code>main</code>, no <code>aside</code>.</li>
+    <li><b>Skip link</b>: the list pane's first stop while an item is open on a wide frame; Enter moves focus to the detail pane. Visually hidden until focused.</li>
+    <li><b>Separator</b>: <code>role="separator"</code>, vertical, valued in pixels, one tab stop; ArrowLeft and ArrowRight by 16px (Shift 64px) following the reading direction, Home and End to the ends, clamped. Escape during a drag puts the width back.</li>
+    <li><b>Back control</b>: a link (or a button) named by its words; the first stop of the detail and where focus lands when the detail opens on a phone.</li>
+    <li><b>Focus moves</b> only when the shown pane changes in a stacked frame, and never on the first render; the rules are L7's table.</li>
+    <li><b>No announcement</b> of its own: opening an item moves focus on a phone, which is read; on a wide frame the detail changes beside a list that keeps focus, and a caller who wants the change said raises its own live region.</li>
+    <li><b>Server rendering</b> (ADR 0034): the layout is CSS; nothing reads the document or arms a timer while rendering; the observer and the focus moves start on mount. The family goes into the server and hydration suites like any barrel family.</li>
+  </ul>
+</section>
+
+<!-- ======================= SUMMARY ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 10 · for the owner</p>
+    <h2>Summary</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>L1 Look</td><td>A flush panes and a rule · B two cards in the padded region</td><td><b>A</b>, with <code>fill</code> on <code>FrameSidebar</code></td></tr>
+      <tr><td>L2 List width</td><td>one fixed width · named sizes · resizable with a separator</td><td><b>named sizes</b> (<code>md</code> 340px), <code>resizable</code> opt-in, width a model the caller stores</td></tr>
+      <tr><td>L2 Separator look</td><td>A a rule with a grip · B the rule alone</td><td><b>A</b>, the grip at rest</td></tr>
+      <tr><td>L3 Empty and loading</td><td>the empty detail the frame's; loading built in or composed</td><td>empty detail <b>built in</b> (<code>EmptyState</code>); loading <b>composed</b>, with <code>aria-busy</code> props</td></tr>
+      <tr><td>L4 Phone</td><td>A swap in place with a back link · B a bottom sheet over the list</td><td><b>A</b>; <code>open</code> is the caller's, from its route; the list stays mounted and invisible</td></tr>
+      <tr><td>L5 Pane anatomy</td><td>head, scrolling body, foot per pane</td><td>as drawn; the list's rows take the inset ring</td></tr>
+      <tr><td>L6 Third pane</td><td>A the navigation column · B an <code>aside</code> slot</td><td><b>A</b>; B later if a caller needs it</td></tr>
+      <tr><td>L7 Layout switch</td><td>A container query on the frame · B script on the viewport</td><td><b>A</b>, <code>stackBelow="md"</code> of the frame's width</td></tr>
+      <tr><td>L7 Between the panes</td><td>A a skip link and named regions · B F6</td><td><b>A</b></td></tr>
+      <tr><td>L8 API</td><td><code>FrameListDetail</code>; <code>fill</code> on <code>FrameSidebar</code>; four labels</td><td>as tabled</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>Flush panes (A) or cards (B)?</b> <i>Recommendation:</i> A. It is the look the request's prior art shares, it keeps the list's width, and on a phone the two looks would differ anyway.</li>
+    <li><b>Is <code>fill</code> on <code>FrameSidebar</code> the right seam, or should the list–detail frame cancel the region's padding itself?</b> A child that undoes its parent's padding with negative margins depends on the parent's figures and breaks when they change. <i>Recommendation:</i> <code>fill</code>, additive, with its own test in <code>FrameSidebar</code>'s suite; the same seam will serve any later full-bleed content (a board, a calendar).</li>
+    <li><b>Does the reader's <code>boxed</code> content width apply to a pane frame?</b> <i>Recommendation:</i> no. Under <code>fill</code> no box is drawn; <code>boxed</code> is about the length of reading lines, and the detail body can cap its own text.</li>
+    <li><b>Resizing: ship it, and does the frame store the width?</b> The request marks both optional. <i>Recommendation:</i> ship <code>resizable</code> as an opt-in with the width as a model, and no storage in the frame (ADR 0017). If the owner wants storage, a <code>storageKey</code> beside the appearance keys is the shape, with the same prefix rule as <code>initAppearance</code>.</li>
+    <li><b>The back control on a phone: push the list's route, or step back in history?</b> A link to the list (<code>backTo</code>) works for an item opened from anywhere, a shared link included, but adds a history entry, so the browser's back returns to the detail. Stepping back is right only when the list is the previous entry, which the frame cannot know. <i>Recommendation:</i> the link through the door by default; the caller who knows the list is behind uses <code>@back</code> with its router's back instead. The browser's own back always works, because <code>open</code> follows the route.</li>
+    <li><b>Where does focus land when the detail opens on a phone: the back control, the pane, or the detail's heading?</b> <i>Recommendation:</i> the back control. It is the first stop of the pane, the frame owns it (the heading is the caller's), and it is the way out; the pane's name is read with it.</li>
+    <li><b>The empty detail beside a list that failed or is still loading: drawn or not?</b> "Choose an item" beside a list that has none is wrong. <i>Recommendation:</i> the frame draws no empty state while <code>listBusy</code> is set, and <code>emptyHidden</code> covers an empty or failed list.</li>
+    <li><b>A key between the panes (F6)?</b> <i>Recommendation:</i> not now. The skip link and the two named regions cover keyboard and screen-reader users; F6 belongs to the browser in a web page and is not discoverable. It can be added later without changing anything else.</li>
+    <li><b>The breakpoint: <code>md</code> of the frame's width, and a prop or fixed?</b> <code>FrameSplit</code> fixes its 640px because the record fixed it. <i>Recommendation:</i> <code>stackBelow</code> as a prop taking a breakpoint name, default <code>md</code>, because the list's width (L2) changes where two panes stop being readable.</li>
+    <li><b>A third pane in the frame (L6 B)?</b> <i>Recommendation:</i> no, the navigation column is the third pane; revisit when a caller needs the groups beside its main navigation.</li>
+  </ol>
+
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry as CLAUDE.md records it. New and unmeasured: a badge's tone wash over a chosen row's opaque <code>--muted</code> and over a hovered row's 50% <code>--muted</code> wash (the stat tile's hover ground, a near but different colour, records a danger badge at 4.43 in kingfisher light); the inset <code>--ring</code> on a chosen row's <code>--muted</code> and on a hovered row's wash (CLAUDE.md records no figure for the table's row ring either). Everything else the frame draws is an existing entry: the separator's grip (<code>--muted-foreground</code> against the page, 4.74 at worst), its hover rule and focus ring (<code>--ring</code> against the page, 3.28–13.38), the pane rule (<code>--border</code>, recorded at 1.26–1.57), the back link (4.73), the empty state's tile, title and description. The list rows and the detail's content are stand-ins for what the caller slots in; their own pairings are their families'.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The workshop's jobs: id, customer, service, bike, tone, stage, due, mechanic, total, note, parts.
+  var JOBS=[
+    ['W-1042','Mara Linden','Drivetrain overhaul','Gravel 700c, frame 54','info','In workshop','26 Nov','Nadia Kraus','€214.50','Chain and cassette worn past the gauge. Shifting under load was the complaint.',[['Chain, 11-speed','1'],['Cassette 11–34','1'],['Shift cable set','1']]],
+    ['W-1043','Tomás Oyelaran','Rear derailleur, new','City 28", frame 57','warning','Waiting for part','27 Nov','Finn Oduya','€96.00','Long cage on back order at the supplier, promised Thursday.',[['Rear derailleur, long cage','1'],['Shift cable set','1']]],
+    ['W-1044','Hannah Voss','Brake service, front and rear','Cargo long-tail, electric','success','Ready','24 Nov','Rike Steinbach','€138.20','Rotor was out of true. Customer called, collecting Tuesday morning.',[['Brake pads, organic','2'],['Brake rotor, 160 mm','1']]],
+    ['W-1045','Pavel Idris','Puncture and tyre swap','Road 700c, frame 52','neutral','Collected','15 Nov','Nadia Kraus','€42.90','Bill itemised as asked.',[['Inner tube 700 × 38','1']]],
+    ['W-1046','Ingrid Sorokin','Annual service','Trekking 28", frame 50','neutral','Intake','2 Dec','Finn Oduya','€89.00','Dropped off at the counter, not yet on the stand.',[]],
+    ['W-1047','Jonas Brecht','Warranty check, first service','Hybrid 28", frame 55','info','In workshop','25 Nov','Rike Steinbach','€0.00','Covered by warranty — no labour booked to the customer.',[]],
+    ['W-1048','Lena Hartwig','Wheel build, rear','Tandem 26", steel','warning','Waiting for part','4 Dec','Nadia Kraus','€176.00','Bearing set out of stock. Double slot held for the rebuild.',[['Hub bearing set','1']]],
+    ['W-1049','Samuel Okonkwo','Lights and cables','Courier single-speed','success','Ready','24 Nov','Finn Oduya','€74.40','Off the road costs him money — pushed ahead of W-1046.',[['Front light, 60 lux','1'],['Shift cable set','1']]],
+    ['W-1050','Mara Linden','Bottom bracket, new','Mountain 29", frame M','info','In workshop','28 Nov','Rike Steinbach','€121.00','Creaking under power, confirmed on the stand.',[['Bottom bracket, threaded','1']]],
+    ['W-1051','Pavel Idris','Handlebar tape and bleed','Gravel 700c, frame 56','neutral','Collected','13 Nov','Nadia Kraus','€58.00','',[['Handlebar tape','1']]],
+    ['W-1052','Ingrid Sorokin','Gear hub service','City 26", frame 48','danger','Cancelled','18 Nov','Finn Oduya','€0.00','Customer withdrew the job — the bike is being sold on instead.',[]],
+    ['W-1053','Hannah Voss','Tyre swap, both wheels','Cargo long-tail, electric','info','In workshop','29 Nov','Nadia Kraus','€88.00','',[['Tyre, 700 × 40 gravel','2']]]
+  ];
+  function job(id){for(var i=0;i<JOBS.length;i++)if(JOBS[i][0]===id)return JOBS[i];return JOBS[0];}
+
+  // The list rows: written before the dark copy below.
+  document.querySelectorAll('[data-rows]').forEach(function(el){
+    var n=+el.dataset.rows,from=+(el.dataset.from||0),sel=el.dataset.sel,hov=el.dataset.hov,foc=el.dataset.foc,short=el.dataset.short;
+    var h='';
+    for(var i=0;i<n;i++){
+      var j=JOBS[(from+i)%JOBS.length];
+      var c='jr'+(j[0]===sel?' sel':'')+(j[0]===hov?' hov':'')+(j[0]===foc?' foc':'');
+      h+='<div class="'+c+'"'+(j[0]===sel?' aria-selected="true"':'')+'><span class="a"><small>'+j[0]+'</small>'+j[1]+'</span>'+(short?'':'<span class="d">'+j[6]+'</span>')+'<span class="b">'+j[2]+'</span>'+(short?'':'<span class="e"><span class="bd t-'+j[4]+'">'+j[5]+'</span></span>')+'</div>';
+    }
+    el.innerHTML=h;
+  });
+
+  // The detail's content: a stand-in for the caller's.
+  document.querySelectorAll('[data-detail]').forEach(function(el){
+    var j=job(el.dataset.detail);
+    var h='';
+    if(el.dataset.scrolled){
+      h+='<p class="dt" style="margin-top:0">Parts</p><div class="parts">'+(j[10].length?j[10]:[['—','']]).map(function(p){return '<div><span>'+p[0]+'</span><span>'+(p[1]?'× '+p[1]:'')+'</span></div>'}).join('')+'</div>';
+      h+='<p class="dt">History</p><div class="parts"><div><span>Received at the counter</span><span>20 Nov</span></div><div><span>On the stand, '+j[7]+'</span><span>21 Nov</span></div><div><span>Part ordered</span><span>21 Nov</span></div></div>';
+      el.innerHTML=h;return;
+    }
+    h+='<dl class="dl"><dt>Customer</dt><dd>'+j[1]+'</dd><dt>Bike</dt><dd>'+j[3]+'</dd><dt>Mechanic</dt><dd>'+j[7]+'</dd><dt>Due</dt><dd>'+j[6]+'</dd>'+(el.dataset.short?'':'<dt>Total</dt><dd>'+j[8]+'</dd>')+'</dl>';
+    if(!el.dataset.short){
+      if(j[9])h+='<p class="dt">Note</p><p class="note">'+j[9]+'</p>';
+      if(j[10].length)h+='<p class="dt">Parts</p><div class="parts">'+j[10].map(function(p){return '<div><span>'+p[0]+'</span><span>× '+p[1]+'</span></div>'}).join('')+'</div>';
+    }
+    el.innerHTML=h;
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

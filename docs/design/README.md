@@ -29,6 +29,9 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-6-settings-and-qr.html`        | the settings parts, an untitled empty state, the QR code, approved 2026-12-14 | —    |
 | `stage-7-actions-and-levels.html`     | a bare status dot, select actions, a muted threshold, approved 2026-12-15     | —    |
 | `stage-9-presence.html`               | the avatar with a presence badge, the presence chip, the stack, 2026-12-17    | —    |
+| `stage-10-month-navigator.html`       | a month on its own: marks, the shown range, week numbers, 2026-12-17          | —    |
+| `stage-10-table-cards.html`           | the data table drawing its rows as cards below a breakpoint, 2026-12-17       | —    |
+| `stage-10-list-detail.html`           | a list pane beside a detail pane, one column on a phone, 2026-12-17           | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 | `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
@@ -6057,3 +6060,86 @@ controller looked at the React page in Chromium, kingfisher dark, and at the Vue
 noix light: the badges, the cut-outs on a hovered navigation row, the chips, the stack and the
 fold in a dense table drew as the page does. Nothing was looked at in graphite, in Safari or
 Firefox, in a right-to-left page or over a photograph.
+
+## Stage 10: month navigator (`stage-10-month-navigator.html`, 2026-12-17)
+
+**Status: approved by the owner on 2026-12-17, with all thirteen of the page's recommendations**:
+a new `MonthNavigator` family (M7 A), the date fields' panel staying their private part and the
+calendar view one view model; its own grid on the calendar maths core already holds, with the
+grid's keys moved into one core helper both calendar families call; a door, `month-navigator`, for
+the calendar view's reason, in `DOORS_COVERED`, with moving the locale week start into core left as
+a separate decision for both calendar families; the mark A, one dot per marked day, neutral unless
+the caller gives a tone; `marks` (days) from the caller, plus `calendarMarks(events, timeZone)` in
+core, which spreads the calendar view's events over their days with the view's own zone rules; the
+shown range B, the opaque `--muted` band, for any range shorter than the month on show and none when
+it covers it; the header A, the title between the chevrons, with PageUp and PageDown a month and
+Shift with them a year; week numbers pressable only when something listens, and then in the grid's
+one tab stop; today on a selected day keeping the panel's look, so the two stay one decision; the
+date defaults' week start (Monday), as the calendar view, with `weekStart="locale"` for the
+language's; contract entries for the sidebar ground rather than a `surface` prop; six weeks always;
+and no footer with "Today". The page's banner now says so; its section tags still read "proposed",
+as the page was drawn. **No figure on it was computed for it**: every figure it quotes is an existing
+contract entry, and the pairings it names as new are measured or recorded where the family ships
+(`contract.json`, `docs/residuals.md`).
+
+What each section proposes:
+
+1. **The day** (M1): the date fields' panel's day, string for string, in every state, on a card, a
+   popover and the navigation column; one selected day or none.
+2. **The mark** (M2): a dot under the number, one per day (A); `--primary-foreground` on a selected
+   day, at half strength with an unavailable one; the count in the day's name.
+3. **The shown range** (M3): the opaque `--muted` band (B), its ends rounded as the range picker's.
+4. **Header and week numbers** (M4): the title between the panel's chevrons (A); the ISO week
+   number in front of each week, plain, or a button when something listens.
+5. **Sizes** (M5): 32px days, 40px with `large`, 48px under the touch control size; the width
+   follows the container up to the panel's 252px; no density axis.
+6. **In context** (M6): beside the agenda, in the navigation column, in a popover.
+7. **Where it lives** (M7): a new family on core's maths, behind its own door.
+8. **The API** (M8): `MonthNavigator`, `MonthMark` and `calendarMarks` in core, the labels.
+
+**What the shipped parts do differently from the page:** recorded below as each family lands.
+
+## Stage 10: table cards (`stage-10-table-cards.html`, 2026-12-17)
+
+**Status: approved by the owner on 2026-12-17, with all nine of the page's recommendations, and not
+built yet**: a prop on `DataTable`, `cardsBelow`, with the card list a private part of the family
+(`DataTableCards.vue`) that the table draws in its place; the script swap on the breakpoint,
+without `initial`, so a server and jsdom draw the table and a client mount that is not hydrating
+draws the cards in its first render; the viewport's width, a breakpoint name or a media query
+(`cardsBelow="(min-width: 0px)"` forces cards); the touch size following the application's axis
+rather than written on the list, with the family's documentation telling an application that draws
+cards on phones to set it; `cardTitleColumn` and `cardStatusColumn` on the table and `card: false`
+on a column; A–Z and Z–A as the sort words, a per-column direction word left for later; a tree
+table-only, with a development warning, and `treeFlat` drawn as cards with the path; the row menu at
+the pointer only from a mouse, a touch's long press left to the browser; and `tableSelectAllRows`
+printed as it is. The page's summary carries the rest of the decision: the card look A, a card per
+row (B, a divided list, under `flush`); fields A, one line per field, values wrapping and an empty
+value printing the dash; the outset focus ring (inset under `flush`); sort A, one button and the
+head's menu; the head's box with its words printed; groups and panels supported in cards; the
+table's spinner on the first load; and a list of cards with a `dl` each, the row keyboard kept. The
+page's banner now says so; its section tags still read "proposed", as the page was drawn. **No
+figure on it was computed for it**: the grounds it names as unmeasured are the table's own today
+(a status badge on the hovered, chosen or menu-open wash, the inset ring under `flush`, the group
+band and the reload bar), to be measured or recorded where the family ships.
+
+## Stage 10: list and detail (`stage-10-list-detail.html`, 2026-12-17)
+
+**Status: approved by the owner on 2026-12-17, with all ten of the page's recommendations, and not
+built yet**: flush panes and a rule (L1 A); `fill` on `FrameSidebar`, additive and with its own
+test, as the seam, rather than the frame cancelling the region's padding; no boxed content width
+under `fill`; `resizable` as an opt-in, the width a model the caller stores and no storage in the
+frame (ADR 0017); the phone's back control a link through the door (`backTo`) by default, `@back`
+for a caller that knows the list is behind; focus on the back control when the detail opens on a
+phone; no empty detail while `listBusy` is set, and `emptyHidden` for an empty or failed list; no
+key between the panes now (the skip link and the two named regions cover it); `stackBelow` as a
+prop taking a breakpoint name, `md` of the frame's width by default; and no third pane (L6 A, the
+navigation column is the third). The page's summary carries the rest of the decision: named list
+sizes (`md` 340px), resizable opt-in; the separator A, a rule with its grip at rest; the empty
+detail built in (`EmptyState`) and loading composed, with `aria-busy` props; the phone A, a swap in
+place with the list kept mounted and invisible, `open` the caller's from its route; each pane's
+head, scrolling body and foot, the list's rows taking the inset ring; a container query on the
+frame (L7 A); a skip link and named regions; and `FrameListDetail`, `fill` on `FrameSidebar` and
+four labels as tabled. The page's banner now says so; its section tags still read "proposed", as
+the page was drawn. **No figure on it was computed for it**: the pairings it names as new (a
+badge's tone wash over a chosen row's `--muted` and over a hovered row's 50% wash, the inset
+`--ring` on both) are to be measured or recorded where the frame ships.

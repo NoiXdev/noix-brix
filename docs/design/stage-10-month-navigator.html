@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 10, month navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 10 mockups — a month navigator: a small month that stands on its own,
+   with previous and next controls, the selected day, today, the range the main
+   view shows, and a mark under the days the caller says have events. A
+   PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role, except the today ring, which is the shipped
+   calendar's own rung ring (`--brand-alt`, `--brand-alt-light` in dark). The
+   shipped parts are restated from their class strings at the theme's own
+   radius: `date-picker/CalendarPanel.vue` (dayClass: the 32px and 40px day,
+   `rounded-lg`, `hover:bg-primary/10`, other-month `text-muted-foreground/60`,
+   the today ring, the selected `bg-primary text-primary-foreground font-bold`,
+   the out-of-bounds `text-muted-foreground/50 line-through`, the inset focus
+   ring and `focus-visible:ring-primary-foreground` on a selected day; navButton;
+   headerSelect; the weekday head; `border-spacing-0.5`; the range picker's
+   `bg-primary/20 rounded-none` band), `calendar-view/calendarClasses.ts`
+   (CALENDAR_WEEK_NUMBER, CALENDAR_AGENDA*, CALENDAR_TODAY_RING),
+   `badge/index.ts` (stateToneDotClasses), `popover-panel/PopoverPanel.vue`
+   (PANEL), `button/index.ts` (outline), `nav/navClasses.ts` (the column).
+   `control-size.css`'s calendar rules give the touch size (48px days, 18px
+   type, a 352px grid).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The months are written by the script before that copy. Parts that are NEW
+   carry `data-new`, outlined by the review bar. Hover and focus are drawn
+   statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;justify-items:start}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:flex;flex-direction:column;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cd.pad{padding:14px 16px}
+
+/* ---- the grounds the day matrix is drawn on -------------------------------- */
+.gnd{padding:10px 12px;border-radius:10px;min-width:0;max-width:100%;overflow-x:auto}
+.g-card{background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.g-pop{background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px var(--border),0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.g-side{background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px var(--sidebar-border)}
+.gnd>.gl{margin-bottom:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.sm{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:12px 8px}
+.sm>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center}
+.sm .lab{margin:0;font-size:10.5px;line-height:1.25}
+.sm.mn{width:auto}
+.sm .mn-d{width:36px}
+
+/* ======================= MONTH NAVIGATOR ==================================== */
+/* NEW as a family; the day is CalendarPanel's dayClass. 7 x 34px and 8 x 2px of
+   spacing is the panel's `w-63` (252px). */
+.mn{--cell:32px;--fs:12.5px;--dot:4px;--dotb:4px;width:252px;max-width:100%;color:var(--foreground)}
+.mn.fluid{width:100%}
+.mn.lg{--cell:40px;--fs:14px;--dot:5px;--dotb:5px;width:300px}
+/* the touch size: control-size.css's 48 x 48 days and 18px type, 352px */
+.mn.touch{--cell:48px;--fs:18px;--dot:6px;--dotb:7px;width:352px}
+.mn.touch .mn-nav{width:48px;height:48px}
+.mn.touch .mn-t{font-size:16px}
+/* the header: navButton ‹ title › (A) or ‹ month ▾ year ▾ › (B, the panel's headerSelect) */
+.mn-h{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.mn-nav{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:calc(var(--radius) - 2px);background:none;color:var(--muted-foreground);cursor:pointer}
+.mn-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mn-nav.hov{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary)}
+.mn-nav.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.mn-t{flex:1;text-align:center;font-size:12.5px;font-weight:600}
+.mn-sel{display:flex;flex:1;justify-content:center;gap:4px}
+.mn-sel select{border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--popover);color:var(--foreground);padding:2px 4px;font:inherit;font-size:12.5px;font-weight:600}
+/* the grid: `border-separate border-spacing-0.5`, the weekday head */
+table.mn-g{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+.mn-g col.mn-cw{width:26px}
+.mn.touch .mn-g col.mn-cw{width:40px}
+.mn-g th{padding:4px 0;text-align:center;font-size:10.5px;font-weight:600;color:var(--muted-foreground)}
+.mn-g td{padding:0}
+/* NEW: the week number, CALENDAR_WEEK_NUMBER's ink; a button when something listens */
+.mn-g th.mn-wk{padding:0;font-weight:400;font-variant-numeric:tabular-nums}
+.mn-wb{display:block;width:100%;height:var(--cell);padding:0;border:0;border-radius:calc(var(--radius) - 2px);background:none;color:var(--muted-foreground);font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;cursor:pointer}
+.mn.touch .mn-wb{font-size:13px}
+.mn-wb.hov{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--foreground)}
+.mn-wb.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.mn-wk>.plain{display:grid;place-items:center;height:var(--cell);font-size:10.5px}
+/* the day: dayClass */
+.mn-d{position:relative;display:block;width:100%;height:var(--cell);padding:0;border:0;border-radius:var(--radius);background:none;color:var(--foreground);font:inherit;font-size:var(--fs);font-variant-numeric:tabular-nums;cursor:pointer}
+.mn-d.out{color:color-mix(in oklab,var(--muted-foreground) 60%,transparent)}
+.mn-d.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .mn-d.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* NEW: the shown range. B, recommended: an opaque --muted band. A: the range picker's own band. */
+.mn-d.vis{background:var(--muted);border-radius:0}
+.bandA .mn-d.vis{background:color-mix(in oklab,var(--primary) 20%,transparent)}
+.mn-d.vis.vs{border-start-start-radius:var(--radius);border-end-start-radius:var(--radius)}
+.mn-d.vis.ve{border-start-end-radius:var(--radius);border-end-end-radius:var(--radius)}
+.mn-d.hov{background:color-mix(in oklab,var(--primary) 10%,transparent)}
+.mn-d.sel{background:var(--primary);color:var(--primary-foreground);font-weight:700;border-radius:var(--radius)}
+.mn-d.dis{color:color-mix(in oklab,var(--muted-foreground) 50%,transparent);text-decoration:line-through;cursor:not-allowed}
+/* focus: the inset ring of the date components, primary-foreground on a selected day */
+.mn-d.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.mn-d.tdy.foc{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 0 1.5px var(--brand-alt)}
+.dark .mn-d.tdy.foc{box-shadow:inset 0 0 0 2px var(--ring),inset 0 0 0 1.5px var(--brand-alt-light)}
+.mn-d.sel.foc{box-shadow:inset 0 0 0 2px var(--primary-foreground)}
+/* NEW: the mark, under the number */
+.mn-m{position:absolute;left:50%;bottom:var(--dotb);display:flex;gap:2px;transform:translateX(-50%);pointer-events:none}
+.mn-m i{display:block;width:var(--dot);height:var(--dot);border-radius:50%;background:var(--muted-foreground)}
+.mn-m i.t-info{background:var(--info,var(--primary))}
+.mn-m i.t-success{background:var(--success)}
+.mn-m i.t-warning{background:var(--warning)}
+.mn-m i.t-danger{background:var(--destructive)}
+.mn-d.sel .mn-m i{background:var(--primary-foreground)}
+.mn-d.dis .mn-m{opacity:.5}
+.mn-d .num{position:relative;top:calc(var(--dot) / -2 - 1px)}
+
+/* ======================= IN CONTEXT ========================================= */
+/* the agenda: CALENDAR_AGENDA, CALENDAR_AGENDA_DAY, CALENDAR_AGENDA_ROW, _TIME, _DOT */
+.ctx{display:grid;grid-template-columns:252px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.ctx{grid-template-columns:1fr}}
+.ag{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:6px 16px 14px}
+.ag-d{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:12.5px;font-weight:700}
+.ag-r{display:grid;grid-template-columns:96px 10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 8px;border-radius:calc(var(--radius) - 2px);font-size:13px}
+.ag-r .tm{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag-r .dt{width:8px;height:8px;border-radius:50%;background:var(--muted-foreground)}
+.ag-r .ti{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx-l{display:grid;gap:12px}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.tb h3{margin:0 6px;font-family:var(--font-heading);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.tb .wkno{font-size:12px;color:var(--muted-foreground)}
+/* Button outline, size sm */
+.btn-o{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);color:var(--foreground);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.dark .btn-o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.btn-o.ico{width:32px;padding:0;justify-content:center}
+.btn-o[aria-expanded=true]{background:var(--muted)}
+.popw{position:relative;display:inline-block}
+.pp{position:absolute;top:calc(100% + 6px);left:0;z-index:2;padding:8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.popstage{min-height:360px}
+/* a navigation column: navSidebarClass and a row, as stage 9 draws them */
+.col{display:grid;gap:1px;width:240px;max-width:100%;padding:8px;border-radius:10px;background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px var(--sidebar-border)}
+.nsh{padding:8px 8px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.nr{display:flex;align-items:center;gap:9px;height:34px;padding:0 8px;border-radius:6px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.nr.act{background:var(--sidebar-accent);color:var(--primary-on-wash)}
+.col .mn{padding:0 2px 6px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chl" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 10 — month navigator</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-17, with all thirteen recommendations</b>: a new <code>MonthNavigator</code> family on its own grid over core's calendar maths, with the grid's keys in one core helper both calendar families call; a door, <code>month-navigator</code>, for the calendar view's reason, with the locale week start left where it is; one dot per marked day, neutral unless the caller gives a tone; <code>marks</code> from the caller and <code>calendarMarks(events, timeZone)</code> in core; the opaque <code>--muted</code> band for a shown range shorter than the month, and none when it covers it; the title between the chevrons, PageUp and PageDown a month and with Shift a year; pressable week numbers in the grid's one tab stop, and only with a listener; today on a selected day keeping the panel's look; the date defaults' week start, as the calendar view; contract entries for the sidebar rather than a <code>surface</code> prop; six weeks always; and no "Today" footer. The section tags below still read "proposed", as the page was drawn. The shipped family records its deviations in the README.</p>
+<p class="lede">As drawn for the owner: a small month that stands on its own, drawn for the owner before its code is written: previous and next controls, the week start from the date defaults (or the language), the <b>selected day</b>, <b>today</b>, the <b>range the main view shows</b> (a week or a month), and a <b>mark under the days</b> the caller says have events. A press or Enter on a day asks for it (<code>update:date</code>); the keyboard is the date picker panel's. Optional ISO week numbers, which can be pressed to show that week.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. Figures quoted are the contract's own, as CLAUDE.md records them; no figure was computed for this page, and the pairings that would be new are named as unmeasured. Names and dates come from the bicycle workshop's December: today is Wednesday 9 December 2026, the main view shows week 50 (7 to 13 December), and the selected day is Friday 11 December, the supplier visit.</p>
+<p class="toc"><a class="lk" href="#m1">M1 The day, every state</a><a class="lk" href="#m2">M2 The mark</a><a class="lk" href="#m3">M3 The shown range</a><a class="lk" href="#m4">M4 Header and week numbers</a><a class="lk" href="#m5">M5 Sizes</a><a class="lk" href="#m6">M6 In context</a><a class="lk" href="#m7">M7 Where it lives</a><a class="lk" href="#m8">M8 API</a><a class="lk" href="#decisions">Summary and open questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= M1. THE DAY ======================= -->
+<section class="sec" id="m1">
+  <header>
+    <p class="n">Stage 10 · MonthNavigator · M1</p>
+    <h2>M1 — The month, and every state a day can be in <span class="prop">proposed</span></h2>
+    <p>The recommended combination on a card: the title header (M4 A), one dot per marked day (M2 A), the shown week as a <code>--muted</code> band (M3 B). The day is <code>CalendarPanel</code>'s own: 32px high, <code>rounded-lg</code>, the orange today ring, the <code>--primary</code> selected fill, the inset focus ring. What is new is the mark, the band and the month standing outside a popover.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh" style="margin:0">The recommended month, on a card</p>
+        <div class="cd pad"><div data-nav='{"wk":false}'></div></div>
+        <p class="lab">Six weeks always, so the height does not jump between months. Other-month days keep the panel's faded ink and their marks; 30 November and 4 January are marked.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Navigation only: no <code>date</code> given</p>
+        <div class="cd pad"><div data-nav='{"sel":null}'></div></div>
+        <p class="lab">Nothing is filled; a press still asks for the day, and the host decides what it means. Today and the band carry "where you are".</p>
+      </div>
+    </div>
+    <p class="colh" style="margin:18px 0 8px">Every state of one day, on the three grounds a host puts it on</p>
+    <div class="cols">
+      <div class="gnd g-card"><p class="gl">Card</p><div data-states></div></div>
+      <div class="gnd g-pop"><p class="gl">Popover</p><div data-states></div></div>
+      <div class="gnd g-side"><p class="gl">Sidebar</p><div data-states></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The day is the panel's day</b>, string for string: the number <code>--foreground</code>, another month's day <code>--muted-foreground/60</code>, an unavailable day (past <code>min</code> or <code>max</code>) <code>--muted-foreground/50</code> struck through, hover the 10% <code>--primary</code> wash, selected <code>--primary</code> under <code>--primary-foreground</code> at 700, today the 1.5px inset <code>--brand-alt</code> ring (<code>--brand-alt-light</code> in dark) beside <code>aria-current="date"</code>.</li>
+    <li><b>Focus</b> is the inset ring the date components keep (CLAUDE.md, the control-state recipe's first kind): the grid's cells sit 2px apart, where an outset ring and its gap would land on the next day. On a selected day it is <code>focus-visible:ring-primary-foreground</code>, the gated pair, because <code>--ring</code> is <code>--primary</code>'s own colour in five of six theme/mode pairs.</li>
+    <li><b>Selection is one day or none</b>: <code>date</code> is the main view's day; without it nothing is filled. There is no range selection here; that is <code>DateRangePicker</code>.</li>
+    <li><b>Selected and today</b> keep the panel's look: the ring on the fill. That ring is a recorded, unenforced entry in <code>contract.json</code> (<code>--brand-alt</code> and <code>--brand-alt-light</code> against <code>--primary</code>), under 3:1 in graphite and noix light and in every dark mode, and parked with the owner for the panel; the navigator would carry the same decision (question 9). <code>aria-current</code> still says it.</li>
+    <li><b>Contrast, existing entries</b>: the number on the page 15.29 and on a card 14.11 at worst (graphite dark); the weekday head and the week number, <code>--muted-foreground</code>, 4.73 at worst on the page, a card and a popover; the selected day's ink, <code>--primary-foreground</code> on <code>--primary</code>, 5.79 at worst (noix light, the figure CLAUDE.md gives the unbound info twin); the hover, <code>--foreground</code> on a 10% <code>--primary</code> wash, is an entry over the page (13.18 at worst) and over a popover; the focus ring 3.28 at worst against a card and a popover (noix light); the today ring against <code>--popover</code> is an enforced entry whose site names a card too.</li>
+    <li><b>Not measured, and named</b>: <code>--foreground</code> on <code>--popover</code> (CLAUDE.md: no entry holds it, which is already true of the panel); <code>--foreground</code> on <code>--sidebar</code> and on the 10% <code>--primary</code> wash over a card or the sidebar; the today ring against the page, the sidebar and the <code>--muted</code> band; the focus ring against the sidebar and the band. The faded other-month ink and the struck-through unavailable ink are the panel's existing looks and no entry.</li>
+  </ul>
+</section>
+
+<!-- ======================= M2. THE MARK ======================= -->
+<section class="sec" id="m2">
+  <header>
+    <p class="n">Stage 10 · MonthNavigator · M2</p>
+    <h2>M2 — How a marked day is drawn, and what it says <span class="prop">proposed</span></h2>
+    <p>A dot under the number. The question is how many: one per day, or one per tone. The same December, the same marks: 9 December has four bookings (two done, a wheel build, a fitting), 14 December a frame check in the danger tone.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh" style="margin:0">A · one dot per day, in one tone <span>· recommended</span></p>
+        <div class="cd pad"><div data-nav='{"dots":"A"}'></div></div>
+        <p class="lab">The caller gives a day one tone (here the most urgent of its bookings, the caller's choice and not the component's); neutral when it gives none. The count goes to the name only.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · up to three dots, one per tone</p>
+        <div class="cd pad"><div data-nav='{"dots":"B"}'></div></div>
+        <p class="lab">Each distinct tone of the day once, most urgent first, three at most. At 4px three colours side by side are hard to tell apart, and the tones are not in the name.</p>
+      </div>
+    </div>
+    <table class="ch">
+      <thead><tr><th>Day</th><th>Drawn</th><th>Accessible name of the day</th></tr></thead>
+      <tbody>
+        <tr><td>a marked day</td><td>a 4px dot, 4px above the cell's foot; every number sits 3px above the centre, marked or not, so a row stays level</td><td>"Thursday 10 December 2026, 1 event"</td></tr>
+        <tr><td>marked, several</td><td>A: one dot · B: up to three</td><td>"Wednesday 9 December 2026, today, events: 4"</td></tr>
+        <tr><td>marked, no count given</td><td>as above</td><td>"Monday 21 December 2026, has events"</td></tr>
+        <tr><td>today, marked</td><td>the ring and the dot</td><td>"…, today, events: 4" and <code>aria-current="date"</code></td></tr>
+        <tr><td>selected, marked</td><td>the dot in <code>--primary-foreground</code>, whatever its tone</td><td>"Friday 11 December 2026, 1 event", <code>aria-selected="true"</code> on the cell</td></tr>
+        <tr><td>another month, marked</td><td>the faded number, the dot at full strength</td><td>"Monday 30 November 2026, 1 event"</td></tr>
+        <tr><td>unavailable, marked</td><td>struck through; the dot at half strength with the day</td><td>the name as above; the button is disabled, past <code>min</code> or <code>max</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): one dot. The request asks for a "has events" mark, and the month's job is to say where something is, not what. A tone is a second cue at most, since the name never says it; a caller who needs the kind of each event has the main view beside it.</li>
+    <li><b>The tones are the badge's</b> <code>stateToneDotClasses</code>, as the calendar view's event dots: neutral <code>--muted-foreground</code>, info <code>--info</code> (its primary while unbound), success, warning, danger. The default is neutral, the calendar view's default tone, so a day's dot and its events' dots agree.</li>
+    <li><b>On a selected day</b> every dot becomes <code>--primary-foreground</code>: a tone on the <code>--primary</code> fill is a pairing nobody measures, and the fill already says "this day".</li>
+    <li><b>Another month's day</b> keeps its dot at full strength (it is information the caller gave); <b>an unavailable day</b> fades its dot with it, because a halved ink is what unavailable means here (CLAUDE.md, Disabled).</li>
+    <li><b>The name</b> reads the calendar view's own words: the date, "today", then "1 event" or "events: {count}" (number-neutral, ADR 0035), or "has events" when the mark carries no count.</li>
+    <li><b>Contrast, existing entries</b>, all enforced at 3:1: against a card <code>--muted-foreground</code> 4.74, <code>--success</code> 5.48, <code>--warning</code> 5.02, <code>--destructive</code> 4.90, <code>--info</code> 5.79, at worst; against a popover <code>--muted-foreground</code> 4.74 and <code>--info</code> 5.79; against the sidebar 4.54, 5.16, 4.72, 4.70 and 5.51 (the status dot's entries); against the <code>--muted</code> band <code>--muted-foreground</code> 4.35, <code>--success</code> 5.02, <code>--warning</code> 4.60, <code>--destructive</code> 4.50 (the toast's track entries).</li>
+    <li><b>Not measured, and named</b>: <code>--primary-foreground</code> as a dot against <code>--primary</code> (the same two roles are a 4.5:1 text pair, 5.79 at worst, but no indicator entry holds them); <code>--info</code> against <code>--muted</code>; any dot against the 10% hover wash. The dot's size is not a contrast question: WCAG asks 3:1 of a graphic at any size.</li>
+  </ul>
+</section>
+
+<!-- ======================= M3. THE SHOWN RANGE ======================= -->
+<section class="sec" id="m3">
+  <header>
+    <p class="n">Stage 10 · MonthNavigator · M3</p>
+    <h2>M3 — The range the main view shows <span class="prop">proposed</span></h2>
+    <p>The calendar view reports its first and last day (<code>range-change</code>); the navigator draws them as a band. The look is a choice: the range picker's own band, or a neutral one.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh" style="margin:0">B · an opaque <code>--muted</code> band <span>· recommended</span></p>
+        <div class="cd pad"><div data-nav='{}'></div></div>
+        <p class="colh" style="margin:6px 0 0">B · the view shows a month</p>
+        <div class="cd pad"><div data-nav='{"vis":["2026-11-30","2027-01-10"]}'></div></div>
+        <p class="lab">A range that covers the whole month on show draws no band: the grid is the range. Today and the selected day still stand out.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · the range picker's band: 20% <code>--primary</code></p>
+        <div class="cd pad bandA"><div data-nav='{}'></div></div>
+        <p class="lab">This is exactly what <code>DateRangePicker</code> draws for a range being chosen, so the navigator would read as a range picker with a selection the reader did not make, and the selected day inside it is the same hue one step darker.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>B</b> (recommended): the band is context, not a choice, so it takes the neutral ground, and the hue stays reserved for the one day the reader picked. Its ends round as the range picker's do, and the 2px gaps between cells stay, as they do there.</li>
+    <li><b>Any range</b>, a week, a work week or a day, is drawn as given, clipped to the six weeks on show; a range that covers the whole month on show draws none (question 6). It is a visual mark only: the main view's own title says the range, so the days' names do not repeat it.</li>
+    <li><b>Contrast, existing entries</b>: <code>--foreground</code> on <code>--muted</code> 12.18 at worst (graphite dark), the badge's neutral tone; the dots against <code>--muted</code> as M2 lists.</li>
+    <li><b>Not measured, and named</b>: the band against the card, the popover or the sidebar (a faint tint of its ground, as the skeleton's <code>--muted</code> against <code>--card</code>, recorded at 1.09-1.18, is by design: the band is not the only cue, the main view is); the faded other-month ink on the band; the today ring and the focus ring against <code>--muted</code>. Under A, <code>--foreground</code> on a 20% <code>--primary</code> wash has no entry, and the today ring on it is the ground CLAUDE.md says the contract cannot yet spell.</li>
+  </ul>
+</section>
+
+<!-- ======================= M4. HEADER AND WEEK NUMBERS ======================= -->
+<section class="sec" id="m4">
+  <header>
+    <p class="n">Stage 10 · MonthNavigator · M4</p>
+    <h2>M4 — Changing the month, and the week numbers <span class="prop">proposed</span></h2>
+    <p>Two headers: the month's title between the panel's chevrons, or the panel's month and year selects. And the ISO week number in front of each week, plain or pressable.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh" style="margin:0">A · ‹ title › <span>· recommended</span></p>
+        <div class="cd pad"><div data-nav='{"navHov":"next"}'></div></div>
+        <p class="lab">Next is hovered: the panel's navButton, <code>hover:bg-primary/10 hover:text-primary</code>.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · ‹ month ▾ year ▾ ›, the panel's header</p>
+        <div class="cd pad"><div data-nav='{"hdr":"B"}'></div></div>
+        <p class="lab">Two more tab stops and a year list in a 252px column. A far jump is the main view's or a date field's job.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Week numbers, plain (nothing listens to <code>week-select</code>)</p>
+        <div class="cd pad"><div data-nav='{"wk":true}'></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Week numbers, pressable: week 51 hovered, week 52 focused</p>
+        <div class="cd pad"><div data-nav='{"wk":true,"wkBtn":true,"wkHov":51,"wkFoc":52}'></div></div>
+        <p class="lab">The numbers are the week's fourth day's ISO week, the calendar view's rule, so a week that starts on Sunday still gets the number most of its days carry.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): the title is text, the month changes with the chevrons, the arrows past the month's edge, PageUp and PageDown (a month) and Shift with them (a year), as the panel. On every change a polite status line repeats the title, as the calendar view's does.</li>
+    <li><b>The chevrons</b> are the panel's <code>prev-icon</code> and <code>next-icon</code> slots (ADR 0013); disabled with <code>opacity-50</code> when <code>min</code> or <code>max</code> lies in the month on show.</li>
+    <li><b>No footer</b>: no "Today" and no "Clear". The host's toolbar has "Today" beside the main view, and there is nothing to clear (question 13).</li>
+    <li><b>Week numbers</b> (<code>weekNumbers</code>): a narrow first column in CALENDAR_WEEK_NUMBER's ink. They are buttons only when a <code>week-select</code> listener is given, as the calendar view offers <code>day-open</code> only when something listens; then the press, and Enter on a focused number, emit the week's first day. The hover is the day's wash under <code>--foreground</code>; the focus ring is the day's inset ring.</li>
+    <li><b>Contrast</b>: the chevrons at rest are <code>--muted-foreground</code> against a popover and a card, 4.74 at worst; under the pointer <code>--primary</code> on the 10% hover wash over a popover is an entry (the calendar's Today). The week number at rest is <code>--muted-foreground</code> text, 4.73 at worst. <b>Not measured</b>: the hovered week number's <code>--foreground</code> on the wash over a card; the chevron's hover over a card and the sidebar.</li>
+  </ul>
+</section>
+
+<!-- ======================= M5. SIZES ======================= -->
+<section class="sec" id="m5">
+  <header>
+    <p class="n">Stage 10 · MonthNavigator · M5</p>
+    <h2>M5 — Sizes: the panel's two, and the touch size <span class="prop">proposed</span></h2>
+    <p>32px days (the popover's), 40px days with <code>large</code> (the phone sheet's), and 48px days under the touch control size, which <code>control-size.css</code> already gives the panel. The dot grows with the day: 4, 5 and 6px.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Default · 32px days, 252px</p><div class="cd pad"><div data-nav='{}'></div></div></div>
+      <div class="vr"><p class="colh" style="margin:0"><code>large</code> · 40px days, 14px type</p><div class="cd pad"><div data-nav='{"cls":"lg"}'></div></div></div>
+      <div class="vr"><p class="colh" style="margin:0">Touch control size · 48 x 48 days, 18px type, 352px</p><div class="cd pad"><div data-nav='{"cls":"touch","wk":false}'></div></div>
+        <p class="lab">Drawn here by a class; the component takes it from the root's <code>data-brix-control-size</code>, by rules in <code>control-size.css</code> on its own slots.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The width follows the container</b>: seven equal columns, 252px when the container is wider (the panel's <code>w-63</code>), narrower when it is not, as in a 224px navigation column (M6). How narrow it may go before the numbers crowd is not settled on this page; the docblock would say, rather than the component refusing.</li>
+    <li><b>No density axis</b>: a navigator is a control, not a table or a page, so neither density moves it. The touch size is the axis that does, and it is the panel's: 48 x 48 days, so seven of them and the spacing are 352px. In a narrower column the days take its seventh and fall under 48, as the phone sheet's do on a narrow screen (<code>control-size-targets.test.ts</code>'s <code>UNDER</code>); the record says so.</li>
+    <li><b><code>large</code></b> is the panel's prop and look, for a host that wants a bigger month without the touch size.</li>
+  </ul>
+</section>
+
+<!-- ======================= M6. IN CONTEXT ======================= -->
+<section class="sec" id="m6">
+  <header>
+    <p class="n">Stage 10 · composed · M6</p>
+    <h2>M6 — Where a host puts it: beside the agenda, in the column, in a popover</h2>
+    <p>The recommendations together. The navigator and the main view share <code>date</code>; the view's <code>range-change</code> feeds the navigator's <code>visible</code>; the marks come from the same events (question 5).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">Beside the agenda: the bench's week 50</p>
+    <div class="tb"><button type="button" class="btn-o" tabindex="-1">Today</button><button type="button" class="btn-o ico" aria-label="Previous week" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button><button type="button" class="btn-o ico" aria-label="Next week" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button><h3>7 – 13 December 2026</h3><span class="wkno">Week 50</span></div>
+    <div class="ctx">
+      <div class="ctx-l"><div data-nav='{}'></div></div>
+      <div class="ag">
+        <p class="ag-d">Tuesday 8 December</p>
+        <div class="ag-r"><span class="tm">09:00 – 10:30</span><span class="dt" style="background:var(--success)"></span><span class="ti">Service, Mara Linden</span><span class="tm">Done</span></div>
+        <p class="ag-d">Wednesday 9 December · today</p>
+        <div class="ag-r"><span class="tm">08:30 – 09:30</span><span class="dt" style="background:var(--success)"></span><span class="ti">Service, Jan Vogt</span><span class="tm">Done</span></div>
+        <div class="ag-r"><span class="tm">11:30 – 13:00</span><span class="dt" style="background:var(--info,var(--primary))"></span><span class="ti">Wheel build #1042</span><span class="tm">On the bench</span></div>
+        <div class="ag-r"><span class="tm">12:00 – 13:30</span><span class="dt"></span><span class="ti">Fitting, Ida Roth</span><span class="tm"></span></div>
+        <div class="ag-r"><span class="tm">16:30</span><span class="dt"></span><span class="ti">Pick-up #1042</span><span class="tm"></span></div>
+        <p class="ag-d">Thursday 10 December</p>
+        <div class="ag-r"><span class="tm">10:00 – 11:00</span><span class="dt" style="background:var(--warning)"></span><span class="ti">Brake bleed #1045</span><span class="tm">Waiting for parts</span></div>
+        <p class="ag-d">Friday 11 December</p>
+        <div class="ag-r"><span class="tm">All day</span><span class="dt" style="background:var(--info,var(--primary))"></span><span class="ti">Supplier visit</span><span class="tm"></span></div>
+      </div>
+    </div>
+
+    <div class="cols wide" style="margin-top:28px">
+      <div class="vr"><p class="colh" style="margin:0">In the navigation column, on <code>--sidebar</code></p>
+        <div class="col">
+          <p class="nsh">Workshop</p>
+          <div class="nr act">Calendar</div>
+          <div class="nr">Repair jobs</div>
+          <div class="nr">Parts</div>
+          <p class="nsh">December</p>
+          <div data-nav='{"cls":"fluid"}'></div>
+        </div>
+        <p class="lab">224px wide: the days narrow to 30px and keep 32px of height. The number's ink on the column is the one pairing here no entry holds (question 11).</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">In a popover, from the toolbar's day button</p>
+        <div class="popstage">
+          <div class="popw"><button type="button" class="btn-o" aria-expanded="true" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Fri 11 Dec</button>
+            <div class="pp"><div data-nav='{}'></div></div></div>
+        </div>
+        <p class="lab">The host opens it in a <code>PopoverPanel</code> and closes it on <code>update:date</code>. This is a jump, not a field: nothing is typed and nothing cleared, so it is not a <code>DatePicker</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= M7. WHERE IT LIVES ======================= -->
+<section class="sec" id="m7">
+  <header>
+    <p class="n">Stage 10 · M7</p>
+    <h2>M7 — A new family, its engine, and its door <span class="prop">proposed</span></h2>
+    <p>Three ways to get a month that stands on its own. The look above is the same for all three; what differs is what the month is built on and what it costs.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Option</th><th>What it is</th><th>For</th><th>Against</th></tr></thead>
+    <tbody>
+      <tr><td><b>A · a new family, <code>month-navigator</code></b> <i>(recommended)</i></td><td>Its own grid on core's calendar maths (the weeks of a month, <code>isoWeek</code>, <code>addDays</code>), as <code>CalendarView</code> draws its own grid; the panel's day strings restated, as the calendar view restates the today ring.</td><td>The request asks to share the calendar maths with the calendar view, and that maths is framework-free in core, so both packages draw one behaviour. Week-number buttons, marks and the band are outside what the libraries' grids draw. The panel stays the fields' private panel.</td><td>The grid's keys are written once more: they move to core as one helper both calendar families call, and the calendar view's month takes it too.</td></tr>
+      <tr><td><b>B · <code>CalendarPanel</code> made public and extended</b></td><td>The panel grows <code>marks</code>, a band, week numbers and a header-only, footer-less mode, and is exported.</td><td>The keyboard is the engine's (reka in Vue, React Aria in React) and done.</td><td>Two engines, so the week-number column, the marks and the band are built twice, differently. The panel's props become public API that the three date fields lean on; its footer, selects and <code>bg-popover</code> selects assume a popover.</td></tr>
+      <tr><td><b>C · a fourth view of <code>CalendarView</code></b></td><td><code>view="mini"</code>.</td><td>One family.</td><td>A second instance of a large family with a toolbar and a view switch it would have to hide; the two months would share one <code>view</code> model.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">The door, and what follows from it</h3>
+  <ul class="kb">
+    <li><b>It is a door</b>: <code>@noix-dev/brix-vue/month-navigator</code> and <code>@noix-dev/brix-react/month-navigator</code>, for the calendar view's reason. The week start for <code>'locale'</code> is <code>resolveWeekStart</code>, which lives in <code>date-picker/CalendarPanel.vue</code> (in React, <code>../date-picker</code>), and that module carries the date library. The family declares no peer of its own.</li>
+    <li><b>Not in the barrel</b>: <code>src/entry.test.ts</code> pins its door in both packages; the proof's applications with the date libraries render it, and its graph check holds that no barrel module reaches it.</li>
+    <li><b>React consumers install the three date libraries</b> to use it (<code>react-aria</code>, <code>react-stately</code>, <code>@internationalized/date</code>), as for the calendar view, although the navigator draws none of React Aria's calendar. Vue consumers have the date library already through <code>reka-ui</code>.</li>
+    <li><b>Server rendering</b>: the door goes into <code>DOORS_COVERED</code> beside <code>calendar-view</code>. "Today" is read as the calendar view reads it, with <code>now</code> for tests and demos; nothing reads the document while rendering.</li>
+    <li><b>ADR 0014 gets an amendment</b> naming the door. Moving the locale week start into core (a table of its own, or <code>Intl.Locale</code>'s week data where a runtime has it) would let both calendar families leave their doors; that is its own decision for both, not this family's (question 3).</li>
+  </ul>
+</section>
+
+<!-- ======================= M8. API ======================= -->
+<section class="sec" id="m8">
+  <header>
+    <p class="n">Stage 10 · M8</p>
+    <h2>M8 — The proposed API <span class="prop">proposed</span></h2>
+    <p>One component, <code>MonthNavigator</code>, in its own door in both packages. React takes the same names under the fixed translation (<code>value</code> is not used: both models are named, so <code>date</code>, <code>onDateChange</code>, <code>defaultDate</code> and <code>month</code>, <code>onMonthChange</code>, <code>defaultMonth</code>).</p>
+  </header>
+
+  <h3 class="dh"><code>MonthNavigator</code> (new; <code>data-slot="month-navigator"</code>, a day <code>month-navigator-day</code>, a chevron <code>month-navigator-nav</code>, a week number <code>month-navigator-week</code>, a mark <code>month-navigator-mark</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>date</code></td><td><code>string</code> ('YYYY-MM-DD')</td><td>—</td><td>The selected day, as <code>v-model:date</code>. Without it nothing is filled. When it changes from outside, the month on show follows it.</td></tr>
+      <tr><td><code>month</code></td><td><code>string</code> ('YYYY-MM')</td><td>the date's, else today's</td><td>The month on show, as <code>v-model:month</code>, so a host can load the marks of the month the reader turned to.</td></tr>
+      <tr><td><code>visible</code></td><td><code>{ start: string; end: string }</code></td><td>—</td><td>The band: the range the main view shows. <code>CalendarView</code>'s <code>range-change</code> payload fits it as it is.</td></tr>
+      <tr><td><code>marks</code></td><td><code>MonthMark[]</code></td><td><code>[]</code></td><td><code>{ day: string; tone?: StateTone; count?: number }</code>. Read raw, as the calendar view reads its events: give a new array to change them.</td></tr>
+      <tr><td><code>min</code>, <code>max</code></td><td><code>string</code></td><td>—</td><td>Days past them are unavailable and the chevrons stop there, as in the date picker.</td></tr>
+      <tr><td><code>weekStart</code></td><td><code>WeekStart</code></td><td>the date defaults' (Monday)</td><td><code>'locale'</code> for the language's, as <code>CalendarView</code> (question 10).</td></tr>
+      <tr><td><code>weekNumbers</code></td><td><code>boolean</code></td><td><code>false</code></td><td>The ISO week column; pressable when <code>week-select</code> has a listener.</td></tr>
+      <tr><td><code>large</code></td><td><code>boolean</code></td><td><code>false</code></td><td>40px days, the panel's sheet size.</td></tr>
+      <tr><td><code>locale</code>, <code>timeZone</code>, <code>now</code></td><td><code>string</code>, <code>string</code>, <code>number | string</code></td><td>—</td><td>As <code>CalendarView</code>: the language of the title, weekdays and names; the zone "today" is decided in; the instant that is now, for tests and demos.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Event or slot</th><th>Payload</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>update:date</code></td><td><code>string</code></td><td>A press, Enter or Space on an available day.</td></tr>
+      <tr><td><code>update:month</code></td><td><code>string</code></td><td>A chevron, a page key, or the arrows past the month's edge.</td></tr>
+      <tr><td><code>week-select</code></td><td><code>string</code>, the week's first day</td><td>A press or Enter on a week number; offered only when something listens.</td></tr>
+      <tr><td>slots <code>prev-icon</code>, <code>next-icon</code></td><td>—</td><td>The chevrons, as the panel's (ADR 0013). No day slot: a mark is data, so its name can be read.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><code>class</code> and the other attributes land on the root (<code>ElementPassThrough</code>). Core gains <code>MonthMark</code>, the grid helper the calendar view's month shares, and <code>calendarMarks(events, timeZone)</code>, which turns the calendar view's events into marks: one per day an event touches, its count, and the most urgent tone among them (question 5).</p>
+
+  <h3 class="dh">Labels (<code>packages/core/src/labels/month-navigator.ts</code>, <code>MONTH_NAVIGATOR_LABELS</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th><th>Where from</th></tr></thead>
+    <tbody>
+      <tr><td><code>calendarViewPreviousMonth</code>, <code>calendarViewNextMonth</code></td><td>Previous month · Next month</td><td>the calendar view's; read by two families, so they move to <code>labels/common.ts</code> under the same keys (ADR 0035)</td></tr>
+      <tr><td><code>calendarViewToday</code></td><td>today</td><td>as above, in a day's name</td></tr>
+      <tr><td><code>calendarViewWeek</code>, <code>calendarViewWeekNumber</code></td><td>Week · Week {n}</td><td>as above: the column's hidden head and a week number's name</td></tr>
+      <tr><td><code>calendarViewEvent</code>, <code>calendarViewEvents</code></td><td>1 event · events: {count}</td><td>as above; the second is number-neutral, the first one of the kept "exactly one" labels</td></tr>
+      <tr><td><code>monthNavigatorMarked</code></td><td>has events</td><td>new: a mark with no count</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Keyboard and assistive technology</h3>
+  <ul class="kb">
+    <li><b>Tab stops</b>: the two chevrons, then the grid as one stop (the selected day in the month on show, else today, else the first available day).</li>
+    <li><b>In the grid</b>, the date picker panel's keys: ArrowLeft and ArrowRight a day (in the reading direction), ArrowUp and ArrowDown a week, Home and End the week's first and last day, PageUp and PageDown a month keeping the day, Shift with them a year; crossing the month's edge turns the month. Enter or Space asks for the day. An arrow with Alt, Ctrl or Meta is left to the browser, as in the calendar view.</li>
+    <li><b>The ends</b>: at <code>min</code> and <code>max</code> the arrows stop (they clamp), so focus never lands on an unavailable day; those days are disabled buttons the pointer can see but not press.</li>
+    <li><b>Pressable week numbers</b> join the grid's one stop: ArrowLeft on a week's first day moves to its number, ArrowRight back, ArrowUp and ArrowDown between numbers; Enter emits <code>week-select</code>.</li>
+    <li><b>Roles</b>: <code>table role="grid"</code> named by the month's title; weekday heads as column heads; the week number a row head named "Week 50"; each day a <code>gridcell</code> carrying <code>aria-selected</code>, holding a button named "Wednesday 9 December 2026, today, events: 4" with <code>aria-current="date"</code> on today. The dot and the band are hidden.</li>
+    <li><b>Announcements</b>: a polite status line repeats the title when the month changes; nothing is said about the band, and nothing when the marks change.</li>
+  </ul>
+</section>
+
+<!-- ======================= SUMMARY ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 10 · for the owner</p>
+    <h2>Summary</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>M1 The day</td><td>the panel's day, restated; one selected day or none</td><td>as drawn; selected and today keep the panel's (parked) look</td></tr>
+      <tr><td>M2 The mark</td><td>A one dot · B up to three tone dots</td><td><b>A</b>, neutral by default, <code>--primary-foreground</code> on a selected day</td></tr>
+      <tr><td>M3 The shown range</td><td>A the range picker's 20% <code>--primary</code> band · B an opaque <code>--muted</code> band</td><td><b>B</b>; no band when the range is the whole month on show</td></tr>
+      <tr><td>M4 Header</td><td>A ‹ title › · B the panel's selects</td><td><b>A</b>, no footer; week numbers pressable only with a listener</td></tr>
+      <tr><td>M5 Sizes</td><td>32px, <code>large</code> 40px, touch 48px; width follows the container</td><td>as drawn; no density axis</td></tr>
+      <tr><td>M6 In context</td><td>beside the agenda, in the column, in a popover</td><td>as drawn; the sidebar ground gets its entries</td></tr>
+      <tr><td>M7 Where it lives</td><td>A a new family on core's maths · B the panel made public · C a calendar view mode</td><td><b>A</b>, a door like <code>calendar-view</code></td></tr>
+      <tr><td>M8 API</td><td><code>MonthNavigator</code>; <code>MonthMark</code> and <code>calendarMarks</code> in core</td><td>as tabled</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>A new family, or the panel made public, or a calendar view mode?</b> <i>Recommendation:</i> a new <code>MonthNavigator</code> family (M7 A). The panel stays the date fields' private part and the calendar view stays one view model.</li>
+    <li><b>Its own grid on core's maths, or the date engines' grids?</b> <i>Recommendation:</i> its own, on the maths the calendar view already uses, with the grid's keys moved into one core helper both calendar families call. One behaviour in both packages, and no second copy of the marks, the band and the week numbers per engine.</li>
+    <li><b>A door now, and the week start later?</b> <i>Recommendation:</i> a door, <code>month-navigator</code>, for the calendar view's reason, in <code>DOORS_COVERED</code>. Moving the locale week start into core, which would let both calendar families into the barrel, is a separate decision for both.</li>
+    <li><b>The mark: one dot, or one per tone?</b> <i>Recommendation:</i> A, one dot, neutral unless the caller gives a tone, because the tones are not in the name and three 4px colours are hard to tell apart.</li>
+    <li><b>Marks as data the caller builds, or the calendar view's events?</b> <i>Recommendation:</i> <code>marks</code> (days), so a host without a calendar view can use it, plus <code>calendarMarks(events, timeZone)</code> in core, which spreads the view's events over their days with the view's own zone rules, so a host with one passes the same events to both.</li>
+    <li><b>The shown range: which band, and when?</b> <i>Recommendation:</i> B, the <code>--muted</code> band, for any range shorter than the month on show; none when the range covers it. The <code>--primary</code> band is the range picker's selection and would read as one here.</li>
+    <li><b>The header: title and chevrons, or the panel's selects?</b> <i>Recommendation:</i> A. The page keys with and without Shift reach a far month from the keyboard; a far jump by pointer belongs to the main view or a date field.</li>
+    <li><b>Pressable week numbers: in the grid's roving focus, and only with a listener?</b> <i>Recommendation:</i> yes to both: one tab stop for the whole grid, and no dead buttons when the host has nothing to show for a week.</li>
+    <li><b>Today on a selected day</b>: the ring on the fill is under 3:1 in most theme/mode pairs (contract.json, recorded, parked for the panel). <i>Recommendation:</i> keep the panel's look so the two stay one decision; whatever the owner decides for the panel applies here in the same change.</li>
+    <li><b>The default week start: the date defaults' Monday, or the language's?</b> The request asks for the language's. <i>Recommendation:</i> the date defaults', as the calendar view, so a navigator beside a view never starts its weeks on another day; <code>weekStart="locale"</code> on both gives the request's behaviour.</li>
+    <li><b>The sidebar ground</b>: <code>--foreground</code> on <code>--sidebar</code>, the today ring and the focus ring against it, and the hover wash over it have no entry. <i>Recommendation:</i> add those entries with the family rather than give the navigator a <code>surface</code> prop; the column is a ground a host will use, as M6 shows.</li>
+    <li><b>Six weeks always, or as many as the month needs?</b> <i>Recommendation:</i> six, as the panel's <code>fixed-weeks</code>, so the column beneath it does not move when the month changes.</li>
+    <li><b>A footer with "Today"?</b> <i>Recommendation:</i> no. The main view's toolbar has "Today"; a host that wants one beside the month draws a button, and a later <code>footer</code> slot can follow a real need.</li>
+  </ol>
+
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry as CLAUDE.md records it; the selected-today ring is described from <code>contract.json</code>'s recorded entry without its figures. New and unmeasured: <code>--foreground</code> on <code>--popover</code> (as for the panel today) and on <code>--sidebar</code>; <code>--foreground</code> on the 10% <code>--primary</code> hover wash over a card and over the sidebar; the today ring against the page, the sidebar and the <code>--muted</code> band; the focus ring against the sidebar and the band; <code>--primary-foreground</code> as a dot against <code>--primary</code>; <code>--info</code> against <code>--muted</code>; any dot against the hover wash; the band against its grounds; the hovered week number's ink over a card. Under the alternatives: <code>--foreground</code> on a 20% <code>--primary</code> wash (M3 A), and the today ring on it, which the contract cannot spell.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The bench's December: the tones of each day's bookings (benchCalendar's events, spread over
+  // their days), and one mark each side of the month.
+  var BENCH={
+    '2026-11-30':['neutral'],
+    '2026-12-08':['success'],
+    '2026-12-09':['success','success','info','neutral'],
+    '2026-12-10':['warning'],
+    '2026-12-11':['info'],
+    '2026-12-12':['warning'],
+    '2026-12-13':['warning'],
+    '2026-12-14':['danger'],
+    '2026-12-16':['success'],
+    '2026-12-21':['neutral'],
+    '2026-12-24':['neutral'],
+    '2026-12-25':['neutral'],
+    '2026-12-26':['neutral'],
+    '2027-01-04':['info']
+  };
+  var URGENT=['danger','warning','info','success','neutral'];
+  function D(s){return new Date(s+'T00:00:00Z')}
+  function iso(d){return d.toISOString().slice(0,10)}
+  function add(s,n){var d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+  function isoWeek(s){
+    var d=D(s);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+3);
+    var j=new Date(Date.UTC(d.getUTCFullYear(),0,4));j.setUTCDate(j.getUTCDate()-((j.getUTCDay()+6)%7)+3);
+    return 1+Math.round((d-j)/604800000);
+  }
+  var NAME=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  var TITLE=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+  var WD=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'});
+  function ordered(tones){return URGENT.filter(function(t){return tones.indexOf(t)!==-1})}
+  function dots(tones,mode){
+    if(!tones||!tones.length)return '';
+    var list=ordered(tones);
+    if(mode!=='B')list=list.slice(0,1);else list=list.slice(0,3);
+    return '<span class="mn-m" data-new aria-hidden="true">'+list.map(function(t){return '<i class="t-'+t+'"></i>'}).join('')+'</span>';
+  }
+  function chevron(dir,cls){
+    return '<button type="button" class="mn-nav'+(cls||'')+'" aria-label="'+(dir==='l'?'Previous month':'Next month')+'" tabindex="-1"><svg aria-hidden="true"><use href="#i-ch'+dir+'"/></svg></button>';
+  }
+
+  function nav(c){
+    var ws=c.ws==null?1:c.ws, m=c.m||'2026-12', first=m+'-01';
+    var start=add(first,-((D(first).getUTCDay()-ws+7)%7));
+    var marks=c.marks||BENCH, today=c.today||'2026-12-09';
+    var sel=('sel' in c)?c.sel:'2026-12-11';
+    var vis=c.vis||['2026-12-07','2026-12-13'];
+    // a range that covers the whole month on show draws no band
+    if(vis&&vis[0]<=first&&vis[1]>=add(add(first,32).slice(0,8)+'01',-1))vis=null;
+    var title=TITLE.format(D(first));
+    var h='<div class="mn'+(c.cls?' '+c.cls:'')+'" data-new>';
+    if(c.hdr==='B'){
+      h+='<div class="mn-h">'+chevron('l')+'<span class="mn-sel"><select aria-label="Month" tabindex="-1"><option>December</option></select><select aria-label="Year" tabindex="-1"><option>2026</option></select></span>'+chevron('r')+'</div>';
+    }else{
+      h+='<div class="mn-h">'+chevron('l',c.navHov==='prev'?' hov':'')+'<span class="mn-t">'+title+'</span>'+chevron('r',c.navHov==='next'?' hov':'')+'</div>';
+    }
+    h+='<table class="mn-g" role="grid" aria-label="'+title+'">';
+    if(c.wk)h+='<colgroup><col class="mn-cw"><col span="7"></colgroup>';
+    h+='<thead><tr>'+(c.wk?'<th><span class="sr">Week</span></th>':'');
+    for(var i=0;i<7;i++)h+='<th>'+WD.format(D(add(start,i)))+'</th>';
+    h+='</tr></thead><tbody>';
+    for(var r=0;r<6;r++){
+      var rs=add(start,r*7);
+      h+='<tr>';
+      if(c.wk){
+        var n=isoWeek(add(rs,3));
+        h+='<th class="mn-wk" scope="row" data-new>';
+        if(c.wkBtn)h+='<button type="button" class="mn-wb'+(c.wkHov===n?' hov':'')+(c.wkFoc===n?' foc':'')+'" aria-label="Week '+n+'" tabindex="-1">'+n+'</button>';
+        else h+='<span class="plain" aria-label="Week '+n+'">'+n+'</span>';
+        h+='</th>';
+      }
+      for(var k=0;k<7;k++){
+        var day=add(rs,k), cls=['mn-d'];
+        var outside=day.slice(0,7)!==m;
+        var dis=(c.min&&day<c.min)||(c.max&&day>c.max);
+        var tones=marks[day];
+        if(outside)cls.push('out');
+        if(day===today)cls.push('tdy');
+        if(vis&&day>=vis[0]&&day<=vis[1]){
+          cls.push('vis');
+          if(day===vis[0]||k===0)cls.push('vs');
+          if(day===vis[1]||k===6)cls.push('ve');
+        }
+        if(c.hov===day)cls.push('hov');
+        if(day===sel)cls.push('sel');
+        if(dis)cls.push('dis');
+        if(c.foc===day)cls.push('foc');
+        var name=[NAME.format(D(day))];
+        if(day===today)name.push('today');
+        if(tones&&tones.length)name.push(tones.length===1?'1 event':'events: '+tones.length);
+        h+='<td role="gridcell"'+(day===sel?' aria-selected="true"':'')+'><button type="button" class="'+cls.join(' ')+'" tabindex="-1" aria-label="'+name.join(', ')+'"'+(day===today?' aria-current="date"':'')+(dis?' disabled':'')+'><span class="num">'+Number(day.slice(8))+'</span>'+dots(tones,c.dots)+'</button></td>';
+      }
+      h+='</tr>';
+    }
+    return h+'</tbody></table></div>';
+  }
+
+  // One day in every state, for M1's grounds.
+  var STATES=[
+    ['rest','',null,'8'],
+    ['marked','',['neutral'],'21'],
+    ['marked, info','',['info'],'11'],
+    ['today','tdy',null,'9'],
+    ['today, marked','tdy',['success','info'],'9'],
+    ['selected','sel',null,'11'],
+    ['selected, marked','sel',['warning'],'11'],
+    ['selected and today','sel tdy',null,'9'],
+    ['another month','out',null,'2'],
+    ['another month, marked','out',['neutral'],'30'],
+    ['unavailable','dis',null,'27'],
+    ['unavailable, marked','dis',['neutral'],'28'],
+    ['in the shown range','vis vs ve',null,'7'],
+    ['range, marked','vis vs ve',['success'],'8'],
+    ['range, today','vis vs ve tdy',null,'9'],
+    ['hover','hov',null,'15'],
+    ['focus-visible','foc',null,'15'],
+    ['focus, selected','sel foc',null,'11'],
+    ['focus, today','tdy foc',null,'9']
+  ];
+  document.querySelectorAll('[data-states]').forEach(function(el){
+    el.innerHTML='<div class="sm mn">'+STATES.map(function(s){
+      return '<div><button type="button" tabindex="-1" class="mn-d '+s[1]+'" aria-label="'+s[0]+'"'+(s[1].indexOf('dis')!==-1?' disabled':'')+'><span class="num">'+s[3]+'</span>'+dots(s[2],'A')+'</button><p class="lab">'+s[0]+'</p></div>';
+    }).join('')+'</div>';
+  });
+  document.querySelectorAll('[data-nav]').forEach(function(el){
+    el.innerHTML=nav(JSON.parse(el.getAttribute('data-nav')));
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

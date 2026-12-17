@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 10, table rows as cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 10 mockups — DataTable draws its rows as stacked cards below a
+   breakpoint. A PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius: `table/Table.vue`, `TableHead.vue`,
+   `TableRow.vue`, `TableCell.vue`, `TableEmpty.vue` (the table, its head, its
+   row washes, its empty and loading states), `data-table/DataTable.vue`
+   (SELECTED_ROW_WASH, MENU_OPEN_ROW_WASH, ROW_FOCUS_RING, ROW_LINK, the group
+   row's `bg-primary/5`, the panel's `bg-muted/40`), `data-table/SortableHead.vue`
+   (BUTTON, the sort menu), `data-table/TableProgressRow.vue`,
+   `data-table/ExpandCaret.vue`, `checkbox/Checkbox.vue`,
+   `row-actions/RowActionsMenu.vue` (the kebab), `card/Card.vue` (the edge
+   `ring-foreground/10`, `data-size=sm`), `description-list/descriptionClasses.ts`,
+   `badge/index.ts` (BADGE_SHAPE, stateToneClasses), `button/index.ts` (outline,
+   sm, xs), `menu/menuClasses.ts`, `pagination/Pagination.vue`, and the touch
+   scale of `tokens/src/control-size.css` (ADR 0027).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The rows and the cards are written by the script before that copy. Parts that
+   are NEW carry `data-new`, outlined by the review bar. Hover, focus and an
+   open menu are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.row{display:flex;flex-wrap:wrap;gap:24px 28px;align-items:flex-start}
+.row>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+
+/* ---- the phone frame: 375px wide, the page's own ground -------------------- */
+.ph{width:375px;max-width:100%;flex:none;border-radius:22px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 16%,transparent),0 10px 28px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden}
+.ph-top{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.ph-b{display:grid;gap:12px;padding:10px 16px 20px}
+.ph-b.flush{padding-inline:0}
+.ph-h{font-size:18px;font-weight:700}
+
+/* ======================= THE TABLE (shipped) ================================ */
+/* Table.vue: `relative -my-1 w-full overflow-x-auto py-1`, `w-full text-[12.5px]` */
+.tw{position:relative;margin:-4px 0;padding:4px 0;overflow-x:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+/* TableHead: `text-muted-foreground h-8 px-2.5 text-[10px] font-bold tracking-wide uppercase` */
+.dt th{height:32px;padding:0 10px;text-align:left;vertical-align:middle;font-size:10px;font-weight:700;letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;color:var(--muted-foreground)}
+.dt thead tr{border-bottom:1px solid var(--border)}
+/* TableRow: `border-b`; DataTable's chosen and hovered wash `bg-muted/50` */
+.dt tbody tr{border-bottom:1px solid var(--border)}
+.dt tbody tr.sel,.dt tbody tr.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* TableCell: `px-2.5 py-1.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0` */
+.dt td{padding:6px 10px;vertical-align:middle;white-space:nowrap}
+.dt .w{width:1px;padding-right:0}
+.dt .r{text-align:right}
+/* SortableHead BUTTON: `h-8 px-2.5 uppercase`, the indicator `text-[8px]`, on: `text-foreground` */
+.sh{display:inline-flex;align-items:center;gap:4px}
+.sh.on{color:var(--foreground)}
+.ind{font-size:8px;line-height:1}
+.ind.off{opacity:.4}
+
+/* ROW_LINK: the cell's ink, `hover:underline underline-offset-[3px]`, `rounded-[5px]` */
+.rl{color:inherit;text-decoration:none;border-radius:5px}
+.rl.u{text-decoration:underline;text-underline-offset:3px}
+
+/* ---- Checkbox: `h-5 w-5 rounded-md border border-muted-foreground`, checked `bg-primary` */
+.cb{display:inline-flex;flex:none;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);color:var(--primary-foreground);vertical-align:middle}
+.cb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.cb.on{border-color:var(--primary);background:var(--primary)}
+.cb.on svg{visibility:visible}
+.cb.dis{opacity:.5}
+
+/* ---- the kebab: RowActionsMenu's trigger `text-muted-foreground rounded-md px-1.5 py-0.5 text-lg leading-none` */
+.keb{display:inline-block;flex:none;padding:2px 6px;border-radius:calc(var(--radius) - 2px);color:var(--muted-foreground);font-size:18px;line-height:1}
+.keb.open{background:var(--muted);color:var(--foreground)}
+
+/* ---- Badge: BADGE_SHAPE with a semantic tone (stateToneClasses) ------------- */
+.bdg{display:inline-flex;flex:none;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1.5}
+.t-neu{background:var(--muted);color:var(--foreground)}
+.t-info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.t-ok{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.t-warn{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+
+/* ---- Button outline sm / xs ------------------------------------------------- */
+.ob{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(calc(var(--radius) - 2px),12px);background:var(--background);color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.dark .ob{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.ob.xs{height:24px;padding:0 8px;font-size:12px}
+.ob .ic{width:14px;height:14px}
+.ob .mu{color:var(--muted-foreground)}
+.ob.exp{background:var(--muted)}
+.ob.dis{opacity:.5}
+
+/* ======================= THE CARD (new) ===================================== */
+/* NEW `data-slot="data-table-card"`: Card's look at `data-size=sm` (`ring-foreground/10 bg-card
+   rounded-xl ring-1`, `py-3 gap-3`, `px-3`), drawn on an `li`. */
+.cl{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rc{position:relative;display:grid;gap:10px;padding:12px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+/* hovered, chosen, menu open: the row's own wash `bg-muted/50`, over the card */
+.rc.sel,.rc.hov,.rc.menu{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.rc.ptr{cursor:pointer}
+/* focus A: the recipe's outset ring with its gap, which replaces the card's edge */
+.rc.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.rc-h{display:flex;align-items:center;gap:8px;min-height:24px}
+.rc-t{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.rc-t .path{font-weight:400;color:var(--muted-foreground)}
+/* a card's fields, A: one line per field, the label at the start, the value at the end */
+.fa{display:grid;gap:4px;margin:0;font-size:13px}
+.fa>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.fa dt{flex:none;max-width:45%;font-size:12.5px;font-weight:500;color:var(--muted-foreground)}
+.fa dd{margin:0;min-width:0;text-align:end;overflow-wrap:anywhere;color:var(--foreground);font-variant-numeric:tabular-nums}
+/* B: the description list's stacked pairs (DESCRIPTION_STACKED, two columns) */
+.fb{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:0;font-size:13.5px}
+.fb>div{min-width:0}
+.fb dt{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.fb dd{margin:0;overflow-wrap:anywhere;color:var(--foreground)}
+.emp{color:var(--muted-foreground)}
+
+/* flush, B: one divided list to the container's edges, an inset ring */
+.cl.fl{gap:0;border-top:1px solid var(--border)}
+.cl.fl .rc{border-radius:0;padding:12px 16px;box-shadow:none;border-bottom:1px solid var(--border)}
+.cl.fl .rc.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+
+/* the panel under a card: the table's `bg-muted/40`, run to the card's edges */
+.pnl{margin:0 -12px -12px;padding:10px 12px 12px;border-radius:0 0 calc(var(--radius) + 4px) calc(var(--radius) + 4px);background:color-mix(in oklab,var(--muted) 40%,transparent);font-size:13px}
+.pnl b{font-weight:600}
+.pnl p+p{margin-top:2px;color:var(--muted-foreground)}
+/* ExpandCaret: `size-5 rounded text-muted-foreground`, turned 90 degrees when open */
+.car{display:inline-grid;flex:none;place-items:center;width:20px;height:20px;border-radius:4px;color:var(--muted-foreground)}
+.car svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.car.open svg{transform:rotate(90deg)}
+/* the group's header: the table's group row, `bg-primary/5`, `py-2`, a caret and the slot */
+.grp{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:calc(var(--radius) - 2px);background:color-mix(in oklab,var(--primary) 5%,transparent);font-size:13px;font-weight:600}
+.grp span{font-weight:400;color:var(--muted-foreground)}
+.gl{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.gl>li{display:grid;gap:8px}
+
+/* ---- the touch scale (control-size.css, ADR 0027) where the application sets it */
+.touch .cb{width:28px;height:28px;border-radius:8px}
+.touch .cb svg{width:18px;height:18px}
+.touch .keb{display:inline-grid;place-items:center;width:48px;height:48px;margin:-12px -10px -12px 0;padding:0;border-radius:12px}
+.touch .rc-h{min-height:28px}
+.touch .hit{display:inline-grid;place-items:center;width:48px;height:48px;margin:-10px -10px -10px -10px}
+body.mark .touch .hit{outline:1px dotted color-mix(in oklab,var(--muted-foreground) 60%,transparent);outline-offset:-1px}
+.touch .ob{min-height:48px;gap:10px;padding:0 20px;border-radius:12px;font-size:18px}
+.touch .ob .ic{width:20px;height:20px}
+.touch .ob.sq{width:48px;padding:0}
+.touch .car{width:48px;height:48px;margin:-12px -6px -12px -12px}
+
+/* the toolbar above the list */
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tbar .sp{flex:1}
+.sall{display:flex;align-items:center;gap:10px;font-size:14px}
+
+/* ---- the sort menu, drawn open: menuPanelClass and menuRowClass ------------ */
+.mwrap{position:relative;padding-bottom:4px}
+.mp{display:grid;width:250px;max-width:100%;padding:4px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 6px -1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.mp.at{position:absolute;right:0;top:calc(100% + 4px);z-index:2}
+.ml{padding:6px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.mr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 10px;border-radius:6px;font-size:12.5px;white-space:nowrap}
+.mr.act{color:var(--primary-on-wash);font-weight:700}
+.mr.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mr.dis{opacity:.5}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+
+/* ---- loading, reload, empty, pagination ----------------------------------- */
+/* TableEmpty: `p-4 text-sm`, loading `flex items-center justify-center gap-2 py-10 text-muted-foreground` */
+.emptybox{display:flex;align-items:center;justify-content:center;gap:8px;padding:40px 16px;border-radius:calc(var(--radius) + 4px);background:var(--card);font-size:14px;color:var(--muted-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.spin{width:16px;height:16px;flex:none;border:2px solid currentColor;border-top-color:transparent;border-radius:50%}
+/* TableProgressRow: `bg-primary/20 h-0.5`, the bar `bg-primary w-1/3` */
+.prog{position:relative;height:2px;overflow:hidden;background:color-mix(in oklab,var(--primary) 20%,transparent)}
+.prog::after{content:"";position:absolute;inset:0 auto 0 20%;width:33%;background:var(--primary)}
+.dim{opacity:.6}
+/* Pagination: `text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs` */
+.pg{display:flex;align-items:center;gap:10px;padding-top:4px;font-size:12px;color:var(--muted-foreground)}
+.pg .sp{flex:1}
+.touch .pg{font-size:14px}
+
+/* ---- density on a card (table density, NEW rules on the card's slot) -------- */
+.den-dense .rc{gap:6px;padding:8px 12px}
+.den-dense .fa{gap:1px}
+.den-comf .rc{gap:12px;padding:16px}
+.den-comf .fa{gap:6px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3"/><path d="M17 20V4M14 17l3 3 3-3"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 10 — table rows as cards</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-17, with all nine recommendations</b>: a prop on <code>DataTable</code>, <code>cardsBelow</code>, with the card list a private part of the family; the script swap, without <code>initial</code>, the table on the server and in jsdom; the viewport's width, a breakpoint name or a media query; the application's touch axis followed rather than written; <code>cardTitleColumn</code> and <code>cardStatusColumn</code> on the table and <code>card: false</code> on a column; A–Z and Z–A as the sort words; a tree table-only, with a development warning, and <code>treeFlat</code> as cards; the menu at the pointer from a mouse only; and <code>tableSelectAllRows</code> printed as it is. The page's summary is the rest of the decision: card look A (B under <code>flush</code>), fields A, the outset ring (inset under <code>flush</code>), sort A, groups and panels supported, the spinner on the first load, and a list of cards with the row keyboard kept. The section tags below still read "proposed", as the page was drawn. Not built yet.</p>
+<p class="lede">As drawn for the owner. Issue #126: a list with eight or ten columns does not work on a phone, even when it scrolls sideways. This page proposes that <code>DataTable</code> draws each row as a small stacked card below a breakpoint the caller names, with the same data, sorting, selection, row link and row menu, and draws the table, unchanged, at every width above it, on the server and in jsdom.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The phone states sit in a framed 375px pane beside the same data as a table. Figures quoted are the contract's own, as CLAUDE.md records them; no figure was computed for this page, and the pairings that would be new are named as unmeasured. Names come from the bicycle workshop: the repair jobs on the bench. The stage badges use the semantic tones (<code>tone</code>), not the hue tones the playground's jobs page uses, because only the semantic tones are gated.</p>
+<p class="toc"><a class="lk" href="#c1">C1 Two widths</a><a class="lk" href="#c2">C2 What a card shows</a><a class="lk" href="#c3">C3 States</a><a class="lk" href="#c4">C4 Toolbar: sort, select, columns</a><a class="lk" href="#c5">C5 Groups, panels, trees</a><a class="lk" href="#c6">C6 Loading, empty, pages, density, size</a><a class="lk" href="#c7">C7 API</a><a class="lk" href="#decisions">Summary and open questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. TWO WIDTHS ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 10 · DataTable · C1</p>
+    <h2>C1 — The same jobs at two widths, and two ways to draw the cards <span class="prop">proposed</span></h2>
+    <p>Above the breakpoint the table is the shipped table, unchanged. Below it, one card per row. A: a card per row, the card's own look. B: one divided list run to the container's edges, which is what a <code>flush</code> table draws.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">Desktop: the table as shipped <span>· sorted by Due, W-1042 chosen, columns menu at the end</span></p>
+    <div class="vr">
+      <div class="tbar"><span class="sp"></span><span class="ob"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg>Columns<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+      <div class="tw"><table class="dt" data-jobs-table></table></div>
+    </div>
+    <div class="row" style="margin-top:24px">
+      <div class="vr"><p class="colh" style="margin:0">A · a card per row <span>· recommended</span></p>
+        <div class="ph touch"><div class="ph-top"><span>375 px · touch</span><span>below md</span></div>
+          <div class="ph-b">
+            <p class="ph-h">Jobs on the bench</p>
+            <div class="tbar" data-new><span class="ob"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>Due · A–Z<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="sp"></span><span class="ob sq" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+            <label class="sall" data-new><span class="hit"><span class="cb"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></span>Select all rows on this page</label>
+            <ul class="cl" data-cards="A" data-n="3" data-sel="1"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · one divided list, edge to edge <span>· what <code>flush</code> draws</span></p>
+        <div class="ph touch"><div class="ph-top"><span>375 px · touch</span><span>below md, flush</span></div>
+          <div class="ph-b flush">
+            <p class="ph-h" style="padding:0 16px">Jobs on the bench</p>
+            <div class="tbar" style="padding:0 16px" data-new><span class="ob"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>Due · A–Z<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="sp"></span><span class="ob sq" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+            <label class="sall" style="padding:0 16px" data-new><span class="hit"><span class="cb"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></span>Select all rows on this page</label>
+            <ul class="cl fl" data-cards="A" data-n="3" data-sel="1"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="vr" style="max-width:380px"><p class="colh" style="margin:0">What moves where</p>
+        <ul class="kb" style="margin:0">
+          <li>The <b>Job</b> column, the first drawn, is the card's <b>title</b> and carries the row link.</li>
+          <li>The <b>Stage</b> column is the <b>status</b>, at the card's top end.</li>
+          <li>Every other drawn column is a <b>labelled field</b>, in column order. <b>Bike</b> opts out of the card (<code>card: false</code>) and stays in the table.</li>
+          <li>The <b>selection box</b> leads the title; the <b>kebab</b> ends the head line.</li>
+          <li>The <b>sort control</b> and <b>Select all</b> stand where the table's head was; the <b>column menu</b> stays in the toolbar, as its glyph alone at this width.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A prop on <code>DataTable</code>, not a sibling component</b>: <code>cardsBelow="md"</code>. One component keeps one set of props, events, selection arithmetic, row link and row menu, which is the drift the issue describes. A sibling would restate all of them.</li>
+    <li><b>A script swap, not CSS</b>: below the breakpoint the table element is not drawn at all, and a list is. The query is <code>useBreakpoint</code>'s, asked as "narrower than md" (<code>(max-width: 767px)</code>), the way the range picker asks it. On the server and in jsdom the answer is <code>false</code>, so both draw the table and the first client render of a hydrated page agrees with them; a client mount that is not hydrating reads the query in setup and draws the cards in its first render.</li>
+    <li><b>A</b> (recommended): a card per row, <code>Card</code>'s edge and corner at its small size, 10px apart. A row is one object you can see the bounds of, which is the point on a phone.</li>
+    <li><b>B</b>: with <code>flush</code>, the same cards lose their edge and corner and are parted by the table's own <code>border-b</code>, run to the container's edges, as a flush table's rows are. It is the look for a list inside a <code>Card</code> or a sheet.</li>
+    <li><b>Contrast</b>: every ink on a card is an existing entry. The title and the values are <code>--foreground</code> on <code>--card</code> (14.11 at worst, graphite dark), the labels <code>--muted-foreground</code> on <code>--card</code> (4.73 at worst, kingfisher light), the badges' tones on a card are entries, and the box's resting edge is <code>--muted-foreground</code> against a card (4.73 at worst). The card's edge is <code>ring-foreground/10</code>, recorded at 1.24 1.24 1.23 1.28 1.23 1.27 against the page: decoration, as on every card. B's rule is <code>--border</code> against a card, recorded at 1.26 1.32 1.28 1.33 1.26 1.43.</li>
+  </ul>
+</section>
+
+<!-- ======================= C2. WHAT A CARD SHOWS ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 10 · DataTable · C2</p>
+    <h2>C2 — What a card shows: a title, a status, labelled fields <span class="prop">proposed</span></h2>
+    <p>The order is fixed: the box, the title, the status, the kebab on one line; then every remaining drawn column as a field, in the order the table draws its columns (so <code>columnOrder</code> and the column menu's reorder reach the card too). Two ways to draw the fields.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="vr"><p class="colh" style="margin:0">A · one line per field: the label at the start, the value at the end <span>· recommended</span></p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>fields A</span></div>
+          <div class="ph-b"><ul class="cl" data-cards="A" data-n="2" data-from="2"></ul></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the description list's stacked pairs, two to a line</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>fields B</span></div>
+          <div class="ph-b"><ul class="cl" data-cards="B" data-n="2" data-from="2"></ul></div>
+        </div>
+      </div>
+      <div class="vr" style="max-width:380px"><p class="colh" style="margin:0">A long value, an empty value, a long title</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>wrapping</span></div>
+          <div class="ph-b"><ul class="cl">
+            <li class="rc" data-new><div class="rc-h"><span class="hit"><span class="cb"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></span><span class="rc-t"><span class="rl">W-1048 · Tandem 26", steel, rear wheel rebuilt with new rim</span></span><span class="bdg t-warn">Waiting for a part</span><span class="keb">⋮</span></div>
+              <dl class="fa"><div><dt>Customer</dt><dd>Lena Hartwig</dd></div><div><dt>Service</dt><dd>Wheel build, rear: 36 spokes, double-butted, brass nipples</dd></div><div><dt>Mechanic</dt><dd class="emp">—</dd></div><div><dt>Due</dt><dd>4 Dec</dd></div><div><dt>Total</dt><dd>€243.00</dd></div></dl>
+            </li>
+          </ul></div>
+        </div>
+        <p class="lab">The title and every value wrap; nothing is cut, so no cell becomes a tab stop with a tooltip, as a <code>truncate</code> column does in the table. An empty field prints the description list's dash, read as "Not set", so every card keeps the same lines.</p>
+      </div>
+    </div>
+
+    <table class="ch">
+      <thead><tr><th>Column</th><th>Table</th><th>Card</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Job</td><td>first column, the row link</td><td>title, the row link</td><td>the title is <code>cardTitleColumn</code>, else <code>rowLinkColumn</code>, else the first drawn column</td></tr>
+        <tr><td>Customer</td><td>column</td><td>field</td><td>the default</td></tr>
+        <tr><td>Bike</td><td>column</td><td>not drawn</td><td><code>card: false</code> on the column</td></tr>
+        <tr><td>Service</td><td>column</td><td>field</td><td>the default</td></tr>
+        <tr><td>Stage</td><td>column</td><td>status, top end</td><td><code>cardStatusColumn="stage"</code></td></tr>
+        <tr><td>Mechanic</td><td>column</td><td>field</td><td>the default; hidden in the column menu, it leaves both layouts</td></tr>
+        <tr><td>Due</td><td>column, sorted</td><td>field</td><td>the sort is the sort control's (C4)</td></tr>
+        <tr><td>Total</td><td>column, <code>align: 'right'</code></td><td>field</td><td>the value already sits at the end in A; <code>align</code> does nothing in a card</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Fields A</b> (recommended): one line per field, the label in <code>--muted-foreground</code> at 12.5px weight 500 (the description list's columns term), the value in <code>--foreground</code> at 13px at the end. Five fields cost five short lines, and a value that wraps keeps its label beside its first line. A is the issue's <code>label: value</code>.</li>
+    <li><b>Fields B</b>: the description list's stacked pairs, <code>DESCRIPTION_STACKED</code> with two columns. It is a shipped string, but two values side by side read as one sentence at this width, and a long value makes its neighbour's line uneven.</li>
+    <li><b>The cell slots are the card's values</b>: <code>cell:&lt;key&gt;</code> draws the value in both layouts, and its props gain <code>layout: 'table' | 'card'</code>, so a caller can draw a shorter value in a card without a second slot.</li>
+    <li><b>The status</b> is one column's cell slot, drawn whole at the top end. With no <code>cardStatusColumn</code> there is no status, and the title runs to the kebab.</li>
+    <li><b>Hidden columns</b>: a column the column menu hides is gone from both layouts; <code>card: false</code> hides one from the card alone. A column the caller marks <code>card: false</code> is still offered in the column menu, because the menu shapes the table too.</li>
+    <li><b>New and unmeasured</b>: nothing. The label is <code>--muted-foreground</code> on <code>--card</code> and the value <code>--foreground</code> on <code>--card</code>, both entries; the dash is the label's ink.</li>
+  </ul>
+</section>
+
+<!-- ======================= C3. STATES ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 10 · DataTable · C3</p>
+    <h2>C3 — A card's states: link, pointer, chosen, menu, keyboard focus, refused <span class="prop">proposed</span></h2>
+    <p>Every state is a row state the table already has, on the card's own ground. The washes are the table's: a hovered, chosen or menu-open card takes <code>bg-muted/50</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row touch" data-states></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The row link is the title</b>, drawn with ROW_LINK (the cell's ink, underlined under the pointer, the recipe's outset ring). With <code>rowActivatable</code> a plain press anywhere on the card's plain area follows that link, or emits <code>rowActivate</code> for a card with no link, exactly as a press on a row's plain cells does; a press on the box, the kebab, a caret or a control in a value keeps its own meaning.</li>
+    <li><b>Focus A, outset</b> (recommended for a list that is not <code>flush</code>): the card is not inside a scroller that clips, so the recipe's own form applies, <code>ring-2 ring-ring ring-offset-2 ring-offset-background</code>, in place of the card's edge. It reads 3.28–13.38 against the page, the recipe's figures. The table's row ring is inset only because the table's box scrolls sideways; a list of cards does not.</li>
+    <li><b>Focus B, inset</b>, under <code>flush</code>: the divided list runs to a container's edges, which a <code>Card</code> ancestor clips (<code>overflow-hidden</code>), so it keeps the table row's inset <code>ROW_FOCUS_RING</code>. Against <code>--card</code> it reads 3.28 and against the 50% <code>--muted</code> wash 3.15, both measured by hand for the calendar view and named by no entry.</li>
+    <li><b>A refused row</b> (<code>selectable</code> says no) draws its box disabled at the recipe's <code>opacity-50</code>; a row <code>rowActivatable</code> refuses has no pointer cursor and is no stop, as in the table.</li>
+    <li><b>The menu</b> is the same <code>RowActionsMenu</code> under the kebab; while it is open the card holds the wash, as <code>MENU_OPEN_ROW_WASH</code> does for a row.</li>
+    <li><b>Contrast on the wash</b>: the title and values on the 50% <code>--muted</code> wash over a card are an entry (13.13 at worst, graphite dark), the labels too (4.53 at worst, kingfisher light, 0.03 of headroom). <b>Not an entry, and not new</b>: a status badge on that wash. CLAUDE.md records the danger badge on the same mix at 4.43 in kingfisher light, under 4.5, measured by hand for the stat tile; a table's chosen row draws the same pairing today.</li>
+  </ul>
+</section>
+
+<!-- ======================= C4. TOOLBAR ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 10 · DataTable · C4</p>
+    <h2>C4 — Without a head: the sort control, Select all and the column menu <span class="prop">proposed</span></h2>
+    <p>The head row carries three things a card list must still offer: the sort, the page's box and the column headings. The headings become the field labels; the sort and the box move into the toolbar, before the caller's own <code>toolbar</code> slot content.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="vr"><p class="colh" style="margin:0">A · one sort button opening the head's sort menu <span>· recommended</span></p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>menu open</span></div>
+          <div class="ph-b">
+            <div class="mwrap">
+              <div class="tbar"><span class="ob exp" data-new><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>Due · A–Z<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="sp"></span><span class="ob sq" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+              <div class="mp" style="margin-top:6px">
+                <p class="ml">Sort by</p>
+                <div class="mr"><span>Job A–Z</span><span aria-hidden="true">↑</span></div>
+                <div class="mr"><span>Job Z–A</span><span aria-hidden="true">↓</span></div>
+                <div class="mr"><span>Customer A–Z</span><span aria-hidden="true">↑</span></div>
+                <div class="mr hl"><span>Customer Z–A</span><span aria-hidden="true">↓</span></div>
+                <div class="mr act"><span>Due A–Z</span><span aria-hidden="true">↑</span></div>
+                <div class="mr"><span>Due Z–A</span><span aria-hidden="true">↓</span></div>
+                <div class="mr"><span>Total A–Z</span><span aria-hidden="true">↑</span></div>
+                <div class="mr"><span>Total Z–A</span><span aria-hidden="true">↓</span></div>
+                <div class="msep"></div>
+                <div class="mr"><span>Clear sort</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="lab">The rows are <code>SortableHead</code>'s <code>sortChoices</code> menu: one ascending and one descending row per sortable column, the active one in <code>--primary-on-wash</code> bold, then Clear sort unless <code>sortCycle="asc-desc"</code>. A column with <code>sortChoices</code> lists its choices in its place. Under touch the rows take the menu's own touch rows; they are drawn here at their normal size.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a field to pick the column, a button for the direction</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>at rest</span></div>
+          <div class="ph-b">
+            <div class="tbar"><span class="ob" data-new>Sort by: Due<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="ob sq" data-new aria-label="Ascending">↑</span><span class="sp"></span><span class="ob sq" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+            <label class="sall" data-new><span class="hit"><span class="cb"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></span>Select all rows on this page</label>
+            <ul class="cl" data-cards="A" data-n="1"></ul>
+          </div>
+        </div>
+        <p class="lab">Two stops, a new direction button and two new words for it; "no sort" needs a third state on the button. It reads like a settings form rather than a table.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Select all, some chosen; no sort yet</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>unsorted</span></div>
+          <div class="ph-b">
+            <div class="tbar"><span class="ob" data-new><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>Sort by<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="sp"></span><span class="ob sq" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+            <label class="sall" data-new><span class="hit"><span class="cb on"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></span>Select all rows on this page</label>
+            <ul class="cl" data-cards="A" data-n="2" data-sel="0"></ul>
+          </div>
+        </div>
+        <p class="lab">The page's box keeps its three states (checked, mixed, clear) and its arithmetic (<code>headSelection</code>, the page keys). Its visible label is <code>tableSelectAllRows</code>, which the table's head box already speaks.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (recommended): one outline button, <code>size="sm"</code>, drawn as a <code>Button</code> so the touch rules reach it. At rest it prints "Sort by"; sorted, the column's label, a dot and the direction word ("Due · A–Z"), the way a <code>sortChoices</code> head prints its choice. Its name is "Sort by: Due, A–Z" (one new label). The menu is the head's menu, with the same words and the same events (<code>update:sort</code>), so nothing new is said.</li>
+    <li><b>B</b> is two controls and a direction button that needs a third state for "no sort".</li>
+    <li><b>The words</b> are the sort menu's, A–Z and Z–A, for a date and an amount as well. That is what a <code>sortChoices</code> menu prints today; whether a date should read "oldest first" is open question 6.</li>
+    <li><b>The column menu</b> is unchanged and stays in the toolbar. Below the breakpoint its trigger drops the word and keeps the glyph, named "Columns". Its trigger is a plain <code>button</code> with the button's classes and no <code>data-slot</code>, so the touch rules do not reach it today; it needs <code>data-slot="column-menu-trigger"</code> and a touch rule, a markup addition outside this family's card part.</li>
+    <li><b>Select all</b> is the head's box with its words printed, so the 48px label row is the hit target. Nothing selects across pages; that stays the caller's.</li>
+    <li><b>New and unmeasured</b>: nothing. The menu's active row is <code>--primary-on-wash</code> on <code>--popover</code> (5.79 at worst), its highlighted row <code>--accent-foreground</code> on <code>--accent</code>, both entries, as in the head's menu.</li>
+  </ul>
+</section>
+
+<!-- ======================= C5. GROUPS, PANELS, TREES ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 10 · DataTable · C5</p>
+    <h2>C5 — Groups and expanded panels work; a tree stays a table <span class="prop">proposed</span></h2>
+    <p>Grouped rows draw their group header above their cards; an expandable row's panel opens inside its card. A tree's keyboard and its levels have no honest card form, so a tree is table-only, and <code>treeFlat</code> draws cards with the path before the title.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row touch">
+      <div class="vr"><p class="colh" style="margin:0">Groups (<code>groupKey</code>) and an open panel (<code>expanded</code> slot)</p>
+        <div class="ph"><div class="ph-top"><span>375 px</span><span>grouped by stage</span></div>
+          <div class="ph-b">
+            <ul class="gl" data-new>
+              <li><div class="grp"><span class="car open" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>Waiting for a part <span>· 2</span></div>
+                <ul class="cl">
+                  <li class="rc"><div class="rc-h"><span class="car open" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span class="rc-t"><span class="rl">W-1043</span></span><span class="bdg t-warn">Waiting for a part</span><span class="keb">⋮</span></div>
+                    <dl class="fa"><div><dt>Customer</dt><dd>Tomás Oyelaran</dd></div><div><dt>Service</dt><dd>Rear derailleur, new</dd></div><div><dt>Due</dt><dd>27 Nov</dd></div></dl>
+                    <div class="pnl" data-new><p><b>Parts on order</b></p><p>Rear derailleur, 11-speed · ordered 19 Nov · supplier due 25 Nov</p></div>
+                  </li>
+                  <li class="rc"><div class="rc-h"><span class="car" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span class="rc-t"><span class="rl">W-1048</span></span><span class="bdg t-warn">Waiting for a part</span><span class="keb">⋮</span></div>
+                    <dl class="fa"><div><dt>Customer</dt><dd>Lena Hartwig</dd></div><div><dt>Service</dt><dd>Wheel build, rear</dd></div><div><dt>Due</dt><dd>4 Dec</dd></div></dl>
+                  </li>
+                </ul>
+              </li>
+              <li><div class="grp"><span class="car" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>Ready <span>· 2, folded</span></div></li>
+            </ul>
+          </div>
+        </div>
+        <p class="lab">The group header is the table's group row as a band: <code>bg-primary/5</code>, the caret, the <code>group</code> slot; a press on it folds the group. The panel is the table's <code>bg-muted/40</code>, run to the card's edges under its fields; the caret leads the head line in place of the box column the table gives it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0"><code>treeFlat</code> with <code>rowPath</code>: the path before the title</p>
+        <div class="ph"><div class="ph-top"><span>375 px</span><span>parts, flat tree</span></div>
+          <div class="ph-b">
+            <ul class="cl">
+              <li class="rc" data-new><div class="rc-h"><span class="rc-t"><span class="rl"><span class="path">Drivetrain / </span>Chain, 11-speed</span></span><span class="bdg t-ok">In stock</span><span class="keb">⋮</span></div>
+                <dl class="fa"><div><dt>Price</dt><dd>€28.90</dd></div><div><dt>On the shelf</dt><dd>14</dd></div><div><dt>Supplier</dt><dd>Nordrad Handel</dd></div></dl></li>
+              <li class="rc" data-new><div class="rc-h"><span class="rc-t"><span class="rl"><span class="path">Drivetrain / </span>Rear derailleur, long cage</span></span><span class="bdg t-warn">Reorder</span><span class="keb">⋮</span></div>
+                <dl class="fa"><div><dt>Price</dt><dd>€89.00</dd></div><div><dt>On the shelf</dt><dd>2</dd></div><div><dt>Supplier</dt><dd>Velotech Süd</dd></div></dl></li>
+            </ul>
+          </div>
+        </div>
+        <p class="lab">The path is the table's <code>TREE_PATH</code>, <code>--muted-foreground</code>, in the same run of text as the title, so it wraps with it.</p>
+      </div>
+      <div class="vr" style="max-width:340px"><p class="colh" style="margin:0">A tree (<code>parentKey</code>, not flat) below the breakpoint</p>
+        <div class="ph"><div class="ph-top"><span>375 px</span><span>still a table</span></div>
+          <div class="ph-b"><div class="tw"><table class="dt">
+            <thead><tr><th>Part</th><th class="r">Price</th><th class="r">Shelf</th><th>Supplier</th></tr></thead>
+            <tbody>
+              <tr><td><span style="display:inline-flex;align-items:center;gap:4px"><span class="car open" style="width:20px;height:20px;margin:0" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><b style="font-weight:600">Drivetrain</b></span></td><td class="r"></td><td class="r"></td><td></td></tr>
+              <tr><td style="padding-left:34px">Chain, 11-speed</td><td class="r">€28.90</td><td class="r">14</td><td>Nordrad Handel</td></tr>
+              <tr><td style="padding-left:34px">Cassette 11–34</td><td class="r">€54.50</td><td class="r">5</td><td>Nordrad Handel</td></tr>
+            </tbody>
+          </table></div></div>
+        </div>
+        <p class="lab">A tree ignores <code>cardsBelow</code> and warns once in development; it scrolls sideways as it does today.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Groups</b>: each group is a list item holding its band and a nested list of its cards; folding hides the nested list. <code>groupLabel</code> names the caret as in the table.</li>
+    <li><b>Expanded panels</b>: the caret (<code>ExpandCaret</code>, its names unchanged) leads the card's head line and <code>aria-controls</code> the panel, which is drawn inside the card. The table's <code>PANEL</code> sticky width is not needed: a card does not scroll sideways.</li>
+    <li><b>Trees are table-only.</b> A tree is a <code>treegrid</code> with levels, ArrowLeft and ArrowRight, and an indent the width cannot afford; a card list that indented would lose the levels' keys or keep a grid role on a list. <code>treeFlat</code> is a plain list already and draws cards, with its path. Recommended over a tree of indented cards (open question 7).</li>
+    <li><b>Pinned cells</b>: nothing to pin. The pinned actions cell of a <code>flush</code> table becomes the kebab on the head line; <code>PINNED_CELL</code> and its washes are not drawn in a card.</li>
+    <li><b>New and unmeasured</b>: <code>--foreground</code> on the group band (<code>bg-primary/5</code>) is no entry, but the table's group row draws it today, so it is not new. The panel's <code>--foreground</code> and <code>--muted-foreground</code> on a 40% <code>--muted</code> wash over a card are entries (13.34 and 4.57 at worst). The path is <code>--muted-foreground</code> on <code>--card</code>, an entry.</li>
+  </ul>
+</section>
+
+<!-- ======================= C6. LOADING, EMPTY, PAGES, DENSITY, SIZE ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 10 · DataTable · C6</p>
+    <h2>C6 — Loading, empty, pagination, table density and the control size <span class="prop">proposed</span></h2>
+    <p>The table's own states, in the list's place: the first-load spinner, the reload bar over dimmed rows, the empty text or the <code>empty</code> slot, and the <code>footer</code> slot below the list.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="vr"><p class="colh" style="margin:0">First load, reload, empty</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>three states</span></div>
+          <div class="ph-b">
+            <p class="lab" style="margin:0">first load (<code>loading</code>, no rows)</p>
+            <div class="emptybox" data-new><span class="spin" aria-hidden="true"></span>Loading…</div>
+            <p class="lab" style="margin:0">reload (<code>loading</code> with rows)</p>
+            <div class="prog" data-new></div>
+            <ul class="cl dim" data-cards="A" data-n="1"></ul>
+            <p class="lab" style="margin:0">nothing to show</p>
+            <div class="emptybox" style="color:var(--muted-foreground)" data-new>No entries</div>
+          </div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Pagination in the <code>footer</code> slot, under touch</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>footer</span></div>
+          <div class="ph-b">
+            <ul class="cl" data-cards="A" data-n="1" data-from="4"></ul>
+            <div class="pg"><span>1–8 of 23</span><span class="sp"></span><span class="ob sq">‹</span><span class="ob">8 per page<svg class="ic mu" aria-hidden="true"><use href="#i-chev"/></svg></span><span class="ob sq">›</span></div>
+          </div>
+        </div>
+        <p class="lab"><code>Pagination</code> unchanged: its buttons are <code>Button</code>s, so the touch rules already make them 48px. Its page numbers fold to "1 / 3" under 30rem of its container, as they do today.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Table density: normal against dense</p>
+        <div class="ph touch"><div class="ph-top"><span>375 px</span><span>normal · dense</span></div>
+          <div class="ph-b">
+            <ul class="cl" data-cards="A" data-n="1" data-from="1"></ul>
+            <div class="den-dense" data-new><ul class="cl" data-cards="A" data-n="2" data-from="1"></ul></div>
+          </div>
+        </div>
+        <p class="lab">The table density axis keeps its meaning, how much fits: <code>compact</code> and <code>dense</code> tighten a card's padding and its fields' gap (new rules on <code>[data-slot='data-table-card']</code>), <code>comfortable</code> loosens them. Beside touch, touch keeps the sizes and density only the spacing (ADR 0027).</p>
+      </div>
+      <div class="vr" style="max-width:380px"><p class="colh" style="margin:0">The control size not set (normal)</p>
+        <div class="ph"><div class="ph-top"><span>375 px</span><span>normal size</span></div>
+          <div class="ph-b">
+            <ul class="cl" data-cards="A" data-n="1" data-from="3"></ul>
+          </div>
+        </div>
+        <p class="lab">An application that does not set <code>data-brix-control-size="touch"</code> gets a 20px box and the small kebab on a phone. The issue asks for the touch size in cards; whether the card list writes it on itself is open question 4.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>First load</b>: the table's <code>TableEmpty</code> loading look, the spinner and <code>tableLoading</code>, in a box with the card's edge, instead of skeleton cards: the same words, the same <code>role="status"</code>, nothing new to approve. The list carries <code>aria-busy</code> as the table does.</li>
+    <li><b>Reload</b>: <code>TableProgressRow</code>'s 2px bar above the list, labelled as it is today, and the cards at <code>opacity-60</code> as the table's body is.</li>
+    <li><b>Empty</b>: <code>emptyText</code> or the <code>empty</code> slot, in the same box; the toolbar stays, so with every column hidden the way back is still on screen.</li>
+    <li><b>The footer</b> is drawn under the list rather than in a table footer row; <code>Pagination</code> needs no change.</li>
+    <li><b>Density</b>: the four steps map onto the card's padding and gaps; <code>normal</code> writes no attribute and needs no rule (invariant 5).</li>
+    <li><b>Contrast</b>: the reload bar is <code>--primary</code> on its <code>bg-primary/20</code> track, which no entry measures; the table draws the same bar today. Everything else here is an entry named above.</li>
+  </ul>
+</section>
+
+<!-- ======================= C7. API ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 10 · C7</p>
+    <h2>C7 — The proposed API, what is reused and what is added <span class="prop">proposed</span></h2>
+    <p>Additions to <code>DataTable</code> and to core's <code>DataTableColumn</code>, in both packages, under the fixed translation. Nothing is removed; a table without <code>cardsBelow</code> renders exactly what it renders today.</p>
+  </header>
+
+  <h3 class="dh"><code>DataTable</code> props (new)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>cardsBelow</code></td><td><code>BreakpointName | string</code></td><td>—</td><td>Draws the rows as cards while the viewport is narrower than the breakpoint (<code>(max-width: &lt;px - 1&gt;px)</code>), or while the media query a string in parentheses names matches. Unset: always the table. A misspelt name throws, as <code>useBreakpoint</code> does. Server and jsdom: the table.</td></tr>
+      <tr><td><code>cardTitleColumn</code></td><td><code>string</code></td><td><code>rowLinkColumn</code>, else the first drawn column</td><td>The column whose cell is the card's title and carries the row link.</td></tr>
+      <tr><td><code>cardStatusColumn</code></td><td><code>string</code></td><td>—</td><td>The column whose cell is drawn at the card's top end. Unset: no status.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh"><code>DataTableColumn</code> (core, new key)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>card</code></td><td><code>boolean</code></td><td><code>true</code></td><td><code>false</code> leaves the column out of the card. The title and status columns are drawn whatever it says.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Ignored in cards: <code>width</code>, <code>minWidth</code>, <code>truncate</code> (values wrap), <code>align</code>, <code>headClass</code>. <code>class</code> and <code>cellClass</code> reach the field's value, so a caller's colour on a value survives. A tree (<code>parentKey</code> without <code>treeFlat</code>) ignores <code>cardsBelow</code> and warns once in development.</p>
+
+  <h3 class="dh">Slots, events, data slots</h3>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td><code>cell:&lt;key&gt;</code></td><td>its props gain <code>layout: 'table' | 'card'</code>. The same slot draws the title, the status and every field.</td></tr>
+      <tr><td><code>actions</code>, <code>expanded</code>, <code>group</code>, <code>empty</code>, <code>footer</code>, <code>toolbar</code>, the glyph slots</td><td>unchanged, drawn in the card list's places (the <code>actions</code> slot's content before the kebab on the head line)</td></tr>
+      <tr><td>events</td><td>none new: <code>update:sort</code> from the sort control, <code>update:selectedKeys</code>, <code>rowActivate</code>, the rest as today</td></tr>
+      <tr><td><code>data-slot</code></td><td>new: <code>data-table-cards</code> (the list), <code>data-table-card</code> (a card), <code>data-table-card-title</code>, <code>data-table-card-status</code>, <code>data-table-card-fields</code>, <code>data-table-sort-control</code>; the row link keeps <code>data-table-row-link</code>; the column menu's trigger gains <code>column-menu-trigger</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Reused, not invented</h3>
+  <ul class="kb">
+    <li><code>card</code>: the edge, the corner and the small size's padding, restated on an <code>li</code> (a <code>Card</code> is a <code>div</code>, and a list wants items).</li>
+    <li><code>description-list</code>: the term's ink and weight, the dash for an empty value and its word, which moves to <code>labels/common.ts</code> so both families name it.</li>
+    <li><code>data-table</code>: ROW_LINK, ROW_FOCUS_RING (under <code>flush</code>), the row washes, the group band, the panel's wash, <code>SortableHead</code>'s menu, <code>TableProgressRow</code>, <code>TableEmpty</code>'s states, <code>ExpandCaret</code>, <code>RowActionsMenu</code>, and core's selection, sort and row-activation modules unchanged.</li>
+    <li><code>useBreakpoint</code> (Vue) and <code>useBreakpoint</code> over <code>lib/useMediaQuery.ts</code> (React), core's <code>BREAKPOINTS</code>.</li>
+    <li>No new role and no new token.</li>
+  </ul>
+
+  <h3 class="dh">Labels it adds (<code>packages/core/src/labels/data-table.ts</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td><code>tableSortNamed</code></td><td>Sort by: {column}, {direction}</td><td>the sort control's name while a sort is in force; at rest it is named by its text, <code>tableSortBy</code></td></tr>
+      <tr><td><code>descriptionEmpty</code> (moved to common)</td><td>Not set</td><td>the dash of an empty field</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Reused as they are: <code>tableSortBy</code>, <code>tableSortAscending</code>, <code>tableSortDescending</code>, <code>tableSortClear</code>, <code>tableSelectAllRows</code> (now printed), <code>tableSelectRowNamed</code>, <code>tableRowActionsNamed</code>, <code>tableExpandRowNamed</code>, <code>tableCollapseRowNamed</code>, the group carets' names, <code>tableColumns</code>, <code>tableLoading</code>, <code>tableEmpty</code>.</p>
+
+  <h3 class="dh">Keyboard and assistive technology</h3>
+  <ul class="kb">
+    <li><b>A list, not a table.</b> Below the breakpoint the element is <code>ul role="list"</code> (the role restated, because a list styled without markers loses it in one engine), named by the <code>aria-label</code> or <code>aria-labelledby</code> given to the table. Each card is an <code>li</code>; its fields are a <code>dl</code>, so every value is read with its label, which a phone reader walking a table's cells one by one does not get. Groups are nested lists.</li>
+    <li><b>The row keyboard is unchanged</b>, on the cards: with <code>rowActivatable</code> one tab stop for the list (the card that last held focus, else the first), ArrowDown and ArrowUp between cards, staying at the ends, Home and End, Enter to follow the link or emit <code>rowActivate</code>, the ContextMenu key and Shift+F10 to open the menu under the kebab. A key inside a control belongs to that control. No role is added to the card, as none is added to the row; the card carries <code>aria-haspopup="menu"</code> when it has actions, as the row does.</li>
+    <li><b>What is lost</b>: the column headers' <code>aria-sort</code>, because there are no headers; the sort control's name says the sort instead. A caller that hands a reader "row 3 of 8" from the table's structure gets list position instead ("3 of 8"), which readers announce for lists.</li>
+    <li><b>A right-click</b> on a card opens the row menu at the pointer, as on a row. A long press on a phone raises the same event in some browsers; open question 8.</li>
+    <li><b>Focus across the swap</b>: crossing the breakpoint while a row, or a control in it, holds focus moves focus to the same row's card or back, through the table's existing "where focus goes" rule (the row at that position).</li>
+    <li><b>Server rendering</b>: the family stays in the server and hydration suites; with <code>cardsBelow</code> the server draws the table, and the swap happens after hydration.</li>
+  </ul>
+</section>
+
+<!-- ======================= SUMMARY ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 10 · for the owner</p>
+    <h2>Summary</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>Where it lives</td><td>a prop on <code>DataTable</code> · a sibling component</td><td><b>a prop</b>, <code>cardsBelow</code></td></tr>
+      <tr><td>How it switches</td><td>a script swap on <code>useBreakpoint</code> · one table markup restyled by a media or container query</td><td><b>the script swap</b>; the table on the server and in jsdom</td></tr>
+      <tr><td>Which width</td><td>the viewport · the container</td><td><b>the viewport</b>, a breakpoint name or a media query</td></tr>
+      <tr><td>C1 Card look</td><td>A a card per row · B a divided list</td><td><b>A</b>; B under <code>flush</code></td></tr>
+      <tr><td>C2 Fields</td><td>A one line per field · B stacked pairs, two to a line</td><td><b>A</b>; values wrap, an empty value prints the dash</td></tr>
+      <tr><td>C2 Title and status</td><td>table props · a column meta for each</td><td><b>table props</b> <code>cardTitleColumn</code>, <code>cardStatusColumn</code>; <code>card: false</code> on a column</td></tr>
+      <tr><td>C3 Focus ring</td><td>outset with its gap · inset</td><td><b>outset</b>; inset under <code>flush</code></td></tr>
+      <tr><td>C4 Sort</td><td>A one button and the head's menu · B a field and a direction button</td><td><b>A</b></td></tr>
+      <tr><td>C4 Select all</td><td>the head's box with its words printed</td><td>as drawn</td></tr>
+      <tr><td>C5 Groups and panels</td><td>supported in cards · table-only</td><td><b>supported</b></td></tr>
+      <tr><td>C5 Tree</td><td>indented cards · table-only, <code>treeFlat</code> as cards</td><td><b>table-only</b>; <code>treeFlat</code> as cards</td></tr>
+      <tr><td>C6 First load</td><td>the table's spinner · skeleton cards</td><td><b>the spinner</b></td></tr>
+      <tr><td>C6 Touch size</td><td>the card list writes touch on itself · it follows the application's axis</td><td><b>follow the axis</b> (open question 4)</td></tr>
+      <tr><td>Assistive technology</td><td>a list of cards with a <code>dl</code> each · a table restyled</td><td><b>a list</b>, the row keyboard kept</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>A prop on <code>DataTable</code>, or a sibling such as <code>DataCards</code>?</b> A sibling would keep <code>DataTable.vue</code>'s two thousand lines from growing, but it would restate the props, the selection, the row link, the row menu and the keyboard, which is the drift the issue names. <i>Recommendation:</i> a prop, <code>cardsBelow</code>, with the card list as a private part of the family (<code>DataTableCards.vue</code>) that the table draws in its place, so the file split is internal.</li>
+    <li><b>The script swap, or CSS?</b> One table restyled by a query never flashes on a server-rendered phone page, but changing a table's <code>display</code> drops its semantics in some engines, every cell would need its heading printed inside it for the card, and drawing two copies and hiding one is what <code>useBreakpoint</code>'s docblock forbids. The swap's cost: a server-rendered phone page shows the table until hydration, which is what the issue asks for ("a server render and the first client render agree"). <i>Recommendation:</i> the swap, without <code>initial</code>, so a client mount that is not hydrating draws the cards in its first render.</li>
+    <li><b>The viewport, or the container's width?</b> A list in a narrow side column on a wide screen would want cards too, which only a container query (CSS) or a resize observer (script, which a server cannot answer) can see. <i>Recommendation:</i> the viewport now, as every other family that changes shape does (<code>Tabs</code>' <code>menuBelow</code>, the date fields' sheet). A media query string in parentheses already lets a caller force cards at every width (<code>cardsBelow="(min-width: 0px)"</code>).</li>
+    <li><b>The touch size: does the card list write it on itself?</b> The issue asks for the box, the kebab, the sort control and the pagination at the touch size in cards. Writing <code>data-brix-control-size="touch"</code> on the list's root reaches all of them with the rules that exist, but the row menu, the sort menu and the column menu are portalled to the body and would keep the page's size, and the control size is the application's, set for its device (ADR 0027), as the date field's phone sheet already assumes. Note also that the scale is 48px, not the 44px the issue names. <i>Recommendation:</i> follow the axis; the family's documentation tells an application that draws cards on phones to set touch there.</li>
+    <li><b>Title and status: table props, or a meta on the column?</b> The issue suggests a column meta for both. A meta can be set on two columns at once and needs a rule for which wins; a table prop names one column, as <code>rowLinkColumn</code> does. <i>Recommendation:</i> <code>cardTitleColumn</code> and <code>cardStatusColumn</code> on the table, <code>card: false</code> on the column.</li>
+    <li><b>The sort words for a date and an amount.</b> The control reuses A–Z and Z–A, which the head's <code>sortChoices</code> menu prints today for any column. "Oldest first" would need a per-column word. <i>Recommendation:</i> keep A–Z and Z–A now, the same in both places; a per-column direction word (a <code>sortLabels</code> key on the column) is a later change for both the head menu and the control.</li>
+    <li><b>A tree in cards?</b> Indented cards lose their width at the third level and would need the treegrid's keys on a list. <i>Recommendation:</i> table-only, with a development warning; <code>treeFlat</code> draws cards with the path, and a caller who wants cards for a tree flattens it below the breakpoint themselves.</li>
+    <li><b>A long press on a phone.</b> Some phone browsers raise <code>contextmenu</code> on a long press, which would open the row menu where a person meant to select text. <i>Recommendation:</i> in cards, open the menu at the pointer only from a mouse (<code>pointerType</code>), and leave a touch's long press to the browser; the kebab is the touch way in.</li>
+    <li><b>Select all with its words printed.</b> "Select all rows on this page" is long at 375px but fits on one line at 14px. <i>Recommendation:</i> print <code>tableSelectAllRows</code> as it is, so the table and the cards say the same thing; a shorter word is the application's label override.</li>
+  </ol>
+
+  <p class="ns"><b>No figure on this page was computed for it.</b> Every figure quoted is an existing contract entry or a figure CLAUDE.md records by hand. Not entries, and named: a status badge on the 50% <code>--muted</code> wash of a hovered, chosen or menu-open card (the danger badge on that mix is recorded by hand at 4.43 in kingfisher light, under 4.5; a table's chosen row draws the same pairing today); the inset ring under <code>flush</code> against <code>--card</code> (3.28) and against that wash (3.15), measured by hand for the calendar view; <code>--foreground</code> on the group band's <code>bg-primary/5</code>, and the reload bar on its <code>bg-primary/20</code> track, both drawn by the table today. New and unmeasured: none beyond those grounds, because the card adds no ink and no ground the table does not already draw.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The jobs, sorted by due date, ascending. The stages use the semantic tones.
+  var JOBS=[
+    {id:'W-1045',cust:'Pavel Idris',bike:'Road 700c, frame 52',svc:'Puncture and tyre swap',st:['Collected','t-neu'],mech:'Nadia Kraus',due:'15 Nov',tot:'€61.70'},
+    {id:'W-1044',cust:'Hannah Voss',bike:'Cargo long-tail, electric',svc:'Brake service, front and rear',st:['Ready','t-ok'],mech:'Rike Steinbach',due:'24 Nov',tot:'€94.80'},
+    {id:'W-1042',cust:'Mara Linden',bike:'Gravel 700c, frame 54',svc:'Drivetrain overhaul',st:['In the workshop','t-info'],mech:'Nadia Kraus',due:'26 Nov',tot:'€189.40'},
+    {id:'W-1043',cust:'Tomás Oyelaran',bike:'City 28", frame 57',svc:'Rear derailleur, new',st:['Waiting for a part','t-warn'],mech:'Finn Oduya',due:'27 Nov',tot:'€126.50'},
+    {id:'W-1046',cust:'Ingrid Sorokin',bike:'Trekking 28", frame 50',svc:'Annual service',st:['At the counter','t-neu'],mech:'Finn Oduya',due:'2 Dec',tot:'€79.00'}
+  ];
+  var CHECK='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+
+  function box(on,dis){return '<span class="hit"><span class="cb'+(on?' on':'')+(dis?' dis':'')+'">'+CHECK+'</span></span>';}
+  function fields(j,kind){
+    var f=[['Customer',j.cust],['Service',j.svc],['Mechanic',j.mech],['Due',j.due],['Total',j.tot]];
+    return '<dl class="'+(kind==='B'?'fb':'fa')+'">'+f.map(function(p){return '<div><dt>'+p[0]+'</dt><dd>'+p[1]+'</dd></div>'}).join('')+'</dl>';
+  }
+  function card(j,o){
+    o=o||{};
+    var cls='rc'+(o.sel?' sel':'')+(o.hov?' hov ptr':'')+(o.menu?' menu':'')+(o.foc?' foc':'');
+    return '<li class="'+cls+'" data-new><div class="rc-h">'+box(o.sel,o.dis)+
+      '<span class="rc-t"><span class="rl'+(o.u?' u':'')+'">'+j.id+'</span></span>'+
+      '<span class="bdg '+j.st[1]+'">'+j.st[0]+'</span>'+
+      '<span class="keb'+(o.menu?' open':'')+'" aria-hidden="true">⋮</span></div>'+
+      fields(j,o.kind)+(o.extra||'')+'</li>';
+  }
+
+  // The desktop table.
+  document.querySelectorAll('[data-jobs-table]').forEach(function(t){
+    var h='<thead><tr><th class="w">'+box(false).replace('class="hit"','class=""')+'</th>'+
+      ['Job','Customer','Bike','Service','Stage','Mechanic'].map(function(c){return '<th><span class="sh">'+c+(c==='Stage'||c==='Bike'?'':'<span class="ind off">↕</span>')+'</span></th>'}).join('')+
+      '<th><span class="sh on">Due<span class="ind">▲</span></span></th><th class="r"><span class="sh">Total<span class="ind off">↕</span></span></th><th class="w"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Actions</span></th></tr></thead><tbody>';
+    JOBS.forEach(function(j,i){
+      var sel=i===2;
+      h+='<tr class="'+(sel?'sel':'')+'"><td class="w">'+box(sel).replace('class="hit"','class=""')+'</td><td><span class="rl">'+j.id+'</span></td><td>'+j.cust+'</td><td>'+j.bike+'</td><td>'+j.svc+'</td><td><span class="bdg '+j.st[1]+'">'+j.st[0]+'</span></td><td>'+j.mech+'</td><td>'+j.due+'</td><td class="r">'+j.tot+'</td><td class="r"><span class="keb">⋮</span></td></tr>';
+    });
+    t.innerHTML=h+'</tbody>';
+  });
+
+  // The card lists.
+  document.querySelectorAll('[data-cards]').forEach(function(ul){
+    var n=+ul.dataset.n,from=+(ul.dataset.from||0),sel=ul.dataset.sel===undefined?-1:+ul.dataset.sel,h='';
+    for(var i=0;i<n;i++)h+=card(JOBS[(from+i)%JOBS.length],{kind:ul.dataset.cards,sel:i===sel});
+    ul.innerHTML=h;
+  });
+
+  // The states of C3, each a card in its own cell.
+  var MENU='<div class="mp at" style="width:200px"><div class="mr"><span>Open job</span></div><div class="mr"><span>Mark as ready</span></div><div class="mr"><span>Print tag</span></div><div class="msep"></div><div class="mr"><span>Cancel job</span></div></div>';
+  var STATES=[
+    ['rest',{}],
+    ['the title under the pointer: ROW_LINK underlines',{u:true}],
+    ['the card under the pointer (rowActivatable): the wash, a pointer cursor',{hov:true}],
+    ['chosen: the box checked, the wash',{sel:true}],
+    ['menu open: the kebab pressed, the wash held',{menu:true,extra:MENU}],
+    ['keyboard focus, A: the outset ring and its gap',{foc:true}],
+    ['refused by selectable: the box at opacity-50',{dis:true}]
+  ];
+  document.querySelectorAll('[data-states]').forEach(function(w){
+    w.innerHTML=STATES.map(function(s,i){
+      var pad=s[1].menu?' style="padding-bottom:170px"':'';
+      return '<div class="vr" style="width:343px"'+pad+'><p class="lab">'+s[0]+'</p><ul class="cl" style="position:relative">'+card(JOBS[2],s[1]).replace('<li class="rc','<li style="position:relative" class="rc')+'</ul></div>';
+    }).join('')+
+    '<div class="vr" style="width:375px"><p class="lab">keyboard focus, B under flush: the inset ring, edge to edge</p><ul class="cl fl">'+card(JOBS[1],{})+card(JOBS[2],{foc:true})+'</ul></div>';
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
