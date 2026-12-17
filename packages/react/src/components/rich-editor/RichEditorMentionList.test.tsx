@@ -190,9 +190,9 @@ describe('RichEditorMentionList', () => {
         );
         const region = container.querySelector('[role="status"]')!;
         await type(editor, '@m');
-        expect(region.textContent).toBe('3 suggestions');
+        expect(region.textContent).toBe('Suggestions: 3');
         await type(editor, 'a');
-        expect(region.textContent).toBe('1 suggestions');
+        expect(region.textContent).toBe('Suggestions: 1');
     });
 
     it('takes another trigger', async () => {

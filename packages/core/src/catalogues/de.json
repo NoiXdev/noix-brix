@@ -237,7 +237,7 @@
   "editorClearFormatting": "Formatierung entfernen",
   "editorMentionList": "Vorschläge",
   "editorMentionHint": "↑ ↓ zum Wählen · Enter zum Einfügen",
-  "editorMentionCount": "{count} Vorschläge",
+  "editorMentionCount": "Vorschläge: {count}",
   "editorTable": "Tabelle",
   "editorTableInsert": "Tabelle einfügen",
   "editorTableInsertDefault": "Tabelle einfügen, {columns} mal {rows}",

@@ -192,9 +192,9 @@ describe('RichEditorMentionList', () => {
         const editor = editorOf(wrapper);
         const region = wrapper.get('[role="status"]');
         await type(editor, '@m');
-        expect(region.text()).toBe('3 suggestions');
+        expect(region.text()).toBe('Suggestions: 3');
         await type(editor, 'a');
-        expect(region.text()).toBe('1 suggestions');
+        expect(region.text()).toBe('Suggestions: 1');
     });
 
     it('takes another trigger', async () => {

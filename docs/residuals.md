@@ -4912,10 +4912,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   engine walks them in reading order with ArrowDown and ArrowUp; ArrowLeft and ArrowRight are the
   menu's own (leave and enter a sub-panel). Each cell is named "3 by 2", and the default size has
   a row of its own, so a keyboard user never needs the grid.
-- **The mention list's count is a number, not the names.** The polite region says "3 suggestions"
-  once as the list opens and again when the count changes; the names are read through
-  `aria-activedescendant` as the arrows move. The wording has one form, so a count of one reads
-  "1 suggestions" until the label contract has a plural.
+- **The mention list's count is a number, not the names.** The polite region says "Suggestions:
+  3" once as the list opens and again when the count changes; the names are read through
+  `aria-activedescendant` as the arrows move.
 - **A consumer's own extension can add back what the presets hold out.** The presets' nodes keep
   only the attributes `presetRuntime.ts` names, with or without `features`, but `extensions` is
   outside that allowlist as it is outside the `features` one.

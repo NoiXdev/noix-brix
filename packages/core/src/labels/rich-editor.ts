@@ -26,7 +26,7 @@ const richEditor = {
     editorClearFormatting: 'Remove formatting',
     editorMentionList: 'Suggestions',
     editorMentionHint: '↑ ↓ to choose · Enter to insert',
-    editorMentionCount: '{count} suggestions',
+    editorMentionCount: 'Suggestions: {count}',
     editorTable: 'Table',
     editorTableInsert: 'Insert table',
     editorTableInsertDefault: 'Insert table, {columns} by {rows}',
