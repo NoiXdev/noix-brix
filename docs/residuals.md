@@ -6271,13 +6271,28 @@ names and by the logic's suites, and has not been looked at:
   touch's 250ms hold and a pen are unseen. No control-size rule was added for the separator: the
   page draws none, so its reach is the 9px of the rule and its `before` element at the touch size
   too. Whether a touch needs a wider reach is the owner's.
-- **The guard after mount.** The engine's guard is registered on the separator as the frame
-  mounts; a frame that turns `resizable` on later has no guard (no held-touch `contextmenu`
-  guard, no `touchmove` stop), though the separator's `touch-none` still keeps the page from
-  scrolling under a finger.
 - **Focus in a real browser.** The moves are tested in jsdom, where a hidden element keeps focus;
-  a browser blurs an element that turns `invisible`, which the React frame reads before (a layout
-  effect) and the Vue frame reads before (a `pre` watcher). Neither has been seen to do so.
+  a browser blurs an element that turns `invisible`. Both packages read whether focus is the
+  frame's after the update that opens or closes the item (a layout effect, a `post` watcher), and
+  count focus that fell to the page as the frame's, so a blur in between still moves it; a
+  focused control outside the frame that the same update removed counts as nowhere in both. The
+  narrowing path reads focus in a resize observer's callback and also takes focus on the page
+  as the frame's, for a browser that blurs the row before the callback runs. None of it has been
+  seen in a browser.
+- **The hidden pane's `inert`** is set once the frame has measured itself after mount, so the
+  server's markup and the first client render carry none; until that first measure, only
+  `invisible` hides the pane. A caller's child made `visible` inside the inert pane is still
+  painted, above the shown pane, since the hidden pane is positioned: not drawing one is the
+  caller's.
+- **The separator's reach over the list's scrollbar.** The separator's `before` reach is 4px on
+  each side and sits above the panes (`z-10`), so with always-on scrollbars it covers the inner
+  4px of the list body's scrollbar at the list's end edge, where a press starts a resize rather
+  than a scroll. Moving the reach to the detail side alone is the owner's.
+- **No ring room in the list body.** The list body pays no 4px for an outset focus ring (the
+  rows take the inset one, as the page draws them), so a control with the ordinary recipe at the
+  body's edge has its ring cut: insetting it is the caller's, as the docblock says.
+- **The back caret does not mirror in a right-to-left page**, as `PageHeader`'s back link does
+  not: a pattern this frame inherits rather than introduces.
 - **The grip's ring, the hovered rule and the skip link** are drawn from the page's figures and
   entries (CLAUDE.md, invariant 3), and were not measured on a rendered page in any theme.
 - **Server render and hydration** of the Vue frame are held by the example suites (the family's

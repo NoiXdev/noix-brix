@@ -6204,7 +6204,7 @@ detail built in (`EmptyState`) and loading composed, with `aria-busy` props; the
 place with the list kept mounted and invisible, `open` the caller's from its route; each pane's
 head, scrolling body and foot, the list's rows taking the inset ring; a container query on the
 frame (L7 A); a skip link and named regions; and `FrameListDetail`, `fill` on `FrameSidebar` and
-four labels as tabled. The page's banner now says so; its section tags still read "proposed", as
+four labels as tabled (a fifth followed, below). The page's banner now says so; its section tags still read "proposed", as
 the page was drawn. **No figure on it was computed for it**: the pairings it names as new (a
 badge's tone wash over a chosen row's `--muted` and over a hovered row's 50% wash, the inset
 `--ring` on both) are now entries where the gate can spell them (CLAUDE.md, invariant 3, "the
@@ -6235,7 +6235,11 @@ list-detail frame"); the badge on a hovered row is a wash over a wash and is in
   (a `before` element).
 - **A key at an end writes nothing**: Home at the minimum, or an arrow clamped at an end, leaves
   the width as it was and emits no `update:listWidth` (React calls no `onListWidthChange`), in both
-  packages, so a caller that stores the width is not written to for nothing.
+  packages, so a caller that stores the width is not written to for nothing. A double click is
+  compared with the stored width instead, so it puts back the size even while the frame draws a
+  stored width clamped. An arrow, Home or End pressed with Alt, Ctrl or Meta is the browser's
+  (core's `frameSeparatorStep` answers `null`), as the radio families leave it; Shift is the
+  large step.
 - **A frame narrower than the width allows draws the width clamped and writes nothing back**: the
   caller's stored width stays the reader's preference, and a wider frame draws it again.
   `aria-valuemax` follows the frame, down to 240 when the frame has less than 600px.
@@ -6247,5 +6251,23 @@ list-detail frame"); the badge on a hovered row is a wash over a wash and is in
 - **Under a frame that scrolls as a document** the list-detail frame finds the mode itself, from
   the `data-scroll="document"` the sidebar frame writes on its root (`in-data-[scroll=document]:`),
   and takes the viewport less the bar and sticks under it, as the page says; a caller sets nothing.
+- **The detail is a named region in every state**: by `detailLabel` while an item is open, by the
+  empty state's title while the built-in empty state is drawn, and otherwise (an open item with no
+  `detailLabel`, a caller's `empty`, a busy or hidden empty detail) by a fifth label,
+  `frameListDetailDetails`, "Details". The page tabled four labels.
+- **The hidden pane is also `inert`** once the frame has measured itself after mount, beside the
+  page's `invisible`, so a caller's child made `visible` cannot take focus or a press; painting
+  such a child is still the caller's. The server's markup carries no `inert`.
+- **The stacked check reads the root's content box**, as the container query does, and the root
+  takes `w-full`, so it keeps its width as a flex item (a size container has no content width of
+  its own).
+- **Focus that would fall to the page is moved**: widening with focus on the back control (drawn
+  only stacked) moves it to the detail pane, and narrowing with focus in a caller's empty detail
+  moves it into the list.
+- **Left as they are, and recorded** (`docs/residuals.md`): the separator's 4px reach covers the
+  inner 4px of the list's scrollbar at its end edge; the touch hold is the engine's 250ms and the
+  reach 9px, with no control-size rule; the list body pays no ring room, so a control with the
+  outset recipe in it is the caller's to inset; the back caret does not mirror in a right-to-left
+  page, as `PageHeader`'s does not.
 - **The skip link takes `z-10`**, the separator's layer, rather than a layer of its own: it is
   inside the list pane and never meets the separator.

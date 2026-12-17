@@ -1975,7 +1975,8 @@ third has a second axis that moves **between lists**, and that axis has no end t
   suggestion list clamp too, with the same arrival, in both packages.
   `FrameListDetail`'s separator is a one-value control and clamps the same way: ArrowLeft and
   ArrowRight in the reading direction stop at 240px and at what leaves the detail 360px, and a
-  key at an end writes nothing, in both packages.
+  key at an end writes nothing, in both packages. It leaves an arrow, Home or End pressed with
+  Alt, Ctrl or Meta to the browser, as the radio families do.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
