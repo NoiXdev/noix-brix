@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import de from './catalogues/de.json';
+import en from './catalogues/en.json';
+import pl from './catalogues/pl.json';
 import { PRESENCE_LABELS } from './labels/presence';
 import {
     PRESENCES,
     PRESENCE_WORD_KEYS,
     avatarGroupNames,
     avatarGroupSplit,
-    avatarGroupSummaryText,
+    avatarGroupPeople,
+    avatarGroupSummaryParts,
     firstNameOf,
     initialsOf,
     isPresence,
@@ -144,26 +148,87 @@ describe('avatarGroupNames', () => {
     });
 });
 
-describe('avatarGroupSummaryText', () => {
-    const template = PRESENCE_LABELS.avatarGroupSummary;
+describe('avatarGroupPeople', () => {
+    it('skips a person whose name is blank, and keeps the order', () => {
+        const people = [{ name: ' ' }, { name: 'Finn Oduya' }, { name: '' }, { name: 'Rike' }];
+        expect(avatarGroupPeople(people)).toEqual([{ name: 'Finn Oduya' }, { name: 'Rike' }]);
+        expect(avatarGroupPeople([])).toEqual([]);
+    });
+});
 
-    it('names the shown first names and counts the rest', () => {
-        expect(avatarGroupSummaryText(['Nadia Kraus', 'Finn Oduya'], 4, template)).toBe(
-            'Nadia, Finn and 4 more',
-        );
-        expect(avatarGroupSummaryText(['Nadia Kraus'], 1, template)).toBe('Nadia and 1 more');
+describe('avatarGroupSummaryParts', () => {
+    const templates = {
+        en: en.avatarGroupSummary,
+        de: de.avatarGroupSummary,
+        pl: pl.avatarGroupSummary,
+    };
+    const shown = ['Nadia Kraus', 'Finn Oduya', 'Rike Steinbach'];
+    const sentence = (parts: { before: string; names: string; after: string }) =>
+        parts.before + parts.names + parts.after;
+
+    it.each([
+        [0, 'Nadia, Finn, Rike', 'Nadia, Finn, Rike', 'Nadia, Finn, Rike'],
+        [
+            1,
+            'Nadia, Finn, Rike and 1 more',
+            'Nadia, Finn, Rike und weitere: 1',
+            'Nadia, Finn, Rike i pozostali: 1',
+        ],
+        [
+            2,
+            'Nadia, Finn, Rike and 2 more',
+            'Nadia, Finn, Rike und weitere: 2',
+            'Nadia, Finn, Rike i pozostali: 2',
+        ],
+        [
+            5,
+            'Nadia, Finn, Rike and 5 more',
+            'Nadia, Finn, Rike und weitere: 5',
+            'Nadia, Finn, Rike i pozostali: 5',
+        ],
+        [
+            22,
+            'Nadia, Finn, Rike and 22 more',
+            'Nadia, Finn, Rike und weitere: 22',
+            'Nadia, Finn, Rike i pozostali: 22',
+        ],
+    ])('reads with %i counted in English, German and Polish', (count, inEn, inDe, inPl) => {
+        expect(sentence(avatarGroupSummaryParts(shown, count, templates.en))).toBe(inEn);
+        expect(sentence(avatarGroupSummaryParts(shown, count, templates.de))).toBe(inDe);
+        expect(sentence(avatarGroupSummaryParts(shown, count, templates.pl))).toBe(inPl);
     });
 
-    it('is the first names alone when nobody is counted', () => {
-        expect(avatarGroupSummaryText(['Nadia Kraus', 'Finn Oduya'], 0, template)).toBe(
-            'Nadia, Finn',
-        );
-        expect(avatarGroupSummaryText([], 0, template)).toBe('');
+    it('sets the names apart from the template round them', () => {
+        expect(avatarGroupSummaryParts(shown.slice(0, 2), 4, templates.en)).toEqual({
+            before: '',
+            names: 'Nadia, Finn',
+            after: ' and 4 more',
+        });
+        expect(avatarGroupSummaryParts(['Nadia Kraus'], 3, 'With {names}, {count} more')).toEqual({
+            before: 'With ',
+            names: 'Nadia',
+            after: ', 3 more',
+        });
     });
 
-    it("fills the caller's template", () => {
-        expect(avatarGroupSummaryText(['Nadia Kraus'], 3, '{names} und weitere: {count}')).toBe(
-            'Nadia und weitere: 3',
-        );
+    it('is the first names alone when nobody is counted, blank names left out', () => {
+        expect(avatarGroupSummaryParts(['Nadia Kraus', ' '], 0, templates.en)).toEqual({
+            before: '',
+            names: 'Nadia',
+            after: '',
+        });
+        expect(avatarGroupSummaryParts([], 0, templates.en)).toEqual({
+            before: '',
+            names: '',
+            after: '',
+        });
+    });
+
+    it('puts a template without the names after them', () => {
+        expect(avatarGroupSummaryParts(['Nadia Kraus'], 3, '+{count}')).toEqual({
+            before: '',
+            names: 'Nadia',
+            after: ' +3',
+        });
     });
 });

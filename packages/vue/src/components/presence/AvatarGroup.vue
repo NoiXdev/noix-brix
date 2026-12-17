@@ -4,8 +4,9 @@ import { computed, useAttrs } from 'vue';
 import {
     PRESENCE_LABELS,
     avatarGroupNames,
+    avatarGroupPeople,
     avatarGroupSplit,
-    firstNameOf,
+    avatarGroupSummaryParts,
     formatLabel,
     initialsOf,
 } from '@noix-dev/brix-core';
@@ -39,7 +40,9 @@ import {
  * joined by a comma, so a screen reader hears the names the counter hides. With `summary` the
  * sentence "Nadia, Finn and 4 more" (the first word of each drawn name, then `avatarGroupSummary`)
  * is printed beside the stack and read, and the faces are hidden; with nobody behind a counter the
- * sentence is the first names alone. An empty group draws an empty root with no role.
+ * sentence is the first names alone (core's `avatarGroupSummaryParts`). A person whose name is
+ * blank is skipped everywhere: no face, no count, no name. An empty group draws an empty root with
+ * no role.
  *
  * The faces are cut with masks, written per reading direction, so the stack overlaps the same way
  * in a right-to-left page. `class` lands on the root and replaces what it collides with.
@@ -65,24 +68,18 @@ const props = withDefaults(
 );
 
 const size = computed(() => avatarSize(props.size));
-const split = computed(() => avatarGroupSplit(props.people.length, props.max));
-const faces = computed(() => props.people.slice(0, split.value.faces));
-const name = computed(() => avatarGroupNames(props.people.map((person) => person.name)));
-const firstNames = computed(() =>
-    faces.value
-        .map((person) => firstNameOf(person.name))
-        .filter(Boolean)
-        .join(', '),
+/** Everyone with a name: a person whose name is blank is skipped everywhere. */
+const people = computed(() => avatarGroupPeople(props.people));
+const split = computed(() => avatarGroupSplit(people.value.length, props.max));
+const faces = computed(() => people.value.slice(0, split.value.faces));
+const name = computed(() => avatarGroupNames(people.value.map((person) => person.name)));
+const sentence = computed(() =>
+    avatarGroupSummaryParts(
+        faces.value.map((person) => person.name),
+        split.value.more,
+        labels.value.avatarGroupSummary,
+    ),
 );
-/** The sentence around the names: the template's text before and after `{names}`. */
-const sentence = computed(() => {
-    if (split.value.more === 0) return { before: '', after: '' };
-    const filled = formatLabel(labels.value.avatarGroupSummary, { count: split.value.more });
-    const at = filled.indexOf('{names}');
-    return at === -1
-        ? { before: '', after: ` ${filled}` }
-        : { before: filled.slice(0, at), after: filled.slice(at + '{names}'.length) };
-});
 const named = computed(() => !props.summary && name.value !== '');
 const rootAttrs = computed(() => ({ ...attrs, class: undefined }));
 const boxClass = computed(() => avatarBoxClass(size.value));
@@ -123,10 +120,11 @@ const parts = computed(() => faces.value.length + (split.value.more > 0 ? 1 : 0)
                 }}</span></span
             ></span
         ><span
-            v-if="props.summary && firstNames !== ''"
+            v-if="props.summary && sentence.names !== ''"
             data-slot="avatar-group-summary"
             :class="AVATAR_GROUP_SUMMARY"
-            >{{ sentence.before }}<span :class="AVATAR_GROUP_SUMMARY_NAMES">{{ firstNames }}</span
+            >{{ sentence.before
+            }}<span :class="AVATAR_GROUP_SUMMARY_NAMES">{{ sentence.names }}</span
             >{{ sentence.after }}</span
         ></span
     >

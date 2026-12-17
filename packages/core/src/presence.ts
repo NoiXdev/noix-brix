@@ -127,16 +127,44 @@ export function avatarGroupNames(names: readonly string[]): string {
 }
 
 /**
- * The sentence a stack prints beside itself with `summary`: the first names of the people whose
- * faces are drawn, joined by a comma, and, when the counter counts anyone, `template` (the
- * `avatarGroupSummary` label, "{names} and {count} more") filled with them and that count. With no
- * counter the sentence is the first names alone. Blank names are left out.
+ * The people a stack draws: everyone whose name is not blank, in order. A person with no name
+ * would be a face nobody is told about, so a stack skips them everywhere: no face, no count, no
+ * name.
  */
-export function avatarGroupSummaryText(
+export function avatarGroupPeople<T extends { name: string }>(people: readonly T[]): T[] {
+    return people.filter((person) => person.name.trim() !== '');
+}
+
+/** The sentence a stack prints with `summary`, in three parts so the names can be set apart. */
+export interface AvatarGroupSummaryParts {
+    /** The template's text before the names, filled. */
+    before: string;
+    /** The first names of the people whose faces are drawn, joined by a comma. */
+    names: string;
+    /** The template's text after the names, filled. */
+    after: string;
+}
+
+/**
+ * The sentence a stack prints beside itself with `summary`, split round the names: the first
+ * names of the people whose faces are drawn, joined by a comma, and, when the counter counts
+ * anyone, `template` (the `avatarGroupSummary` label, "{names} and {count} more") filled with that
+ * count on both sides of `{names}`. With no counter the sentence is the first names alone. A
+ * template without `{names}` is put after the names, with a space. Blank names are left out.
+ */
+export function avatarGroupSummaryParts(
     shownNames: readonly string[],
     more: number,
     template: string,
-): string {
+): AvatarGroupSummaryParts {
     const names = shownNames.map(firstNameOf).filter(Boolean).join(', ');
-    return more > 0 ? formatLabel(template, { names, count: more }) : names;
+    if (more <= 0) return { before: '', names, after: '' };
+    const at = template.indexOf('{names}');
+    if (at === -1)
+        return { before: '', names, after: ` ${formatLabel(template, { count: more })}` };
+    return {
+        before: formatLabel(template.slice(0, at), { count: more }),
+        names,
+        after: formatLabel(template.slice(at + '{names}'.length), { count: more }),
+    };
 }

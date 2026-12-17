@@ -3654,6 +3654,13 @@
             "description": "The names a stack is called by when nothing is printed: every person's name, trimmed, blank ones left out, joined by a comma. A comma rather than a language's \"and\", because the label contract holds no list pattern and the names are read in one breath either way."
           },
           {
+            "name": "avatarGroupPeople",
+            "kind": "function",
+            "signature": "<T extends { name: string; }>(people: readonly T[]) => T[]",
+            "value": null,
+            "description": "The people a stack draws: everyone whose name is not blank, in order. A person with no name would be a face nobody is told about, so a stack skips them everywhere: no face, no count, no name."
+          },
+          {
             "name": "avatarGroupSplit",
             "kind": "function",
             "signature": "(total: number, max?: number) => AvatarGroupSplit",
@@ -3661,11 +3668,11 @@
             "description": "How a stack of `total` people splits for `max` faces: every face when there are at most `max + 1` people, since a counter of \"+1\" would take the place of the one face it hides; otherwise `max` faces and a counter of the rest. `max` is taken as a whole number of at least 1, and one that is not a finite number is the default, 3."
           },
           {
-            "name": "avatarGroupSummaryText",
+            "name": "avatarGroupSummaryParts",
             "kind": "function",
-            "signature": "(shownNames: readonly string[], more: number, template: string) => string",
+            "signature": "(shownNames: readonly string[], more: number, template: string) => AvatarGroupSummaryParts",
             "value": null,
-            "description": "The sentence a stack prints beside itself with `summary`: the first names of the people whose faces are drawn, joined by a comma, and, when the counter counts anyone, `template` (the `avatarGroupSummary` label, \"{names} and {count} more\") filled with them and that count. With no counter the sentence is the first names alone. Blank names are left out."
+            "description": "The sentence a stack prints beside itself with `summary`, split round the names: the first names of the people whose faces are drawn, joined by a comma, and, when the counter counts anyone, `template` (the `avatarGroupSummary` label, \"{names} and {count} more\") filled with that count on both sides of `{names}`. With no counter the sentence is the first names alone. A template without `{names}` is put after the names, with a space. Blank names are left out."
           },
           {
             "name": "firstNameOf",
@@ -3717,7 +3724,7 @@
             "description": "The tone `presence` is drawn in, or `null` for `hidden`, which draws no tone at all. Three states share `danger`, so the tone alone never says which state it is: the glyph and the word do."
           }
         ],
-        "types": ["AvatarGroupSplit", "Presence", "PresenceTone"]
+        "types": ["AvatarGroupSplit", "AvatarGroupSummaryParts", "Presence", "PresenceTone"]
       },
       {
         "id": "prose",

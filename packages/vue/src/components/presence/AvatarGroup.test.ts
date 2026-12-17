@@ -1,6 +1,11 @@
+import { mergeUiLabels } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
+import { provideUiLabels } from '../../labels';
 import AvatarGroup from './AvatarGroup.vue';
 import { AVATAR_GROUP_CUT_SM, AVATAR_GROUP_OVERLAP_SM } from './presenceClasses';
 
@@ -100,6 +105,64 @@ describe('AvatarGroup', () => {
             'NK',
             'FW',
         ]);
+    });
+
+    it('cuts the last drawn face round the counter that follows it', () => {
+        const all = faces(draw({ people: CREW }));
+        const cut = AVATAR_GROUP_CUT_SM.split(' ');
+        for (const face of all.slice(0, 3)) {
+            expect(face.get('[data-slot="avatar-face"]').classes()).toEqual(
+                expect.arrayContaining(cut),
+            );
+        }
+        expect(all[3]!.find('[data-slot="avatar-face"]').exists()).toBe(false);
+    });
+
+    it('writes each cut with a right-to-left twin', () => {
+        const cut = faces(draw({ people: CREW.slice(0, 2) }))[0]!.get('[data-slot="avatar-face"]');
+        const rtl = cut.classes().filter((name) => name.startsWith('rtl:[mask:'));
+        expect(rtl).toEqual([
+            'rtl:[mask:radial-gradient(circle_at_-6.16px_50%,transparent_16px,black_16.5px)]',
+        ]);
+    });
+
+    it('skips a person whose name is blank: no face, no count, no name', () => {
+        const people = [{ name: ' ' }, { name: 'Finn Weber' }, { name: '' }, ...CREW.slice(2)];
+        const wrapper = draw({ people });
+        expect(faces(wrapper)).toHaveLength(4);
+        expect(more(wrapper).text()).toBe('+2');
+        expect(root(wrapper).attributes('aria-label')).toBe(
+            'Finn Weber, Lea Brandt, Ole Jansen, Mira Holm, Jonas Peters',
+        );
+        const summary = draw({ people, summary: true });
+        expect(summary.get('[data-slot="avatar-group-summary"]').text()).toBe(
+            'Finn, Lea, Ole and 2 more',
+        );
+    });
+
+    it.each([
+        ['German', de, 'Nadia, Finn, Lea und weitere: 3'],
+        ['Polish', pl, 'Nadia, Finn, Lea i pozostali: 3'],
+    ])('prints the summary in %s, the names set apart', (_, catalogue, sentence) => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels(mergeUiLabels(catalogue));
+                return () => h(AvatarGroup, { people: CREW, summary: true });
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const summary = wrapper.get('[data-slot="avatar-group-summary"]');
+        expect(summary.text()).toBe(sentence);
+        expect(summary.get('span').text()).toBe('Nadia, Finn, Lea');
+    });
+
+    it('draws fifty people as three faces and a counter, named by all fifty', () => {
+        const many = Array.from({ length: 50 }, (_, i) => ({ name: `Rider ${i + 1}` }));
+        const wrapper = draw({ people: many });
+        expect(faces(wrapper)).toHaveLength(4);
+        expect(more(wrapper).text()).toBe('+47');
+        expect(root(wrapper).attributes('aria-label')!.split(', ')).toHaveLength(50);
     });
 
     it('draws no badge', () => {

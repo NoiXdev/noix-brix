@@ -160,6 +160,29 @@ describe('Avatar', () => {
         }
     });
 
+    it('writes the badge cut with a right-to-left twin at the bottom start', () => {
+        const rtl = face(draw({ presence: 'busy' }))
+            .classes()
+            .filter((name) => name.startsWith('rtl:[mask:'));
+        expect(rtl).toEqual([
+            'rtl:[mask:radial-gradient(circle_at_5px_calc(100%_-_5px),transparent_7px,black_7.5px)]',
+        ]);
+        expect(badge(draw({ presence: 'busy' })).classes()).toContain('end-0');
+    });
+
+    it('draws hidden exactly as no presence, compared by the whole markup', () => {
+        for (const props of [
+            {},
+            { src: 'https://pictures.test/n.jpg' },
+            { size: 'xs' },
+            { state: 'X' },
+        ]) {
+            const hidden = draw({ ...props, presence: 'hidden' });
+            const none = draw(props);
+            expect(root(hidden).element.outerHTML).toBe(root(none).element.outerHTML);
+        }
+    });
+
     it('draws no animation', () => {
         expect(root(draw({ presence: 'busy' })).html()).not.toMatch(/animate-|transition/);
     });
