@@ -664,5 +664,17 @@
   "qrCodeTooLong": "Tekst jest za długi, aby wygenerować kod.",
   "qrCodeFailed": "Nie udało się wygenerować kodu.",
   "sliderFrom": "Od",
-  "sliderTo": "Do"
+  "sliderTo": "Do",
+  "presenceAvailable": "Dostępny",
+  "presenceBusy": "Zajęty",
+  "presenceMeeting": "Na spotkaniu",
+  "presenceAway": "Nieobecny",
+  "presenceDoNotDisturb": "Nie przeszkadzać",
+  "presenceUnknown": "Nieznany",
+  "presenceHidden": "Status ukryty",
+  "presenceUntil": "do {time}",
+  "presenceManual": "ustawiony ręcznie",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} i pozostali: {count}"
 }

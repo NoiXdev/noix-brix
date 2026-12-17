@@ -39,6 +39,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     cronFieldMinute: 'The field name "Minute" is the same word in German and English.',
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+    presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
+    avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
 };
 
 /**
@@ -64,6 +66,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+    presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
+    avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
 };
 
 // Polish values that are the German one as well. A value that is also the English one is left
@@ -164,5 +168,20 @@ describe('the line chart summary', () => {
     it('reads with one series as with many in Polish, where the noun has three forms', () => {
         // Polish bends the noun for 1, for 2 to 4 and for 5 and more: a colon reads for all three.
         expect(polish.lineChartSummary).toBe('od {start} do {end}, serie: {count}');
+    });
+});
+
+describe("the avatar group's summary", () => {
+    it('reads with one more person as with many in English, where "more" needs no plural', () => {
+        expect(english.avatarGroupSummary).toBe('{names} and {count} more');
+    });
+
+    it('reads with one more person as with many in German, where the noun would have to agree', () => {
+        // "und 1 weitere" is wrong German for one person: the count follows a colon instead.
+        expect(german.avatarGroupSummary).toBe('{names} und weitere: {count}');
+    });
+
+    it('reads with one more person as with many in Polish, where the noun has three forms', () => {
+        expect(polish.avatarGroupSummary).toBe('{names} i pozostali: {count}');
     });
 });

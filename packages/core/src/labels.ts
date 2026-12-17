@@ -44,6 +44,7 @@ import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
 import { PIN_FIELD_LABELS } from './labels/pin-field';
+import { PRESENCE_LABELS } from './labels/presence';
 import { PROSE_LABELS } from './labels/prose';
 import { QR_CODE_LABELS } from './labels/qr-code';
 import { SLIDER_LABELS } from './labels/slider';
@@ -1376,6 +1377,30 @@ export interface UiLabels {
     sliderFrom: string;
     /** The name of a range `Slider`'s second thumb, the one that holds the upper end. */
     sliderTo: string;
+    /** The word for a person who is available, on an `Avatar`'s name and a `PresenceChip`. */
+    presenceAvailable: string;
+    /** The word for a person who is busy. */
+    presenceBusy: string;
+    /** The word for a person in a meeting, a state derived from a calendar. */
+    presenceMeeting: string;
+    /** The word for a person who is away. */
+    presenceAway: string;
+    /** The word for a person who asks not to be disturbed. */
+    presenceDoNotDisturb: string;
+    /** The word for a presence that is not known. */
+    presenceUnknown: string;
+    /** What a `PresenceChip` prints for a viewer who may not see presence; an `Avatar` says nothing. */
+    presenceHidden: string;
+    /** When a `PresenceChip`'s state ends; `{time}` is the time, formatted by the caller. */
+    presenceUntil: string;
+    /** Read, not printed, after a `PresenceChip` whose state was set by hand. */
+    presenceManual: string;
+    /** An `Avatar`'s accessible name with a presence; `{name}` is the person, `{state}` the word. */
+    presenceName: string;
+    /** An `AvatarGroup`'s counter; `{count}` is how many people it stands for. */
+    avatarGroupMore: string;
+    /** An `AvatarGroup`'s printed sentence; `{names}` are the shown first names, `{count}` the rest. */
+    avatarGroupSummary: string;
 }
 
 /**
@@ -1391,6 +1416,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CRON_FIELD_LABELS,
     ...QR_CODE_LABELS,
     ...SLIDER_LABELS,
+    ...PRESENCE_LABELS,
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,

@@ -664,5 +664,17 @@
   "qrCodeTooLong": "Too long to draw as a code.",
   "qrCodeFailed": "The code could not be drawn.",
   "sliderFrom": "From",
-  "sliderTo": "To"
+  "sliderTo": "To",
+  "presenceAvailable": "Available",
+  "presenceBusy": "Busy",
+  "presenceMeeting": "In a meeting",
+  "presenceAway": "Away",
+  "presenceDoNotDisturb": "Do not disturb",
+  "presenceUnknown": "Unknown",
+  "presenceHidden": "Status hidden",
+  "presenceUntil": "until {time}",
+  "presenceManual": "set by hand",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} and {count} more"
 }

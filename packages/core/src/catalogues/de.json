@@ -664,5 +664,17 @@
   "qrCodeTooLong": "Zu lang für einen QR-Code.",
   "qrCodeFailed": "Der Code konnte nicht gezeichnet werden.",
   "sliderFrom": "Von",
-  "sliderTo": "Bis"
+  "sliderTo": "Bis",
+  "presenceAvailable": "Verfügbar",
+  "presenceBusy": "Beschäftigt",
+  "presenceMeeting": "In einer Besprechung",
+  "presenceAway": "Abwesend",
+  "presenceDoNotDisturb": "Nicht stören",
+  "presenceUnknown": "Unbekannt",
+  "presenceHidden": "Status verborgen",
+  "presenceUntil": "bis {time}",
+  "presenceManual": "von Hand gesetzt",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} und weitere: {count}"
 }

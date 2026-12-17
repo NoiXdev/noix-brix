@@ -1,0 +1,14 @@
+{
+  "presenceAvailable": "Available",
+  "presenceBusy": "Busy",
+  "presenceMeeting": "In a meeting",
+  "presenceAway": "Away",
+  "presenceDoNotDisturb": "Do not disturb",
+  "presenceUnknown": "Unknown",
+  "presenceHidden": "Status hidden",
+  "presenceUntil": "until {time}",
+  "presenceManual": "set by hand",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} and {count} more"
+}

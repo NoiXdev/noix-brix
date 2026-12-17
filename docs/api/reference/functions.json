@@ -2872,6 +2872,13 @@
             "description": "The labels the PIN field family reads, with their English defaults."
           },
           {
+            "name": "PRESENCE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the presence family reads, with their English defaults."
+          },
+          {
             "name": "PROSE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ proseTable: string; proseCode: string; }>",
@@ -3127,6 +3134,7 @@
           "NotificationListLabels",
           "PaginationLabels",
           "PinFieldLabels",
+          "PresenceLabels",
           "ProseLabels",
           "QrCodeLabels",
           "RepeatableRowsLabels",
@@ -3631,6 +3639,85 @@
           }
         ],
         "types": ["AddressFieldPart", "AddressOptions", "PostalAddress", "PostalAddressPart"]
+      },
+      {
+        "id": "presence",
+        "title": "Presence",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "avatarGroupNames",
+            "kind": "function",
+            "signature": "(names: readonly string[]) => string",
+            "value": null,
+            "description": "The names a stack is called by when nothing is printed: every person's name, trimmed, blank ones left out, joined by a comma. A comma rather than a language's \"and\", because the label contract holds no list pattern and the names are read in one breath either way."
+          },
+          {
+            "name": "avatarGroupSplit",
+            "kind": "function",
+            "signature": "(total: number, max?: number) => AvatarGroupSplit",
+            "value": null,
+            "description": "How a stack of `total` people splits for `max` faces: every face when there are at most `max + 1` people, since a counter of \"+1\" would take the place of the one face it hides; otherwise `max` faces and a counter of the rest. `max` is taken as a whole number of at least 1, and one that is not a finite number is the default, 3."
+          },
+          {
+            "name": "avatarGroupSummaryText",
+            "kind": "function",
+            "signature": "(shownNames: readonly string[], more: number, template: string) => string",
+            "value": null,
+            "description": "The sentence a stack prints beside itself with `summary`: the first names of the people whose faces are drawn, joined by a comma, and, when the counter counts anyone, `template` (the `avatarGroupSummary` label, \"{names} and {count} more\") filled with them and that count. With no counter the sentence is the first names alone. Blank names are left out."
+          },
+          {
+            "name": "firstNameOf",
+            "kind": "function",
+            "signature": "(name: string) => string",
+            "value": null,
+            "description": "The first word of `name`, as a stack's printed sentence names a person; `''` for a blank name."
+          },
+          {
+            "name": "initialsOf",
+            "kind": "function",
+            "signature": "(name: string) => string",
+            "value": null,
+            "description": "The initials drawn for `name`: the first letter of each of its first two words, upper-cased. Words are split on white space, so a hyphenated surname is one word. The first letter is the first code point, so an emoji or a letter outside the Basic Multilingual Plane is kept whole, while a letter written as a base and a combining mark keeps its base only. A name of only white space gives no initials."
+          },
+          {
+            "name": "isPresence",
+            "kind": "function",
+            "signature": "(value: unknown) => value is Presence",
+            "value": null,
+            "description": "Whether `value` is a presence this family knows."
+          },
+          {
+            "name": "normalizePresence",
+            "kind": "function",
+            "signature": "(value: unknown) => Presence | undefined",
+            "value": null,
+            "description": "The presence a component draws for what it was given: `undefined` and `null` stay no presence, a presence stays itself, and any other value is drawn as `unknown`, as a status dot draws a tone it does not know as its neutral one. It is never drawn as `hidden`, which only the caller may say."
+          },
+          {
+            "name": "PRESENCE_WORD_KEYS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The label key of each presence's word, in the presence family's labels."
+          },
+          {
+            "name": "PRESENCES",
+            "kind": "constant",
+            "signature": "readonly [\"available\", \"busy\", \"meeting\", \"away\", \"do-not-disturb\", \"unknown\", \"hidden\"]",
+            "value": null,
+            "description": "Every presence, in the order a legend lists them. `meeting` is derived (from a calendar, say) where the others are set or observed. `hidden` is a viewer who may not see presence: it draws no badge and says nothing about presence on an avatar."
+          },
+          {
+            "name": "presenceTone",
+            "kind": "function",
+            "signature": "(presence: Presence) => PresenceTone | null",
+            "value": null,
+            "description": "The tone `presence` is drawn in, or `null` for `hidden`, which draws no tone at all. Three states share `danger`, so the tone alone never says which state it is: the glyph and the word do."
+          }
+        ],
+        "types": ["AvatarGroupSplit", "Presence", "PresenceTone"]
       },
       {
         "id": "prose",
