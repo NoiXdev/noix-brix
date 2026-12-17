@@ -2,7 +2,7 @@ import de from '@noix-dev/brix-core/catalogues/de.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, ref, type Ref } from 'vue';
 import { createUiLabels } from '../../labels';
 import MonthNavigator from './MonthNavigator.vue';
 
@@ -38,6 +38,8 @@ async function key(w: VueWrapper, d: string, k: string, extra: Record<string, un
     const target = d.startsWith('week ')
         ? w.get(`[data-slot="month-navigator-week"][data-week="${d.slice(5)}"]`)
         : day(w, d);
+    // A key comes from the focused element, and a keyboard move takes the focus only from there.
+    (target.element as HTMLElement).focus();
     await target.trigger('keydown', { key: k, ...extra });
 }
 
@@ -549,6 +551,70 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         month.value = '2027-01';
         await w.vm.$nextTick();
         expect(document.activeElement).toBe(document.body);
+    });
+
+    function ignoringHost(month: Ref<string>) {
+        return defineComponent(
+            () => () =>
+                h(MonthNavigator, {
+                    date: '2026-12-20',
+                    month: month.value,
+                    now: NOW,
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                }),
+        );
+    }
+
+    it('takes no focus when a parent never applies the month and a month showing that day arrives later', async () => {
+        const month = ref('2026-12');
+        const w = mount(ignoringHost(month), { attachTo: document.body });
+        mounted.push(w);
+        (day(w, '2026-12-20').element as HTMLElement).focus();
+        await key(w, '2026-12-20', 'PageDown');
+        // The parent ignores the request; the user moves on and the focus leaves the grid.
+        (day(w, '2026-12-20').element as HTMLElement).blur();
+        await Promise.resolve();
+        month.value = '2026-12';
+        await w.vm.$nextTick();
+        month.value = '2027-01';
+        await w.vm.$nextTick();
+        expect(title(w)).toBe('January 2027');
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('drops a waiting day when the focus moves to a control outside the grid', async () => {
+        const month = ref('2026-12');
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        const w = mount(ignoringHost(month), { attachTo: document.body });
+        mounted.push(w);
+        (day(w, '2026-12-20').element as HTMLElement).focus();
+        await key(w, '2026-12-20', 'PageDown');
+        outside.focus();
+        await Promise.resolve();
+        month.value = '2027-01';
+        await w.vm.$nextTick();
+        expect(document.activeElement).toBe(outside);
+        outside.remove();
+    });
+
+    it('drops a waiting day on any later key or press', async () => {
+        for (const later of ['keydown', 'pointerdown'] as const) {
+            const month = ref('2026-12');
+            const w = mount(ignoringHost(month), { attachTo: document.body });
+            mounted.push(w);
+            (day(w, '2026-12-20').element as HTMLElement).focus();
+            await key(w, '2026-12-20', 'PageDown');
+            document.body.dispatchEvent(
+                later === 'keydown'
+                    ? new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })
+                    : new Event('pointerdown', { bubbles: true }),
+            );
+            month.value = '2027-01';
+            await w.vm.$nextTick();
+            expect(document.activeElement).toBe(document.body);
+        }
     });
 
     it('cancels the click a Space keyup makes on a week number, and keeps the pointer click', async () => {

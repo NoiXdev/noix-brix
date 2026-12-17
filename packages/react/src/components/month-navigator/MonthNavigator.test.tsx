@@ -43,6 +43,8 @@ function key(c: HTMLElement, d: string, k: string, extra: Record<string, unknown
           )!
         : day(c, d);
     act(() => {
+        // A key comes from the focused element, and a keyboard move takes the focus only from there.
+        target.focus();
         fireEvent.keyDown(target, { key: k, ...extra });
     });
 }
@@ -593,6 +595,72 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         expect(document.activeElement).toBe(document.body);
         act(() => show('2027-01'));
         expect(document.activeElement).toBe(document.body);
+    });
+
+    function ignoringHost() {
+        let show: (m: string) => void = () => {};
+        function Host() {
+            const [month, setMonth] = useState('2026-12');
+            show = setMonth;
+            return (
+                <MonthNavigator
+                    date="2026-12-20"
+                    month={month}
+                    now={NOW}
+                    timeZone="UTC"
+                    locale="en-GB"
+                />
+            );
+        }
+        const { container } = render(
+            <StrictMode>
+                <Host />
+            </StrictMode>,
+        );
+        return { container, show: (m: string) => act(() => show(m)) };
+    }
+
+    it('takes no focus when a parent never applies the month and a month showing that day arrives later', async () => {
+        const { container, show } = ignoringHost();
+        key(container, '2026-12-20', 'PageDown');
+        // The parent ignores the request; the user moves on and the focus leaves the grid.
+        act(() => day(container, '2026-12-20').blur());
+        await act(async () => {
+            await Promise.resolve();
+        });
+        show('2026-12');
+        show('2027-01');
+        expect(title(container)).toBe('January 2027');
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('drops a waiting day when the focus moves to a control outside the grid', async () => {
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        const { container, show } = ignoringHost();
+        key(container, '2026-12-20', 'PageDown');
+        act(() => outside.focus());
+        await act(async () => {
+            await Promise.resolve();
+        });
+        show('2027-01');
+        expect(document.activeElement).toBe(outside);
+        outside.remove();
+    });
+
+    it('drops a waiting day on any later key or press', () => {
+        for (const later of ['keydown', 'pointerdown'] as const) {
+            const { container, show } = ignoringHost();
+            key(container, '2026-12-20', 'PageDown');
+            document.body.dispatchEvent(
+                later === 'keydown'
+                    ? new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })
+                    : new Event('pointerdown', { bubbles: true }),
+            );
+            show('2027-01');
+            expect(document.activeElement).toBe(document.body);
+            cleanup();
+        }
     });
 
     it('cancels the click a Space keyup makes on a week number, and keeps the pointer click', () => {

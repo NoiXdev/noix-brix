@@ -22,6 +22,7 @@ import {
     useRef,
     useState,
     type ComponentPropsWithRef,
+    type FocusEvent,
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
@@ -351,6 +352,39 @@ export function MonthNavigator({
     // The month on show when a day in another month was asked for: while it is still on show, the
     // parent has not applied the month yet, so the request waits for the render that draws it.
     const wantedFrom = useRef<string | null>(null);
+    // The element that held the focus when the spot was asked for. The request is honoured with
+    // the focus in the grid, or on the body only when a render removed that element.
+    const wantedHolder = useRef<Element | null>(null);
+    // Drops a waiting request: the user acted elsewhere, so it must not take the focus later. One
+    // function for the component's life, so the document listeners it adds can be removed.
+    const [dropWanted] = useState(() => {
+        const drop = () => {
+            wantedSpot.current = null;
+            wantedFrom.current = null;
+            wantedHolder.current = null;
+            if (typeof document === 'undefined') return;
+            document.removeEventListener('keydown', drop, true);
+            document.removeEventListener('pointerdown', drop, true);
+        };
+        return drop;
+    });
+    useEffect(() => dropWanted, [dropWanted]);
+
+    /** A request waits only while the focus stays in the grid and the user does nothing else. */
+    const onGridBlur = (event: FocusEvent<HTMLTableElement>) => {
+        if (wantedSpot.current === null) return;
+        const to = event.relatedTarget as Node | null;
+        const holder = wantedHolder.current;
+        // Read after the render that may be removing the focused day has finished.
+        queueMicrotask(() => {
+            if (wantedSpot.current === null || wantedHolder.current !== holder) return;
+            if (to && gridElement.current?.contains(to)) return;
+            // Focus lost because a render removed the day that held it: the request goes on.
+            if (!to && holder && !holder.isConnected) return;
+            dropWanted();
+        });
+    };
+
     useEffect(() => {
         const wanted = wantedSpot.current;
         const grid = gridElement.current;
@@ -363,24 +397,30 @@ export function MonthNavigator({
         // A day whose month was asked for and is not drawn yet keeps waiting while the month that
         // was on show when it was asked still is (a parent may apply the month a tick later).
         if (!target && wanted.kind === 'day' && wantedFrom.current === shownMonth) return;
+        const holder = wantedHolder.current;
         // Otherwise asked once: a spot that is not drawn now is dropped, so a later render cannot
         // take focus.
-        wantedSpot.current = null;
-        wantedFrom.current = null;
+        dropWanted();
         if (!target) return;
-        const holder = document.activeElement;
-        if (holder && holder !== document.body && !grid.contains(holder)) return;
-        target.focus();
+        const active = document.activeElement;
+        const inGrid = active !== null && grid.contains(active);
+        const removed = active === document.body && holder !== null && !holder.isConnected;
+        if (inGrid || removed) target.focus();
     });
 
     const moveSpot = (spot: CalendarGridSpot) => {
         setOwnSpot(spot);
+        dropWanted();
         wantedSpot.current = spot;
-        wantedFrom.current = null;
+        wantedHolder.current = document.activeElement;
         if (spot.kind === 'day') {
             const month = spot.day.slice(0, 7);
             if (month !== shownMonth) {
                 wantedFrom.current = shownMonth;
+                // Added while this keydown is past the document, so only a later key or press
+                // drops it.
+                document.addEventListener('keydown', dropWanted, true);
+                document.addEventListener('pointerdown', dropWanted, true);
                 askMonth(month);
             }
         }
@@ -441,8 +481,7 @@ export function MonthNavigator({
 
     const turn = (by: number) => {
         setOwnSpot(null);
-        wantedSpot.current = null;
-        wantedFrom.current = null;
+        dropWanted();
         askMonth(addMonths(shownMonth, by));
     };
 
@@ -499,6 +538,7 @@ export function MonthNavigator({
                 className={MONTH_NAVIGATOR_GRID}
                 onKeyDown={onGridKeyDown}
                 onKeyUp={onGridKeyUp}
+                onBlur={onGridBlur}
             >
                 <colgroup>
                     {weekNumbers ? (

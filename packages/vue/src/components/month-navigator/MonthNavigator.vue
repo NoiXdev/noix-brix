@@ -367,6 +367,34 @@ let wantedSpot: CalendarGridSpot | null = null;
 // The month on show when a day in another month was asked for: while it is still on show, the
 // parent has not applied the month yet, so the request waits for the render that draws it.
 let wantedFrom: string | null = null;
+// The element that held the focus when the spot was asked for. The request is honoured with the
+// focus in the grid, or on the body only when a render removed that element.
+let wantedHolder: Element | null = null;
+
+/** Drops a waiting request: the user acted elsewhere, so it must not take the focus later. */
+function dropWanted(): void {
+    wantedSpot = null;
+    wantedFrom = null;
+    wantedHolder = null;
+    if (typeof document === 'undefined') return;
+    document.removeEventListener('keydown', dropWanted, true);
+    document.removeEventListener('pointerdown', dropWanted, true);
+}
+
+/** A request waits only while the focus stays in the grid and the user does nothing else. */
+function onGridFocusout(event: FocusEvent): void {
+    if (wantedSpot === null) return;
+    const to = event.relatedTarget as Node | null;
+    const holder = wantedHolder;
+    // Read after the render that may be removing the focused day has finished.
+    queueMicrotask(() => {
+        if (wantedSpot === null || wantedHolder !== holder) return;
+        if (to && gridElement.value?.contains(to)) return;
+        // Focus lost because a render removed the day that held it: the request goes on.
+        if (!to && holder && !holder.isConnected) return;
+        dropWanted();
+    });
+}
 
 /** Focuses the spot the keyboard moved to once it is drawn, while the focus is in the grid. */
 function focusWantedSpot(): void {
@@ -380,25 +408,31 @@ function focusWantedSpot(): void {
     // A day whose month was asked for and is not drawn yet keeps waiting while the month that was
     // on show when it was asked still is (a parent may apply the month a tick later).
     if (!target && wantedSpot.kind === 'day' && wantedFrom === shownMonth.value) return;
+    const holder = wantedHolder;
     // Otherwise asked once: a spot that is not drawn now is dropped, so a later render cannot take
     // focus.
-    wantedSpot = null;
-    wantedFrom = null;
+    dropWanted();
     if (!grid || !target) return;
-    const holder = document.activeElement;
-    if (holder && holder !== document.body && !grid.contains(holder)) return;
-    target.focus();
+    const active = document.activeElement;
+    const inGrid = active !== null && grid.contains(active);
+    const removed = active === document.body && holder !== null && !holder.isConnected;
+    if (inGrid || removed) target.focus();
 }
 onUpdated(focusWantedSpot);
+onBeforeUnmount(dropWanted);
 
 function moveSpot(spot: CalendarGridSpot): void {
     ownSpot.value = spot;
+    dropWanted();
     wantedSpot = spot;
-    wantedFrom = null;
+    wantedHolder = document.activeElement;
     if (spot.kind === 'day') {
         const month = spot.day.slice(0, 7);
         if (month !== shownMonth.value) {
             wantedFrom = shownMonth.value;
+            // Added while this keydown is past the document, so only a later key or press drops it.
+            document.addEventListener('keydown', dropWanted, true);
+            document.addEventListener('pointerdown', dropWanted, true);
             askMonth(month);
         }
     }
@@ -461,8 +495,7 @@ function onWeekPress(start: string): void {
 
 function turn(by: number): void {
     ownSpot.value = null;
-    wantedSpot = null;
-    wantedFrom = null;
+    dropWanted();
     askMonth(addMonths(shownMonth.value, by));
 }
 
@@ -516,6 +549,7 @@ watch(navigatorTitle, (next) => {
             :class="MONTH_NAVIGATOR_GRID"
             @keydown="onGridKeydown"
             @keyup="onGridKeyup"
+            @focusout="onGridFocusout"
         >
             <colgroup>
                 <col
