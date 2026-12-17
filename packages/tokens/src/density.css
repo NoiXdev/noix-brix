@@ -81,7 +81,8 @@
 /* A presence chip in a table cell is 20px high at the two denser settings: 1px of block padding
    inside its 1px edge round a 16px line, 11.5px text and a 5px gap. The face form folds its 20px
    face to the status dot before the name, and the dot and separator after the name go with it,
-   so a row of people reads as dots and names (the approved page, P5 B). 'normal' and
+   so a row of people reads as dots and names (the approved page, P3, its compact row; the page
+   keeps the separator, which this hides too). 'normal' and
    'comfortable' keep the chip as drawn. */
 [data-brix-table-density='compact'] [data-slot='table-cell'] [data-slot='presence-chip'],
 [data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='presence-chip'] {
@@ -100,7 +101,7 @@
     > [data-slot='presence-chip-separator'],
 [data-brix-table-density='compact']
     [data-slot='table-cell']
-    [data-face]
+    [data-slot='presence-chip'][data-face]
     > [data-slot='presence-chip-dot'],
 [data-brix-table-density='dense']
     [data-slot='table-cell']
@@ -112,7 +113,7 @@
     > [data-slot='presence-chip-separator'],
 [data-brix-table-density='dense']
     [data-slot='table-cell']
-    [data-face]
+    [data-slot='presence-chip'][data-face]
     > [data-slot='presence-chip-dot'] {
     display: none;
 }
