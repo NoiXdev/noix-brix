@@ -217,12 +217,19 @@ describe('UserMenu', () => {
         });
 
         it("draws core's initials, the rule the presence family reads too", async () => {
-            for (const name of ['Nadia Kraus', 'Ølga Ñúñez', '𝒜da 😀', '  Teo  van Lindqvist ']) {
+            const expected: [string, string][] = [
+                ['Nadia Kraus', 'NK'],
+                ['Ølga Ñúñez', 'ØÑ'],
+                ['𝒜da 😀', '𝒜😀'],
+                ['  Teo  van Lindqvist ', 'TV'],
+                ['Rike', 'R'],
+            ];
+            for (const [name, letters] of expected) {
                 const drawn = await mountMenu({ name });
-                expect(trigger().textContent).toBe(initialsOf(name));
+                expect(trigger().textContent).toBe(letters);
+                expect(initialsOf(name)).toBe(letters);
                 drawn.unmount();
             }
-            expect(initialsOf('𝒜da 😀')).toBe('𝒜😀');
         });
 
         it('draws the image instead of the initials when there is one', async () => {

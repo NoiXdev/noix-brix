@@ -688,12 +688,12 @@
       "icon": { "deps": [], "files": 71, "fixed": 0, "lines": 2475, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 11,
+    "files": 12,
     "fixed": 0,
-    "lines": 1343,
+    "lines": 1414,
     "roles": 18,
     "source": "brix",
-    "tests": 4
+    "tests": 5
   },
   "prose": {
     "composes": {},
@@ -1143,7 +1143,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1420,
+    "lines": 1425,
     "roles": 13,
     "source": "brix",
     "tests": 2

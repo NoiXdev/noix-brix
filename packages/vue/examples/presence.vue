@@ -12,7 +12,6 @@ const bench = [
 
 <template>
     <Avatar name="Nadia Kraus" presence="available" />
-    <PresenceChip presence="busy" until="14:30" manual />
-    <PresenceChip presence="away" name="Finn Weber" />
-    <AvatarGroup :people="bench" summary />
+    <PresenceChip presence="busy" />
+    <AvatarGroup :people="bench" />
 </template>

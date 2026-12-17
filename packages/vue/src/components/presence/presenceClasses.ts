@@ -74,9 +74,9 @@ export const AVATAR_GLYPH_SM = 'size-[7px]';
 export const AVATAR_GLYPH_MD = 'size-[9px]';
 export const AVATAR_GLYPH_LG = 'size-[11px]';
 
-/** The chip: `CHIP_BASE`'s shape on the timer chip's resting ground, the 40% `--muted` wash. */
+/** The chip: `CHIP_BASE`'s shape on the timer chip's resting ground, the 40% `--muted` wash, set on the middle of a line of text as the page sets it. */
 export const PRESENCE_CHIP =
-    'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-[3px] text-xs leading-[18px] whitespace-nowrap text-muted-foreground';
+    'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/40 align-middle px-2.5 py-[3px] text-xs leading-[18px] whitespace-nowrap text-muted-foreground';
 
 /** A titled chip: a tab stop with the recipe's focus ring and its gap. Hover changes nothing. */
 export const PRESENCE_CHIP_FOCUS =

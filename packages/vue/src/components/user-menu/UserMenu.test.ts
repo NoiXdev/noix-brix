@@ -229,13 +229,18 @@ describe('UserMenu', () => {
         });
 
         it("draws core's initials, the rule the presence family reads too", () => {
-            for (const name of ['Nadia Kraus', 'Ølga Ñúñez', '𝒜da 😀', '  Teo  van Lindqvist ']) {
+            const expected: [string, string][] = [
+                ['Nadia Kraus', 'NK'],
+                ['Ølga Ñúñez', 'ØÑ'],
+                ['𝒜da 😀', '𝒜😀'],
+                ['  Teo  van Lindqvist ', 'TV'],
+                ['Rike', 'R'],
+            ];
+            for (const [name, letters] of expected) {
                 const wrapper = mountMenu({ name });
-                expect(trigger(wrapper).get('[data-slot="record-avatar"]').text()).toBe(
-                    initialsOf(name),
-                );
+                expect(trigger(wrapper).get('[data-slot="record-avatar"]').text()).toBe(letters);
+                expect(initialsOf(name)).toBe(letters);
             }
-            expect(initialsOf('𝒜da 😀')).toBe('𝒜😀');
         });
 
         it('draws the image instead of the initials when there is one', async () => {

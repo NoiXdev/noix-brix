@@ -216,7 +216,7 @@
       }
     ],
     "types": ["AvatarGroupPerson", "Presence"],
-    "example": "<script setup lang=\"ts\">\nimport { Avatar, AvatarGroup, PresenceChip } from '@noix-dev/brix-vue';\n\nconst bench = [\n    { name: 'Nadia Kraus' },\n    { name: 'Finn Weber' },\n    { name: 'Lea Brandt' },\n    { name: 'Ole Jansen' },\n    { name: 'Mira Holm' },\n];\n</script>\n\n<template>\n    <Avatar name=\"Nadia Kraus\" presence=\"available\" />\n    <PresenceChip presence=\"busy\" until=\"14:30\" manual />\n    <PresenceChip presence=\"away\" name=\"Finn Weber\" />\n    <AvatarGroup :people=\"bench\" summary />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { Avatar, AvatarGroup, PresenceChip } from '@noix-dev/brix-vue';\n\nconst bench = [\n    { name: 'Nadia Kraus' },\n    { name: 'Finn Weber' },\n    { name: 'Lea Brandt' },\n    { name: 'Ole Jansen' },\n    { name: 'Mira Holm' },\n];\n</script>\n\n<template>\n    <Avatar name=\"Nadia Kraus\" presence=\"available\" />\n    <PresenceChip presence=\"busy\" />\n    <AvatarGroup :people=\"bench\" />\n</template>\n"
   },
   "react": null
 }
