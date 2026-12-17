@@ -718,10 +718,17 @@ progress row draws too. The fourth is a `flush` card's inset ring on the 50% `--
 hovered, chosen or menu-open card takes, spelled the wash as the ink and the ring as the ground,
 enforced at 3:1 and reading 8.95 11.14 9.25 6.02 **3.15** 6.97, noix light with 0.15 to spare; a
 table's activatable row draws the same ring on the same wash, which the seventh kind of inset ring
-below left unmeasured. The `flush` card's ring at rest is the `--ring` against `--card` entry,
+below left unmeasured. **What it measures is the row's wash, not the card's.** The gate composites
+the share in gamma sRGB, which is what a row's `bg-muted/50` draws; a card draws
+`color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read, so for the card
+the entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.21
+9.24 6.03 **3.14** 7.01, 0.01 under the entry in noix light, and the field labels' `--muted-foreground`
+4.53 6.40 5.36 6.71 5.31 7.10 against the entry's 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light
+the thinnest at 0.03 over 4.5 in both. The `flush` card's ring at rest is the `--ring` against `--card` entry,
 whose site names it. Everything else a card reads by was an entry already: the title and values
 in `--foreground` on a card, the field labels and the empty dash in `--muted-foreground` on a card,
-the badges' tones on a card, a card's 50% `--muted` wash under the muted text, the panel's 40%
+the badges' tones on a card, a card's 50% `--muted` wash under the muted text (the row's sRGB
+entry standing in for the card's oklab mix, as above), the panel's 40%
 `--muted` wash over a card, and the box and kebab as the table draws them. A badge on a card's wash
 is a wash over a wash and has no spelling (`docs/residuals.md`). Figures are the gate's own, pair
 path for the pairs and indicator path for the indicators, in all three themes and both dark

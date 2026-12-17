@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
 
@@ -193,10 +195,15 @@ describe('DataTable cards, the swap', () => {
         expect(() => mountJobs({ cardsBelow: 'phone' })).toThrow(TypeError);
     });
 
-    it('keeps the table without cardsBelow, and never asks the viewport a card query', () => {
-        const { viewport } = mountJobs({ cardsBelow: undefined });
+    it('keeps the table without cardsBelow and asks the viewport nothing, until it is given', async () => {
+        const { wrapper, viewport } = mountJobs({ cardsBelow: undefined });
         expect(document.querySelector('table')).not.toBeNull();
-        expect(viewport.match).not.toHaveBeenCalledWith('(max-width: 767px)');
+        expect(viewport.match).not.toHaveBeenCalled();
+        await wrapper.setProps({ cardsBelow: 'md' } as never);
+        expect(viewport.match).toHaveBeenCalledWith('(max-width: 767px)');
+        expect(cards()).toHaveLength(3);
+        await wrapper.setProps({ cardsBelow: undefined } as never);
+        expect(document.querySelector('table')).not.toBeNull();
     });
 });
 
@@ -655,19 +662,218 @@ describe('DataTable cards, loading, empty and the footer', () => {
 });
 
 describe('DataTable cards, focus across the swap', () => {
-    it('moves focus to the same row across the swap, both ways', async () => {
-        const { viewport } = mountJobs({ rowActivatable: true }, {}, DESKTOP);
-        const row = document.querySelector<HTMLElement>('tbody tr[data-row-key="1043"]')!;
-        row.focus();
+    const tableRow = (id: number) =>
+        document.querySelector<HTMLElement>(
+            `tbody tr[data-testid="data-table-row"][data-row-key="${id}"]`,
+        )!;
+    const held = (id: number, layout: 'cards' | 'table', selector: string) =>
+        (layout === 'cards' ? card(id) : tableRow(id)).querySelector<HTMLElement>(selector)!;
+
+    // Fails if: the row is found by its position rather than its key (the rows move in the same
+    // tick as the swap, so the stop at the old position is another row).
+    it('moves focus to the same row across the swap, both ways, when the rows move with it', async () => {
+        const { wrapper, viewport } = mountJobs({ rowActivatable: true }, {}, DESKTOP);
+        tableRow(1042).focus();
+        void wrapper.setProps({ rows: [...jobs].reverse() } as never);
         await viewport.resize(PHONE);
         await settle();
-        expect(document.activeElement).toBe(card(1043));
+        expect(document.activeElement).toBe(card(1042));
+        void wrapper.setProps({ rows: jobs } as never);
         await viewport.resize(DESKTOP);
         await settle();
-        expect(document.activeElement).toBe(
-            document.querySelector('tbody tr[data-row-key="1043"]'),
-        );
+        expect(document.activeElement).toBe(tableRow(1042));
     });
+
+    const controls: [string, Record<string, unknown>, string][] = [
+        ['checkbox', { selectedKeys: [] }, '[data-testid="data-table-select-1043"]'],
+        [
+            'title link',
+            { rowHref: (row: unknown) => `/jobs/${(row as Job).id}` },
+            '[data-slot="data-table-row-link"]',
+        ],
+        [
+            'kebab',
+            { rowActions: () => [{ label: 'Open', handler: () => {} }] },
+            '[data-testid="data-table-row-menu-1043"]',
+        ],
+    ];
+
+    for (const [name, props, selector] of controls) {
+        for (const activatable of [false, true]) {
+            it(`moves focus on a ${name} to the same row's ${name}, both ways${activatable ? ', in rows that are stops' : ', with no stops'}`, async () => {
+                const { viewport } = mountJobs(
+                    { ...props, rowActivatable: activatable },
+                    {},
+                    DESKTOP,
+                );
+                held(1043, 'table', selector).focus();
+                await viewport.resize(PHONE);
+                await settle();
+                expect(document.activeElement).toBe(held(1043, 'cards', selector));
+                await viewport.resize(DESKTOP);
+                await settle();
+                expect(document.activeElement).toBe(held(1043, 'table', selector));
+            });
+        }
+    }
+
+    it('moves focus on a control in an expanded panel to the same control, both ways', async () => {
+        const { viewport } = mountJobs(
+            { expandedKeys: [1043] },
+            {
+                expanded: ({ row }: { row: Job }) => [
+                    h('button', { type: 'button' }, `Order parts for ${row.job}`),
+                    h('button', { type: 'button', 'data-testid': 'note' }, 'Add a note'),
+                ],
+            },
+            DESKTOP,
+        );
+        const note = () =>
+            document.querySelector<HTMLElement>(
+                '[data-row-key="1043"] [data-slot="data-table-panel"] [data-testid="note"]',
+            )!;
+        note().focus();
+        await viewport.resize(PHONE);
+        await settle();
+        expect(document.activeElement).toBe(note());
+        expect(card(1043).contains(document.activeElement)).toBe(true);
+        await viewport.resize(DESKTOP);
+        await settle();
+        expect(document.activeElement).toBe(note());
+        expect(list()).toBeNull();
+    });
+
+    it("keeps a selected row selected across the swap, and its box's state", async () => {
+        const { viewport } = mountJobs({ selectedKeys: [1043] }, {}, DESKTOP);
+        expect(tableRow(1043).getAttribute('data-state')).toBe('selected');
+        await viewport.resize(PHONE);
+        expect(card(1043).getAttribute('data-state')).toBe('selected');
+        expect(
+            card(1043)
+                .querySelector('[data-testid="data-table-select-1043"]')
+                ?.getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(card(1042).hasAttribute('data-state')).toBe(false);
+        await viewport.resize(DESKTOP);
+        expect(tableRow(1043).getAttribute('data-state')).toBe('selected');
+    });
+
+    it('keeps an open row menu open across the swap, with focus in it', async () => {
+        const { viewport } = mountJobs(
+            { rowActions: () => [{ label: 'Open', handler: () => {} }] },
+            {},
+            DESKTOP,
+        );
+        held(1043, 'table', '[data-testid="data-table-row-menu-1043"]').click();
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        await viewport.resize(PHONE);
+        await settle();
+        const menus = document.querySelectorAll('[role="menu"]');
+        expect(menus).toHaveLength(1);
+        expect(menus[0]!.contains(document.activeElement)).toBe(true);
+        expect(card(1043).getAttribute('data-menu-open')).toBe('');
+    });
+});
+
+describe('DataTable cards, what a reader hears', () => {
+    // The approved page adds no role and no name to a card, as none is added to a row: a focused
+    // card is read by its contents, the title first, then each field with its label.
+    it('names a focused card by its contents: no role, no name of its own, the title first', () => {
+        mountJobs({
+            rowActivatable: true,
+            selectedKeys: [],
+            rowActions: () => [{ label: 'Open', handler: () => {} }],
+            rowLabel: (row: unknown) => (row as Job).job,
+        });
+        const focused = card(1042);
+        focused.focus();
+        expect(document.activeElement).toBe(focused);
+        expect(focused.hasAttribute('role')).toBe(false);
+        expect(focused.hasAttribute('aria-label')).toBe(false);
+        expect(focused.hasAttribute('aria-labelledby')).toBe(false);
+        expect(focused.getAttribute('aria-haspopup')).toBe('menu');
+        expect(focused.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+            // The kebab's glyph is in the text; the button is named by its label.
+            'W-1042On the bench⋮CustomerLena HartwigDue27 Nov',
+        );
+        expect(
+            Array.from(focused.querySelectorAll('dt')).map((dt) => [
+                dt.textContent,
+                dt.nextElementSibling?.textContent,
+            ]),
+        ).toEqual([
+            ['Customer', 'Lena Hartwig'],
+            ['Due', '27 Nov'],
+        ]);
+        expect(
+            focused
+                .querySelector('[data-testid="data-table-select-1042"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Select W-1042');
+        expect(
+            focused
+                .querySelector('[data-testid="data-table-row-menu-1042"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Actions for W-1042');
+    });
+
+    it('walks the cards with the same keys under a right-to-left page, and ends values at the end', async () => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            mountJobs({ rowActivatable: true });
+            card(1042).focus();
+            const press = (key: string) =>
+                (document.activeElement as HTMLElement).dispatchEvent(
+                    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+                );
+            press('ArrowDown');
+            await settle();
+            expect(document.activeElement).toBe(card(1043));
+            press('ArrowLeft');
+            press('ArrowRight');
+            await settle();
+            expect(document.activeElement).toBe(card(1043));
+            press('ArrowUp');
+            await settle();
+            expect(document.activeElement).toBe(card(1042));
+            const value = card(1042).querySelector('dd')!;
+            expect(value.className).toContain('text-end');
+            expect(value.className).not.toMatch(/\btext-right\b/);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
+    for (const [language, catalogue, named] of [
+        ['de', de, 'Sortiert nach: Due, A–Z'],
+        ['pl', pl, 'Sortowanie według: Due, A–Z'],
+    ] as const) {
+        it(`names the sort control in ${language} from the catalogue`, () => {
+            const Host = {
+                setup() {
+                    provideUiLabels(catalogue as never);
+                    return () =>
+                        h(
+                            DataTable as never,
+                            {
+                                columns,
+                                rows: jobs,
+                                rowKey: (row: Job) => row.id,
+                                sort: { column: 'due', direction: 'asc' },
+                                cardsBelow: '(min-width: 0px)',
+                            } as never,
+                            cells as never,
+                        );
+                },
+            };
+            stubViewport(PHONE);
+            mounted.push(mount(Host, { attachTo: document.body }));
+            const control = document.querySelector('[data-testid="data-table-sort-control"]')!;
+            expect(control.getAttribute('aria-label')).toBe(named);
+            expect(control.textContent?.trim()).toBe('Due · A–Z');
+        });
+    }
 });
 
 describe('DataTable cards, a server render', () => {
@@ -688,6 +894,34 @@ describe('DataTable cards, a server render', () => {
                     cells as never,
                 ),
         });
+
+    // Fails if: a table without cardsBelow writes an anchor for the card parts it does not draw (a
+    // lone v-if leaves an empty comment behind); its markup is the markup from before the cards.
+    it('writes no card anchor into the server markup of a table without cardsBelow', async () => {
+        const html = await renderToString(
+            createSSRApp({
+                render: () =>
+                    h(
+                        DataTable as never,
+                        {
+                            'aria-label': 'Jobs on the bench',
+                            columns,
+                            rows: jobs,
+                            rowKey: (row: Job) => row.id,
+                            sort: { column: 'due', direction: 'asc' },
+                            selectedKeys: [],
+                        } as never,
+                        cells as never,
+                    ),
+            }),
+        );
+        const bare = html.replace(/ class="[^"]*"/g, '');
+        expect(bare).toContain(
+            '<div data-testid="data-table-toolbar"><!--[--><!--[--><!--[--><button id=',
+        );
+        expect(bare).toContain('<!--]--><!--]--><!--]--></div><div data-slot="table-container">');
+        expect(bare).not.toContain('data-table-select-all"><');
+    });
 
     // Fails if: the server draws cards, or the first client render of a hydrated page disagrees.
     it('draws the table on the server and hydrates without a warning, then swaps to cards', async () => {

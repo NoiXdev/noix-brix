@@ -6218,6 +6218,14 @@ data table's cards"). These are not, and the family was built without a browser:
 - **A status on a card's wash.** A hovered, chosen or menu-open card is the opaque 50% `--muted`
   mix over `--card`, and a badge in the status slot is its own 10% tone wash over that mix: a wash
   over a wash, which no entry can spell. The badge's tones are entries over a card.
+- **The card's wash is measured through a stand-in.** A hovered, chosen or menu-open card is
+  `color-mix(in oklab, var(--muted) 50%, var(--card))`, and the gate reads no `color-mix()`. The
+  entries that name it (the flush card's inset ring, the field labels and the empty dash on the 50%
+  `--muted` wash over a card) composite the same share in gamma sRGB, which is the table row's
+  `bg-muted/50`. By hand on the oklab mix the ring reads 3.14 at worst (noix light) against the
+  entry's 3.15, and the labels 4.53 (kingfisher light) on both, so the stand-in is 0.01 generous
+  in one theme and mode and both clear their floors; a theme moved on the entry alone is not proved
+  on the card.
 - **A non-flush card's outset ring over the page.** The ring is `--ring` against the page and
   against a card, both entries; a card that a caller sets on another surface is that caller's.
 - **The table's column menu trigger under the touch size.** The trigger carries

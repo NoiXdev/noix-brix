@@ -16,20 +16,22 @@ function matcher(): ((query: string) => MediaQueryList) | undefined {
  * (the spec has the React package write its own small hooks). It subscribes to the query's
  * `change` event, drops that listener when the component unmounts or asks another query, and
  * reads `matches` afresh on every render, so a value that changed while nothing listened is
- * still the one shown. Private to the package.
+ * still the one shown. A `query` of `null` asks nothing: it opens no query, listens to nothing and
+ * answers `fallback`, so a component whose question is optional still calls the hook every render.
+ * Private to the package.
  */
-export function useMediaQuery(query: string, fallback = false): boolean {
+export function useMediaQuery(query: string | null, fallback = false): boolean {
     const subscribe = useCallback(
         (onChange: () => void) => {
             const match = matcher();
-            if (match === undefined) return () => {};
+            if (match === undefined || query === null) return () => {};
             const list = match(query);
             list.addEventListener('change', onChange);
             return () => list.removeEventListener('change', onChange);
         },
         [query],
     );
-    const read = () => matcher()?.(query).matches ?? fallback;
+    const read = () => (query === null ? fallback : (matcher()?.(query).matches ?? fallback));
 
     return useSyncExternalStore(subscribe, read, () => fallback);
 }

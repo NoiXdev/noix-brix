@@ -6,7 +6,7 @@ import { hasContent, nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
-import { useBreakpoint } from '../../lib/useBreakpoint';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
@@ -475,6 +475,95 @@ function stopsBefore(tbody: Element, row: Element): number {
     ).length;
 }
 
+// FOCUS ACROSS THE SWAP: where the focus is in a row or a card, read from the old layout, and the
+// element to give it to in the new one. A control is matched by its `data-testid`, else its
+// `data-slot`, else the slot it sits in and its tag; a control in an expanded panel by its place
+// among the panel's controls.
+const TABBABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+    'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+interface SwapSpot {
+    key: string;
+    // Where the focus is: the row itself, a control in it, or a control in its expanded panel.
+    held: 'row' | 'control' | 'panel';
+    // The control's selector inside the row, when it has one.
+    control: string | null;
+    // The control's place among the panel's controls.
+    inPanel: number;
+    // The number of stops before the row.
+    index: number;
+}
+
+function controlSelector(active: Element, row: Element): string | null {
+    const quote = (value: string) => JSON.stringify(value);
+    const testid = active.getAttribute('data-testid');
+    if (testid) return `[data-testid=${quote(testid)}]`;
+    const slot = active.getAttribute('data-slot');
+    if (slot) return `[data-slot=${quote(slot)}]`;
+    const holder = active.parentElement?.closest('[data-slot]');
+    if (holder && holder !== row && row.contains(holder)) {
+        return `[data-slot=${quote(holder.getAttribute('data-slot')!)}] ${active.tagName.toLowerCase()}`;
+    }
+    return null;
+}
+
+function swapSpotOf(root: Element | null): SwapSpot | null {
+    const active = typeof document === 'undefined' ? null : document.activeElement;
+    const own = root?.querySelector(`table, ${CARD_LIST}`);
+    if (!active || !own || !own.contains(active)) return null;
+    const drawn = '[data-testid="data-table-row"][data-row-key]';
+    const panel = active.closest('[data-slot="data-table-panel"]');
+    const row = active.closest(drawn);
+    const keyed = row ?? panel?.closest('[data-row-key]') ?? null;
+    if (!keyed) return null;
+    const key = keyed.getAttribute('data-row-key')!;
+    // A table's panel is a row of its own after the row it belongs to.
+    const owner = row ?? own.querySelector(`${drawn}[data-row-key=${JSON.stringify(key)}]`);
+    const box = owner ? rowsBox(owner) : null;
+    const index = owner && box ? stopsBefore(box, owner) : 0;
+    if (panel) {
+        const inPanel = Array.from(panel.querySelectorAll(TABBABLE)).indexOf(active);
+        return { key, held: 'panel', control: null, inPanel, index };
+    }
+    if (!row) return null;
+    if (active === row) return { key, held: 'row', control: null, inPanel: -1, index };
+    return { key, held: 'control', control: controlSelector(active, row), inPanel: -1, index };
+}
+
+// The same control in the same row, else the row when it is a stop, else the row's first control,
+// else the stop at the row's position. Focus is never left to the body.
+function focusSwapSpot(root: Element | null, spot: SwapSpot): void {
+    const key = JSON.stringify(spot.key);
+    const next = root?.querySelector<HTMLElement>(
+        `[data-testid="data-table-row"][data-row-key=${key}]`,
+    );
+    const inRow = (selector: string): HTMLElement | null =>
+        next?.querySelector<HTMLElement>(selector) ?? null;
+    let target: HTMLElement | null = null;
+    if (spot.held === 'panel') {
+        const panel = root?.querySelector(`[data-row-key=${key}] [data-slot="data-table-panel"]`);
+        target = panel?.querySelectorAll<HTMLElement>(TABBABLE)[spot.inPanel] ?? null;
+    } else if (spot.control !== null) {
+        target = inRow(spot.control);
+    }
+    if (!target && next?.hasAttribute('tabindex')) {
+        target = next;
+    }
+    // A control with no counterpart, in a row that is no stop: the row's first control.
+    if (!target && spot.held !== 'row') {
+        target = inRow(TABBABLE);
+    }
+    if (target) {
+        target.focus();
+        return;
+    }
+    const container = root?.querySelector(`tbody, ${CARD_LIST}`);
+    if (container) {
+        settleFocus(container, spot.index, null);
+    }
+}
+
 // The button of a menu opened from this row that is open (focus is then in its panel, portalled
 // out of the row), if there is one.
 function openMenuButton(row: Element): Element | null {
@@ -857,8 +946,10 @@ class RowTargets<T> {
  * are a band above a nested list, a panel opens inside its card, the first load and the empty
  * state are a box with the card's edge, the reload bar runs above the list and the footer sits
  * under it. A right-click opens the row menu at the pointer only from a mouse; a touch's long
- * press is the browser's. Crossing the breakpoint while a row or a card holds focus moves focus to
- * the same row in the other layout. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
+ * press is the browser's. Crossing the breakpoint while a row or a card, or a control in it, holds
+ * focus moves focus to the same row in the other layout: to the same control (its box, its link,
+ * its kebab, the control at the same place in its panel), else to the row when it is a stop, else
+ * to its first control, else to the stop at its position; never to the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
  * and warns once in development; `treeFlat` draws cards, the path before the title. The control
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret,
  * the select-all row, the sort control and the column menu's trigger are 48px targets.
@@ -976,10 +1067,9 @@ export function DataTable<T>({
     const isTree = parentKey !== undefined && !treeFlat;
     const isFlatTree = parentKey !== undefined && treeFlat;
 
-    // CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is.
-    const cardsMatch = useBreakpoint(
-        cardsBelow === undefined ? '(max-width: 0px)' : cardsQuery(cardsBelow),
-    );
+    // CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is. Without
+    // `cardsBelow` the hook asks nothing, so a table without it opens no media query.
+    const cardsMatch = useMediaQuery(cardsBelow === undefined ? null : cardsQuery(cardsBelow));
     const cardsOn = cardsBelow !== undefined && !isTree && cardsMatch;
 
     // A tree has no card form: say so once, in development.
@@ -1842,39 +1932,19 @@ export function DataTable<T>({
         onRowContextMenu(event, row);
     }
 
-    // FOCUS ACROSS THE SWAP. A row or a card that holds focus when the layout changes hands it to
-    // the same row in the other layout, else to the stop at its position. The render still sees
-    // the old layout, so this is where the row is read; the layout effect focuses once it is gone.
+    // FOCUS ACROSS THE SWAP. A row or a card, or a control in it, that holds focus when the layout
+    // changes hands it to the same place in the same row in the other layout (`focusSwapSpot`).
+    // The render still sees the old layout, so this is where the spot is read; the layout effect
+    // focuses once it is gone.
     const [drawnCards, setDrawnCards] = useState(cardsOn);
-    const [swapFocus, setSwapFocus] = useState<{ key: string | null; index: number } | null>(null);
+    const [swapFocus, setSwapFocus] = useState<SwapSpot | null>(null);
     if (drawnCards !== cardsOn) {
         setDrawnCards(cardsOn);
-        const active = typeof document === 'undefined' ? null : document.activeElement;
-        const row =
-            active !== null && rootEl.current?.contains(active)
-                ? active.closest('[data-testid="data-table-row"][data-row-key]')
-                : null;
-        const box = row ? rowsBox(row) : null;
-        setSwapFocus(
-            row && box
-                ? { key: row.getAttribute('data-row-key'), index: stopsBefore(box, row) }
-                : null,
-        );
+        setSwapFocus(swapSpotOf(rootEl.current));
     }
     useLayoutEffect(() => {
-        if (swapFocus === null) {
-            return;
-        }
-        const next = Array.from(
-            rootEl.current?.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]') ?? [],
-        ).find((el) => el.getAttribute('data-row-key') === swapFocus.key);
-        if (next?.hasAttribute('tabindex')) {
-            next.focus();
-            return;
-        }
-        const container = rootEl.current?.querySelector(`tbody, ${CARD_LIST}`);
-        if (container) {
-            settleFocus(container, swapFocus.index, null);
+        if (swapFocus !== null) {
+            focusSwapSpot(rootEl.current, swapFocus);
         }
     }, [swapFocus]);
 

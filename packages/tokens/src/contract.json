@@ -1778,7 +1778,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash"
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix the ring reads 8.95 11.21 9.24 6.03 3.14 7.01 (kingfisher, graphite, noix; light then dark), 3.14 at worst in noix light, 0.01 under this entry's reading"
     },
     {
       "ink": "--primary",

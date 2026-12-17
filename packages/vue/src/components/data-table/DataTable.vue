@@ -9,6 +9,8 @@ declare const process: { env: { NODE_ENV?: string } };
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
+    effectScope,
+    type EffectScope,
     type FunctionalComponent,
     h,
     type Slot,
@@ -18,7 +20,9 @@ import {
     onMounted,
     onUpdated,
     reactive,
+    type Ref,
     ref,
+    shallowRef,
     useAttrs,
     useId,
     watch,
@@ -311,8 +315,10 @@ defineOptions({ inheritAttrs: false });
  * are a band above a nested list, a panel opens inside its card, the first load and the empty
  * state are a box with the card's edge, the reload bar runs above the list and the footer sits
  * under it. A right-click opens the row menu at the pointer only from a mouse; a touch's long
- * press is the browser's. Crossing the breakpoint while a row or a card holds focus moves focus to
- * the same row in the other layout. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
+ * press is the browser's. Crossing the breakpoint while a row or a card, or a control in it, holds
+ * focus moves focus to the same row in the other layout: to the same control (its box, its link,
+ * its kebab, the control at the same place in its panel), else to the row when it is a stop, else
+ * to its first control, else to the stop at its position; never to the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
  * and warns once in development; `treeFlat` draws cards, the path before the title. The control
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the
  * select-all row, the sort control and the column menu's trigger are 48px targets.
@@ -1759,10 +1765,29 @@ onMounted(syncRole);
 onUpdated(syncRole);
 
 // CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is.
-const cardsMatch = useBreakpoint(() =>
-    props.cardsBelow === undefined ? '(max-width: 0px)' : cardsQuery(props.cardsBelow),
+// The viewport is asked only while `cardsBelow` is given: a table without it opens no media query
+// and listens to nothing. The first answer is set up in setup, so a misspelt name throws there.
+const cardsMatch = shallowRef<{ matches: Readonly<Ref<boolean>> } | null>(null);
+let cardsScope: EffectScope | undefined;
+function askViewport(asked: boolean): void {
+    cardsScope?.stop();
+    cardsScope = undefined;
+    cardsMatch.value = null;
+    if (!asked) return;
+    const scope = effectScope(true);
+    cardsScope = scope;
+    const matches = scope.run(() => useBreakpoint(() => cardsQuery(props.cardsBelow ?? 'md')));
+    cardsMatch.value = matches ? { matches } : null;
+}
+askViewport(props.cardsBelow !== undefined);
+watch(() => props.cardsBelow !== undefined, askViewport);
+onBeforeUnmount(() => cardsScope?.stop());
+const cardsOn = computed(
+    () =>
+        props.cardsBelow !== undefined &&
+        !isTree.value &&
+        (cardsMatch.value?.matches.value ?? false),
 );
-const cardsOn = computed(() => props.cardsBelow !== undefined && !isTree.value && cardsMatch.value);
 
 // A tree has no card form: say so once, in development.
 let warnedTreeCards = false;
@@ -1805,7 +1830,10 @@ function cardPath(row: T): string {
     return path === '' ? '' : `${path} / `;
 }
 
-// The sort control's entries, its words and its name.
+// The sort control's entries, its words and its name. The template draws the control and the
+// select-all line inside branches the cards own (a v-if/v-else pair, the cards' own branch), never
+// behind a lone v-if: a lone v-if leaves an empty anchor in the server markup of every table, and
+// a table without `cardsBelow` writes exactly the markup it wrote before the cards.
 const sortList = computed(() => sortEntries(visibleColumns.value));
 const sortWord = computed(() => {
     const column = sortEntryLabel(props.sort, sortList.value, props.columns);
@@ -1847,26 +1875,98 @@ function onCardContextmenu(event: MouseEvent, row: T): void {
 }
 
 // FOCUS ACROSS THE SWAP. A row or a card that holds focus when the layout changes hands it to the
-// same row in the other layout, else to the stop at its position, by the rule above.
-watch(cardsOn, async () => {
+// same row in the other layout: to the control that matches the one focused in it (by its
+// `data-testid`, else its `data-slot`, else the slot it sits in and its tag), or to the control at
+// the same place in an expanded panel; else to the row when it is a stop, else to the row's first
+// control, else to the stop at its position, by the rule above. Focus is never left to the body.
+const TABBABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+    'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+interface SwapSpot {
+    key: string;
+    // Where the focus is: the row itself, a control in it, or a control in its expanded panel.
+    held: 'row' | 'control' | 'panel';
+    // The control's selector inside the row, when it has one.
+    control: string | null;
+    // The control's place among the panel's controls.
+    inPanel: number;
+    // The number of stops before the row.
+    index: number;
+}
+
+function controlSelector(active: Element, row: Element): string | null {
+    const quote = (value: string) => JSON.stringify(value);
+    const testid = active.getAttribute('data-testid');
+    if (testid) return `[data-testid=${quote(testid)}]`;
+    const slot = active.getAttribute('data-slot');
+    if (slot) return `[data-slot=${quote(slot)}]`;
+    const holder = active.parentElement?.closest('[data-slot]');
+    if (holder && holder !== row && row.contains(holder)) {
+        return `[data-slot=${quote(holder.getAttribute('data-slot')!)}] ${active.tagName.toLowerCase()}`;
+    }
+    return null;
+}
+
+function swapSpot(): SwapSpot | null {
+    const active = document.activeElement;
+    const own = rootEl.value?.querySelector(`table, ${CARD_LIST}`);
+    if (!active || !own || !own.contains(active)) return null;
+    const panel = active.closest('[data-slot="data-table-panel"]');
     const row = heldRow();
-    const box = row ? rowsBox(row) : null;
-    if (!row || !box || !row.contains(document.activeElement)) {
+    const panelRow = panel?.closest('[data-row-key]') ?? null;
+    const keyed = row ?? panelRow;
+    if (!keyed) return null;
+    const key = keyed.getAttribute('data-row-key')!;
+    // A table's panel is a row of its own after the row it belongs to.
+    const drawn =
+        row ??
+        own.querySelector(`[data-testid="data-table-row"][data-row-key=${JSON.stringify(key)}]`);
+    const box = drawn ? rowsBox(drawn) : null;
+    const index = drawn && box ? stopsBefore(box, drawn) : 0;
+    if (panel && panel.contains(active)) {
+        const inPanel = Array.from(panel.querySelectorAll(TABBABLE)).indexOf(active);
+        return { key, held: 'panel', control: null, inPanel, index };
+    }
+    if (!row || !row.contains(active)) return null;
+    if (active === row) return { key, held: 'row', control: null, inPanel: -1, index };
+    return { key, held: 'control', control: controlSelector(active, row), inPanel: -1, index };
+}
+
+watch(cardsOn, async () => {
+    const spot = swapSpot();
+    if (!spot) {
         return;
     }
-    const key = row.getAttribute('data-row-key');
-    const index = stopsBefore(box, row);
     await nextTick();
-    const next = Array.from(
-        rootEl.value?.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]') ?? [],
-    ).find((el) => el.getAttribute('data-row-key') === key);
-    if (next?.hasAttribute('tabindex')) {
-        next.focus();
+    const root = rootEl.value;
+    const key = JSON.stringify(spot.key);
+    const next = root?.querySelector<HTMLElement>(
+        `[data-testid="data-table-row"][data-row-key=${key}]`,
+    );
+    const inRow = (selector: string): HTMLElement | null =>
+        next?.querySelector<HTMLElement>(selector) ?? null;
+    let target: HTMLElement | null = null;
+    if (spot.held === 'panel') {
+        const panel = root?.querySelector(`[data-row-key=${key}] [data-slot="data-table-panel"]`);
+        target = panel?.querySelectorAll<HTMLElement>(TABBABLE)[spot.inPanel] ?? null;
+    } else if (spot.control !== null) {
+        target = inRow(spot.control);
+    }
+    if (!target && next?.hasAttribute('tabindex')) {
+        target = next;
+    }
+    // A control with no counterpart, in a row that is no stop: the row's first control.
+    if (!target && spot.held !== 'row') {
+        target = inRow(TABBABLE);
+    }
+    if (target) {
+        target.focus();
         return;
     }
-    const container = rootEl.value?.querySelector(`tbody, ${CARD_LIST}`);
+    const container = root?.querySelector(`tbody, ${CARD_LIST}`);
     if (container) {
-        settleFocus(container, index);
+        settleFocus(container, spot.index);
     }
 });
 
@@ -2162,81 +2262,75 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 )
             "
         >
-            <!-- The heads' sort, as one control: an outline button opening the heads' menu. -->
-            <MenuRoot v-if="cardsOn && sortList.length > 0">
-                <MenuTrigger as-child>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        data-testid="data-table-sort-control"
-                        :aria-label="sortName"
-                    >
-                        <slot name="sort-icon"><ChevronsUpDownIcon /></slot>
-                        <span v-if="sortWord === null">{{ labels.tableSortBy }}</span>
-                        <span v-else>{{ sortWord.column }} · {{ sortWord.direction }}</span>
-                        <ChevronDownIcon class="text-muted-foreground" />
-                    </Button>
-                </MenuTrigger>
-                <MenuContent align="start" class="min-w-52" data-testid="data-table-sort-menu">
-                    <MenuGroup>
-                        <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
-                        <template v-for="entry in sortList" :key="entry.column">
-                            <MenuItem
-                                v-for="dir in ['asc', 'desc'] as const"
-                                :key="dir"
-                                :data-testid="`data-table-sort-${entry.column}-${dir}`"
-                                :data-active="sortActive(entry.column, dir) || undefined"
-                                :class="
-                                    sortActive(entry.column, dir) &&
-                                    'text-primary-on-wash font-bold'
-                                "
-                                @select="
-                                    emit('update:sort', { column: entry.column, direction: dir })
-                                "
-                            >
-                                <span
-                                    >{{ entry.label }}
-                                    {{
-                                        dir === 'asc'
-                                            ? labels.tableSortAscending
-                                            : labels.tableSortDescending
-                                    }}</span
+            <template v-if="cardsOn && sortList.length > 0">
+                <MenuRoot>
+                    <MenuTrigger as-child>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            data-testid="data-table-sort-control"
+                            :aria-label="sortName"
+                        >
+                            <slot name="sort-icon"><ChevronsUpDownIcon /></slot>
+                            <span v-if="sortWord === null">{{ labels.tableSortBy }}</span>
+                            <span v-else>{{ sortWord.column }} · {{ sortWord.direction }}</span>
+                            <ChevronDownIcon class="text-muted-foreground" />
+                        </Button>
+                    </MenuTrigger>
+                    <MenuContent align="start" class="min-w-52" data-testid="data-table-sort-menu">
+                        <MenuGroup>
+                            <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
+                            <template v-for="entry in sortList" :key="entry.column">
+                                <MenuItem
+                                    v-for="dir in ['asc', 'desc'] as const"
+                                    :key="dir"
+                                    :data-testid="`data-table-sort-${entry.column}-${dir}`"
+                                    :data-active="sortActive(entry.column, dir) || undefined"
+                                    :class="
+                                        sortActive(entry.column, dir) &&
+                                        'text-primary-on-wash font-bold'
+                                    "
+                                    @select="
+                                        emit('update:sort', {
+                                            column: entry.column,
+                                            direction: dir,
+                                        })
+                                    "
                                 >
-                                <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
+                                    <span
+                                        >{{ entry.label }}
+                                        {{
+                                            dir === 'asc'
+                                                ? labels.tableSortAscending
+                                                : labels.tableSortDescending
+                                        }}</span
+                                    >
+                                    <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
+                                </MenuItem>
+                            </template>
+                        </MenuGroup>
+                        <template v-if="sortCycle !== 'asc-desc'">
+                            <MenuSeparator />
+                            <MenuItem
+                                data-testid="data-table-sort-none"
+                                :disabled="sort === null"
+                                @select="emit('update:sort', null)"
+                            >
+                                {{ labels.tableSortClear }}
                             </MenuItem>
                         </template>
-                    </MenuGroup>
-                    <template v-if="sortCycle !== 'asc-desc'">
-                        <MenuSeparator />
-                        <MenuItem
-                            data-testid="data-table-sort-none"
-                            :disabled="sort === null"
-                            @select="emit('update:sort', null)"
-                        >
-                            {{ labels.tableSortClear }}
-                        </MenuItem>
-                    </template>
-                </MenuContent>
-            </MenuRoot>
-            <slot name="toolbar" :column-menu="BoundColumnMenu">
-                <BoundColumnMenu />
-            </slot>
+                    </MenuContent>
+                </MenuRoot>
+                <slot name="toolbar" :column-menu="BoundColumnMenu">
+                    <BoundColumnMenu />
+                </slot>
+            </template>
+            <template v-else>
+                <slot name="toolbar" :column-menu="BoundColumnMenu">
+                    <BoundColumnMenu />
+                </slot>
+            </template>
         </div>
-
-        <!-- The head's box, as a row of the toolbar with its words printed. -->
-        <label
-            v-if="cardsOn && hasSelection"
-            data-slot="data-table-select-all"
-            :class="cn(CARD_SELECT_ALL, flush && 'px-4 pb-2')"
-        >
-            <Checkbox
-                data-testid="data-table-select-all"
-                :model-value="head.checked"
-                :disabled="head.disabled"
-                @update:model-value="selectPage"
-            />
-            {{ labels.tableSelectAllRows }}
-        </label>
 
         <Table
             v-if="!cardsOn"
@@ -2561,6 +2655,20 @@ const BoundColumnMenu: FunctionalComponent = () =>
         </Table>
 
         <template v-else>
+            <!-- The head's box, as a row of the toolbar with its words printed. -->
+            <label
+                v-if="hasSelection"
+                data-slot="data-table-select-all"
+                :class="cn(CARD_SELECT_ALL, flush && 'px-4 pb-2')"
+            >
+                <Checkbox
+                    data-testid="data-table-select-all"
+                    :model-value="head.checked"
+                    :disabled="head.disabled"
+                    @update:model-value="selectPage"
+                />
+                {{ labels.tableSelectAllRows }}
+            </label>
             <!-- Reload: the cards stay (dimmed) and the table's 2px bar runs above the list. -->
             <div
                 v-if="loading && rows.length > 0"

@@ -7,7 +7,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function Probe({ query }: { query: string }) {
+function Probe({ query }: { query: string | null }) {
     return <span data-testid="probe">{String(useMediaQuery(query))}</span>;
 }
 
@@ -68,6 +68,13 @@ describe('useMediaQuery', () => {
 
         act(() => media.flip(false));
         expect(shown(container)).toBe('false');
+    });
+
+    it('asks nothing for a null query, and answers the fallback', () => {
+        const media = stubMatchMedia(true);
+        const { container } = render(<Probe query={null} />);
+        expect(shown(container)).toBe('false');
+        expect(media.matchMedia).not.toHaveBeenCalled();
     });
 
     it('removes its listener when the component unmounts', () => {

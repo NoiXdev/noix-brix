@@ -6173,13 +6173,19 @@ band and the reload bar), to be measured or recorded where the family ships.
 - **The caret's 48px target is a wrapper** (`data-table-card-caret`) the touch rule grows, because
   `ExpandCaret` takes no slot and every pinned table snapshot would move with one.
 - **The washes are one opaque mix**, `color-mix(in oklab, var(--muted) 50%, var(--card))`, so a
-  hovered, chosen or menu-open card reads the same over the page and over a card. A flush card's
-  inset ring over it is the contract's indicator entry (3.15 at worst, noix light).
+  hovered, chosen or menu-open card reads the same over the page and over a card. The gate cannot
+  read a `color-mix()`, so the contract's 50% `--muted` entries, which composite the share in sRGB
+  as a table row's `bg-muted/50` does, stand in for it: a flush card's inset ring reads 3.15 at
+  worst there (noix light) and 3.14 by hand on the oklab mix, and the field labels 4.53 on both
+  (kingfisher light).
 - **The density steps the page leaves open are interpolated**: `compact` sits between the page's
   normal and dense (10px block padding, 8px between lines, 2px between fields), and `comfortable`
   pads 16px on every side.
-- **Focus crosses the swap**: a row or a card that holds focus when the viewport crosses the
-  breakpoint hands it to the same row in the other layout, else to the stop at its position.
+- **Focus crosses the swap**: a row or a card, or a control in it, that holds focus when the
+  viewport crosses the breakpoint hands it to the same row in the other layout: to the matching
+  control (by its `data-testid`, else its `data-slot`, else the slot it sits in; in a panel, the
+  control at the same place), else to the row when it is a stop, else to the row's first control,
+  else to the stop at its position. It never falls to the page, whether or not rows are stops.
 
 ## Stage 10: list and detail (`stage-10-list-detail.html`, 2026-12-17)
 
