@@ -48,6 +48,13 @@ const Probe = {
         ]),
 };
 
+/** Makes a server-rendered image read as one that failed before the page was hydrated. */
+function markFailed(image: Element) {
+    Object.defineProperty(image, 'complete', { value: true });
+    Object.defineProperty(image, 'naturalWidth', { value: 0 });
+    Object.defineProperty(image, 'currentSrc', { value: image.getAttribute('src') });
+}
+
 describe('presence under a server', () => {
     it('hydrates a picture and a titled chip without a warning', async () => {
         vi.stubGlobal('ResizeObserver', Observer);
@@ -66,6 +73,29 @@ describe('presence under a server', () => {
         expect(warn).not.toHaveBeenCalled();
         expect(error).not.toHaveBeenCalled();
         expect(host.querySelectorAll('[data-slot="avatar-picture"]')).toHaveLength(3);
+        app.unmount();
+    });
+
+    it('drops a picture that failed before hydration, and leaves the initials', async () => {
+        const Face = {
+            render: () =>
+                h(Avatar, { name: 'Nadia Kraus', src: 'https://pictures.test/broken.jpg' }),
+        };
+        const html = await renderToString(createSSRApp(Face));
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        document.body.append(host);
+        markFailed(host.querySelector('[data-slot="avatar-picture"]')!);
+        const app = createSSRApp(Face);
+        app.config.warnHandler = (message) => console.warn(message);
+        app.mount(host);
+        await nextTick();
+        expect(host.querySelector('[data-slot="avatar-picture"]')).toBeNull();
+        expect(host.querySelector('[data-slot="avatar-initials"]')!.textContent).toBe('NK');
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
         app.unmount();
     });
 });

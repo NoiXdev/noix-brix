@@ -23,9 +23,15 @@ type AvatarFaceProps = Omit<ComponentPropsWithoutRef<'span'>, 'children'> & {
  * `presence-chip-face`, as the Vue family's attributes fall through onto it.
  */
 export function AvatarFace({ initials, src, className, ...rest }: AvatarFaceProps) {
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [seen, setSeen] = useState(src);
+    if (src !== seen) {
+        // A new `src` tries again, a source that failed before it included (as the Vue twin does).
+        setSeen(src);
+        setFailed(false);
+    }
     const image = useRef<HTMLImageElement>(null);
-    const picture = typeof src === 'string' && src !== '' && failedSrc !== src ? src : null;
+    const picture = typeof src === 'string' && src !== '' && !failed ? src : null;
 
     useEffect(() => {
         const element = image.current;
@@ -35,7 +41,7 @@ export function AvatarFace({ initials, src, className, ...rest }: AvatarFaceProp
             element.naturalWidth === 0 &&
             element.currentSrc !== ''
         ) {
-            setFailedSrc(element.getAttribute('src'));
+            setFailed(true);
         }
     }, []);
 
@@ -51,7 +57,7 @@ export function AvatarFace({ initials, src, className, ...rest }: AvatarFaceProp
                     src={picture}
                     alt=""
                     className={AVATAR_PICTURE}
-                    onError={() => setFailedSrc(picture)}
+                    onError={() => setFailed(true)}
                 />
             ) : null}
         </span>

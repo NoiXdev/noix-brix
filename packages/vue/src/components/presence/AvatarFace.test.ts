@@ -22,6 +22,18 @@ describe('AvatarFace', () => {
         expect(face.get('[data-slot="avatar-initials"]').text()).toBe('NK');
     });
 
+    it('tries a source again when it is given again after another one', async () => {
+        const a = 'https://pictures.test/a.jpg';
+        const b = 'https://pictures.test/b.jpg';
+        const face = mount(AvatarFace, { props: { initials: 'NK', src: a } });
+        await face.get('[data-slot="avatar-picture"]').trigger('error');
+        expect(face.find('[data-slot="avatar-picture"]').exists()).toBe(false);
+        await face.setProps({ src: b });
+        expect(face.get('[data-slot="avatar-picture"]').attributes('src')).toBe(b);
+        await face.setProps({ src: a });
+        expect(face.get('[data-slot="avatar-picture"]').attributes('src')).toBe(a);
+    });
+
     it('lays a class over its own', () => {
         const face = mount(AvatarFace, { props: { initials: 'NK', class: 'size-5' } });
         expect(face.classes()).toContain('size-5');
