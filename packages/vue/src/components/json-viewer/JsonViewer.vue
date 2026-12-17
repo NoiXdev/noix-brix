@@ -112,7 +112,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * Search | Filter switch: the search runs over what the filter shows. Escape in a non-empty field
  * clears it and is stopped there, so a dialog around the viewer stays open; in an empty field it is
  * left alone. The folds of a filtered view start open, a new result scrolls the region to its top,
- * and the output stops at 1 000 results ("1000+ results", with a notice). Copy path writes a line's path in
+ * and the output stops at 1 000 results ("Results: 1000+", with a notice). Copy path writes a line's path in
  * `value` where it has one. The field and the toolbar's buttons are internal: consumer listeners
  * still land on the root.
  */

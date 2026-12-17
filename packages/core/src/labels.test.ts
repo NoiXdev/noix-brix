@@ -283,9 +283,9 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.jsonViewerRoot).toBe('the document');
         expect(DEFAULT_UI_LABELS.jsonViewerCollapse).toBe('Collapse {path}');
         expect(DEFAULT_UI_LABELS.jsonViewerExpand).toBe('Expand {path}');
-        expect(DEFAULT_UI_LABELS.jsonViewerItems).toBe('{count} items');
+        expect(DEFAULT_UI_LABELS.jsonViewerItems).toBe('items: {count}');
         expect(DEFAULT_UI_LABELS.jsonViewerItem).toBe('1 item');
-        expect(DEFAULT_UI_LABELS.jsonViewerKeys).toBe('{count} keys');
+        expect(DEFAULT_UI_LABELS.jsonViewerKeys).toBe('keys: {count}');
         expect(DEFAULT_UI_LABELS.jsonViewerKey).toBe('1 key');
         expect(DEFAULT_UI_LABELS.jsonViewerMasked).toBe('hidden');
         expect(DEFAULT_UI_LABELS.jsonViewerCopyValue).toBe('Copy value of {path}');
