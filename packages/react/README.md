@@ -125,6 +125,7 @@ import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
+import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 ```
 
 An application that never imports the paths installs and builds without the library.
@@ -563,6 +564,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
   language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust
   the grid. A crowded month day draws two rows and "+n more", which opens the day's list.
+- `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
+  path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
+  `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,
+  `defaultMonth`), and the month follows the date. `marks` (`{ day, tone?, count? }`, which
+  `calendarMarks` from `@noix-dev/brix-core` makes from the calendar view's events) draw one dot a
+  day in the most urgent tone; `visible` draws the range a larger view shows as a band. `min`,
+  `max`, `weekStart`, `weekNumbers` (pressable with `onWeekSelect`), `large`, `locale`,
+  `timeZone`, `now`, `prevIcon` and `nextIcon` work as on the date fields' calendar. The grid is
+  one tab stop; the arrows, Home, End and the page keys move it, and stop at `min` and `max`.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

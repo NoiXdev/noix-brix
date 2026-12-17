@@ -35,6 +35,7 @@ import { DatePickerView } from './views/DatePickerView';
 import { DateRangePickerView } from './views/DateRangePickerView';
 import { DateTimePickerView } from './views/DateTimePickerView';
 import { CalendarViewView } from './views/CalendarViewView';
+import { MonthNavigatorView } from './views/MonthNavigatorView';
 import { DescriptionListView } from './views/DescriptionListView';
 import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
@@ -168,6 +169,7 @@ export const routes: FamilyRoute[] = [
     { path: '/date-range-picker', family: 'date-range-picker', view: DateRangePickerView },
     { path: '/date-time-picker', family: 'date-time-picker', view: DateTimePickerView },
     { path: '/calendar-view', family: 'calendar-view', view: CalendarViewView },
+    { path: '/month-navigator', family: 'month-navigator', view: MonthNavigatorView },
     {
         path: '/description-list',
         family: 'description-list',

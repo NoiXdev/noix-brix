@@ -6,7 +6,7 @@
   "summary": "A small month that moves a larger view: the date fields' panel's days, a mark under each day that has something on it, and a band over the range the main view shows.",
   "playground": {
     "vue": "/month-navigator",
-    "react": null
+    "react": "/month-navigator"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -168,5 +168,197 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport { calendarMarks } from '@noix-dev/brix-core';\nimport { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-09');\nconst jobs = [\n    { id: 1, start: '2026-12-08T09:00:00+01:00', tone: 'success' as const },\n    { id: 2, start: '2026-12-09T11:30:00+01:00' },\n    { id: 3, start: '2026-12-09T14:00:00+01:00', tone: 'warning' as const },\n    { id: 4, start: '2026-12-15T16:30:00+01:00' },\n];\nconst marks = calendarMarks(jobs, 'Europe/Berlin');\n</script>\n\n<template>\n    <MonthNavigator v-model:date=\"date\" :marks=\"marks\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/month-navigator",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "MonthNavigator",
+        "importPath": "@noix-dev/brix-react/month-navigator",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A small month that moves a larger view: the date fields' panel's days, a mark under each day that has something on it, and a band over the range the main view shows. It draws one month of six weeks, always, from the week start; the days of the months either side are drawn faded and can be pressed.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The selected day ('YYYY-MM-DD'). Give it and the caller owns it; none when neither it nor `defaultDate` is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultDate",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The selected day to start on while the component keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDateChange",
+            "type": "(date: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the day the reader asked for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "month",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The month on show ('YYYY-MM'). Give it and the caller owns it; the date's, else today's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultMonth",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The month to start on while the component keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMonthChange",
+            "type": "(month: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the month the reader turned to, or the selected day's month when the date moved it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "visible",
+            "type": "{ start: string; end: string }",
+            "required": false,
+            "default": null,
+            "description": "The range the main view shows, drawn as a band; none when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "marks",
+            "type": "MonthMark[]",
+            "required": false,
+            "default": null,
+            "description": "The days that have something on them. Give a new array to change them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The first available day ('YYYY-MM-DD').",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The last available day ('YYYY-MM-DD').",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The first column of a week; the date defaults' (Monday), `'locale'` for the language's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the ISO week numbers in front of each week; pressable when `onWeekSelect` is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onWeekSelect",
+            "type": "(start: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a week's first day when its number is pressed; makes the numbers buttons.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "large",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "40px days, the date fields' phone sheet size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language of the title, the weekdays and the names.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The zone today is decided in (an IANA name).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "number | string",
+            "required": false,
+            "default": null,
+            "description": "The instant that is now, for tests and demos; the clock when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "prevIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The previous month's chevron, as the date fields' panel's (ADR 0013).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "nextIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The next month's chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { calendarMarks } from '@noix-dev/brix-core';\nimport { MonthNavigator } from '@noix-dev/brix-react/month-navigator';\nimport { useState } from 'react';\n\nconst jobs = [\n    { id: 1, start: '2026-12-08T09:00:00+01:00', tone: 'success' as const },\n    { id: 2, start: '2026-12-09T11:30:00+01:00' },\n    { id: 3, start: '2026-12-09T14:00:00+01:00', tone: 'warning' as const },\n    { id: 4, start: '2026-12-15T16:30:00+01:00' },\n];\nconst marks = calendarMarks(jobs, 'Europe/Berlin');\n\nexport function Example() {\n    const [date, setDate] = useState('2026-12-09');\n    return <MonthNavigator date={date} onDateChange={setDate} marks={marks} />;\n}\n"
+  }
 }
