@@ -282,7 +282,7 @@ describe('CalendarView', () => {
     it('names days and events', () => {
         const w = draw();
         expect(cell(w, '2026-12-09').attributes('aria-label')).toBe(
-            'Wednesday 9 December, today, 4 events',
+            'Wednesday 9 December, today, events: 4',
         );
         expect(cell(w, '2026-12-10').attributes('aria-label')).toBe(
             'Thursday 10 December, 1 event',

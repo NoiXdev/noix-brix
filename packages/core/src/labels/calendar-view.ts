@@ -17,7 +17,7 @@ const calendarView = {
     calendarViewAgenda: 'Agenda',
     calendarViewAllDay: 'All day',
     calendarViewMore: '+{count} more',
-    calendarViewEvents: '{count} events',
+    calendarViewEvents: 'events: {count}',
     calendarViewEvent: '1 event',
     calendarViewEmptyTitle: 'Nothing planned',
     calendarViewEmptyText: 'There are no events between {start} and {end}.',
