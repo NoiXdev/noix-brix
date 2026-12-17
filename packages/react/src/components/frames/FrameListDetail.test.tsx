@@ -373,6 +373,62 @@ describe('FrameListDetail', () => {
             expect(document.activeElement).toBe(get(BACK));
         });
 
+        it('leaves focus on the page when the frame never held it, as a window resize does', () => {
+            const { get } = frameOf({ open: true });
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+            resize(500);
+            expect(document.activeElement).toBe(document.body);
+            expect(get(LIST).hasAttribute('inert')).toBe(true);
+        });
+
+        it('puts focus that fell from the frame on the back control, scrolling nothing', () => {
+            const { get } = frameOf({ open: true });
+            const row = get('[data-job="W-1042"]');
+            act(() => row.focus());
+            act(() => row.blur());
+            const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+            resize(500);
+            expect(document.activeElement).toBe(get(BACK));
+            expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        });
+
+        it('moves focus in the one frame that held it last, of two on a page', () => {
+            const first = frameOf({ open: true });
+            const second = frameOf({ open: true });
+            const row = second.get('[data-job="W-1043"]');
+            act(() => row.focus());
+            act(() => row.blur());
+            resize(500);
+            expect(document.activeElement).toBe(second.get(BACK));
+            act(() => first.get('[data-job="W-1042"]').focus());
+            act(() => (document.activeElement as HTMLElement).blur());
+            resize(900);
+            resize(500);
+            expect(document.activeElement).toBe(first.get(BACK));
+        });
+
+        it('takes its first width above 0 as its first layout, not a change', () => {
+            frame = 0;
+            const { get } = frameOf({ open: true });
+            const row = get('[data-job="W-1042"]');
+            act(() => row.focus());
+            resize(500);
+            expect(document.activeElement).toBe(row);
+            resize(900);
+            resize(500);
+            expect(document.activeElement).toBe(get(BACK));
+        });
+
+        it('moves focus as a resize does when stackBelow changes at runtime', () => {
+            const { get, setProps } = frameOf({ open: true });
+            const row = get('[data-job="W-1042"]');
+            act(() => row.focus());
+            setProps({ stackBelow: 'xl' });
+            expect(document.activeElement).toBe(get(BACK));
+            setProps({ stackBelow: 'md' });
+            expect(document.activeElement).toBe(get(DETAIL));
+        });
+
         it('moves focus on the back control to the detail pane when the frame widens', () => {
             frame = 500;
             const { get } = frameOf({ open: true });

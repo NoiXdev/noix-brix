@@ -429,6 +429,64 @@ describe('FrameListDetail', () => {
             expect(document.activeElement).toBe(el(wrapper, BACK));
         });
 
+        it('leaves focus on the page when the frame never held it, as a window resize does', async () => {
+            const wrapper = frameOf({ open: true });
+            (document.activeElement as HTMLElement | null)?.blur();
+            await resize(500);
+            expect(document.activeElement).toBe(document.body);
+            expect(el(wrapper, LIST).hasAttribute('inert')).toBe(true);
+        });
+
+        it('puts focus that fell from the frame on the back control, scrolling nothing', async () => {
+            const wrapper = frameOf({ open: true });
+            const row = el(wrapper, '[data-job="W-1042"]');
+            row.focus();
+            row.blur();
+            const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+            await resize(500);
+            expect(document.activeElement).toBe(el(wrapper, BACK));
+            expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        });
+
+        it('moves focus in the one frame that held it last, of two on a page', async () => {
+            const first = frameOf({ open: true });
+            const second = frameOf({ open: true });
+            const row = el(second, '[data-job="W-1043"]');
+            row.focus();
+            row.blur();
+            await resize(500);
+            expect(document.activeElement).toBe(el(second, BACK));
+            el(first, '[data-job="W-1042"]').focus();
+            (document.activeElement as HTMLElement).blur();
+            await resize(900);
+            await resize(500);
+            expect(document.activeElement).toBe(el(first, BACK));
+        });
+
+        it('takes its first width above 0 as its first layout, not a change', async () => {
+            frame = 0;
+            const wrapper = frameOf({ open: true });
+            const row = el(wrapper, '[data-job="W-1042"]');
+            row.focus();
+            await resize(500);
+            expect(document.activeElement).toBe(row);
+            await resize(900);
+            await resize(500);
+            expect(document.activeElement).toBe(el(wrapper, BACK));
+        });
+
+        it('moves focus as a resize does when stackBelow changes at runtime', async () => {
+            const wrapper = frameOf({ open: true });
+            const row = el(wrapper, '[data-job="W-1042"]');
+            row.focus();
+            await wrapper.setProps({ stackBelow: 'xl' });
+            await flushPromises();
+            expect(document.activeElement).toBe(el(wrapper, BACK));
+            await wrapper.setProps({ stackBelow: 'md' });
+            await flushPromises();
+            expect(document.activeElement).toBe(el(wrapper, DETAIL));
+        });
+
         it('moves focus on the back control to the detail pane when the frame widens', async () => {
             frame = 500;
             const wrapper = frameOf({ open: true });

@@ -6263,7 +6263,10 @@ list-detail frame"); the badge on a hovered row is a wash over a wash and is in
   its own).
 - **Focus that would fall to the page is moved**: widening with focus on the back control (drawn
   only stacked) moves it to the detail pane, and narrowing with focus in a caller's empty detail
-  moves it into the list.
+  moves it into the list. Narrowing with an item open also moves focus on the page to the back
+  control, but only when this frame held focus last (a row the swap blurred), never focus the
+  reader left on the page or another frame's; such a move scrolls nothing (`preventScroll`), and
+  the frame's first width above 0 is its first layout, not a change.
 - **Left as they are, and recorded** (`docs/residuals.md`): the separator's 4px reach covers the
   inner 4px of the list's scrollbar at its end edge; the touch hold is the engine's 250ms and the
   reach 9px, with no control-size rule; the list body pays no ring room, so a control with the

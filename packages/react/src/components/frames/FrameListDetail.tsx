@@ -55,21 +55,28 @@ import {
 } from './listDetailClasses';
 
 /** Focuses `target` if it is in the document, and says whether it took focus. */
-function focusTo(target: HTMLElement | null | undefined): boolean {
+function focusTo(target: HTMLElement | null | undefined, options?: FocusOptions): boolean {
     if (target == null || !target.isConnected) return false;
-    target.focus();
+    target.focus(options);
     return document.activeElement === target;
 }
 
+/** A move a layout change makes scrolls nothing: the reader did not ask for it. */
+const QUIET: FocusOptions = { preventScroll: true };
+
 /** The way back into the list: the element that last held focus, the current row, the pane. */
-function focusListIn(pane: HTMLElement | null, last: HTMLElement | null): void {
+function focusListIn(
+    pane: HTMLElement | null,
+    last: HTMLElement | null,
+    options?: FocusOptions,
+): void {
     if (pane === null) return;
-    if (last !== null && pane.contains(last) && focusTo(last)) return;
+    if (last !== null && pane.contains(last) && focusTo(last, options)) return;
     const current = pane.querySelector<HTMLElement>(
         '[data-slot="frame-pane-body"] :is([aria-current]:not([aria-current="false"]), [aria-selected="true"])',
     );
-    if (current && focusTo(current)) return;
-    focusTo(pane);
+    if (current && focusTo(current, options)) return;
+    focusTo(pane, options);
 }
 
 const BACK_SELECTOR = '[data-slot="frame-list-detail-back"]';
@@ -206,8 +213,9 @@ export type FrameListDetailProps = Omit<ComponentProps<'div'>, 'children' | 'ref
  * render, and only while focus is in the frame or nowhere: opening an item moves it to the back
  * control, closing it moves it to the list element that last held it, else the list's current or
  * selected row, else the list pane. Narrowing to one column with an item open and focus in the
- * list, or nowhere, moves it to the back control; widening with focus on the back control moves it
- * to the detail pane. A wide frame with an item open draws a skip link ("Skip to
+ * list, or on the page when this frame held it last, moves it to the back control; widening with
+ * focus on the back control moves it to the detail pane. A move a width change makes scrolls
+ * nothing, and the frame's first layout (its first width above 0) moves nothing. A wide frame with an item open draws a skip link ("Skip to
  * the details") as the list pane's first stop, visually hidden until it takes focus.
  *
  * **The empty detail**, beside a list with nothing open, is `EmptyState` at `block` with an `h2`
@@ -428,6 +436,26 @@ export function FrameListDetail({
     }, [open]);
 
     // Before paint, so the new item is never drawn at the old item's offset.
+    /**
+     * The frame has had a width above 0, so a later change of side is a change; kept across a
+     * `stackBelow` change, as the Vue frame keeps it.
+     */
+    const measured = useRef(false);
+    /**
+     * The last element to take focus on the page was in this frame. Focus on the page then fell
+     * from the frame (a row the swap hid), so a layout change may put it back; otherwise focus on
+     * the page is the reader's, and a resize leaves it there.
+     */
+    const focusedHere = useRef(false);
+    useEffect(() => {
+        const onFocus = (event: Event) => {
+            focusedHere.current =
+                event.target instanceof Node && (root.current?.contains(event.target) ?? false);
+        };
+        document.addEventListener('focusin', onFocus, true);
+        return () => document.removeEventListener('focusin', onFocus, true);
+    }, []);
+
     const firstKey = useRef(true);
     useLayoutEffect(() => {
         if (firstKey.current) {
@@ -440,7 +468,6 @@ export function FrameListDetail({
     useEffect(() => {
         const element = root.current;
         if (element === null) return;
-        let measured = false;
         const measure = () => {
             // The content box, which is what the container query reads: a caller's padding or
             // border on the root is not the frame's width.
@@ -452,25 +479,28 @@ export function FrameListDetail({
             const was = stacked.current;
             stacked.current = next > 0 && next < BREAKPOINTS[live.current.stackBelow];
             setStackedDrawn(stacked.current);
-            // The first measure is the frame's first layout, not a change: it moves nothing.
-            const first = !measured;
-            measured = true;
+            // A frame not laid out (in a hidden ancestor) has no width to change from or to.
+            if (next <= 0) return;
+            // The first layout is not a change: it moves nothing.
+            const first = !measured.current;
+            measured.current = true;
             if (first || was === stacked.current) return;
             const active = document.activeElement;
-            const nowhere = active === null || active === document.body;
+            // Focus on the page counts as the frame's only when the frame held it last.
+            const fell = (active === null || active === document.body) && focusedHere.current;
             if (stacked.current && live.current.open) {
                 // The list is about to be hidden under the focus it holds.
-                if (nowhere || (active !== null && listPane.current?.contains(active))) {
-                    focusTo(backIn(detailPane.current));
+                if (fell || (active !== null && listPane.current?.contains(active))) {
+                    focusTo(backIn(detailPane.current), QUIET);
                 }
             } else if (stacked.current && !live.current.open) {
                 // The detail (an empty state the caller drew, say) is about to be hidden under it.
                 if (active !== null && detailPane.current?.contains(active)) {
-                    focusListIn(listPane.current, lastInList.current);
+                    focusListIn(listPane.current, lastInList.current, QUIET);
                 }
             } else if (!stacked.current && active !== null && active.matches(BACK_SELECTOR)) {
                 // The back control is drawn only stacked: focus on it would fall to the page.
-                focusTo(detailPane.current);
+                focusTo(detailPane.current, QUIET);
             }
         };
         measure();

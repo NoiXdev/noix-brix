@@ -6276,9 +6276,11 @@ names and by the logic's suites, and has not been looked at:
   frame's after the update that opens or closes the item (a layout effect, a `post` watcher), and
   count focus that fell to the page as the frame's, so a blur in between still moves it; a
   focused control outside the frame that the same update removed counts as nowhere in both. The
-  narrowing path reads focus in a resize observer's callback and also takes focus on the page
-  as the frame's, for a browser that blurs the row before the callback runs. None of it has been
-  seen in a browser.
+  narrowing path reads focus in a resize observer's callback and takes focus on the page as the
+  frame's only when the last element to take focus on the page was in that frame (a document
+  `focusin` listener remembers it), for a browser that blurs the row before the callback runs;
+  focus the reader left on the page, or that another frame held last, stays where it is. A move a
+  width change makes passes `preventScroll`. None of it has been seen in a browser.
 - **The hidden pane's `inert`** is set once the frame has measured itself after mount, so the
   server's markup and the first client render carry none; until that first measure, only
   `invisible` hides the pane. A caller's child made `visible` inside the inert pane is still
