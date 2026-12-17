@@ -142,3 +142,14 @@ describe('PresenceChip', () => {
         expect(chip.attributes('id')).toBe('lead');
     });
 });
+
+describe('PresenceChip types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no tabindex, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof PresenceChip>['$props']>[] = [
+            // @ts-expect-error — the chip writes its own `tabindex`, `0` with a title and none without one
+            { tabindex: -1 },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});

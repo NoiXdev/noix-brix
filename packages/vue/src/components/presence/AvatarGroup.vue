@@ -59,7 +59,7 @@ const props = withDefaults(
             size?: 'xs' | 'sm' | 'md' | 'lg';
             /** Prints "Nadia, Finn and 4 more" beside the stack, which then is hidden. */
             summary?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
     >(),
     { max: 3, size: 'sm', summary: false },
 );

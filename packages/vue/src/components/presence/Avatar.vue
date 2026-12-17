@@ -72,7 +72,7 @@ const props = withDefaults(
             state?: string;
             /** Hides the avatar from assistive technology, for a row that prints the name and the state. */
             decorative?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
     >(),
     {
         src: undefined,

@@ -77,7 +77,7 @@ const props = withDefaults(
             state?: string;
             /** A tooltip that describes the chip; the chip then becomes a tab stop. */
             title?: string;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title' | 'tabindex'>
     >(),
     {
         name: undefined,

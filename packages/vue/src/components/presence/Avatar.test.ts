@@ -164,3 +164,14 @@ describe('Avatar', () => {
         expect(root(draw({ presence: 'busy' })).html()).not.toMatch(/animate-|transition/);
     });
 });
+
+describe('Avatar types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof Avatar>['$props']>[] = [
+            // @ts-expect-error — the root writes its own `role`, `img` when it is named and none when it is hidden
+            { role: 'presentation' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});

@@ -106,3 +106,14 @@ describe('AvatarGroup', () => {
         expect(draw({ people: CREW }).find('[data-slot="avatar-badge"]').exists()).toBe(false);
     });
 });
+
+describe('AvatarGroup types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes no role, which it writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof AvatarGroup>['$props']>[] = [
+            // @ts-expect-error — the root writes its own `role`, `img` when it is named by its people and none otherwise
+            { role: 'list' },
+        ];
+        expect(written).toHaveLength(1);
+    });
+});
