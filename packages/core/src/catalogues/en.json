@@ -682,5 +682,6 @@
   "frameListDetailEmptyTitle": "Nothing selected",
   "frameListDetailEmptyText": "Choose an item from the list to see it here.",
   "frameListDetailSkip": "Skip to the details",
-  "frameListDetailResize": "Resize the list"
+  "frameListDetailResize": "Resize the list",
+  "frameListDetailDetails": "Details"
 }

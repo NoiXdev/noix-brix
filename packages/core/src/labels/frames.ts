@@ -8,6 +8,7 @@ const frames = {
     frameListDetailEmptyText: 'Choose an item from the list to see it here.',
     frameListDetailSkip: 'Skip to the details',
     frameListDetailResize: 'Resize the list',
+    frameListDetailDetails: 'Details',
 } satisfies Partial<UiLabels>;
 
 /** The labels the frames family reads, with their English defaults. */

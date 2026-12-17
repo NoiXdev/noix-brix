@@ -72,9 +72,11 @@ function focusListIn(pane: HTMLElement | null, last: HTMLElement | null): void {
     focusTo(pane);
 }
 
+const BACK_SELECTOR = '[data-slot="frame-list-detail-back"]';
+
 /** The back control in the detail pane, a link component's anchor included. */
 const backIn = (pane: HTMLElement | null) =>
-    pane?.querySelector<HTMLElement>('[data-slot="frame-list-detail-back"]') ?? null;
+    pane?.querySelector<HTMLElement>(BACK_SELECTOR) ?? null;
 
 /** What the frame's `ref` holds: the two body elements and the two focus moves. */
 interface FrameListDetailHandle {
@@ -107,7 +109,10 @@ export type FrameListDetailProps = Omit<ComponentProps<'div'>, 'children' | 'ref
     onListWidthChange?: (width: number) => void;
     /** Below this width of the frame itself, one column. */
     stackBelow?: BreakpointName;
-    /** The back control's destination, through the link door; without it the control calls `onBack`. */
+    /**
+     * The back control's destination, through the link door. Without it, or when the door can
+     * draw no link for it, the control is a button that calls `onBack`.
+     */
     backTo?: LinkTarget;
     /** The back control's words; `listLabel` by default. */
     backLabel?: string;
@@ -155,44 +160,54 @@ export type FrameListDetailProps = Omit<ComponentProps<'div'>, 'children' | 'ref
  * time.
  *
  * **The panes** are flush, parted by a 1px `--border` rule, and each is a named `<section>`: the
- * list by `listLabel`, which it needs, and the detail by `detailLabel` while an item is `open`
- * (by the empty state's title while none is). Each pane has a head that holds still (`listHead`,
+ * list by `listLabel`, which it needs, and the detail by `detailLabel` while an item is `open`,
+ * by the empty state's title while the built-in empty state is drawn, and otherwise by the label
+ * contract's "Details", so it is a region in every state. Each pane has a head that holds still (`listHead`,
  * `detailHead`), a body that is the pane's only scroller (`list`, `detail`) and a foot
  * (`listFoot`, `detailFoot`, a composer or a count); a head or a foot given nothing draws no
  * element. The frame draws no `main`: it sits inside the page's own. It takes the height it is
- * given (`h-full`), so in `FrameSidebar` it goes in a frame with `fill`; under a frame scrolled as
- * a document it takes the viewport less the bar and sticks under the bar.
+ * given (`h-full`) and the width (`w-full`, so it keeps it as a flex item too), so in
+ * `FrameSidebar` it goes in a frame with `fill`; under a frame scrolled as a document it takes the
+ * viewport less the bar and sticks under the bar.
  *
  * **The rows are the caller's**, and the list body clips: a full-width row in it takes the inset
  * focus ring, as the data table's activatable row does (its `ROW_FOCUS_RING`, the recipe's
- * seventh exception), because an outset ring would be cut at the pane's edge. The detail body is padded past the 4px an outset ring needs, so the controls in it
- * keep the ordinary recipe. The frame clips at its own edge (`overflow-hidden`), so an overlay
+ * seventh exception), because an outset ring would be cut at the pane's edge; the list body pays
+ * no 4px of ring room, so any other control in it is the caller's to inset. The detail body is
+ * padded past the 4px an outset ring needs, so the controls in it keep the ordinary recipe. The frame clips at its own edge (`overflow-hidden`), so an overlay
  * anchored in a pane rather than portalled is clipped.
  *
  * **The width of the list** is a named size, `listSize`: `sm` 280px, `md` 340px (the default) or
  * `lg` 400px. `resizable` draws a separator between the panes (`role="separator"`, one tab stop,
  * named "Resize the list" and valued in pixels): the pointer drags it (core's pointer engine;
  * Escape puts the width back, a double click puts back the size), ArrowLeft and ArrowRight move it
- * by 16px (with Shift 64px) in the reading direction, Home and End go to the ends. The width is
+ * by 16px (with Shift 64px) in the reading direction, Home and End go to the ends; a key pressed
+ * with Alt, Ctrl or Meta is left to the browser. The width is
  * `listWidth` with `onListWidthChange` and `defaultListWidth`, clamped to 240-480px and to what
  * leaves the detail 360px of the frame, and reported on every key and at the end of a drag;
  * storing it is the caller's. A width the frame has narrowed under is drawn clamped and not
- * reported. Without `resizable`, `listWidth` is not read.
+ * reported, and a double click reports the size whenever the stored width is another, clamped or
+ * not. Without `resizable`, `listWidth` is not read.
  *
  * **Below `stackBelow`** (a name of core's `BREAKPOINTS`, `md` by default) of the frame's own
  * width, a container query and not the window, the frame is one column: the list while nothing
  * is open, the detail while an item is. The pane not shown stays mounted, `invisible` and out of
  * the flow, so it keeps its scroll and its state, and it is neither read, reached by Tab nor hit
- * by a pointer. The detail's head then draws a back control above the caller's row, in
+ * by a pointer; once the frame has measured itself after mount it is also `inert`, so a child the
+ * caller makes `visible` cannot take focus or a press either (painting it is still the caller's
+ * to avoid). The detail's head then draws a back control above the caller's row, in
  * `PageHeader`'s back look: a link to `backTo` through the application's link door (or
- * `onNavigate`), or, without `backTo`, a button that calls `onBack`. Its words are `backLabel`,
+ * `onNavigate`), or a button that calls `onBack` without `backTo`, and also with a `backTo` the
+ * door cannot draw a link for (a route object with no way to an address), so the stacked detail
+ * always has its way out. Its words are `backLabel`,
  * else `listLabel`.
  *
  * **Focus** moves only in a stacked frame, only when the shown pane changes, never on the first
  * render, and only while focus is in the frame or nowhere: opening an item moves it to the back
  * control, closing it moves it to the list element that last held it, else the list's current or
  * selected row, else the list pane. Narrowing to one column with an item open and focus in the
- * list moves it to the back control. A wide frame with an item open draws a skip link ("Skip to
+ * list, or nowhere, moves it to the back control; widening with focus on the back control moves it
+ * to the detail pane. A wide frame with an item open draws a skip link ("Skip to
  * the details") as the list pane's first stop, visually hidden until it takes focus.
  *
  * **The empty detail**, beside a list with nothing open, is `EmptyState` at `block` with an `h2`
@@ -252,6 +267,8 @@ export function FrameListDetail({
     /** The frame's own width, known after mount; unknown while rendering, on a server too. */
     const [frameWidth, setFrameWidth] = useState<number | undefined>(undefined);
     const stacked = useRef(false);
+    /** The same, for drawing: the hidden pane is `inert` once the frame knows it is stacked. */
+    const [stackedDrawn, setStackedDrawn] = useState(false);
     /** The width a drag is drawing, until it ends. */
     const [dragWidth, setDragWidth] = useState<number | null>(null);
     const dragStart = useRef(0);
@@ -278,16 +295,22 @@ export function FrameListDetail({
     const emptyTitleText = emptyTitle?.trim() ? emptyTitle : labels.frameListDetailEmptyTitle;
     const emptyTextText = emptyText?.trim() ? emptyText : labels.frameListDetailEmptyText;
     const showEmpty = !open && !emptyHidden && !listBusy;
-    const detailName = open ? detailLabel : showEmpty ? emptyTitleText : undefined;
+    const detailName = open
+        ? detailLabel?.trim()
+            ? detailLabel
+            : labels.frameListDetailDetails
+        : showEmpty && !hasContent(empty)
+          ? emptyTitleText
+          : labels.frameListDetailDetails;
     const backWords = backLabel?.trim() ? backLabel : listLabel;
     const backLink =
         backTo === undefined ? null : linkDoor(backTo, { onNavigate, addressOnly: true });
     const BackLink = backLink?.as ?? 'a';
 
     // Read by the handlers below, which run after the render that drew them.
-    const live = useRef({ width, committed, bounds, open, stackBelow });
+    const live = useRef({ width, committed, bounds, open, stackBelow, stored: model ?? sizeWidth });
     useLayoutEffect(() => {
-        live.current = { width, committed, bounds, open, stackBelow };
+        live.current = { width, committed, bounds, open, stackBelow, stored: model ?? sizeWidth };
     });
 
     const direction = (): 'ltr' | 'rtl' => {
@@ -308,8 +331,9 @@ export function FrameListDetail({
         setWidth(next);
     };
 
+    /** Puts back the size: reported whenever the stored width is another, even one drawn clamped. */
     const onSeparatorDoubleClick = () => {
-        setWidth(clampFrameListWidth(sizeWidth, frameWidth));
+        if (live.current.stored !== sizeWidth) setModel(sizeWidth);
     };
 
     // The engine guards the separator, not the root: the root is where a consumer's props land,
@@ -403,8 +427,9 @@ export function FrameListDetail({
         else focusListIn(listPane.current, lastInList.current);
     }, [open]);
 
+    // Before paint, so the new item is never drawn at the old item's offset.
     const firstKey = useRef(true);
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (firstKey.current) {
             firstKey.current = false;
             return;
@@ -415,16 +440,37 @@ export function FrameListDetail({
     useEffect(() => {
         const element = root.current;
         if (element === null) return;
+        let measured = false;
         const measure = () => {
-            const next = element.getBoundingClientRect().width;
+            // The content box, which is what the container query reads: a caller's padding or
+            // border on the root is not the frame's width.
+            const style = getComputedStyle(element);
+            const padding =
+                (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+            const next = element.clientWidth - padding;
             setFrameWidth(next > 0 ? next : undefined);
             const was = stacked.current;
             stacked.current = next > 0 && next < BREAKPOINTS[live.current.stackBelow];
-            if (!was && stacked.current && live.current.open) {
-                const active = document.activeElement;
-                if (active !== null && listPane.current?.contains(active)) {
+            setStackedDrawn(stacked.current);
+            // The first measure is the frame's first layout, not a change: it moves nothing.
+            const first = !measured;
+            measured = true;
+            if (first || was === stacked.current) return;
+            const active = document.activeElement;
+            const nowhere = active === null || active === document.body;
+            if (stacked.current && live.current.open) {
+                // The list is about to be hidden under the focus it holds.
+                if (nowhere || (active !== null && listPane.current?.contains(active))) {
                     focusTo(backIn(detailPane.current));
                 }
+            } else if (stacked.current && !live.current.open) {
+                // The detail (an empty state the caller drew, say) is about to be hidden under it.
+                if (active !== null && detailPane.current?.contains(active)) {
+                    focusListIn(listPane.current, lastInList.current);
+                }
+            } else if (!stacked.current && active !== null && active.matches(BACK_SELECTOR)) {
+                // The back control is drawn only stacked: focus on it would fall to the page.
+                focusTo(detailPane.current);
             }
         };
         measure();
@@ -459,6 +505,7 @@ export function FrameListDetail({
                 tabIndex={-1}
                 aria-label={listLabel}
                 aria-busy={listBusy ? 'true' : undefined}
+                inert={stackedDrawn && open ? true : undefined}
                 className={cn(
                     LIST_PANE,
                     !resizable && LIST_PANE_RULE,
@@ -520,6 +567,7 @@ export function FrameListDetail({
                 tabIndex={-1}
                 aria-label={detailName}
                 aria-busy={detailBusy ? 'true' : undefined}
+                inert={stackedDrawn && !open ? true : undefined}
                 className={cn(DETAIL_PANE, !open && stack.hidden)}
             >
                 {open ? (

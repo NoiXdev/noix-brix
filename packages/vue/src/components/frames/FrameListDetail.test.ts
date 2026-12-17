@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import FrameListDetail from './FrameListDetail.vue';
 import { STACK } from './listDetailClasses';
 
@@ -25,6 +26,12 @@ beforeEach(() => {
         const width = this.matches(ROOT) ? frame : 0;
         const box = { left: 0, top: 0, width, height: 600, right: width, bottom: 600 };
         return { ...box, x: 0, y: 0, toJSON: () => box } as DOMRect;
+    });
+    // The frame reads its content box (`clientWidth` less padding), as the container query does.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return this.matches(ROOT) ? frame : 0;
     });
     vi.stubGlobal(
         'ResizeObserver',
@@ -147,13 +154,18 @@ describe('FrameListDetail', () => {
         });
 
         it.each([{ listBusy: true }, { emptyHidden: true }])(
-            'draws none with %o, and leaves the detail unnamed',
+            'draws none with %o, and names the detail "Details"',
             (props) => {
                 const detail = el(frameOf(props), DETAIL);
                 expect(detail.querySelector('h2')).toBeNull();
-                expect(detail.hasAttribute('aria-label')).toBe(false);
+                expect(detail.getAttribute('aria-label')).toBe('Details');
             },
         );
+
+        it('names the detail "Details" when the empty slot replaces the empty state', () => {
+            const slotted = frameOf({}, { empty: () => h('p', 'Pick a bike') });
+            expect(el(slotted, DETAIL).getAttribute('aria-label')).toBe('Details');
+        });
     });
 
     it('sets aria-busy on the busy pane only', () => {
@@ -178,6 +190,10 @@ describe('FrameListDetail', () => {
                 'Add a note',
             );
             expect(detail.textContent).toContain('Front brake pads worn');
+        });
+
+        it('names an open detail "Details" without detailLabel', () => {
+            expect(el(frameOf({ open: true }), DETAIL).getAttribute('aria-label')).toBe('Details');
         });
 
         it('draws the skip link first in the list, only side by side, and it moves focus', async () => {
@@ -224,6 +240,14 @@ describe('FrameListDetail', () => {
             expect(back.hasAttribute('data-router')).toBe(true);
         });
 
+        it('draws a button that emits back for a backTo the door cannot draw', () => {
+            const wrapper = frameOf({ open: true, backTo: { name: 'jobs' } });
+            const back = el(wrapper, BACK);
+            expect(back.tagName).toBe('BUTTON');
+            back.click();
+            expect(wrapper.emitted('back')).toHaveLength(1);
+        });
+
         it('hides the head of a detail with no head row side by side, and shows it stacked', () => {
             const head = frameOf({ open: true })
                 .get(`${DETAIL} [data-slot="frame-pane-head"]`)
@@ -257,6 +281,32 @@ describe('FrameListDetail', () => {
             expect(el(wrapper, BACK).className).toContain(STACK[stackBelow].stacked);
         });
 
+        it('makes the hidden pane inert once it has measured itself stacked, and only then', async () => {
+            const wrapper = frameOf({ open: true });
+            expect(el(wrapper, LIST).hasAttribute('inert')).toBe(false);
+            expect(el(wrapper, DETAIL).hasAttribute('inert')).toBe(false);
+            await resize(500);
+            expect(el(wrapper, LIST).hasAttribute('inert')).toBe(true);
+            expect(el(wrapper, DETAIL).hasAttribute('inert')).toBe(false);
+            await wrapper.setProps({ open: false });
+            expect(el(wrapper, LIST).hasAttribute('inert')).toBe(false);
+            expect(el(wrapper, DETAIL).hasAttribute('inert')).toBe(true);
+            await resize(900);
+            expect(el(wrapper, DETAIL).hasAttribute('inert')).toBe(false);
+        });
+
+        it("reads the root's content box, as the container query does", async () => {
+            frame = 800;
+            const wrapper = frameOf({ open: true, style: 'padding: 0 20px' });
+            await flushPromises();
+            // 800 less 40px of padding is 760, under the 768px of md.
+            expect(el(wrapper, LIST).hasAttribute('inert')).toBe(true);
+        });
+
+        it('keeps its width as a flex item', () => {
+            expect(el(frameOf(), ROOT).classList).toContain('w-full');
+        });
+
         it('writes the same markup whatever the frame measures, so a server and a client agree', async () => {
             frame = 500;
             const narrow = frameOf({ open: true }).html();
@@ -265,6 +315,33 @@ describe('FrameListDetail', () => {
                 narrow.replace(/v-\d+/g, ''),
             );
         });
+    });
+
+    it('hydrates an open, resizable frame with a stored width without a mismatch, then measures', async () => {
+        frame = 500;
+        const app = () =>
+            createSSRApp(() =>
+                h(
+                    FrameListDetail,
+                    { listLabel: 'Repair jobs', open: true, resizable: true, listWidth: 400 },
+                    { list: ROWS, detail: () => h('p', 'Front brake pads worn') },
+                ),
+            );
+        const html = await renderToString(app());
+        expect(html).not.toContain('inert');
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        document.body.append(container);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const hydrated = app();
+        hydrated.mount(container);
+        await flushPromises();
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        // Measured after hydration: stacked, so the list is inert from now on.
+        expect(container.querySelector(LIST)!.hasAttribute('inert')).toBe(true);
+        hydrated.unmount();
     });
 
     describe('focus in a stacked frame', () => {
@@ -350,6 +427,24 @@ describe('FrameListDetail', () => {
             expect(document.activeElement).toBe(row);
             await resize(500);
             expect(document.activeElement).toBe(el(wrapper, BACK));
+        });
+
+        it('moves focus on the back control to the detail pane when the frame widens', async () => {
+            frame = 500;
+            const wrapper = frameOf({ open: true });
+            el(wrapper, BACK).focus();
+            await resize(900);
+            expect(document.activeElement).toBe(el(wrapper, DETAIL));
+        });
+
+        it('moves focus in a drawn empty detail to the list when the frame narrows', async () => {
+            const wrapper = frameOf(
+                {},
+                { empty: () => h('button', { type: 'button', 'data-new': '' }, 'New job') },
+            );
+            el(wrapper, '[data-new]').focus();
+            await resize(500);
+            expect(document.activeElement).toBe(el(wrapper, '[data-job="W-1043"]'));
         });
     });
 
@@ -452,6 +547,36 @@ describe('FrameListDetail', () => {
             expect(widths(wrapper)).toEqual([400]);
         });
 
+        it('puts the size back on a double click while the frame draws the stored width clamped', async () => {
+            const wrapper = frameOf({ resizable: true, listWidth: 460 });
+            await resize(700);
+            expect(width(wrapper)).toBe('340px');
+            await wrapper.get(SEPARATOR).trigger('dblclick');
+            expect(widths(wrapper)).toEqual([340]);
+            const sized = frameOf({ resizable: true, listWidth: 340 });
+            await sized.get(SEPARATOR).trigger('dblclick');
+            expect(widths(sized)).toEqual([]);
+        });
+
+        it('leaves a key pressed with Alt, Ctrl or Meta to the browser', async () => {
+            const wrapper = frameOf({ resizable: true });
+            for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+                for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+                    const event = new KeyboardEvent('keydown', {
+                        key,
+                        [modifier]: true,
+                        bubbles: true,
+                        cancelable: true,
+                    });
+                    el(wrapper, SEPARATOR).dispatchEvent(event);
+                    expect(event.defaultPrevented).toBe(false);
+                }
+            }
+            await nextTick();
+            expect(widths(wrapper)).toEqual([]);
+            expect(width(wrapper)).toBe('340px');
+        });
+
         describe('by pointer', () => {
             const wait = (ms = 5) => new Promise<void>((resolve) => setTimeout(resolve, ms));
             const pointer = (type: string, x: number) =>
@@ -503,6 +628,37 @@ describe('FrameListDetail', () => {
                 expect(during).toBe('280px');
                 expect(width(wrapper)).toBe('340px');
                 expect(widths(wrapper)).toEqual([]);
+            });
+
+            it('guards a separator drawn after mount, and lets it go when it goes', async () => {
+                const wrapper = frameOf();
+                await wrapper.setProps({ resizable: true });
+                await flushPromises();
+                await wait();
+                const touch = (type: string) =>
+                    new PointerEvent(type, {
+                        bubbles: true,
+                        cancelable: true,
+                        pointerId: 2,
+                        pointerType: 'touch',
+                        isPrimary: true,
+                        button: 0,
+                        buttons: 1,
+                        clientX: 340,
+                        clientY: 300,
+                    });
+                const separator = el(wrapper, SEPARATOR);
+                separator.dispatchEvent(touch('pointerdown'));
+                const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+                separator.dispatchEvent(menu);
+                // A held touch on the handle opens no menu: the engine's guard is on it.
+                expect(menu.defaultPrevented).toBe(true);
+                window.dispatchEvent(
+                    new PointerEvent('pointercancel', { pointerId: 2, pointerType: 'touch' }),
+                );
+                await wrapper.setProps({ resizable: false });
+                await flushPromises();
+                expect(wrapper.find(SEPARATOR).exists()).toBe(false);
             });
 
             it('drags the other way in a right-to-left frame', async () => {

@@ -5,44 +5,53 @@
  * time.
  *
  * **The panes** are flush, parted by a 1px `--border` rule, and each is a named `<section>`: the
- * list by `listLabel`, which it needs, and the detail by `detailLabel` while an item is `open`
- * (by the empty state's title while none is). Each pane has a head that holds still
+ * list by `listLabel`, which it needs, and the detail by `detailLabel` while an item is `open`,
+ * by the empty state's title while the built-in empty state is drawn, and otherwise by the label
+ * contract's "Details", so it is a region in every state. Each pane has a head that holds still
  * (`list-head`, `detail-head`), a body that is the pane's only scroller (`list`, `detail`) and a
  * foot (`list-foot`, `detail-foot`, a composer or a count); a head or a foot whose slot renders
  * nothing draws no element. The frame draws no `main`: it sits inside the page's own. It takes
- * the height it is given (`h-full`), so in `FrameSidebar` it goes in a frame with `fill`; under a
- * frame scrolled as a document it takes the viewport less the bar and sticks under the bar.
+ * the height it is given (`h-full`) and the width (`w-full`, so it keeps it as a flex item too),
+ * so in `FrameSidebar` it goes in a frame with `fill`; under a frame scrolled as a document it
+ * takes the viewport less the bar and sticks under the bar.
  *
  * **The rows are the caller's**, and the list body clips: a full-width row in it takes the inset
  * focus ring, as the data table's activatable row does (its `ROW_FOCUS_RING`, the recipe's
- * seventh exception), because an outset ring would be cut at the pane's edge. The detail body is padded past the 4px an outset ring needs, so the controls in it
- * keep the ordinary recipe. The frame clips at its own edge (`overflow-hidden`), so an overlay
+ * seventh exception), because an outset ring would be cut at the pane's edge; the list body pays
+ * no 4px of ring room, so any other control in it is the caller's to inset. The detail body is
+ * padded past the 4px an outset ring needs, so the controls in it keep the ordinary recipe. The frame clips at its own edge (`overflow-hidden`), so an overlay
  * anchored in a pane rather than portalled is clipped.
  *
  * **The width of the list** is a named size, `listSize`: `sm` 280px, `md` 340px (the default) or
  * `lg` 400px. `resizable` draws a separator between the panes (`role="separator"`, one tab stop,
  * named "Resize the list" and valued in pixels): the pointer drags it (core's pointer engine;
  * Escape puts the width back, a double click puts back the size), ArrowLeft and ArrowRight move it
- * by 16px (with Shift 64px) in the reading direction, Home and End go to the ends. The width is
+ * by 16px (with Shift 64px) in the reading direction, Home and End go to the ends; a key pressed
+ * with Alt, Ctrl or Meta is left to the browser. The width is
  * `v-model:list-width`, clamped to 240-480px and to what leaves the detail 360px of the frame, and
  * written on every key and at the end of a drag; storing it is the caller's. A width the frame
- * has narrowed under is drawn clamped and not written back. Without `resizable`, `listWidth` is
- * not read.
+ * has narrowed under is drawn clamped and not written back, and a double click writes the size
+ * whenever the stored width is another, clamped or not. Without `resizable`, `listWidth` is not
+ * read.
  *
  * **Below `stackBelow`** (a name of core's `BREAKPOINTS`, `md` by default) of the frame's own
  * width, a container query and not the window, the frame is one column: the list while nothing
  * is open, the detail while an item is. The pane not shown stays mounted, `invisible` and out of
  * the flow, so it keeps its scroll and its state, and it is neither read, reached by Tab nor hit
- * by a pointer. The detail's head then draws a back control above the caller's row, in
- * `PageHeader`'s back look: a link to `backTo` through the application's link door, or, without
- * `backTo`, a button that emits `back`. Its words are `backLabel`, else `listLabel`. The server
+ * by a pointer; once the frame has measured itself after mount it is also `inert`, so a child the
+ * caller makes `visible` cannot take focus or a press either (painting it is still the caller's
+ * to avoid). The detail's head then draws a back control above the caller's row, in
+ * `PageHeader`'s back look: a link to `backTo` through the application's link door, or a button
+ * that emits `back` without `backTo`, and also with a `backTo` the door cannot draw a link for (a
+ * route object with no way to an address), so the stacked detail always has its way out. Its words are `backLabel`, else `listLabel`. The server
  * writes one markup for every width and the browser lays it out; nothing differs at hydration.
  *
  * **Focus** moves only in a stacked frame, only when the shown pane changes, never on the first
  * render, and only while focus is in the frame or nowhere: opening an item moves it to the back
  * control, closing it moves it to the list element that last held it, else the list's current or
  * selected row, else the list pane. Narrowing to one column with an item open and focus in the
- * list moves it to the back control. A wide frame with an item open draws a skip link ("Skip to
+ * list, or nowhere, moves it to the back control; widening with focus on the back control moves it
+ * to the detail pane. A wide frame with an item open draws a skip link ("Skip to
  * the details") as the list pane's first stop, visually hidden until it takes focus.
  *
  * **The empty detail**, beside a list with nothing open, is `EmptyState` at `block` with an `h2`
@@ -120,7 +129,10 @@ const props = withDefaults(
             resizable?: boolean;
             /** Below this width of the frame itself, one column. */
             stackBelow?: BreakpointName;
-            /** The back control's destination, through the link door; without it the control emits `back`. */
+            /**
+             * The back control's destination, through the link door. Without it, or when the door
+             * can draw no link for it, the control is a button that emits `back`.
+             */
             backTo?: LinkTarget;
             /** The back control's words; `listLabel` by default. */
             backLabel?: string;
@@ -214,9 +226,13 @@ const emptyTextText = computed(() =>
     props.emptyText?.trim() ? props.emptyText : labels.value.frameListDetailEmptyText,
 );
 const showEmpty = computed(() => !props.open && !props.emptyHidden && !props.listBusy);
-const detailName = computed(() =>
-    props.open ? props.detailLabel : showEmpty.value ? emptyTitleText.value : undefined,
-);
+const detailName = computed(() => {
+    if (props.open) {
+        return props.detailLabel?.trim() ? props.detailLabel : labels.value.frameListDetailDetails;
+    }
+    if (showEmpty.value && !hasContent(slots.empty)) return emptyTitleText.value;
+    return labels.value.frameListDetailDetails;
+});
 
 const backLink = computed(() => {
     if (props.backTo === undefined) return null;
@@ -243,8 +259,10 @@ function onSeparatorKey(event: KeyboardEvent): void {
     setWidth(next);
 }
 
+/** Puts back the size: written whenever the stored width is another, even one drawn clamped. */
 function onSeparatorDoubleClick(): void {
-    setWidth(clampFrameListWidth(sizeWidth.value, frameWidth.value));
+    if ((listWidth.value ?? sizeWidth.value) === sizeWidth.value) return;
+    listWidth.value = sizeWidth.value;
 }
 
 // The engine guards the separator, not the root: the root is where a consumer's listeners land,
@@ -333,15 +351,16 @@ function onSkip(event: MouseEvent): void {
     focusDetail();
 }
 
+const BACK_SELECTOR = '[data-slot="frame-list-detail-back"]';
+
 async function focusBack(): Promise<void> {
     await nextTick();
     // Queried, so that a link door's component that keeps its element to itself is found too.
-    focusTo(
-        detailPane.value?.querySelector<HTMLElement>('[data-slot="frame-list-detail-back"]') ??
-            null,
-    );
+    focusTo(detailPane.value?.querySelector<HTMLElement>(BACK_SELECTOR) ?? null);
 }
 
+// After the update, as the React frame reads it (a layout effect): a focused element the update
+// removed counts as nowhere, in both packages.
 watch(
     () => props.open,
     async (open) => {
@@ -349,10 +368,10 @@ watch(
         if (open) {
             await focusBack();
         } else {
-            await nextTick();
             focusList();
         }
     },
+    { flush: 'post' },
 );
 
 watch(
@@ -363,16 +382,33 @@ watch(
 );
 
 let observer: ResizeObserver | null = null;
+let measured = false;
 function measure(): void {
     const element = root.value;
     if (element === null) return;
-    const next = element.getBoundingClientRect().width;
+    // The content box, which is what the container query reads: a caller's padding or border on
+    // the root is not the frame's width.
+    const style = getComputedStyle(element);
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    const next = element.clientWidth - padding;
     frameWidth.value = next > 0 ? next : undefined;
     const was = stacked.value;
     stacked.value = next > 0 && next < BREAKPOINTS[props.stackBelow];
-    if (!was && stacked.value && props.open) {
-        const active = document.activeElement;
-        if (active !== null && listPane.value?.contains(active)) void focusBack();
+    // The first measure is the frame's first layout, not a change: it moves nothing.
+    const first = !measured;
+    measured = true;
+    if (first || was === stacked.value) return;
+    const active = document.activeElement;
+    const nowhere = active === null || active === document.body;
+    if (stacked.value && props.open) {
+        // The list is about to be hidden under the focus it holds.
+        if (nowhere || (active !== null && listPane.value?.contains(active))) void focusBack();
+    } else if (stacked.value && !props.open) {
+        // The detail (an empty state the caller drew, say) is about to be hidden under it.
+        if (active !== null && detailPane.value?.contains(active)) void nextTick(focusList);
+    } else if (!stacked.value && active !== null && active.matches(BACK_SELECTOR)) {
+        // The back control is drawn only stacked: focus on it would fall to the page.
+        void nextTick(focusDetail);
     }
 }
 onMounted(() => {
@@ -405,6 +441,7 @@ defineExpose({ list: listBody, detail: detailBody, focusList, focusDetail });
             tabindex="-1"
             :aria-label="listLabel"
             :aria-busy="listBusy ? 'true' : undefined"
+            :inert="stacked && open ? true : undefined"
             :class="cn(LIST_PANE, !resizable && LIST_PANE_RULE, open ? stack.hidden : stack.alone)"
             @focusin="onListFocus"
         >
@@ -461,6 +498,7 @@ defineExpose({ list: listBody, detail: detailBody, focusList, focusDetail });
             tabindex="-1"
             :aria-label="detailName"
             :aria-busy="detailBusy ? 'true' : undefined"
+            :inert="stacked && !open ? true : undefined"
             :class="cn(DETAIL_PANE, !open && stack.hidden)"
         >
             <template v-if="open">

@@ -2422,7 +2422,7 @@
             "kind": "function",
             "signature": "(press: FrameSeparatorKey, width: number, bounds: FrameListBounds, direction?: \"ltr\" | \"rtl\") => number | null",
             "value": null,
-            "description": "The list's width after a key press on the separator, or `null` for a key the separator does not take. ArrowLeft and ArrowRight move it `FRAME_LIST_STEP` pixels, `FRAME_LIST_STEP_LARGE` with Shift, following the reading direction: the list is at the start, so the arrow that points away from it widens it (ArrowRight in a left-to-right page, ArrowLeft in a right-to-left one). Home goes to the minimum and End to the maximum. The result is clamped, so at either end a further press answers the same width: the separator clamps, it never wraps."
+            "description": "The list's width after a key press on the separator, or `null` for a key the separator does not take. ArrowLeft and ArrowRight move it `FRAME_LIST_STEP` pixels, `FRAME_LIST_STEP_LARGE` with Shift, following the reading direction: the list is at the start, so the arrow that points away from it widens it (ArrowRight in a left-to-right page, ArrowLeft in a right-to-left one). Home goes to the minimum and End to the maximum. The result is clamped, so at either end a further press answers the same width: the separator clamps, it never wraps. A key pressed with Alt, Ctrl or Meta is the browser's (Alt with ArrowLeft goes back in the history), so it answers `null` too; Shift is the large step."
           }
         ],
         "types": ["FrameListBounds", "FrameListSize", "FrameSeparatorKey"]
@@ -2885,7 +2885,7 @@
           {
             "name": "FRAMES_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ frameListDetailEmptyTitle: string; frameListDetailEmptyText: string; frameListDetailSkip: string; frameListDetailResize: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the frames family reads, with their English defaults."
           },

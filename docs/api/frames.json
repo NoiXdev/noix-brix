@@ -117,7 +117,7 @@
             "type": "LinkTarget",
             "required": false,
             "default": "undefined",
-            "description": "The back control's destination, through the link door; without it the control emits `back`.",
+            "description": "The back control's destination, through the link door. Without it, or when the door can draw no link for it, the control is a button that emits `back`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -533,7 +533,7 @@
             "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The back control's destination, through the link door; without it the control calls `onBack`.",
+            "description": "The back control's destination, through the link door. Without it, or when the door can draw no link for it, the control is a button that calls `onBack`.",
             "kind": "prop",
             "source": "brix"
           },

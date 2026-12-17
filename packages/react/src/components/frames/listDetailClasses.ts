@@ -6,9 +6,12 @@ import type { BreakpointName } from '@noix-dev/brix-core';
  * in the other package, as every family's strings are.
  */
 
-/** The root: a size container, the clip, and under a document-scrolled frame the viewport less the bar. */
+/**
+ * The root: a size container that keeps its width as a flex item too (`w-full`), the clip, and
+ * under a document-scrolled frame the viewport less the bar.
+ */
 export const LIST_DETAIL_ROOT =
-    '@container/frame-list-detail relative flex h-full min-h-0 min-w-0 overflow-hidden in-data-[scroll=document]:sticky in-data-[scroll=document]:top-[var(--brix-frame-bar-height,0px)] in-data-[scroll=document]:h-[calc(100svh-var(--brix-frame-bar-height,0px))]';
+    '@container/frame-list-detail relative flex h-full w-full min-h-0 min-w-0 overflow-hidden in-data-[scroll=document]:sticky in-data-[scroll=document]:top-[var(--brix-frame-bar-height,0px)] in-data-[scroll=document]:h-[calc(100svh-var(--brix-frame-bar-height,0px))]';
 
 /** The list pane: the width the root names, and the rule to the detail unless a separator draws it. */
 export const LIST_PANE =

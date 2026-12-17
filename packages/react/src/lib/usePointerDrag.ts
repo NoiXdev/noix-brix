@@ -76,14 +76,30 @@ export function usePointerDrag(
             live.current.onChange?.(next, previous);
         });
         engine.current = made;
-        const unguard = root.current === null ? null : made.guard(root.current);
         return () => {
-            unguard?.();
             // Final: every listener, the capture, the timer and the document's styles go with it.
             made.destroy();
             if (engine.current === made) engine.current = null;
         };
     }, [root]);
+    // The guard follows the element: registered once it is mounted, moved when the ref points at
+    // another element, and removed when it goes (a handle drawn only sometimes). Checked after
+    // every render, because a ref's change renders nothing of its own; destroying an engine
+    // removes its guards, so a new engine (StrictMode's second run) is guarded afresh.
+    const guarded = useRef<{ engine: PointerDrag; element: Element; undo: () => void } | null>(
+        null,
+    );
+    useEffect(() => {
+        const made = engine.current;
+        const element = root.current;
+        const now = guarded.current;
+        if (now !== null && now.engine === made && now.element === element) return;
+        if (now !== null && now.engine === made) now.undo();
+        guarded.current =
+            made !== null && element !== null
+                ? { engine: made, element, undo: made.guard(element) }
+                : null;
+    });
     return {
         state,
         press(event, id) {

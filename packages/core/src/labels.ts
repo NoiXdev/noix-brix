@@ -1418,6 +1418,11 @@ export interface UiLabels {
     frameListDetailSkip: string;
     /** A resizable `FrameListDetail`'s separator, its accessible name. */
     frameListDetailResize: string;
+    /**
+     * The detail pane's name in the list-detail frame when nothing else names it: an open item
+     * with no `detailLabel`, or a detail that draws no built-in empty state.
+     */
+    frameListDetailDetails: string;
 }
 
 /**

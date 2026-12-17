@@ -75,6 +75,17 @@ describe('frameSeparatorStep', () => {
         expect(frameSeparatorStep({ key: 'ArrowLeft', shiftKey: true }, 340, bounds)).toBe(276);
     });
 
+    it('leaves a key pressed with Alt, Ctrl or Meta to the browser', () => {
+        for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+            for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
+                expect(frameSeparatorStep({ key, [modifier]: true }, 340, bounds)).toBeNull();
+                expect(
+                    frameSeparatorStep({ key, shiftKey: true, [modifier]: true }, 340, bounds),
+                ).toBeNull();
+            }
+        }
+    });
+
     it('follows the reading direction in a right-to-left page', () => {
         expect(frameSeparatorStep({ key: 'ArrowLeft' }, 340, bounds, 'rtl')).toBe(356);
         expect(frameSeparatorStep({ key: 'ArrowRight' }, 340, bounds, 'rtl')).toBe(324);

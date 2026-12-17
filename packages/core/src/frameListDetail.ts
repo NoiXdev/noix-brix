@@ -67,6 +67,9 @@ export function clampFrameListWidth(width: number, frameWidth?: number): number 
 export interface FrameSeparatorKey {
     key: string;
     shiftKey?: boolean;
+    altKey?: boolean;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
 }
 
 /**
@@ -75,7 +78,9 @@ export interface FrameSeparatorKey {
  * Shift, following the reading direction: the list is at the start, so the arrow that points away
  * from it widens it (ArrowRight in a left-to-right page, ArrowLeft in a right-to-left one). Home
  * goes to the minimum and End to the maximum. The result is clamped, so at either end a further
- * press answers the same width: the separator clamps, it never wraps.
+ * press answers the same width: the separator clamps, it never wraps. A key pressed with Alt,
+ * Ctrl or Meta is the browser's (Alt with ArrowLeft goes back in the history), so it answers
+ * `null` too; Shift is the large step.
  */
 export function frameSeparatorStep(
     press: FrameSeparatorKey,
@@ -83,6 +88,7 @@ export function frameSeparatorStep(
     bounds: FrameListBounds,
     direction: 'ltr' | 'rtl' = 'ltr',
 ): number | null {
+    if (press.altKey || press.ctrlKey || press.metaKey) return null;
     const hold = (next: number): number => Math.min(bounds.max, Math.max(bounds.min, next));
     const step = press.shiftKey ? FRAME_LIST_STEP_LARGE : FRAME_LIST_STEP;
     const widen = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';

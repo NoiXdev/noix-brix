@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FrameListDetail } from './FrameListDetail';
 import { STACK } from './listDetailClasses';
@@ -24,6 +26,12 @@ beforeEach(() => {
         const width = this.matches(ROOT) ? frame : 0;
         const box = { left: 0, top: 0, width, height: 600, right: width, bottom: 600 };
         return { ...box, x: 0, y: 0, toJSON: () => box } as DOMRect;
+    });
+    // The frame reads its content box (`clientWidth` less padding), as the container query does.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return this.matches(ROOT) ? frame : 0;
     });
     vi.stubGlobal(
         'ResizeObserver',
@@ -147,13 +155,18 @@ describe('FrameListDetail', () => {
         });
 
         it.each([{ listBusy: true }, { emptyHidden: true }])(
-            'draws none with %o, and leaves the detail unnamed',
+            'draws none with %o, and names the detail "Details"',
             (props) => {
                 const detail = frameOf(props).get(DETAIL);
                 expect(detail.querySelector('h2')).toBeNull();
-                expect(detail.hasAttribute('aria-label')).toBe(false);
+                expect(detail.getAttribute('aria-label')).toBe('Details');
             },
         );
+
+        it('names the detail "Details" when the empty prop replaces the empty state', () => {
+            const { get } = frameOf({ empty: <p>Pick a bike</p> });
+            expect(get(DETAIL).getAttribute('aria-label')).toBe('Details');
+        });
     });
 
     it('sets aria-busy on the busy pane only', () => {
@@ -176,6 +189,10 @@ describe('FrameListDetail', () => {
                 'Add a note',
             );
             expect(detail.textContent).toContain('Front brake pads worn');
+        });
+
+        it('names an open detail "Details" without detailLabel', () => {
+            expect(frameOf({ open: true }).get(DETAIL).getAttribute('aria-label')).toBe('Details');
         });
 
         it('draws the skip link first in the list, only side by side, and it moves focus', () => {
@@ -217,6 +234,15 @@ describe('FrameListDetail', () => {
             expect(onNavigate).toHaveBeenCalledWith('/jobs', expect.anything());
         });
 
+        it('draws a button that calls onBack for a backTo the door cannot draw', () => {
+            const onBack = vi.fn();
+            const { get } = frameOf({ open: true, backTo: { name: 'jobs' }, onBack });
+            const back = get(BACK);
+            expect(back.tagName).toBe('BUTTON');
+            fireEvent.click(back);
+            expect(onBack).toHaveBeenCalledTimes(1);
+        });
+
         it('hides the head of a detail with no head row side by side, and shows it stacked', () => {
             const head = frameOf({ open: true }).get(`${DETAIL} [data-slot="frame-pane-head"]`);
             expect(head.classList).toContain('hidden');
@@ -235,11 +261,57 @@ describe('FrameListDetail', () => {
             expect(get(LIST).querySelectorAll('[data-job]')).toHaveLength(3);
         });
 
+        it('makes the hidden pane inert once it has measured itself stacked, and only then', () => {
+            const { get, setProps } = frameOf({ open: true });
+            expect(get(LIST).hasAttribute('inert')).toBe(false);
+            expect(get(DETAIL).hasAttribute('inert')).toBe(false);
+            resize(500);
+            expect(get(LIST).hasAttribute('inert')).toBe(true);
+            expect(get(DETAIL).hasAttribute('inert')).toBe(false);
+            setProps({ open: false });
+            expect(get(LIST).hasAttribute('inert')).toBe(false);
+            expect(get(DETAIL).hasAttribute('inert')).toBe(true);
+            resize(900);
+            expect(get(DETAIL).hasAttribute('inert')).toBe(false);
+        });
+
+        it("reads the root's content box, as the container query does", () => {
+            frame = 800;
+            const { get } = frameOf({ open: true, style: { padding: '0 20px' } });
+            // 800 less 40px of padding is 760, under the 768px of md.
+            expect(get(LIST).hasAttribute('inert')).toBe(true);
+        });
+
+        it('keeps its width as a flex item', () => {
+            expect(frameOf().get(ROOT).classList).toContain('w-full');
+        });
+
         it.each(['sm', 'lg', 'xl', '2xl'] as const)('stacks below %s when asked', (stackBelow) => {
             const { get } = frameOf({ stackBelow, open: true });
             expect(get(LIST).className).toContain(STACK[stackBelow].hidden);
             expect(get(BACK).className).toContain(STACK[stackBelow].stacked);
         });
+    });
+
+    it('hydrates an open, resizable frame with a stored width without a mismatch, then measures', async () => {
+        frame = 500;
+        const tree = element({ open: true, resizable: true, listWidth: 400 });
+        const html = renderToString(tree);
+        expect(html).not.toContain('inert');
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        document.body.append(container);
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const recoverable = vi.fn();
+        let root: ReturnType<typeof hydrateRoot> | undefined;
+        await act(async () => {
+            root = hydrateRoot(container, tree, { onRecoverableError: recoverable });
+        });
+        expect(recoverable).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        // Measured after hydration: stacked, so the list is inert from now on.
+        expect(container.querySelector(LIST)!.hasAttribute('inert')).toBe(true);
+        act(() => root!.unmount());
     });
 
     describe('focus in a stacked frame', () => {
@@ -299,6 +371,27 @@ describe('FrameListDetail', () => {
             expect(document.activeElement).toBe(row);
             resize(500);
             expect(document.activeElement).toBe(get(BACK));
+        });
+
+        it('moves focus on the back control to the detail pane when the frame widens', () => {
+            frame = 500;
+            const { get } = frameOf({ open: true });
+            act(() => get(BACK).focus());
+            resize(900);
+            expect(document.activeElement).toBe(get(DETAIL));
+        });
+
+        it('moves focus in a drawn empty detail to the list when the frame narrows', () => {
+            const { get } = frameOf({
+                empty: (
+                    <button type="button" data-new="">
+                        New job
+                    </button>
+                ),
+            });
+            act(() => get('[data-new]').focus());
+            resize(500);
+            expect(document.activeElement).toBe(get('[data-job="W-1043"]'));
         });
     });
 
@@ -421,6 +514,33 @@ describe('FrameListDetail', () => {
             expect(onListWidthChange).toHaveBeenCalledWith(400);
         });
 
+        it('puts the size back on a double click while the frame draws the stored width clamped', () => {
+            const onListWidthChange = vi.fn();
+            const { get } = frameOf({ resizable: true, listWidth: 460, onListWidthChange });
+            resize(700);
+            expect(width(get)).toBe('340px');
+            fireEvent.doubleClick(get(SEPARATOR));
+            expect(onListWidthChange.mock.calls).toEqual([[340]]);
+            cleanup();
+            const sized = vi.fn();
+            const other = frameOf({ resizable: true, listWidth: 340, onListWidthChange: sized });
+            fireEvent.doubleClick(other.get(SEPARATOR));
+            expect(sized).not.toHaveBeenCalled();
+        });
+
+        it('leaves a key pressed with Alt, Ctrl or Meta to the browser', () => {
+            const onListWidthChange = vi.fn();
+            const { get } = frameOf({ resizable: true, onListWidthChange });
+            for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+                for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+                    const unhandled = fireEvent.keyDown(get(SEPARATOR), { key, [modifier]: true });
+                    expect(unhandled).toBe(true);
+                }
+            }
+            expect(onListWidthChange).not.toHaveBeenCalled();
+            expect(width(get)).toBe('340px');
+        });
+
         describe('by pointer', () => {
             const wait = (ms = 5) => new Promise<void>((resolve) => setTimeout(resolve, ms));
             const pointer = (type: string, x: number) =>
@@ -482,6 +602,39 @@ describe('FrameListDetail', () => {
                 expect(during).toBe('280px');
                 expect(width(get)).toBe('340px');
                 expect(onListWidthChange).not.toHaveBeenCalled();
+            });
+
+            it('guards a separator drawn after mount, and lets it go when it goes', async () => {
+                const { get, setProps, container } = frameOf();
+                setProps({ resizable: true });
+                await act(() => wait());
+                const separator = get(SEPARATOR);
+                act(() => {
+                    separator.dispatchEvent(
+                        new PointerEvent('pointerdown', {
+                            bubbles: true,
+                            cancelable: true,
+                            pointerId: 2,
+                            pointerType: 'touch',
+                            isPrimary: true,
+                            button: 0,
+                            buttons: 1,
+                            clientX: 340,
+                            clientY: 300,
+                        }),
+                    );
+                });
+                const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+                separator.dispatchEvent(menu);
+                // A held touch on the handle opens no menu: the engine's guard is on it.
+                expect(menu.defaultPrevented).toBe(true);
+                act(() => {
+                    window.dispatchEvent(
+                        new PointerEvent('pointercancel', { pointerId: 2, pointerType: 'touch' }),
+                    );
+                });
+                setProps({ resizable: false });
+                expect(container.querySelector(SEPARATOR)).toBeNull();
             });
 
             it('drags the other way in a right-to-left frame', async () => {
