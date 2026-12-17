@@ -6189,8 +6189,8 @@ band and the reload bar), to be measured or recorded where the family ships.
 
 ## Stage 10: list and detail (`stage-10-list-detail.html`, 2026-12-17)
 
-**Status: approved by the owner on 2026-12-17, with all ten of the page's recommendations, and not
-built yet**: flush panes and a rule (L1 A); `fill` on `FrameSidebar`, additive and with its own
+**Status: approved by the owner on 2026-12-17, with all ten of the page's recommendations, and
+built on 2026-12-17 in both packages**: flush panes and a rule (L1 A); `fill` on `FrameSidebar`, additive and with its own
 test, as the seam, rather than the frame cancelling the region's padding; no boxed content width
 under `fill`; `resizable` as an opt-in, the width a model the caller stores and no storage in the
 frame (ADR 0017); the phone's back control a link through the door (`backTo`) by default, `@back`
@@ -6207,4 +6207,45 @@ frame (L7 A); a skip link and named regions; and `FrameListDetail`, `fill` on `F
 four labels as tabled. The page's banner now says so; its section tags still read "proposed", as
 the page was drawn. **No figure on it was computed for it**: the pairings it names as new (a
 badge's tone wash over a chosen row's `--muted` and over a hovered row's 50% wash, the inset
-`--ring` on both) are to be measured or recorded where the frame ships.
+`--ring` on both) are now entries where the gate can spell them (CLAUDE.md, invariant 3, "the
+list-detail frame"); the badge on a hovered row is a wash over a wash and is in
+`docs/residuals.md`.
+
+**What the shipped parts do differently from the page** (`FrameListDetail` and `FrameSidebar`'s
+`fill`, both packages):
+
+- **The stacking is a table of class strings per `stackBelow` name** (`frames/listDetailClasses.ts`,
+  restated in each package), because a container query's width has to be a literal Tailwind can
+  read. Every name of core's `BREAKPOINTS` has its row; the page draws `md` only.
+- **The detail's head is drawn while an item is open even with no `detail-head`**, because it
+  holds the back control; side by side it is then hidden (`hidden`, and `inline-flex` below the
+  breakpoint), so a wide frame draws no empty head. The page draws the head with a row in both.
+- **The back control is a button that emits `back` (React `onBack`) whenever no link can be
+  drawn**: with no `backTo`, as the page says, and also with a `backTo` the link door cannot draw
+  (a route object with no way to an address), so the stacked detail always has its way out. The
+  React frame takes `onNavigate` for it, as `PageHeader`'s back link does.
+- **Focus is moved only while it is in the frame or nowhere** (on `body`): the page's table says
+  when it moves, and this is what "never stolen" was taken to mean. The way back into the list
+  looks for the element that last held focus in the list pane, then a row with `aria-current` or
+  `aria-selected="true"` in the list body, then the pane itself, which takes focus
+  (`tabindex="-1"`) as the detail pane does for the skip link and `focusDetail()`.
+- **The separator's focus ring is drawn on the grip**, as the page draws it (the recipe's ring and
+  gap, through a `group-focus-visible` variant), not on the 1px rule, which takes the hovered and
+  dragged look (`--ring`, and a 1px ring of it) instead. Its reach is 4px either side of the rule
+  (a `before` element).
+- **A key at an end writes nothing**: Home at the minimum, or an arrow clamped at an end, leaves
+  the width as it was and emits no `update:listWidth` (React calls no `onListWidthChange`), in both
+  packages, so a caller that stores the width is not written to for nothing.
+- **A frame narrower than the width allows draws the width clamped and writes nothing back**: the
+  caller's stored width stays the reader's preference, and a wider frame draws it again.
+  `aria-valuemax` follows the frame, down to 240 when the frame has less than 600px.
+- **The pointer engine guards the separator, not the root**, because the root is where a
+  consumer's listeners land, and the engine's guard adds listeners of its own (a touch's held
+  `contextmenu`, a `touchmove`). A touch press becomes a drag after the engine's 250ms hold, as on
+  the board and the sortable list; the separator is `touch-none`, so the page does not scroll
+  under it meanwhile.
+- **Under a frame that scrolls as a document** the list-detail frame finds the mode itself, from
+  the `data-scroll="document"` the sidebar frame writes on its root (`in-data-[scroll=document]:`),
+  and takes the viewport less the bar and sticks under it, as the page says; a caller sets nothing.
+- **The skip link takes `z-10`**, the separator's layer, rather than a layer of its own: it is
+  inside the list pane and never meets the separator.

@@ -751,7 +751,8 @@ navigator's `--ring` against `--muted` entry (3.01 at worst), whose site names t
 frame itself draws was an entry already and names it: the rule between the panes (`--border`
 against the page, recorded at 1.26-1.57), the separator's grip (`--muted-foreground` against the
 page, 4.74), its focus ring and its hovered rule (`--ring` against the page, 3.28), and the back
-control (`--muted-foreground` on the page, 4.73, and `--foreground` under the pointer). A badge on a
+control (`--muted-foreground` on the page, 4.73, and `--foreground` under the pointer), and the
+skip link (`--primary-on-wash` plain on its own `--background`, 5.79). A badge on a
 hovered row's 50% wash is a wash over a wash and has no spelling (`docs/residuals.md`). Figures are
 the gate's own, pair path for the pairs and indicator path for the indicator, in all three themes
 and both dark preludes.
@@ -1972,6 +1973,9 @@ third has a second axis that moves **between lists**, and that axis has no end t
   the last row in both. `ResultWindow` clamps as well, in both packages; it always highlights a
   row while it shows rows, so it has no arrival from nothing. `MultiSelect` and the tag input's
   suggestion list clamp too, with the same arrival, in both packages.
+  `FrameListDetail`'s separator is a one-value control and clamps the same way: ArrowLeft and
+  ArrowRight in the reading direction stop at 240px and at what leaves the detail 360px, and a
+  key at an end writes nothing, in both packages.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
@@ -2380,7 +2384,8 @@ code:
   address, `mailto:`, `tel:`, a `target` other than `_self` and a download are always a plain
   anchor. With no door the Vue families draw the registered `RouterLink` as before, and the
   React ones a plain anchor. `NavSidebar` (and a lone `NavItem`), `Breadcrumbs`, `StatTile`,
-  `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`) and `ToastHost` also take
+  `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`), `FrameListDetail` (its back
+  control, `backTo`) and `ToastHost` also take
   `onNavigate(to, event)` in React, an override of the door for a string `to`: called for a
   primary press without modifier keys on a link with `to` and no `target` other than `_self`,
   after the consumer's own `onClick` and not when that prevented the default. The consumer cancels

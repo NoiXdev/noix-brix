@@ -900,11 +900,18 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   Pair it with `createUpdateCheck`, which returns a store: `available` is a plain getter and
   `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`. The
   section "Showing `UpdateNotice`" below wires the two together.
-- `Frames`: three page layouts, `FrameSplit`, `FrameSidebar` and `FrameCentred`, whose regions are
-  props that take a node. `FrameSplit` is a `brand` region beside a `form` region, 55 to 45, and
-  stacks below 640px of its own width; `FrameSidebar` is a `bar` over a `nav` column beside a
-  scrolling `children` region, with a `footer`; `FrameCentred` is a sticky `bar`, one column of
-  `children` at a `width` of `narrow`, `default` or `wide`, and a `footer`. A region given nothing
+- `Frames`: four page layouts, `FrameSplit`, `FrameSidebar`, `FrameCentred` and
+  `FrameListDetail`, whose regions are props that take a node. `FrameSplit` is a `brand` region
+  beside a `form` region, 55 to 45, and stacks below 640px of its own width; `FrameSidebar` is a
+  `bar` over a `nav` column beside a scrolling `children` region, with a `footer`, and with `fill`
+  it hands that region to a pane frame (no padding, no scroll, the whole height); `FrameCentred` is
+  a sticky `bar`, one column of `children` at a `width` of `narrow`, `default` or `wide`, and a
+  `footer`. `FrameListDetail` is a list pane beside a detail pane, each a named region with a head,
+  a scrolling body and a foot (`listHead`, `list`, `listFoot`, `detailHead`, `detail`,
+  `detailFoot`): the list at a `listSize` of 280, 340 or 400px, or, with `resizable`, at a width
+  the separator sets (`listWidth`, `onListWidthChange`, `defaultListWidth`; storing it is yours),
+  an empty detail while nothing is `open`, and below `stackBelow` of its own width one pane at a
+  time, the detail with a back control to `backTo` (or `onBack`). A region given nothing
   to draw (`null`, `undefined`, `false`, an empty or whitespace-only string, an empty fragment)
   leaves no element behind. A component that renders nothing still counts as content.
 - `Table`: nine parts that draw an ordinary table: `Table` (in its scrolling container;

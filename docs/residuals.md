@@ -6255,3 +6255,30 @@ frame"). This one is not:
 
 **Repair:** the ground spelled as a wash for a pair, the repair the card list and the presence
 family name too.
+
+## List-detail frame: what no browser has seen
+
+`FrameListDetail` and `FrameSidebar`'s `fill` were built without a browser: every suite runs in
+jsdom, which lays nothing out and evaluates no container query. What follows is held by class
+names and by the logic's suites, and has not been looked at:
+
+- **The container query.** That a frame narrower than `stackBelow` stacks, that the hidden pane
+  is `invisible` and out of the flow, that the back control and the stacked head appear and the
+  separator and the skip link go: class strings, not a reading. So is a frame in a narrow column
+  on a wide window.
+- **The separator by pointer and by touch.** The drag runs through core's engine with synthetic
+  pointer events; a real drag that leaves the window, the capture, the `col-resize` cursor, a
+  touch's 250ms hold and a pen are unseen. No control-size rule was added for the separator: the
+  page draws none, so its reach is the 9px of the rule and its `before` element at the touch size
+  too. Whether a touch needs a wider reach is the owner's.
+- **The guard after mount.** The engine's guard is registered on the separator as the frame
+  mounts; a frame that turns `resizable` on later has no guard (no held-touch `contextmenu`
+  guard, no `touchmove` stop), though the separator's `touch-none` still keeps the page from
+  scrolling under a finger.
+- **Focus in a real browser.** The moves are tested in jsdom, where a hidden element keeps focus;
+  a browser blurs an element that turns `invisible`, which the React frame reads before (a layout
+  effect) and the Vue frame reads before (a `pre` watcher). Neither has been seen to do so.
+- **The grip's ring, the hovered rule and the skip link** are drawn from the page's figures and
+  entries (CLAUDE.md, invariant 3), and were not measured on a rendered page in any theme.
+- **Server render and hydration** of the Vue frame are held by the example suites (the family's
+  example draws it); the React package makes no server promise.
