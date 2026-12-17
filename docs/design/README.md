@@ -6129,8 +6129,8 @@ What each section proposes:
 
 ## Stage 10: table cards (`stage-10-table-cards.html`, 2026-12-17)
 
-**Status: approved by the owner on 2026-12-17, with all nine of the page's recommendations, and not
-built yet**: a prop on `DataTable`, `cardsBelow`, with the card list a private part of the family
+**Status: approved by the owner on 2026-12-17, with all nine of the page's recommendations, and
+built on 2026-12-17 in both packages**: a prop on `DataTable`, `cardsBelow`, with the card list a private part of the family
 (`DataTableCards.vue`) that the table draws in its place; the script swap on the breakpoint,
 without `initial`, so a server and jsdom draw the table and a client mount that is not hydrating
 draws the cards in its first render; the viewport's width, a breakpoint name or a media query
@@ -6149,6 +6149,37 @@ page's banner now says so; its section tags still read "proposed", as the page w
 figure on it was computed for it**: the grounds it names as unmeasured are the table's own today
 (a status badge on the hovered, chosen or menu-open wash, the inset ring under `flush`, the group
 band and the reload bar), to be measured or recorded where the family ships.
+
+**What the shipped parts do differently from the page** (the data table, both packages):
+
+- **No private `DataTableCards` part.** The table draws the cards itself, from one place (render
+  functions in the Vue family, plain functions in the React one), because a card carries every
+  state a row does (the stop, the washes, the press, the menu, the keys, the panel) and that state
+  is the table's. A card is an `li` with the row's `data-testid="data-table-row"`,
+  `data-row-key` and `data-body-row`, so the row keyboard and the focus rules walk cards unchanged,
+  across the groups' nested lists.
+- **The sort control is the outline `Button`, found by `data-testid="data-table-sort-control"`**
+  rather than by a slot of its own: it keeps `data-slot="button"`, which is what the touch size's
+  button rule reaches. Its glyph is up and down chevrons where the page draws an arrow pair, and a
+  caller replaces it (`sort-icon` slot, `sortIcon` prop). Its menu is the sort head's, with
+  `data-table-sort-<column>-<direction>` rows and Clear sort except under `asc-desc`.
+- **The column menu keeps its glyph through a new `compact` prop on `ColumnMenu`**, which names the
+  trigger `tableColumns` and gives it `data-slot="column-menu-trigger"`, the touch rule's target.
+  The table passes it only while it draws cards, so the table's own trigger is unchanged.
+- **A column with an empty label**, which the page does not draw, goes under the fields with no
+  term (`data-table-card-extra`), since a `dt` with nothing in it names nothing.
+- **The cell slot is told the layout** (`layout: 'table' | 'card'`), so a caller can draw a
+  shorter value on a card without a second slot; the page names no mechanism for it.
+- **The caret's 48px target is a wrapper** (`data-table-card-caret`) the touch rule grows, because
+  `ExpandCaret` takes no slot and every pinned table snapshot would move with one.
+- **The washes are one opaque mix**, `color-mix(in oklab, var(--muted) 50%, var(--card))`, so a
+  hovered, chosen or menu-open card reads the same over the page and over a card. A flush card's
+  inset ring over it is the contract's indicator entry (3.15 at worst, noix light).
+- **The density steps the page leaves open are interpolated**: `compact` sits between the page's
+  normal and dense (10px block padding, 8px between lines, 2px between fields), and `comfortable`
+  pads 16px on every side.
+- **Focus crosses the swap**: a row or a card that holds focus when the viewport crosses the
+  breakpoint hands it to the same row in the other layout, else to the stop at its position.
 
 ## Stage 10: list and detail (`stage-10-list-detail.html`, 2026-12-17)
 

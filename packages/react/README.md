@@ -932,7 +932,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   column key; `actions` and `expanded` are render functions of `{ row }` whose presence draws
   their column, `group` is one of `{ groupKey, rows, collapsed }`, and `toolbar` is one of
   `{ columnMenu }` where you place the menu you are handed. `expandIcon`, `columnsIcon`,
-  `chevronIcon` and `searchIcon` draw your own glyphs. Escape collapses the expanded rows and
+  `chevronIcon` and `searchIcon` draw your own glyphs. `cardsBelow` (a breakpoint name or a media
+  query) draws the rows as a list of cards while the viewport is narrower: a title
+  (`cardTitleColumn`, carrying the row link), a status (`cardStatusColumn`), a labelled field per
+  drawn column unless the column says `card: false`, one sort button in the toolbar (`sortIcon`
+  draws its glyph) and the select-all box with its words; `cells` is told the `layout` it draws
+  for. A tree stays a table; set the touch control size on a phone for 48px targets. On the server
+  and in the first render of a hydrated page the table is drawn. Escape collapses the expanded rows and
   stops there: inside a `Dialog` one Escape collapses them and leaves the dialog open, and the
   next one closes it. To do that the table cancels an Escape aimed inside it, from a listener on
   `window`, for as long as any row is expanded, so a handler of yours inside the table sees that

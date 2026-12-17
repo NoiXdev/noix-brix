@@ -6209,3 +6209,26 @@ Three are not, and one size depends on the host:
 
 **Repair:** the ground spelled as a wash for an indicator, which the presence family and the
 calendar's today ring want too.
+
+## Data table cards: what the contract cannot spell, and what no browser has seen
+
+The card list's grounds are entries wherever the gate can name them (CLAUDE.md, invariant 3, "the
+data table's cards"). These are not, and the family was built without a browser:
+
+- **A status on a card's wash.** A hovered, chosen or menu-open card is the opaque 50% `--muted`
+  mix over `--card`, and a badge in the status slot is its own 10% tone wash over that mix: a wash
+  over a wash, which no entry can spell. The badge's tones are entries over a card.
+- **A non-flush card's outset ring over the page.** The ring is `--ring` against the page and
+  against a card, both entries; a card that a caller sets on another surface is that caller's.
+- **The table's column menu trigger under the touch size.** The trigger carries
+  `data-slot="column-menu-trigger"` only while the table draws cards (`compact`), so in the table
+  layout no touch rule reaches it, as none did before. Naming it there as well would move every
+  pinned table snapshot that draws the column menu.
+- **No browser has drawn the cards.** The swap, the focus across it, the touch targets and the
+  density steps are held by jsdom suites and by the stylesheet's own tests; the wrap of a long title
+  beside a status and a kebab, the ring's room inside a scrolling ancestor and a right-click from a
+  pen are not measured.
+
+**Repair:** the ground spelled as a wash for an indicator and for a pair, which the presence family,
+the month navigator and the calendar's today ring want too; and a sweep of the card section in the
+playground, in all three themes, both modes and the four table densities.

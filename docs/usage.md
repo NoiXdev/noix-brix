@@ -429,6 +429,11 @@ same.
   `timeZone`), the calendar view (`timeZone`, `now`; its today and now line follow the clock) and
   the month navigator (`timeZone`, `now`; its today follows the clock).
 
+- **A layout that follows the viewport switches after hydration.** A family that draws another
+  structure on one side of a breakpoint draws what the server drew in the first client render of
+  a hydrated page, and switches once the page has mounted. The data table's `cardsBelow` draws the
+  table on the server, so a table that draws cards on a phone shows its table for that first
+  paint; a page that must not can render it on the client only.
 - **Raise toasts on the client.** Where there is no document, `toast()` and its siblings do
   nothing, with one warning per process in development, because the queue would be shared by
   every request. Raise a toast from an event handler or after mount.
