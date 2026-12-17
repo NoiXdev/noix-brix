@@ -6172,12 +6172,13 @@ againstOver, againstMix)`, which the calendar's today ring wants too), and `pars
   before 120, Safari before 15.4) draws no cut in development, and in production only where the
   consumer's build prefixes. Nothing here can change that short of writing the prefixed property
   too, which `parity:check` would hold in both packages.
-- **Not seen in a real browser.** The cut-out, the badge's glyphs, the chip's fold at compact and
-  dense density and the group's overlap were checked in jsdom, by the class strings and by the
-  production CSS output, and not drawn in a browser by this slice: not in Chromium, and not in
-  Safari or Firefox, where a mask's antialiasing at the half-pixel edge and the `rtl:` twins are the
-  parts most likely to differ (ADR 0038). The playground's contrast walk was not run over either
-  presence page.
+- **Seen in one browser, in two theme and mode pairs.** The controller looked at the Vue page in
+  Chromium, noix light, and at the React page in Chromium, kingfisher dark: the badges, the
+  cut-outs on a hovered navigation row, the chips, the stack and the fold in a dense table drew as
+  the approved page does. Nothing was looked at in graphite, in Safari or Firefox, where a mask's
+  antialiasing at the half-pixel edge is the part most likely to differ, in a right-to-left page,
+  where the `rtl:` twins are checked only as class strings (ADR 0038), or over a photograph. The
+  playground's contrast walk was not run over either presence page.
 - **A picture under the cut-out.** The mask clips the picture with the face, so a picture loses the
   same crescent the initials do. Whether a face in a picture reads well with a bite out of its
   bottom end at 22px was not looked at in a browser.

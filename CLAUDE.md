@@ -2103,7 +2103,7 @@ code:
   lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). And
   `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them (read from the React code, not probed), where a Vue fallthrough can (measured on `Button`, `Switch`,
+  consumer cannot overwrite them (read from the React code, not probed; one private part spreads its caller's props after its own `data-slot`, the presence family's `AvatarFace`, so the chip can name its face `presence-chip-face`, and it is no precedent for a public part), where a Vue fallthrough can (measured on `Button`, `Switch`,
   `Rating`, the `Tabs` root and `MenuItem`; the `role`, `type`, `aria-*` state and `data-state`
   the engine writes on `Checkbox` and `SelectTrigger` survive a Vue fallthrough), except on a popover trigger: the
   Vue `PopoverPanel` takes `aria-expanded`, `aria-controls` and `data-state` off its trigger

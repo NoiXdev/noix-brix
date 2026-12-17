@@ -6024,8 +6024,9 @@ What each section proposes:
 
 **What the shipped parts do differently from the page:** recorded below as each family lands.
 
-**The Vue family** (`packages/vue/src/components/presence/`), read against the page and not yet
-looked at in a browser:
+**The Vue family** (`packages/vue/src/components/presence/`), read against the page and looked at
+in a browser once, by the controller: the Vue page in Chromium, noix light (see the React line
+below for what was and was not seen):
 
 - The badge sits at the bottom **end** (`end-0`), and each cut-out mask has an `rtl:` twin, so in
   a right-to-left page the badge and the cut move to the bottom start together; the page drew the
@@ -6047,3 +6048,12 @@ looked at in a browser:
 - A picture that fails leaves the initials; a failure before hydration is read from the image on
   mount. The initials stay under a loaded picture, so a picture with transparent areas shows them
   through it (`docs/residuals.md`).
+
+**The React family** (`packages/react/src/components/presence/`) draws the same markup from the same
+class strings, every point above included: rendered side by side over 189 cases in English, German
+and Polish, the two trees are identical apart from the tooltip engine's attribute on a titled
+chip's root (`data-grace-area-trigger`, which the Vue engine writes and Radix does not). The
+controller looked at the React page in Chromium, kingfisher dark, and at the Vue page in Chromium,
+noix light: the badges, the cut-outs on a hovered navigation row, the chips, the stack and the
+fold in a dense table drew as the page does. Nothing was looked at in graphite, in Safari or
+Firefox, in a right-to-left page or over a photograph.
