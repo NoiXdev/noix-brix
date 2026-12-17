@@ -728,6 +728,8 @@ export interface CalendarText {
     weekday(day: string): string;
     /** The full date of a day: "Wednesday 9 December". */
     dayName(day: string): string;
+    /** The full date of a day with its year: "Wednesday, 9 December 2026". */
+    fullDate(day: string): string;
     /** A day and month: "9 December". */
     day(day: string): string;
     /** The number of a day in its month, in the language's digits and nothing else: "9". */
@@ -746,7 +748,7 @@ export interface CalendarText {
  * Gregorian, so every date is written in the Gregorian calendar whatever the language's own
  * calendar is (a Persian or a Buddhist year would name a different month over the same days),
  * and in the language's own digits, in headings and day numbers alike. Build it once per language
- * and zone: it holds nine formatters.
+ * and zone: it holds ten formatters.
  */
 export function calendarText(locale: string, timeZone?: string): CalendarText {
     const zone = readZone(timeZone);
@@ -756,6 +758,7 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
     const range = day({ day: 'numeric', month: 'long', year: 'numeric' });
     const weekday = day({ weekday: 'short' });
     const full = day({ weekday: 'long', day: 'numeric', month: 'long' });
+    const fullYear = day({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const short = day({ day: 'numeric', month: 'long' });
     const dayNumber = day({ day: 'numeric' });
     const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
@@ -777,6 +780,7 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         },
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),
         dayName: (d) => full.format(dayToUtc(readDay(d))),
+        fullDate: (d) => fullYear.format(dayToUtc(readDay(d))),
         day: (d) => short.format(dayToUtc(readDay(d))),
         // The `day` part alone: some languages write a suffix after it ("9日", "9일").
         dayNumber: (d) =>

@@ -676,5 +676,6 @@
   "presenceManual": "ustawiony ręcznie",
   "presenceName": "{name}, {state}",
   "avatarGroupMore": "+{count}",
-  "avatarGroupSummary": "{names} i pozostali: {count}"
+  "avatarGroupSummary": "{names} i pozostali: {count}",
+  "monthNavigatorMarked": "ma wydarzenia"
 }

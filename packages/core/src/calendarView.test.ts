@@ -615,6 +615,7 @@ describe('the calendar text', () => {
         expect(text.title('week', '2026-12-09', 1)).toMatch(/^7\s*–\s*13 December 2026$/);
         expect(text.weekday('2026-12-09')).toBe('Wed');
         expect(text.dayName('2026-12-09')).toBe('Wednesday 9 December');
+        expect(text.fullDate('2026-12-09')).toBe('Wednesday, 9 December 2026');
         expect(text.time('2026-12-09T10:30:00Z')).toBe('11:30');
     });
 

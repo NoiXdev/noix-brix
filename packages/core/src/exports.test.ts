@@ -279,6 +279,22 @@ describe('package exports', () => {
         }
     });
 
+    it("offers the month navigator's grid, keys and marks from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'addMonths',
+            'calendarGridKey',
+            'calendarMarks',
+            'calendarMonthOf',
+            'monthBand',
+            'monthGrid',
+            'readMonthMarks',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.MONTH_NAVIGATOR_LABELS)).toContain('monthNavigatorMarked');
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

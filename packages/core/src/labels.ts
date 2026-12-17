@@ -40,6 +40,7 @@ import { cleanUiLabels } from './labels/merge';
 import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
+import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
@@ -285,23 +286,23 @@ export interface UiLabels {
     segmentedBarPart: string;
     /** The calendar view's Today button, and the badge on today's agenda heading. */
     calendarViewTodayLabel: string;
-    /** Read in a day cell's name on today, between the date and the count. */
+    /** Read in a day's name on today, between the date and the count, in the calendar view and the month navigator. */
     calendarViewToday: string;
-    /** The calendar view's previous button in the month view. */
+    /** The calendar view's previous button in the month view, and the month navigator's. */
     calendarViewPreviousMonth: string;
-    /** The calendar view's next button in the month view. */
+    /** The calendar view's next button in the month view, and the month navigator's. */
     calendarViewNextMonth: string;
     /** The calendar view's previous button in the week and agenda views. */
     calendarViewPreviousWeek: string;
     /** The calendar view's next button in the week and agenda views. */
     calendarViewNextWeek: string;
-    /** An ISO week number beside a week's title, and the week column's heading; `{n}` is the number. */
+    /** An ISO week number beside a week's title, and a week number's name in a month; `{n}` is the number. */
     calendarViewWeekNumber: string;
     /** The name of the calendar view's view switch. */
     calendarViewViews: string;
     /** The view switch's month option. */
     calendarViewMonth: string;
-    /** The view switch's week option. */
+    /** The view switch's week option, and the hidden heading of a month's week number column. */
     calendarViewWeek: string;
     /** The view switch's agenda option. */
     calendarViewAgenda: string;
@@ -309,9 +310,9 @@ export interface UiLabels {
     calendarViewAllDay: string;
     /** The button of a crowded day that opens the rest; `{count}` is how many are not drawn. */
     calendarViewMore: string;
-    /** Read in a day cell's name; `{count}` is the number of events, two or more. */
+    /** Read in a day's name; `{count}` is the number of events, two or more. */
     calendarViewEvents: string;
-    /** Read in a day cell's name when it holds one event. */
+    /** Read in a day's name when it holds one event. */
     calendarViewEvent: string;
     /** The title of an agenda with no events in its range. */
     calendarViewEmptyTitle: string;
@@ -1401,6 +1402,8 @@ export interface UiLabels {
     avatarGroupMore: string;
     /** An `AvatarGroup`'s printed sentence; `{names}` are the shown first names, `{count}` the rest. */
     avatarGroupSummary: string;
+    /** Read in a `MonthNavigator` day's name when its mark gives no count. */
+    monthNavigatorMarked: string;
 }
 
 /**
@@ -1417,6 +1420,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...QR_CODE_LABELS,
     ...SLIDER_LABELS,
     ...PRESENCE_LABELS,
+    ...MONTH_NAVIGATOR_LABELS,
     ...COMBOBOX_LABELS,
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,

@@ -676,5 +676,6 @@
   "presenceManual": "set by hand",
   "presenceName": "{name}, {state}",
   "avatarGroupMore": "+{count}",
-  "avatarGroupSummary": "{names} and {count} more"
+  "avatarGroupSummary": "{names} and {count} more",
+  "monthNavigatorMarked": "has events"
 }

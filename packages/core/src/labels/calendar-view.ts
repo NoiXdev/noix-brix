@@ -1,24 +1,33 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import {
+    calendarViewEvent,
+    calendarViewEvents,
+    calendarViewNextMonth,
+    calendarViewPreviousMonth,
+    calendarViewToday,
+    calendarViewWeek,
+    calendarViewWeekNumber,
+} from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const calendarView = {
     calendarViewTodayLabel: 'Today',
-    calendarViewToday: 'today',
-    calendarViewPreviousMonth: 'Previous month',
-    calendarViewNextMonth: 'Next month',
+    calendarViewToday,
+    calendarViewPreviousMonth,
+    calendarViewNextMonth,
     calendarViewPreviousWeek: 'Previous week',
     calendarViewNextWeek: 'Next week',
-    calendarViewWeekNumber: 'Week {n}',
+    calendarViewWeekNumber,
     calendarViewViews: 'View',
     calendarViewMonth: 'Month',
-    calendarViewWeek: 'Week',
+    calendarViewWeek,
     calendarViewAgenda: 'Agenda',
     calendarViewAllDay: 'All day',
     calendarViewMore: '+{count} more',
-    calendarViewEvents: 'events: {count}',
-    calendarViewEvent: '1 event',
+    calendarViewEvents,
+    calendarViewEvent,
     calendarViewEmptyTitle: 'Nothing planned',
     calendarViewEmptyText: 'There are no events between {start} and {end}.',
     calendarViewSpan: '{start} to {end}',

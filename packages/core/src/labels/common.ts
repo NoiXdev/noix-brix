@@ -106,3 +106,24 @@ export const copyFailed: UiLabels['copyFailed'] = 'Copying did not work.';
 
 /** The `changeTo` label's English default. */
 export const changeTo: UiLabels['changeTo'] = 'to';
+
+/** The `calendarViewToday` label's English default. */
+export const calendarViewToday: UiLabels['calendarViewToday'] = 'today';
+
+/** The `calendarViewPreviousMonth` label's English default. */
+export const calendarViewPreviousMonth: UiLabels['calendarViewPreviousMonth'] = 'Previous month';
+
+/** The `calendarViewNextMonth` label's English default. */
+export const calendarViewNextMonth: UiLabels['calendarViewNextMonth'] = 'Next month';
+
+/** The `calendarViewWeekNumber` label's English default. */
+export const calendarViewWeekNumber: UiLabels['calendarViewWeekNumber'] = 'Week {n}';
+
+/** The `calendarViewWeek` label's English default. */
+export const calendarViewWeek: UiLabels['calendarViewWeek'] = 'Week';
+
+/** The `calendarViewEvents` label's English default. */
+export const calendarViewEvents: UiLabels['calendarViewEvents'] = 'events: {count}';
+
+/** The `calendarViewEvent` label's English default. */
+export const calendarViewEvent: UiLabels['calendarViewEvent'] = '1 event';

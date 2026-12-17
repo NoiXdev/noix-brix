@@ -1,0 +1,10 @@
+{
+  "calendarViewToday": "today",
+  "calendarViewPreviousMonth": "Previous month",
+  "calendarViewNextMonth": "Next month",
+  "calendarViewWeekNumber": "Week {n}",
+  "calendarViewWeek": "Week",
+  "calendarViewEvents": "events: {count}",
+  "calendarViewEvent": "1 event",
+  "monthNavigatorMarked": "has events"
+}

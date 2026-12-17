@@ -1623,7 +1623,7 @@
             "kind": "function",
             "signature": "(locale: string, timeZone?: string) => CalendarText",
             "value": null,
-            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds nine formatters."
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds ten formatters."
           },
           {
             "name": "calendarWeek",
@@ -2830,6 +2830,13 @@
             "description": "The labels the money field family reads, with their English defaults."
           },
           {
+            "name": "MONTH_NAVIGATOR_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the month navigator family reads, with their English defaults."
+          },
+          {
             "name": "MORPH_SELECT_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ entryLabel: string; entryPlaceholder: string; typePlaceholder: string; }>",
@@ -3128,6 +3135,7 @@
           "JsonViewerLabels",
           "LogViewerLabels",
           "MoneyFieldLabels",
+          "MonthNavigatorLabels",
           "MorphSelectLabels",
           "MultiSelectLabels",
           "NavLabels",
@@ -3334,6 +3342,73 @@
           }
         ],
         "types": ["LogLine", "LogPiece", "LogTime", "LogTone"]
+      },
+      {
+        "id": "month-grid",
+        "title": "Month grid",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "addMonths",
+            "kind": "function",
+            "signature": "(month: string, n: number) => string",
+            "value": null,
+            "description": "`month` ('YYYY-MM') moved by `n` months; the month itself for a month that is not one."
+          },
+          {
+            "name": "calendarGridKey",
+            "kind": "function",
+            "signature": "(event: CalendarGridKeyEvent, from: CalendarGridSpot, options: CalendarGridKeyOptions) => CalendarGridSpot | null",
+            "value": null,
+            "description": "Where a key moves in a calendar grid, from a day or from a week's number, or `null` for a key the grid leaves to the browser. ArrowLeft and ArrowRight move a day in the reading direction (from a week's first day, back reaches its number when `weekColumn` is set, and forward from a number reaches its first day), ArrowUp and ArrowDown a week (a number to the next), Home and End to the week's first and last day, PageUp and PageDown a month keeping the day (the month's last when it has fewer), and a year with Shift. An arrow, Home, End or a page key with Alt, Ctrl or Meta is left to the browser, and so is every other key. A day past `min` or `max` is never landed on: the move stops at the bound, and a week wholly past one is not reached."
+          },
+          {
+            "name": "calendarMarks",
+            "kind": "function",
+            "signature": "(events: readonly (CalendarEventLike & { tone?: unknown; })[], timeZone?: string, range?: { start: string; end: string; }) => MonthMark[]",
+            "value": null,
+            "description": "The calendar view's events as a month navigator's marks: one per day an event touches in `timeZone` (the runtime's own when none is given or `Intl` refuses it), with how many events touch the day and the most urgent semantic tone among them (a consumer's own tone counts as neutral), in day order. A day is read as the calendar view reads it: an all-day event from its start day to its end (a plain-day end inclusive, an instant exclusive), a timed event on every day from its start to its end, exclusive, so one that ends at midnight stays on its day. Give `range` to keep the days of the months on show; without it an event is spread over a year at most. An event whose start cannot be read is left out."
+          },
+          {
+            "name": "calendarMonthOf",
+            "kind": "function",
+            "signature": "(value: unknown) => string | null",
+            "value": null,
+            "description": "The month a value names, 'YYYY-MM': a month as it is, or the month of a day or a date-time ('2026-12-09' and '2026-12-09T10:00:00Z' are '2026-12'). `null` for anything else, a thirteenth month included."
+          },
+          {
+            "name": "monthBand",
+            "kind": "function",
+            "signature": "(range: { start: string; end: string; } | undefined | null, month: string, weekStart: number) => { start: string; end: string; } | null",
+            "value": null,
+            "description": "The part of a range (`start` to `end`, inclusive days) a month navigator draws as its band: the range cut to the six weeks of `month`, or `null` when nothing of it is on show, when it is not a range of days, or when it covers the whole month, because the grid then is the range."
+          },
+          {
+            "name": "monthGrid",
+            "kind": "function",
+            "signature": "(month: string, weekStart: number, bounds?: { min?: string; max?: string; }) => MonthGridWeek[]",
+            "value": null,
+            "description": "The weeks a month navigator draws for `month` ('YYYY-MM'): always six, from `weekStart` (0 is Sunday), so the grid's height never changes between months. Each carries the ISO week number of its fourth day (the calendar view's rule, which gives a week that starts on Sunday the number most of its days carry), and each day says whether it belongs to another month and whether it lies past `min` or `max`. An empty list for a month that is not one."
+          },
+          {
+            "name": "readMonthMarks",
+            "kind": "function",
+            "signature": "(marks: readonly MonthMark[]) => Map<string, MonthMarkReading>",
+            "value": null,
+            "description": "The caller's marks read once, per day: a day given more than once takes its most urgent tone (danger, warning, info, success, neutral) and the sum of its counts when every mark for it gave one, else no count. A mark with a count of 0 marks nothing; a tone that is not one of the five is neutral, and a mark whose day is not a day is left out."
+          }
+        ],
+        "types": [
+          "CalendarGridKeyEvent",
+          "CalendarGridKeyOptions",
+          "CalendarGridSpot",
+          "MonthGridDay",
+          "MonthGridWeek",
+          "MonthMark",
+          "MonthMarkReading",
+          "MonthMarkTone"
+        ]
       },
       {
         "id": "menu-href",
