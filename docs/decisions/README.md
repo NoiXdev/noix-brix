@@ -46,6 +46,7 @@ The repository's own files are the long version. These say _why_.
 | [0035](0035-labels-per-family.md)                   | Each family reads its own labels; a provider carries only the overrides              |
 | [0036](0036-qr-code-fixed-colours-and-door.md)      | The QR code draws two fixed colours; its generator is an optional peer behind a door |
 | [0037](0037-strict-template-check.md)               | The Vue sources pass a consumer's strict template check                              |
+| [0038](0038-presence-cut-out-mask.md)               | The presence family cuts its faces out with a CSS mask in the class string           |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

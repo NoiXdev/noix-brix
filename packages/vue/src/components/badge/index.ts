@@ -22,7 +22,7 @@ export { default as Badge } from './Badge.vue';
  * `--primary-on-wash`.
  *
  * `orange` is where the rung half of that rule is spent, and the only place in
- * `packages/vue/src` where a ramp rung carries **text** or is carried on. There are four other
+ * `packages/vue/src` where a ramp rung carries **text** or is carried on. There are six other
  * production sites that bind a rung — `grep -rnE -- '--brand|brand-alt' packages/vue/src`
  * finds them, where a bare `--brand` misses the utilities:
  *
@@ -34,6 +34,8 @@ export { default as Badge } from './Badge.vue';
  *     `../input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is read on either.
  *   - `../date-picker/CalendarPanel.vue` draws today's day with an inset ring of
  *     `--brand-alt`. A ring, not ink: the day's number is `--foreground`.
+ *     `../calendar-view/calendarClasses.ts` draws the same ring on its today cell.
+ *   - `../presence/presenceClasses.ts` takes the record avatar's gradient for the presence face.
  *
  * The button's gradient and shadows name `--primary`, and the comment above its `brand`
  * variant in `../button/index.ts` says why.

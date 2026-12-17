@@ -6172,6 +6172,15 @@ againstOver, againstMix)`, which the calendar's today ring wants too), and `pars
   before 120, Safari before 15.4) draws no cut in development, and in production only where the
   consumer's build prefixes. Nothing here can change that short of writing the prefixed property
   too, which `parity:check` would hold in both packages.
+- **Not seen in a real browser.** The cut-out, the badge's glyphs, the chip's fold at compact and
+  dense density and the group's overlap were checked in jsdom, by the class strings and by the
+  production CSS output, and not drawn in a browser by this slice: not in Chromium, and not in
+  Safari or Firefox, where a mask's antialiasing at the half-pixel edge and the `rtl:` twins are the
+  parts most likely to differ (ADR 0038). The playground's contrast walk was not run over either
+  presence page.
+- **A picture under the cut-out.** The mask clips the picture with the face, so a picture loses the
+  same crescent the initials do. Whether a face in a picture reads well with a bite out of its
+  bottom end at 22px was not looked at in a browser.
 - **`StatusDot`'s tabindex.** The status dot writes its own `tabindex` (`0` with a title, none
   without) and its pass-through type still offers the key, so a consumer's value is overwritten
   without a type error. The presence chip, which has the same shape, omits it. Out of the presence

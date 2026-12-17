@@ -713,8 +713,9 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    the comment above the `brand` variant in `components/button/index.ts` says why that button
    names `--primary` instead.
 
-   **Five production sites bind a rung, not two**, and the command has to be able to find
-   them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all five. A bare `--brand`
+   **Seven production sites bind a rung, not two** (re-derived with the presence family, which
+   added one; the calendar view's today ring had been missed before it), and the command has to
+   be able to find them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all seven. A bare `--brand`
    does **not** — a utility is written `text-brand-alt`, with no `--` in it, so the family whose
    figures this paragraph adds is absent from that output altogether. Two earlier revisions
    named the bare form, the second of them while correcting the first for the same species of
@@ -738,6 +739,11 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      one site where a rung carries **text** again — `UntilDatePicker`'s open-end label named
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
+     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell.
+   - `components/presence/presenceClasses.ts` (`AVATAR_FACE`) takes `RecordAvatar`'s gradient
+     for the presence face, the same `--brand-alt` far stop at the same 65/35 mix. The initials
+     are read on it, as on the record avatar, and are held at 4.5:1 by that component's docblock
+     and by no entry (`docs/residuals.md`, "Presence: what the contract cannot spell").
 
 2. **badge hue `neutral`** — `bg-muted text-muted-foreground`, and the hue a badge gets when
    the caller names neither `tone` nor `hue`; the semantic `tone="neutral"` is `--foreground` on

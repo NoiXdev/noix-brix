@@ -33,6 +33,8 @@ export { Badge } from './Badge';
  *     `../input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is read on either.
  *   - `../date-picker/CalendarPanel.vue` draws today's day with an inset ring of
  *     `--brand-alt`. A ring, not ink: the day's number is `--foreground`.
+ *     `../calendar-view/calendarClasses.ts` draws the same ring on its today cell.
+ *   - `../presence/presenceClasses.ts` takes the record avatar's gradient for the presence face.
  *
  * The button's gradient and shadows name `--primary`, and the comment above its `brand`
  * variant in `../button/index.ts` says why.

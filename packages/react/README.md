@@ -176,6 +176,14 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `success` prints its word after the label ("Server down"), `success` gives it to a screen reader
   only, and `neutral` is a hollow ring. `state` replaces the word; `title` adds a tooltip and makes
   the item a tab stop. Nothing animates and nothing is announced.
+- `Presence`, the family of `Avatar`, `PresenceChip` and `AvatarGroup`, with the types `Presence`
+  and `AvatarGroupPerson`: a person's round face (`name`, `src`, `initials`, `size` `xs` to `lg`) with
+  a badge for `presence` (`available`, `busy`, `meeting`, `away`, `do-not-disturb`, `unknown`;
+  `hidden` draws no badge), cut out round the badge so it reads on any ground; a chip that says the
+  state in words, with an optional `until` time, a pencil for `manual`, and a face and `name` before
+  it; and a stack of faces with a counter of the rest, or with `summary` a printed sentence. The
+  words carry the state: the face is named by the person and the state, the chip prints it, and a
+  `title` makes the chip a tab stop with a tooltip.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
 - `QrCode`, from `@noix-dev/brix-react/qr-code` (see "Families behind their own path" above): a
   QR code of `value`, named by `label`, on a white plate of `size` (128, 160 or 200 pixels) at the
