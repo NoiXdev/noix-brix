@@ -24,7 +24,7 @@ export type BadgeProps = Omit<ComponentProps<'span'>, 'color'> & {
      * said once in development; one outside sRGB is mapped into it, said once too. The derived ink
      * and mark are measured against the shipped themes' grounds; for a theme of your own pass a
      * `DerivedTone` made with `toneFromColour(colour, { grounds })`, and hold its `readings` in
-     * your own test. A near-black or blue wash is invisible on a dark page (1.00–1.01): the badge
+     * your own test. A near-black or blue wash is invisible on a dark ground (1.00–1.03): the badge
      * is read by its ink there.
      *
      * When both `tone` and `hue` are given, `tone` wins. The hue names a badge took here before

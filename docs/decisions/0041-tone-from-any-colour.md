@@ -52,7 +52,9 @@ And the plan's settled decisions:
    instead. A string tone that names no tone warns too; `null` and `undefined` never do. A toggle
    chip ignores every tone without a warning.
 5. **A cache** of 256 colours per component package, module state, the same on a server and in a
-   browser, the oldest dropped first.
+   browser, the colour used least recently dropped first. The warnings already said are held to
+   the same bound. A lightness outside 0..1 is clamped and recorded as `lightness`, beside
+   `chroma`, so the message never calls a clamped lightness kept.
 6. **The calendar's start edge gains a dark half**, `--brix-tone-edge-dark`, which every tone path
    writes: a state tone and the neutral fallback the same role twice, a pair its wash twice, a
    colour its light and dark mark.
@@ -70,8 +72,8 @@ And the plan's settled decisions:
   `lib/toneColour.ts`. `./tone` imports neither the contract nor the accent
   (`tests/tone-graph.test.ts`), so the barrel carries the colour maths and the shipped grounds and
   nothing else of it. The tarball proof opens `./tone` and draws a colour badge from both barrels.
-- **The near-black's and the blue's washes are invisible in dark** (1.00 to 1.01 against their
-  ground): a bar of those colours is drawn there by its ink and its edge alone. The wash is
+- **The near-black's and the blue's washes are invisible in dark** (1.00 to 1.03 against
+  every dark ground): a bar of those colours is drawn there by its ink and its edge alone. The wash is
   decoration; raising its share would change every tone.
 - **The calendar's inset focus ring on a colour's wash over a card is under 3:1 in noix light**
   for some colours, as it is for the four semantic washes: it travels with the owner's ring

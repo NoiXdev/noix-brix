@@ -930,7 +930,7 @@ name that names no tone, are refused and said the same way. Nothing is said in
 production.
 
 **Two washes vanish in dark.** A near-black's or a saturated blue's 10% wash
-reads 1.00 to 1.01 against a dark page; such a bar is read there by its ink and
+reads 1.00 to 1.03 against a dark ground; such a bar is read there by its ink and
 its start edge alone. **The colour is never announced**: put the category's word
 in the text, or in an event's `status`, which is read as part of its name.
 

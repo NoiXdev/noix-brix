@@ -6756,7 +6756,8 @@ re-derived with `packages/tokens/src/contrast.ts` over the six colours of the ap
 (`stage-12-custom-tones.html`).
 
 - **Two washes are invisible in dark.** The near-black's and the saturated blue's 10% washes read
-  1.00 to 1.01 against the page, a card and a popover in dark, in all three themes. A bar or a
+  1.00 to 1.03 against every dark ground (the page, a card, a popover, `--muted` and the column),
+  in all three themes. A bar or a
   block of such a colour is read there by its ink and its start edge alone; the event's name and
   `status` carry the category.
 - **The calendar's inset ring on a colour's wash over a card is under 3:1 in noix light**: 2.68
