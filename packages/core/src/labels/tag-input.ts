@@ -1,7 +1,7 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
-import { loadingResults, multiSelectListName } from './common';
+import { loadingResults, multiSelectListName, tagInputPasteDropped } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const tagInput = {
@@ -13,7 +13,7 @@ const tagInput = {
     tagInputRemoved: 'Tag {tag} removed',
     tagInputDuplicate: '{tag} is already a tag.',
     tagInputPasted: 'Tags added: {added}, refused: {refused}',
-    tagInputPasteDropped: '{count} more not read: one paste adds at most {max}.',
+    tagInputPasteDropped,
     tagInputCount: 'Tags: {count} of {max}',
     tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
     tagInputNotAdded: 'Tag {tag} was not added',

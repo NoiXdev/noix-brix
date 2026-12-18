@@ -1,0 +1,173 @@
+/**
+ * One recipient of a message: an address, which is its identity, and what a field shows for it.
+ * Two recipients are the same when their addresses are equal ignoring case (`recipientKey`).
+ */
+export interface Recipient {
+    /** The address, kept as given; compared trimmed and ignoring case. */
+    address: string;
+    /** The display name a chip shows; the address is shown when there is none. */
+    name?: string;
+    /** The face a chip and a suggestion row draw; the initials come from the caller. */
+    avatar?: { src?: string | null; initials: string };
+    /** Marks a group (a list address); `count` is how many members it has, as the caller knows. */
+    group?: { count: number };
+}
+
+/** A recipient offered as a suggestion; a disabled one is shown and skipped by the keys. */
+export interface RecipientSuggestion extends Recipient {
+    /** Shows the row without letting it be picked. */
+    disabled?: boolean;
+}
+
+/** The separators a recipient field commits on and splits a paste by: a comma and a semicolon. */
+export const RECIPIENT_SEPARATORS: readonly string[] = Object.freeze([',', ';']);
+
+const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Whether a text reads as an address: one `@`, a local part, a domain with a dot, and no spaces.
+ * Deliberately loose, so that no real address is refused; the text is not trimmed first.
+ */
+export function isRecipientAddress(text: string): boolean {
+    return ADDRESS.test(text);
+}
+
+/** The form two recipients are compared in: the address, trimmed and in lower case. */
+export function recipientKey(recipient: Pick<Recipient, 'address'>): string {
+    return recipient.address.trim().toLowerCase();
+}
+
+/** What a recipient is called: its trimmed name when it has one, else its address. */
+export function recipientLabel(recipient: Pick<Recipient, 'address' | 'name'>): string {
+    const name = recipient.name?.trim();
+    return name ? name : recipient.address;
+}
+
+interface Scan {
+    quoted: boolean;
+    bracketed: boolean;
+}
+
+// Walks a text and calls `visit` for every character outside quotes and angle brackets, so the
+// split and the open check read quoting the same way. A backslash inside quotes escapes the next
+// character; a quote inside angle brackets is part of the address.
+function scan(text: string, visit?: (index: number) => number | void): Scan {
+    const state: Scan = { quoted: false, bracketed: false };
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (state.quoted) {
+            if (char === '\\') i++;
+            else if (char === '"') state.quoted = false;
+            continue;
+        }
+        if (state.bracketed) {
+            if (char === '>') state.bracketed = false;
+            continue;
+        }
+        if (char === '"') {
+            state.quoted = true;
+            continue;
+        }
+        if (char === '<') {
+            state.bracketed = true;
+            continue;
+        }
+        const skip = visit?.(i);
+        if (typeof skip === 'number') i += skip;
+    }
+    return state;
+}
+
+/**
+ * Whether a text holds an unclosed double quote or angle bracket, so that a separator typed after
+ * it is part of a name or an address rather than the end of a recipient.
+ */
+export function recipientTextIsOpen(text: string): boolean {
+    const state = scan(text);
+    return state.quoted || state.bracketed;
+}
+
+/**
+ * Splits a text on the separators and on line breaks that stand outside double quotes and angle
+ * brackets. The parts are returned untrimmed, empty ones included, in order.
+ */
+export function splitRecipientText(
+    text: string,
+    separators: readonly string[] = RECIPIENT_SEPARATORS,
+): string[] {
+    const marks = separators.filter((separator) => separator.length > 0);
+    const parts: string[] = [];
+    let start = 0;
+    scan(text, (i) => {
+        if (text[i] === '\n') {
+            const end = i > start && text[i - 1] === '\r' ? i - 1 : i;
+            parts.push(text.slice(start, end));
+            start = i + 1;
+            return;
+        }
+        const mark = marks.find((separator) => text.startsWith(separator, i));
+        if (mark === undefined) return;
+        parts.push(text.slice(start, i));
+        start = i + mark.length;
+        return mark.length - 1;
+    });
+    parts.push(text.slice(start));
+    return parts;
+}
+
+function unquote(name: string): string {
+    if (name.length >= 2 && name.startsWith('"') && name.endsWith('"')) {
+        return name.slice(1, -1).replace(/\\(["\\])/g, '$1');
+    }
+    return name;
+}
+
+/**
+ * Reads one part as `Name <address>`, `"Last, First" <address>` or a bare address, without
+ * checking that the address is one. Text after the closing bracket, or an unclosed bracket, keeps
+ * the whole part as the address, so that the check refuses it; an empty part reads as nothing.
+ */
+export function readRecipient(part: string): { address: string; name?: string } | undefined {
+    const text = part.trim();
+    if (text === '') return undefined;
+    const open = findBracket(text);
+    if (open < 0) return { address: text };
+    const close = text.indexOf('>', open);
+    if (close < 0 || close !== text.length - 1) return { address: text };
+    const address = text.slice(open + 1, close).trim();
+    const name = unquote(text.slice(0, open).trim()).trim();
+    return name ? { name, address } : { address };
+}
+
+function findBracket(text: string): number {
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (quoted) {
+            if (char === '\\') i++;
+            else if (char === '"') quoted = false;
+        } else if (char === '"') quoted = true;
+        else if (char === '<') return i;
+    }
+    return -1;
+}
+
+/**
+ * Reads a pasted or imported list into recipients: split by `splitRecipientText`, each part read
+ * by `readRecipient` and kept when its address passes `isRecipientAddress`. The refused parts come
+ * back trimmed in `rest`, in order; empty parts are skipped and duplicates are kept.
+ */
+export function parseRecipients(
+    text: string,
+    separators: readonly string[] = RECIPIENT_SEPARATORS,
+): { recipients: Recipient[]; rest: string[] } {
+    const recipients: Recipient[] = [];
+    const rest: string[] = [];
+    for (const part of splitRecipientText(text, separators)) {
+        const read = readRecipient(part);
+        if (read === undefined) continue;
+        if (isRecipientAddress(read.address)) recipients.push(read);
+        else rest.push(part.trim());
+    }
+    return { recipients, rest };
+}

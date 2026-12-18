@@ -33,6 +33,10 @@ export const selectPlaceholder: UiLabels['selectPlaceholder'] = 'Select…';
 /** The `multiSelectListName` label's English default. */
 export const multiSelectListName: UiLabels['multiSelectListName'] = '{label}: {count}';
 
+/** The `tagInputPasteDropped` label's English default. */
+export const tagInputPasteDropped: UiLabels['tagInputPasteDropped'] =
+    '{count} more not read: one paste adds at most {max}.';
+
 /** The `reset` label's English default. */
 export const reset: UiLabels['reset'] = 'Reset';
 

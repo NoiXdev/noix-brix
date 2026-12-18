@@ -68,6 +68,7 @@ import { STAT_TILE_LABELS } from './labels/stat-tile';
 import { STATUS_DOT_LABELS } from './labels/status-dot';
 import { STEPPER_LABELS } from './labels/stepper';
 import { TABLE_LABELS } from './labels/table';
+import { RECIPIENT_FIELD_LABELS } from './labels/recipient-field';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
 import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_PICKER_LABELS } from './labels/time-picker';
@@ -1032,6 +1033,50 @@ export interface UiLabels {
     tagInputNotRemoved: string;
     /** What a tag input announces when its caller refuses a change of more than one tag. */
     tagInputNotSaved: string;
+    /** What a recipient field's chips are called in the chip list's name, unless the caller names them. */
+    recipientFieldListLabel: string;
+    /** A recipient chip's remove button; `{recipient}` is the name and the address, or the address alone. */
+    recipientFieldRemove: string;
+    /** What a recipient field announces when a recipient is added; `{name}` is its name, else its address. */
+    recipientFieldAdded: string;
+    /** What a recipient field announces when a recipient is removed; `{name}` as above. */
+    recipientFieldRemoved: string;
+    /** The line under a recipient field when the text repeats a recipient; also announced. */
+    recipientFieldDuplicate: string;
+    /** What a recipient field announces after a split paste; `{added}` and `{refused}` count the parts. */
+    recipientFieldPasted: string;
+    /** Said after that count when a paste held more than the field has room for; `{count}` is how many parts were not read, `{max}` the limit. */
+    recipientFieldPasteFull: string;
+    /** The status line under a full recipient field; `{count}` is how many it holds, `{max}` the limit. */
+    recipientFieldCount: string;
+    /** The foot of a recipient field's suggestion panel when the text is an address; `{term}` is the text as typed. */
+    recipientFieldHintAddress: string;
+    /** The foot of a recipient field's suggestion panel when the text is not an address. */
+    recipientFieldHintPick: string;
+    /** What a recipient field announces when its caller refuses to add a recipient. */
+    recipientFieldNotAdded: string;
+    /** What a recipient field announces when its caller refuses to remove a recipient. */
+    recipientFieldNotRemoved: string;
+    /** What a recipient field announces when its caller refuses a change of more than one recipient. */
+    recipientFieldNotSaved: string;
+    /** A recipient field's error for a text or a recipient that is not an address; `{address}` is the text. */
+    recipientFieldInvalid: string;
+    /** Read, not printed, after an invalid recipient chip's label. */
+    recipientFieldNotValid: string;
+    /** Read, not printed, after a recipient chip the caller does not know. */
+    recipientFieldUnknown: string;
+    /** Read, not printed, after a group recipient chip's label. */
+    recipientFieldGroup: string;
+    /** Read, not printed, after that word; `{count}` is how many members the group has. */
+    recipientFieldMembers: string;
+    /** A group suggestion row's hint; `{count}` is how many members the group has. */
+    recipientFieldGroupHint: string;
+    /** The heading of the people in a recipient field's suggestions. */
+    recipientFieldPeople: string;
+    /** The heading of the groups in a recipient field's suggestions. */
+    recipientFieldGroups: string;
+    /** A recipient field's quick-create row; `{address}` is the typed address. */
+    recipientFieldAdd: string;
     /** The heading of the day run that falls on today, in a timeline. */
     timelineToday: string;
     /** The heading of the day run that falls on the day before today, in a timeline. */
@@ -1444,6 +1489,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,
     ...TAG_INPUT_LABELS,
+    ...RECIPIENT_FIELD_LABELS,
     ...SELECT_LABELS,
     ...MORPH_SELECT_LABELS,
     ...SEARCH_FIELD_LABELS,

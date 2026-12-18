@@ -3016,6 +3016,13 @@
             "description": "The labels the QR code family reads, with their English defaults."
           },
           {
+            "name": "RECIPIENT_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the recipient field family reads, with their English defaults."
+          },
+          {
             "name": "REPEATABLE_ROWS_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3262,6 +3269,7 @@
           "PresenceLabels",
           "ProseLabels",
           "QrCodeLabels",
+          "RecipientFieldLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
           "RichEditorLabels",
@@ -3940,6 +3948,71 @@
           }
         ],
         "types": ["ProseEnhancement", "ProseOptions", "ProseTableEnhancement", "ProseTableOptions"]
+      },
+      {
+        "id": "recipients",
+        "title": "Recipients",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "isRecipientAddress",
+            "kind": "function",
+            "signature": "(text: string) => boolean",
+            "value": null,
+            "description": "Whether a text reads as an address: one `@`, a local part, a domain with a dot, and no spaces. Deliberately loose, so that no real address is refused; the text is not trimmed first."
+          },
+          {
+            "name": "parseRecipients",
+            "kind": "function",
+            "signature": "(text: string, separators?: readonly string[]) => { recipients: Recipient[]; rest: string[]; }",
+            "value": null,
+            "description": "Reads a pasted or imported list into recipients: split by `splitRecipientText`, each part read by `readRecipient` and kept when its address passes `isRecipientAddress`. The refused parts come back trimmed in `rest`, in order; empty parts are skipped and duplicates are kept."
+          },
+          {
+            "name": "readRecipient",
+            "kind": "function",
+            "signature": "(part: string) => { address: string; name?: string; } | undefined",
+            "value": null,
+            "description": "Reads one part as `Name <address>`, `\"Last, First\" <address>` or a bare address, without checking that the address is one. Text after the closing bracket, or an unclosed bracket, keeps the whole part as the address, so that the check refuses it; an empty part reads as nothing."
+          },
+          {
+            "name": "RECIPIENT_SEPARATORS",
+            "kind": "constant",
+            "signature": "readonly string[]",
+            "value": null,
+            "description": "The separators a recipient field commits on and splits a paste by: a comma and a semicolon."
+          },
+          {
+            "name": "recipientKey",
+            "kind": "function",
+            "signature": "(recipient: Pick<Recipient, \"address\">) => string",
+            "value": null,
+            "description": "The form two recipients are compared in: the address, trimmed and in lower case."
+          },
+          {
+            "name": "recipientLabel",
+            "kind": "function",
+            "signature": "(recipient: Pick<Recipient, \"address\" | \"name\">) => string",
+            "value": null,
+            "description": "What a recipient is called: its trimmed name when it has one, else its address."
+          },
+          {
+            "name": "recipientTextIsOpen",
+            "kind": "function",
+            "signature": "(text: string) => boolean",
+            "value": null,
+            "description": "Whether a text holds an unclosed double quote or angle bracket, so that a separator typed after it is part of a name or an address rather than the end of a recipient."
+          },
+          {
+            "name": "splitRecipientText",
+            "kind": "function",
+            "signature": "(text: string, separators?: readonly string[]) => string[]",
+            "value": null,
+            "description": "Splits a text on the separators and on line breaks that stand outside double quotes and angle brackets. The parts are returned untrimmed, empty ones included, in order."
+          }
+        ],
+        "types": ["Recipient", "RecipientSuggestion"]
       },
       {
         "id": "reachability",

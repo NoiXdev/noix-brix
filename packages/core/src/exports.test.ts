@@ -295,6 +295,23 @@ describe('package exports', () => {
         expect(Object.keys(barrel.MONTH_NAVIGATOR_LABELS)).toContain('monthNavigatorMarked');
     });
 
+    it("offers the recipient type's rules and the recipient field's labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'isRecipientAddress',
+            'parseRecipients',
+            'readRecipient',
+            'recipientKey',
+            'recipientLabel',
+            'recipientTextIsOpen',
+            'splitRecipientText',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.RECIPIENT_SEPARATORS).toEqual([',', ';']);
+        expect(Object.keys(barrel.RECIPIENT_FIELD_LABELS)).toContain('recipientFieldAdd');
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');
