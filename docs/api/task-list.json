@@ -145,6 +145,181 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "TaskTray",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The status-bar summary of an application's background work, a button that opens the task list above it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TaskItem[]",
+            "required": true,
+            "default": null,
+            "description": "The tasks, passed to the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The list's name and the head's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the list's rows by state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLimit",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "The rows a group shows before its Show all button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearDoneAfter",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Removes a done task this many ms after it is first seen done.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The trigger's text and the start of its name; \"{count} running\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summaryValue",
+            "type": "number | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The trigger's bar, 0 to 1; indeterminate while anything runs when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the trigger drawn with no tasks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": "[]",
+            "description": "The list's groups shown in full.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open", "v-model:expanded"],
+        "events": [
+          {
+            "name": "cancel",
+            "payload": "id: string",
+            "description": "A task's Cancel was pressed: emitted with its id.",
+            "source": "brix"
+          },
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "payload": "id: string",
+            "description": "A done task's Open was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "remove",
+            "payload": "id: string",
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "id: string",
+            "description": "A failed or cancelled task's Try again was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:expanded",
+            "payload": "value: TaskGroup[]",
+            "description": "Emitted with the new value when `expanded` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "pause",
+            "payload": "id: string",
+            "description": "A running task's Pause was pressed (with `pausable`).",
+            "source": "brix"
+          },
+          {
+            "name": "resume",
+            "payload": "id: string",
+            "description": "A paused task's Resume was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "cancel-all",
+            "payload": "",
+            "description": "The list's Cancel all was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "clear-finished",
+            "payload": "",
+            "description": "The list's Clear finished was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ item: TaskItem }",
+            "description": "The glyph before a task's name, passed to the list."
+          },
+          {
+            "name": "head-action",
+            "props": "",
+            "description": "More controls at the end of the list's head."
+          }
+        ],
+        "exposed": []
       }
     ],
     "types": ["TaskItem"],
@@ -321,6 +496,235 @@
             "required": false,
             "default": null,
             "description": "More controls at the end of the head, after the list's own actions.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TaskTray",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The status-bar summary of an application's background work, a button that opens the task list above it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TaskItem[]",
+            "required": true,
+            "default": null,
+            "description": "The tasks, passed to the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's name and the head's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws the list's rows by state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLimit",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The rows a group shows before its Show all button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearDoneAfter",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Removes a done task this many ms after it is first seen done.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The trigger's text and the start of its name; \"{count} running\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summaryValue",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "The trigger's bar, 0 to 1; indeterminate while anything runs when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the trigger drawn with no tasks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel is open at first, while `open` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the panel's next open state.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": null,
+            "description": "The list's groups shown in full.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultExpanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": null,
+            "description": "The list's groups shown in full at first, while `expanded` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExpandedChange",
+            "type": "(expanded: TaskGroup[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the list's groups shown in full when one is shown or folded.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCancel",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A task's Cancel was pressed: called with its id.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onPause",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A running task's Pause was pressed (with `pausable`).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onResume",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A paused task's Resume was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A failed or cancelled task's Try again was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onOpen",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A done task's Open was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCancelAll",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The list's Cancel all was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onClearFinished",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The list's Clear finished was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "(props: { item: TaskItem }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph before a task's name, passed to the list.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "headAction",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "More controls at the end of the list's head.",
             "kind": "render",
             "source": "brix"
           }

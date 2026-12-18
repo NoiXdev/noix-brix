@@ -194,6 +194,7 @@ describe('the root barrel', () => {
             'Tabs',
             'TagInput',
             'TaskList',
+            'TaskTray',
             'TextLimitCounter',
             'Textarea',
             'TimePicker',

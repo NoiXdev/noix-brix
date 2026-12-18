@@ -110,6 +110,7 @@ import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
 import TaskList from './components/task-list/TaskList.vue';
+import TaskTray from './components/task-list/TaskTray.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -595,6 +596,14 @@ const POPOVER_TRIGGERS: Row[] = (
                     items: [],
                     filters: [{ key: 'all', label: 'All' }],
                     activeFilter: 'all',
+                    ...on('click'),
+                } as never),
+        ],
+        [
+            'task-list',
+            () =>
+                h(TaskTray, {
+                    items: [{ id: 'photos', name: 'Uploading photos', state: 'running' }],
                     ...on('click'),
                 } as never),
         ],
@@ -2221,7 +2230,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'progress-bar':
         'A bar, a head and a status line with no listener of its own; a consumer listener lands on the root.',
     'task-list':
-        "A list root with no listener of its own for a consumer's events; the actions' handlers are on their buttons inside it. The root's pointerenter, pointerleave, focusin and focusout only hold the clearing timers and note the focused action, and act on nothing a consumer could veto.",
+        "TaskList: a list root with no listener of its own for a consumer's events; the actions' handlers are on their buttons inside it. The root's pointerenter, pointerleave, focusin and focusout only hold the clearing timers and note the focused action, and act on nothing a consumer could veto. TaskTray's trigger is a popover trigger, a row above.",
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
@@ -2832,6 +2841,7 @@ describe('the families', () => {
             'colour-picker: the trigger, click',
             'icon-picker: the trigger, click',
             'notification-list: the trigger, click',
+            'task-list: the trigger, click',
             'filter-check-menu: the trigger, click',
             'tooltip: the trigger, focus',
             'relative-time: the time, focus',

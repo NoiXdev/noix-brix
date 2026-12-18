@@ -302,6 +302,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   are drawn only for their callback; the head offers Cancel all and Clear finished the same way.
   `grouped` draws the rows by state, failed first, each group capped at `groupLimit` with a Show all
   button (`expanded`); the status line says outcomes only, and `clearDoneAfter` removes a done task.
+- `TaskTray`: the status-bar summary of the same work, a button that opens a `TaskList` above it
+  and takes all its props. It reads the caller's `summary` or "{count} running", draws a small bar
+  (`summaryValue`, 0 to 1, else indeterminate, and full in the outcome's tone when nothing is left)
+  and the failure count as a solid badge; `persistent` keeps it drawn with no tasks, and `open`,
+  `defaultOpen` and `onOpenChange` hold the panel. While the panel is shut it speaks the outcomes.
 - `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
   `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
   named `intent`. The polite status line is always mounted.

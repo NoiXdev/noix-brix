@@ -3,4 +3,5 @@
  * actions, and the list's own actions.
  */
 export { TaskList } from './TaskList';
+export { TaskTray } from './TaskTray';
 export type { TaskItem } from './tasks';

@@ -174,6 +174,7 @@ import {
     Tabs,
     TagInput,
     TaskList,
+    TaskTray,
     TextLimitCounter,
     Textarea,
     TimePicker,
@@ -991,6 +992,12 @@ function noop(): void {}
     <TaskList v-bind="need(TaskList)" title="x" />
     <TaskList v-bind="need(TaskList)" @click="noop" />
     <TaskList v-bind="need(TaskList)" @focus="noop" />
+    <TaskTray v-bind="need(TaskTray)" id="x" />
+    <TaskTray v-bind="need(TaskTray)" title="x" />
+    <TaskTray v-bind="need(TaskTray)" @click="noop" />
+    <TaskTray v-bind="need(TaskTray)" @focus="noop" />
+    <TaskTray v-bind="need(TaskTray)" type="button" />
+    <TaskTray v-bind="need(TaskTray)" :disabled="true" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" id="x" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" title="x" />
     <LimitedTextarea v-bind="need(LimitedTextarea)" @click="noop" />

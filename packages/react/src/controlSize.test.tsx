@@ -58,6 +58,7 @@ import {
     Tabs,
     TagInput,
     TaskList,
+    TaskTray,
     RecipientField,
     Textarea,
     TimePicker,
@@ -2177,6 +2178,16 @@ function expectTaskList(root: Element): void {
     }
 }
 
+/** The tray's trigger takes the touch rules; its glyph, summary, bar and badge take none. */
+function expectTaskTrayTrigger(root: Element): void {
+    const trigger = one(root, '[data-slot="task-tray-trigger"]');
+    expect(declared(trigger)).toEqual(
+        new Set(['min-height', 'padding-inline', 'font-size', 'border-radius']),
+    );
+    for (const part of ['task-tray-summary', 'task-tray-bar', 'task-tray-failed'])
+        expect(declared(one(trigger, `[data-slot="${part}"]`)).size, part).toBe(0);
+}
+
 const TASKS = [
     {
         id: 'photos',
@@ -2220,5 +2231,8 @@ describe('the touch size reaches the task list', () => {
                 />,
             ),
         );
+    });
+    it("the tray's trigger, and none of its parts", () => {
+        expectTaskTrayTrigger(touch(<TaskTray items={TASKS} />));
     });
 });

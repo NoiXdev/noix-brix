@@ -3,4 +3,5 @@
  * actions, and the list's own actions.
  */
 export { default as TaskList } from './TaskList.vue';
+export { default as TaskTray } from './TaskTray.vue';
 export type { TaskItem } from './tasks';
