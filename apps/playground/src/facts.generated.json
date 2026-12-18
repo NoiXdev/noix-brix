@@ -292,12 +292,12 @@
       "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2575, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 1624,
+    "lines": 2294,
     "roles": 18,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "data-table": {
     "composes": {

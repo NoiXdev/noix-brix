@@ -2,9 +2,12 @@ import {
     BREAKPOINTS,
     DASHBOARD_GRID_LABELS,
     carryEscapeGuard,
+    cellAt,
+    clampSize,
     dashboardKeyAction,
     dashboardMoveTarget,
     dashboardResizeTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     moveTo,
@@ -20,6 +23,7 @@ import {
     type DashboardItem,
     type DashboardSize,
     type DashboardSizeLimit,
+    type DragState,
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
@@ -32,15 +36,18 @@ import type {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
+import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { GripVerticalIcon } from '../icon';
 import { Keycap } from '../keycap';
 import {
     DASHBOARD_GRID,
     DASHBOARD_GRID_CHROME,
     DASHBOARD_GRID_CONTENT,
+    DASHBOARD_GRID_COPY,
     DASHBOARD_GRID_EDITING,
     DASHBOARD_GRID_EMPTY,
     DASHBOARD_GRID_EMPTY_EDITING,
+    DASHBOARD_GRID_GHOST,
     DASHBOARD_GRID_GUIDE,
     DASHBOARD_GRID_HINT,
     DASHBOARD_GRID_HINT_GROUP,
@@ -53,6 +60,7 @@ import {
     DASHBOARD_GRID_RESIZE,
     DASHBOARD_GRID_RESIZE_GLYPH,
     DASHBOARD_GRID_ROOT,
+    DASHBOARD_GRID_SLOT,
     DASHBOARD_GRID_STRIP,
     dashboardGridCollapse,
 } from './dashboardGridClasses';
@@ -113,6 +121,12 @@ type Carry = {
 /** Appended to a line that is the same as the last one, so the live region still changes. */
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
+/** How long the pointer rests on one place before a pointer drag says it. */
+const POINTER_REST_MS = 300;
+
+/** The grid's gap in px, `gap-3`: core's `cellAt` steps by a cell and a gap. */
+const GAP = 12;
+
 function itemStyle(item: DashboardItem): CSSProperties {
     return {
         '--dashboard-grid-column': `${item.x + 1} / span ${item.w}`,
@@ -144,6 +158,16 @@ function itemStyle(item: DashboardItem): CSSProperties {
  * readout over the corner shows the size. What the widget would overlap is pushed down while it
  * is carried, and every step is said in a polite live region in the label contract's words. A
  * pointer's click on a handle does nothing; a screen reader's own activation picks up and drops.
+ *
+ * A pointer drags a widget by its move handle and resizes it by its resize handle (core's
+ * `createPointerDrag`, ADR 0028): a mouse or a pen after 4px of travel, a finger after a 250 ms
+ * press held still. While a widget is moved, it stays at its place as a ghost at 40%, a copy
+ * follows the pointer, a dashed slot marks the cell it would land on, and what is in the way is
+ * pushed down live; while it is resized, it is drawn at the new size with the readout over its
+ * corner. A place or a size is said once the pointer has rested on it for 300 ms, the pick-up, the
+ * drop and a cancel at once, in the keyboard's words. Escape, a release more than 48px outside the
+ * grid and the drag being cut off put everything back; Escape is consumed. The copy is a picture
+ * of the widget built once (core's `dragCopyOf`), never `item` called a second time.
  *
  * The carry belongs to the widget's id, not to the array: a parent may hand over a new array and
  * the carry goes on. The widgets keep their order in the document while one is carried, so the
@@ -188,6 +212,10 @@ export function DashboardGrid<T extends DashboardItem>({
     });
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
+    const grid = useRef<HTMLDivElement | null>(null);
+    /** The two engines, for the handlers that stop a drag. */
+    const dragsRef = useRef<Record<Mode, FamilyPointerDrag> | null>(null);
+    const copy = useRef<HTMLDivElement | null>(null);
 
     const [carryState, setCarryState] = useState<Carry | null>(null);
     const modelOf = (id: string) => model.find((entry) => entry.id === id);
@@ -228,13 +256,17 @@ export function DashboardGrid<T extends DashboardItem>({
     /** Where the focus that went with a removed carried widget goes from. */
     const [removed, setRemoved] = useState<{ id: string; order: string[] } | null>(null);
     // The carried widget leaving the caller's layout ends the carry, and says so.
+    /** Bumped when a render ends a pointer's carry: its drag is then stopped after the render. */
+    const [stopDrags, setStopDrags] = useState(0);
     if (carryState !== null && carriedItem === undefined) {
         setCarryState(null);
+        if (carryState.by === 'pointer') setStopDrags((was) => was + 1);
         say(formatLabel(labels.dashboardGridRemoved, { label: carryState.label }));
         setRemoved({ id: carryState.id, order: carryState.order });
     } else if (carryState !== null && (!editing || narrow)) {
         // Edit mode ending or the grid turning narrow puts the widget back, said as a cancel.
         setCarryState(null);
+        if (carryState.by === 'pointer') setStopDrags((was) => was + 1);
         const back = settled.find((entry) => entry.id === carryState.id) ?? carryState.home;
         say(
             carryState.mode === 'move'
@@ -264,8 +296,24 @@ export function DashboardGrid<T extends DashboardItem>({
         current.mode === 'move'
             ? moveTo(model, current.id, current.at, columns)
             : resizeTo(model, current.id, current.size, columns);
-    /** The layout as it is drawn: the caller's, made valid, or the carry's preview. */
-    const drawn = carry === null ? settled : previewOf(carry);
+    /** The layout a carry would drop, or the caller's at rest. */
+    const preview = carry === null ? settled : previewOf(carry);
+    /** Whether a pointer is moving a widget: it then stays at its place, and a slot shows the cell. */
+    const pointerMoving = carry?.by === 'pointer' && carry.mode === 'move';
+    /**
+     * The layout as it is drawn: the preview, but while a pointer moves a widget, that widget at its
+     * place as a ghost and the others where the preview pushes them.
+     */
+    const drawn = (() => {
+        if (!pointerMoving || carry === null) return preview;
+        const home = settled.find((entry) => entry.id === carry.id);
+        return preview.map((entry) => (entry.id === carry.id && home ? home : entry));
+    })();
+    /** Where a pointer would put the moved widget. */
+    const landing =
+        pointerMoving && carry !== null
+            ? (preview.find((entry) => entry.id === carry.id) ?? null)
+            : null;
     /** The widgets in the order they are in the document: reading order, kept while one is carried. */
     const ordered = (() => {
         const sorted = readingOrder(drawn);
@@ -285,7 +333,10 @@ export function DashboardGrid<T extends DashboardItem>({
         ...(editing
             ? {
                   '--dashboard-grid-rows': String(
-                      drawn.reduce((low, entry) => Math.max(low, entry.y + entry.h), 0) + 2,
+                      [...drawn, ...preview].reduce(
+                          (low, entry) => Math.max(low, entry.y + entry.h),
+                          0,
+                      ) + 2,
                   ),
               }
             : {}),
@@ -295,6 +346,20 @@ export function DashboardGrid<T extends DashboardItem>({
         const { minW, maxW, minH, maxH } = sizeLimits(entry, columns);
         return minW !== maxW || minH !== maxH;
     };
+
+    const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const stopRest = () => {
+        clearTimeout(restTimer.current);
+        restTimer.current = undefined;
+    };
+    /** Says a pointer drag's place once the pointer has rested on it, not on every cell it crosses. */
+    const sayAtRest = (text: string) => {
+        stopRest();
+        restTimer.current = setTimeout(() => {
+            if (carryRef.current?.by === 'pointer') say(text);
+        }, POINTER_REST_MS);
+    };
+    useEffect(() => stopRest, []);
 
     /** The pushed-down words for a step, when anything was. */
     const pushed = (after: readonly DashboardItem[], id: string) => {
@@ -346,6 +411,7 @@ export function DashboardGrid<T extends DashboardItem>({
     };
 
     const lift = (entry: T, mode: Mode, by: Carry['by'] = 'key') => {
+        stopRest();
         const at = settled.find((other) => other.id === entry.id) ?? entry;
         setCarry({
             id: entry.id,
@@ -367,6 +433,7 @@ export function DashboardGrid<T extends DashboardItem>({
 
     /** Drops the carry: writes the layout back when it changed, says where the widget ended up. */
     const commit = (current: Carry, focus: boolean) => {
+        stopRest();
         setCarry(null);
         if (modelOf(current.id) === undefined) return;
         const next = previewOf(current);
@@ -408,7 +475,10 @@ export function DashboardGrid<T extends DashboardItem>({
 
     /** Puts everything back and says where the widget is. */
     function cancel(current: Carry, focus: boolean): void {
+        stopRest();
         setCarry(null);
+        // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+        if (current.by === 'pointer') dragsRef.current?.[current.mode].cancel();
         const back = settled.find((entry) => entry.id === current.id) ?? current.home;
         say(
             current.mode === 'move'
@@ -425,31 +495,37 @@ export function DashboardGrid<T extends DashboardItem>({
             const at = dashboardMoveTarget(settled, current.id, current.at, key, columns, dir);
             const next = { ...current, at };
             setCarry(next);
-            const preview = previewOf(next);
-            const end = preview.find((entry) => entry.id === current.id);
-            if (end === undefined) return;
-            say(
-                `${formatLabel(labels.dashboardGridMoved, place(end))}${pushed(preview, current.id)}`,
-            );
+            say(movedWords(next));
             return;
         }
         const target = dashboardResizeTarget(settled, current.id, current.size, key, columns, dir);
         const next = { ...current, size: { w: target.w, h: target.h }, limit: target.limit };
         setCarry(next);
-        if (target.limit !== null) {
+        say(resizedWords(next));
+    };
+
+    /** A move's step in words: the place, and what it pushed down. */
+    function movedWords(current: Carry): string {
+        const after = previewOf(current);
+        const end = after.find((entry) => entry.id === current.id) ?? current.home;
+        return `${formatLabel(labels.dashboardGridMoved, place(end))}${pushed(after, current.id)}`;
+    }
+
+    /** A resize's step in words: the limit it reached, or the size and what it pushed down. */
+    function resizedWords(current: Carry): string {
+        const { w: width, h: height } = current.size;
+        if (current.limit !== null) {
             const words = {
                 atMostWide: labels.dashboardGridAtMostWide,
                 atMostTall: labels.dashboardGridAtMostTall,
                 atLeastWide: labels.dashboardGridAtLeastWide,
                 atLeastTall: labels.dashboardGridAtLeastTall,
-            }[target.limit];
-            say(formatLabel(words, { label: current.label, width: target.w, height: target.h }));
-            return;
+            }[current.limit];
+            return formatLabel(words, { label: current.label, width, height });
         }
-        say(
-            `${formatLabel(labels.dashboardGridResized, { width: target.w, height: target.h })}${pushed(previewOf(next), current.id)}`,
-        );
-    };
+        const after = previewOf(current);
+        return `${formatLabel(labels.dashboardGridResized, { width, height })}${pushed(after, current.id)}`;
+    }
 
     // While a widget is carried, an Escape from anywhere inside the grid ends the carry and is
     // hidden from a dialog or a panel around it (core's `carryEscapeGuard`); the next is theirs.
@@ -558,6 +634,153 @@ export function DashboardGrid<T extends DashboardItem>({
         }, 0);
     };
 
+    /** A pointer drag has begun: it picks the widget up, as Space does, and its handle takes the focus. */
+    const pickUpByPointer = (id: string, mode: Mode) => {
+        const entry = modelOf(id);
+        if (entry === undefined) return;
+        if (carryRef.current !== null) cancel(carryRef.current, false);
+        lift(entry, mode, 'pointer');
+        const handle = handleOf(id, mode);
+        if (handle !== null && document.activeElement !== handle) handle.focus();
+    };
+
+    /**
+     * The carry follows the pointer: a move's start cell under the dragged widget's top-start
+     * corner, a resize's end line under its bottom-end corner, in the grid's own rect and direction.
+     */
+    const followPointer = (state: DragState, mode: Mode) => {
+        const current = carryRef.current;
+        const box = grid.current;
+        const origin = state.origin;
+        if (current?.by !== 'pointer' || current.id !== state.id || current.mode !== mode) return;
+        if (box === null || origin === null) return;
+        const rect = box.getBoundingClientRect();
+        const dir = direction();
+        const { x: dx, y: dy } = state.translate;
+        const home = current.home;
+        if (mode === 'move') {
+            const corner = {
+                x: (dir === 'rtl' ? origin.right : origin.left) + dx,
+                y: origin.top + dy,
+            };
+            const cell = cellAt(corner, rect, columns, rowHeight, GAP, dir);
+            const at = {
+                x: Math.min(Math.max(cell.x, 0), Math.max(0, columns - home.w)),
+                y: Math.max(0, cell.y),
+            };
+            if (at.x === current.at.x && at.y === current.at.y) return;
+            const next = { ...current, at };
+            setCarry(next);
+            sayAtRest(movedWords(next));
+            return;
+        }
+        const corner = {
+            x: (dir === 'rtl' ? origin.left : origin.right) + dx,
+            y: origin.bottom + dy,
+        };
+        const line = cellAt(corner, rect, columns, rowHeight, GAP, dir);
+        const sized = clampSize(home, { w: line.x - home.x, h: line.y - home.y }, columns);
+        if (
+            sized.w === current.size.w &&
+            sized.h === current.size.h &&
+            sized.limit === current.limit
+        ) {
+            return;
+        }
+        const next = { ...current, size: { w: sized.w, h: sized.h }, limit: sized.limit };
+        setCarry(next);
+        sayAtRest(resizedWords(next));
+    };
+
+    /** The grid and its widgets, read by an engine when a drag starts and on every re-measure. */
+    const dragContainers = () => {
+        const element = grid.current;
+        if (element === null) return [];
+        const items = ordered.flatMap((entry) => {
+            const found = itemOf(entry.id);
+            return found === undefined ? [] : [{ id: entry.id, element: found }];
+        });
+        return [{ id: 'grid', element, items }];
+    };
+    const onDragChange = (mode: Mode, state: DragState, previous: DragState) => {
+        if (state.phase !== 'dragging' || state.id === null) return;
+        if (previous.phase !== 'dragging') pickUpByPointer(state.id, mode);
+        followPointer(state, mode);
+    };
+    const onDragDrop = (mode: Mode, id: string) => {
+        const current = carryRef.current;
+        if (current?.by !== 'pointer' || current.id !== id || current.mode !== mode) return;
+        commit(current, true);
+    };
+    const onDragCancel = (mode: Mode, id: string, reason: string) => {
+        const current = carryRef.current;
+        if (current?.by !== 'pointer' || current.id !== id || current.mode !== mode) return;
+        // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+        if (reason === 'escape') guard.current?.holdEscape();
+        cancel(current, true);
+    };
+    // One engine per handle kind, because an engine reads its cursor once.
+    const moveDrag = usePointerDrag(root, {
+        containers: () => dragContainers(),
+        axis: 'both',
+        reach: 48,
+        cursor: 'grabbing',
+        onChange: (state, previous) => onDragChange('move', state, previous),
+        onDrop: ({ id }) => onDragDrop('move', id),
+        onCancel: ({ id, reason }) => onDragCancel('move', id, reason),
+    });
+    const resizeDrag = usePointerDrag(root, {
+        containers: () => dragContainers(),
+        axis: 'both',
+        reach: 48,
+        cursor: 'nwse-resize',
+        onChange: (state, previous) => onDragChange('resize', state, previous),
+        onDrop: ({ id }) => onDragDrop('resize', id),
+        onCancel: ({ id, reason }) => onDragCancel('resize', id, reason),
+    });
+    useLayoutEffect(() => {
+        dragsRef.current = { move: moveDrag, resize: resizeDrag };
+    });
+    // A render that ended a pointer's carry (the widget removed, edit mode ended) stops its drag.
+    useLayoutEffect(() => {
+        if (stopDrags === 0) return;
+        dragsRef.current?.move.cancel();
+        dragsRef.current?.resize.cancel();
+    }, [stopDrags]);
+    // The widgets moving under a drag (pushed, or the parent's) are measured again.
+    const drawnKey = drawn
+        .map((entry) => `${entry.id}:${entry.x},${entry.y},${entry.w},${entry.h}`)
+        .join('|');
+    useLayoutEffect(() => {
+        for (const engine of [dragsRef.current?.move, dragsRef.current?.resize]) {
+            if (engine?.state.phase === 'dragging') engine.remeasure();
+        }
+    }, [drawnKey]);
+
+    // The copy under the pointer: the widget's rect at the press, moved by the pointer's travel.
+    const moveState = moveDrag.state;
+    useLayoutEffect(() => {
+        const { origin, translate } = moveState;
+        const element = copy.current;
+        const anchor = grid.current;
+        if (element === null || anchor === null || origin === null) return;
+        const box = anchor.getBoundingClientRect();
+        element.style.left = `${origin.left - box.left + translate.x}px`;
+        element.style.top = `${origin.top - box.top + translate.y}px`;
+        element.style.width = `${origin.width}px`;
+        element.style.height = `${origin.height}px`;
+    }, [moveState, pointerMoving]);
+    // The copy's content: a picture of the moved widget, built once when the copy appears (core's
+    // `dragCopyOf`), never `item` called a second time.
+    const copiedId = pointerMoving ? (carry?.id ?? null) : null;
+    useLayoutEffect(() => {
+        const host = copy.current;
+        const source = copiedId === null ? undefined : itemOf(copiedId);
+        if (host !== null && source !== undefined) {
+            host.replaceChildren(...dragCopyOf(source).childNodes);
+        }
+    }, [copiedId]);
+
     /** The readout's words: the size, and the limit the last step reached. */
     const readout = (current: Carry) => {
         const { w: width, h: height } = current.size;
@@ -588,6 +811,7 @@ export function DashboardGrid<T extends DashboardItem>({
                 </p>
             ) : null}
             <div
+                ref={grid}
                 data-slot="dashboard-grid-grid"
                 role={editing ? 'group' : undefined}
                 aria-label={editing ? label : undefined}
@@ -630,7 +854,12 @@ export function DashboardGrid<T extends DashboardItem>({
                             className={cn(
                                 DASHBOARD_GRID_ITEM,
                                 editing ? DASHBOARD_GRID_ITEM_EDITING : undefined,
-                                carry?.id === entry.id ? DASHBOARD_GRID_LIFTED : undefined,
+                                carry?.id === entry.id && pointerMoving
+                                    ? DASHBOARD_GRID_GHOST
+                                    : undefined,
+                                carry?.id === entry.id && !pointerMoving
+                                    ? DASHBOARD_GRID_LIFTED
+                                    : undefined,
                                 collapse?.item,
                             )}
                             style={itemStyle(entry)}
@@ -655,6 +884,7 @@ export function DashboardGrid<T extends DashboardItem>({
                                         onKeyUp={onHandleKeyUp}
                                         onClick={(event) => onHandleClick(event, entry, 'move')}
                                         onBlur={() => onHandleBlur(entry, 'move')}
+                                        onPointerDown={(event) => moveDrag.press(event, entry.id)}
                                     >
                                         <GripVerticalIcon />
                                     </button>
@@ -688,6 +918,7 @@ export function DashboardGrid<T extends DashboardItem>({
                                     onKeyUp={onHandleKeyUp}
                                     onClick={(event) => onHandleClick(event, entry, 'resize')}
                                     onBlur={() => onHandleBlur(entry, 'resize')}
+                                    onPointerDown={(event) => resizeDrag.press(event, entry.id)}
                                 >
                                     <svg
                                         viewBox="0 0 12 12"
@@ -710,6 +941,28 @@ export function DashboardGrid<T extends DashboardItem>({
                         </div>
                     );
                 })}
+                {landing !== null ? (
+                    <div
+                        data-slot="dashboard-grid-slot"
+                        aria-hidden="true"
+                        className={DASHBOARD_GRID_SLOT}
+                        style={itemStyle(landing)}
+                    />
+                ) : null}
+                {pointerMoving ? (
+                    <div
+                        ref={copy}
+                        data-slot="dashboard-grid-copy"
+                        aria-hidden="true"
+                        inert
+                        className={cn(
+                            DASHBOARD_GRID_ITEM,
+                            DASHBOARD_GRID_ITEM_EDITING,
+                            DASHBOARD_GRID_LIFTED,
+                            DASHBOARD_GRID_COPY,
+                        )}
+                    />
+                ) : null}
             </div>
             {carry?.by === 'key' ? (
                 <div data-slot="dashboard-grid-hint" className={DASHBOARD_GRID_HINT}>
