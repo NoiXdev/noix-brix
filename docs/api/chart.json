@@ -17,7 +17,7 @@
         "name": "BarChart",
         "importPath": "@noix-dev/brix-vue/chart",
         "peers": ["chart.js", "vue-chartjs"],
-        "description": "A horizontal bar chart: one bar per label, in a colour role of the theme.",
+        "description": "A bar chart: one bar per label, in a colour role of the theme.",
         "domTarget": null,
         "props": [
           {
@@ -71,6 +71,51 @@
             "required": false,
             "default": "undefined",
             "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The chart's name, written on the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the computed description, which lists each bar and its value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'horizontal' | 'vertical'",
+            "required": false,
+            "default": "'horizontal'",
+            "description": "Which way the bars run: `horizontal` (the default) or upright, `vertical`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "colors",
+            "type": "(string | undefined)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value.",
             "kind": "prop",
             "source": "brix"
           }
@@ -301,7 +346,7 @@
       }
     ],
     "types": ["LineSeries", "LineThreshold"],
-    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n</script>\n\n<template>\n    <BarChart :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -312,7 +357,7 @@
         "name": "BarChart",
         "importPath": "@noix-dev/brix-react/chart",
         "peers": ["chart.js"],
-        "description": "A horizontal bar chart: one bar per label, in a colour role of the theme.",
+        "description": "A bar chart: one bar per label, in a colour role of the theme.",
         "domTarget": null,
         "props": [
           {
@@ -366,6 +411,51 @@
             "required": false,
             "default": null,
             "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chart's name, written on the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed description, which lists each bar and its value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'horizontal' | 'vertical'",
+            "required": false,
+            "default": "'horizontal'",
+            "description": "Which way the bars run: `horizontal` (the default) or upright, `vertical`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "colors",
+            "type": "(string | undefined)[]",
+            "required": false,
+            "default": null,
+            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value.",
             "kind": "prop",
             "source": "brix"
           }
@@ -610,6 +700,6 @@
       }
     ],
     "types": ["LineSeries", "LineThreshold"],
-    "example": "import { BarChart, LineChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart labels={['Mon', 'Tue', 'Wed']} values={[4, 7, 5]} />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n        </>\n    );\n}\n"
+    "example": "import { BarChart, LineChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n        </>\n    );\n}\n"
   }
 }

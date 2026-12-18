@@ -357,6 +357,248 @@ describe('BarChart', () => {
         });
     });
 
+    describe('name and description', () => {
+        function canvas(container: HTMLElement): HTMLCanvasElement {
+            return container.querySelector('canvas')!;
+        }
+        function described(container: HTMLElement): string | undefined {
+            const id = canvas(container).getAttribute('aria-describedby');
+            if (id === null) return undefined;
+            const target = container.querySelector(`[id="${id}"]`);
+            expect(target?.classList.contains('sr-only')).toBe(true);
+            return target?.textContent ?? undefined;
+        }
+
+        it('names the canvas by its label and describes it by the bars', () => {
+            const { container } = mountChart({
+                labels: ['Anna', 'Ben'],
+                values: [12, 7.5],
+                locale: 'en-US',
+                valueSuffix: ' h',
+                label: 'Hours booked',
+            });
+
+            expect(canvas(container).getAttribute('aria-label')).toBe('Hours booked');
+            expect(described(container)).toBe('Anna 12 h, Ben 7.5 h');
+        });
+
+        it('lets a summary replace the computed description', () => {
+            const named = mountChart({
+                labels: ['Anna'],
+                values: [12],
+                label: 'Hours booked',
+                summary: 'Two mechanics',
+            });
+            expect(described(named.container)).toBe('Two mechanics');
+            named.unmount();
+
+            const unnamed = mountChart({
+                labels: ['Anna'],
+                values: [12],
+                summary: 'Two mechanics',
+            });
+            expect(described(unnamed.container)).toBe('Two mechanics');
+            expect(canvas(unnamed.container).hasAttribute('aria-label')).toBe(false);
+        });
+
+        it('draws no name and no description element when given neither', () => {
+            const { container } = mountChart({ labels: ['Anna'], values: [12] });
+
+            expect(container.querySelector('.sr-only')).toBeNull();
+            expect(canvas(container).hasAttribute('aria-label')).toBe(false);
+            expect(canvas(container).hasAttribute('aria-describedby')).toBe(false);
+            expect(container.innerHTML).toBe(
+                '<div class="h-64 w-full"><canvas role="img"><p></p></canvas></div>',
+            );
+        });
+
+        it('writes a dash for a missing value in the description', () => {
+            const { container } = mountChart({
+                labels: ['Anna', 'Ben'],
+                values: [3],
+                locale: 'en-US',
+                valueSuffix: ' h',
+                label: 'Hours booked',
+            });
+
+            expect(described(container)).toBe('Anna 3 h, Ben –');
+        });
+    });
+
+    describe('formatValue', () => {
+        const euros = (value: number): string => `€${value.toFixed(2)}`;
+        type Ticks = { ticks: { callback?: (value: number | string) => string } };
+
+        it('writes a value with formatValue in the tooltip, the ticks and the description', () => {
+            const { container } = mountChart({
+                labels: ['Anna'],
+                values: [3],
+                label: 'Parts sold',
+                formatValue: euros,
+            });
+            const options = chartOptions();
+            const label = options.plugins?.tooltip?.callbacks?.label;
+
+            expect(label?.call({} as never, { parsed: { x: 1234.5 } } as never)).toBe('€1234.50');
+            expect((options.scales?.x as Ticks).ticks.callback?.(3)).toBe('€3.00');
+            const id = container.querySelector('canvas')!.getAttribute('aria-describedby');
+            expect(container.querySelector(`[id="${id}"]`)?.textContent).toBe('Anna €3.00');
+        });
+
+        it("keeps chart.js's own tick text when no formatValue is given", () => {
+            mountChart({ labels: ['Anna'], values: [3] });
+            const options = chartOptions();
+
+            expect((options.scales?.x as Ticks).ticks).not.toHaveProperty('callback');
+            expect((options.scales?.y as Ticks).ticks).not.toHaveProperty('callback');
+        });
+
+        it('appends valueSuffix after formatValue in the tooltip, never on a tick', () => {
+            mountChart({ labels: ['Anna'], values: [3], formatValue: euros, valueSuffix: ' net' });
+            const options = chartOptions();
+            const label = options.plugins?.tooltip?.callbacks?.label;
+
+            expect(label?.call({} as never, { parsed: { x: 8 } } as never)).toBe('€8.00 net');
+            expect((options.scales?.x as Ticks).ticks.callback?.(8)).toBe('€8.00');
+        });
+    });
+
+    describe('orientation', () => {
+        it('runs upright with the value axis on y', () => {
+            mountChart({
+                labels: ['Anna'],
+                values: [3],
+                orientation: 'vertical',
+                formatValue: (value) => `${value} jobs`,
+            });
+            const options = chartOptions();
+            const scales = options.scales as Record<
+                string,
+                {
+                    beginAtZero?: boolean;
+                    grid: { display?: boolean; color?: string };
+                    ticks: { callback?: (value: number) => string };
+                }
+            >;
+            const label = options.plugins?.tooltip?.callbacks?.label;
+
+            expect(options.indexAxis).toBe('x');
+            expect(scales.x?.grid.display).toBe(false);
+            expect(scales.x?.ticks.callback).toBeUndefined();
+            expect(scales.y?.beginAtZero).toBe(true);
+            expect(scales.y?.grid.color).toBe('#dddddd');
+            expect(scales.y?.ticks.callback?.(4)).toBe('4 jobs');
+            expect(label?.call({} as never, { parsed: { x: 0, y: 5 } } as never)).toBe('5 jobs');
+        });
+
+        it("keeps today's horizontal options when orientation is not given", () => {
+            mountChart({ labels: ['Anna'], values: [3] });
+            const options = chartOptions();
+
+            expect(options).toMatchObject({
+                indexAxis: 'y',
+                scales: {
+                    x: { grid: { color: '#dddddd' }, ticks: { color: '#666666' } },
+                    y: { grid: { display: false }, ticks: { color: '#666666' } },
+                },
+            });
+            expect(options.scales?.x).not.toHaveProperty('beginAtZero');
+            expect(Object.keys(options.scales?.x ?? {})).toEqual(['grid', 'ticks']);
+            expect(Object.keys(options.scales?.y ?? {})).toEqual(['grid', 'ticks']);
+        });
+    });
+
+    describe('colors', () => {
+        it('paints each bar in the role it names and the rest in color', () => {
+            declare({ '--warning': '#aa7700' });
+            mountChart({
+                labels: ['Anna', 'Ben'],
+                values: [1, 2],
+                colors: ['--warning', undefined],
+            });
+
+            expect(chartData().datasets[0]?.backgroundColor).toEqual(['#aa7700', '#336699']);
+        });
+
+        it('reads a role named by several bars once', () => {
+            declare({ '--warning': '#aa7700' });
+            // Each role is read through `getComputedStyle(root).getPropertyValue`, so the names
+            // asked of the declarations it returns are the roles read.
+            const real = globalThis.getComputedStyle.bind(globalThis);
+            const asked: string[] = [];
+            vi.spyOn(globalThis, 'getComputedStyle').mockImplementation((element) => {
+                const style = real(element);
+                return {
+                    getPropertyValue: (name: string) => {
+                        asked.push(name);
+                        return style.getPropertyValue(name);
+                    },
+                } as CSSStyleDeclaration;
+            });
+
+            mountChart({
+                labels: ['Anna', 'Ben', 'Cleo'],
+                values: [1, 2, 3],
+                colors: ['--warning', '--warning', '--warning'],
+            });
+
+            expect(asked.filter((name) => name === '--warning')).toHaveLength(1);
+        });
+
+        it('refuses a bar naming a role no theme declares, and names it', () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            expect(() =>
+                mountChart({
+                    labels: ['Anna', 'Ben'],
+                    values: [1, 2],
+                    colors: [undefined, '--nope'],
+                }),
+            ).toThrow(/--nope/);
+        });
+
+        it('keeps backgroundColor a single colour when no colors are given', () => {
+            mountChart({ labels: ['Anna', 'Ben'], values: [1, 2] });
+
+            expect(chartData().datasets[0]?.backgroundColor).toBe('#336699');
+        });
+
+        it('redraws for a new colors array or formatValue, and not for the same ones', () => {
+            declare({ '--warning': '#aa7700' });
+            const labels = ['Anna'];
+            const values = [1];
+            const colors = ['--warning'];
+            const format = (value: number): string => `${value}`;
+            const { rerender } = mountChart({ labels, values, colors, formatValue: format });
+            const chart = only();
+
+            rerender(
+                <BarChart labels={labels} values={values} colors={colors} formatValue={format} />,
+            );
+            expect(chart.updates).toBe(0);
+
+            rerender(
+                <BarChart
+                    labels={labels}
+                    values={values}
+                    colors={['--warning']}
+                    formatValue={format}
+                />,
+            );
+            expect(chart.updates).toBe(1);
+
+            rerender(
+                <BarChart
+                    labels={labels}
+                    values={values}
+                    colors={['--warning']}
+                    formatValue={(value) => `${value}`}
+                />,
+            );
+            expect(chart.updates).toBe(2);
+            expect(built).toHaveLength(1);
+        });
+    });
+
     describe('without a document', () => {
         afterEach(() => vi.unstubAllGlobals());
 

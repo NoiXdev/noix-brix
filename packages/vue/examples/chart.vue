@@ -6,6 +6,6 @@ const series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];
 </script>
 
 <template>
-    <BarChart :labels="['Mon', 'Tue', 'Wed']" :values="[4, 7, 5]" />
+    <BarChart label="Hours booked this week" :labels="['Mon', 'Tue', 'Wed']" :values="[4, 7, 5]" />
     <LineChart label="Bikes on the bench" :timestamps="hours" :series="series" />
 </template>

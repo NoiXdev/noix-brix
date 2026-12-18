@@ -1,6 +1,6 @@
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
-import { type ComponentProps, useMemo } from 'react';
+import { type ComponentProps, useId, useMemo } from 'react';
 import { cn } from '../../lib/cn';
 import { useAppearanceRevision } from './appearanceRevision';
 import { useChartInstance } from './useChartInstance';
@@ -34,10 +34,34 @@ type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
      * beside it. A caller who wants a fixed grouping names it here.
      */
     locale?: string;
+    /** The chart's name, written on the canvas. */
+    label?: string;
+    /** Replaces the computed description, which lists each bar and its value. */
+    summary?: string;
+    /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+    formatValue?: (value: number) => string;
+    /** Which way the bars run: `horizontal` (the default) or upright, `vertical`. */
+    orientation?: 'horizontal' | 'vertical';
+    /**
+     * A colour role per bar, in the order of `labels`, by the custom property's own name; a bar
+     * whose entry is missing takes `color`. A role and never a value.
+     */
+    colors?: (string | undefined)[];
 };
 
 /**
- * A horizontal bar chart: one bar per label, in a colour role of the theme.
+ * A bar chart: one bar per label, in a colour role of the theme.
+ *
+ * `label` names the canvas and `summary` describes it, through a visually hidden element the
+ * canvas points at. Left out, the description is computed from the data once the chart has a
+ * `label`: each bar and its value, `"Anna 12 h, Ben 7.5 h"`. With neither, the canvas is an image
+ * with no name, as it always was. An `aria-label` given as an attribute lands on the root.
+ *
+ * The bars run sideways by default; `orientation="vertical"` stands them upright, with the value
+ * axis on the left and the stacked chart's column look: a value grid, no grid on the categories.
+ *
+ * A new `colors` array or `formatValue` function redraws the chart, as new `labels` do: pass the
+ * same ones while they do not change.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -50,6 +74,11 @@ export function BarChart({
     ground = '--card',
     valueSuffix,
     locale,
+    label,
+    summary,
+    formatValue,
+    orientation = 'horizontal',
+    colors,
     className,
     ...rest
 }: BarChartProps) {
@@ -65,17 +94,53 @@ export function BarChart({
     // the Vue family's does from its computed.
     const hasDocument = typeof document !== 'undefined';
     const revision = useAppearanceRevision();
+    // One colour for every bar, or with `colors` one per bar; each distinct role is read once.
+    // Read before the grid and the ticks, so a missing bar role is the one a refusal names.
+    const barFill = useMemo(() => {
+        void revision;
+        if (!hasDocument) return undefined;
+        if (colors === undefined) return readRoleColor(color, ground);
+        const read = new Map<string, string>();
+        return labels.map((_, index) => {
+            const role = colors[index] ?? color;
+            let hex = read.get(role);
+            if (hex === undefined) {
+                hex = readRoleColor(role, ground);
+                read.set(role, hex);
+            }
+            return hex;
+        });
+    }, [hasDocument, revision, color, colors, labels, ground]);
+
     const colours = useMemo(() => {
         void revision;
         if (!hasDocument) return null;
         return {
-            bar: readRoleColor(color, ground),
             grid: readRoleColor('--border', ground),
             tick: readRoleColor('--muted-foreground', ground),
         };
-    }, [hasDocument, revision, color, ground]);
-
+    }, [hasDocument, revision, ground]);
     const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+    /** A value as the chart writes it, with the suffix; a missing value is a dash, with none. */
+    const valueText = useMemo(
+        () =>
+            (value: number | null | undefined): string => {
+                if (value === null || value === undefined || !Number.isFinite(value)) return '–';
+                const text = formatValue ? formatValue(value) : numberFormatter.format(value);
+                return text + (valueSuffix ?? '');
+            },
+        [formatValue, numberFormatter, valueSuffix],
+    );
+
+    const summaryId = useId();
+    // The canvas's description: `summary`, or each bar and its value once the chart has a name.
+    const description =
+        summary ??
+        (label === undefined
+            ? undefined
+            : labels
+                  .map((category, index) => `${category} ${valueText(values[index])}`)
+                  .join(', '));
 
     const chartData = useMemo<ChartData<'bar'>>(
         () => ({
@@ -84,53 +149,69 @@ export function BarChart({
             datasets: [
                 {
                     data: [...values],
-                    backgroundColor: colours?.bar,
+                    backgroundColor: barFill,
                     borderRadius: 5,
                     maxBarThickness: 28,
                 },
             ],
         }),
-        [labels, values, colours],
+        [labels, values, barFill],
     );
 
-    const chartOptions = useMemo<ChartOptions<'bar'>>(
-        () => ({
-            indexAxis: 'y',
+    const chartOptions = useMemo<ChartOptions<'bar'>>(() => {
+        const upright = orientation === 'vertical';
+        // A tick takes the caller's formatter and no suffix, as the line chart's do; with no
+        // formatter there is no callback, and chart.js writes its own tick text.
+        const valueTicks = formatValue
+            ? {
+                  color: colours?.tick,
+                  callback: (value: number | string) => formatValue(Number(value)),
+              }
+            : { color: colours?.tick };
+        const valueScale = upright
+            ? { beginAtZero: true, grid: { color: colours?.grid }, ticks: valueTicks }
+            : { grid: { color: colours?.grid }, ticks: valueTicks };
+        const categoryScale = { grid: { display: false }, ticks: { color: colours?.tick } };
+        return {
+            indexAxis: upright ? 'x' : 'y',
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
                 tooltip: {
                     callbacks: {
+                        // A missing value is still written 0 here, as it always was.
                         label: (ctx: TooltipItem<'bar'>) =>
-                            numberFormatter.format(ctx.parsed.x ?? 0) + (valueSuffix ?? ''),
+                            valueText((upright ? ctx.parsed.y : ctx.parsed.x) ?? 0),
                     },
                 },
             },
-            scales: {
-                x: {
-                    grid: { color: colours?.grid },
-                    ticks: { color: colours?.tick },
-                },
-                y: {
-                    grid: { display: false },
-                    ticks: { color: colours?.tick },
-                },
-            },
-        }),
-        [numberFormatter, valueSuffix, colours],
-    );
+            scales: upright
+                ? { x: categoryScale, y: valueScale }
+                : { x: valueScale, y: categoryScale },
+        };
+    }, [orientation, formatValue, valueText, colours]);
 
     const canvasRef = useChartInstance(chartData, chartOptions);
 
     return (
         <div {...rest} className={cn('h-64 w-full', className)}>
-            {/* The canvas the Vue wrapper renders (probed): an image role with no name, and an
-                empty fallback paragraph. */}
+            {/* The canvas the Vue wrapper renders (probed): an image role, named and described
+                when the chart is given a label or a summary, and an empty fallback paragraph. */}
             {hasDocument ? (
-                <canvas ref={canvasRef} role="img">
+                <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label={label}
+                    aria-describedby={description === undefined ? undefined : summaryId}
+                >
                     <p />
                 </canvas>
+            ) : null}
+            {description !== undefined ? (
+                <span id={summaryId} className="sr-only">
+                    {description}
+                </span>
             ) : null}
         </div>
     );
