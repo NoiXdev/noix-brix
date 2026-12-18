@@ -84,6 +84,7 @@ import { SearchSelectView } from './views/SearchSelectView';
 import { TimeZoneSelectView } from './views/TimeZoneSelectView';
 import { MultiSelectView } from './views/MultiSelectView';
 import { TagInputView } from './views/TagInputView';
+import { RecipientFieldView } from './views/RecipientFieldView';
 import { RadioGroupView } from './views/RadioGroupView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
@@ -224,6 +225,7 @@ export const routes: FamilyRoute[] = [
     { path: '/time-zone-select', family: 'time-zone-select', view: TimeZoneSelectView },
     { path: '/multi-select', family: 'multi-select', view: MultiSelectView },
     { path: '/tag-input', family: 'tag-input', view: TagInputView },
+    { path: '/recipient-field', family: 'recipient-field', view: RecipientFieldView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/radio-group', family: 'radio-group', view: RadioGroupView },
     { path: '/select', family: 'select', view: SelectView },

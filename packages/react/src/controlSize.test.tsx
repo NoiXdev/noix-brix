@@ -55,6 +55,7 @@ import {
     SwitchField,
     Tabs,
     TagInput,
+    RecipientField,
     Textarea,
     TimePicker,
     UserMenu,
@@ -237,6 +238,10 @@ const TAGS = [
     { value: 'wheel-truing', label: 'wheel-truing' },
     { value: 'wheel-build', label: 'wheel-build' },
 ];
+const RECIPIENTS = [
+    { name: 'Mara Linden', address: 'mara.linden@example.test', avatar: { initials: 'ML' } },
+    { name: 'Riders club', address: 'riders@example.test', group: { count: 12 } },
+];
 const FIELD_BOX = new Set(['min-height', 'border-radius', 'font-size']);
 const LIST_ROW = new Set(['min-height', 'font-size', 'padding-block']);
 const PIN_BOX = new Set([
@@ -262,6 +267,19 @@ const fields = (
             suggestions={TAGS}
             aria-label="Job tags"
         />
+        <RecipientField
+            value={[
+                {
+                    name: 'Hannah Voss',
+                    address: 'hannah.voss@example.test',
+                    avatar: { initials: 'HV' },
+                },
+                { name: 'Workshop team', address: 'team@example.test', group: { count: 4 } },
+            ]}
+            onValueChange={noop}
+            suggestions={RECIPIENTS}
+            aria-label="To"
+        />
         <SearchField value="brake" onValueChange={noop} label="Search jobs" />
         <FilterBar label="Filter jobs" activeCount={1} search="Search" />
         <PinField value="12" onValueChange={noop} label="Locker" confirm />
@@ -273,9 +291,14 @@ const fields = (
  * are drawn inside the field, not portalled, so a subtree's attribute reaches them as well.
  */
 async function expectFields(root: HTMLElement): Promise<void> {
-    for (const slot of ['multi-select-box', 'tag-input-box', 'search-field'])
+    for (const slot of ['multi-select-box', 'tag-input-box', 'recipient-field-box', 'search-field'])
         expect(declared(one(root, `[data-slot="${slot}"]`)), slot).toEqual(FIELD_BOX);
-    for (const slot of ['multi-select-input', 'tag-input-input', 'search-field-input'])
+    for (const slot of [
+        'multi-select-input',
+        'tag-input-input',
+        'recipient-field-input',
+        'search-field-input',
+    ])
         expect(declared(one(root, `[data-slot="${slot}"]`)).size, slot).toBe(0);
     expect(declared(one(root, '[data-slot="search-field-clear"]'))).toEqual(
         new Set(['min-width', 'min-height']),
@@ -309,6 +332,43 @@ async function expectFields(root: HTMLElement): Promise<void> {
     const suggestions = tags.querySelectorAll('[data-slot="tag-input-suggestion"]');
     expect(suggestions).toHaveLength(2);
     for (const row of suggestions) expect(declared(row)).toEqual(LIST_ROW);
+
+    // A recipient chip: the removable chip's 48px and its cap, its 28px face, a group's 18px glyph,
+    // the 32px remove button; and the suggestion rows with their 34px faces.
+    const recipients = one(root, '[data-slot="recipient-field"]');
+    const chips = recipients.querySelectorAll('[data-slot="recipient-field-chip"]');
+    expect(chips).toHaveLength(2);
+    for (const chip of chips)
+        expect(declared(chip)).toEqual(
+            new Set([
+                'min-height',
+                'gap',
+                'padding-inline',
+                'font-size',
+                'line-height',
+                'max-width',
+            ]),
+        );
+    expect(declared(one(chips[0]!, '[data-slot="record-avatar"]'))).toEqual(
+        new Set(['width', 'height', 'font-size', 'margin-inline-start']),
+    );
+    expect(declared(one(chips[1]!, '[data-slot="recipient-field-group-glyph"]'))).toEqual(
+        new Set(['width', 'height', 'margin-inline-start']),
+    );
+    for (const button of recipients.querySelectorAll('[data-slot="recipient-field-remove"]'))
+        expect(declared(button)).toEqual(new Set(['min-width', 'min-height', 'margin-inline-end']));
+    fireEvent.change(one(recipients, '[data-slot="recipient-field-input"]'), {
+        target: { value: 'r' },
+    });
+    await waitFor(() =>
+        expect(recipients.querySelector('[data-slot="recipient-field-suggestion"]')).not.toBeNull(),
+    );
+    const offered = recipients.querySelectorAll('[data-slot="recipient-field-suggestion"]');
+    expect(offered).toHaveLength(2);
+    for (const row of offered) {
+        expect(declared(row)).toEqual(LIST_ROW);
+        expect(declared(row.firstElementChild!)).toEqual(new Set(['width', 'height', 'font-size']));
+    }
 }
 
 /** A time picker's box, its input 16px in and clear of the clock, and the clock 48 wide. */

@@ -217,6 +217,7 @@ export { TimeZoneSelect } from './components/time-zone-select';
 export { MultiSelect } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
+export { RecipientField } from './components/recipient-field';
 export { BlockingScreen } from './components/blocking-screen';
 export { SectionNav } from './components/section-nav';
 export type { SectionNavEntry, SectionNavScroller } from './components/section-nav';

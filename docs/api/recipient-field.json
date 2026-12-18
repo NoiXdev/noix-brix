@@ -6,7 +6,7 @@
   "summary": "A field for a list of recipients: chips that show a display name and keep an address.",
   "playground": {
     "vue": "/recipient-field",
-    "react": null
+    "react": "/recipient-field"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -184,5 +184,197 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport type { Recipient, RecipientSuggestion } from '@noix-dev/brix-core';\nimport { FormField, RecipientField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst contacts: RecipientSuggestion[] = [\n    { name: 'Mara Linden', address: 'mara.linden@example.test', avatar: { initials: 'ML' } },\n    { name: 'Hannah Voss', address: 'hannah.voss@example.test', avatar: { initials: 'HV' } },\n    { name: 'Tomás Oyelaran', address: 't.oyelaran@example.test', avatar: { initials: 'TO' } },\n    { name: 'Workshop team', address: 'team@example.test', group: { count: 4 } },\n];\nconst recipients = ref<Recipient[]>([contacts[0]!]);\nconst shown = ref<RecipientSuggestion[]>([]);\nconst refusal = ref<string | null>(null);\n\nfunction search(term: string): void {\n    const text = term.toLowerCase();\n    shown.value = contacts.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text));\n}\nconst isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.toLowerCase());\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"To\" :error=\"refusal ?? undefined\">\n        <RecipientField\n            v-bind=\"attrs\"\n            v-model=\"recipients\"\n            :suggestions=\"shown\"\n            :is-known=\"isKnown\"\n            placeholder=\"Add recipients\"\n            @search=\"search\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RecipientField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A field for a list of recipients: chips that show a display name and keep an address. It is the tag input's box, with a chip per recipient and a free-text input after the last one; the address is a recipient's identity, compared ignoring case.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes every part of it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "Recipient[]",
+            "required": false,
+            "default": null,
+            "description": "The recipients, in the order they were added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "Recipient[]",
+            "required": false,
+            "default": null,
+            "description": "The recipients the field starts with while it keeps its own value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: Recipient[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The recipients, in the order they were added.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "The refusal or the invalid recipient's message, or `null` once there is none.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text typed, debounced by a quarter of a second, while `suggestions` are given.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "suggestions",
+            "type": "readonly RecipientSuggestion[]",
+            "required": false,
+            "default": null,
+            "description": "Recipients to offer while typing; the caller filters them, from `onSearch`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows a loading line in place of the rows while the caller fetches.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isKnown",
+            "type": "(recipient: Recipient) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a recipient is among the caller's contacts; a recipient it refuses is drawn unknown.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resolve",
+            "type": "(address: string) => Recipient | undefined",
+            "required": false,
+            "default": null,
+            "description": "The caller's contact for an address, whose name and face win over a typed or pasted name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(address: string) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Refuses an address with the message it returns; by default `isRecipientAddress`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "separators",
+            "type": "string[]",
+            "required": false,
+            "default": "DEFAULT_SEPARATORS",
+            "description": "The characters, besides Enter, that commit the text as they are typed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commitOnBlur",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Commits the text when the input loses focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most recipients the field holds. At the limit the input is read only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the chips are called in the chip list's name; the label contract's \"Recipients\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chips without remove buttons; the input takes focus and commits nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The input's placeholder; dropped at `max`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the root, around the box and the status line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commit",
+            "type": "ChipCommit<Recipient>",
+            "required": false,
+            "default": null,
+            "description": "Called with every change the field itself accepts, before it is reported, as the tag input's `commit`: a promise holds the field busy, and a string or a rejection refuses.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import type { Recipient, RecipientSuggestion } from '@noix-dev/brix-core';\nimport { FormField, RecipientField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst contacts: RecipientSuggestion[] = [\n    { name: 'Mara Linden', address: 'mara.linden@example.test', avatar: { initials: 'ML' } },\n    { name: 'Hannah Voss', address: 'hannah.voss@example.test', avatar: { initials: 'HV' } },\n    { name: 'Tomás Oyelaran', address: 't.oyelaran@example.test', avatar: { initials: 'TO' } },\n    { name: 'Workshop team', address: 'team@example.test', group: { count: 4 } },\n];\nconst isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.toLowerCase());\n\nexport function Example() {\n    const [recipients, setRecipients] = useState<Recipient[]>([contacts[0]!]);\n    const [shown, setShown] = useState<RecipientSuggestion[]>([]);\n    const [refusal, setRefusal] = useState<string | null>(null);\n\n    function search(term: string): void {\n        const text = term.toLowerCase();\n        setShown(contacts.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text)));\n    }\n\n    return (\n        <FormField label=\"To\" error={refusal ?? undefined}>\n            {({ attrs }) => (\n                <RecipientField\n                    {...attrs}\n                    value={recipients}\n                    onValueChange={setRecipients}\n                    suggestions={shown}\n                    isKnown={isKnown}\n                    placeholder=\"Add recipients\"\n                    onSearch={search}\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
 }

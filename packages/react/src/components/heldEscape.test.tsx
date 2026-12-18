@@ -6,6 +6,8 @@ import { MultiSelect } from './multi-select';
 import { PopoverPanel } from './popover-panel';
 import { SearchSelect } from './search-select';
 import { TagInput } from './tag-input';
+import { RecipientField } from './recipient-field';
+import type { Recipient } from '@noix-dev/brix-core';
 
 /*
  * A held Escape closes ONE layer. The press that closes a field's list is followed, while the key
@@ -48,6 +50,16 @@ function TagField() {
     const [value, setValue] = useState<string[]>([]);
     return <TagInput value={value} onValueChange={setValue} suggestions={tags} />;
 }
+function RecipientsField() {
+    const [value, setValue] = useState<Recipient[]>([]);
+    return (
+        <RecipientField
+            value={value}
+            onValueChange={setValue}
+            suggestions={[{ name: 'Mara Linden', address: 'mara.linden@example.test' }]}
+        />
+    );
+}
 
 interface Family {
     name: string;
@@ -88,6 +100,18 @@ const families: Family[] = [
             await settle();
         },
         isOpen: () => q('[data-slot="tag-input-input"]')!.getAttribute('aria-expanded') === 'true',
+    },
+    {
+        name: 'RecipientField',
+        field: () => <RecipientsField />,
+        open: async () => {
+            const input = q<HTMLInputElement>('[data-slot="recipient-field-input"]')!;
+            act(() => input.focus());
+            fireEvent.change(input, { target: { value: 'ma' } });
+            await settle();
+        },
+        isOpen: () =>
+            q('[data-slot="recipient-field-input"]')!.getAttribute('aria-expanded') === 'true',
     },
 ];
 

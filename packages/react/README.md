@@ -763,6 +763,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `FormField`'s `error`; a duplicate is marked, not refused. `isLocked` and `lockedReason` lock a
   tag, `max` makes the input read only at the limit, and `suggestions` offer tags in
   `SearchSelect`'s option model.
+- `RecipientField`: a field for a list of recipients, with `value`, `defaultValue` and
+  `onValueChange`. Each chip shows a name and keeps its address, which is in the chip's name and
+  a tooltip; a chip is known, unknown (`isKnown` says no), invalid (`validate`) or a group. Typed
+  and pasted text is read as `Name <address>` or a bare address, `resolve` lays a contact over it,
+  and `onRefusalChange` reports a refusal or an invalid recipient for a `FormField`'s `error`.
+  `suggestions`, fetched from `onSearch`, sit under People and Groups headings.
 - `FilterBar`, `ActiveFilters` and `ResultCount`, with the type `ActiveFilter`: the parts of a
   table's toolbar. `FilterBar` is a `role="search"` row named by `label`, with `search`, the quick
   filters and menus as `children`, `actions` at the end, and a second row while `active` holds

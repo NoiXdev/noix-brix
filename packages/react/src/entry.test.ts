@@ -119,6 +119,7 @@ describe('the root barrel', () => {
             'ProseTable',
             'RadioGroup',
             'Rating',
+            'RecipientField',
             'RecordAvatar',
             'RelativeTime',
             'RepeatableRows',

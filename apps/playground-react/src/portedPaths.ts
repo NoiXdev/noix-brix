@@ -104,6 +104,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/time-zone-select', family: 'time-zone-select' },
     { path: '/multi-select', family: 'multi-select' },
     { path: '/tag-input', family: 'tag-input' },
+    { path: '/recipient-field', family: 'recipient-field' },
     { path: '/segmented-choice', family: 'segmented-choice' },
     { path: '/radio-group', family: 'radio-group' },
     { path: '/select', family: 'select' },

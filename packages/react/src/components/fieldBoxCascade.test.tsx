@@ -8,6 +8,7 @@ import { IconPicker } from './icon-picker';
 import { MultiSelect } from './multi-select';
 import { SearchSelect } from './search-select';
 import { TagInput } from './tag-input';
+import { RecipientField } from './recipient-field';
 import { TimePicker } from './time-picker';
 
 /*
@@ -304,6 +305,14 @@ describe('the tag input box, compiled', () => {
     it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
         const { container } = render(<TagInput aria-invalid="true" />);
         const box = container.querySelector('[data-slot="tag-input-box"]')!.className;
+        holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+describe('the recipient field box, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        const { container } = render(<RecipientField aria-invalid="true" />);
+        const box = container.querySelector('[data-slot="recipient-field-box"]')!.className;
         holdsTheRecipe(box, await compiled([box]));
     });
 });
