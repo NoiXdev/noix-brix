@@ -67,3 +67,15 @@ shared types, beside the `LinkTarget` widening of `to` in the twelve families. T
 (narrowing it would break a caller) and drawing from `onNavigate` and the registered `RouterLink`
 again, which the no-door path still does today. A `createBrix` seam added later can deliver the
 same door object without changing its shape.
+
+## Amendment (2026-12-18): the calendar view's event links
+
+`CalendarView` draws an event as a link when `eventHref` gives it an address. The address is a
+data destination, a string, drawn through the anchor door as the data table's rows are: only an
+in-app path (one leading `/`) is routed, by the provided door (Vue), else the registered
+`RouterLink` (Vue), or by `onNavigate`, else `LinkDoorProvider` (React); anything else is a plain
+anchor. A route object is not taken. Re-derived from the code rather than added to the count
+above: fourteen families now draw through the door, the twelve this record names, the list-detail
+frame's back control and the calendar view (`grep -rlE "useLinkDoor|useAnchorDoor"
+packages/vue/src/components` names thirteen directories, the context menu drawing its link rows
+through the row actions' menu).

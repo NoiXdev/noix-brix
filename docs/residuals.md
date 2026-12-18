@@ -5326,7 +5326,7 @@ never read as saying anything about the scripts.
 - **A month row is 18px tall** at the normal size, under the 24px target. The touch size takes it,
   "+n more" and the bars to 32px since stage 4 ("Touch size: the parts it does not reach"). Every
   event in a crowded day is still reachable from "+n more", which is the only way to the rest of
-  that day in the month.
+  that day in the month, unless `showAllEvents` lists them in the cell.
 - **Phone width is not designed.** No rule switches the view or trims a month row below 640px; a
   375px month cell is about 50px wide and draws a dot and a time with little of the title (the
   title runs on over a bar's pieces). The mockup draws no phone state. Owner item.
@@ -5360,6 +5360,28 @@ never read as saying anything about the scripts.
   packages. `addDays` is a general name for a barrel. Owner item: amend the spec's list or keep
   them off the barrel.
 - **Today's agenda badge is neutral** (spec V9) where the mockup draws info. Owner item.
+- **Event links and the extra rows were not seen in a browser** (2026-12-18). An event drawn as an
+  anchor or as the door's component, and a month day with `showAllEvents`, are read from the class
+  strings and the suites in jsdom; the bars' pieces lining up across a day that grew, and the
+  touch size's 2.125rem implicit rows, are unseen.
+- **Space does not follow a linked event**, as it does not follow any link; Enter does. A linked
+  event's Space was a press while it was a button.
+- **What `event-content` draws is not read.** The name stays the one the calendar builds, unless
+  `eventLabel` extends it; a caller who shows words in the slot and does not give them to
+  `eventLabel` fails WCAG 2.5.3, and nothing can check it.
+- **A slot that draws more than one line is cut** to the title's one line with an ellipsis. A
+  taller event (time range, place, note) is the mockup item, not built.
+- **With `showAllEvents` a busy week makes the month taller**, with no cap, by design: every event
+  of a day is in its cell, so a month of crowded days can be taller than a screen.
+- **An empty `event-content` differs between the packages.** A Vue slot that renders nothing draws
+  an empty title; a React `eventContent` that returns `null` or `undefined` draws the title.
+- **The Vue `event-content` is handed on as one function for the calendar's life**, so an event
+  that did not change is drawn again only when the slot reads reactive state that changes. A slot
+  that reads plain, non-reactive data the caller changed shows the old content on an unchanged
+  event until the event itself, or reactive state it reads, changes.
+- **An inline React `eventContent` draws every event again** on each render of the calendar,
+  because it is a new prop for every memoised event; `useCallback` or a module function keeps
+  them. Both the prop's docblock and the family's render suite say so.
 - **The React door is regression-proven** (fix wave, 2026-12-10): with `CalendarView` exported
   from the React barrel only, a whole `pnpm proof` run passed every Vue step, the React application
   and the core-only build, and failed at the React bare application's graph check, which named

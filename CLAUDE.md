@@ -2498,11 +2498,11 @@ code:
   in every flyout panel (`docs/residuals.md`). A menu row that `onNavigate` or the door's
   `navigate` cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
   because the menu library skips its own select on a cancelled click, and the `UserMenu` row still
-  calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown` and `DataTable` take `onNavigate` the
-  same way, for a menu's link rows and the table's row links, and only for an in-app path with no
-  `download` (`routesInApp` in `lib/linkPress.ts`; the door's rule is `planLink` with `pathOnly`,
-  and the Vue twin is `useAnchorDoor`). The door's component must pass the class, the attributes
-  and the listeners it is given on to its anchor.
+  calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown`, `DataTable` and `CalendarView` take
+  `onNavigate` the same way, for a menu's link rows, the table's row links and an event link, and
+  only for an in-app path with no `download` (`routesInApp` in `lib/linkPress.ts`; the door's
+  rule is `planLink` with `pathOnly`, and the Vue twin is `useAnchorDoor`). The door's component
+  must pass the class, the attributes and the listeners it is given on to its anchor.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-label-overrides.react')` (`lib/labelOverrides.ts`), for the
   reason invariant 7 gives, and like the Vue key it carries the overrides only. A Vue

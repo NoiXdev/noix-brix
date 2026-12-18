@@ -4712,6 +4712,46 @@ name the family.
 - **Every date is Gregorian and in the language's digits**, headings and day numbers alike.
 - **The week does not scroll itself to the first event or to now** on open; it opens at `hours[0]`.
 
+**Event content, links, names and full days (2026-12-18).** Four additions in both packages, API
+and behaviour only. No new look: the link draws the button's class strings, the slot sits in the
+title's box, and the extra rows are the cell's 20px rows (34px at the touch size). One class
+string is new, `CALENDAR_DAY_ALL` (`auto-rows-[20px]`), and the touch rule gains
+`grid-auto-rows: 2.125rem`.
+
+- **`event-content`** (React `eventContent`) takes the place of an event's title, and only the
+  title, inside the element that draws it today: a month row's label, a bar's lead piece, a week
+  block's title, a run-on title, a "+n more" row and an agenda row. No new wrapper, no new class;
+  one line, cut with an ellipsis, as before. A bar piece that draws no title draws no slot. The
+  scope is `{ event, view, day, kind }` (`CalendarEventScope`, `CalendarEventKind`), `kind` being
+  the element's `data-kind`. The Vue calendar hands the slot to every event as one function for
+  its life, so a change to one event does not draw the others again; the React calendar hands
+  `eventContent` on as given, and an inline function draws every event again.
+- **`eventLabel`** is given the event, the day its piece is drawn on and the name the calendar
+  builds, and returns that element's name in every view and in the "+n more" list. An empty or
+  non-string result keeps the built name; the day's own name is unchanged.
+- **`eventHref`** makes an event a link, read per event, `''` and `undefined` meaning none. String
+  addresses only: an in-app path goes to the link door (Vue: the provided door, else the registered
+  `RouterLink`; React: `onNavigate`, else `LinkDoorProvider`), anything else is a plain anchor. The
+  anchor carries the button's `data-slot`, `data-kind`, `data-tone`, `data-event`, `aria-label`,
+  `tabindex`, class and style, and no `type`; it emits no `event-open`. Escape still returns to the
+  day and a held Enter still acts once; Space does not follow a link. A press on a linked row of the
+  "+n more" list closes the panel.
+- **`showAllEvents`** lists every event of a month day in its cell, with no "+n more" and no
+  panel; the week row grows to its fullest day. Every day cell takes `CALENDAR_DAY_ALL`, so a lane
+  a bar holds in a neighbour stays 20px where this day leaves it empty and the pieces line up.
+
+Decisions taken for this change, each a **controller's ruling, the owner may change it**:
+
+- No generic `CalendarView<E>`: a caller reads fields beyond `CalendarEvent` by the event's `id`.
+- `eventLabel` is built, rather than a sentence in the docs on how to name the content.
+- The names are `event-content` (not `event`, which as a React prop would read as an event
+  object), `showAllEvents`, `eventHref` and `eventLabel`.
+- Links take string addresses only, not route objects, for the data table's reason: a data
+  destination is a string.
+- Not built, because each needs a mockup first: a `day-header` slot (a notice beside the day
+  number in a month cell and in a week column's head) and an event drawn on more than one line
+  (its time range, a place and a note under the title).
+
 ## Dialog on phones (`stage-3c-page-and-shell.html`, "Dialog on phones")
 
 Three opt-in props on `Dialog` and `DialogSurface` in both packages, and one size step. Without
