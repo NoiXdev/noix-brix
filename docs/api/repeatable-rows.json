@@ -154,6 +154,24 @@
             "description": "Disables every control the family draws, and the built-in pair's fields.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "errors",
+            "type": "Readonly<Record<string | number, RowErrors>>",
+            "required": false,
+            "default": "undefined",
+            "description": "Messages a server gave, by the row's index in the value (or by `rowKey`), shown until that row changes. A new object shows its messages again and the same object does not, so hold it in state: an object literal built on every render re-shows them each time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Matches `errors` by this key instead of the row's index in the value.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -168,8 +186,13 @@
         "slots": [
           {
             "name": "row",
-            "props": "{ row: T; index: number; update: (next: T) => void; field: (key: string) => RepeatableRowsField; }",
+            "props": "{ row: T; index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }",
             "description": "A row's controls, one per column, in the columns' order."
+          },
+          {
+            "name": "details",
+            "props": "{ row: T; index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }",
+            "description": "A line under the row's cells, as wide as its columns: anything the row needs below them."
           }
         ],
         "exposed": []
@@ -496,11 +519,38 @@
             "source": "brix"
           },
           {
+            "name": "errors",
+            "type": "Readonly<Record<string | number, RowErrors>>",
+            "required": false,
+            "default": null,
+            "description": "Messages a server gave, by the row's index in the value (or by `rowKey`), shown until that row changes. A new object shows its messages again and the same object does not, so hold it in state: an object literal built on every render re-shows them each time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": null,
+            "description": "Matches `errors` by this key instead of the row's index in the value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "renderRow",
-            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string) => RepeatableRowsField; }, ) => ReactNode",
+            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }, ) => ReactNode",
             "required": true,
             "default": null,
             "description": "A row's controls, one per column, in the columns' order.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "renderDetails",
+            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }, ) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A line under the row's cells, as wide as its columns: anything the row needs below them.",
             "kind": "render",
             "source": "brix"
           }
@@ -632,6 +682,33 @@
             "default": null,
             "description": "What the empty state says; the label contract's line when not given.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "errors",
+            "type": "Readonly<Record<string | number, RowErrors>>",
+            "required": false,
+            "default": null,
+            "description": "Messages a server gave, by the row's index in the value (or by `rowKey`), shown until that row changes. A new object shows its messages again and the same object does not, so hold it in state: an object literal built on every render re-shows them each time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": null,
+            "description": "Matches `errors` by this key instead of the row's index in the value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "renderDetails",
+            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }, ) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A line under the row's cells, as wide as its columns: anything the row needs below them.",
+            "kind": "render",
             "source": "brix"
           },
           {

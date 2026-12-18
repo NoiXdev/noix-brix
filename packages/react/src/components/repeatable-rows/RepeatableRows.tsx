@@ -32,6 +32,7 @@ import {
     RR_COPY,
     RR_COPY_GRIP,
     RR_COUNT,
+    RR_DETAILS,
     RR_DRAGGING,
     RR_DROP,
     RR_DROP_EDGE,
@@ -94,13 +95,30 @@ export type RepeatableRowsProps<T> = Omit<
     emptyText?: string;
     /** Disables every control the family draws, and the built-in pair's fields. */
     disabled?: boolean;
+    /**
+     * Messages a server gave, by the row's index in the value (or by `rowKey`), shown until that
+     * row changes. A new object shows its messages again and the same object does not, so hold it
+     * in state: an object literal built on every render re-shows them each time.
+     */
+    errors?: Readonly<Record<string | number, RowErrors>>;
+    /** Matches `errors` by this key instead of the row's index in the value. */
+    rowKey?: (row: T) => string;
     /** A row's controls, one per column, in the columns' order. */
     renderRow: (
         row: T,
         api: {
             index: number;
             update: (next: T) => void;
-            field: (key: string) => RepeatableRowsField;
+            field: (key: string, label?: string) => RepeatableRowsField;
+        },
+    ) => ReactNode;
+    /** A line under the row's cells, as wide as its columns: anything the row needs below them. */
+    renderDetails?: (
+        row: T,
+        api: {
+            index: number;
+            update: (next: T) => void;
+            field: (key: string, label?: string) => RepeatableRowsField;
         },
     ) => ReactNode;
 };
@@ -138,6 +156,9 @@ const POINTER_REST_MS = 300;
 const FOCUSABLE =
     'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
+/** An index written as a whole number, as `errors` keys a row by its place in the value. */
+const WHOLE_NUMBER = /^(?:0|[1-9]\d*)$/;
+type ServerErrors = Readonly<Record<string | number, RowErrors>>;
 
 /**
  * Rows a person adds and removes, each drawn by the caller through `renderRow` on one grid with
@@ -168,6 +189,14 @@ const named = (text: string, name: string) => (name ? `${text}: ${name}` : text)
  * nothing. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
+ *
+ * `renderDetails` draws a line under a row's cells, as wide as its columns, with `renderRow`'s
+ * arguments; `field(key, label)` names a control there that is not a column, and its messages are
+ * drawn under the line. `errors` shows the messages a server gave, by the row's index in the value
+ * (or by `rowKey`), drawn and wired as `validate`'s are, each until its row changes; a move keeps
+ * it with its row, and `validate`'s message for the same field wins. A new `errors` object shows
+ * its messages again, the same object does not: hold it in state, because an object literal built
+ * on every render shows every message again on every render.
  */
 export function RepeatableRows<T>({
     value,
@@ -187,7 +216,10 @@ export function RepeatableRows<T>({
     label,
     emptyText,
     disabled = false,
+    errors: serverGiven,
+    rowKey,
     renderRow,
+    renderDetails,
     className,
     ref,
     ...rest
@@ -223,8 +255,11 @@ export function RepeatableRows<T>({
             drafts.map((draft) => draft.value),
             value,
         );
+    // The drafts this render settles on, for the server's messages to be matched against.
+    let settled = drafts;
     if (!draws) {
         const next = reconcileDrafts(drafts, value, inValue, newKey);
+        settled = next;
         setDrafts(next);
         const gone = drafts.filter((draft) => !next.some((entry) => entry.key === draft.key));
         if (gone.length > 0) setDropped({ keys: gone.map((draft) => draft.key) });
@@ -288,7 +323,69 @@ export function RepeatableRows<T>({
         );
     }
 
-    const errors = validate?.(shown.map((draft) => draft.value)) ?? [];
+    // The server's messages, by draft key, with the row's value when they were given: an entry is
+    // shown while its row still holds that value, and dropped for good once it does not. A new
+    // `errors` object takes a snapshot against the rows this render settles on.
+    type ServerEntry = { errors: RowErrors; value: T };
+    const [server, setServer] = useState<{
+        given: ServerErrors | undefined;
+        entries: Map<number, ServerEntry>;
+    }>({ given: undefined, entries: new Map() });
+    if (serverGiven !== server.given) {
+        const entries = new Map<number, ServerEntry>();
+        const listed = settled.filter((draft) => inValue(draft.value));
+        for (const [key, entry] of Object.entries(serverGiven ?? {})) {
+            const draft =
+                rowKey !== undefined
+                    ? listed.find((each) => rowKey(each.value) === key)
+                    : WHOLE_NUMBER.test(key)
+                      ? listed[Number(key)]
+                      : undefined;
+            if (draft !== undefined && entry !== undefined && !entries.has(draft.key)) {
+                entries.set(draft.key, { errors: entry, value: draft.value });
+            }
+        }
+        setServer({ given: serverGiven, entries });
+    } else {
+        // A row that left or changed drops its server messages for good; a move keeps them.
+        const stale = [...server.entries].filter(([key, entry]) => {
+            const draft = settled.find((each) => each.key === key);
+            return draft === undefined || !sameRow(entry.value, draft.value);
+        });
+        if (stale.length > 0) {
+            const entries = new Map(server.entries);
+            for (const [key] of stale) entries.delete(key);
+            setServer({ given: server.given, entries });
+        }
+    }
+    const serverFor = (draft: Draft<T>) => {
+        const entry = server.entries.get(draft.key);
+        return entry !== undefined && sameRow(entry.value, draft.value) ? entry.errors : undefined;
+    };
+
+    const ownErrors = validate?.(shown.map((draft) => draft.value)) ?? [];
+    // Per row on screen, `validate`'s messages over the server's: the row as it is now wins.
+    const errors = shown.map((draft, index): RowErrors | undefined => {
+        const own = ownErrors[index];
+        const given = serverFor(draft);
+        if (given === undefined) return own;
+        if (own === undefined) return given;
+        const fields = { ...given.fields };
+        for (const [key, message] of Object.entries(own.fields ?? {})) {
+            if (message !== undefined) fields[key] = message;
+        }
+        return { row: own.row ?? given.row, fields };
+    });
+    // The cell columns' lines: the details and their messages span them, not the controls' tracks.
+    const firstColumn = reorder ? 2 : 1;
+    const cellSpan = `${firstColumn} / ${firstColumn + columns.length}`;
+    /** A row's messages for keys that are not columns: a details control's. */
+    const detailErrors = (index: number) =>
+        Object.entries(errors[index]?.fields ?? {}).flatMap(([key, message]) =>
+            typeof message === 'string' && !columns.some((column) => column.key === key)
+                ? [{ key, message }]
+                : [],
+        );
     const template = [
         ...(reorder ? ['1.5rem'] : []),
         ...columns.map((column) => column.width ?? 'minmax(0,1fr)'),
@@ -311,7 +408,12 @@ export function RepeatableRows<T>({
     const fieldId = (draft: Draft<T>, key: string) => `${rowId(draft)}-${key}`;
     const fieldError = (index: number, key: string) => errors[index]?.fields?.[key];
 
-    const field = (draft: Draft<T>, index: number, key: string): RepeatableRowsField => {
+    const field = (
+        draft: Draft<T>,
+        index: number,
+        key: string,
+        name?: string,
+    ): RepeatableRowsField => {
         const column = columns.find((entry) => entry.key === key);
         const own = fieldError(index, key);
         const described = [
@@ -321,7 +423,7 @@ export function RepeatableRows<T>({
         return {
             id: fieldId(draft, key),
             'aria-label': formatLabel(labels.repeatableRowsFieldName, {
-                column: column?.label ?? key,
+                column: name ?? column?.label ?? key,
                 index: index + 1,
             }),
             ...(own !== undefined ? { 'aria-invalid': 'true' as const } : {}),
@@ -930,7 +1032,7 @@ export function RepeatableRows<T>({
                                 {renderRow(draft.value, {
                                     index,
                                     update: (next) => updateRow(draft.key, next),
-                                    field: (key) => field(draft, index, key),
+                                    field: (key, name) => field(draft, index, key, name),
                                 })}
                             </div>
                             <span data-slot="repeatable-rows-remove">
@@ -964,6 +1066,32 @@ export function RepeatableRows<T>({
                                     <Fragment key={column.key} />
                                 );
                             })}
+                            {renderDetails !== undefined ? (
+                                <>
+                                    <div
+                                        data-slot="repeatable-rows-details"
+                                        className={RR_DETAILS}
+                                        style={{ gridColumn: cellSpan }}
+                                    >
+                                        {renderDetails(draft.value, {
+                                            index,
+                                            update: (next) => updateRow(draft.key, next),
+                                            field: (key, name) => field(draft, index, key, name),
+                                        })}
+                                    </div>
+                                    {detailErrors(index).map((entry) => (
+                                        <p
+                                            key={entry.key}
+                                            id={`${fieldId(draft, entry.key)}-error`}
+                                            data-slot="repeatable-rows-detail-error"
+                                            className={RR_ERROR}
+                                            style={{ gridColumn: cellSpan }}
+                                        >
+                                            {entry.message}
+                                        </p>
+                                    ))}
+                                </>
+                            ) : null}
                             {errors[index]?.row ? (
                                 <p
                                     id={`${rowId(draft)}-error`}

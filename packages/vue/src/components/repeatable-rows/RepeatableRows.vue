@@ -17,7 +17,17 @@ import {
     type DragTarget,
     type ReorderKey,
 } from '@noix-dev/brix-core';
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    ref,
+    shallowRef,
+    useAttrs,
+    useId,
+    useSlots,
+    watch,
+} from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
@@ -31,6 +41,7 @@ import {
     RR_COPY,
     RR_COPY_GRIP,
     RR_COUNT,
+    RR_DETAILS,
     RR_DRAGGING,
     RR_DROP,
     RR_DROP_EDGE,
@@ -83,6 +94,14 @@ import type {
  * nothing. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
+ *
+ * The `details` slot draws a line under a row's cells, as wide as its columns, with the `row`
+ * slot's props; `field(key, label)` names a control there that is not a column, and its messages
+ * are drawn under the line. `errors` shows the messages a server gave, by the row's index in the
+ * value (or by `rowKey`), drawn and wired as `validate`'s are, each until its row changes; a move
+ * keeps it with its row, and `validate`'s message for the same field wins. A new `errors` object
+ * shows its messages again, the same object does not: hold it in state, because an object literal
+ * built on every render shows every message again on every render.
  */
 const props = withDefaults(
     defineProps<
@@ -117,6 +136,14 @@ const props = withDefaults(
             emptyText?: string;
             /** Disables every control the family draws, and the built-in pair's fields. */
             disabled?: boolean;
+            /**
+             * Messages a server gave, by the row's index in the value (or by `rowKey`), shown until
+             * that row changes. A new object shows its messages again and the same object does not,
+             * so hold it in state: an object literal built on every render re-shows them each time.
+             */
+            errors?: Readonly<Record<string | number, RowErrors>>;
+            /** Matches `errors` by this key instead of the row's index in the value. */
+            rowKey?: (row: T) => string;
             class?: string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
@@ -133,6 +160,8 @@ const props = withDefaults(
         label: undefined,
         emptyText: undefined,
         disabled: false,
+        errors: undefined,
+        rowKey: undefined,
         class: undefined,
     },
 );
@@ -148,9 +177,17 @@ defineSlots<{
         row: T;
         index: number;
         update: (next: T) => void;
-        field: (key: string) => RepeatableRowsField;
+        field: (key: string, label?: string) => RepeatableRowsField;
+    }): unknown;
+    /** A line under the row's cells, as wide as its columns: anything the row needs below them. */
+    details?(props: {
+        row: T;
+        index: number;
+        update: (next: T) => void;
+        field: (key: string, label?: string) => RepeatableRowsField;
     }): unknown;
 }>();
+const slots = useSlots();
 
 const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
 const uid = useId();
@@ -255,7 +292,46 @@ watch(
     },
 );
 
-const errors = computed(() => props.validate?.(shown.value.map((draft) => draft.value)) ?? []);
+const ownErrors = computed(() => props.validate?.(shown.value.map((draft) => draft.value)) ?? []);
+
+/**
+ * The server's messages, by draft key, with the row's value when they were given: an entry is
+ * shown while its row still holds that value, and dropped for good once it does not.
+ */
+const serverErrors = shallowRef(new Map<number, { errors: RowErrors; value: T }>());
+const serverFor = (draft: Draft) => {
+    const entry = serverErrors.value.get(draft.key);
+    return entry !== undefined && sameRow(entry.value, draft.value) ? entry.errors : undefined;
+};
+
+/** Per row on screen, `validate`'s messages over the server's: the row as it is now wins. */
+const rowErrors = computed<(RowErrors | undefined)[]>(() =>
+    shown.value.map((draft, index) => {
+        const own = ownErrors.value[index];
+        const server = serverFor(draft);
+        if (server === undefined) return own;
+        if (own === undefined) return server;
+        const fields = { ...server.fields };
+        for (const [key, message] of Object.entries(own.fields ?? {})) {
+            if (message !== undefined) fields[key] = message;
+        }
+        return { row: own.row ?? server.row, fields };
+    }),
+);
+
+/** The cell columns' lines: the details and their messages span them, not the controls' tracks. */
+const cellSpan = computed(() => {
+    const first = props.reorder ? 2 : 1;
+    return `${first} / ${first + props.columns.length}`;
+});
+/** A row's messages for keys that are not columns: a details control's. */
+function detailErrors(index: number): { key: string; message: string }[] {
+    return Object.entries(rowErrors.value[index]?.fields ?? {}).flatMap(([key, message]) =>
+        typeof message === 'string' && !props.columns.some((column) => column.key === key)
+            ? [{ key, message }]
+            : [],
+    );
+}
 
 const template = computed(() =>
     [
@@ -287,20 +363,20 @@ const rowId = (draft: Draft) => `${uid}-row-${draft.key}`;
 const fieldId = (draft: Draft, key: string) => `${rowId(draft)}-${key}`;
 
 function fieldError(index: number, key: string): string | true | undefined {
-    return errors.value[index]?.fields?.[key];
+    return rowErrors.value[index]?.fields?.[key];
 }
 
-function field(draft: Draft, index: number, key: string): RepeatableRowsField {
+function field(draft: Draft, index: number, key: string, label?: string): RepeatableRowsField {
     const column = props.columns.find((entry) => entry.key === key);
     const own = fieldError(index, key);
     const described = [
         typeof own === 'string' ? `${fieldId(draft, key)}-error` : undefined,
-        errors.value[index]?.row ? `${rowId(draft)}-error` : undefined,
+        rowErrors.value[index]?.row ? `${rowId(draft)}-error` : undefined,
     ].filter(Boolean);
     return {
         id: fieldId(draft, key),
         'aria-label': formatLabel(labels.value.repeatableRowsFieldName, {
-            column: column?.label ?? key,
+            column: label ?? column?.label ?? key,
             index: index + 1,
         }),
         ...(own !== undefined ? { 'aria-invalid': 'true' as const } : {}),
@@ -734,6 +810,39 @@ function onText(next: string | number): void {
     commit(seed(result.rows));
 }
 
+/**
+ * A new `errors` object takes a snapshot: each entry is kept under the draft it names, with that
+ * row's value, against the rows as the same update's value leaves them.
+ */
+function snapshot(given: Readonly<Record<string | number, RowErrors>> | undefined): void {
+    follow(props.modelValue);
+    const next = new Map<number, { errors: RowErrors; value: T }>();
+    const listed = drafts.value.filter((draft) => inValue(draft.value));
+    for (const [key, entry] of Object.entries(given ?? {})) {
+        const rowKey = props.rowKey;
+        const draft =
+            rowKey !== undefined
+                ? listed.find((each) => rowKey(each.value) === key)
+                : /^(?:0|[1-9]\d*)$/.test(key)
+                  ? listed[Number(key)]
+                  : undefined;
+        if (draft !== undefined && entry !== undefined && !next.has(draft.key)) {
+            next.set(draft.key, { errors: entry, value: draft.value });
+        }
+    }
+    serverErrors.value = next;
+}
+watch(() => props.errors, snapshot, { immediate: true });
+// A row that left or changed drops its server messages for good; a move keeps them.
+watch(drafts, (list) => {
+    const kept = new Map(serverErrors.value);
+    for (const [key, entry] of kept) {
+        const draft = list.find((each) => each.key === key);
+        if (draft === undefined || !sameRow(entry.value, draft.value)) kept.delete(key);
+    }
+    if (kept.size !== serverErrors.value.size) serverErrors.value = kept;
+});
+
 const countText = computed(() => {
     if (props.max === undefined) return '';
     const count = formatLabel(labels.value.repeatableRowsCount, {
@@ -843,7 +952,7 @@ const countText = computed(() => {
                         :row="draft.value"
                         :index="index"
                         :update="(next: T) => update(draft, next)"
-                        :field="(key: string) => field(draft, index, key)"
+                        :field="(key: string, name?: string) => field(draft, index, key, name)"
                     />
                 </div>
                 <span data-slot="repeatable-rows-remove">
@@ -872,13 +981,38 @@ const countText = computed(() => {
                         {{ fieldError(index, column.key) }}
                     </p>
                 </template>
+                <template v-if="slots.details">
+                    <div
+                        data-slot="repeatable-rows-details"
+                        :class="RR_DETAILS"
+                        :style="{ gridColumn: cellSpan }"
+                    >
+                        <slot
+                            name="details"
+                            :row="draft.value"
+                            :index="index"
+                            :update="(next: T) => update(draft, next)"
+                            :field="(key: string, name?: string) => field(draft, index, key, name)"
+                        />
+                    </div>
+                    <p
+                        v-for="entry in detailErrors(index)"
+                        :id="`${fieldId(draft, entry.key)}-error`"
+                        :key="entry.key"
+                        data-slot="repeatable-rows-detail-error"
+                        :class="RR_ERROR"
+                        :style="{ gridColumn: cellSpan }"
+                    >
+                        {{ entry.message }}
+                    </p>
+                </template>
                 <p
-                    v-if="errors[index]?.row"
+                    v-if="rowErrors[index]?.row"
                     :id="`${rowId(draft)}-error`"
                     :class="RR_ERROR"
                     :style="{ gridColumn: '1 / -1' }"
                 >
-                    {{ errors[index]!.row }}
+                    {{ rowErrors[index]!.row }}
                 </p>
                 <span
                     v-if="dropLine !== null && dropLine.key === draft.key"

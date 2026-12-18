@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, ref, type PropType } from 'vue';
+import { defineComponent, h, ref, watch, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import Input from '../input/Input.vue';
 import RepeatableRows from './RepeatableRows.vue';
@@ -749,5 +749,288 @@ describe('RepeatableRows', () => {
         await wait();
         await click(byName('Add a row'));
         expect(document.activeElement).toBe(byName('Part, row 1'));
+    });
+});
+
+interface Line {
+    name: string;
+    qty: string;
+    note?: string;
+}
+
+const STOCK = 'Only 2 in stock.';
+const NOTE = 'Fitter’s note';
+const lineEmitted: Line[][] = [];
+
+/** A host whose parent value, errors and details can change after it is mounted. */
+const LineHost = defineComponent({
+    props: {
+        start: { type: Array as PropType<Line[]>, default: () => PARTS },
+        rowsProps: { type: Object, default: () => ({}) },
+        details: { type: Boolean, default: false },
+        noteLabel: { type: String, default: undefined },
+    },
+    setup(props) {
+        const value = ref<Line[]>(props.start.slice());
+        watch(
+            () => props.start,
+            (next) => (value.value = next.slice()),
+        );
+        type Api = {
+            row: Line;
+            update: (next: Line) => void;
+            field: (key: string, label?: string) => RepeatableRowsField;
+        };
+        return () =>
+            h(
+                RepeatableRows<Line>,
+                {
+                    modelValue: value.value,
+                    columns: COLUMNS,
+                    create: () => ({ name: '', qty: '' }),
+                    rowLabel: (row: Line) => row.name,
+                    isEmpty: (row: Line) => row.name === '' && row.qty === '',
+                    ...props.rowsProps,
+                    'onUpdate:modelValue': (next: Line[]) => {
+                        lineEmitted.push(next);
+                        value.value = next;
+                    },
+                },
+                {
+                    row: ({ row, update, field }: Api) => [
+                        h(Input, {
+                            ...field('name'),
+                            modelValue: row.name,
+                            'onUpdate:modelValue': (name: string | number) =>
+                                update({ ...row, name: String(name) }),
+                        }),
+                        h(Input, {
+                            ...field('qty'),
+                            modelValue: row.qty,
+                            'onUpdate:modelValue': (qty: string | number) =>
+                                update({ ...row, qty: String(qty) }),
+                        }),
+                    ],
+                    ...(props.details
+                        ? {
+                              details: ({ row, update, field }: Api) => [
+                                  h('p', { 'data-testid': 'details-text' }, row.name),
+                                  h(Input, {
+                                      ...field('note', props.noteLabel),
+                                      modelValue: row.note ?? '',
+                                      'onUpdate:modelValue': (note: string | number) =>
+                                          update({ ...row, note: String(note) }),
+                                  }),
+                              ],
+                          }
+                        : {}),
+                },
+            );
+    },
+});
+
+async function makeLines(
+    rowsProps: Record<string, unknown> = {},
+    options: { start?: Line[]; details?: boolean; noteLabel?: string } = {},
+) {
+    lineEmitted.length = 0;
+    const wrapper = mount(LineHost, {
+        props: { rowsProps, ...options },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await wait();
+    return wrapper;
+}
+
+const textsOf = (element: HTMLElement) =>
+    (element.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent?.trim());
+/** A row's markup with the ids the mount gives it taken out, to compare two mounts. */
+const markupOf = (row: HTMLElement) =>
+    row.outerHTML.replace(/(id|for|aria-describedby|aria-labelledby|data-row)="[^"]*"/g, '$1=""');
+
+describe('RepeatableRows: details and server errors', () => {
+    it('draws a details line under the cells, with the row in its props', async () => {
+        await makeLines({}, { details: true });
+        const row = rows()[1]!;
+        const details = row.querySelector<HTMLElement>('[data-slot="repeatable-rows-details"]')!;
+        expect(details.querySelector('[data-testid="details-text"]')!.textContent).toBe('Chain');
+        const cells = row.querySelector('[data-slot="repeatable-rows-cells"]')!;
+        expect(cells.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(details.style.gridColumn).toBe('1 / 3');
+        expect(details.classList.contains('empty:hidden')).toBe(true);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        await makeLines({ reorder: true }, { details: true });
+        expect(
+            rows()[0]!.querySelector<HTMLElement>('[data-slot="repeatable-rows-details"]')!.style
+                .gridColumn,
+        ).toBe('2 / 4');
+    });
+
+    it('draws no details element without the slot', async () => {
+        await makeLines();
+        expect(document.querySelector('[data-slot="repeatable-rows-details"]')).toBeNull();
+        const before = rows().map(markupOf);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        await makeLines({ errors: {}, rowKey: (row: Line) => row.name });
+        expect(rows().map(markupOf)).toEqual(before);
+    });
+
+    it('names a details control by the label given to field', async () => {
+        await makeLines({}, { details: true, noteLabel: NOTE });
+        expect(byName(`${NOTE}, row 1`)).toBeInstanceOf(HTMLInputElement);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        await makeLines({}, { details: true });
+        expect(byName('note, row 1')).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it('updates the row from a details control', async () => {
+        await makeLines({}, { details: true, noteLabel: NOTE });
+        await type(byName(`${NOTE}, row 2`) as HTMLInputElement, 'Order a spare.');
+        expect(lineEmitted.at(-1)![1]).toEqual({ ...PARTS[1], note: 'Order a spare.' });
+    });
+
+    it('shows a server message under its field and marks the control', async () => {
+        await makeLines({ errors: { 1: { fields: { qty: STOCK } } } });
+        const qty = byName('Quantity, row 2');
+        expect(qty.getAttribute('aria-invalid')).toBe('true');
+        const id = qty.getAttribute('aria-describedby')!;
+        const message = document.getElementById(id)!;
+        expect(message.dataset.slot).toBe('repeatable-rows-field-error');
+        expect(message.textContent!.trim()).toBe(STOCK);
+        expect(byName('Quantity, row 1').hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('counts the index in the value, not on screen', async () => {
+        await makeLines(
+            { errors: { 1: { fields: { qty: STOCK } } } },
+            { start: [PARTS[0]!, { name: '', qty: '' }, PARTS[1]!, PARTS[2]!] },
+        );
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+        expect(byName('Quantity, row 3').getAttribute('aria-invalid')).toBe('true');
+        expect(textsOf(byName('Quantity, row 3'))).toEqual([STOCK]);
+    });
+
+    it('matches by rowKey instead of the index', async () => {
+        const wrapper = await makeLines({
+            rowKey: (row: Line) => row.name,
+            errors: { Chain: { fields: { qty: STOCK } } },
+        });
+        expect(textsOf(byName('Quantity, row 2'))).toEqual([STOCK]);
+        await wrapper.setProps({
+            rowsProps: {
+                rowKey: (row: Line) => row.name,
+                errors: { 0: { fields: { qty: STOCK } } },
+            },
+        });
+        await wait();
+        expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
+        expect(document.querySelectorAll('[data-slot="repeatable-rows-field-error"]')).toHaveLength(
+            0,
+        );
+    });
+
+    it('hides a server message once that row changes, and keeps the others', async () => {
+        await makeLines({
+            errors: { 1: { fields: { qty: STOCK } }, 2: { fields: { qty: 'Out of stock.' } } },
+        });
+        await type(byName('Quantity, row 2') as HTMLInputElement, '2');
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+        expect(document.body.textContent).not.toContain(STOCK);
+        expect(textsOf(byName('Quantity, row 3'))).toEqual(['Out of stock.']);
+        await type(byName('Quantity, row 2') as HTMLInputElement, '1');
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+        expect(document.body.textContent).not.toContain(STOCK);
+    });
+
+    it('hides a server message when the parent changes that row', async () => {
+        const wrapper = await makeLines({
+            errors: { 1: { fields: { qty: STOCK } }, 2: { fields: { qty: 'Out of stock.' } } },
+        });
+        await wrapper.setProps({ start: [PARTS[0]!, { name: 'Chain', qty: '2' }, PARTS[2]!] });
+        await wait();
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+        expect(document.body.textContent).not.toContain(STOCK);
+        expect(textsOf(byName('Quantity, row 3'))).toEqual(['Out of stock.']);
+    });
+
+    it('keeps a server message with its row through a move', async () => {
+        await makeLines({ reorder: true, errors: { 1: { fields: { qty: STOCK } } } });
+        const handle = byName('Reorder row 2: Chain');
+        handle.focus();
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowUp');
+        await press(document.activeElement!, ' ');
+        expect(lineEmitted.at(-1)!.map((line) => line.name)).toEqual([
+            'Chain',
+            'Brake pads',
+            'Inner tube',
+        ]);
+        expect(byName('Quantity, row 1').getAttribute('aria-invalid')).toBe('true');
+        expect(textsOf(byName('Quantity, row 1'))).toEqual([STOCK]);
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('shows the same messages again only for a new errors object', async () => {
+        const errors = { 1: { fields: { qty: STOCK } } };
+        const wrapper = await makeLines({ errors });
+        await type(byName('Quantity, row 2') as HTMLInputElement, '2');
+        expect(document.body.textContent).not.toContain(STOCK);
+        await wrapper.setProps({ rowsProps: { errors } });
+        await wait();
+        expect(document.body.textContent).not.toContain(STOCK);
+        await wrapper.setProps({ rowsProps: { errors: { 1: { fields: { qty: STOCK } } } } });
+        await wait();
+        expect(textsOf(byName('Quantity, row 2'))).toEqual([STOCK]);
+    });
+
+    it('lets validate win over a server message for the same field', async () => {
+        const validate = (list: Line[]): (RowErrors | undefined)[] =>
+            list.map((_, index) =>
+                index === 1 ? { fields: { qty: 'Use a whole number.' } } : undefined,
+            );
+        await makeLines({
+            validate,
+            errors: { 1: { row: 'Ask the stockroom.', fields: { qty: STOCK } } },
+        });
+        expect(textsOf(byName('Quantity, row 2'))).toEqual([
+            'Use a whole number.',
+            'Ask the stockroom.',
+        ]);
+        expect(document.body.textContent).not.toContain(STOCK);
+        expect(
+            rows()[1]!.querySelectorAll('[data-slot="repeatable-rows-field-error"]'),
+        ).toHaveLength(1);
+    });
+
+    it('draws a details control’s message under the details, only with the slot', async () => {
+        const errors = { 0: { fields: { note: 'Too long.' } } };
+        await makeLines({ errors }, { details: true, noteLabel: NOTE });
+        const control = byName(`${NOTE}, row 1`);
+        expect(control.getAttribute('aria-invalid')).toBe('true');
+        const message = rows()[0]!.querySelector<HTMLElement>(
+            '[data-slot="repeatable-rows-detail-error"]',
+        )!;
+        expect(message.textContent!.trim()).toBe('Too long.');
+        expect(control.getAttribute('aria-describedby')).toBe(message.id);
+        expect(message.previousElementSibling!.getAttribute('data-slot')).toBe(
+            'repeatable-rows-details',
+        );
+        expect(message.style.gridColumn).toBe('1 / 3');
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        await makeLines({ errors });
+        expect(document.querySelector('[data-slot="repeatable-rows-detail-error"]')).toBeNull();
+    });
+
+    it('ignores a server key that matches no row', async () => {
+        await makeLines({ errors: { 9: { row: 'Gone.', fields: { qty: STOCK } } } });
+        expect(rows()).toHaveLength(3);
+        expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
+        expect(document.body.textContent).not.toContain(STOCK);
     });
 });

@@ -25,6 +25,9 @@ export const RR_HANDLE =
 
 export const RR_ICON = 'size-4';
 
+/** The details line under a row's cells; a row whose details draw nothing adds no line. */
+export const RR_DETAILS = 'empty:hidden';
+
 /** A field's message, under its control, or a row's, under the whole row. */
 export const RR_ERROR = 'text-[12.5px] text-destructive';
 
