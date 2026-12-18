@@ -83,6 +83,12 @@ provide(TREE_NAV_SECTION, {
     },
 });
 
+// A function of the state rather than a computed over the model: the model's name is a string,
+// which the parity check would read as a class word were the model the condition here.
+function caretClass(isShut: boolean): string {
+    return cn(TREE_NAV_TOGGLE_GLYPH, isShut ? TREE_NAV_TOGGLE_SHUT : TREE_NAV_TOGGLE_OPEN);
+}
+
 function toggle(): void {
     shut.value = !shut.value;
 }
@@ -111,13 +117,7 @@ function toggle(): void {
                     data-slot="tree-nav-section-caret"
                     :class="TREE_NAV_SECTION_CARET"
                 >
-                    <span
-                        :class="
-                            cn(
-                                TREE_NAV_TOGGLE_GLYPH,
-                                shut ? TREE_NAV_TOGGLE_SHUT : TREE_NAV_TOGGLE_OPEN,
-                            )
-                        "
+                    <span :class="caretClass(shut)"
                         ><CaretGlyph direction="right" stroke-width="2.4" class="size-3"
                     /></span>
                 </span>

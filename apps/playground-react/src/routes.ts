@@ -36,6 +36,7 @@ import { DateRangePickerView } from './views/DateRangePickerView';
 import { DateTimePickerView } from './views/DateTimePickerView';
 import { CalendarViewView } from './views/CalendarViewView';
 import { MonthNavigatorView } from './views/MonthNavigatorView';
+import { TreeNavView } from './views/TreeNavView';
 import { DescriptionListView } from './views/DescriptionListView';
 import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
@@ -204,6 +205,7 @@ export const routes: FamilyRoute[] = [
     { path: '/menu', family: 'menu', view: MenuView },
     { path: '/morph-select', family: 'morph-select', view: MorphSelectView },
     { path: '/nav', family: 'nav', view: NavView },
+    { path: '/tree-nav', family: 'tree-nav', view: TreeNavView },
     { path: '/notification-list', family: 'notification-list', view: NotificationListView },
     { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },

@@ -880,6 +880,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   Following a link in a panel closes the whole chain. `icon` draws a row's or a group's glyph,
   and a row in the rail needs one and a `label` when its children are not plain text. Attributes
   and `className` land on the `<nav>`, the band, the group and the row.
+- `TreeNav` and `TreeNavSection`: a folder tree for the navigation column, rows given flat (`rows`,
+  each naming its parent by `parentKey`), with `open`, `onOpenChange` and `defaultOpen` for the
+  open folders and `current` for the current row, whose folders open once. Counts are the
+  column's pills, and a shut folder draws the sum below it. One tab stop, the tree view's keys and
+  type-ahead; `actions` gives a row its menu (a kebab, a right-click, Shift+F10); `canDrop` and
+  `onDrop` take something dragged from elsewhere with native drag and drop. A row without `to`
+  calls `onSelect`, and `onNavigate` routes a row with one, as on `NavSidebar`. `TreeNavSection`
+  puts a tree under its heading, which `collapsible` turns into a button (`shut`, `onShutChange`).
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

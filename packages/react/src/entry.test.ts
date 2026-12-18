@@ -198,6 +198,8 @@ describe('the root barrel', () => {
             'TimerChip',
             'ToastHost',
             'Tooltip',
+            'TreeNav',
+            'TreeNavSection',
             'UPDATE_POLL_MS',
             'UiLabelsProvider',
             'UiLanguageProvider',

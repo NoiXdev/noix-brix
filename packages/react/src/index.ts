@@ -172,6 +172,8 @@ export type { AutoFillDialogHandle } from './components/autofill';
 export { AddressField } from './components/address-field';
 export { NavGroup, NavItem, NavMenuButton, NavSection, NavSidebar } from './components/nav';
 export type { NavCountTone, NavNode } from './components/nav';
+export { TreeNav, TreeNavSection } from './components/tree-nav';
+export type { TreeNavRow } from './components/tree-nav';
 export {
     Select,
     SelectContent,

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
 import { CalendarView, type CalendarEvent } from './components/calendar-view';
 import { MonthNavigator } from './components/month-navigator';
+import { TreeNav, TreeNavSection } from './components/tree-nav';
 import { LineChart } from './components/chart';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
@@ -1557,6 +1558,58 @@ describe('the touch size reaches', () => {
 
     it("the navigation's rows, nested rows, glyphs and section, and the user menu's row trigger", () => {
         expectNav(touch(navColumn(false)), false);
+    });
+
+    it("the tree navigation's rows, nested rows, glyphs and heading, and its rail cells", () => {
+        const tree = (collapsed: boolean) => (
+            <NavSidebar collapsed={collapsed} aria-label="Mail">
+                <TreeNavSection title="Front desk" collapsible>
+                    <TreeNav
+                        rows={[
+                            { key: 'inbox', label: 'Inbox', icon: <NavIcon />, count: 2 },
+                            { key: 'suppliers', label: 'Suppliers', icon: <NavIcon /> },
+                            { key: 'tyres', parentKey: 'suppliers', label: 'Tyres' },
+                        ]}
+                        open={['suppliers']}
+                    />
+                </TreeNavSection>
+            </NavSidebar>
+        );
+        const column = touch(tree(false));
+        const rows = column.querySelectorAll('[data-slot="tree-nav-row"]');
+        expect(rows).toHaveLength(3);
+        for (const row of rows) {
+            const nested = row.closest('[data-slot="tree-nav-group"]') !== null;
+            expect(declared(row)).toEqual(NAV_ROW);
+            expect(
+                row.matches(
+                    "[data-brix-control-size='touch'] [data-slot='tree-nav-group'] [data-slot='tree-nav-row']",
+                ),
+            ).toBe(nested);
+        }
+        for (const icon of column.querySelectorAll('[data-slot="tree-nav-icon"]')) {
+            expect(declared(icon)).toEqual(new Set(['width', 'height']));
+            expect(declared(one(icon, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+        }
+        expect(declared(one(column, '[data-slot="tree-nav-toggle"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(column, '[data-slot="tree-nav-section-head"]'))).toEqual(
+            new Set(['padding']),
+        );
+        expect(declared(one(column, '[data-slot="tree-nav-section-title"]'))).toEqual(
+            new Set(['font-size']),
+        );
+        // The count is read, not pressed, and keeps its size.
+        expect(declared(one(column, '[data-slot="tree-nav-count"]')).size).toBe(0);
+        cleanup();
+
+        const rail = touch(tree(true));
+        const cells = rail.querySelectorAll('[data-slot="tree-nav-row"]');
+        expect(cells).toHaveLength(2);
+        for (const cell of cells) {
+            expect(declared(cell)).toEqual(new Set([...NAV_ROW, 'min-width']));
+        }
     });
 
     it('the rail at 60px, its 48 x 48 cells, and the avatar trigger', () => {

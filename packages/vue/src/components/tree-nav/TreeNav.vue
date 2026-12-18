@@ -779,20 +779,26 @@ function rowOf(tree: TreeRow<TreeNavRow>): VNode {
         children.push(h('span', { class: 'sr-only' }, railName));
     }
     for (const part of parts) {
-        children.push(
-            part.spoken
-                ? h('span', { key: part.key, class: part.class }, part.text)
-                : h(
-                      'span',
-                      {
-                          key: part.key,
-                          'aria-hidden': 'true',
-                          'data-slot': part.key === 'count' ? 'tree-nav-count' : undefined,
-                          class: part.class,
-                      },
-                      part.text,
-                  ),
-        );
+        if (part.spoken) {
+            children.push(h('span', { key: part.key, class: part.class }, part.text));
+        } else if (part.key === 'count') {
+            children.push(
+                h(
+                    'span',
+                    {
+                        key: part.key,
+                        'aria-hidden': 'true',
+                        'data-slot': 'tree-nav-count',
+                        class: part.class,
+                    },
+                    part.text,
+                ),
+            );
+        } else {
+            children.push(
+                h('span', { key: part.key, 'aria-hidden': 'true', class: part.class }, part.text),
+            );
+        }
     }
     if (withMenu) children.push(moreOf(key, current, parts.length > 0));
     const element = h(

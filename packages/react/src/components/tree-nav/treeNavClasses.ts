@@ -1,0 +1,69 @@
+/*
+ * The tree navigation's class strings (stage 11, `docs/design/stage-11-tree-nav.html`). A row is the
+ * navigation row: it reads nav's own constants (`../nav/navClasses`), so the two cannot drift, and
+ * adds only what a tree row draws beyond them. The React family restates every string.
+ */
+
+/** The tree, a column of 1px-gapped rows as the navigation column's. */
+export const TREE_NAV = 'grid gap-px';
+
+/**
+ * A row's own additions to the navigation row: the group the count and the kebab read their hover
+ * and focus from, and the hover fill kept while the row's menu is open.
+ */
+export const TREE_NAV_ROW = 'group/tree-nav-row data-[menu-open]:bg-sidebar-accent';
+
+/** A disabled row fades whole, as every disabled control does; it stays focusable. */
+export const TREE_NAV_ROW_DISABLED = 'opacity-50';
+
+/**
+ * The drop mark, while something dragged from elsewhere is over the row and the row takes it: a
+ * 10% `--primary` wash inside a 2px dashed `--primary` edge drawn inset. The wash replaces the
+ * hover fill under the pointer that drags. Every figure is a contract entry (invariant 3).
+ */
+export const TREE_NAV_ROW_DROP =
+    'bg-primary/10 hover:bg-primary/10 outline-2 outline-dashed outline-primary -outline-offset-2';
+
+/**
+ * The chevron's box at the row's start, a pointer target inside the treeitem and hidden from
+ * assistive technology. `--muted-foreground` at full strength against the column and a filled row,
+ * both entries.
+ */
+export const TREE_NAV_TOGGLE =
+    'inline-grid size-[15px] shrink-0 place-items-center -me-1 rounded-[4px] text-muted-foreground hover:text-foreground';
+/** The turning span inside the toggle: right in a shut folder (left in a right-to-left page), down open. */
+export const TREE_NAV_TOGGLE_GLYPH = 'inline-flex transition-transform duration-150';
+export const TREE_NAV_TOGGLE_OPEN = 'rotate-90';
+export const TREE_NAV_TOGGLE_SHUT = 'rtl:rotate-180';
+/** The empty box a leaf keeps in the toggle's place, so the names line up. */
+export const TREE_NAV_TOGGLE_SPACER = 'size-[15px] shrink-0 -me-1';
+
+/** An unread folder's name. */
+export const TREE_NAV_LABEL_STRONG = 'font-bold';
+
+/** The count gives its place to the kebab while the row is hovered, focused or its menu is open. */
+export const TREE_NAV_COUNT_YIELDS =
+    'group-hover/tree-nav-row:hidden group-focus-visible/tree-nav-row:hidden group-data-[menu-open]/tree-nav-row:hidden';
+
+/**
+ * The kebab, in the count's place on hover, on keyboard focus and while the menu is open. It is
+ * `aria-hidden` and no tab stop: the keyboard opens the menu with Shift+F10 or the ContextMenu key.
+ */
+export const TREE_NAV_MORE =
+    'ms-auto hidden h-5 w-[22px] shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-hover/tree-nav-row:grid group-focus-visible/tree-nav-row:grid group-data-[menu-open]/tree-nav-row:grid [&>svg]:size-4';
+/** On a screen with no hover the current row draws its kebab always, after its count. */
+export const TREE_NAV_MORE_NO_HOVER = '[@media(hover:none)]:grid';
+export const TREE_NAV_MORE_AFTER_COUNT = 'ms-0.5';
+
+/** A section's heading: the navigation section's band, as a button when it can be shut. */
+export const TREE_NAV_SECTION_HEAD =
+    'group/tree-nav-head flex w-full items-center gap-1.5 rounded-md px-2 pt-[11px] pb-1 text-start';
+/**
+ * The collapsible heading's focus ring is inset, flush in the column as the navigation row's is:
+ * an outset ring and its gap clip at the column's edge.
+ */
+export const TREE_NAV_SECTION_BUTTON =
+    'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+export const TREE_NAV_SECTION_TITLE_HOVER = 'group-hover/tree-nav-head:text-foreground';
+export const TREE_NAV_SECTION_CARET =
+    'inline-grid size-3 shrink-0 place-items-center text-muted-foreground group-hover/tree-nav-head:text-foreground';
