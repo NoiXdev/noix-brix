@@ -7027,7 +7027,8 @@ floor in rejected options**: reduced-motion B, 2.54 to 2.96 in three pairs; and 
 badge on the hovered or open trigger, 4.02 to 4.88, under 4.5 in kingfisher light, graphite dark
 and noix light, which the solid count replaces.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the families land.
+**What the shipped parts do differently from the page:** recorded in "Stage 12: progress bar and
+task list, as built" below, as each part lands.
 
 ## Stage 12: drag and drop across families (`stage-12-drag-and-drop.html`, 2026-12-18)
 
@@ -7551,3 +7552,61 @@ says none of it:
 - **A press is let go when its key loses the focus or its pointer capture**, and every press is let
   go at once when the pad turns disabled or busy, so a key whose keyup lands elsewhere (a submit
   handler that moves the focus, say) does not keep its inverted look.
+
+## Stage 12: progress bar and task list, as built (`stage-12-progress-and-transfers.html`, 2026-12-18)
+
+**Status: Part 1 built in both packages on 2026-12-18** (the task list and the tray follow): a new
+family, `progress-bar`, with `ProgressBar` in the barrel of both packages. The track is
+`role="progressbar"`, named by `label` or, without one, by a caller's `aria-label` or
+`aria-labelledby`, which land on the track and not the root; `aria-valuenow` is the whole percent
+(`progressPercent` in core, `Math.round`, as the toast writes it) and absent while indeterminate,
+and the fill is the unrounded share, clamped, never under 4px, and not drawn at 0. The value text
+is the caller's `readout` and, when given, `share`, or the locale's percent (`formatShare`) without
+a readout; the visible readout is `aria-hidden` and sits after the label, after the bar or nowhere.
+`detail` is a second line, outside the name and the value text. The sweep is the toast's (decision
+3 A); `announce` speaks a new quarter at most every ten seconds and the end at once (`announceDue`
+in core, decision 4). Every string the bar shares with the meter is taken from
+`meter/meterBarClasses.ts`, which the meter owns, and the tone fills from the badge's
+`stateToneDotClasses` through that module's `meterBarFillClass`; `ProgressBar.shared.test.*` holds
+each constant to the page's literal and each rendered part to exactly its constants' tokens, in both
+packages (decision 1 (a)). The family adds no contract entry: each existing entry the meter names
+names the progress bar beside it.
+
+**The names the plan assumed.** The plan was written before the meter landed and named
+`meter/meterClasses.ts` and `METER_*`; the module is `meter/meterBarClasses.ts` and the constants
+`METER_BAR_*`, and the bar uses those names. No string the bar needs was missing from the meter's
+module, so nothing went into `progressBarClasses.ts` in its place.
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **The sweep is anchored `left-0`, not at the inline start.** The page sets
+  `inset-inline-start: 0`; the shipped string the toast and the confirm dialog draw is
+  `absolute inset-y-0 left-0 w-1/3` and the `table-progress` keyframes move it with `translateX`, so
+  the bar takes that string unchanged (the plan's code-wins item 2). In a right-to-left document the
+  third still sweeps left to right.
+- **The head readout carries the meter's `ms-auto`.** The page's `.pb-r` has no start margin; the
+  landed `METER_BAR_READOUT` has `ms-auto`, which keeps the readout at the end of the head when the
+  label is short. Nothing moves where the head is `justify-between`.
+- **The readout after the bar keeps the share in the meter's share string** (`ms-1` and the muted
+  ink inside the 12px muted readout), where the page draws no share after the bar at all.
+- **Without `label`, a readout placed `head` is not shown**: the head is drawn only with a label,
+  as the plan settles (a bar named from outside uses `end`). The value text still carries it.
+- **The development warning reads as the plan wrote it**, "Warning: `ProgressBar` needs a name:
+  …", without the `[brix]` prefix other families' warnings carry. It is given once per bar, at
+  mount, and not on a server.
+- **The track is written in two branches**, alone or inside the end row beside the readout, in both
+  packages alike, so `parity:check` counts the same tokens on each side; the optional parts are
+  `v-if` in Vue, as the meter draws them, rather than the zero-or-one lists the plan named.
+- **The React family exports no `ProgressBarProps`.** The plan named it for the barrel; the meter
+  exports no props type either, and `parity:check` holds the family's exports equal on both sides.
+  A caller types the props with `ComponentProps<typeof ProgressBar>`.
+- **A bar that has announced its end is not announced again** while it stays mounted with
+  `announce` on: `announceDue` measures from the percent at the last announcement, which is 100.
+  Switching `announce` off and on again starts from the current percent (`docs/residuals.md`).
+- **The 150ms width transition the page mentions is not built**; the determinate width is set.
+
+The playground pages draw the page's P1 to P3: the bars on a card and in a popover, the five tones,
+the readout's three places and the small size, a table whose bars are named by their job cells (one
+row drawn hovered with `bg-muted/50`, one chosen with the table's `data-state="selected"`), list rows
+with `w-40` bars, the sweep, and a bar with `announce` that a button advances. The reduced form of
+the sweep is the system setting; the page has no switch for it.

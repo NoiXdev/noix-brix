@@ -6710,3 +6710,19 @@ has not been seen:
   `KeepAlive`'s `onDeactivated`, where the Vue pad gives the keys back, so a React pad kept mounted
   while hidden relies on the out-of-sight rule only (`isOutOfSight` in core's `keypadKeys.ts`): it
   passes the keys on, but keeps its place among the claims.
+
+## Progress bar: what no screen reader and no browser has seen
+
+- **Not heard in VoiceOver or NVDA**: value changes of a `progressbar` the person is not on, an
+  indeterminate bar (no `aria-valuenow`, the readout as `aria-valuetext`), and the opt-in
+  announcement through its status line. Decision 4 was approved "after the bar is heard".
+- **Not seen in Safari or Firefox**, nor in a browser at all: the sweep and its reduced form (the
+  third standing in the middle), the end row with a long readout, and the second line's ellipsis.
+- **The track vanishes on a chosen row's opaque `--muted`** (1.00) and nearly under a hovered row's
+  50% wash (1.04 to 1.17): recorded on the approved page, not entered in the contract. The fill and
+  the readout still read; only the empty part is lost.
+- **The 150ms width transition the page mentions is not built**, and was not decided.
+- **A restarted bar is not announced again**: after its end is spoken, a bar that stays mounted with
+  `announce` stays silent if its value starts again from 0, because `announceDue` measures from the
+  percent at the last announcement. A caller that reuses one bar for a second run toggles
+  `announce` or keys the bar on the run.
