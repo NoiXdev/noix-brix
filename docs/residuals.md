@@ -6348,3 +6348,17 @@ by the suites, and has not been looked at:
 - **The kind of a chip is worked out several times per render** (its class, its glyph, its name,
   its count and the standing refusal), and with it the caller's `validate`, so a `validate` that
   does real work runs that many times per chip. It is meant to be cheap and pure.
+
+## Tree navigation: what the contract cannot spell
+
+The tree's drop mark and the grounds it shares with the navigation are entries (CLAUDE.md,
+invariant 3). The gate measured every ground the approved page names; none of the drop wash's
+grounds is left without a spelling. One reading the page made is not an entry:
+
+- **The navigation group's chevron on a shut group that holds the current page.** `NavGroup` draws
+  its chevron in the row's ink at `opacity-50`. On the column it clears 3:1 (3.30 at worst, 3.23
+  on a hovered row), but on a current row, half of `--primary-on-wash` over `--sidebar-accent`,
+  it reads 2.53 3.63 2.43 2.48 2.10 2.68 in house order, under 3:1 in five pairs of six. It is
+  decoration beside `aria-expanded` there, and no entry records it. It is a
+  finding about the shipped column, measured by the tree's design record; the tree's own chevron
+  is `--muted-foreground` at full strength, an existing entry.

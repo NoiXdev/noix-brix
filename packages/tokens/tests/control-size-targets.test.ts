@@ -159,6 +159,10 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='nav-group-trigger']",
         width: true,
     },
+    // A tree navigation row, in the column and a drawer; its width is the column's. In the rail
+    // it is a 48 x 48 cell.
+    "[data-slot='tree-nav-row']": {},
+    "[data-rail] [data-slot='tree-nav-row']": { from: "[data-slot='tree-nav-row']", width: true },
     // The user menu's two triggers: the row as wide as its column, the avatar 48 x 48.
     "[data-slot='user-menu-trigger'][data-trigger='row']": {},
     "[data-slot='user-menu-trigger'][data-trigger='avatar']": { width: true },
@@ -267,6 +271,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='nav-group-kids'] [data-slot='nav-group-trigger']": {
         declares: { 'min-height': '2.75rem' },
         why: "the approved 44px nested row, a step below its parent's 48",
+    },
+    // A tree row inside an open folder keeps the nested navigation row's 44px.
+    "[data-slot='tree-nav-group'] [data-slot='tree-nav-row']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "the navigation's 44px nested row, a step below its parent's 48",
     },
     // The calendar view's events (stage 4's page): 32px, kept under 48 on purpose, because three
     // 48px events would need a 170px week and a month of six weeks would no longer fit a screen.
@@ -405,6 +414,14 @@ const NOT_A_TARGET = new Set([
     "[data-slot='nav-sidebar-column'][data-rail] > [data-slot='nav-sidebar']",
     "[data-rail] [data-slot='nav-item']::before",
     "[data-rail] [data-slot='nav-group-trigger']::before",
+    // The tree navigation's glyphs, the current row's bar and a section's heading and title.
+    "[data-slot='tree-nav-row']::before",
+    "[data-slot='tree-nav-icon']",
+    "[data-slot='tree-nav-icon'] > svg",
+    "[data-slot='tree-nav-toggle']",
+    "[data-slot='tree-nav-section-head']",
+    "[data-slot='tree-nav-section-title']",
+    "[data-rail] [data-slot='tree-nav-row']::before",
     // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
     // dot of a timed row is 8px.
     `${MONTH} [data-slot='calendar-view-day']`,

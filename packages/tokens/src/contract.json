@@ -406,7 +406,8 @@
       "text": "--primary-on-wash",
       "on": "--sidebar-accent",
       "over": "--sidebar-accent",
-      "min": 4.5
+      "min": 4.5,
+      "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill"
     },
     {
       "text": "--destructive-on-wash",
@@ -460,13 +461,14 @@
       "on": "--sidebar",
       "over": "--sidebar",
       "min": 4.5,
-      "site": "month-navigator/ — the weekday heads, a week number and a chevron at rest"
+      "site": "month-navigator/ — the weekday heads, a week number and a chevron at rest; tree-nav/ — a tree section's heading on the column"
     },
     {
       "text": "--sidebar-foreground",
       "on": "--sidebar",
       "over": "--sidebar",
-      "min": 4.5
+      "min": 4.5,
+      "site": "nav/navClasses.ts — a resting navigation row's label on the column; tree-nav/ — a resting tree row's name"
     },
     {
       "text": "--primary-on-wash",
@@ -480,7 +482,7 @@
       "on": "--sidebar-accent",
       "over": "--sidebar-accent",
       "min": 4.5,
-      "site": "nav-sidebar, which slice D ships — a hovered row's label where the theme leaves the row's ordinary ink unchanged on the hover ground. That is a real case and it is what all three themes do in dark, where they bind `--sidebar-foreground` and `--sidebar-accent-foreground` to one value; the entry below is the other case"
+      "site": "nav-sidebar, which slice D ships — a hovered row's label where the theme leaves the row's ordinary ink unchanged on the hover ground. That is a real case and it is what all three themes do in dark, where they bind `--sidebar-foreground` and `--sidebar-accent-foreground` to one value; the entry below is the other case; tree-nav/ — a hovered tree row's name, and a row holding its menu (data-menu-open)"
     },
     {
       "text": "--sidebar-accent-foreground",
@@ -542,7 +544,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer"
     },
     {
       "text": "--muted-foreground",
@@ -563,7 +565,7 @@
       "on": "--foreground",
       "over": "--foreground",
       "min": 4.5,
-      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel"
+      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel; tree-nav/ — the full name of a cut-short tree row in its tooltip"
     },
     {
       "text": "--foreground",
@@ -679,7 +681,7 @@
       "on": "--destructive",
       "over": "--destructive",
       "min": 4.5,
-      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill"
+      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number"
     },
     {
       "text": "--primary",
@@ -1031,7 +1033,7 @@
       "on": "--sidebar",
       "over": "--sidebar",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a navigation column: --foreground on --sidebar, 14.11 at worst (graphite dark)"
+      "site": "month-navigator/ — a day's number and the title in a navigation column: --foreground on --sidebar, 14.11 at worst (graphite dark); tree-nav/ — a collapsible tree section's heading under the pointer"
     },
     {
       "text": "--foreground",
@@ -1167,6 +1169,22 @@
       },
       "min": 4.5,
       "site": "recipient-field/ — an invalid chip's label and alert glyph, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark"
+    },
+    {
+      "text": "--sidebar-foreground",
+      "on": "--primary",
+      "over": "--sidebar",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "tree-nav/treeNavClasses.ts — a drop-marked row's name: --sidebar-foreground on the drop mark's 10% --primary wash over the --sidebar column (TREE_NAV_ROW_DROP), 16.09 13.88 14.23 12.02 14.35 12.35 in house order, 12.02 at worst (graphite dark)"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--sidebar",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "tree-nav/treeNavClasses.ts — the current row's name while it is drop-marked: --primary-on-wash on the drop mark's 10% --primary wash over the --sidebar column, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
     }
   ],
   "indicators": [
@@ -1348,13 +1366,13 @@
       "ink": "--ring",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column"
+      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column; tree-nav/ — the same ring on a tree row (it draws navRowClass) and on a collapsible tree section's heading (TREE_NAV_SECTION_BUTTON)"
     },
     {
       "ink": "--ring",
       "against": "--sidebar-accent",
       "min": 3,
-      "site": "nav/navClasses.ts — the same inset focus-visible ring, on a row that is filled: `hover:bg-sidebar-accent`, and the current row's own `bg-sidebar-accent`. An inset ring is painted inside the border box, so the fill is the ground it sits on",
+      "site": "nav/navClasses.ts — the same inset focus-visible ring, on a row that is filled: `hover:bg-sidebar-accent`, and the current row's own `bg-sidebar-accent`. An inset ring is painted inside the border box, so the fill is the ground it sits on; tree-nav/ — the same ring on a hovered, current or menu-holding tree row",
       "enforced": false,
       "why": "The focus ring of a navigation row, read against the fill a hovered or current row takes. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. The cost, plainly: in noix light a keyboard user who tabs onto the current row, or onto a row the pointer is over, gets the one cue that says where focus is at 2.90 against the surface it sits on. It is recorded rather than enforced because the ring is not the only thing on a filled row (the ink is gated at 4.5 and the current row also carries its bar), but nothing else says where focus is. Closing it means darkening `--ring`, or lightening noix's `--sidebar-accent`, in one theme and one mode, which is a palette decision and the owner's, not this slice's. The ring stays inset on purpose: an outset ring would clip at the list's edge, and the current row's bar hangs outside its start edge. The unfilled row is the enforced entry above.",
       "recorded": [2.9, 10.22]
@@ -1363,13 +1381,13 @@
       "ink": "--accent-base",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue"
+      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue; tree-nav/ — the bar beside the current tree row"
     },
     {
       "ink": "--sidebar-border",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the guide line the rows of an open group hang from, read against the column it is drawn in",
+      "site": "nav-sidebar, which slice D ships — the guide line the rows of an open group hang from, read against the column it is drawn in; tree-nav/ — the guide line a tree's open folder hangs its rows from (navKidsClass)",
       "enforced": false,
       "why": "The nesting guide line of the navigation column (nav-sidebar, slice D), read against the column itself. `--sidebar-border` reads 1.20 to 1.43 against `--sidebar`, which is under 3:1 in all three themes and both modes — no theme draws this role at a figure that would clear it. It is recorded rather than enforced because it is a hairline beside the cues that carry the state: which row is active is said by that row's fill, by its ink and by the bar beside it, and all three are gated above. Closing it means darkening a role in three themes, which is the same open palette decision the other recorded edges are waiting on and is the owner's, not this slice's. THIS FIGURE IS ONE SIDE. The same role also draws the rail's outer edge, against `--background`, which is a different colour from `--sidebar` in every theme and both modes; an edge with two sides is two entries rather than one figure that is wrong on one of them, and that second side is the entry below.",
       "recorded": [1.2, 1.43]
@@ -1387,7 +1405,7 @@
       "ink": "--sidebar-accent",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in",
+      "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in; tree-nav/ — the fill of a hovered, current or menu-holding tree row",
       "enforced": false,
       "why": "The ground a hovered or active navigation row is drawn on (nav-sidebar, slice D), read against the column itself. Every theme binds it as a deliberately faint tint of the column — 1.04 to 1.18 across the three themes and both modes, under 3:1 everywhere — because a row that announced itself at 3:1 would read as a filled block in a list of them. What carries the cue is the enforced `--accent-base` entry above: the bar beside the active row and its section dot, 3.12 at worst against the same column among the theme-level bindings the gate walks. The fill is measured all the same, and this is the reason it is here rather than left out: a theme that bound `--sidebar-accent` to the column's own value would read 1.00, fall out of the range below and be named by the gate, where nothing else in the contract would notice an active row whose ground had gone flat.",
       "recorded": [1.04, 1.18]
@@ -1504,7 +1522,7 @@
       "ink": "--destructive",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
+      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's urgent count's fill and its rail number"
     },
     {
       "ink": "--destructive",
@@ -1516,13 +1534,13 @@
       "ink": "--muted-foreground",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column"
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's chevron and kebab, and its rail dot"
     },
     {
       "ink": "--muted-foreground",
       "against": "--sidebar-accent",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot on a hovered or current row, read against its --sidebar-accent fill; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a hovered or current navigation row"
+      "site": "nav/ — the rail's plain count dot on a hovered or current row, read against its --sidebar-accent fill; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a hovered or current navigation row; tree-nav/ — a tree row's chevron and kebab on a filled row, and its rail dot on the current rail row"
     },
     {
       "ink": "--muted-foreground",
@@ -1549,7 +1567,7 @@
       "ink": "--muted",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column",
+      "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column; tree-nav/ — a tree row's neutral count's fill",
       "enforced": false,
       "why": "The fill of a neutral navigation count, `--muted` on the `--sidebar` column. It reads 1.03 to 1.18 across the three themes and both modes, under 3:1 everywhere, and that is what the fill is for: a faint opaque tint that gives the number a ground which is the same on the column, on a hovered row and on the current row. The number is what carries the count, and its ink is the gated `--foreground` on `--muted` pair, so the fill is measured only to catch a theme that bound `--muted` to the column's own value (1.00, a count with no ground) instead of shipping it unnoticed.",
       "recorded": [1.03, 1.18]
@@ -1942,6 +1960,51 @@
       },
       "min": 3,
       "site": "recipient-field/ — an invalid chip's 1px --destructive edge, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
+    },
+    {
+      "ink": "--primary",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's 2px dashed --primary edge (TREE_NAV_ROW_DROP, drawn inset), read on its outer side against the --sidebar column; 8.95 12.11 9.07 6.46 5.51 7.51 in house order, 5.51 at worst (noix light)"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--sidebar",
+      "against": "--primary",
+      "min": 3,
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's dashed --primary edge read against the 10% --primary wash it encloses over the --sidebar column. The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--sidebar",
+      "against": "--sidebar",
+      "min": 3,
+      "enforced": false,
+      "why": "A drop mark's wash is a faint tint of the column by design; the enforced dashed edge beside it is what carries the mark. The entry is there to catch a theme that binds the two to one value.",
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's 10% --primary wash alone, read against the --sidebar column; 1.18 1.24 1.18 1.17 1.15 1.18 in house order",
+      "recorded": [1.15, 1.24]
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--sidebar",
+      "against": "--ring",
+      "min": 3,
+      "enforced": false,
+      "why": "Focus stays where it was while a pointer drags, so a focused row can be drop-marked, and its inset --ring is then read on the wash. Under 3:1 in noix light only, where --ring is not --primary: the navigation-ring palette decision (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here.",
+      "site": "tree-nav/treeNavClasses.ts — the inset focus-visible ring (navRowClass's ring-inset ring-ring) of a row that is drop-marked, on the mark's 10% --primary wash over the --sidebar column. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.59 9.80 7.71 5.50 2.71 6.36 in house order, 2.71 in noix light, under 3:1",
+      "recorded": [2.71, 9.8]
+    },
+    {
+      "ink": "--muted",
+      "against": "--sidebar-accent",
+      "min": 3,
+      "enforced": false,
+      "why": "The neutral count's fill on a hovered or current row is a tint that can equal the row's own fill; the number inside it, --foreground on --muted, is the content and is enforced.",
+      "site": "nav/ — the neutral count's --muted fill on a hovered or current navigation row (NavItem), read against the row's --sidebar-accent fill; tree-nav/ — the same count on a hovered, current or menu-holding tree row; 1.00 1.00 1.07 1.00 1.04 1.00 in house order",
+      "recorded": [1, 1.07]
     }
   ]
 }
