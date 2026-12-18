@@ -2,8 +2,13 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, isReactive, nextTick, ref } from 'vue';
 import CalendarView from './CalendarView.vue';
-import { CALENDAR_DAY_ALL } from './calendarClasses';
-import type { CalendarEvent } from './calendarEvent';
+import {
+    CALENDAR_BLOCK_TITLE,
+    CALENDAR_DAY_ALL,
+    CALENDAR_DOT,
+    CALENDAR_LABEL,
+} from './calendarClasses';
+import type { CalendarEvent, CalendarEventScope } from './calendarEvent';
 
 const NOW = '2026-12-09T10:40:00Z';
 
@@ -966,5 +971,154 @@ describe('CalendarView, every event of a day', () => {
         const day = cell(w, '2026-12-09');
         expect(day.find('[data-slot="calendar-view-more"]').exists()).toBe(true);
         for (const token of tokens) expect(day.classes()).not.toContain(token);
+    });
+});
+
+describe('CalendarView, event content', () => {
+    const content = {
+        'event-content': ({ kind, event, day }: CalendarEventScope) =>
+            `${kind}:${event.title}:${day}`,
+    };
+    /** The element of a row that holds its title: the one whose class is the label's alone. */
+    const labelOf = (row: { element: Element }) =>
+        [...row.element.children].find((c) => c.className === CALENDAR_LABEL)!;
+
+    it('draws event-content in place of the title in the month, with its scope', () => {
+        const w = draw({}, content);
+        const wheel = eventsOf(w, 'wheel')[0]!;
+        expect(labelOf(wheel).textContent).toBe('timed:Wheel build:2026-12-09');
+        const [dot, time] = [...wheel.element.children];
+        expect(dot!.className).toContain(CALENDAR_DOT);
+        expect(time!.textContent).toBe('11:30');
+        const bench = eventsOf(w, 'bench');
+        expect(bench[0]!.text()).toBe('bar:Bench 2 out of use:2026-12-12');
+        expect(bench[1]!.text()).toBe('');
+        expect(bench[2]!.text()).toBe('bar:Bench 2 out of use:2026-12-14');
+    });
+
+    it("draws event-content in the week's blocks and run-on titles, and nowhere on a titleless piece", () => {
+        const w = draw({ view: 'week' }, content);
+        const block = eventsOf(w, 'wheel')[0]!;
+        expect(block.element.querySelector(`[class="${CALENDAR_BLOCK_TITLE}"]`)!.textContent).toBe(
+            'block:Wheel build:2026-12-09',
+        );
+        expect(w.get('[data-slot="calendar-view-run-on"]').text()).toBe(
+            'bar:Bench 2 out of use:2026-12-12',
+        );
+        expect(eventsOf(w, 'bench').map((b) => b.text())).toEqual(['', '']);
+        expect(eventsOf(w, 'visit')[0]!.text()).toBe('bar:Supplier visit:2026-12-11');
+    });
+
+    it('draws event-content in the agenda row and in the "+n more" list', async () => {
+        const w = draw(
+            { view: 'agenda' },
+            {
+                ...content,
+                'event-status': ({ event }: { event: CalendarEvent }) => h('i', event.status ?? ''),
+            },
+        );
+        const row = eventsOf(w, 'wheel')[0]!;
+        const label = labelOf(row);
+        expect(label.textContent).toBe('agenda:Wheel build:2026-12-09');
+        expect(label.nextElementSibling!.querySelector('i')!.textContent).toBe('On the bench');
+        w.unmount();
+        const m = draw({}, content);
+        (m.get('[data-slot="calendar-view-more"]').element as HTMLElement).click();
+        await flushPromises();
+        const rows = [
+            ...document.body.querySelectorAll(
+                '[data-slot="popover-panel"] [data-slot="calendar-view-event"]',
+            ),
+        ];
+        expect(rows.map((r) => labelOf({ element: r }).textContent)).toEqual([
+            'timed:Service, Mara Linden:2026-12-09',
+            'timed:Wheel build:2026-12-09',
+            'timed:Fitting, Ida Roth:2026-12-09',
+            'timed:Pick-up #1042:2026-12-09',
+        ]);
+    });
+
+    it("keeps the built name and the title's classes with event-content", () => {
+        for (const view of ['month', 'week', 'agenda']) {
+            const plain = draw({ view });
+            const names = plain
+                .findAll('[data-slot="calendar-view-event"]')
+                .map((e) => [e.attributes('aria-label'), e.classes(), labelOf(e)?.className]);
+            plain.unmount();
+            const given = draw({ view }, content);
+            expect(
+                given
+                    .findAll('[data-slot="calendar-view-event"]')
+                    .map((e) => [e.attributes('aria-label'), e.classes(), labelOf(e)?.className]),
+            ).toEqual(names);
+            given.unmount();
+            wrapper = undefined;
+        }
+    });
+
+    it('writes the title as before with no event-content', () => {
+        const w = draw({
+            events: [{ id: 'x', title: '<b>bold</b>', start: '2026-12-10T09:00:00Z' }],
+        });
+        const row = eventsOf(w, 'x')[0]!;
+        expect(labelOf(row).textContent).toBe('<b>bold</b>');
+        expect(row.find('b').exists()).toBe(false);
+    });
+
+    it("draws event-content again when the caller's state it reads changes", async () => {
+        const suffix = ref('');
+        const Host = defineComponent({
+            setup: () => () =>
+                h(
+                    CalendarView,
+                    { events, now: NOW, timeZone: 'UTC', locale: 'en-GB', date: '2026-12-09' },
+                    {
+                        'event-content': ({ event }: CalendarEventScope) =>
+                            `${event.title}${suffix.value}`,
+                    },
+                ),
+        });
+        wrapper = mount(Host, { attachTo: document.body });
+        expect(labelOf(eventsOf(wrapper, 'jan')[0]!).textContent).toBe('Service, Jan Vogt');
+        suffix.value = ' · bench 2';
+        await nextTick();
+        expect(labelOf(eventsOf(wrapper, 'jan')[0]!).textContent).toBe(
+            'Service, Jan Vogt · bench 2',
+        );
+    });
+
+    it('does not draw an unchanged event again when one changes, with event-content given', async () => {
+        const many: CalendarEvent[] = Array.from({ length: 400 }, (_, i) => ({
+            id: `e${i}`,
+            title: `Job ${i}`,
+            start: Date.UTC(2026, 11, 1 + (i % 31), 8 + (i % 9)),
+        }));
+        let updates = 0;
+        wrapper = mount(CalendarView, {
+            props: { events: many, now: NOW, timeZone: 'UTC', locale: 'en-GB', date: '2026-12-09' },
+            slots: { 'event-content': ({ event }: CalendarEventScope) => `#${event.title}` },
+            attachTo: document.body,
+            global: {
+                mixins: [
+                    {
+                        updated(this: { $options: { __name?: string } }) {
+                            if (this.$options.__name === 'CalendarEventButton') updates += 1;
+                        },
+                    },
+                ],
+            },
+        });
+        const drawn = wrapper.findAll('[data-slot="calendar-view-event"]');
+        const changed = drawn[0]!.attributes('data-event')!;
+        const kept = drawn[1]!;
+        const at = many.findIndex((e) => e.id === changed);
+        const next = many.slice();
+        next[at] = { ...many[at]!, title: 'Moved job' };
+        await wrapper.setProps({ events: next });
+        expect(wrapper.get(`[data-event="${changed}"]`).text()).toContain('#Moved job');
+        expect(wrapper.get(`[data-event="${kept.attributes('data-event')}"]`).element).toBe(
+            kept.element,
+        );
+        expect(updates).toBe(1);
     });
 });

@@ -29,8 +29,11 @@ import {
     onUpdated,
     ref,
     toRaw,
+    useSlots,
     useTemplateRef,
     watch,
+    type FunctionalComponent,
+    type VNodeChild,
 } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
@@ -45,7 +48,12 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
 import CalendarEventButton from './CalendarEventButton.vue';
-import type { CalendarEvent, CalendarRange, CalendarViewName } from './calendarEvent';
+import type {
+    CalendarEvent,
+    CalendarEventScope,
+    CalendarRange,
+    CalendarViewName,
+} from './calendarEvent';
 import {
     CALENDAR_AGENDA,
     CALENDAR_AGENDA_DAY,
@@ -163,7 +171,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
  * in it.
  *
+ * `event-content` takes the place of an event's title wherever it is drawn, inside the title's own
+ * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
+ * `status`), so what the slot draws is not read: give `eventLabel` the words it adds, and put
+ * nothing interactive in it (it is inside the event's button or link).
+ *
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
+ * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words.
  */
 const props = withDefaults(
     defineProps<
@@ -221,7 +235,23 @@ const emit = defineEmits<{
 
 defineSlots<{
     'event-status'?: (scope: { event: CalendarEvent }) => unknown;
+    'event-content'?: (scope: CalendarEventScope) => unknown;
 }>();
+
+const slots = useSlots();
+/**
+ * `event-content`, handed to every event as one function for the calendar's life: the slot
+ * function itself is new on each render of the caller, and handing it on as it is would draw every
+ * event again whenever one changes.
+ */
+function drawContent(scope: CalendarEventScope): VNodeChild {
+    return slots['event-content']?.(scope) as VNodeChild;
+}
+
+/** Draws the caller's `event-content` for a scope, where the calendar writes a title itself. */
+const Content: FunctionalComponent<{ scope: CalendarEventScope }> = (given) =>
+    drawContent(given.scope);
+Content.props = ['scope'];
 
 const instance = getCurrentInstance();
 const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
@@ -555,6 +585,8 @@ const runOnTitles = computed(() =>
                 return {
                     key: `${String(row.event.id)} ${col}`,
                     text: row.event.title,
+                    event: row.event,
+                    day: week.value!.days[col]!,
                     ink: toneInk(tone.wash),
                     style: { ...tone.style, ...runOnBox(col, row.reach, row.row) },
                 };
@@ -756,6 +788,9 @@ const emptyText = computed(() =>
                         :key="String(item.event.id)"
                         :kind="item.kind"
                         :event="item.event"
+                        view="month"
+                        :day="cell.day"
+                        :content="$slots['event-content'] ? drawContent : undefined"
                         :name="eventName(item.event, cell.day)"
                         :time="item.kind === 'timed' ? rowTime(item.event) : ''"
                         :tabindex="cell.day === activeDay ? 0 : -1"
@@ -816,7 +851,17 @@ const emptyText = computed(() =>
                                         <span :class="CALENDAR_TIME">{{
                                             calendarEventTime(item, text, labels.calendarViewAllDay)
                                         }}</span>
-                                        <span :class="CALENDAR_LABEL">{{ item.title }}</span>
+                                        <span :class="CALENDAR_LABEL"
+                                            ><Content
+                                                v-if="$slots['event-content']"
+                                                :scope="{
+                                                    event: item,
+                                                    view: 'month',
+                                                    day: cell.day,
+                                                    kind: 'timed',
+                                                }"
+                                            /><template v-else>{{ item.title }}</template></span
+                                        >
                                     </button>
                                 </li>
                             </ul>
@@ -894,6 +939,9 @@ const emptyText = computed(() =>
                                         :key="String(item.event.id)"
                                         kind="bar"
                                         :event="item.event"
+                                        view="week"
+                                        :day="day"
+                                        :content="$slots['event-content'] ? drawContent : undefined"
                                         :name="eventName(item.event, day)"
                                         :tabindex="day === activeDay ? 0 : -1"
                                         :row="item.row"
@@ -918,6 +966,9 @@ const emptyText = computed(() =>
                                     :key="String(block.event.id)"
                                     kind="block"
                                     :event="block.event"
+                                    view="week"
+                                    :day="day"
+                                    :content="$slots['event-content'] ? drawContent : undefined"
                                     :name="eventName(block.event, day)"
                                     :time="
                                         calendarEventTime(
@@ -957,7 +1008,15 @@ const emptyText = computed(() =>
                             data-slot="calendar-view-run-on"
                             :class="cn(CALENDAR_RUN_ON_TITLE, runOn.ink)"
                             :style="runOn.style"
-                            >{{ runOn.text }}</span
+                            ><Content
+                                v-if="$slots['event-content']"
+                                :scope="{
+                                    event: runOn.event,
+                                    view: 'week',
+                                    day: runOn.day,
+                                    kind: 'bar',
+                                }"
+                            /><template v-else>{{ runOn.text }}</template></span
                         >
                     </div>
                 </div>
@@ -1006,7 +1065,17 @@ const emptyText = computed(() =>
                                         : undefined
                                 "
                             />
-                            <span :class="CALENDAR_LABEL">{{ event.title }}</span>
+                            <span :class="CALENDAR_LABEL"
+                                ><Content
+                                    v-if="$slots['event-content']"
+                                    :scope="{
+                                        event,
+                                        view: 'agenda',
+                                        day: entry.day,
+                                        kind: 'agenda',
+                                    }"
+                                /><template v-else>{{ event.title }}</template></span
+                            >
                             <span v-if="$slots['event-status']"
                                 ><slot name="event-status" :event="event"
                             /></span>

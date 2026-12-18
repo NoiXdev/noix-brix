@@ -25,3 +25,20 @@ export interface CalendarRange {
     start: string;
     end: string;
 }
+
+/**
+ * The kind of element an event is drawn as, its `data-kind`: a month's row, a bar's piece, a
+ * block of the week's hours, or an agenda row. A "+n more" list's rows are `'timed'`, and the
+ * week's run-on titles `'bar'`.
+ */
+export type CalendarEventKind = 'timed' | 'bar' | 'block' | 'agenda';
+
+/** What `event-content` is given: the event, the view, the day it is drawn on, and its kind. */
+export interface CalendarEventScope {
+    /** The event as the layout holds it: the caller's own object. */
+    event: CalendarEvent;
+    view: CalendarViewName;
+    /** The day the piece is drawn on ('YYYY-MM-DD'). */
+    day: string;
+    kind: CalendarEventKind;
+}

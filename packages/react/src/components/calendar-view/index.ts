@@ -1,2 +1,8 @@
 export { CalendarView } from './CalendarView';
-export type { CalendarEvent, CalendarRange, CalendarViewName } from './calendarEvent';
+export type {
+    CalendarEvent,
+    CalendarEventKind,
+    CalendarEventScope,
+    CalendarRange,
+    CalendarViewName,
+} from './calendarEvent';

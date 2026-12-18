@@ -158,12 +158,23 @@
             "name": "event-status",
             "props": "{ event: CalendarEvent }",
             "description": "The end of an agenda row, inside its button: a status badge, say, read by its `status`."
+          },
+          {
+            "name": "event-content",
+            "props": "CalendarEventScope",
+            "description": "In place of an event's title, in every view and in the \"+n more\" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words."
           }
         ],
         "exposed": []
       }
     ],
-    "types": ["CalendarEvent", "CalendarRange", "CalendarViewName"],
+    "types": [
+      "CalendarEvent",
+      "CalendarEventKind",
+      "CalendarEventScope",
+      "CalendarRange",
+      "CalendarViewName"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-09');\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n</script>\n\n<template>\n    <CalendarView v-model:date=\"date\" :events=\"events\" />\n</template>\n"
   },
   "react": {
@@ -348,6 +359,15 @@
             "description": "Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "eventContent",
+            "type": "ReactNode | ((scope: CalendarEventScope) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "In place of an event's title wherever it is drawn, inside the title's own box: one line, cut with an ellipsis. A node, or a function of the event, the view, the day and the kind. The event's name is still built from the event (time, title, `status`), so what this draws is not read: give `eventLabel` the words it adds, and put nothing interactive in it (it is inside the event's button or link). An inline function draws every event again on each render of the calendar; `useCallback` keeps them.",
+            "kind": "render",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -356,7 +376,13 @@
         "exposed": []
       }
     ],
-    "types": ["CalendarEvent", "CalendarRange", "CalendarViewName"],
+    "types": [
+      "CalendarEvent",
+      "CalendarEventKind",
+      "CalendarEventScope",
+      "CalendarRange",
+      "CalendarViewName"
+    ],
     "example": "import { CalendarView, type CalendarEvent } from '@noix-dev/brix-react/calendar-view';\nimport { useState } from 'react';\n\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n\nexport function Example() {\n    const [date, setDate] = useState('2026-12-09');\n    return <CalendarView date={date} onDateChange={setDate} events={events} />;\n}\n"
   }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type FunctionalComponent, type VNodeChild } from 'vue';
 import { cn } from '../../lib/cn';
-import type { CalendarEvent } from './calendarEvent';
+import type { CalendarEvent, CalendarEventScope, CalendarViewName } from './calendarEvent';
 import {
     CALENDAR_BAR,
     CALENDAR_BAR_FOLLOW,
@@ -25,13 +25,21 @@ import {
 /**
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
  * the week's hours. Private. A bar's lead piece draws the title across the pieces it joins; the
- * later ones carry no text and keep their own name. Every prop is a plain value or the caller's own event object, so a
- * change to another event leaves this one as it is and Vue does not draw it again.
+ * later ones carry no text and keep their own name. Every prop is a plain value, the caller's own
+ * event object or the calendar's stable `content` function, so a change to another event leaves
+ * this one as it is and Vue does not draw it again. `content` draws in place of the title, inside
+ * the title's own element.
  */
 const props = withDefaults(
     defineProps<{
         kind: 'timed' | 'bar' | 'block';
         event: CalendarEvent;
+        /** The view the event is drawn in, for `content`'s scope. */
+        view?: CalendarViewName;
+        /** The day the piece is drawn on, for `content`'s scope. */
+        day?: string;
+        /** The caller's `event-content`, drawn in place of the title. */
+        content?: (scope: CalendarEventScope) => VNodeChild;
         /** The accessible name: time, title and status. */
         name: string;
         /** The time printed in a row (the start) or a block (start and end). */
@@ -58,6 +66,9 @@ const props = withDefaults(
         columns?: number;
     }>(),
     {
+        view: 'month',
+        day: '',
+        content: undefined,
         time: '',
         row: 0,
         rowBase: 2,
@@ -81,6 +92,20 @@ const emit = defineEmits<{
 }>();
 
 const tone = computed(() => toneParts(props.event.tone));
+
+const scope = computed<CalendarEventScope>(() => ({
+    event: props.event,
+    view: props.view,
+    day: props.day,
+    kind: props.kind,
+}));
+
+/** Draws the caller's content for a scope; a component of its own, so the button's render stays one. */
+const Content: FunctionalComponent<{
+    draw: (scope: CalendarEventScope) => VNodeChild;
+    scope: CalendarEventScope;
+}> = (given) => given.draw(given.scope);
+Content.props = ['draw', 'scope'];
 
 const classes = computed(() => {
     if (props.kind === 'timed') return CALENDAR_ROW;
@@ -150,16 +175,28 @@ function onKeydown(event: KeyboardEvent): void {
                 :style="tone.name === 'custom' ? tone.style : undefined"
             />
             <span :class="CALENDAR_TIME">{{ time }}</span>
-            <span :class="CALENDAR_LABEL">{{ event.title }}</span>
+            <span :class="CALENDAR_LABEL"
+                ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
+                    event.title
+                }}</template></span
+            >
         </template>
         <span
             v-else-if="kind === 'bar'"
             :class="cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)"
             :style="lead && titled ? leadWidth(reach) : undefined"
-            >{{ lead && titled ? event.title : '' }}</span
+            ><template v-if="lead && titled"
+                ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
+                    event.title
+                }}</template></template
+            ></span
         >
         <template v-else>
-            <span :class="CALENDAR_BLOCK_TITLE">{{ event.title }}</span>
+            <span :class="CALENDAR_BLOCK_TITLE"
+                ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
+                    event.title
+                }}</template></span
+            >
             <span :class="CALENDAR_BLOCK_TIME">{{ time }}</span>
         </template>
     </button>

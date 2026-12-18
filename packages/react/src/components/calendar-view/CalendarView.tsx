@@ -44,7 +44,12 @@ import { EmptyState } from '../empty-state';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
-import type { CalendarEvent, CalendarRange, CalendarViewName } from './calendarEvent';
+import type {
+    CalendarEvent,
+    CalendarEventScope,
+    CalendarRange,
+    CalendarViewName,
+} from './calendarEvent';
 import {
     CALENDAR_AGENDA,
     CALENDAR_AGENDA_DAY,
@@ -164,11 +169,32 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     eventStatus?: ReactNode | ((scope: { event: CalendarEvent }) => ReactNode);
     /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
     showAllEvents?: boolean;
+    /**
+     * In place of an event's title wherever it is drawn, inside the title's own box: one line, cut
+     * with an ellipsis. A node, or a function of the event, the view, the day and the kind. The
+     * event's name is still built from the event (time, title, `status`), so what this draws is not
+     * read: give `eventLabel` the words it adds, and put nothing interactive in it (it is inside the
+     * event's button or link). An inline function draws every event again on each render of the
+     * calendar; `useCallback` keeps them.
+     */
+    eventContent?: ReactNode | ((scope: CalendarEventScope) => ReactNode);
 };
+
+type EventContent = CalendarViewProps['eventContent'];
+
+/** The caller's content for a scope, or `undefined` where the calendar writes the title. */
+function contentOf(content: EventContent, scope: CalendarEventScope): ReactNode {
+    return typeof content === 'function' ? content(scope) : content;
+}
 
 type EventButtonProps = {
     kind: 'timed' | 'bar' | 'block';
     event: CalendarEvent;
+    /** The view and the day the piece is drawn on, for `content`'s scope. */
+    view: CalendarViewName;
+    day: string;
+    /** The caller's `eventContent`, as given. */
+    content?: EventContent;
     name: string;
     time?: string;
     tabIndex: number;
@@ -206,13 +232,18 @@ function onEventKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
 
 /**
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
- * the week's hours. Every prop is a plain value, the caller's own event object or a stable
- * callback, so `memo` leaves it alone when another event changes. A bar's lead piece draws the
- * title across the pieces it joins; the later ones carry no text and keep their own name.
+ * the week's hours. Every prop is a plain value, the caller's own event object, the caller's
+ * `eventContent` as given or a stable callback, so `memo` leaves it alone when another event
+ * changes (an inline `eventContent` function is new on each render and draws it again). A bar's
+ * lead piece draws the title across the pieces it joins; the later ones carry no text and keep
+ * their own name.
  */
 const EventButton = memo(function EventButton({
     kind,
     event,
+    view,
+    day,
+    content,
     name,
     time = '',
     tabIndex,
@@ -232,6 +263,10 @@ const EventButton = memo(function EventButton({
     onOpen,
 }: EventButtonProps) {
     const tone = toneParts(event.tone);
+    const title =
+        content === undefined
+            ? event.title
+            : (contentOf(content, { event, view, day, kind }) ?? event.title);
     const classes =
         kind === 'timed'
             ? CALENDAR_ROW
@@ -278,18 +313,18 @@ const EventButton = memo(function EventButton({
                         style={tone.name === 'custom' ? (tone.style as CSSProperties) : undefined}
                     />
                     <span className={CALENDAR_TIME}>{time}</span>
-                    <span className={CALENDAR_LABEL}>{event.title}</span>
+                    <span className={CALENDAR_LABEL}>{title}</span>
                 </>
             ) : kind === 'bar' ? (
                 <span
                     className={cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)}
                     style={lead && titled ? leadWidth(reach) : undefined}
                 >
-                    {lead && titled ? event.title : ''}
+                    {lead && titled ? title : ''}
                 </span>
             ) : (
                 <>
-                    <span className={CALENDAR_BLOCK_TITLE}>{event.title}</span>
+                    <span className={CALENDAR_BLOCK_TITLE}>{title}</span>
                     <span className={CALENDAR_BLOCK_TIME}>{time}</span>
                 </>
             )}
@@ -309,15 +344,19 @@ function isRtl(element: HTMLElement): boolean {
 /** A list row of a crowded day's panel: the event's dot, its time and its title. */
 function ListRow({
     event,
+    day,
     name,
     text,
     allDay,
+    content,
     onOpen,
 }: {
     event: CalendarEvent;
+    day: string;
     name: string;
     text: CalendarText;
     allDay: string;
+    content?: EventContent;
     onOpen: (event: CalendarEvent) => void;
 }) {
     const tone = toneParts(event.tone);
@@ -337,7 +376,12 @@ function ListRow({
                 style={tone.name === 'custom' ? (tone.style as CSSProperties) : undefined}
             />
             <span className={CALENDAR_TIME}>{calendarEventTime(event, text, allDay)}</span>
-            <span className={CALENDAR_LABEL}>{event.title}</span>
+            <span className={CALENDAR_LABEL}>
+                {content === undefined
+                    ? event.title
+                    : (contentOf(content, { event, view: 'month', day, kind: 'timed' }) ??
+                      event.title)}
+            </span>
         </button>
     );
 }
@@ -398,6 +442,11 @@ function ListRow({
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
  * of buttons, with `eventStatus` at the end of each row, inside its button, or the empty state. A
  * consumer's `ref` and props land on the root.
+ *
+ * `eventContent` takes the place of an event's title wherever it is drawn, inside the title's own
+ * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
+ * `status`), so what it draws is not read: give `eventLabel` the words it adds, and put nothing
+ * interactive in it (it is inside the event's button or link).
  */
 export function CalendarView({
     events,
@@ -419,6 +468,7 @@ export function CalendarView({
     onDayOpen,
     eventStatus,
     showAllEvents = false,
+    eventContent,
     className,
     ...rest
 }: CalendarViewProps) {
@@ -879,6 +929,9 @@ export function CalendarView({
                                                 key={String(item.event.id)}
                                                 kind={item.kind}
                                                 event={item.event}
+                                                view="month"
+                                                day={cell.day}
+                                                content={eventContent}
                                                 name={eventName(item.event, cell.day)}
                                                 time={
                                                     item.kind === 'timed'
@@ -941,6 +994,8 @@ export function CalendarView({
                                                                 <li key={String(item.id)}>
                                                                     <ListRow
                                                                         event={item}
+                                                                        day={cell.day}
+                                                                        content={eventContent}
                                                                         name={eventName(
                                                                             item,
                                                                             cell.day,
@@ -1037,6 +1092,9 @@ export function CalendarView({
                                                             key={String(item.event.id)}
                                                             kind="bar"
                                                             event={item.event}
+                                                            view="week"
+                                                            day={day}
+                                                            content={eventContent}
                                                             name={eventName(item.event, day)}
                                                             tabIndex={isActive ? 0 : -1}
                                                             row={item.row}
@@ -1066,6 +1124,9 @@ export function CalendarView({
                                                             key={String(block.event.id)}
                                                             kind="block"
                                                             event={block.event}
+                                                            view="week"
+                                                            day={day}
+                                                            content={eventContent}
                                                             name={eventName(block.event, day)}
                                                             time={calendarEventTime(
                                                                 block.event,
@@ -1123,7 +1184,14 @@ export function CalendarView({
                                                         } as CSSProperties
                                                     }
                                                 >
-                                                    {r.event.title}
+                                                    {eventContent === undefined
+                                                        ? r.event.title
+                                                        : (contentOf(eventContent, {
+                                                              event: r.event,
+                                                              view: 'week',
+                                                              day: week.days[col]!,
+                                                              kind: 'bar',
+                                                          }) ?? r.event.title)}
                                                 </span>
                                             );
                                         }),
@@ -1180,7 +1248,14 @@ export function CalendarView({
                                                     }
                                                 />
                                                 <span className={CALENDAR_LABEL}>
-                                                    {event.title}
+                                                    {eventContent === undefined
+                                                        ? event.title
+                                                        : (contentOf(eventContent, {
+                                                              event,
+                                                              view: 'agenda',
+                                                              day: entry.day,
+                                                              kind: 'agenda',
+                                                          }) ?? event.title)}
                                                 </span>
                                                 {eventStatus === undefined ? null : (
                                                     <span>{statusOf(event)}</span>

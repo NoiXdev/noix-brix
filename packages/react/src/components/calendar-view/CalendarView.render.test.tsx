@@ -135,3 +135,56 @@ describe('CalendarView, the cost of a render', () => {
         expect([...reads.keys()]).toEqual([]);
     });
 });
+
+describe('CalendarView, the cost of event content', () => {
+    it('keeps an unchanged event when eventContent is a stable function', () => {
+        const { events, reads } = counted();
+        const eventContent = ({ event }: { event: CalendarEvent }) => `#${event.title}`;
+        let rerender: (n: number) => void = () => {};
+        function Host() {
+            const [n, setN] = useState(0);
+            rerender = setN;
+            return (
+                <CalendarView
+                    events={events}
+                    now={NOW}
+                    timeZone="UTC"
+                    locale="en-GB"
+                    defaultDate="2026-12-09"
+                    eventContent={eventContent}
+                    data-n={n}
+                />
+            );
+        }
+        render(<Host />);
+        expect(cell('2026-12-09').textContent).toContain('#Job');
+        reads.clear();
+        act(() => rerender(1));
+        expect([...reads.keys()]).toEqual([]);
+    });
+
+    it('draws every event again for an inline eventContent, which the docblock says', () => {
+        const { events, reads } = counted();
+        let rerender: (n: number) => void = () => {};
+        function Host() {
+            const [n, setN] = useState(0);
+            rerender = setN;
+            return (
+                <CalendarView
+                    events={events}
+                    now={NOW}
+                    timeZone="UTC"
+                    locale="en-GB"
+                    defaultDate="2026-12-09"
+                    eventContent={({ event }) => `#${event.title}`}
+                    data-n={n}
+                />
+            );
+        }
+        render(<Host />);
+        reads.clear();
+        act(() => rerender(1));
+        // The counter is seen to count: an inline function is a new prop for every event.
+        expect(reads.size).toBeGreaterThan(0);
+    });
+});
