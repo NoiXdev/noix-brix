@@ -34,10 +34,15 @@ const INSTEAD: Record<ToneFamily, string> = {
     CalendarView: 'The event is drawn in the neutral tone.',
 };
 
-/** Why a colour was refused, in the approved page's words. */
-const REFUSED: Record<ToneColourError['reason'], string> = {
+/**
+ * Why a colour was refused: the maths's two reasons, in the approved page's words, and
+ * `failed`, anything else the derivation threw, which is said apart from an unreadable colour.
+ */
+type Refusal = ToneColourError['reason'] | 'failed';
+const REFUSED: Record<Refusal, string> = {
     unreadable: 'the colour maths reads hex, rgb(), oklch() and oklab().',
     translucent: 'it is translucent, and a tone is derived from an opaque colour.',
+    failed: 'the tone could not be derived from it.',
 };
 
 /** Why a pair, a name or any other value was not used. */
@@ -45,10 +50,13 @@ const NOT_A_PAIR = 'a consumer pair names two custom properties starting with "-
 const NO_TONE = 'it names no tone.';
 const NOT_HEX = 'a derived tone draws a #rrggbb value for its wash and for each ink and mark.';
 
-/** How many colours the cache keeps; the oldest goes first. */
-const CACHE_LIMIT = 256;
+/**
+ * How many colours the cache keeps, and how many warnings are remembered as said: the colour used
+ * least recently goes first, and so does the warning said longest ago.
+ */
+export const TONE_CACHE_LIMIT = 256;
 
-const cache = new Map<string, DerivedTone | ToneColourError['reason']>();
+const cache = new Map<string, DerivedTone | Refusal>();
 const warned = new Set<string>();
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -95,33 +103,61 @@ export function resolveColourTone(tone: ColourTone, family: ToneFamily): Derived
         warnRejectedTone(family, `colour ${printed(colour)}`, REFUSED[derived]);
         return null;
     }
-    if (derived.mapped && derived.chroma !== undefined) {
+    const mapping = mappedNote(derived);
+    if (mapping !== null) {
         warnOnce(
             `mapped\u0000${colour}`,
             `[brix] The tone colour ${printed(colour)} is outside sRGB; it is drawn as ` +
-                `${derived.wash} (chroma ${derived.chroma.given.toFixed(3)} reduced to ` +
-                `${derived.chroma.drawn.toFixed(3)}, lightness and hue kept).`,
+                `${derived.wash} (${mapping}).`,
         );
     }
     return derived;
 }
 
+/** What bringing the colour into sRGB changed, or `null` when it was not brought in. */
+function mappedNote(tone: DerivedTone): string | null {
+    if (!tone.mapped) return null;
+    const { chroma, lightness } = tone;
+    const reduced =
+        chroma === undefined
+            ? null
+            : `chroma ${chroma.given.toFixed(3)} reduced to ${chroma.drawn.toFixed(3)}`;
+    if (lightness === undefined) {
+        return reduced === null ? null : `${reduced}, lightness and hue kept`;
+    }
+    const clamped =
+        `lightness clamped from ${lightness.given.toFixed(3)} to ` +
+        `${lightness.drawn.toFixed(3)}`;
+    return reduced === null ? clamped : `${clamped}, ${reduced}`;
+}
+
 /** The colour's derived tone from the cache, or derived now; a refusal's reason otherwise. */
-function derive(colour: string): DerivedTone | ToneColourError['reason'] {
+function derive(colour: string): DerivedTone | Refusal {
     const kept = cache.get(colour);
-    if (kept !== undefined) return kept;
-    let result: DerivedTone | ToneColourError['reason'];
+    if (kept !== undefined) {
+        // A hit moves to the end, so the colour used least recently is the one dropped.
+        cache.delete(colour);
+        cache.set(colour, kept);
+        return kept;
+    }
+    let result: DerivedTone | Refusal;
     try {
         result = toneFromColour(colour, { grounds: toneGrounds() });
     } catch (error) {
-        // Anything else thrown is a colour the maths could not read either: rendering never throws.
-        result = error instanceof ToneColourError ? error.reason : 'unreadable';
+        // Rendering never throws; anything but the maths's own refusal is said as a failure.
+        result = error instanceof ToneColourError ? error.reason : 'failed';
     }
-    if (cache.size >= CACHE_LIMIT) {
-        cache.delete(cache.keys().next().value!);
-    }
-    cache.set(colour, result);
+    remember(cache, colour, result);
     return result;
+}
+
+/** Puts a key at the end of a bounded map or set, dropping the first while it is full. */
+function remember<T>(kept: Map<string, T> | Set<string>, key: string, value?: T): void {
+    if (kept.size >= TONE_CACHE_LIMIT) {
+        kept.delete(kept.keys().next().value!);
+    }
+    if (kept instanceof Map) kept.set(key, value as T);
+    else kept.add(key);
 }
 
 /** The five inline properties `colourToneClasses` reads. */
@@ -181,7 +217,7 @@ function printed(value: unknown): string {
 function warnOnce(key: string, message: string): void {
     // Read at the call, so that a suite can stub the mode.
     if (process.env.NODE_ENV === 'production' || warned.has(key)) return;
-    warned.add(key);
+    remember(warned, key);
     console.warn(message);
 }
 
