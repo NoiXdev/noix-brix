@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { enhanceProse, PROSE_LABELS, type ProseEnhancement } from '@noix-dev/brix-core';
+import {
+    enhanceProse,
+    type MergeField,
+    PROSE_LABELS,
+    type ProseEnhancement,
+} from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -42,6 +47,10 @@ import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './p
  *   label contract (`proseTable` "Table", `proseCode` "Code"), with the focus recipe's ring, so
  *   a keyboard can scroll it with the arrows. One that fits is no stop. A `ProseTable` makes its
  *   own box a stop.
+ * - **`mergeFields`** (opt-in) draws each `{{token}}` of stored HTML, outside code, as the rich
+ *   editor's merge field chip: a list draws the field's label and marks a token it does not hold,
+ *   `true` draws the token itself. Only HTML through `v-html` is touched, as with tables; slot
+ *   content keeps its text. Live: a renamed label or a newly listed token is drawn again.
  *
  * Links keep the browser's behaviour; routing them is the application's. Under a page shape the
  * rhythm follows page density (`density.css`). Nothing is done on a server: the content is
@@ -52,10 +61,16 @@ const props = withDefaults(
         {
             /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
             headingOffset?: number;
+            /**
+             * Draws `{{token}}` in stored HTML as a merge field's chip: `true` draws the token, a
+             * list draws each field's label and marks a token the list does not hold. Opt-in; only
+             * HTML through `v-html` is touched, as with tables. Live.
+             */
+            mergeFields?: boolean | readonly MergeField[];
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ ElementPassThrough
     >(),
-    { headingOffset: 0, class: undefined },
+    { headingOffset: 0, mergeFields: undefined, class: undefined },
 );
 
 defineSlots<{
@@ -79,13 +94,24 @@ const options = () => ({
     tableLabel: labels.value.proseTable,
     codeLabel: labels.value.proseCode,
     wrapTables: isHtml,
+    mergeFields: props.mergeFields,
+    mergeFieldWords: { name: labels.value.mergeFieldName, unknown: labels.value.mergeFieldUnknown },
 });
 
 onMounted(() => {
     if (root.value) enhancement = enhanceProse(root.value, options());
 });
 watch(
-    () => [props.headingOffset, labels.value.proseTable, labels.value.proseCode],
+    // The list serialised, so a literal rebuilt on every render does not run this again.
+    () =>
+        JSON.stringify([
+            props.headingOffset,
+            labels.value.proseTable,
+            labels.value.proseCode,
+            props.mergeFields ?? null,
+            labels.value.mergeFieldName,
+            labels.value.mergeFieldUnknown,
+        ]),
     () => enhancement?.update(options()),
 );
 onBeforeUnmount(() => {

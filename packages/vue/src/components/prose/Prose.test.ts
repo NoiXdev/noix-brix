@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { provideUiLabels } from '../../labels';
-import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+} from './contentRules';
 import Prose from './Prose.vue';
 import ProseTable from './ProseTable.vue';
 
@@ -474,5 +479,92 @@ describe('RICH_MENTION_RULES', () => {
         expect(tokens).toContain('[&_[data-type=mention]]:bg-info/10');
         expect(tokens).toContain('[&_[data-type=mention]]:text-info-on-wash');
         expect(tokens.some((token) => token.includes('primary'))).toBe(false);
+    });
+});
+
+describe('merge fields', () => {
+    const FIELDS = [
+        { token: 'first_name', label: 'First name', group: 'Customer' },
+        { token: 'bike', label: 'Bike', group: 'Job' },
+        { token: 'total', label: 'Total', group: 'Job' },
+    ];
+    const NOTICE = '<p>Hello {{first_name}}, your {{bike}} is ready. Size {{frame_size}}.</p>';
+    const chipsOf = (wrapper: VueWrapper) => wrapper.findAll('[data-type="merge-field"]');
+    const shown = (chip: { find: VueWrapper['find'] }) =>
+        chip.find('span[aria-hidden="true"]').text();
+
+    function hostOf(fields: { value: boolean | readonly (typeof FIELDS)[number][] | undefined }) {
+        // What `<Prose v-html="notice" :merge-fields="fields" />` compiles to.
+        return defineComponent({
+            setup: () => () => h(Prose, { innerHTML: NOTICE, mergeFields: fields.value }),
+        });
+    }
+
+    it('draws chips with labels, and marks the token the list does not hold', async () => {
+        const wrapper = mount(hostOf(ref(FIELDS)), { attachTo: document.body });
+        mounted.push(wrapper);
+        await flushPromises();
+        const chips = chipsOf(wrapper);
+        expect(chips.map((chip) => chip.attributes('data-token'))).toEqual([
+            'first_name',
+            'bike',
+            'frame_size',
+        ]);
+        expect(shown(chips[1]!)).toBe('Bike');
+        expect(chips[1]!.find('[data-merge-field-name]').text()).toBe('Bike, field');
+        expect(chips[2]!.attributes('data-unknown')).toBe('');
+        expect(chips[2]!.find('[data-merge-field-name]').text()).toBe('frame_size, unknown field');
+    });
+
+    it('draws the token itself with true', async () => {
+        const wrapper = mount(hostOf(ref(true)), { attachTo: document.body });
+        mounted.push(wrapper);
+        await flushPromises();
+        expect(chipsOf(wrapper)[1]!.attributes('data-raw')).toBe('');
+        expect(chipsOf(wrapper)[1]!.text()).toBe('{{bike}}');
+    });
+
+    it('keeps the text as stored without the prop', async () => {
+        const wrapper = mount(hostOf(ref(undefined)), { attachTo: document.body });
+        mounted.push(wrapper);
+        await flushPromises();
+        expect(chipsOf(wrapper)).toHaveLength(0);
+        expect(wrapper.text()).toContain('{{first_name}}');
+    });
+
+    it('leaves slot content as it is', async () => {
+        const wrapper = draw({ mergeFields: FIELDS }, () => h('p', 'Your {{bike}} is ready.'));
+        await flushPromises();
+        expect(chipsOf(wrapper)).toHaveLength(0);
+        expect(wrapper.text()).toBe('Your {{bike}} is ready.');
+    });
+
+    it('draws a chip again when its label changes', async () => {
+        const fields = ref<typeof FIELDS>(FIELDS);
+        const wrapper = mount(hostOf(fields), { attachTo: document.body });
+        mounted.push(wrapper);
+        await flushPromises();
+        fields.value = FIELDS.map((field) =>
+            field.token === 'bike' ? { ...field, label: 'Bicycle' } : field,
+        );
+        await nextTick();
+        expect(shown(chipsOf(wrapper)[1]!)).toBe('Bicycle');
+    });
+
+    it('renders the HTML as given on a server, and touches no document', async () => {
+        vi.stubGlobal('document', undefined);
+        const markup = await renderToString(
+            createSSRApp({
+                render: () => h(Prose, { innerHTML: NOTICE, mergeFields: FIELDS }),
+            }),
+        );
+        expect(markup).toContain('Hello {{first_name}}, your {{bike}}');
+        expect(markup).not.toContain('data-token');
+    });
+
+    it('draws every utility of the chip on its root', () => {
+        const wrapper = draw({ mergeFields: FIELDS });
+        const classes = classesOf(wrapper);
+        for (const token of RICH_MERGE_FIELD_RULES.split(' ')) expect(classes).toContain(token);
     });
 });

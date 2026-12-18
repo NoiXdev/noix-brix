@@ -1,4 +1,9 @@
-import { enhanceProse, PROSE_LABELS, type ProseEnhancement } from '@noix-dev/brix-core';
+import {
+    enhanceProse,
+    type MergeField,
+    PROSE_LABELS,
+    type ProseEnhancement,
+} from '@noix-dev/brix-core';
 import {
     type ComponentProps,
     type Ref,
@@ -14,6 +19,12 @@ import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './p
 type ProseProps = ComponentProps<'div'> & {
     /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
     headingOffset?: number;
+    /**
+     * Draws `{{token}}` in stored HTML as a merge field's chip: `true` draws the token, a list
+     * draws each field's label and marks a token the list does not hold. Opt-in; only HTML through
+     * `dangerouslySetInnerHTML` is touched, as with tables. Live.
+     */
+    mergeFields?: boolean | readonly MergeField[];
 };
 
 function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
@@ -56,12 +67,23 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
  *   label contract (`proseTable` "Table", `proseCode` "Code"), with the focus recipe's ring, so
  *   a keyboard can scroll it with the arrows. One that fits is no stop. A `ProseTable` makes its
  *   own box a stop.
+ * - **`mergeFields`** (opt-in) draws each `{{token}}` of stored HTML, outside code, as the rich
+ *   editor's merge field chip: a list draws the field's label and marks a token it does not hold,
+ *   `true` draws the token itself. Only HTML through `dangerouslySetInnerHTML` is touched, as with
+ *   tables; children keep their text. Live: a renamed label or a newly listed token is drawn again.
  *
  * Links keep the browser's behaviour; routing them is the application's. Under a page shape the
  * rhythm follows page density (`density.css`). Nothing is done on a server: the content is
  * rendered as given and read once the container is mounted.
  */
-export function Prose({ headingOffset = 0, className, ref, children, ...rest }: ProseProps) {
+export function Prose({
+    headingOffset = 0,
+    mergeFields,
+    className,
+    ref,
+    children,
+    ...rest
+}: ProseProps) {
     const labels = useFamilyLabels(PROSE_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const enhancement = useRef<ProseEnhancement | undefined>(undefined);
@@ -88,16 +110,29 @@ export function Prose({ headingOffset = 0, className, ref, children, ...rest }: 
 
     // Built on the first run once the container is in the document, told again on every change
     // of what it reads; StrictMode's second mount builds it anew after the cleanup below.
+    // The list is read through its serialised form, so a literal rebuilt on every render does not
+    // run the effect again.
+    const fieldsKey = JSON.stringify(mergeFields ?? null);
     useEffect(() => {
+        const fields = JSON.parse(fieldsKey) as boolean | readonly MergeField[] | null;
         const options = {
             headingOffset,
             tableLabel: labels.proseTable,
             codeLabel: labels.proseCode,
             wrapTables: () => door.current,
+            mergeFields: fields ?? undefined,
+            mergeFieldWords: { name: labels.mergeFieldName, unknown: labels.mergeFieldUnknown },
         };
         if (enhancement.current !== undefined) enhancement.current.update(options);
         else if (root.current !== null) enhancement.current = enhanceProse(root.current, options);
-    }, [headingOffset, labels.proseTable, labels.proseCode]);
+    }, [
+        headingOffset,
+        labels.proseTable,
+        labels.proseCode,
+        fieldsKey,
+        labels.mergeFieldName,
+        labels.mergeFieldUnknown,
+    ]);
 
     useEffect(
         () => () => {

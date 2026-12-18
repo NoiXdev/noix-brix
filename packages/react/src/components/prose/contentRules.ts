@@ -12,7 +12,7 @@
  * lists indented by one step with the marker in the muted ink, links in `--primary`, inline code
  * on a `--muted` chip, a quote behind a `--border` rule.
  *
- * What is content and what is the editor's own: these three strings describe the elements a
+ * What is content and what is the editor's own: these strings describe the elements a
  * stored value holds. What the editor draws only while it edits, and its table, stay in the
  * editor: its area's padding and size, its table rules, the selected table cell (a class the
  * library's view paints on a selection, never written into the value) and the scroll box its table
@@ -20,7 +20,7 @@
  *
  * Not in a barrel: a later export of these is additive. The strings are restated, not shared, in
  * the Vue package, and `parity:check` compares them in the `prose` family, where `Prose` draws
- * all three.
+ * them all.
  */
 
 /**
@@ -47,6 +47,19 @@ export const RICH_CONTENT_RULES = [
 /** The mention atom, in the info tone: `--info-on-wash` on a 10% `--info` wash. */
 export const RICH_MENTION_RULES =
     '[&_[data-type=mention]]:bg-info/10 [&_[data-type=mention]]:text-info-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
+
+/**
+ * A merge field's chip: the label in `--foreground` on `--muted` with the braces glyph in
+ * `--muted-foreground`; an unknown token outlined in `--destructive`; a token drawn as itself in the
+ * code font. The hidden name is the chip's accessible text.
+ */
+export const RICH_MERGE_FIELD_RULES = [
+    '[&_[data-type=merge-field]]:bg-muted [&_[data-type=merge-field]]:text-foreground [&_[data-type=merge-field]]:inline-flex [&_[data-type=merge-field]]:items-center [&_[data-type=merge-field]]:gap-[3px] [&_[data-type=merge-field]]:rounded-md [&_[data-type=merge-field]]:border [&_[data-type=merge-field]]:border-transparent [&_[data-type=merge-field]]:px-1.5 [&_[data-type=merge-field]]:py-px [&_[data-type=merge-field]]:font-medium [&_[data-type=merge-field]]:whitespace-nowrap',
+    '[&_[data-type=merge-field]_svg]:text-muted-foreground [&_[data-type=merge-field]_svg]:size-[0.9em] [&_[data-type=merge-field]_svg]:shrink-0',
+    '[&_[data-merge-field-name]]:sr-only',
+    '[&_[data-type=merge-field][data-unknown]]:border-destructive [&_[data-type=merge-field][data-unknown]]:text-destructive [&_[data-type=merge-field][data-unknown]]:bg-transparent [&_[data-type=merge-field][data-unknown]_svg]:text-destructive',
+    '[&_[data-type=merge-field][data-raw]]:font-mono [&_[data-type=merge-field][data-raw]]:text-[0.88em]',
+].join(' ');
 
 /** A picture from an upload: as wide as the text at most. */
 export const RICH_IMAGE_RULES = '[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md';

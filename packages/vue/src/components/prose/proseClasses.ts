@@ -1,4 +1,9 @@
-import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+} from './contentRules';
 
 /**
  * The rich editor's rules that name a physical side. They stay as they are in the editor, whose
@@ -13,11 +18,16 @@ const PHYSICAL_RULES = new Set([
 
 /**
  * What Prose draws of the editor's content rules (`contentRules.ts`): the element
- * rules, the mention chip and the picture, less the three physical rules above. Read from the
+ * rules, the mention chip, the merge field chip and the picture, less the three physical rules above. Read from the
  * editor's module, so the two cannot drift; the editor's table rules are not drawn, because
  * Prose's table is the approved design's own (below).
  */
-export const PROSE_SHARED_RULES = [RICH_CONTENT_RULES, RICH_MENTION_RULES, RICH_IMAGE_RULES]
+export const PROSE_SHARED_RULES = [
+    RICH_CONTENT_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+    RICH_IMAGE_RULES,
+]
     .join(' ')
     .split(' ')
     .filter((rule) => !PHYSICAL_RULES.has(rule))

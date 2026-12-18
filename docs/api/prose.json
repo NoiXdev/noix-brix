@@ -28,6 +28,15 @@
             "description": "Added to every heading's level, for what it is announced and drawn as. 0 to 5.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "mergeFields",
+            "type": "boolean | readonly MergeField[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws `{{token}}` in stored HTML as a merge field's chip: `true` draws the token, a list draws each field's label and marks a token the list does not hold. Opt-in; only HTML through `v-html` is touched, as with tables. Live.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -81,6 +90,15 @@
             "required": false,
             "default": "0",
             "description": "Added to every heading's level, for what it is announced and drawn as. 0 to 5.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mergeFields",
+            "type": "boolean | readonly MergeField[]",
+            "required": false,
+            "default": null,
+            "description": "Draws `{{token}}` in stored HTML as a merge field's chip: `true` draws the token, a list draws each field's label and marks a token the list does not hold. Opt-in; only HTML through `dangerouslySetInnerHTML` is touched, as with tables. Live.",
             "kind": "prop",
             "source": "brix"
           }

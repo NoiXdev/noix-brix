@@ -5,7 +5,12 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
-import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+} from './contentRules';
 import { Prose } from './Prose';
 import { ProseTable } from './ProseTable';
 
@@ -615,5 +620,97 @@ describe('RICH_MENTION_RULES', () => {
         expect(tokens).toContain('[&_[data-type=mention]]:bg-info/10');
         expect(tokens).toContain('[&_[data-type=mention]]:text-info-on-wash');
         expect(tokens.some((token) => token.includes('primary'))).toBe(false);
+    });
+});
+
+describe('merge fields', () => {
+    const FIELDS = [
+        { token: 'first_name', label: 'First name', group: 'Customer' },
+        { token: 'bike', label: 'Bike', group: 'Job' },
+        { token: 'total', label: 'Total', group: 'Job' },
+    ];
+    const NOTICE = '<p>Hello {{first_name}}, your {{bike}} is ready. Size {{frame_size}}.</p>';
+    const chipsOf = (container: HTMLElement) => [
+        ...container.querySelectorAll('[data-type="merge-field"]'),
+    ];
+    const shown = (chip: Element | undefined) =>
+        chip?.querySelector('span[aria-hidden="true"]')?.textContent;
+
+    it('draws chips with labels, and marks the token the list does not hold', async () => {
+        const { container } = render(
+            <Prose mergeFields={FIELDS} dangerouslySetInnerHTML={{ __html: NOTICE }} />,
+        );
+        await mutationsRead();
+        const chips = chipsOf(container);
+        expect(chips.map((chip) => chip.getAttribute('data-token'))).toEqual([
+            'first_name',
+            'bike',
+            'frame_size',
+        ]);
+        expect(shown(chips[1])).toBe('Bike');
+        expect(chips[1]?.querySelector('[data-merge-field-name]')?.textContent).toBe('Bike, field');
+        expect(chips[2]?.hasAttribute('data-unknown')).toBe(true);
+        expect(chips[2]?.querySelector('[data-merge-field-name]')?.textContent).toBe(
+            'frame_size, unknown field',
+        );
+    });
+
+    it('draws the token itself with true', async () => {
+        const { container } = render(
+            <Prose mergeFields dangerouslySetInnerHTML={{ __html: NOTICE }} />,
+        );
+        await mutationsRead();
+        expect(chipsOf(container)[1]?.hasAttribute('data-raw')).toBe(true);
+        expect(chipsOf(container)[1]?.textContent).toBe('{{bike}}');
+    });
+
+    it('keeps the text as stored without the prop', async () => {
+        const { container } = render(<Prose dangerouslySetInnerHTML={{ __html: NOTICE }} />);
+        await mutationsRead();
+        expect(chipsOf(container)).toHaveLength(0);
+        expect(container.textContent).toContain('{{first_name}}');
+    });
+
+    it('leaves children as they are', async () => {
+        const { container } = render(
+            <Prose mergeFields={FIELDS}>
+                <p>Your {'{{bike}}'} is ready.</p>
+            </Prose>,
+        );
+        await mutationsRead();
+        expect(chipsOf(container)).toHaveLength(0);
+        expect(container.textContent).toBe('Your {{bike}} is ready.');
+    });
+
+    it('draws a chip again when its label changes', async () => {
+        const html = { __html: NOTICE };
+        const { container, rerender } = render(
+            <Prose mergeFields={FIELDS} dangerouslySetInnerHTML={html} />,
+        );
+        await mutationsRead();
+        rerender(
+            <Prose
+                mergeFields={FIELDS.map((field) =>
+                    field.token === 'bike' ? { ...field, label: 'Bicycle' } : field,
+                )}
+                dangerouslySetInnerHTML={html}
+            />,
+        );
+        await mutationsRead();
+        expect(shown(chipsOf(container)[1])).toBe('Bicycle');
+    });
+
+    it('renders the HTML as given on a server', () => {
+        const markup = renderToString(
+            <Prose mergeFields={FIELDS} dangerouslySetInnerHTML={{ __html: NOTICE }} />,
+        );
+        expect(markup).toContain('Hello {{first_name}}, your {{bike}}');
+        expect(markup).not.toContain('data-token');
+    });
+
+    it('draws every utility of the chip on its root', () => {
+        const { container } = render(<Prose mergeFields={FIELDS} />);
+        const classes = classesOf(rootOf(container));
+        for (const token of RICH_MERGE_FIELD_RULES.split(' ')) expect(classes).toContain(token);
     });
 });
