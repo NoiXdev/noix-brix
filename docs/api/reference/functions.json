@@ -2083,6 +2083,13 @@
             "description": "Whether a window reaches within `threshold` rows of the last row."
           },
           {
+            "name": "refocusKeyAfterLeave",
+            "kind": "function",
+            "signature": "<K extends string | number>(previousStops: readonly K[], previousDrawn: readonly K[], leaving: string | number, stops: readonly K[]) => K | undefined",
+            "value": null,
+            "description": "The stop that takes a row's place when it leaves a windowed table's stops: the stop now at the position it held among the previous stops (the number of previous stops drawn before it), else the last. `leaving` is matched as text, so a key read back from an attribute finds a number key. A row that was no stop counts the stops before it. `undefined` when no stop is left."
+          },
+          {
             "name": "rowKeyAction",
             "kind": "function",
             "signature": null,

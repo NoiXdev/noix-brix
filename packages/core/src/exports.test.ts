@@ -176,6 +176,7 @@ describe('package exports', () => {
         expect(typeof barrel.reachesEnd).toBe('function');
         expect(typeof barrel.virtualRowCount).toBe('function');
         expect(typeof barrel.frozenWidthsReady).toBe('function');
+        expect(typeof barrel.refocusKeyAfterLeave).toBe('function');
         expect(barrel.VIRTUAL_OVERSCAN).toBe(8);
     });
 

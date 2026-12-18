@@ -4,6 +4,7 @@ import {
     VIRTUAL_INITIAL_ROWS,
     VIRTUAL_OVERSCAN,
     frozenWidthsReady,
+    refocusKeyAfterLeave,
     pageRows,
     reachesEnd,
     scrollTopFor,
@@ -212,5 +213,30 @@ describe('frozenWidthsReady', () => {
         expect(frozenWidthsReady([0, 40])).toBe(false);
         expect(frozenWidthsReady([NaN])).toBe(false);
         expect(frozenWidthsReady([40, 12.5])).toBe(true);
+    });
+});
+
+describe('refocusKeyAfterLeave', () => {
+    const was = ['a', 'b', 'c', 'd', 'e'];
+
+    it("takes the stop now at the leaving stop's position", () => {
+        expect(refocusKeyAfterLeave(was, was, 'c', ['a', 'b', 'd', 'e'])).toBe('d');
+    });
+
+    it('takes the new last stop when the last stop leaves', () => {
+        expect(refocusKeyAfterLeave(was, was, 'e', ['a', 'b', 'c', 'd'])).toBe('d');
+    });
+
+    it('counts only the stops before a row that was no stop', () => {
+        expect(refocusKeyAfterLeave(['a', 'c', 'e'], was, 'd', ['a', 'c', 'e'])).toBe('e');
+    });
+
+    it('matches a number key read back as text', () => {
+        expect(refocusKeyAfterLeave([1, 2, 3], [1, 2, 3], '2', [1, 3])).toBe(3);
+    });
+
+    it('gives the last stop for a key it never saw, and nothing without stops', () => {
+        expect(refocusKeyAfterLeave(was, was, 'z', ['a', 'b'])).toBe('b');
+        expect(refocusKeyAfterLeave(was, was, 'a', [])).toBeUndefined();
     });
 });

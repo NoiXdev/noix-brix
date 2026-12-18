@@ -68,10 +68,11 @@ export function Table({
     );
 }
 
-// `undefined`, `null`, `false` and an empty string write nothing, as for the names; React writes a
-// number as text.
+// `undefined`, `null`, `false` and an empty string write nothing, as for the names. Anything else is
+// written as text, as given, as the Vue table writes it: a number, and a string that is no number.
 function rowCount(value: unknown): number | undefined {
     return value === undefined || value === null || value === false || value === ''
         ? undefined
-        : Number(value);
+        : // The attribute's type is a number, and React writes whatever it is given as text.
+          (String(value) as unknown as number);
 }

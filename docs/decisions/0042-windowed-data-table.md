@@ -47,8 +47,9 @@ fill to stick on, and a new look waits for a mockup.
 
 - A long list scrolls with a few dozen rows in the document whatever its length, and loads more
   without paging. The server and the first render draw the first 30 rows.
-- The table carries `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the
-  footer) and each drawn row its `aria-rowindex`, so a screen reader can say where a row sits.
+- While it draws rows, the table carries `aria-rowcount` (the header, the rows or `rowCount`, the
+  loading row and the footer) and each drawn row its `aria-rowindex`, so a screen reader can say
+  where a row sits. A loading or an empty table carries neither.
 - The browser's find-in-page finds only the drawn rows, and a reader cannot select text across
   rows that are not drawn.
 - What only a browser can show (the sticky header in three engines, drift, the height cap) is in

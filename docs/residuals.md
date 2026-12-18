@@ -6849,6 +6849,10 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   where the two meet; whether the inset rule shadow (`STICKY_HEAD_RULE`) shows under the rows that
   scroll past; and whether `top-0` sits inside the box's 4px ring room, so the header box's focus
   ring is not clipped at the top (measure the halo as `Table`'s docblock did).
+- **A bordered box.** The window's offset subtracts the box's `clientTop`, so a border a consumer
+  gives the box is not read as rows above the first. jsdom reports a `clientTop` of 0, so the
+  subtraction is reasoned, not measured: check it with a border on the box, beside the sticky
+  `top-0` item above.
 - **Drift.** The window is placed by the first drawn row's height. A row taller than it (a cell
   that wraps) pushes the rows below out of place. Fractional heights accumulated over 20,000 rows
   are unmeasured: compare the box's scroll height with `count * rowHeight` at each table density
@@ -6869,9 +6873,20 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   the head as a site are read by `theme:check`, the oklab wash standing in as the sRGB one.
 - **Shift ranges, Ctrl/Cmd+A and `PageUp`/`PageDown` exist only under `virtual`**, by the plan's
   recommendation. Whether every table should take them is the owner's.
-- **The React lists are rebuilt per render.** The stops, the page keys and the key-to-index map
-  are computed on every render of a windowed table, which a scroll triggers only when the drawn
-  rows change. Memoising them over `rows` waits for a measured need.
+- **The React lists are kept over `rows`, `rowKey`, `rowActivatable` and `selectable`.** The
+  stops, the drawn keys, the page keys and the key-to-index map of a windowed table are computed
+  again only when one of those changes. A caller that writes `rowKey` or a predicate inline hands
+  a new function each render, so the lists are rebuilt each render of the caller; their cost on a
+  long list is unmeasured.
+- **A failed load on a short list has no retry.** `endReached` is asked again when `loadingMore`
+  or `loading` ends, so a list too short to scroll still asks after each append. A load that fails
+  and appends nothing leaves the rows as they were, so nothing arms the question again: on a list
+  that cannot scroll there is no scroll to re-arm it either, and the table draws no retry control.
+  The caller has to offer one.
+- **A held key after the row menu closes.** The row whose menu is open counts as holding focus
+  while focus is in the portalled menu. When that menu closes and gives focus to the document
+  rather than to the row's kebab (its kebab left with the change), the row is still noted as held
+  until focus next enters or leaves a row, so it stays drawn for that long. Harmless, but unseen.
 - **The unbounded-height warning** fires when, once measured, the box does not scroll and the rows
   would be taller than the window; a box bounded by a layout rather than by `virtualHeight` and
   shorter than its rows is not warned about.

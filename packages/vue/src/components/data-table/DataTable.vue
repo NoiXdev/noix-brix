@@ -86,6 +86,7 @@ import {
     VIRTUAL_ESTIMATED_ROW_HEIGHT,
     VIRTUAL_INITIAL_ROWS,
     frozenWidthsReady,
+    refocusKeyAfterLeave,
     pageRows,
     reachesEnd,
     scrollTopFor,
@@ -346,11 +347,11 @@ defineOptions({ inheritAttrs: false });
  * are not drawn: the arrows, `Home`, `End`, and `PageUp` and `PageDown`, which move by the rows
  * that fit under the header and are taken only here. The header box picks every row, drawn or
  * not; a Shift-press on a row's box sets the range from the last box pressed without Shift, and
- * Ctrl+A or Cmd+A on a row or a box picks every row, both only here. The table carries
- * `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the footer) and every
- * drawn row its `aria-rowindex`. Near the end (within a page of rows) it emits `endReached`, once
- * until the number of rows changes or the window leaves the end, and never while `loading` or
- * `loadingMore`. `loadingMore`, in any table with rows, draws the loading row after the last row.
+ * Ctrl+A or Cmd+A on a row or a box picks every row, both only here. While it draws rows, the
+ * table carries `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the
+ * footer) and every drawn row its `aria-rowindex`. Near the end (within a page of rows) it emits
+ * `endReached`, once until the number of rows changes or the window leaves the end, never while
+ * `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any table with rows, draws the loading row after the last row.
  * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
  * (`parentKey` without `treeFlat`) and with an `expanded` slot, and silently while the cards are
  * drawn: the table is then drawn exactly as without it.
@@ -1658,11 +1659,17 @@ watch([stopKeys, drawnKeys], async ([keys, drawn], previous) => {
         lastFocusedKey.value = null;
     }
     const row = heldRow();
-    // A windowed table's rows are not all drawn, so the position is the one in the old stops.
-    if (windowed.value && left && row !== null) {
-        const old = (previous?.[0] as (string | number)[] | undefined) ?? [];
-        const at = old.indexOf(last);
-        const target = keys[Math.min(at < 0 ? keys.length - 1 : at, keys.length - 1)];
+    // A windowed table's rows are not all drawn, so the position is the one in the old lists, and
+    // that holds for a held row that is no stop as well.
+    const leaving = row?.getAttribute('data-row-key') ?? null;
+    const goneRow = leaving !== null && !drawn.some((k) => String(k) === leaving);
+    if (windowed.value && row !== null && (left || goneRow)) {
+        const target = refocusKeyAfterLeave(
+            (previous?.[0] as (string | number)[] | undefined) ?? [],
+            (previous?.[1] as (string | number)[] | undefined) ?? [],
+            goneRow ? leaving : (last as string | number),
+            keys,
+        );
         const inside = document.activeElement !== null && row.contains(document.activeElement);
         await nextTick();
         if (target !== undefined && (atBody() || inside)) {
@@ -1969,6 +1976,9 @@ const containerStyle = computed(() =>
 );
 
 const windowCount = computed(() => (windowed.value && showsRows.value ? props.rows.length : 0));
+// The row count and the indexes are written only while rows are drawn: a loading or an empty
+// table is one with no rows to count.
+const countsRows = computed(() => windowed.value && showsRows.value);
 const loadingMoreDrawn = computed(() => props.loadingMore && showsRows.value);
 const rowCountValue = computed(() =>
     virtualRowCount({
@@ -1979,11 +1989,14 @@ const rowCountValue = computed(() =>
     }),
 );
 
-// Each row's index in the data, for the rows the window keeps wherever they are.
+// Each row's index in the data, for the rows the window keeps wherever they are. It is keyed on
+// the key as text, which is how a drawn row's attribute gives it back.
 const keyIndex = computed(
     () =>
-        new Map<string | number, number>(
-            windowed.value ? props.rows.map((row, i) => [props.rowKey(row), i] as const) : [],
+        new Map<string, number>(
+            windowed.value
+                ? props.rows.map((row, i) => [String(props.rowKey(row)), i] as const)
+                : [],
         ),
 );
 // A row a key is moving focus to, and the row that holds focus: both stay drawn.
@@ -1996,7 +2009,7 @@ const keepIndices = computed<number[]>(() => {
     const menu = rowMenu.value?.open ? rowMenu.value.key : null;
     const out: number[] = [];
     for (const key of [stopKey.value, menu, pendingFocusKey.value, heldKey.value]) {
-        const index = key === null ? undefined : keyIndex.value.get(key);
+        const index = key === null ? undefined : keyIndex.value.get(String(key));
         if (index !== undefined && !out.includes(index)) {
             out.push(index);
         }
@@ -2116,6 +2129,8 @@ watch(
     },
 );
 watch([windowed, windowCount, keepIndices], refreshWindow);
+// A load that ends is a moment to ask again: a list too short to scroll gets no scroll to ask on.
+watch([() => props.loadingMore, () => props.loading], refreshWindow);
 
 /** The windowed body's entries: rows with their actions, the gaps, and the loading row. */
 type BodyEntry = {
@@ -2240,10 +2255,11 @@ function measureWindow(): void {
     const before = sizes.rowHeight;
     if (row !== null) {
         const rect = row.getBoundingClientRect();
-        const index = keyIndex.value.get(keyOfRow(row) ?? '') ?? 0;
+        const index = keyIndex.value.get(row.getAttribute('data-row-key') ?? '') ?? 0;
         if (rect.height > 0) {
             sizes.rowHeight = rect.height;
-            const top = rect.top - box.getBoundingClientRect().top + box.scrollTop;
+            // The box's own top border is above its content, so it is not part of the offset.
+            const top = rect.top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop;
             sizes.offset = top - index * rect.height;
         }
         if (row !== measuredRow) {
@@ -2271,20 +2287,6 @@ function measureWindow(): void {
             'Warning: `DataTable` with `virtual` needs a bounded height.\n\nLeave `virtualHeight` to the table, or bound its box.',
         );
     }
-}
-
-// A drawn row's key, as the data gives it: the attribute is text, the key may be a number.
-function keyOfRow(row: Element): string | number | undefined {
-    const text = row.getAttribute('data-row-key');
-    if (text === null) {
-        return undefined;
-    }
-    for (const key of keyIndex.value.keys()) {
-        if (String(key) === text) {
-            return key;
-        }
-    }
-    return undefined;
 }
 
 function onBoxScroll(): void {
@@ -2426,7 +2428,7 @@ function frozenColumn(column: DataTableColumn): DataTableColumn {
 function revealRow(key: string | number): void {
     pendingFocusKey.value = key;
     lastFocusedKey.value = key;
-    const index = keyIndex.value.get(key);
+    const index = keyIndex.value.get(String(key));
     const box = boxEl;
     if (box !== null && index !== undefined && measured()) {
         const top = scrollTopFor({
@@ -3070,7 +3072,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
             v-if="!cardsOn"
             :aria-label="gridName('aria-label')"
             :aria-labelledby="gridName('aria-labelledby')"
-            :aria-rowcount="windowed ? rowCountValue : undefined"
+            :aria-rowcount="countsRows ? rowCountValue : undefined"
             :loading="loading"
             :container-class="containerClass"
             v-bind="containerStyle"
@@ -3085,7 +3087,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
             <TableHeader :class="sticky ? STICKY_HEADER : undefined">
                 <TableRow
                     :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')"
-                    :aria-rowindex="windowed ? 1 : undefined"
+                    :aria-rowindex="countsRows ? 1 : undefined"
                 >
                     <TableHead
                         v-if="hasSelection"
@@ -3426,7 +3428,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
             <TableFooter v-if="$slots.footer" :class="FOOTER">
                 <TableRow
                     class="hover:bg-transparent"
-                    :aria-rowindex="windowed ? rowCountValue : undefined"
+                    :aria-rowindex="countsRows ? rowCountValue : undefined"
                 >
                     <TableCell :colspan="colspan" class="px-2.5 py-2">
                         <div data-slot="data-table-footer"><slot name="footer" /></div>

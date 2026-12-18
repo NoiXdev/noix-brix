@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+    Fragment,
+    useCallback,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import type { ComponentProps, ElementType, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -60,6 +69,7 @@ import {
     VIRTUAL_ESTIMATED_ROW_HEIGHT,
     VIRTUAL_INITIAL_ROWS,
     frozenWidthsReady,
+    refocusKeyAfterLeave,
     pageRows,
     reachesEnd,
     scrollTopFor,
@@ -777,6 +787,8 @@ class RowTargets<T> {
 // fight the spacers as they change, so it is off. A flush table's head cells stick to the box's top
 // on the pinned actions head's opaque wash, and draw the header's rule themselves, as an inset
 // shadow that travels with them (a row's collapsed border stays with the table).
+// The index of a table that is not windowed: it has none.
+const EMPTY_INDEX: ReadonlyMap<string, number> = new Map();
 const VIRTUAL_BOX = 'overflow-y-auto [overflow-anchor:none]';
 const STICKY_HEAD = 'sticky top-0 z-10';
 const STICKY_HEAD_RULE = 'shadow-[inset_0_-1px_0_var(--border)]';
@@ -1024,11 +1036,11 @@ type BodyEntry<T> =
  * drawn: the arrows, `Home`, `End`, and `PageUp` and `PageDown`, which move by the rows that fit
  * under the header and are taken only here. The header box picks every row, drawn or not; a
  * Shift-press on a row's box sets the range from the last box pressed without Shift, and Ctrl+A
- * or Cmd+A on a row or a box picks every row, both only here. The table carries `aria-rowcount`
- * (the header, the rows or `rowCount`, the loading row and the footer) and every drawn row its
- * `aria-rowindex`. Near the end (within a page of rows) it calls `onEndReached`, once until the
- * number of rows changes or the window leaves the end, and never while `loading` or
- * `loadingMore`. `loadingMore`, in any table with rows, draws the loading row after the last row.
+ * or Cmd+A on a row or a box picks every row, both only here. While it draws rows, the table
+ * carries `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the footer)
+ * and every drawn row its `aria-rowindex`. Near the end (within a page of rows) it calls
+ * `onEndReached`, once until the number of rows changes or the window leaves the end, never while
+ * `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any table with rows, draws the loading row after the last row.
  * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
  * (`parentKey` without `treeFlat`) and with an `expanded` render prop, and silently while the
  * cards are drawn: the table is then drawn exactly as without it.
@@ -1155,6 +1167,8 @@ export function DataTable<T>({
     // `cardsBelow` the hook asks nothing, so a table without it opens no media query.
     const cardsMatch = useMediaQuery(cardsBelow === undefined ? null : cardsQuery(cardsBelow));
     const cardsOn = cardsBelow !== undefined && !isTree && cardsMatch;
+    // The switch for windowed rows (`virtual`): a flat table, drawn as a table.
+    const windowed = virtual && groupKey === undefined && !isTree && !hasExpansion && !cardsOn;
 
     // A tree has no card form: say so once, in development.
     const warnedTreeCards = useRef(false);
@@ -1546,14 +1560,25 @@ export function DataTable<T>({
     // The keys the header box works on: the rows the body draws, not those under a folded group,
     // and only the rows `selectable` allows. With no row drawn (loading, empty, every column
     // hidden) there are none, and the header box is disabled.
+    // A windowed table's rows are long, so its list is kept while its rows and rule stay the same.
+    const windowedPageKeys = useMemo(
+        () =>
+            windowed && hasSelection && showsRows
+                ? rows
+                      .filter((row) => selectable === undefined || selectable(row))
+                      .map((row) => rowKey(row))
+                : null,
+        [windowed, hasSelection, showsRows, rows, selectable, rowKey],
+    );
     const pageKeys: SelectionKey[] =
-        !hasSelection || !showsRows
+        windowedPageKeys ??
+        (!hasSelection || !showsRows
             ? []
             : sections
                   .filter((section) => section.key === null || !collapsed.has(section.key))
                   .flatMap((section) => section.rows)
                   .filter(isSelectable)
-                  .map((row) => rowKey(row));
+                  .map((row) => rowKey(row)));
 
     const head = headSelection(pageKeys, selectedKeys ?? []);
 
@@ -1769,14 +1794,30 @@ export function DataTable<T>({
             prev?.key === key && prev.row === element ? prev : { key, row: element },
         );
     }
-    const drawnRows: T[] = showsRows
-        ? sections
-              .filter((section) => section.key === null || !collapsed.has(section.key))
-              .flatMap((section) => section.rows)
-        : [];
+    // A windowed table's lists are long, so they are kept between renders while the rows and the
+    // rule for a stop stay the same. Its rows are drawn as given: no group, no tree.
+    const windowedLists = useMemo(() => {
+        if (!windowed) {
+            return null;
+        }
+        const drawn = showsRows ? rows : [];
+        return {
+            drawn: drawn.map(rowKey),
+            stops: drawn.filter((row) => isRowActivatable(rowActivatable, row)).map(rowKey),
+            index: new Map<string, number>(drawn.map((row, i) => [String(rowKey(row)), i])),
+        };
+    }, [windowed, showsRows, rows, rowKey, rowActivatable]);
+    const drawnRows: T[] = windowed
+        ? []
+        : showsRows
+          ? sections
+                .filter((section) => section.key === null || !collapsed.has(section.key))
+                .flatMap((section) => section.rows)
+          : [];
     // The drawn rows that are stops, in order, and every drawn row's key.
-    const stopKeys: (string | number)[] = drawnRows.filter((row) => isStop(row)).map(rowKey);
-    const drawnKeys: (string | number)[] = drawnRows.map(rowKey);
+    const stopKeys: (string | number)[] =
+        windowedLists?.stops ?? drawnRows.filter((row) => isStop(row)).map(rowKey);
+    const drawnKeys: (string | number)[] = windowedLists?.drawn ?? drawnRows.map(rowKey);
     // If a drawn row held focus (the row itself, or an element inside it) when it left the drawn
     // rows, focus goes to the stop now at its position, or the last stop, so a keyboard user does
     // not lose their place to the document; with no stop left, focus is left alone. That holds for
@@ -1795,6 +1836,10 @@ export function DataTable<T>({
         from: WeakRef<Element> | null;
         button: WeakRef<Element> | null;
     } | null>(null);
+    // A windowed table's rows are not all drawn, so the row that leaves is noted here and its
+    // position is read, once the change is committed, from the lists of the render before; the
+    // stop now there is scrolled to, drawn and focused.
+    const [leaveReveal, setLeaveReveal] = useState<{ key: string | number } | null>(null);
     if (lastFocused !== null && !stopKeys.includes(lastFocused.key)) {
         const { row } = lastFocused;
         const tbody = rowsBox(row);
@@ -1804,7 +1849,11 @@ export function DataTable<T>({
         // document, where it lands when the menu's button left with the change. While that
         // button is there, the menu gives focus back to it.
         const button = inside || gone ? null : openMenuButton(row);
-        if (tbody !== null && (inside || hasOpenMenu(row))) {
+        if (windowed) {
+            if (inside || (gone && hasOpenMenu(row))) {
+                setLeaveReveal({ key: lastFocused.key });
+            }
+        } else if (tbody !== null && (inside || hasOpenMenu(row))) {
             setPending({
                 tbody: new WeakRef(tbody),
                 index: stopsBefore(tbody, row),
@@ -1823,7 +1872,12 @@ export function DataTable<T>({
     if (heldRefused !== null && !drawnKeys.includes(heldRefused.key)) {
         const { row } = heldRefused;
         const tbody = rowsBox(row);
-        if (tbody !== null && (row.contains(document.activeElement) || hasOpenMenu(row))) {
+        const held = row.contains(document.activeElement) || hasOpenMenu(row);
+        if (windowed) {
+            if (held) {
+                setLeaveReveal({ key: heldRefused.key });
+            }
+        } else if (tbody !== null && held) {
             setPending({
                 tbody: new WeakRef(tbody),
                 index: stopsBefore(tbody, row),
@@ -1848,10 +1902,9 @@ export function DataTable<T>({
     }, [pending]);
     const stopKey = rowStopKey(stopKeys, lastFocusedKey);
 
-    // WINDOWED ROWS (`virtual`). The switch: a flat table, drawn as a table. Every attribute,
-    // class, listener and observer below is written only while it holds, so a table without it
-    // renders, listens and measures exactly as before.
-    const windowed = virtual && groupKey === undefined && !isTree && !hasExpansion && !cardsOn;
+    // WINDOWED ROWS (`virtual`). The switch is read above, where focus that leaves is settled.
+    // Every attribute, class, listener and observer below is written only while it holds, so a
+    // table without it renders, listens and measures exactly as before.
 
     // What `virtual` cannot window: said once each, in development, while it is ignored for that.
     const warnedVirtual = useRef({ group: false, tree: false, panel: false });
@@ -1885,6 +1938,9 @@ export function DataTable<T>({
 
     const sticky = windowed && flush;
     const windowCount = windowed && showsRows ? rows.length : 0;
+    // The row count and the indexes are written only while rows are drawn: a loading or an empty
+    // table is one with no rows to count.
+    const countsRows = windowed && showsRows;
     const loadingMoreDrawn = loadingMore && showsRows;
     const rowCountValue = virtualRowCount({
         rows: rows.length,
@@ -1893,10 +1949,9 @@ export function DataTable<T>({
         footer: hasContent(footer),
     });
 
-    // Each row's index in the data, for the rows the window keeps wherever they are.
-    const keyIndex = new Map<string | number, number>(
-        windowed ? rows.map((row, i) => [rowKey(row), i] as const) : [],
-    );
+    // Each row's index in the data, for the rows the window keeps wherever they are, keyed on the
+    // key as text, which is how a drawn row's attribute gives it back.
+    const keyIndex = windowedLists?.index ?? EMPTY_INDEX;
     // A row a key is moving focus to, and the row that holds focus: both stay drawn.
     // A fresh object per request, so asking for the same row again focuses it again.
     const [pendingFocus, setPendingFocus] = useState<{ key: string | number } | null>(null);
@@ -1905,7 +1960,7 @@ export function DataTable<T>({
     if (windowed) {
         const menu = rowMenu?.open ? rowMenu.key : null;
         for (const key of [stopKey, menu, pendingFocus?.key ?? null, heldKey]) {
-            const index = key === null ? undefined : keyIndex.get(key);
+            const index = key === null ? undefined : keyIndex.get(String(key));
             if (index !== undefined && !keep.includes(index)) {
                 keep.push(index);
             }
@@ -1992,9 +2047,9 @@ export function DataTable<T>({
     }
 
     // `onEndReached` is read through the latest props, so a new function does not re-run anything.
-    const latest = useRef({ onEndReached, loading, loadingMore });
+    const latest = useRef({ onEndReached });
     useLayoutEffect(() => {
-        latest.current = { onEndReached, loading, loadingMore };
+        latest.current = { onEndReached };
     });
     // Armed until it is called, and again when the rows change or the window leaves the end.
     const endArmed = useRef(true);
@@ -2014,14 +2069,14 @@ export function DataTable<T>({
             now.stickyHeight,
             now.rowHeight || VIRTUAL_ESTIMATED_ROW_HEIGHT,
         );
-        const props = latest.current;
         if (!reachesEnd(viewEnd, rows.length, threshold)) {
             endArmed.current = true;
-        } else if (endArmed.current && rows.length > 0 && !props.loadingMore && !props.loading) {
+        } else if (endArmed.current && rows.length > 0 && !loadingMore && !loading) {
             endArmed.current = false;
-            props.onEndReached?.();
+            latest.current.onEndReached?.();
         }
-    }, [windowed, viewEnd, rows.length, geometry]);
+        // A load that ends is a moment to ask again: a list too short to scroll gets no scroll.
+    }, [windowed, viewEnd, rows.length, geometry, loadingMore, loading]);
 
     // FROZEN COLUMN WIDTHS. The automatic layout sizes columns from the rows that are drawn, so
     // they would reflow while scrolling: the widths the first measured window draws are held
@@ -2075,17 +2130,12 @@ export function DataTable<T>({
         const before = now.rowHeight;
         if (first instanceof HTMLElement) {
             const rect = first.getBoundingClientRect();
-            const text = first.getAttribute('data-row-key');
-            let index = 0;
-            for (const [key, at] of keyIndex) {
-                if (String(key) === text) {
-                    index = at;
-                    break;
-                }
-            }
+            const index = keyIndex.get(first.getAttribute('data-row-key') ?? '') ?? 0;
             if (rect.height > 0) {
                 now.rowHeight = rect.height;
-                const top = rect.top - box.getBoundingClientRect().top + box.scrollTop;
+                // The box's own top border is above its content, so it is not part of the offset.
+                const top =
+                    rect.top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop;
                 now.offset = top - index * rect.height;
             }
             if (first !== measuredRow.current) {
@@ -2120,9 +2170,9 @@ export function DataTable<T>({
     }
 
     // The handlers the listeners call are the latest render's.
-    const handlers = useRef({ measureWindow, refreshWindow, afterWindowRender });
+    const handlers = useRef({ measureWindow, refreshWindow, afterWindowRender, revealAfterLeave });
     useLayoutEffect(() => {
-        handlers.current = { measureWindow, refreshWindow, afterWindowRender };
+        handlers.current = { measureWindow, refreshWindow, afterWindowRender, revealAfterLeave };
     });
 
     // The scroll listener and the observers, attached while windowed; StrictMode leaves one of each.
@@ -2199,7 +2249,7 @@ export function DataTable<T>({
     // drawn, and focused once it is in the document.
     function revealRow(key: string | number): void {
         setPendingFocus({ key });
-        const index = keyIndex.get(key);
+        const index = keyIndex.get(String(key));
         const box = boxRef.current;
         const now = sizes.current;
         if (box !== null && index !== undefined && measured()) {
@@ -2218,6 +2268,30 @@ export function DataTable<T>({
         }
         refreshWindow();
     }
+    // The lists of the last committed render, for the position a row that leaves held in them.
+    const committedLists = useRef(windowedLists);
+    function revealAfterLeave(key: string | number): void {
+        const before = committedLists.current;
+        const target = refocusKeyAfterLeave(
+            before?.stops ?? [],
+            before?.drawn ?? [],
+            key,
+            stopKeys,
+        );
+        if (target !== undefined) {
+            revealRow(target);
+        }
+    }
+    // A stop that takes the place of a focused row that left the data. This runs before the lists
+    // below are noted, so it reads the render before.
+    useLayoutEffect(() => {
+        if (leaveReveal !== null) {
+            handlers.current.revealAfterLeave(leaveReveal.key);
+        }
+    }, [leaveReveal]);
+    useLayoutEffect(() => {
+        committedLists.current = windowedLists;
+    }, [windowedLists]);
     useLayoutEffect(() => {
         if (pendingFocus === null) {
             return;
@@ -2896,7 +2970,7 @@ export function DataTable<T>({
                 <Table
                     aria-label={gridNames[0]}
                     aria-labelledby={gridNames[1]}
-                    aria-rowcount={windowed ? rowCountValue : undefined}
+                    aria-rowcount={countsRows ? rowCountValue : undefined}
                     loading={loading}
                     containerClass={
                         windowed
@@ -2917,7 +2991,7 @@ export function DataTable<T>({
                     <TableHeader className={sticky ? STICKY_HEADER : undefined}>
                         <TableRow
                             className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}
-                            aria-rowindex={windowed ? 1 : undefined}
+                            aria-rowindex={countsRows ? 1 : undefined}
                         >
                             {hasSelection ? (
                                 <TableHead
@@ -3416,7 +3490,7 @@ export function DataTable<T>({
                         <TableFooter className={FOOTER}>
                             <TableRow
                                 className="hover:bg-transparent"
-                                aria-rowindex={windowed ? rowCountValue : undefined}
+                                aria-rowindex={countsRows ? rowCountValue : undefined}
                             >
                                 <TableCell colSpan={colspan} className="px-2.5 py-2">
                                     <div data-slot="data-table-footer">{footer}</div>

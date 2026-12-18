@@ -555,6 +555,11 @@ describe('Table names', () => {
         expect(container.hasAttribute('aria-rowcount')).toBe(false);
     });
 
+    it('writes an aria-rowcount that is no number as given, as the Vue table does', () => {
+        const { table } = named({ 'aria-rowcount': 'many' });
+        expect(table.getAttribute('aria-rowcount')).toBe('many');
+    });
+
     it('writes no aria-rowcount when it is not given', () => {
         const { table, container } = named({});
         expect(table.hasAttribute('aria-rowcount')).toBe(false);

@@ -171,6 +171,35 @@ export function frozenWidthsReady(widths: readonly number[]): boolean {
     return widths.length > 0 && widths.every((width) => Number.isFinite(width) && width > 0);
 }
 
+/**
+ * The stop that takes a row's place when it leaves a windowed table's stops: the stop now at the
+ * position it held among the previous stops (the number of previous stops drawn before it), else
+ * the last. `leaving` is matched as text, so a key read back from an attribute finds a number key.
+ * A row that was no stop counts the stops before it. `undefined` when no stop is left.
+ */
+export function refocusKeyAfterLeave<K extends string | number>(
+    previousStops: readonly K[],
+    previousDrawn: readonly K[],
+    leaving: string | number,
+    stops: readonly K[],
+): K | undefined {
+    if (stops.length === 0) {
+        return undefined;
+    }
+    const text = String(leaving);
+    const wereStops = new Set<K>(previousStops);
+    let before = 0;
+    for (const key of previousDrawn) {
+        if (String(key) === text) {
+            break;
+        }
+        if (wereStops.has(key)) {
+            before++;
+        }
+    }
+    return stops[Math.min(before, stops.length - 1)];
+}
+
 function clamp(value: number, low: number, high: number): number {
     return Math.min(Math.max(value, low), high);
 }

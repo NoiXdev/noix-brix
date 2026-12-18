@@ -481,6 +481,43 @@ describe('DataTable with virtual', () => {
             await settle();
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
         });
+
+        it('a focused row scrolled far out of view that leaves hands focus to its position', async () => {
+            const { rerender } = await mountWindowed({ rowActivatable: true });
+            await focus(rowEl(5)!);
+            await scrollTo(320000);
+            expect(rowEl(5)).not.toBeNull();
+            await rerender({ rows: ALL.filter((row) => row.id !== 'part-00005') });
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
+        });
+
+        it('the last row that leaves hands focus to the new last row', async () => {
+            const { rerender } = await mountWindowed({ rowActivatable: true });
+            await focus(rowEl(1)!);
+            key(rowEl(1)!, 'End');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+            await rerender({ rows: ALL.slice(0, 19999) });
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-19999');
+        });
+
+        it('a refused row holding focus that leaves hands it to the stop at its position', async () => {
+            const { rerender } = await mountWindowed({
+                rowActivatable: (row: Part) => row.id !== 'part-00005',
+                cells: {
+                    ...cells,
+                    name: ({ row }) => <button data-testid={`edit-${row.id}`}>{row.name}</button>,
+                },
+            });
+            await focus(document.querySelector<HTMLElement>('[data-testid="edit-part-00005"]')!);
+            await scrollTo(320000);
+            expect(rowEl(5)).not.toBeNull();
+            await rerender({ rows: ALL.filter((row) => row.id !== 'part-00005') });
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
+        });
     });
 
     it('keeps the row whose menu is open drawn', async () => {
@@ -531,6 +568,15 @@ describe('DataTable with virtual', () => {
             }
         });
 
+        it('asks again when a load on a list too short to scroll ends after the append', async () => {
+            const { ended, rerender } = await mountWindowed({ rows: ALL.slice(0, 5) });
+            expect(ended).toHaveBeenCalledTimes(1);
+            await rerender({ rows: ALL.slice(0, 10), loadingMore: true });
+            expect(ended).toHaveBeenCalledTimes(1);
+            await rerender({ rows: ALL.slice(0, 10), loadingMore: false });
+            expect(ended).toHaveBeenCalledTimes(2);
+        });
+
         it('re-arms endReached when the window leaves the end zone and comes back', async () => {
             const { ended } = await mountWindowed({ rows: ALL.slice(0, 1000) });
             await scrollTo(1000 * 32);
@@ -556,6 +602,15 @@ describe('DataTable with virtual', () => {
             }
         },
     );
+
+    it.each([
+        ['loading', { rows: [], loading: true }],
+        ['empty', { rows: [] }],
+    ] as const)('writes no row count and no header index while %s', async (_, props) => {
+        await mountWindowed({ ...props, rows: [] });
+        expect(document.querySelector('table')!.hasAttribute('aria-rowcount')).toBe(false);
+        expect(document.querySelector('thead tr')!.hasAttribute('aria-rowindex')).toBe(false);
+    });
 
     it('draws no loading row without rows', async () => {
         await mountWindowed({ rows: [], loadingMore: true });

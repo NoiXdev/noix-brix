@@ -507,6 +507,51 @@ describe('DataTable with virtual', () => {
             await settle();
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
         });
+
+        it('a focused row scrolled far out of view that leaves hands focus to its position', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 5)!.focus();
+            await settle();
+            await scrollTo(wrapper, 320000);
+            expect(rowEl(wrapper, 5)).not.toBeNull();
+            await wrapper.setProps({ rows: ALL.filter((row) => row.id !== 'part-00005') } as never);
+            await settle();
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
+        });
+
+        it('the last row that leaves hands focus to the new last row', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 1)!.focus();
+            key(rowEl(wrapper, 1)!, 'End');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+            await wrapper.setProps({ rows: ALL.slice(0, 19999) } as never);
+            await settle();
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-19999');
+        });
+
+        it('a refused row holding focus that leaves hands it to the stop at its position', async () => {
+            const wrapper = mountWindowed(
+                { rowActivatable: (row: Part) => row.id !== 'part-00005' },
+                {
+                    'cell:name': ({ row }: { row: Part }) =>
+                        h('button', { 'data-testid': `edit-${row.id}` }, row.name),
+                },
+            );
+            await settle();
+            (wrapper.get('[data-testid="edit-part-00005"]').element as HTMLElement).focus();
+            await settle();
+            await scrollTo(wrapper, 320000);
+            expect(rowEl(wrapper, 5)).not.toBeNull();
+            await wrapper.setProps({ rows: ALL.filter((row) => row.id !== 'part-00005') } as never);
+            await settle();
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
+        });
     });
 
     it('keeps the row whose menu is open drawn', async () => {
@@ -562,6 +607,18 @@ describe('DataTable with virtual', () => {
             }
         });
 
+        it('asks again when a load on a list too short to scroll ends after the append', async () => {
+            const wrapper = mountWindowed({ rows: ALL.slice(0, 5) });
+            await settle();
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+            await wrapper.setProps({ rows: ALL.slice(0, 10), loadingMore: true } as never);
+            await settle();
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+            await wrapper.setProps({ loadingMore: false } as never);
+            await settle();
+            expect(wrapper.emitted('endReached')).toHaveLength(2);
+        });
+
         it('re-arms endReached when the window leaves the end zone and comes back', async () => {
             const wrapper = mountWindowed({ rows: ALL.slice(0, 1000) });
             await settle();
@@ -592,6 +649,16 @@ describe('DataTable with virtual', () => {
             }
         },
     );
+
+    it.each([
+        ['loading', { rows: [], loading: true }],
+        ['empty', { rows: [] }],
+    ])('writes no row count and no header index while %s', async (_, props) => {
+        const wrapper = mountWindowed(props);
+        await settle();
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBeUndefined();
+        expect(wrapper.get('thead tr').attributes('aria-rowindex')).toBeUndefined();
+    });
 
     it('draws no loading row without rows', async () => {
         const wrapper = mountWindowed({ rows: [], loadingMore: true });
@@ -703,9 +770,9 @@ describe('DataTable with virtual', () => {
     it('a table without virtual renders exactly as before', async () => {
         const props = { rows: parts(5), selectedKeys: [], flush: true, rowActivatable: true };
         const off = mountWindowed({ ...props, virtual: false }, {}, false);
-        const html = off.html();
         const absent = mountWindowed({ ...props, virtual: undefined }, {}, false);
         await settle();
+        const html = off.html();
         expect(absent.html()).toBe(html);
         expect(html).not.toContain('aria-rowcount');
         expect(html).not.toContain('data-table-spacer');
