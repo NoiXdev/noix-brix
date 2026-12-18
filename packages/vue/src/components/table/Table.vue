@@ -25,9 +25,9 @@ defineOptions({ inheritAttrs: false });
  * the right clip. There is no such table in the catalogue today; a container around one pays
  * `px-1 -mx-1` through `containerClass`, which is why that prop reaches this element.
  *
- * `class` lands on the table, and so do `aria-label` and `aria-labelledby`, because they name the
- * table and not the box that scrolls it; every other attribute lands on the container, the root
- * element.
+ * `class` lands on the table, and so do `aria-label`, `aria-labelledby` and `aria-rowcount`,
+ * because they name or count the table and not the box that scrolls it; every other attribute
+ * lands on the container, the root element.
  *
  * @slot default - - The table's parts: a `TableHeader`, a `TableBody` and an optional
  * `TableFooter` and `TableCaption`.
@@ -46,21 +46,21 @@ const props = defineProps<
     } & /* @vue-ignore */ ElementPassThrough
 >();
 
-// The two names go to the table, which they name; everything else stays on the container, after
-// the container's own attributes, where a fallthrough attribute always landed. An empty string,
-// `null` or `false` writes nothing.
-const TABLE_NAMES = ['aria-label', 'aria-labelledby'] as const;
+// The two names and the row count go to the table, which they name and count; everything else
+// stays on the container, after the container's own attributes, where a fallthrough attribute
+// always landed. An empty string, `null` or `false` writes nothing; a number is written as text.
+const TABLE_ATTRS = ['aria-label', 'aria-labelledby', 'aria-rowcount'] as const;
 const attrs = useAttrs();
 // A function, not a `computed`: the attributes object is not reactive, and the render that reads
 // it re-runs whenever it changes.
 function containerAttrs(): Record<string, unknown> {
     const out: Record<string, unknown> = { ...attrs };
-    for (const name of TABLE_NAMES) {
+    for (const name of TABLE_ATTRS) {
         delete out[name];
     }
     return out;
 }
-function tableName(name: (typeof TABLE_NAMES)[number]): string | undefined {
+function tableName(name: (typeof TABLE_ATTRS)[number]): string | undefined {
     const value = attrs[name];
     return value === undefined || value === null || value === false || value === ''
         ? undefined
@@ -78,6 +78,7 @@ function tableName(name: (typeof TABLE_NAMES)[number]): string | undefined {
             data-slot="table"
             :aria-label="tableName('aria-label')"
             :aria-labelledby="tableName('aria-labelledby')"
+            :aria-rowcount="tableName('aria-rowcount')"
             :aria-busy="props.loading ? 'true' : undefined"
             :class="cn('w-full caption-bottom text-[12.5px]', props.class)"
         >

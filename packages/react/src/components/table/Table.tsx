@@ -32,8 +32,9 @@ export type TableProps = ComponentProps<'div'> & {
  * the right clip. There is no such table in the catalogue today; a container around one pays
  * `px-1 -mx-1` through `containerClass`, which is why that prop reaches this element.
  *
- * `className` lands on the table, and so do `aria-label` and `aria-labelledby`, because they
- * name the table and not the box that scrolls it; an empty one writes nothing. The other
+ * `className` lands on the table, and so do `aria-label`, `aria-labelledby` and
+ * `aria-rowcount`, because they name or count the table and not the box that scrolls it; an
+ * empty one writes nothing, and a number is written as text. The other
  * attributes land on the container, which is the root element, exactly where the Vue family's
  * fallthrough attributes land.
  */
@@ -44,6 +45,7 @@ export function Table({
     children,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
+    'aria-rowcount': ariaRowcount,
     ...rest
 }: TableProps) {
     return (
@@ -56,6 +58,7 @@ export function Table({
                 data-slot="table"
                 aria-label={ariaLabel === '' ? undefined : ariaLabel}
                 aria-labelledby={ariaLabelledby === '' ? undefined : ariaLabelledby}
+                aria-rowcount={rowCount(ariaRowcount)}
                 aria-busy={loading ? 'true' : undefined}
                 className={cn('w-full caption-bottom text-[12.5px]', className)}
             >
@@ -63,4 +66,12 @@ export function Table({
             </table>
         </div>
     );
+}
+
+// `undefined`, `null`, `false` and an empty string write nothing, as for the names; React writes a
+// number as text.
+function rowCount(value: unknown): number | undefined {
+    return value === undefined || value === null || value === false || value === ''
+        ? undefined
+        : Number(value);
 }

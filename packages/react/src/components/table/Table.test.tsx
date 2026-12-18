@@ -548,4 +548,16 @@ describe('Table names', () => {
         expect(table.getAttribute('aria-labelledby')).toBe('shelf-heading');
         expect(container.hasAttribute('aria-labelledby')).toBe(false);
     });
+
+    it('writes aria-rowcount on the table, not on the box', () => {
+        const { table, container } = named({ 'aria-rowcount': '20001' });
+        expect(table.getAttribute('aria-rowcount')).toBe('20001');
+        expect(container.hasAttribute('aria-rowcount')).toBe(false);
+    });
+
+    it('writes no aria-rowcount when it is not given', () => {
+        const { table, container } = named({});
+        expect(table.hasAttribute('aria-rowcount')).toBe(false);
+        expect(container.hasAttribute('aria-rowcount')).toBe(false);
+    });
 });
