@@ -6568,3 +6568,28 @@ synthetic events. What follows is held by class names and by the suites, and has
 - **A React consumer's `onDrop` is the family's event.** `TreeNav` takes `onDrop` as its drop
   payload, so a consumer who wants the element's own drop listener puts it on the element through
   the ref. `onDragEnter`, `onDragOver` and `onDragLeave` run before the tree's own.
+
+## Meter: what no screen reader and no browser has seen
+
+- **`role="meter"` with `aria-valuetext` has not been heard in VoiceOver or NVDA.** The approval
+  made the semantics conditional on that. If a reader says nothing useful, the fallback is the
+  segmented bar's legend model (the readout read as text, the track hidden), with no visual change.
+- **Not seen in a browser at all, and not in Safari or Firefox:** the inline layout's subgrid
+  columns lining up across rows, the container-query fallback under 26rem (checked at 360px on the
+  playground page only in jsdom, where no layout runs), a long label wrapping without pushing the
+  bar, and the leading badge's baseline beside the label (`align-[1px]`).
+
+## Meter: what the contract cannot spell, and what is the caller's
+
+- **The series roles under 3:1 against the `--muted` track**, reachable only through `role`, as the
+  approval decided (no `series` prop, no contract entries). Re-derived with
+  `packages/tokens/src/contrast.ts`, indicator path, the lower of the two dark preludes, in house
+  order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark):
+  `--series-1` 15.18 3.05 15.17 2.92 15.19 2.99, under in graphite and noix dark; `--series-5` 2.77
+  12.91 2.77 12.35 2.77 12.64, under in every light mode. `--series-2` (4.58 at worst), `--series-3`
+  (5.93) and `--series-4` (3.84) clear it. The readout writes every value, so the fill is never the
+  only cue; the meter's docblock prints the two figures.
+- **A fill in any other role a caller names is not measured**, as the sparkline's `color` is not.
+- **A meter list on a chosen row's opaque `--muted` loses its track**: the track is `--muted` too.
+  The family does not draw that ground; it is noted because the progress bar's page measured the
+  same shape.

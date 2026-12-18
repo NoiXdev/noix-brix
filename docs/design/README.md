@@ -6989,3 +6989,69 @@ light (7.89 11.35 8.21 6.04 2.85 7.08), recorded and in the owner's ring bundle 
 system's own file picture by the pointer.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the families land.
+
+## Stage 12: meter (`stage-12-meter.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built in both packages on 2026-12-18**: a new family, `meter`, with `Meter` and `MeterList` (a),
+not a list mode of `SegmentedBar`; a `div`-like track with `role="meter"`, named by the label, the
+readout as `aria-valuetext` and the visible readout hidden from assistive technology (a), on the
+condition that it is heard in VoiceOver and NVDA before the slice is relied on (`docs/residuals.md`,
+"Meter"); `tone` (the badge's `StateTone`) with a `role` escape hatch, the series roles reachable
+only through `role` (a); the leading option marked by A, a neutral badge with the word, off by
+default (`markLeading`); both layouts, stacked by default, the inline one falling back by a
+container query; shares of the sum by default (the largest remainder, adding up to 100%) and of
+`outOf` when given, each on its own, a bar as long as its share; above the maximum the fill stops at
+the track, `aria-valuenow` is clamped and the value text writes the true value, the tone staying the
+caller's; and the determinate progress bar in a family of its own, which takes this family's track,
+fill, sizes and readout strings from one shared module, `meter/meterBarClasses.ts`, pinned by its
+own suite in both packages. The family adds no contract entry: every ink and fill it draws by
+default or by tone is an entry already, and each names the meter as a site.
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **A third core helper, `readMeter`.** The page names `meterShares` and `leadingIndexes`; one
+  bar's value text, share text, clamped `aria-valuenow`, width and whether a fill is drawn are
+  framework-free too, so both packages take them from core.
+- **`meterShares` returns `(number | null)[]`**: `null` is "no share is written", for an `outOf` of
+  0 or below. Without `outOf` it is `segmentShares` exactly. A single `Meter` takes
+  `meterShares([value], max)[0]`, so its `max` of 0 or below writes no share.
+- **A positive value never reads 0% with `outOf`** (and so in a single meter): a share that rounds to
+  no tenth is written as one tenth ("0.1%"), as `segmentShares` does, because a 4px fill is drawn
+  beside it.
+- **The width is the share**, `min(share, 1000) / 10` percent, in `Meter` too, where the page
+  computes a single meter's width from `value / max`. The two differ by under 0.05 points, and the
+  share keeps the drawn length and the written percent in agreement everywhere.
+- **The value text without a share is the value text alone**, not passed through `meterValueText`.
+- **`role` takes the place of the HTML attribute.** The Vue pass-through type is
+  `Omit<ElementPassThrough, 'role'>`, and the React props omit `role` and `children` from the
+  `div`'s own; the root takes no ARIA role.
+- **A caller's `aria-label` and `aria-labelledby` name the track** (`Meter`) or the `ul`
+  (`MeterList`), never the root; the page names `aria-label` only, and `aria-labelledby` follows
+  because a root `div` with no role cannot carry a name. With `label`, the track's or the list's
+  `aria-labelledby` is the label's id.
+- **The list's root is `data-slot="meter-list"` and its `ul` `meter-list-items`.** The page calls
+  the `ul` `meter-list`; the root has to hold the head and be the container the inline grid
+  queries, so it carries the family's slot. The inline row's two readout cells, which the page does
+  not name, are `meter-value` and `meter-share`.
+- **The `ul` carries `role="list"`**, because `list-none` takes list semantics away in Safari's
+  VoiceOver.
+- **The leading mark is restated, not the `Badge` component**: one `span`,
+  `data-slot="meter-leading"`, with an id for the track's `aria-labelledby`, and the badge's shape
+  with the neutral tone restated as one string, because the React `Badge` writes its own `data-slot`
+  after the rest.
+- **The head's share has no slot of its own**: it is a plain `span` inside `meter-readout`.
+- **The leading word** is "Führend" in German and "Prowadzi" in Polish; `meterValueText` is
+  `{value}, {share}` in all three catalogues.
+- **An inline row with `readout="share"` and no share written** (an `outOf` of 0 or below) writes
+  the value in its value cell, as a lone meter's readout does with `readout="share"` and no share;
+  otherwise the page's rule holds, the value cell empty for `share` and `none` and the share cell
+  empty for `value` and `none`.
+- **The playground pages add a form section**, "Beside an hours field" (a number field and the meter
+  that reads it), because every family page needs one; the page draws none.
+- **The playground fixtures declare their own item shape** rather than importing `MeterItem` from
+  `@noix-dev/brix-vue`, because the React playground imports the same file, as the segmented bar's
+  fixtures do.
+
+Every class string is the page's quote as the plan restated it; `BADGE_SHAPE` and the neutral state
+tone were re-checked in `badge/index.ts` before the leading mark restated them, and are unchanged.
