@@ -279,6 +279,41 @@ describe('FileUpload', () => {
             expect(wrapper.find('[data-testid="file-upload-too-large"]').exists()).toBe(false);
         });
 
+        it('hands on the accepted files of a mixed drop and names the refused one', async () => {
+            const wrapper = mount(FileUpload, {
+                props: { accept: 'application/pdf', multiple: true },
+            });
+            const invoice = makeFile('invoice.pdf', 'application/pdf');
+            await drop(wrapper, [makeFile('notes.txt', 'text/plain'), invoice]);
+
+            expect(wrapper.emitted('select')).toEqual([[invoice]]);
+            expect(
+                wrapper.findAll('[data-testid="file-upload-too-large"]').map((line) => line.text()),
+            ).toEqual(['“notes.txt” is not a file type this field takes.']);
+        });
+
+        it('takes the first accepted file of a mixed drop without multiple', async () => {
+            const wrapper = mount(FileUpload, { props: { accept: 'application/pdf' } });
+            const invoice = makeFile('invoice.pdf', 'application/pdf');
+            await drop(wrapper, [makeFile('notes.txt', 'text/plain'), invoice]);
+
+            expect(wrapper.emitted('select')).toEqual([[invoice]]);
+            expect(wrapper.find('[data-testid="file-upload-too-large"]').exists()).toBe(false);
+        });
+
+        it('names the first file without multiple when none is accepted', async () => {
+            const wrapper = mount(FileUpload, { props: { accept: 'application/pdf' } });
+            await drop(wrapper, [
+                makeFile('notes.txt', 'text/plain'),
+                makeFile('ride.mov', 'video/quicktime'),
+            ]);
+
+            expect(wrapper.emitted('select')).toBeUndefined();
+            expect(
+                wrapper.findAll('[data-testid="file-upload-too-large"]').map((line) => line.text()),
+            ).toEqual(['“notes.txt” is not a file type this field takes.']);
+        });
+
         it('without accept every file is handed on', async () => {
             const wrapper = mount(FileUpload, { props: { multiple: true } });
             const notes = makeFile('notes.txt', 'text/plain');

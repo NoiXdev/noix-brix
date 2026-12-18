@@ -25,7 +25,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message (core's `matchesAccept`). A common extension stands in for a type the system left empty or made up, and a file with no type and an uncommon extension is refused by type tokens alone, so name its `.ext` beside them. Without `multiple` the first file of a pick or a drop that `accept` names is taken.",
             "kind": "prop",
             "source": "brix"
           },
@@ -220,7 +220,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message (core's `matchesAccept`). A common extension stands in for a type the system left empty or made up, and a file with no type and an uncommon extension is refused by type tokens alone, so name its `.ext` beside them. Without `multiple` the first file of a pick or a drop that `accept` names is taken.",
             "kind": "prop",
             "source": "brix"
           },

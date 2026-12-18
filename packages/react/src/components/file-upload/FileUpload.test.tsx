@@ -502,6 +502,48 @@ describe('FileUpload', () => {
             expect(refusals(container)).toEqual([]);
         });
 
+        it('hands on the accepted files of a mixed drop and names the refused one', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept="application/pdf" multiple onSelect={onSelect} />,
+            );
+            const invoice = makeFile('invoice.pdf', 'application/pdf');
+            drop(container, [makeFile('notes.txt', 'text/plain'), invoice]);
+
+            expect(onSelect.mock.calls).toEqual([[invoice]]);
+            expect(refusals(container).map((line) => line.textContent)).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+        });
+
+        it('takes the first accepted file of a mixed drop without multiple', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept="application/pdf" onSelect={onSelect} />,
+            );
+            const invoice = makeFile('invoice.pdf', 'application/pdf');
+            drop(container, [makeFile('notes.txt', 'text/plain'), invoice]);
+
+            expect(onSelect.mock.calls).toEqual([[invoice]]);
+            expect(refusals(container)).toEqual([]);
+        });
+
+        it('names the first file without multiple when none is accepted', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept="application/pdf" onSelect={onSelect} />,
+            );
+            drop(container, [
+                makeFile('notes.txt', 'text/plain'),
+                makeFile('ride.mov', 'video/quicktime'),
+            ]);
+
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(refusals(container).map((line) => line.textContent)).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+        });
+
         it('without accept every file is handed on', () => {
             const onSelect = vi.fn();
             const { container } = render(<FileUpload multiple onSelect={onSelect} />);

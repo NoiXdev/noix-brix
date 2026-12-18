@@ -148,7 +148,11 @@ const props = withDefaults(
         {
             /**
              * The file types the field takes, as for `<input type="file" accept>`: the picker offers
-             * them, and a dropped or picked file of another type is refused with a message.
+             * them, and a dropped or picked file of another type is refused with a message (core's
+             * `matchesAccept`). A common extension stands in for a type the system left empty or
+             * made up, and a file with no type and an uncommon extension is refused by type tokens
+             * alone, so name its `.ext` beside them. Without `multiple` the first file of a pick or a
+             * drop that `accept` names is taken.
              */
             accept?: string;
             /** Lets the picker/drop deliver several files — `select` still fires once per file. */
@@ -507,9 +511,15 @@ function onDragLeave(): void {
     isDragging.value = false;
 }
 
+/**
+ * The files of a pick or a drop this field looks at: all of them with `multiple`, else one, the
+ * first whose type `accept` names, or the first when none is, so that one is refused by name.
+ */
 function pickedFiles(list: FileList | null | undefined): File[] {
     const all = Array.from(list ?? []);
-    return props.multiple ? all : all.slice(0, 1);
+    if (props.multiple) return all;
+    const first = all.find((file) => !props.accept || matchesAccept(file, props.accept));
+    return (first ? [first] : all).slice(0, 1);
 }
 
 function onDrop(event: DragEvent): void {
