@@ -66,4 +66,19 @@ describe('the PIN field page', () => {
         expect(page.text()).toContain('Locker PIN: set.');
         expect(field.textContent).toContain('The PINs match');
     });
+
+    it('takes an upper-cased pairing code from a paste', async () => {
+        const page = mount(PinFieldView, { attachTo: document.body });
+        await flushPromises();
+        await settle();
+        const label = [...document.querySelectorAll('label')].find(
+            (el) => el.textContent === 'Bench display pairing code',
+        )!;
+        const field = label.closest<HTMLElement>('[data-slot="form-field"]')!;
+        const event = new Event('paste', { bubbles: true, cancelable: true });
+        Object.assign(event, { clipboardData: { getData: () => 'k7rx-2m4q' } });
+        field.querySelector('input')!.dispatchEvent(event);
+        await flushPromises();
+        expect(page.text()).toContain('Pairing code entered: K7RX2M4Q');
+    });
 });

@@ -18,6 +18,8 @@ export function PinFieldView() {
     const [lock, setLock] = useState('');
     const [lockDone, setLockDone] = useState('none yet');
     const [oneTime, setOneTime] = useState('');
+    const [pairing, setPairing] = useState('');
+    const [paired, setPaired] = useState('none yet');
     const [lockerPin, setLockerPin] = useState('');
     const [lockerSet, setLockerSet] = useState('not yet');
     const [lockerMismatches, setLockerMismatches] = useState(0);
@@ -30,7 +32,7 @@ export function PinFieldView() {
             family="pin-field"
             crumb="More pickers · PIN field"
             title="PIN field"
-            lead="A short numeric code, one box a digit. Interactive, it takes typing, a paste across the
+            lead="A short code, numeric by default, one box a digit. Interactive, it takes typing, a paste across the
               boxes, Backspace to step back and the arrow keys; read-only, it draws the same boxes
               as a readout and says in words how many are filled. Masked by default, because a PIN
               is a secret. The model is the digits as a string."
@@ -108,6 +110,26 @@ export function PinFieldView() {
                         </div>
                         <p className="text-muted-foreground mt-2 text-xs">
                             Lock PIN entered: {lockDone}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Letters and digits"
+                        note="With the alphanumeric `charset` the boxes take letters as well as
+                      digits, and `uppercase` capitalises them as they are typed or pasted. Paste
+                      `k7rx-2m4q` to see the dash dropped and the letters raised."
+                    >
+                        <PinField
+                            value={pairing}
+                            onValueChange={setPairing}
+                            label="Bench display pairing code"
+                            length={8}
+                            charset="alphanumeric"
+                            uppercase
+                            masked={false}
+                            onComplete={setPaired}
+                        />
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Pairing code entered: {paired}
                         </p>
                     </DemoBlock>
                     <DemoBlock

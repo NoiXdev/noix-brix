@@ -71,4 +71,16 @@ describe('the PIN field page', () => {
         expect(container.textContent).toContain('Locker PIN: set.');
         expect(field.textContent).toContain('The PINs match');
     });
+
+    it('takes an upper-cased pairing code from a paste', () => {
+        const { container } = render(<PinFieldView />);
+        const label = [...container.querySelectorAll('label')].find(
+            (el) => el.textContent === 'Bench display pairing code',
+        )!;
+        const field = label.closest<HTMLElement>('[data-slot="form-field"]')!;
+        fireEvent.paste(field.querySelector('input')!, {
+            clipboardData: { getData: () => 'k7rx-2m4q' },
+        });
+        expect(container.textContent).toContain('Pairing code entered: K7RX2M4Q');
+    });
 });
