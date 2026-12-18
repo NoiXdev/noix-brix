@@ -127,6 +127,15 @@
             "description": "The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "eventHref",
+            "type": "(event: CalendarEvent) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "Makes an event a link: an in-app path (one leading `/`) goes to the application's link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's. Its look, its place in the Tab order and Escape are the button's. `''` and `undefined` are no link.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:view", "v-model:date"],
@@ -385,6 +394,24 @@
             "default": null,
             "description": "The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `eventContent` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "eventHref",
+            "type": "(event: CalendarEvent) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Makes an event a link: an in-app path (one leading `/`) goes to `onNavigate`, else the application's `LinkDoorProvider`, anything else is a plain anchor. A linked event calls no `onEventOpen`; Enter follows it, Space does not, and a modified or middle press is the browser's. Its look, its place in the Tab order and Escape are the button's. `''` and `undefined` are no link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a plain primary press on a linked event whose address is an in-app path, over the link door; the consumer cancels the event and routes. A modified press is the browser's.",
+            "kind": "callback",
             "source": "brix"
           }
         ],

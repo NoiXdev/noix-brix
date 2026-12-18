@@ -29,12 +29,16 @@ import {
     useState,
     type ComponentPropsWithRef,
     type CSSProperties,
+    type ElementType,
     type KeyboardEvent,
+    type MouseEvent,
     type ReactNode,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -185,6 +189,19 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * built name.
      */
     eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
+    /**
+     * Makes an event a link: an in-app path (one leading `/`) goes to `onNavigate`, else the
+     * application's `LinkDoorProvider`, anything else is a plain anchor. A linked event calls no
+     * `onEventOpen`; Enter follows it, Space does not, and a modified or middle press is the
+     * browser's. Its look, its place in the Tab order and Escape are the button's. `''` and
+     * `undefined` are no link.
+     */
+    eventHref?: (event: CalendarEvent) => string | undefined;
+    /**
+     * Called for a plain primary press on a linked event whose address is an in-app path, over
+     * the link door; the consumer cancels the event and routes. A modified press is the browser's.
+     */
+    onNavigate?: LinkNavigate;
 };
 
 type EventContent = CalendarViewProps['eventContent'];
@@ -202,6 +219,10 @@ type EventButtonProps = {
     day: string;
     /** The caller's `eventContent`, as given. */
     content?: EventContent;
+    /** The event's address from `eventHref`; the event is a link when it is given. */
+    href?: string;
+    /** The calendar's stable `onNavigate` wrapper, given only when the caller gives `onNavigate`. */
+    onNavigate?: LinkNavigate;
     name: string;
     time?: string;
     tabIndex: number;
@@ -222,7 +243,7 @@ type EventButtonProps = {
     onOpen: (event: CalendarEvent) => void;
 };
 
-function onEventKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+function onEventKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (event.key === 'Enter' && event.repeat) {
         // Held down, Enter would open the event again and again.
         event.preventDefault();
@@ -238,12 +259,46 @@ function onEventKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
 }
 
 /**
+ * What an event's element is: its link through the door, with the link's own press, or the
+ * button that opens it. `then` runs after a link's press, or after the button's.
+ */
+function eventRoot(
+    link: DrawnLink | null,
+    open: () => void,
+    then?: () => void,
+): { as: ElementType; props: Record<string, unknown> } {
+    if (link === null) {
+        return {
+            as: 'button',
+            props: {
+                type: 'button',
+                onClick: () => {
+                    then?.();
+                    open();
+                },
+            },
+        };
+    }
+    return {
+        as: link.as,
+        props: {
+            ...link.props,
+            onClick: (event: MouseEvent<HTMLElement>) => {
+                link.follow(event);
+                then?.();
+            },
+        },
+    };
+}
+
+/**
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
  * the week's hours. Every prop is a plain value, the caller's own event object, the caller's
  * `eventContent` as given or a stable callback, so `memo` leaves it alone when another event
  * changes (an inline `eventContent` function is new on each render and draws it again). A bar's
  * lead piece draws the title across the pieces it joins; the later ones carry no text and keep
- * their own name.
+ * their own name. With `href` it is a link through the door, with the button's attributes and
+ * classes, and calls no `onOpen`.
  */
 const EventButton = memo(function EventButton({
     kind,
@@ -267,8 +322,16 @@ const EventButton = memo(function EventButton({
     height = 0,
     column = 0,
     columns = 1,
+    href,
+    onNavigate,
     onOpen,
 }: EventButtonProps) {
+    const linkDoor = useLinkDoor();
+    const root = eventRoot(
+        href === undefined ? null : linkDoor(href, { onNavigate, pathOnly: true }),
+        () => onOpen(event),
+    );
+    const Root = root.as;
     const tone = toneParts(event.tone);
     const title =
         content === undefined
@@ -300,8 +363,8 @@ const EventButton = memo(function EventButton({
               }
             : { ...own, gridRow: String(row + rowBase) };
     return (
-        <button
-            type="button"
+        <Root
+            {...root.props}
             data-slot="calendar-view-event"
             data-kind={kind}
             data-tone={tone.name}
@@ -310,7 +373,6 @@ const EventButton = memo(function EventButton({
             tabIndex={tabIndex}
             className={classes}
             style={style as CSSProperties}
-            onClick={() => onOpen(event)}
             onKeyDown={onEventKeyDown}
         >
             {kind === 'timed' ? (
@@ -335,7 +397,7 @@ const EventButton = memo(function EventButton({
                     <span className={CALENDAR_BLOCK_TIME}>{time}</span>
                 </>
             )}
-        </button>
+        </Root>
     );
 });
 
@@ -356,7 +418,10 @@ function ListRow({
     text,
     allDay,
     content,
+    href,
+    onNavigate,
     onOpen,
+    onClose,
 }: {
     event: CalendarEvent;
     day: string;
@@ -364,19 +429,26 @@ function ListRow({
     text: CalendarText;
     allDay: string;
     content?: EventContent;
+    href?: string;
+    onNavigate?: LinkNavigate;
     onOpen: (event: CalendarEvent) => void;
+    /** Closes the panel; a linked row calls it after its press. */
+    onClose: () => void;
 }) {
+    const linkDoor = useLinkDoor();
+    const link = href === undefined ? null : linkDoor(href, { onNavigate, pathOnly: true });
+    const root = eventRoot(link, () => onOpen(event), link === null ? undefined : onClose);
+    const Root = root.as;
     const tone = toneParts(event.tone);
     return (
-        <button
-            type="button"
+        <Root
+            {...root.props}
             data-slot="calendar-view-event"
             data-kind="timed"
             data-tone={tone.name}
             data-event={String(event.id)}
             aria-label={name}
             className={cn(CALENDAR_ROW, 'w-full')}
-            onClick={() => onOpen(event)}
         >
             <span
                 className={cn(CALENDAR_DOT, tone.dot)}
@@ -389,7 +461,7 @@ function ListRow({
                     : (contentOf(content, { event, view: 'month', day, kind: 'timed' }) ??
                       event.title)}
             </span>
-        </button>
+        </Root>
     );
 }
 
@@ -477,6 +549,8 @@ export function CalendarView({
     showAllEvents = false,
     eventContent,
     eventLabel,
+    eventHref,
+    onNavigate,
     className,
     ...rest
 }: CalendarViewProps) {
@@ -739,6 +813,25 @@ export function CalendarView({
     });
     const openEvent = useCallback((event: CalendarEvent) => latestOpen.current?.(event), []);
 
+    // --- links ---------------------------------------------------------------------------------------
+    const linkDoor = useLinkDoor();
+    /** An event's address, or `undefined` for an event that is not a link (`''` included). */
+    const hrefOf = (event: CalendarEvent) => {
+        const href = eventHref?.(event);
+        return href === undefined || href === '' ? undefined : href;
+    };
+    // A stable wrapper, so that a memoised event is not drawn again for a new function; passed
+    // only when `onNavigate` is given, because a wrapper given always would take over the door.
+    const latestNavigate = useRef(onNavigate);
+    useEffect(() => {
+        latestNavigate.current = onNavigate;
+    });
+    const stableNavigate = useCallback<LinkNavigate>(
+        (to, event) => latestNavigate.current?.(to, event),
+        [],
+    );
+    const navigate = onNavigate ? stableNavigate : undefined;
+
     // --- the views -----------------------------------------------------------------------------------
     // Laid out again only for new events, a new range, zone, language or week start.
     const monthKey = date.slice(0, 7);
@@ -799,6 +892,7 @@ export function CalendarView({
         setOpenMore(null);
         latestOpen.current?.(event);
     }, []);
+    const closeMore = useCallback(() => setOpenMore(null), []);
 
     const emptyText = formatLabel(labels.calendarViewEmptyText, {
         start: text.day(range.start),
@@ -943,6 +1037,8 @@ export function CalendarView({
                                                 view="month"
                                                 day={cell.day}
                                                 content={eventContent}
+                                                href={hrefOf(item.event)}
+                                                onNavigate={navigate}
                                                 name={eventName(item.event, cell.day)}
                                                 time={
                                                     item.kind === 'timed'
@@ -1007,6 +1103,9 @@ export function CalendarView({
                                                                         event={item}
                                                                         day={cell.day}
                                                                         content={eventContent}
+                                                                        href={hrefOf(item)}
+                                                                        onNavigate={navigate}
+                                                                        onClose={closeMore}
                                                                         name={eventName(
                                                                             item,
                                                                             cell.day,
@@ -1106,6 +1205,8 @@ export function CalendarView({
                                                             view="week"
                                                             day={day}
                                                             content={eventContent}
+                                                            href={hrefOf(item.event)}
+                                                            onNavigate={navigate}
                                                             name={eventName(item.event, day)}
                                                             tabIndex={isActive ? 0 : -1}
                                                             row={item.row}
@@ -1138,6 +1239,8 @@ export function CalendarView({
                                                             view="week"
                                                             day={day}
                                                             content={eventContent}
+                                                            href={hrefOf(block.event)}
+                                                            onNavigate={navigate}
                                                             name={eventName(block.event, day)}
                                                             time={calendarEventTime(
                                                                 block.event,
@@ -1235,17 +1338,28 @@ export function CalendarView({
                             <ol className={CALENDAR_AGENDA_LIST}>
                                 {entry.events.map((event) => {
                                     const tone = toneParts(event.tone);
+                                    const href = hrefOf(event);
+                                    const link =
+                                        href === undefined
+                                            ? null
+                                            : linkDoor(href, { onNavigate, pathOnly: true });
+                                    const Root = link === null ? 'button' : link.as;
                                     return (
                                         <li key={String(event.id)}>
-                                            <button
-                                                type="button"
+                                            <Root
+                                                {...(link === null
+                                                    ? { type: 'button' }
+                                                    : link.props)}
+                                                onClick={(press: MouseEvent<HTMLElement>) => {
+                                                    if (link === null) openEvent(event);
+                                                    else link.follow(press);
+                                                }}
                                                 data-slot="calendar-view-event"
                                                 data-kind="agenda"
                                                 data-tone={tone.name}
                                                 data-event={String(event.id)}
                                                 aria-label={eventName(event, entry.day)}
                                                 className={CALENDAR_AGENDA_ROW}
-                                                onClick={() => openEvent(event)}
                                             >
                                                 <span className={CALENDAR_AGENDA_TIME}>
                                                     {calendarEventTime(event, text, allDay)}
@@ -1271,7 +1385,7 @@ export function CalendarView({
                                                 {eventStatus === undefined ? null : (
                                                     <span>{statusOf(event)}</span>
                                                 )}
-                                            </button>
+                                            </Root>
                                         </li>
                                     );
                                 })}

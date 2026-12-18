@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type FunctionalComponent, type VNodeChild } from 'vue';
 import { cn } from '../../lib/cn';
+import { useAnchorDoor } from '../../lib/routerLink';
 import type { CalendarEvent, CalendarEventScope, CalendarViewName } from './calendarEvent';
 import {
     CALENDAR_BAR,
@@ -28,7 +29,9 @@ import {
  * later ones carry no text and keep their own name. Every prop is a plain value, the caller's own
  * event object or the calendar's stable `content` function, so a change to another event leaves
  * this one as it is and Vue does not draw it again. `content` draws in place of the title, inside
- * the title's own element.
+ * the title's own element. With `href` the event is a link through the application's link door
+ * (an in-app path), else a plain anchor, with the button's attributes and classes; it emits no
+ * `open`, Enter follows it and Space does not.
  */
 const props = withDefaults(
     defineProps<{
@@ -40,6 +43,8 @@ const props = withDefaults(
         day?: string;
         /** The caller's `event-content`, drawn in place of the title. */
         content?: (scope: CalendarEventScope) => VNodeChild;
+        /** The event's address from `eventHref`; the event is a link when it is given. */
+        href?: string;
         /** The accessible name: time, title and status. */
         name: string;
         /** The time printed in a row (the start) or a block (start and end). */
@@ -69,6 +74,7 @@ const props = withDefaults(
         view: 'month',
         day: '',
         content: undefined,
+        href: undefined,
         time: '',
         row: 0,
         rowBase: 2,
@@ -92,6 +98,17 @@ const emit = defineEmits<{
 }>();
 
 const tone = computed(() => toneParts(props.event.tone));
+
+// Read here, in each event's own setup: a door built by the calendar would be a new prop on every
+// render and draw every event again.
+const anchorDoor = useAnchorDoor();
+const link = computed(() => (props.href === undefined ? null : anchorDoor(props.href)));
+/** A link's destination and its own listener, or the button's type and its press. */
+const own = computed(() =>
+    link.value === null
+        ? { type: 'button', onClick: () => emit('open', props.event) }
+        : { ...link.value.bind, ...link.value.on },
+);
 
 const scope = computed<CalendarEventScope>(() => ({
     event: props.event,
@@ -156,8 +173,9 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-    <button
-        type="button"
+    <component
+        :is="link?.is ?? 'button'"
+        v-bind="own"
         data-slot="calendar-view-event"
         :data-kind="kind"
         :data-tone="tone.name"
@@ -166,7 +184,6 @@ function onKeydown(event: KeyboardEvent): void {
         :tabindex="tabindex"
         :class="classes"
         :style="boxStyle"
-        @click="emit('open', event)"
         @keydown="onKeydown"
     >
         <template v-if="kind === 'timed'">
@@ -199,5 +216,5 @@ function onKeydown(event: KeyboardEvent): void {
             >
             <span :class="CALENDAR_BLOCK_TIME">{{ time }}</span>
         </template>
-    </button>
+    </component>
 </template>

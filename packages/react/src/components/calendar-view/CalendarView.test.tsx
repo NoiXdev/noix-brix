@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LinkDoorProvider } from '../../linkDoor';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import {
     CALENDAR_BLOCK_TITLE,
@@ -1106,5 +1107,160 @@ describe('CalendarView, event names', () => {
         expect(cell('2026-12-09').getAttribute('aria-label')).toBe(
             'Wednesday 9 December, today, events: 4',
         );
+    });
+});
+
+describe('CalendarView, event links', () => {
+    const toW1042 = () => '#w-1042';
+    const look = (e: Element) =>
+        [
+            'data-slot',
+            'data-kind',
+            'data-event',
+            'data-tone',
+            'aria-label',
+            'tabindex',
+            'class',
+        ].map((name) => e.getAttribute(name));
+    const allEvents = () => [...document.querySelectorAll('[data-slot="calendar-view-event"]')];
+    async function openMore(): Promise<Element[]> {
+        const more = slot('calendar-view-more');
+        act(() => more.focus());
+        fireEvent.click(more);
+        await settle();
+        return [
+            ...document.querySelectorAll(
+                '[data-slot="popover-panel"] [data-slot="calendar-view-event"]',
+            ),
+        ];
+    }
+    const press = (element: Element, init: MouseEventInit = {}) => {
+        const event = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            ...init,
+        });
+        act(() => {
+            element.dispatchEvent(event);
+        });
+        return event;
+    };
+
+    it("draws a linked event as an anchor with the button's look, in every view", async () => {
+        for (const view of ['month', 'week', 'agenda'] as const) {
+            const plain = draw({ view });
+            const before = allEvents().map(look);
+            plain.unmount();
+            const w = draw({ view, eventHref: toW1042 });
+            const linked = allEvents();
+            expect(linked.map(look)).toEqual(before);
+            for (const e of linked) {
+                expect(e.tagName).toBe('A');
+                expect(e.getAttribute('href')).toBe('#w-1042');
+                expect(e.hasAttribute('type')).toBe(false);
+            }
+            w.unmount();
+        }
+        const plain = draw();
+        const before = (await openMore()).map(look);
+        plain.unmount();
+        cleanup();
+        draw({ eventHref: toW1042 });
+        const rows = await openMore();
+        expect(rows.map(look)).toEqual(before);
+        expect(rows.map((r) => r.tagName)).toEqual(['A', 'A', 'A', 'A']);
+    });
+
+    it('emits no event-open for a linked event, and still does for the others', () => {
+        const onEventOpen = vi.fn();
+        draw({
+            onEventOpen,
+            eventHref: (e) => (e.id === 'wheel' ? '#w-1042' : ''),
+        });
+        fireEvent.click(eventsOf('wheel')[0]!);
+        fireEvent.click(eventsOf('jan')[0]!);
+        expect(onEventOpen).toHaveBeenCalledTimes(1);
+        expect(onEventOpen.mock.calls[0]![0]).toMatchObject({ id: 'jan' });
+    });
+
+    it('hands an in-app path to the link door', () => {
+        const navigate = vi.fn();
+        const onEventOpen = vi.fn();
+        render(
+            <LinkDoorProvider door={{ navigate }}>
+                <CalendarView
+                    {...base}
+                    eventHref={() => '/jobs/w-1042'}
+                    onEventOpen={onEventOpen}
+                />
+            </LinkDoorProvider>,
+        );
+        const row = eventsOf('wheel')[0]!;
+        expect(row.getAttribute('href')).toBe('/jobs/w-1042');
+        const event = press(row);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs/w-1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(onEventOpen).not.toHaveBeenCalled();
+    });
+
+    it('hands a plain press on an in-app path to onNavigate, over the door', () => {
+        const navigate = vi.fn();
+        const onNavigate = vi.fn((_to: string, event: { preventDefault(): void }) =>
+            event.preventDefault(),
+        );
+        render(
+            <LinkDoorProvider door={{ navigate }}>
+                <CalendarView {...base} eventHref={() => '/jobs/w-1042'} onNavigate={onNavigate} />
+            </LinkDoorProvider>,
+        );
+        const row = eventsOf('wheel')[0]!;
+        press(row, { ctrlKey: true });
+        expect(onNavigate).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        const event = press(row);
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/jobs/w-1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('returns to the day on Escape from a linked event, and acts once on a held Enter', () => {
+        draw({ eventHref: toW1042 });
+        const row = eventsOf('wheel')[0]!;
+        act(() => row.focus());
+        fireEvent.keyDown(row, { key: 'Escape' });
+        expect(document.activeElement).toBe(cell('2026-12-09'));
+        const held = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            repeat: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => {
+            row.dispatchEvent(held);
+        });
+        expect(held.defaultPrevented).toBe(true);
+    });
+
+    it('closes the "+n more" panel when a linked row is pressed', async () => {
+        const onEventOpen = vi.fn();
+        draw({ eventHref: toW1042, onEventOpen });
+        const rows = await openMore();
+        fireEvent.click(rows[2]!);
+        await settle();
+        expect(document.querySelector('[data-slot="popover-panel"]')).toBeNull();
+        expect(onEventOpen).not.toHaveBeenCalled();
+    });
+
+    it('treats an empty address as no link', () => {
+        const onEventOpen = vi.fn();
+        draw({ eventHref: () => '', onEventOpen });
+        const row = eventsOf('wheel')[0]!;
+        expect(row.tagName).toBe('BUTTON');
+        expect(row.getAttribute('type')).toBe('button');
+        fireEvent.click(row);
+        expect(onEventOpen).toHaveBeenCalledTimes(1);
     });
 });

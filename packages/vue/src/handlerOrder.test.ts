@@ -2205,7 +2205,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'build-stamp': 'One paragraph with no listener.',
     button: 'A bare primitive element: no listener of its own, unless it is busy or disabled with a reason (GUARD_FIRST).',
     'calendar-view':
-        "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
+        "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches. An event link's own click is the link door's, on an internal element no consumer listener reaches.",
     meter: 'A div with a head and a track, or a list of them, and no listener of its own; a consumer listener lands on the root.',
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
@@ -2463,6 +2463,14 @@ describe('where a part has no own handler', () => {
                     events: [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00Z' }],
                     date: '2026-12-09',
                     timeZone: 'UTC',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            links: () =>
+                h(CalendarView, {
+                    events: [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00Z' }],
+                    date: '2026-12-09',
+                    timeZone: 'UTC',
+                    eventHref: () => '/jobs/w-1042',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },

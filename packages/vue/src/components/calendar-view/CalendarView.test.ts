@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, isReactive, nextTick, ref } from 'vue';
+import { createLinkDoor } from '../../linkDoor';
 import CalendarView from './CalendarView.vue';
 import {
     CALENDAR_BLOCK_TITLE,
@@ -1197,5 +1198,152 @@ describe('CalendarView, event names', () => {
         expect(cell(w, '2026-12-09').attributes('aria-label')).toBe(
             'Wednesday 9 December, today, events: 4',
         );
+    });
+});
+
+describe('CalendarView, event links', () => {
+    const toW1042 = () => '#w-1042';
+    const look = (e: Element) =>
+        [
+            'data-slot',
+            'data-kind',
+            'data-event',
+            'data-tone',
+            'aria-label',
+            'tabindex',
+            'class',
+        ].map((name) => e.getAttribute(name));
+    const allEvents = () => [
+        ...document.body.querySelectorAll('[data-slot="calendar-view-event"]'),
+    ];
+    async function openMore(w: VueWrapper): Promise<Element[]> {
+        (w.get('[data-slot="calendar-view-more"]').element as HTMLElement).click();
+        await flushPromises();
+        return [
+            ...document.body.querySelectorAll(
+                '[data-slot="popover-panel"] [data-slot="calendar-view-event"]',
+            ),
+        ];
+    }
+
+    it("draws a linked event as an anchor with the button's look, in every view", async () => {
+        for (const view of ['month', 'week', 'agenda']) {
+            const plain = draw({ view });
+            const before = allEvents().map(look);
+            plain.unmount();
+            const w = draw({ view, eventHref: toW1042 });
+            const linked = allEvents();
+            expect(linked.map(look)).toEqual(before);
+            for (const e of linked) {
+                expect(e.tagName).toBe('A');
+                expect(e.getAttribute('href')).toBe('#w-1042');
+                expect(e.hasAttribute('type')).toBe(false);
+            }
+            w.unmount();
+            wrapper = undefined;
+        }
+        const plain = draw();
+        const before = (await openMore(plain)).map(look);
+        plain.unmount();
+        document.body.innerHTML = '';
+        const w = draw({ eventHref: toW1042 });
+        const rows = await openMore(w);
+        expect(rows.map(look)).toEqual(before);
+        expect(rows.map((r) => r.tagName)).toEqual(['A', 'A', 'A', 'A']);
+    });
+
+    it('emits no event-open for a linked event, and still does for the others', async () => {
+        const w = draw({ eventHref: (e: CalendarEvent) => (e.id === 'wheel' ? '#w-1042' : '') });
+        await eventsOf(w, 'wheel')[0]!.trigger('click');
+        await eventsOf(w, 'jan')[0]!.trigger('click');
+        expect(w.emitted('event-open')).toHaveLength(1);
+        expect(w.emitted('event-open')![0]![0]).toMatchObject({ id: 'jan' });
+    });
+
+    it('hands an in-app path to the link door', () => {
+        const navigate = vi.fn();
+        wrapper = mount(CalendarView, {
+            props: {
+                events,
+                now: NOW,
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                eventHref: () => '/jobs/w-1042',
+            },
+            attachTo: document.body,
+            global: { plugins: [createLinkDoor({ navigate, href: (to) => String(to) })] },
+        });
+        const row = eventsOf(wrapper, 'wheel')[0]!;
+        expect(row.attributes('href')).toBe('/jobs/w-1042');
+        const press = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        row.element.dispatchEvent(press);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs/w-1042');
+        expect(press.defaultPrevented).toBe(true);
+        expect(wrapper.emitted('event-open')).toBeUndefined();
+    });
+
+    it('draws the registered RouterLink for an in-app path with no door', () => {
+        const seen: string[] = [];
+        const RouterLink = defineComponent({
+            props: { to: { type: String, required: true } },
+            setup(props, { slots }) {
+                return () => {
+                    seen.push(props.to);
+                    return h('a', { href: props.to, 'data-router': '' }, slots.default?.());
+                };
+            },
+        });
+        wrapper = mount(CalendarView, {
+            props: {
+                events,
+                now: NOW,
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                eventHref: () => '/jobs/w-1042',
+            },
+            attachTo: document.body,
+            global: { components: { RouterLink } },
+        });
+        const row = eventsOf(wrapper, 'wheel')[0]!;
+        expect(row.attributes('data-router')).toBe('');
+        expect(row.attributes('aria-label')).toBe('11:30, Wheel build, On the bench');
+        expect(seen).toContain('/jobs/w-1042');
+    });
+
+    it('returns to the day on Escape from a linked event, and acts once on a held Enter', async () => {
+        const w = draw({ eventHref: toW1042 });
+        const row = eventsOf(w, 'wheel')[0]!;
+        (row.element as HTMLElement).focus();
+        await row.trigger('keydown', { key: 'Escape' });
+        expect(document.activeElement).toBe(cell(w, '2026-12-09').element);
+        const held = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            repeat: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        row.element.dispatchEvent(held);
+        expect(held.defaultPrevented).toBe(true);
+    });
+
+    it('closes the "+n more" panel when a linked row is pressed', async () => {
+        const w = draw({ eventHref: toW1042 });
+        const rows = await openMore(w);
+        (rows[2] as HTMLElement).click();
+        await flushPromises();
+        expect(document.body.querySelector('[data-slot="popover-panel"]')).toBeNull();
+        expect(w.emitted('event-open')).toBeUndefined();
+    });
+
+    it('treats an empty address as no link', async () => {
+        const w = draw({ eventHref: () => '' });
+        const row = eventsOf(w, 'wheel')[0]!;
+        expect(row.element.tagName).toBe('BUTTON');
+        expect(row.attributes('type')).toBe('button');
+        await row.trigger('click');
+        expect(w.emitted('event-open')).toHaveLength(1);
     });
 });

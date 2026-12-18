@@ -38,6 +38,7 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
+import { useAnchorDoor } from '../../lib/routerLink';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -176,6 +177,11 @@ declare const process: { env: { NODE_ENV?: string } };
  * `status`), so what the slot draws is not read: give `eventLabel` the words it adds, and put
  * nothing interactive in it (it is inside the event's button or link).
  *
+ * `eventHref` makes an event a link: an in-app path (one leading `/`) goes to the application's
+ * link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no
+ * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
+ * Its look, its place in the Tab order and Escape are the button's.
+ *
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
  * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words.
  */
@@ -206,6 +212,8 @@ const props = withDefaults(
             showAllEvents?: boolean;
             /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
             eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
+            /** Makes an event a link: an in-app path (one leading `/`) goes to the application's link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's. Its look, its place in the Tab order and Escape are the button's. `''` and `undefined` are no link. */
+            eventHref?: (event: CalendarEvent) => string | undefined;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -220,6 +228,7 @@ const props = withDefaults(
         titleAs: 'h2',
         showAllEvents: false,
         eventLabel: undefined,
+        eventHref: undefined,
     },
 );
 
@@ -662,6 +671,27 @@ function openEvent(event: CalendarEvent): void {
     emit('event-open', given(event));
 }
 
+/** An event's address, or `undefined` for an event that is not a link (`''` included). */
+function hrefOf(event: CalendarEvent): string | undefined {
+    const href = props.eventHref?.(event);
+    return href === undefined || href === '' ? undefined : href;
+}
+
+const anchorDoor = useAnchorDoor();
+/** What an agenda or "+n more" row is drawn as: its link, or the button that opens it. */
+function rowOf(event: CalendarEvent, open: (event: CalendarEvent) => void) {
+    const href = hrefOf(event);
+    if (href === undefined) {
+        return { is: 'button', bind: { type: 'button', onClick: () => open(event) } };
+    }
+    const link = anchorDoor(href);
+    return { is: link.is, bind: { ...link.bind, ...link.on } };
+}
+
+function closeMore(): void {
+    openMore.value = null;
+}
+
 function openFromList(event: CalendarEvent): void {
     openMore.value = null;
     emit('event-open', given(event));
@@ -796,6 +826,7 @@ const emptyText = computed(() =>
                         view="month"
                         :day="cell.day"
                         :content="$slots['event-content'] ? drawContent : undefined"
+                        :href="hrefOf(item.event)"
                         :name="eventName(item.event, cell.day)"
                         :time="item.kind === 'timed' ? rowTime(item.event) : ''"
                         :tabindex="cell.day === activeDay ? 0 : -1"
@@ -835,15 +866,18 @@ const emptyText = computed(() =>
                             <p :class="CALENDAR_MORE_HEADING">{{ text.dayName(cell.day) }}</p>
                             <ul :class="CALENDAR_MORE_LIST">
                                 <li v-for="item in cell.all" :key="String(item.id)">
-                                    <button
-                                        type="button"
+                                    <component
+                                        :is="rowOf(item, openFromList).is"
+                                        v-bind="rowOf(item, openFromList).bind"
                                         data-slot="calendar-view-event"
                                         data-kind="timed"
                                         :data-tone="toneParts(item.tone).name"
                                         :data-event="String(item.id)"
                                         :aria-label="eventName(item, cell.day)"
                                         :class="cn(CALENDAR_ROW, 'w-full')"
-                                        @click="openFromList(item)"
+                                        @click="
+                                            hrefOf(item) === undefined ? undefined : closeMore()
+                                        "
                                     >
                                         <span
                                             :class="cn(CALENDAR_DOT, toneParts(item.tone).dot)"
@@ -867,7 +901,7 @@ const emptyText = computed(() =>
                                                 }"
                                             /><template v-else>{{ item.title }}</template></span
                                         >
-                                    </button>
+                                    </component>
                                 </li>
                             </ul>
                         </template>
@@ -947,6 +981,7 @@ const emptyText = computed(() =>
                                         view="week"
                                         :day="day"
                                         :content="$slots['event-content'] ? drawContent : undefined"
+                                        :href="hrefOf(item.event)"
                                         :name="eventName(item.event, day)"
                                         :tabindex="day === activeDay ? 0 : -1"
                                         :row="item.row"
@@ -974,6 +1009,7 @@ const emptyText = computed(() =>
                                     view="week"
                                     :day="day"
                                     :content="$slots['event-content'] ? drawContent : undefined"
+                                    :href="hrefOf(block.event)"
                                     :name="eventName(block.event, day)"
                                     :time="
                                         calendarEventTime(
@@ -1049,15 +1085,15 @@ const emptyText = computed(() =>
                 >
                 <ol :class="CALENDAR_AGENDA_LIST">
                     <li v-for="event in entry.events" :key="String(event.id)">
-                        <button
-                            type="button"
+                        <component
+                            :is="rowOf(event, openEvent).is"
+                            v-bind="rowOf(event, openEvent).bind"
                             data-slot="calendar-view-event"
                             data-kind="agenda"
                             :data-tone="toneParts(event.tone).name"
                             :data-event="String(event.id)"
                             :aria-label="eventName(event, entry.day)"
                             :class="CALENDAR_AGENDA_ROW"
-                            @click="openEvent(event)"
                         >
                             <span :class="CALENDAR_AGENDA_TIME">{{
                                 calendarEventTime(event, text, labels.calendarViewAllDay)
@@ -1084,7 +1120,7 @@ const emptyText = computed(() =>
                             <span v-if="$slots['event-status']"
                                 ><slot name="event-status" :event="event"
                             /></span>
-                        </button>
+                        </component>
                     </li>
                 </ol>
             </section>
