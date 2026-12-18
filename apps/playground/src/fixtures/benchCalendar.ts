@@ -7,6 +7,8 @@ interface BenchEvent {
     allDay?: boolean;
     tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
     status?: string;
+    /** The bench the job is booked on; the calendar ignores it, a page reads it by `id`. */
+    bench?: string;
 }
 
 /** The instant the pages call now: Wednesday 9 December 2026, 10:40 in Berlin. */
@@ -29,6 +31,7 @@ export const benchCalendar: BenchEvent[] = [
         end: '2026-12-09T09:30:00+01:00',
         tone: 'success',
         status: 'Done',
+        bench: 'Bench 1',
     },
     {
         id: 'wheel',
@@ -37,12 +40,14 @@ export const benchCalendar: BenchEvent[] = [
         end: '2026-12-09T13:00:00+01:00',
         tone: 'info',
         status: 'On the bench',
+        bench: 'Bench 2',
     },
     {
         id: 'fitting',
         title: 'Fitting, Ida Roth',
         start: '2026-12-09T12:00:00+01:00',
         end: '2026-12-09T13:30:00+01:00',
+        bench: 'Bench 3',
     },
     { id: 'pick-1042', title: 'Pick-up #1042', start: '2026-12-09T16:30:00+01:00' },
     {
@@ -52,6 +57,7 @@ export const benchCalendar: BenchEvent[] = [
         end: '2026-12-10T11:00:00+01:00',
         tone: 'warning',
         status: 'Waiting for parts',
+        bench: 'Bench 1',
     },
     { id: 'supplier', title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },
     {

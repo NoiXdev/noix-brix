@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Badge, FormField } from '@noix-dev/brix-vue';
-import { CalendarView, type CalendarViewName } from '@noix-dev/brix-vue/calendar-view';
+import {
+    CalendarView,
+    type CalendarEvent,
+    type CalendarViewName,
+} from '@noix-dev/brix-vue/calendar-view';
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -19,6 +23,18 @@ const sundayDate = ref('2026-12-09');
 const sundayView = ref<CalendarViewName>('month');
 const opened = ref('none yet');
 const jumpDate = ref('2026-12-09');
+const linkedDate = ref('2026-12-09');
+
+/** The bench a booking is on, read by its id: the calendar's events carry no such field. */
+const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
+const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
+const linkedLabel = ({ event, name }: { event: CalendarEvent; name: string }) => {
+    const bench = benchOf(event);
+    return bench === undefined ? name : `${name}, ${bench}`;
+};
+/** A job's record: the playground has one, for #1042. */
+const linkedHref = (event: CalendarEvent) =>
+    event.title.includes('#1042') ? '/jobs/w-1042' : undefined;
 </script>
 
 <template>
@@ -82,6 +98,28 @@ const jumpDate = ref('2026-12-09');
                         <Badge v-if="event.status" :tone="event.tone ?? 'neutral'">
                             {{ event.status }}
                         </Badge>
+                    </template>
+                </CalendarView>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Linked jobs with their bench"
+                note="Every booking of a day is listed, its bench is drawn after its title and read
+                      in its name, and a job is a link to its record."
+            >
+                <CalendarView
+                    v-model:date="linkedDate"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    show-all-events
+                    :event-label="linkedLabel"
+                    :event-href="linkedHref"
+                    data-testid="calendar-linked"
+                >
+                    <template #event-content="{ event }">
+                        {{ benchOf(event) ? `${event.title} · ${benchOf(event)}` : event.title }}
                     </template>
                 </CalendarView>
             </DemoBlock>

@@ -28,6 +28,7 @@ describe('the calendar view page', () => {
             'Month',
             'Week',
             'Agenda with status badges',
+            'Linked jobs with their bench',
             'An empty week',
             'Sunday first',
             'Beside a date field',
@@ -44,13 +45,14 @@ describe('the calendar view page', () => {
             'month',
             'week',
             'agenda',
+            'month',
             'agenda',
             'month',
             'month',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
-        expect(views[4]!.querySelector('[role="columnheader"]')!.textContent).toBe('Sun');
+        expect(views[5]!.querySelector('[role="columnheader"]')!.textContent).toBe('Sun');
     });
 
     it('lets every demo switch its view and move its range', () => {
@@ -58,7 +60,7 @@ describe('the calendar view page', () => {
         const calendars = () => [...container.querySelectorAll('[data-slot="calendar-view"]')];
         const title = (index: number) =>
             calendars()[index]!.querySelector('[data-slot="calendar-view-title"]')!.textContent;
-        for (const index of [1, 2, 3, 4]) {
+        for (const index of [1, 2, 4, 5]) {
             const before = title(index);
             fireEvent.click(calendars()[index]!.querySelector('[aria-label^="Next"]')!);
             expect(title(index)).not.toBe(before);
@@ -67,5 +69,21 @@ describe('the calendar view page', () => {
             );
             expect(calendars()[index]!.getAttribute('data-view')).toBe('week');
         }
+    });
+
+    it('draws the linked month with every booking and its bench', () => {
+        const { getByTestId } = render(<CalendarViewView />);
+        const linked = getByTestId('calendar-linked');
+        expect(linked.querySelector('[data-slot="calendar-view-more"]')).toBeNull();
+        const job = linked.querySelector<HTMLElement>(
+            'a[href$="/jobs/w-1042"][data-slot="calendar-view-event"]',
+        )!;
+        expect(job.getAttribute('aria-label')).toMatch(/, Bench 2$/);
+        expect(job.textContent).toContain('Wheel build #1042 · Bench 2');
+        expect(
+            linked.querySelectorAll('[data-day="2026-12-09"] [data-slot="calendar-view-event"]'),
+        ).toHaveLength(4);
+        fireEvent.click(job);
+        expect(linked.parentElement!.textContent).toContain('Last route: /jobs/w-1042');
     });
 });

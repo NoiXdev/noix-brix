@@ -1,12 +1,33 @@
-import { useState } from 'react';
+import { useCallback, useState, type MouseEvent } from 'react';
 import { Badge, FormField } from '@noix-dev/brix-react';
-import { CalendarView, type CalendarViewName } from '@noix-dev/brix-react/calendar-view';
+import {
+    CalendarView,
+    type CalendarEvent,
+    type CalendarEventScope,
+    type CalendarViewName,
+} from '@noix-dev/brix-react/calendar-view';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { benchCalendar, benchNow } from '../../../playground/src/fixtures/benchCalendar';
 
 const zone = 'Europe/Berlin';
+
+/** The bench a booking is on, read by its id: the calendar's events carry no such field. */
+const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
+const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
+const linkedLabel = ({ event, name }: { event: CalendarEvent; name: string }) => {
+    const bench = benchOf(event);
+    return bench === undefined ? name : `${name}, ${bench}`;
+};
+/** A job's record: the playground has one, for #1042. */
+const linkedHref = (event: CalendarEvent) =>
+    event.title.includes('#1042') ? '/jobs/w-1042' : undefined;
+/** The title and the bench after it; a module function, so every event keeps its memo. */
+const linkedContent = ({ event }: CalendarEventScope) => {
+    const bench = benchOf(event);
+    return bench === undefined ? event.title : `${event.title} · ${bench}`;
+};
 
 export function CalendarViewView() {
     const [monthDate, setMonthDate] = useState('2026-12-09');
@@ -20,6 +41,13 @@ export function CalendarViewView() {
     const [sundayView, setSundayView] = useState<CalendarViewName>('month');
     const [jumpDate, setJumpDate] = useState('2026-12-09');
     const [opened, setOpened] = useState('none yet');
+    const [linkedDate, setLinkedDate] = useState('2026-12-09');
+    const [lastRoute, setLastRoute] = useState('none yet');
+    // A page of this application, which the reference shows below instead of routing.
+    const route = useCallback((to: string, event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        setLastRoute(to);
+    }, []);
 
     return (
         <FamilyPage
@@ -86,6 +114,29 @@ export function CalendarViewView() {
                                 ) : null
                             }
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Linked jobs with their bench"
+                        note="Every booking of a day is listed, its bench is drawn after its title and read
+                      in its name, and a job is a link to its record."
+                    >
+                        <CalendarView
+                            date={linkedDate}
+                            onDateChange={setLinkedDate}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            showAllEvents
+                            eventContent={linkedContent}
+                            eventLabel={linkedLabel}
+                            eventHref={linkedHref}
+                            onNavigate={route}
+                            data-testid="calendar-linked"
+                        />
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Last route: <b className="text-foreground">{lastRoute}</b>
+                        </p>
                     </DemoBlock>
                 </>
             }
