@@ -42,5 +42,11 @@
   "editorUploadFileDone": "{name} eingefügt",
   "editorUploadCancel": "Hochladen von {name} abbrechen",
   "editorUploadRetry": "Erneut versuchen",
-  "editorUploadRemove": "Entfernen"
+  "editorUploadRemove": "Entfernen",
+  "editorMergeField": "Feld einfügen",
+  "editorMergeFieldButton": "Feld",
+  "editorMergeFieldInserted": "Feld {label} eingefügt",
+  "editorMergeFieldUnknownInserted": "Unbekanntes Feld {token}",
+  "mergeFieldName": "{label}, Feld",
+  "mergeFieldUnknown": "{token}, unbekanntes Feld"
 }

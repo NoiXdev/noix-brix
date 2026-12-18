@@ -131,6 +131,7 @@ export * from './portalTarget';
 export * from './postalAddress';
 export * from './presence';
 export * from './prose';
+export * from './mergeFields';
 export * from './recipients';
 export * from './reachability';
 export * from './relativeTime';

@@ -42,5 +42,11 @@
   "editorUploadFileDone": "{name} added",
   "editorUploadCancel": "Cancel the upload of {name}",
   "editorUploadRetry": "Try again",
-  "editorUploadRemove": "Remove"
+  "editorUploadRemove": "Remove",
+  "editorMergeField": "Insert field",
+  "editorMergeFieldButton": "Field",
+  "editorMergeFieldInserted": "Field {label} inserted",
+  "editorMergeFieldUnknownInserted": "Unknown field {token}",
+  "mergeFieldName": "{label}, field",
+  "mergeFieldUnknown": "{token}, unknown field"
 }

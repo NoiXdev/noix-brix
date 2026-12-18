@@ -3293,7 +3293,7 @@
           {
             "name": "PROSE_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ proseTable: string; proseCode: string; }>",
+            "signature": "Readonly<{ proseTable: string; proseCode: string; mergeFieldName: string; mergeFieldUnknown: string; }>",
             "value": null,
             "description": "The labels the prose family reads, with their English defaults."
           },
@@ -4354,6 +4354,57 @@
           }
         ],
         "types": ["ProseEnhancement", "ProseOptions", "ProseTableEnhancement", "ProseTableOptions"]
+      },
+      {
+        "id": "merge-fields",
+        "title": "Merge fields",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "createMergeFieldElement",
+            "kind": "function",
+            "signature": "(document: Document, token: string, fields: readonly MergeField[] | true, words: MergeFieldWords) => HTMLSpanElement",
+            "value": null,
+            "description": "A chip as the content rule draws it: `fields` a list draws the field's label (or marks the token unknown); `true` draws the token itself, braces kept."
+          },
+          {
+            "name": "formatMergeField",
+            "kind": "function",
+            "signature": "(token: string) => string",
+            "value": null,
+            "description": "A token as the value holds it: `'{{' + token + '}}'`, with no spaces."
+          },
+          {
+            "name": "isMergeFieldToken",
+            "kind": "function",
+            "signature": "(token: string) => boolean",
+            "value": null,
+            "description": "A token's shape: a letter or `_`, then letters, digits, `_` and `.`."
+          },
+          {
+            "name": "MERGE_FIELD_PATTERN",
+            "kind": "constant",
+            "signature": "RegExp",
+            "value": null,
+            "description": "`{{ name }}` with optional spaces inside the braces, the name in the first group. It carries no flags, because a shared global pattern keeps `lastIndex` between callers: copy it with `g`."
+          },
+          {
+            "name": "splitMergeFields",
+            "kind": "function",
+            "signature": "(text: string) => (string | { token: string; })[]",
+            "value": null,
+            "description": "Splits text into its plain runs and its tokens, in order: a token is `{ token }`, a run a string. No run is empty; text without a token is one string, and empty text is no part at all."
+          },
+          {
+            "name": "wrapMergeFields",
+            "kind": "function",
+            "signature": "(root: ParentNode, make: (token: string) => Element) => number",
+            "value": null,
+            "description": "Replaces every `{{token}}` in the text nodes under `root` with `make(token)`, outside `code`, `pre`, `script`, `style`, `textarea` and an element already `[data-type=\"merge-field\"]`. Returns how many it replaced. Browser only."
+          }
+        ],
+        "types": ["MergeField", "MergeFieldWords"]
       },
       {
         "id": "recipients",

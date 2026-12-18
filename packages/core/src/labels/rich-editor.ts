@@ -1,6 +1,7 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { mergeFieldName, mergeFieldUnknown } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const richEditor = {
@@ -48,6 +49,12 @@ const richEditor = {
     editorUploadCancel: 'Cancel the upload of {name}',
     editorUploadRetry: 'Try again',
     editorUploadRemove: 'Remove',
+    editorMergeField: 'Insert field',
+    editorMergeFieldButton: 'Field',
+    editorMergeFieldInserted: 'Field {label} inserted',
+    editorMergeFieldUnknownInserted: 'Unknown field {token}',
+    mergeFieldName,
+    mergeFieldUnknown,
 } satisfies Partial<UiLabels>;
 
 /** The labels the rich editor family reads, with their English defaults. */

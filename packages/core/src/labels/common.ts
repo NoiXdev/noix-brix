@@ -144,3 +144,9 @@ export const calendarViewEvents: UiLabels['calendarViewEvents'] = 'events: {coun
 
 /** The `calendarViewEvent` label's English default. */
 export const calendarViewEvent: UiLabels['calendarViewEvent'] = '1 event';
+
+/** The `mergeFieldName` label's English default. */
+export const mergeFieldName: UiLabels['mergeFieldName'] = '{label}, field';
+
+/** The `mergeFieldUnknown` label's English default. */
+export const mergeFieldUnknown: UiLabels['mergeFieldUnknown'] = '{token}, unknown field';

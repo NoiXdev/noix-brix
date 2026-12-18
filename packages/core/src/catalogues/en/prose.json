@@ -1,4 +1,6 @@
 {
   "proseTable": "Table",
-  "proseCode": "Code"
+  "proseCode": "Code",
+  "mergeFieldName": "{label}, field",
+  "mergeFieldUnknown": "{token}, unknown field"
 }

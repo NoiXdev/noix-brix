@@ -448,6 +448,20 @@ describe('package exports', () => {
         expect(typeof barrel.richEditorToolbar).toBe('function');
     });
 
+    it('offers the merge fields from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'isMergeFieldToken',
+            'splitMergeFields',
+            'formatMergeField',
+            'wrapMergeFields',
+            'createMergeFieldElement',
+        ]) {
+            expect(typeof barrel[name as keyof typeof barrel]).toBe('function');
+        }
+        expect(barrel.MERGE_FIELD_PATTERN).toBeInstanceOf(RegExp);
+    });
+
     it('offers the line diff from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.diffLines).toBe('function');

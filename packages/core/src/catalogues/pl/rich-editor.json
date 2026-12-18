@@ -42,5 +42,11 @@
   "editorUploadFileDone": "Dodano: {name}",
   "editorUploadCancel": "Anuluj przesyłanie: {name}",
   "editorUploadRetry": "Spróbuj ponownie",
-  "editorUploadRemove": "Usuń"
+  "editorUploadRemove": "Usuń",
+  "editorMergeField": "Wstaw pole",
+  "editorMergeFieldButton": "Pole",
+  "editorMergeFieldInserted": "Wstawiono pole {label}",
+  "editorMergeFieldUnknownInserted": "Nieznane pole {token}",
+  "mergeFieldName": "{label}, pole",
+  "mergeFieldUnknown": "{token}, nieznane pole"
 }

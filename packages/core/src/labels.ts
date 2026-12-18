@@ -1363,6 +1363,10 @@ export interface UiLabels {
     proseTable: string;
     /** The name of a code block in `Prose` that scrolls inline. */
     proseCode: string;
+    /** The hidden name of a merge field's chip, in the rich editor and in `Prose`. Carries `{label}`. */
+    mergeFieldName: string;
+    /** The hidden name of a merge field's chip whose token the field list does not hold. Carries `{token}`. */
+    mergeFieldUnknown: string;
     /** The name of the rich editor's mention list, a listbox under the caret while a mention is typed. */
     editorMentionList: string;
     /** The quiet line at the foot of the mention list, drawn and not announced. */
@@ -1403,6 +1407,14 @@ export interface UiLabels {
     /** The failed upload block's two buttons. */
     editorUploadRetry: string;
     editorUploadRemove: string;
+    /** The rich editor's "Field" button, which opens the merge field menu, and that menu's name. */
+    editorMergeField: string;
+    /** The word the "Field" button shows beside its glyph. */
+    editorMergeFieldButton: string;
+    /** Announced politely when a merge field is inserted. Carries `{label}`. */
+    editorMergeFieldInserted: string;
+    /** Announced politely when a typed token the field list does not hold becomes a chip. Carries `{token}`. */
+    editorMergeFieldUnknownInserted: string;
     /** The name of the code editor's problem list, and what is announced politely when the count changes. Carries `{count}`. */
     codeEditorProblemsCount: string;
     /** The name of one entry of the problem list, a button that moves the caret there. Carries `{line}`, `{column}`, `{severity}` and `{message}`. */
