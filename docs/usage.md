@@ -859,6 +859,83 @@ light and a blue in dark, and becomes the colour.
 ADR 0033 has the reasons. The functions are not in the generated functions
 reference, which covers core and the component packages.
 
+### A tone from any colour
+
+`Badge`, `Chip` (static and removable) and the calendar view's events take a
+colour as their `tone`, beside the semantic tones and a `{ wash, ink }` pair of
+your own. Give the colour as hex, `rgb()`, `oklch()` or `oklab()`:
+
+```vue
+<Badge :tone="{ colour: '#f97316' }" dot>Brake service</Badge>
+<Chip label="Rental" kind="removable" :tone="{ colour: '#fde68a' }" @remove="drop" />
+```
+
+```ts
+const events: CalendarEvent[] = [
+  {
+    id: 'w-1042',
+    title: 'Brake service, job #1042',
+    start: '2026-12-14T11:30:00+01:00',
+    end: '2026-12-14T12:15:00+01:00',
+    tone: { colour: '#f97316' },
+    status: 'Brake service',
+  },
+];
+```
+
+The wash is the colour at 10%, never moved. The ink is the colour moved in
+OKLCH lightness, hue kept, until it reads 4.5:1 on that wash over each ground,
+and the mark (a badge's dot, a calendar dot and start edge) until it reads 3:1;
+chroma is given up only where a moved colour would leave sRGB. Each is derived
+once per mode, so a colour that reads as given is drawn as given, and one that
+does not (a pale yellow in light, a near-black in dark) gets an ink of its own
+hue that does.
+
+The grounds are the page, a card, a popover, `--muted` and `--sidebar` of the
+three shipped themes, all at once, which `toneGrounds()` returns. For a theme of
+your own, derive the tone ahead against its grounds and pass the result as the
+tone; it is drawn as given:
+
+```ts
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
+
+const rental = toneFromColour('#fde68a', {
+  grounds: { light: ['#ffffff', '#f4f4f5'], dark: ['#18181b', '#27272a'] },
+});
+// <Badge :tone="rental">Rental</Badge>
+
+// Hold the readings in your own test, as you add a pair to your own theme check.
+expect(rental.readings.every((reading) => reading.ratio >= reading.min)).toBe(true);
+```
+
+`toneGrounds()` gives the shipped grounds if you want the readings for those.
+A `DerivedTone` made for your own grounds was measured against those only;
+under a shipped theme it is drawn unmeasured.
+
+**What is refused, and what is said.** `toneFromColour` throws a
+`ToneColourError` (with `reason` `'unreadable'` or `'translucent'`) for a colour
+the maths cannot read (a named colour, `hsl()`, `var()`, `color-mix()`) and for
+a translucent one. A component draws no tone instead (a badge) or the neutral
+tone (a chip, an event), and in development says why, once per value:
+
+```text
+[brix] Badge: the tone colour "hsl(48 96% 77%)" was not used: the colour maths
+reads hex, rgb(), oklch() and oklab(). The badge is drawn with no tone.
+```
+
+A colour outside sRGB is drawn mapped into it, hue and lightness kept, and said
+once too (`[brix] The tone colour "oklch(0.72 0.3 145)" is outside sRGB; it is
+drawn as #00c737 …`). A pair that is not two custom property names, and a tone
+name that names no tone, are refused and said the same way. Nothing is said in
+production.
+
+**Two washes vanish in dark.** A near-black's or a saturated blue's 10% wash
+reads 1.00 to 1.01 against a dark page; such a bar is read there by its ink and
+its start edge alone. **The colour is never announced**: put the category's word
+in the text, or in an event's `status`, which is read as part of its name.
+
+ADR 0041 has the reasons.
+
 Density is a user preference and never part of a theme. Table density uses
 `data-brix-table-density` and page density uses `data-brix-page-density`; both are set on the
 root element, and the value `normal` sets no attribute at all. Table density has four steps,

@@ -6969,9 +6969,9 @@ on a filled chosen today, 1.03 to 3.08.
 
 ## Stage 12: tones from any colour (`stage-12-custom-tones.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: `Badge`, `Chip` and the calendar view's events take a colour value as a tone,
-`tone: { colour }` (and a `DerivedTone`) inside the existing `CustomTone`; the tokens package
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: tones from any colour, as built" below)**: `Badge`, `Chip` and the calendar view's
+events take a colour value as a tone, `tone: { colour }` (and a `DerivedTone`); the tokens package
 derives an ink and a mark from it by moving OKLCH lightness to the floor with the hue kept, giving
 up chroma only where sRGB ends, the runtime accent's rule (ADR 0033); one result per mode for the
 five grounds (page, card, popover, `--muted`, `--sidebar`) of all three shipped themes at once, and
@@ -6995,7 +6995,8 @@ the green (2.07), the orange (2.53) and the grey (3.53); in dark the near-black 
 (1.95) and the grey (3.75). **Not measured**: a colour badge on a hovered row's wash, a chip on a
 field box's dark `--input` wash, and a theme of the consumer's own.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page:** in "Stage 12: tones from any colour, as
+built" below.
 
 ## Stage 12: progress bar and task list (`stage-12-progress-and-transfers.html`, 2026-12-18)
 
@@ -7691,3 +7692,56 @@ The playground pages draw every state on a popover with its actions, the long se
 one-task-per-batch alternative, the empty list, the tray's trigger at rest, with a failure and all
 done, a live run that finishes, fails and clears, the tray in a status bar (a declared open state),
 and a list docked by the page.
+
+## Stage 12: tones from any colour, as built (`stage-12-custom-tones.html`, 2026-12-18)
+
+**Status: built in both packages on 2026-12-18**: `Badge`, `Chip` and the calendar view's events
+take a colour tone, `{ colour }` or a `DerivedTone`, which `@noix-dev/brix-tokens/tone` derives at
+run time against the five grounds of the three shipped themes (ADR 0041).
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **`CustomTone` keeps its meaning; the colour shapes are a type of their own.** The page's C9
+  sketch widens `CustomTone` to all three shapes. `CustomTone` stays `{ wash, ink }`, because
+  `Timeline` takes it too and would accept a colour it draws as nothing; `ColourTone`
+  (`{ colour } | DerivedTone`) is added beside it and exported as a type from both barrels.
+  `Badge`, `Chip` and `CalendarEvent.tone` take `StateTone | CustomTone | ColourTone`. What a caller
+  writes is the page's API.
+- **Shape order**: a `DerivedTone` (an object with `light` and `dark`) first, then a pair (with
+  `ink`), then `{ colour }`. A `DerivedTone` given ahead is drawn as given once each of its five
+  drawn values is a `#rrggbb`; anything else refuses the whole tone, because it goes into inline
+  style and server output. It is not measured again.
+- **`DerivedTone.chroma`**, `{ given, drawn }`, present when `mapped` is true, so the development
+  message can say "chroma 0.300 reduced to 0.227" without the component packages reading the colour
+  again.
+- **Each refusal says what is drawn instead**: the badge "is drawn with no tone", the chip and an
+  event "in the neutral tone". A string that names no tone (`'bogus'`) is refused and said too;
+  `null` and `undefined` are no tone and are not. A toggle chip ignores any tone and says nothing.
+- **A cache of 256 colours** per package, the colour used least recently dropped first, the same
+  on server and client; the warnings already said are held to the same 256, the oldest forgotten.
+- **A failure is said apart from a refusal**: anything the derivation throws other than the maths's
+  own refusal is said as "the tone could not be derived from it", not as an unreadable colour. A
+  lightness outside 0..1 is clamped, and the mapped message says "lightness clamped" instead of
+  "lightness and hue kept" (`DerivedTone.lightness`, `{ given, drawn }`, beside `chroma`).
+- **The calendar's start edge has a dark half** (`dark:border-s-(color:--brix-tone-edge-dark)`),
+  and every tone writes both edge properties: a state tone its role twice, a pair its wash twice,
+  a colour its light and its dark mark. A dot draws its inline style when the tone owns one
+  (`ownsStyle`, a pair or a colour), so a state tone's markup is unchanged.
+- **No usage example changes**: `tone` is optional, which the house rule keeps out of an example;
+  `docs/usage.md` carries the recipe.
+- **The chip's resolver lives in `lib/chipTone.ts`**, not in the chip's directory: `parity:check`
+  reads a same-directory function where a class position uses it, and a Vue computed is such a
+  use where a React render local is not, so the tone names counted on one side only. The tone
+  classes are the badge's maps, which `parity:check` does not read at all (it reads no map read by
+  property); both suites pin the strings instead.
+- **Figures.** Every ink and mark of the six colours is the page's C1 table, hex for hex, and the
+  worst readings are C8's. The out-of-gamut green maps to `#00c737`, chroma 0.300 to 0.227. The
+  calendar's inset ring on a colour's wash over a card, re-derived with `contrast.ts`, is the
+  page's: in noix light 2.68 (the blue, the near-black), 2.93 (the grey), 2.96 (the orange), 2.99
+  (the green) and 3.22 (the pale yellow), so five of the six are under 3:1, where the page's C4 text
+  says four while listing five; 4.98 at worst elsewhere (the pale yellow, graphite dark). A hovered
+  row's dot on its 50% `--muted` wash over a card reads 3.22 at worst (the pale yellow, kingfisher
+  and graphite light). A search takes about 0.34 ms on the building machine (1.36 ms for one colour's
+  four searches), against the page's 0.2 ms; the 4,096-colour grid is a suite of its own. The
+  near-black's and the blue's dark washes read 1.00 to 1.03 over every dark ground, where the
+  page's 1.00 to 1.01 holds against the page alone.

@@ -6745,3 +6745,37 @@ has not been seen:
   attribute order, and the observers only hold the clearing timers, which no consumer vetoes.
 - **The tray's arrow keys skip a link** a caller puts in the panel's head (`panelFocusables` reaches
   buttons and inputs), and leave the arrows to a text field, a select or an editable there.
+
+## Colour tones: what no entry can hold, and what is the owner's
+
+A colour tone (`{ colour }`, or a `DerivedTone`) on `Badge`, `Chip` and the calendar view's events
+is derived at run time by `@noix-dev/brix-tokens/tone`, against the page, a card, a popover,
+`--muted` and `--sidebar` of the three shipped themes, and returns its readings. No contract entry
+can hold it, because the colour is the consumer's and in no theme. Every figure below was
+re-derived with `packages/tokens/src/contrast.ts` over the six colours of the approved page
+(`stage-12-custom-tones.html`).
+
+- **Two washes are invisible in dark.** The near-black's and the saturated blue's 10% washes read
+  1.00 to 1.01 against the page, a card and a popover in dark, in all three themes. A bar or a
+  block of such a colour is read there by its ink and its start edge alone; the event's name and
+  `status` carry the category.
+- **The calendar's inset ring on a colour's wash over a card is under 3:1 in noix light**: 2.68
+  (the blue, the near-black), 2.93 (the grey), 2.96 (the orange), 2.99 (the green), 3.22 (the pale
+  yellow); 4.98 at worst in every other theme and mode. Measured by hand, by no entry, and it
+  travels with the owner's ring bundle (CLAUDE.md, invariant 3), beside the four semantic washes'
+  2.81 to 2.87.
+- **Measured by no entry and not by hand**: a colour badge on a hovered table row's 50% `--muted`
+  wash, and a chip on a field box's dark 30% `--input` wash. The hovered calendar row's dot, the
+  derived mark on its 50% `--muted` wash over a card, was measured by hand: 3.22 at worst (the pale
+  yellow, kingfisher and graphite light), over 3:1.
+- **A `DerivedTone` made for a theme of the consumer's own is drawn as given under a shipped
+  theme**, unmeasured there: it was measured only against the grounds it was derived for. Whether a
+  component should measure it again is the owner's.
+- **No browser has shown the `dark:` halves** (`dark:text-(color:--brix-tone-ink-dark)`,
+  `dark:bg-(color:--brix-tone-mark-dark)`, `dark:border-s-(color:--brix-tone-edge-dark)`) in Safari
+  or Firefox. Each compiles with the tokens' dark variant in the suites, in jsdom only.
+- **The playground's `?dev` walk of the new sections** (the badge, chip and calendar pages' "Colour
+  tones") has not been run; it needs a browser, which the slice had none of.
+- **`parity:check` does not see the tone classes.** `colourToneClasses` and `customToneClasses` are
+  maps read by property, which it does not read; with one of the five utilities dropped from the
+  React map it stayed green (measured). Both packages' suites pin the strings instead.

@@ -1045,6 +1045,10 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 does a drop-marked tree row's ring (the 10% `--primary` wash over `--sidebar` against `--ring`,
 recorded at 2.71 in noix light): focus stays where it was while a pointer drags, so a focused row
 the drag marks draws its ring on the wash, lower than the filled row's 2.90 for the same reason.
+The calendar's inset ring on a consumer colour's 10% wash over a card travels with it too, by hand
+and by no entry, because no entry can hold a consumer's colour: under 3:1 in noix light only, 2.68
+(the approved page's blue and near-black), 2.93, 2.96 and 2.99, and 3.22 for the pale yellow;
+4.98 at worst elsewhere (`docs/residuals.md`, "Colour tones").
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
@@ -1114,7 +1118,12 @@ other four are each a 10% wash of their role under that role's on-wash ink, in b
 per-mode share, and every pairing is a `pairs` entry that
 `pnpm theme:check` measures over the page, a card and a popover. A consumer's own `{ wash, ink }`
 pair is drawn the same way and is the one thing that gate cannot see, so its owner adds it to
-their own run of the exported theme check.
+their own run of the exported theme check. A colour tone (`{ colour }`, or a `DerivedTone`), on the
+badge, the chip and the calendar's events, is no entry either: `@noix-dev/brix-tokens/tone` derives
+its ink and mark at run time and measures them there, against the page, a card, a popover,
+`--muted` and `--sidebar` of the three shipped themes, and its `readings` are the consumer's to
+hold in their own test; a theme of one's own passes its grounds (`toneFromColour(colour,
+{ grounds })`).
 
 One more thing worth knowing before reading this rule as absolute: the badge's `gray`,
 `blue`, `purple`, `green` and `red` hue tones (the `hue` prop) name Tailwind's fixed palette (`bg-blue-50
@@ -1482,7 +1491,7 @@ and states no layer order, because Tailwind's entry states it.
 
 There is no compile step and no `dist`. Each package's `files` names `src` and nothing
 else — the three packages whose suites live inside `src` exclude them there — and the
-`exports` map points straight at source: `.css` (the entry; `./wiring.css`, the wiring without Tailwind's entry and without the page rules; `./shadow.css`, Tailwind's registered properties for a shadow root only, beside the ordinary entry; the themes; the fonts; ADR 0032), `.ts` (the colour maths, the theme check, the runtime accent; ADR 0033) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check`, as `src/readings.ts` is only through `./theme-check` and `./accent` and `src/accentGrounds.ts` only through `./accent`, which re-exports its function, and `src/base.css`, the entry's page rules, ships and is imported by the entry alone — `.ts`, `.tsx` and `.css`
+`exports` map points straight at source: `.css` (the entry; `./wiring.css`, the wiring without Tailwind's entry and without the page rules; `./shadow.css`, Tailwind's registered properties for a shadow root only, beside the ordinary entry; the themes; the fonts; ADR 0032), `.ts` (the colour maths, the theme check, the runtime accent; ADR 0033; a tone from any colour, `./tone`; ADR 0041) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check`, as `src/readings.ts` is only through `./theme-check` and `./accent`, `src/lightness.ts` only through `./accent` and `./tone`, and `src/accentGrounds.ts` only through `./accent`, which re-exports its function, and `./tone`, and `src/base.css`, the entry's page rules, ships and is imported by the entry alone — `.ts`, `.tsx` and `.css`
 in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
 components), and in `core` both `.ts` and the label catalogues as
 `./catalogues/*.json` (`de.json`, `en.json` and `pl.json` are public API, not internals, and so are the
@@ -1922,7 +1931,9 @@ week scrolls on its block axis, which clips the inline one too. The ink is `--ri
 cell's or the row's own ground: the card, the 50% `--muted` wash of a hovered row, or a bar's 10%
 tone wash. **Only the tone washes are entries** (four recorded indicators, 2.81 to 2.87 at worst,
 noix light, in the owner's ring bundle); the card (3.28) and the hovered row's wash (3.15) are
-measured by hand and no entry names them. The agenda is no grid: its rows take the outset recipe.
+measured by hand and no entry names them. A colour tone's wash is no entry at all, with the
+figures and the decision of the owner's ring bundle (invariant 3). The agenda is no grid: its rows
+take the outset recipe.
 
 **The eleventh kind is one declaration in one family**: the user menu's row trigger
 (`trigger="row"`, `user-menu/UserMenu.vue`), a full-width button flush in a navigation column's
