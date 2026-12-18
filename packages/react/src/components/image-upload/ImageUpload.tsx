@@ -85,8 +85,12 @@ type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'o
     aspectRatio?: number | AspectRatioText;
     /**
      * The file types the field takes, as for `<input type="file" accept>`: the picker offers them,
-     * and a dropped or picked file of another type is refused. Images and PDF by default with
-     * `convertPdf`, images only without it.
+     * and the dropzone refuses a dropped or picked file of another type on its own line. The
+     * default is `image/jpeg,image/png`, with `application/pdf` beside them when `convertPdf` is
+     * given. So by default every other image type (WebP, GIF, SVG, AVIF, HEIC, BMP, TIFF, …) is
+     * refused, dropped or picked, where a dropped one used to open the dialog; name a type here to
+     * take it. Without `convertPdf` a PDF reaches the `onError` path (`uploadPdfUnsupported`) only
+     * when this names PDF; under the default the dropzone refuses it first.
      */
     accept?: string;
     /** Blocks picking, adjusting and removing. */

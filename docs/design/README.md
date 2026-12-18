@@ -1370,10 +1370,35 @@ file's readout and the sized previews it was asked for wait for a mockup.
   core's `matchesAccept` before its size, and one of another type is refused on the existing
   refusal line, "“{name}” is not a file type this field takes." (`fileUploadWrongType`), with the
   dropzone `aria-invalid`, once per file and for its type even when it is too large as well. No
-  new look and no opt-in prop. `ImageUpload` draws its dropzone with `FileUpload`, so a PDF its
-  default `accept` does not name is refused there too, where it emitted `error` with
-  `uploadPdfUnsupported` before; that error stays for a PDF an explicit `accept` names without a
-  converter.
+  new look and no opt-in prop.
+- **`ImageUpload` changes with it, and is kept as built (a controller's ruling, I1,
+  2026-12-18; the owner may change it).** It hands its `accept` to `FileUpload`, so a dropped file
+  is now held to the same `accept` the picker already applied, which closes the recorded drop gap.
+  Its default `accept` is `image/jpeg,image/png`, with `application/pdf` beside them when
+  `convertPdf` is given. So with the default, a dropped or picked file of any other image type
+  (WebP, GIF, SVG, AVIF, HEIC, BMP, TIFF and the rest) is refused on the dropzone's line, where a
+  dropped one used to open the crop dialog; a caller names the type in `accept` to take it. A PDF
+  without a converter is refused there too under the default, and the `error` / `onError` event
+  with `uploadPdfUnsupported` fires only when `accept` names PDF and no converter is given. A
+  consumer's `error` listener therefore hears nothing for that case under the default; the
+  refusal line carries `role="alert"`. Both playground pages give their first upload an `accept`
+  that names SVG, because the photo their open state drops is an SVG drawing.
+- **An untyped or system-typed file matches by a common extension (a controller's ruling, I2).**
+  Engines report an empty type for an extension the system does not map, and some systems report
+  their own (a `.csv` as `application/vnd.ms-excel` where a spreadsheet program is installed).
+  `matchesAccept` therefore falls back on a short private table (png, jpg, jpeg, gif, webp, svg,
+  avif, heic, heif, pdf, csv, txt, json, xml, zip, mp3, mp4, doc, docx, xls, xlsx, ppt, pptx)
+  when the type is empty or matches no type token, also through `type/*`. A file with no type
+  and an extension outside the table is refused by type tokens alone; a caller lists its `.ext`.
+  Tokens of none of the three `accept` forms (`*/*`, `*`, `pdf`) are ignored, as engines ignore
+  them, and an `accept` of none at all takes every file (M1).
+- **Without `multiple`, the first accepted file of a mixed pick or drop is taken** (M2), not
+  the first file; when none is accepted, the first file is named on the refusal line.
+- **A drag presence ends once (a controller's ruling, I3).** `trackDragPresence` calls `onGone`
+  at most once per presence: a `dragleave` outside does nothing, and a `dragover` outside (a lost
+  `dragenter`, or the drag back after the watchdog) starts a new presence as a `dragenter` does,
+  so the caller's mark comes back with the drag and the next leave clears it. A caller resets it
+  on unmount.
 
 ## About the files
 

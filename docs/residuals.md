@@ -6612,3 +6612,28 @@ in the four lines after it is in `empty-state/SkeletonGroup.vue`, `presence/Avat
 `status-dot/StatusDot.vue`, and the meter's review named `SearchSelect`, `Chip`, `Table`, `Button`
 and `StatTile` as sharing the shape. Whether each one loses a late attribute depends on whether it
 also reads a key of `attrs` in that computed, so each needs its own probe.
+
+## Drag payload and dropped files: what no browser has seen, and what is left
+
+The review of the drag payload's first slice (core's `dragItems.ts`) named eight minor points.
+M1, M2, M3, M4 and M6's cost are fixed and pinned (`docs/design/README.md`, the file families'
+list), and M7's test now models the case it names. What is left:
+
+- **`pickFiles` may never settle in an engine without the input's `cancel` event** (M5), and the
+  hidden input then stays in `body` for the life of the page, one more on every press. A
+  window `focus` fallback, or removing a pending input on the next call, would close it; neither
+  is built, because no engine the packages target has been seen without `cancel`.
+- **A picked folder lists no empty sub-folder** (M6): `folders` comes from the files' paths,
+  because a picker hands on files only, where `readDroppedFiles` lists empty folders. The
+  docblock says so.
+- **Clearing the in-page record on `pointermove` is an engine assumption** (M8, ADR 0040's last
+  consequence). If an engine delivers a queued `pointermove` just after `dragstart`, the record
+  clears at once, and `readDragItems` and `dragItemCount` give `null` for the whole hover; the
+  type check (`dragHasItems`) still holds. It belongs on the browser checklist of the drop area
+  and the data table's drag (Chrome, Firefox, Safari); if it shows, ignore `pointermove` for the
+  first 50 ms after the write, or clear only on one whose `buttons` is 0.
+- **Not seen in a browser at all**: `readEntries` batching (100 per call in one engine), the
+  `File.type` an engine reports for CSV, DOCX and HEIC on each desktop system (the extension
+  table in `matchesAccept` stands in where it is empty or made up), Safari's `click()` on a
+  hidden file input, and whether a repeated identical refusal line is announced again (its key
+  is `${index}:${message}`, so the node is reused; an older pattern shared with the size refusal).
