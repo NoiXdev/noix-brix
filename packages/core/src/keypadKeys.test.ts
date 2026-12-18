@@ -39,7 +39,8 @@ function press(
     window.addEventListener('keydown', prevent, true);
     window.addEventListener('keydown', read);
     target.dispatchEvent(
-        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+        // Composed, as a real key is, so a key pressed in a shadow root reaches the window.
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, composed: true, ...init }),
     );
     window.removeEventListener('keydown', prevent, true);
     window.removeEventListener('keydown', read);
@@ -236,6 +237,140 @@ describe('keypadKeyOf', () => {
         const pad = makePad();
         expect(press(pad, { key: 'Enter', repeat: true })).toBeNull();
         expect(press(pad, { key: '1', repeat: true })).toEqual({ kind: 'digit', digit: '1' });
+    });
+});
+
+// The fix wave's rules: a focused widget that is no native control, a pad nobody can see, and
+// shadow roots. Each case fails against the rule list before the wave.
+describe('keypadKeyOf, beyond native controls', () => {
+    /** An element focused elsewhere on the page, with the given attributes. */
+    function widget(tag: string, attributes: Record<string, string>): HTMLElement {
+        const element = document.createElement(tag);
+        for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+        document.body.append(element);
+        return element;
+    }
+
+    it('leaves Enter, Backspace, Delete and a digit on a focused tree row alone', () => {
+        const pad = makePad();
+        const row = widget('div', { role: 'treeitem', tabindex: '0' });
+        for (const name of ['Enter', 'Backspace', 'Delete', '4']) {
+            expect(press(pad, { key: name }, row)).toBeNull();
+        }
+    });
+
+    it.each(['row', 'gridcell', 'option', 'menuitem', 'listbox', 'grid', 'tree', 'tab', 'switch'])(
+        'leaves a key alone whose target has the role %s',
+        (role) => {
+            const pad = makePad();
+            expect(
+                press(pad, { key: 'Enter' }, widget('div', { role, tabindex: '-1' })),
+            ).toBeNull();
+        },
+    );
+
+    it('leaves a key alone whose target is in the tab order by its tabindex', () => {
+        const pad = makePad();
+        expect(press(pad, { key: 'Backspace' }, widget('div', { tabindex: '0' }))).toBeNull();
+    });
+
+    it('leaves a key alone whose target is a disclosure summary', () => {
+        const pad = makePad();
+        const details = widget('details', {});
+        const summary = document.createElement('summary');
+        details.append(summary);
+        expect(press(pad, { key: 'Enter' }, summary)).toBeNull();
+    });
+
+    it('takes a key whose target is a heading focused with tabindex -1', () => {
+        const pad = makePad();
+        expect(press(pad, { key: '7' }, widget('h2', { tabindex: '-1' }))).toEqual({
+            kind: 'digit',
+            digit: '7',
+        });
+    });
+
+    it('takes a key whose target is a focusable element that holds the pad', () => {
+        const panel = widget('div', { role: 'tabpanel', tabindex: '0' });
+        const pad = makePad(true, panel);
+        expect(press(pad, { key: '7' }, panel)).toEqual({ kind: 'digit', digit: '7' });
+    });
+
+    it('leaves a key alone for a pad with the hidden attribute, or inside one', () => {
+        const pad = makePad();
+        pad.hidden = true;
+        expect(press(pad, { key: '1' })).toBeNull();
+        const shut = widget('div', { hidden: '' });
+        const inner = makePad(true, shut);
+        expect(press(inner, { key: '1' })).toBeNull();
+    });
+
+    it('leaves a key alone for a pad drawn with display none', () => {
+        const pad = makePad();
+        pad.style.display = 'none';
+        expect(press(pad, { key: '1' })).toBeNull();
+    });
+
+    it('leaves a key alone for a pad that is no longer in the document', () => {
+        const pad = makePad();
+        pad.remove();
+        expect(press(pad, { key: '1' })).toBeNull();
+    });
+
+    it('asks checkVisibility where the document has it', () => {
+        const pad = makePad();
+        const seen = pad as HTMLElement & { checkVisibility?: () => boolean };
+        seen.checkVisibility = () => false;
+        expect(press(pad, { key: '1' })).toBeNull();
+        seen.checkVisibility = () => true;
+        expect(press(pad, { key: '1' })).toEqual({ kind: 'digit', digit: '1' });
+    });
+
+    it('leaves a digit alone that was typed in a field inside a shadow root', () => {
+        const pad = makePad();
+        const host = widget('div', {});
+        const field = document.createElement('input');
+        host.attachShadow({ mode: 'open' }).append(field);
+        expect(press(pad, { key: '4' }, field)).toBeNull();
+    });
+
+    it('takes a digit pressed on the page for a pad inside a shadow root', () => {
+        const host = widget('div', {});
+        const pad = makePad(true, host.attachShadow({ mode: 'open' }) as unknown as Element);
+        expect(press(pad, { key: '4' })).toEqual({ kind: 'digit', digit: '4' });
+    });
+
+    it('leaves Enter alone on a pad key inside a shadow root', () => {
+        const host = widget('div', {});
+        const pad = makePad(true, host.attachShadow({ mode: 'open' }) as unknown as Element);
+        expect(press(pad, { key: 'Enter' }, key(pad, '5'))).toBeNull();
+    });
+
+    it('leaves a key alone for a pad in a shadow root whose host is hidden from the document', () => {
+        const hidden = widget('div', { 'aria-hidden': 'true' });
+        const host = document.createElement('div');
+        hidden.append(host);
+        const pad = makePad(true, host.attachShadow({ mode: 'open' }) as unknown as Element);
+        expect(press(pad, { key: '1' })).toBeNull();
+    });
+
+    it('leaves a key alone for a pad in a shadow root while a modal in the document is open', () => {
+        widget('div', { 'aria-modal': 'true' });
+        const host = widget('div', {});
+        const pad = makePad(true, host.attachShadow({ mode: 'open' }) as unknown as Element);
+        expect(press(pad, { key: '1' })).toBeNull();
+    });
+
+    it('leaves a key alone while a modal inside the pad’s shadow root is open, and takes it inside', () => {
+        const host = widget('div', {});
+        const shadow = host.attachShadow({ mode: 'open' });
+        const outside = makePad(true, shadow as unknown as Element);
+        const modal = document.createElement('div');
+        modal.setAttribute('aria-modal', 'true');
+        shadow.append(modal);
+        expect(press(outside, { key: '1' })).toBeNull();
+        const inside = makePad(true, modal);
+        expect(press(inside, { key: '1' })).toEqual({ kind: 'digit', digit: '1' });
     });
 });
 
