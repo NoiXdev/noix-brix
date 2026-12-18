@@ -2269,6 +2269,8 @@ echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') byte
 #     `richEditorUpload`, the mention list, the table menu (and the menu family it draws) is in
 #     the static closure of the entry chunk, and the run time IS in a chunk of its own, so the check
 #     matches something;
+#     the merge fields' run time, their Field menu and a consumer's toolbar menu are held the same
+#     way, because the two menus draw the menu family, which must stay out of the entry chunk too;
 #   - hold no lint gutter in the entry chunk's static closure: the lint witness, which only the
 #     family's diagnostics path reaches, is in a chunk loaded by `import()` if anywhere. The manifest
 #     declares neither `@codemirror/lint` nor `@tiptap/pm`, but both arrive in the store through
@@ -2283,6 +2285,9 @@ echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') byte
 #     is no regression at all.)
 #   - a used import of `./RichEditorMentionList` at the top of the React `RichEditor.tsx`: the
 #     React build failed on the entry-chunk check the same way.
+# And once on 2026-12-18: a used import of `./RichEditorActionMenu.vue` at the top of the Vue
+# `RichEditor.vue` failed the Vue build on the entry-chunk check, which named the action menu and
+# the seven modules of the menu family it pulled in.
 # The type checks do not catch the second and third: the run time's specifiers carry `@ts-ignore`.
 step "building each editor door without its optional libraries, and type-checking it"
 plain_editor_check() {
@@ -2308,7 +2313,7 @@ const presetsByImportOnly = {
         }
     },
     generateBundle(_options, bundle) {
-        const own = /[\/]@noix-dev[\/]brix-(vue|react)[\/].*[\/](rich-editor[\/](presetRuntime|richEditorUpload|RichEditorMentionList|RichEditorTableMenu|tableMenu)\.|menu[\/])/;
+        const own = /[\/]@noix-dev[\/]brix-(vue|react)[\/].*[\/](rich-editor[\/](presetRuntime|richEditorUpload|RichEditorMentionList|RichEditorTableMenu|tableMenu|mergeFieldRuntime|RichEditorFieldMenu|RichEditorActionMenu)\.|menu[\/])/;
         const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
         const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
         const runtime = chunks.filter((chunk) =>

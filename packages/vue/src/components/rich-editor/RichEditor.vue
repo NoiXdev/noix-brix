@@ -28,7 +28,7 @@ import {
     RICH_MENTION_RULES,
     RICH_MERGE_FIELD_RULES,
 } from '../prose/contentRules';
-import type { RichEditorAction } from './action';
+import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from './action';
 import { editorKit, roundTrips } from './kit';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
@@ -183,9 +183,10 @@ const props = defineProps<
          * array order, with the toolbar's look. Live. A press calls `run` with the running editor and
          * does not focus it first: an action that wants the caret back chains `.focus()` itself.
          * `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after
-         * every transaction.
+         * every transaction. An action with `items` (`RichEditorMenuAction`) opens a menu of its own
+         * rows instead of running, and its module is loaded the first time one is given.
          */
-        toolbarActions?: readonly RichEditorAction[];
+        toolbarActions?: readonly (RichEditorAction | RichEditorMenuAction)[];
         /**
          * Draws the invalid edge on the box and sets `aria-invalid="true"` on the editable area, over
          * whatever `contentAttributes` says. An `aria-invalid` given only through
@@ -545,6 +546,20 @@ const groups: ToolbarTool[][] = richEditorToolbar(features).map((group) =>
 
 const actions = computed(() => props.toolbarActions ?? []);
 
+// The menu an action with `items` opens, loaded by `import()` the first time one is given, so an
+// editor without one bundles none of it and none of the menu family.
+const actionMenu = shallowRef<typeof import('./RichEditorActionMenu.vue').default | undefined>();
+watch(
+    () => actions.value.some(isMenuAction),
+    (wanted) => {
+        if (!wanted || actionMenu.value !== undefined) return;
+        void import('./RichEditorActionMenu.vue').then((loaded) => {
+            if (!unmounted) actionMenu.value = loaded.default;
+        });
+    },
+    { immediate: true },
+);
+
 // Today's six draw on one line; a list or the consumer's buttons may not fit, and the box's
 // `overflow-hidden` would cut what does not.
 const wraps = computed(() => features !== undefined || actions.value.length > 0);
@@ -703,7 +718,7 @@ const active = computed(() => {
             actions.value.map((action) => [
                 action.key,
                 [
-                    action.isActive === undefined
+                    isMenuAction(action) || action.isActive === undefined
                         ? undefined
                         : current !== undefined && action.isActive(current),
                     current !== undefined && (action.isDisabled?.(current) ?? false),
@@ -848,8 +863,8 @@ function press(tool: ToolbarTool): void {
 }
 
 /** A consumer's button: `run` with the running editor, and nothing without one. */
-function pressAction(action: RichEditorAction): void {
-    if (held.value) return;
+function pressAction(action: RichEditorAction | RichEditorMenuAction): void {
+    if (held.value || isMenuAction(action)) return;
     const current = running();
     if (current !== undefined) action.run(current);
 }
@@ -1035,23 +1050,48 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                 aria-hidden="true"
                 class="bg-input mx-1 h-4 w-px"
             />
-            <Button
-                v-for="action in actions"
-                :key="action.key"
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                :class="TOOL_CLASS"
-                data-testid="rich-editor-action"
-                :data-action="action.key"
-                :data-active="active.actions[action.key]?.[0]"
-                :aria-pressed="active.actions[action.key]?.[0]"
-                :disabled="held || (active.actions[action.key]?.[1] ?? false)"
-                :aria-label="action.label"
-                @click="pressAction(action)"
-            >
-                <component :is="action.icon" />
-            </Button>
+            <template v-for="action in actions" :key="action.key">
+                <component
+                    :is="actionMenu"
+                    v-if="isMenuAction(action) && actionMenu"
+                    :action="action"
+                    :editor="held ? undefined : editor"
+                    :transactions="transactions"
+                    :disabled="held || (active.actions[action.key]?.[1] ?? false)"
+                    :tool-class="TOOL_CLASS"
+                />
+                <!-- An action with `items` before its menu has arrived: the same look, disabled. -->
+                <Button
+                    v-else-if="isMenuAction(action)"
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    :class="TOOL_CLASS"
+                    data-testid="rich-editor-action"
+                    :data-action="action.key"
+                    aria-haspopup="menu"
+                    disabled
+                    :aria-label="action.label"
+                >
+                    <component :is="action.icon" />
+                </Button>
+                <Button
+                    v-else
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    :class="TOOL_CLASS"
+                    data-testid="rich-editor-action"
+                    :data-action="action.key"
+                    :data-active="active.actions[action.key]?.[0]"
+                    :aria-pressed="active.actions[action.key]?.[0]"
+                    :disabled="held || (active.actions[action.key]?.[1] ?? false)"
+                    :aria-label="action.label"
+                    @click="pressAction(action)"
+                >
+                    <component :is="action.icon" />
+                </Button>
+            </template>
         </div>
         <EditorContent data-testid="rich-editor-content" :editor="editor" />
         <component

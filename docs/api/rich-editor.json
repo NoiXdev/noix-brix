@@ -76,10 +76,10 @@
           },
           {
             "name": "toolbarActions",
-            "type": "readonly RichEditorAction[]",
+            "type": "readonly (RichEditorAction | RichEditorMenuAction)[]",
             "required": false,
             "default": null,
-            "description": "The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in array order, with the toolbar's look. Live. A press calls `run` with the running editor and does not focus it first: an action that wants the caret back chains `.focus()` itself. `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after every transaction.",
+            "description": "The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in array order, with the toolbar's look. Live. A press calls `run` with the running editor and does not focus it first: an action that wants the caret back chains `.focus()` itself. `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after every transaction. An action with `items` (`RichEditorMenuAction`) opens a menu of its own rows instead of running, and its module is loaded the first time one is given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -241,6 +241,8 @@
     ],
     "types": [
       "RichEditorAction",
+      "RichEditorMenuAction",
+      "RichEditorMenuItem",
       "RichEditorMentionItem",
       "RichEditorMentions",
       "RichEditorMergeFields",
@@ -334,7 +336,7 @@
           },
           {
             "name": "toolbarActions",
-            "type": "readonly RichEditorAction[]",
+            "type": "readonly (RichEditorAction | RichEditorMenuAction)[]",
             "required": false,
             "default": null,
             "description": "The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in array order, with the toolbar's look. Live. A press calls `run` with the running editor and does not focus it first: an action that wants the caret back chains `.focus()` itself. `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after every transaction.",
@@ -533,6 +535,8 @@
     ],
     "types": [
       "RichEditorAction",
+      "RichEditorMenuAction",
+      "RichEditorMenuItem",
       "RichEditorMentionItem",
       "RichEditorMentions",
       "RichEditorMergeFields",

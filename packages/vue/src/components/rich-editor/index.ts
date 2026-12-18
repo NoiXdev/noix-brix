@@ -12,7 +12,7 @@
 // family asks for a URL and is of no use without it — exporting it would publish a surface
 // nobody asked for, and one that reaches the library through nothing but its sibling.
 export { default as RichEditor } from './RichEditor.vue';
-export type { RichEditorAction } from './action';
+export type { RichEditorAction, RichEditorMenuAction, RichEditorMenuItem } from './action';
 export type {
     RichEditorMentionItem,
     RichEditorMentions,

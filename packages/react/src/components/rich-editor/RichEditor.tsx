@@ -39,7 +39,7 @@ import {
     RICH_MENTION_RULES,
     RICH_MERGE_FIELD_RULES,
 } from '../prose/contentRules';
-import type { RichEditorAction } from './action';
+import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from './action';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
 import {
     createMentionBridge,
@@ -156,7 +156,7 @@ type RichEditorProps = Omit<
      * `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after
      * every transaction.
      */
-    toolbarActions?: readonly RichEditorAction[];
+    toolbarActions?: readonly (RichEditorAction | RichEditorMenuAction)[];
     /**
      * Draws the invalid edge on the box and sets `aria-invalid="true"` on the editable area, over
      * whatever `contentAttributes` says. An `aria-invalid` given only through
@@ -490,6 +490,22 @@ export function RichEditor({
         ),
     );
     const actions = toolbarActions ?? [];
+    // The menu an action with `items` opens, loaded by `import()` the first time one is given, so
+    // an editor without one bundles none of it and none of the menu family.
+    const [ActionMenu, setActionMenu] = useState<
+        typeof import('./RichEditorActionMenu').RichEditorActionMenu | undefined
+    >(undefined);
+    const wantsActionMenu = actions.some(isMenuAction);
+    useEffect(() => {
+        if (!wantsActionMenu || ActionMenu !== undefined) return undefined;
+        let live = true;
+        void import('./RichEditorActionMenu').then((loaded) => {
+            if (live) setActionMenu(() => loaded.RichEditorActionMenu);
+        });
+        return () => {
+            live = false;
+        };
+    }, [wantsActionMenu, ActionMenu]);
     // Today's six draw on one line; a list or the consumer's buttons may not fit, and the box's
     // `overflow-hidden` would cut what does not.
     const wraps = features !== undefined || actions.length > 0;
@@ -875,11 +891,15 @@ export function RichEditor({
     }, [editor, transactions, groups]);
 
     /** Per consumer action: `[pressed, disabled]`, `pressed` undefined for a plain button. */
-    function actionState(action: RichEditorAction): [boolean | undefined, boolean] {
+    function actionState(
+        action: RichEditorAction | RichEditorMenuAction,
+    ): [boolean | undefined, boolean] {
         // Read again on every render, which a transaction causes.
         void transactions;
         return [
-            action.isActive === undefined ? undefined : editor != null && action.isActive(editor),
+            isMenuAction(action) || action.isActive === undefined
+                ? undefined
+                : editor != null && action.isActive(editor),
             editor != null && (action.isDisabled?.(editor) ?? false),
         ];
     }
@@ -1061,6 +1081,33 @@ export function RichEditor({
                     ) : null}
                     {actions.map((action) => {
                         const [pressed, disabled] = actionState(action);
+                        if (isMenuAction(action)) {
+                            return ActionMenu === undefined ? (
+                                // Before its menu has arrived: the same look, disabled.
+                                <Button
+                                    key={action.key}
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className={TOOL_CLASS}
+                                    data-testid="rich-editor-action"
+                                    data-action={action.key}
+                                    aria-haspopup="menu"
+                                    disabled
+                                    aria-label={action.label}
+                                >
+                                    {action.icon}
+                                </Button>
+                            ) : (
+                                <ActionMenu
+                                    key={action.key}
+                                    action={action}
+                                    editor={held ? null : editor}
+                                    disabled={held || disabled}
+                                    toolClass={TOOL_CLASS}
+                                />
+                            );
+                        }
                         return (
                             <Button
                                 key={action.key}
