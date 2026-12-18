@@ -7149,8 +7149,8 @@ tone were re-checked in `badge/index.ts` before the leading mark restated them, 
 
 ## Stage 13: availability grid (`stage-13-availability-grid.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
-built since (in both packages on 2026-12-18; as built below)**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
 per person or resource across the hours of one or more days, the caller supplying every block and
 any suggestion, in the barrel with its time maths from core only, importing no date library; a
 block drawn in its tone's dot fill at full strength (A); busy in the neutral tone (A); the meeting range's 10% wash in the head band only, across the rows two 2px `--primary` edges
@@ -7285,8 +7285,8 @@ lands.
 
 ## Stage 13: chat (`stage-13-chat.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
-built since (in both packages on 2026-12-18; as built below)**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
 `ChatStream` and `ChatMessage` in the barrel, `ChatComposer` behind its own door, `chat-composer`,
 because it is a rich editor (1); own messages as rows marked by a 3px `--primary` edge and the
 delivery state, not bubbles (2A); `role="log"` with `aria-live="off"` and one polite status the
@@ -7373,8 +7373,8 @@ land.
 
 ## Stage 13: message reader (`stage-13-message-reader.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
-built since (in both packages on 2026-12-18; as built below)**: a new family, `message-reader`, in both packages, exporting `MessageHeader` and
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `message-reader`, in both packages, exporting `MessageHeader` and
 `MessageBody` with no wrapper (1). The body draws a message's HTML or plain text in a frame
 sandboxed with `allow-same-origin` alone, which runs nothing, with no prop to change the flags;
 links are caught and opened by the page with `noopener,noreferrer` after the caller has seen them,
@@ -7403,8 +7403,8 @@ lands.
 
 ## Stage 13: recurrence field (`stage-13-recurrence-field.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
-built since (in both packages on 2026-12-18; as built below)**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
 its own door because its last date is a `DatePicker`, editing a subset of the RFC 5545 repeat rule.
 A select of presets that follow from the start, composed from the select's parts, with "Custom…"
 opening the builder in a dialog, a sheet below `md` (1A); the rule read, written and described in
