@@ -198,7 +198,7 @@
           {
             "name": "event-content",
             "props": "CalendarEventScope",
-            "description": "In place of an event's title, in every view and in the \"+n more\" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title."
+            "description": "In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the \"+n more\" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title."
           }
         ],
         "exposed": []

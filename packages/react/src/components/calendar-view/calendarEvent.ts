@@ -49,10 +49,10 @@ export interface CalendarRange {
 
 /**
  * The kind of element an event is drawn as, its `data-kind`: a month's row, a bar's piece, a
- * block of the week's hours, or an agenda row. A "+n more" list's rows are `'timed'`, and the
+ * block of the week's hours, an agenda row, or a row of the compact presentation's day list. A "+n more" list's rows are `'timed'`, and the
  * week's run-on titles `'bar'`.
  */
-export type CalendarEventKind = 'timed' | 'bar' | 'block' | 'agenda';
+export type CalendarEventKind = 'timed' | 'bar' | 'block' | 'agenda' | 'day';
 
 /** What `event-content` is given: the event, the view, the day it is drawn on, and its kind. */
 export interface CalendarEventScope {
@@ -88,6 +88,8 @@ export interface CalendarDayListRow {
     name: string;
     /** The part's time, as `calendarPieceTime` prints it. */
     time: string;
+    /** The event's address from `eventHref`, when the row is a link. */
+    href?: string;
     /** The tone's name (`data-tone`), its dot class and, for a tone that owns one, its style. */
     tone: string;
     dot: string;

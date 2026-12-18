@@ -35,6 +35,7 @@ function draw(props: Partial<ComponentProps<typeof CalendarDayList>> = {}) {
     const view = render(
         <CalendarDayList
             day="2026-12-10"
+            view="month"
             heading="Thursday 10 December"
             today
             todayLabel="Today"
@@ -91,6 +92,22 @@ describe('CalendarDayList', () => {
         expect(status.textContent).toBe('On the bench');
     });
 
+    it("draws a row with href as a link with the row's look, and opens nothing", () => {
+        const { onOpen } = draw({ rows: [{ ...rows[0]!, href: '#w-1042' }] });
+        const link = row();
+        expect(link.tagName).toBe('A');
+        expect(link.getAttribute('href')).toBe('#w-1042');
+        expect(link.hasAttribute('type')).toBe(false);
+        expect(link.className).toBe(CALENDAR_DAY_ROW);
+        link.click();
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it("draws the caller's content in place of the title, with kind day", () => {
+        draw({ eventContent: (scope) => <b>{`${scope.kind}:${String(scope.event.id)}`}</b> });
+        expect(row().children[1]!.textContent).toBe('day:wheel');
+    });
+
     it("opens a row's event on a press", () => {
         const { onOpen } = draw();
         row().click();
@@ -104,6 +121,7 @@ describe('CalendarDayList', () => {
                 <button data-slot="calendar-view-strip-day" aria-pressed="true" id="chosen" />
                 <CalendarDayList
                     day="2026-12-10"
+                    view="month"
                     heading="Thursday 10 December"
                     today={false}
                     todayLabel="Today"

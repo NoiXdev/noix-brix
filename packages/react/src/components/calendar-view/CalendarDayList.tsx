@@ -1,8 +1,15 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { useLinkDoor } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { Badge } from '../badge';
 import { EmptyState } from '../empty-state';
-import type { CalendarDayListRow, CalendarEvent } from './calendarEvent';
+import type {
+    CalendarDayListRow,
+    CalendarEvent,
+    CalendarEventScope,
+    CalendarViewName,
+} from './calendarEvent';
 import {
     CALENDAR_AGENDA_DAY,
     CALENDAR_AGENDA_DOT,
@@ -41,12 +48,17 @@ function onRowKeyDown(event: KeyboardEvent<HTMLElement>): void {
 /**
  * Private. The compact presentation's list of the chosen day: a heading with the day's name (and
  * the Today badge on today), then one two-line button per event's part of the day, its dot, its
- * title over its time and `eventStatus` at its end, inside the button; or the empty state, under
- * the same heading. A press, Enter or Space opens the event (`onOpen`); a held Enter acts once,
- * and Escape returns to the strip's chosen day.
+ * title (or the caller's `eventContent`) over its time and `eventStatus` at its end, inside the
+ * button; or the empty state, under the same heading. A press, Enter or Space opens the event
+ * (`onOpen`). A row with `href` is a link through the application's link door instead (an in-app
+ * path, with `onNavigate` over the door), with the button's attributes and classes, and opens
+ * nothing. A held Enter acts once, and Escape returns to the strip's chosen day.
  */
 export function CalendarDayList({
     day,
+    view,
+    eventContent,
+    onNavigate,
     heading,
     today,
     todayLabel,
@@ -60,6 +72,12 @@ export function CalendarDayList({
 }: {
     /** The chosen day, 'YYYY-MM-DD'. */
     day: string;
+    /** The caller's view, for `eventContent`'s scope. */
+    view: CalendarViewName;
+    /** In place of a row's title: a node, or a function of the scope; `null` draws the title. */
+    eventContent?: ReactNode | ((scope: CalendarEventScope) => ReactNode);
+    /** Called for a plain primary press on a linked row whose address is an in-app path. */
+    onNavigate?: LinkNavigate;
     /** The day's name: "Thursday 10 December". */
     heading: string;
     /** The day is today: the heading carries the Today badge. */
@@ -77,6 +95,7 @@ export function CalendarDayList({
     /** A row was pressed, or Enter or Space on it: the caller's own event. */
     onOpen: (event: CalendarEvent) => void;
 }) {
+    const linkDoor = useLinkDoor();
     return (
         <div data-slot="calendar-view-day-list" data-day={day} className={CALENDAR_DAY_LIST}>
             <HeadingTag className={cn(CALENDAR_AGENDA_DAY, CALENDAR_DAY_LIST_HEADING)}>
@@ -87,41 +106,61 @@ export function CalendarDayList({
                 <EmptyState title={emptyTitle} titleAs={emptyTitleAs} description={emptyText} />
             ) : (
                 <ol className={CALENDAR_AGENDA_LIST}>
-                    {rows.map((row) => (
-                        <li key={row.key}>
-                            <button
-                                type="button"
-                                data-slot="calendar-view-event"
-                                data-kind="day"
-                                data-tone={row.tone}
-                                data-event={String(row.event.id)}
-                                aria-label={row.name}
-                                className={CALENDAR_DAY_ROW}
-                                onClick={() => onOpen(row.event)}
-                                onKeyDown={onRowKeyDown}
-                            >
-                                <span
-                                    className={cn(
-                                        CALENDAR_AGENDA_DOT,
-                                        CALENDAR_DAY_ROW_DOT,
-                                        row.dot,
-                                    )}
-                                    style={row.style}
-                                />
-                                <span className={CALENDAR_DAY_ROW_TITLE}>{row.event.title}</span>
-                                <span className={cn(CALENDAR_AGENDA_TIME, CALENDAR_DAY_ROW_TIME)}>
-                                    {row.time}
-                                </span>
-                                {eventStatus === undefined ? null : (
-                                    <span className={CALENDAR_DAY_ROW_STATUS}>
-                                        {typeof eventStatus === 'function'
-                                            ? eventStatus({ event: row.event })
-                                            : eventStatus}
+                    {rows.map((row) => {
+                        const link =
+                            row.href === undefined
+                                ? null
+                                : linkDoor(row.href, { onNavigate, pathOnly: true });
+                        const Root = link === null ? 'button' : link.as;
+                        const content =
+                            eventContent === undefined
+                                ? undefined
+                                : typeof eventContent === 'function'
+                                  ? eventContent({ event: row.event, view, day, kind: 'day' })
+                                  : eventContent;
+                        return (
+                            <li key={row.key}>
+                                <Root
+                                    {...(link === null ? { type: 'button' } : link.props)}
+                                    data-slot="calendar-view-event"
+                                    data-kind="day"
+                                    data-tone={row.tone}
+                                    data-event={String(row.event.id)}
+                                    aria-label={row.name}
+                                    className={CALENDAR_DAY_ROW}
+                                    onClick={(press: MouseEvent<HTMLElement>) => {
+                                        if (link === null) onOpen(row.event);
+                                        else link.follow(press);
+                                    }}
+                                    onKeyDown={onRowKeyDown}
+                                >
+                                    <span
+                                        className={cn(
+                                            CALENDAR_AGENDA_DOT,
+                                            CALENDAR_DAY_ROW_DOT,
+                                            row.dot,
+                                        )}
+                                        style={row.style}
+                                    />
+                                    <span className={CALENDAR_DAY_ROW_TITLE}>
+                                        {content ?? row.event.title}
                                     </span>
-                                )}
-                            </button>
-                        </li>
-                    ))}
+                                    <span
+                                        className={cn(CALENDAR_AGENDA_TIME, CALENDAR_DAY_ROW_TIME)}
+                                    >
+                                        {row.time}
+                                    </span>
+                                    {eventStatus === undefined ? null : (
+                                        <span className={CALENDAR_DAY_ROW_STATUS}>
+                                            {typeof eventStatus === 'function'
+                                                ? eventStatus({ event: row.event })
+                                                : eventStatus}
+                                        </span>
+                                    )}
+                                </Root>
+                            </li>
+                        );
+                    })}
                 </ol>
             )}
         </div>

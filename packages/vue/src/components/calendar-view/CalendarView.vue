@@ -220,7 +220,7 @@ declare const process: { env: { NODE_ENV?: string } };
  * Its look, its place in the Tab order and Escape are the button's.
  *
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
- * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
+ * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
  */
 const props = withDefaults(
     defineProps<
@@ -845,6 +845,7 @@ const dayRows = computed<CalendarDayListRow[]>(() =>
             event: piece.event,
             name: eventName(piece.event, date.value, piece),
             time: calendarPieceTime(piece, text.value, labels.value.calendarViewAllDay),
+            href: hrefOf(piece.event),
             tone: name,
             dot,
             style,
@@ -960,6 +961,8 @@ const emptyText = computed(() =>
             />
             <CalendarDayList
                 :day="date"
+                :view="view"
+                :content="$slots['event-content'] ? drawContent : undefined"
                 :heading="text.dayName(date)"
                 :today="date === today"
                 :today-label="labels.calendarViewTodayLabel"

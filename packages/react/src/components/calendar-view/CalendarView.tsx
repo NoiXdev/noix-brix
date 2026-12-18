@@ -1041,6 +1041,7 @@ export function CalendarView({
             event: piece.event,
             name: eventName(piece.event, date, piece),
             time: calendarPieceTime(piece, text, allDay),
+            href: hrefOf(piece.event),
             tone: name,
             dot,
             style,
@@ -1172,6 +1173,9 @@ export function CalendarView({
                     />
                     <CalendarDayList
                         day={date}
+                        view={view}
+                        eventContent={eventContent}
+                        onNavigate={navigate}
                         heading={text.dayName(date)}
                         today={date === today}
                         todayLabel={labels.calendarViewTodayLabel}

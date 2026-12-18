@@ -326,6 +326,62 @@ describe('CalendarView, compact', () => {
         expect(document.activeElement).toBe(outside);
     });
 
+    it("draws event-content in a compact row's title, with kind day", () => {
+        const scopes: unknown[] = [];
+        const w = draw(
+            { date: '2026-12-09', view: 'week' },
+            {
+                'event-content': (scope: { event: CalendarEvent }) => {
+                    scopes.push(scope);
+                    return h('b', `#${String(scope.event.id)}`);
+                },
+            },
+        );
+        const wheel = rows(w).find((r) => r.attributes('data-event') === 'wheel')!;
+        expect(wheel.get('b').text()).toBe('#wheel');
+        expect(wheel.text()).not.toContain('Wheel build');
+        expect(scopes).toContainEqual({
+            event: events[1],
+            view: 'week',
+            day: '2026-12-09',
+            kind: 'day',
+        });
+    });
+
+    it("extends a compact row's name with eventLabel", () => {
+        const w = draw({
+            date: '2026-12-09',
+            eventLabel: ({ name, day }: { name: string; day: string }) => `${name} (${day})`,
+        });
+        const wheel = rows(w).find((r) => r.attributes('data-event') === 'wheel')!;
+        expect(wheel.attributes('aria-label')).toMatch(/On the bench \(2026-12-09\)$/);
+    });
+
+    it("draws a linked compact row as an anchor with the row's look, and emits no event-open", async () => {
+        const w = draw({
+            date: '2026-12-09',
+            eventHref: (event: CalendarEvent) => (event.id === 'wheel' ? '#w-1042' : undefined),
+        });
+        const wheel = rows(w).find((r) => r.attributes('data-event') === 'wheel')!;
+        const plain = rows(w).find((r) => r.attributes('data-event') === 'service')!;
+        expect(wheel.element.tagName).toBe('A');
+        expect(wheel.attributes('href')).toBe('#w-1042');
+        expect(wheel.attributes('type')).toBeUndefined();
+        expect(wheel.attributes('data-kind')).toBe('day');
+        expect(wheel.classes()).toEqual(plain.classes());
+        await wheel.trigger('click');
+        expect(w.emitted('event-open')).toBeUndefined();
+    });
+
+    it('returns to the chosen day on Escape from a linked row', async () => {
+        const w = draw({ date: '2026-12-09', eventHref: () => '#w-1042' });
+        const row = rows(w)[0]!;
+        expect(row.element.tagName).toBe('A');
+        (row.element as HTMLElement).focus();
+        await row.trigger('keydown', { key: 'Escape' });
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-09');
+    });
+
     it('shows the week number beside the title in compact with weekNumbers', () => {
         const w = draw({ weekNumbers: true });
         expect(w.text()).toContain('Week 50');

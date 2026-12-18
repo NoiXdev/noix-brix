@@ -39,6 +39,7 @@ function draw(props: Record<string, unknown> = {}, slots: Record<string, unknown
     wrapper = mount(CalendarDayList, {
         props: {
             day: '2026-12-10',
+            view: 'month',
             heading: 'Thursday 10 December',
             today: true,
             todayLabel: 'Today',
@@ -92,6 +93,25 @@ describe('CalendarDayList', () => {
         expect(status.textContent).toBe('On the bench');
     });
 
+    it("draws a row with href as a link with the row's look, and opens nothing", () => {
+        const w = draw({ rows: [{ ...rows[0]!, href: '#w-1042' }] });
+        const link = row();
+        expect(link.tagName).toBe('A');
+        expect(link.getAttribute('href')).toBe('#w-1042');
+        expect(link.hasAttribute('type')).toBe(false);
+        expect(link.className).toBe(CALENDAR_DAY_ROW);
+        link.click();
+        expect(w.emitted('open')).toBeUndefined();
+    });
+
+    it("draws the caller's content in place of the title, with kind day", () => {
+        draw({
+            content: (scope: { event: CalendarEvent; kind: string }) =>
+                h('b', `${scope.kind}:${String(scope.event.id)}`),
+        });
+        expect(row().children[1]!.textContent).toBe('day:wheel');
+    });
+
     it("opens a row's event on a press", () => {
         const w = draw();
         row().click();
@@ -108,6 +128,7 @@ describe('CalendarDayList', () => {
         wrapper = mount(CalendarDayList, {
             props: {
                 day: '2026-12-10',
+                view: 'month',
                 heading: 'Thursday 10 December',
                 today: false,
                 todayLabel: 'Today',
