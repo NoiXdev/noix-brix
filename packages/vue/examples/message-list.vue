@@ -17,12 +17,7 @@ const messages: MessageListItem[] = [
         subject: 'Cargo bike collection on Tuesday',
         date: '2026-12-17T12:00:00Z',
     },
-    {
-        key: 'm3',
-        sender: 'Lena Hartwig',
-        subject: 'Tandem wheel build',
-        date: '2026-11-30T09:15:00Z',
-    },
+    { key: 'm3', sender: 'Lena Hartwig', subject: 'Tandem wheel build', date: '2026-11-30' },
 ];
 const active = ref<string | number | null>(null);
 const selected = ref<(string | number)[]>([]);

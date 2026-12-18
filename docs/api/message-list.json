@@ -6,7 +6,7 @@
   "summary": "A dense list of messages, a listbox with one active row and a selection of several, with a head that a selection bar replaces and an end that loads more.",
   "playground": {
     "vue": "/message-list",
-    "react": null
+    "react": "/message-list"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -368,7 +368,437 @@
       }
     ],
     "types": ["MessageListItem"],
-    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { MessageList, type MessageListItem } from '@noix-dev/brix-vue';\n\nconst messages: MessageListItem[] = [\n    {\n        key: 'm1',\n        sender: 'Mara Linden',\n        subject: 'Gravel bike: chain still skipping',\n        preview: 'On the first climb the chain jumped twice.',\n        date: '2026-12-18T08:42:00Z',\n        unread: true,\n    },\n    {\n        key: 'm2',\n        sender: 'Hannah Voss',\n        subject: 'Cargo bike collection on Tuesday',\n        date: '2026-12-17T12:00:00Z',\n    },\n    {\n        key: 'm3',\n        sender: 'Lena Hartwig',\n        subject: 'Tandem wheel build',\n        date: '2026-11-30T09:15:00Z',\n    },\n];\nconst active = ref<string | number | null>(null);\nconst selected = ref<(string | number)[]>([]);\nconst opened = ref<string | number | null>(null);\n</script>\n\n<template>\n    <MessageList\n        v-model:active=\"active\"\n        v-model:selected=\"selected\"\n        label=\"Workshop\"\n        :messages=\"messages\"\n        @open=\"(key) => (opened = key)\"\n    />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { MessageList, type MessageListItem } from '@noix-dev/brix-vue';\n\nconst messages: MessageListItem[] = [\n    {\n        key: 'm1',\n        sender: 'Mara Linden',\n        subject: 'Gravel bike: chain still skipping',\n        preview: 'On the first climb the chain jumped twice.',\n        date: '2026-12-18T08:42:00Z',\n        unread: true,\n    },\n    {\n        key: 'm2',\n        sender: 'Hannah Voss',\n        subject: 'Cargo bike collection on Tuesday',\n        date: '2026-12-17T12:00:00Z',\n    },\n    { key: 'm3', sender: 'Lena Hartwig', subject: 'Tandem wheel build', date: '2026-11-30' },\n];\nconst active = ref<string | number | null>(null);\nconst selected = ref<(string | number)[]>([]);\nconst opened = ref<string | number | null>(null);\n</script>\n\n<template>\n    <MessageList\n        v-model:active=\"active\"\n        v-model:selected=\"selected\"\n        label=\"Workshop\"\n        :messages=\"messages\"\n        @open=\"(key) => (opened = key)\"\n    />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MessageList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A dense list of messages: each row the sender, the subject, a one-line preview and a date, with markers for unread, flagged, attachments, answered or forwarded and a thread count. It is a listbox with one tab stop: one **active** row, the one a reader beside it shows (`active`, the listbox's `aria-activedescendant`), and a **selection** of several rows (`selected`, each row's `aria-selected`), which are two different things.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The listbox's name: the folder, \"Inbox\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "messages",
+            "type": "MessageListItem[]",
+            "required": true,
+            "default": null,
+            "description": "The loaded messages, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "active",
+            "type": "SelectionKey | null",
+            "required": false,
+            "default": null,
+            "description": "The key of the row the reader shows, or `null`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultActive",
+            "type": "SelectionKey | null",
+            "required": false,
+            "default": null,
+            "description": "The active row the list starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onActiveChange",
+            "type": "(key: SelectionKey | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Every change of the active row.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "SelectionKey[]",
+            "required": false,
+            "default": null,
+            "description": "The checked keys, in the order they were checked; keys not loaded are kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "SelectionKey[]",
+            "required": false,
+            "default": null,
+            "description": "The checked keys the list starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(keys: SelectionKey[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Every change of the checked keys.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "lines",
+            "type": "2 | 3",
+            "required": false,
+            "default": "3",
+            "description": "Two lines (the preview after the subject) or three (the preview on its own).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "faces",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws each message's face (`face`, else its sender's initials) before its lines.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The folder's size, when known: each row's `aria-setsize` and the end's count.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the end's Load more button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The next page is loading: the end's spinner, and `aria-busy` on the listbox.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadMoreError",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "The next page failed: the end's line (a string replaces it) and Try again.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "autoLoad",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Calls `onLoadMore` by itself, once per page, as the end scrolls into view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageSize",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The size of a page: the end then counts what Load more loads.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first load (skeleton rows), or with rows a reload (`aria-busy` only).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "The list failed to load; a string is the failed state's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The empty state's title; \"No messages\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The empty state's description; the empty state's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The present the dates are read against. Left out: the clock, read at render and mount.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag. Left out: the provided language, else the page's, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone the calendar day is read in. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatDate",
+            "type": "(date: Date, context: { now: Date; locale: string; timeZone?: string }) => string",
+            "required": false,
+            "default": null,
+            "description": "Replaces a date's text; the `dateTime` stays the ISO value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "externalHead",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no head: the caller places `MessageListHead` where it wants.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpen",
+            "type": "(key: SelectionKey) => void",
+            "required": false,
+            "default": null,
+            "description": "Enter or a double press on a row: called with its key.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadMore",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The end's Load more or Try again, or with `autoLoad` the end scrolled into view.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The failed state's Try again, drawn only when this is given.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "head",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's head: a filter, a count, a sort. Hidden while rows are checked.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "selectionActions",
+            "type": "MessageListSelectionActions",
+            "required": false,
+            "default": null,
+            "description": "The caller's bulk actions, drawn in the selection bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectionNote",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The note under the bar, drawn while every loaded row is checked and more exist.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The empty state, in place of the built-in one.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MessageListHead",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The message list's head: a box that checks every loaded row, then the caller's head (a filter, a count, a sort), which a selection bar replaces in place while one row or more is checked: the count (\"3 selected\"), the caller's actions and a button that clears the selection. The box stays where it is through the swap, so a press on it keeps its focus. Under the bar the caller's note is drawn only while every loaded row is checked and more exist than are loaded.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "messages",
+            "type": "MessageListItem[]",
+            "required": true,
+            "default": null,
+            "description": "The loaded messages, as the list has them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "SelectionKey[]",
+            "required": false,
+            "default": null,
+            "description": "The checked keys, in the order they were checked; keys not loaded are kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "SelectionKey[]",
+            "required": false,
+            "default": null,
+            "description": "The checked keys the head starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(keys: SelectionKey[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Every change of the checked keys.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "hasMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether more messages exist than are loaded.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The folder's size, when the caller knows it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first load or a reload: the box is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "narrow",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the list is narrow (under 400px of its own width); handed to `selectionActions`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag for the count. Left out: the provided language, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "head",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's head: a filter, a count, a sort. Hidden while rows are checked.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "selectionActions",
+            "type": "MessageListSelectionActions",
+            "required": false,
+            "default": null,
+            "description": "The caller's bulk actions, drawn in the selection bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectionNote",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The note under the bar, drawn while every loaded row is checked and more exist.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["MessageListItem"],
+    "example": "import { useState } from 'react';\nimport { MessageList, type MessageListItem, type SelectionKey } from '@noix-dev/brix-react';\n\nconst MESSAGES: MessageListItem[] = [\n    {\n        key: 'm1',\n        sender: 'Mara Linden',\n        subject: 'Gravel bike: chain still skipping',\n        preview: 'On the first climb the chain jumped twice.',\n        date: '2026-12-18T08:42:00Z',\n        unread: true,\n    },\n    {\n        key: 'm2',\n        sender: 'Hannah Voss',\n        subject: 'Cargo bike collection on Tuesday',\n        date: '2026-12-17T12:00:00Z',\n    },\n    { key: 'm3', sender: 'Lena Hartwig', subject: 'Tandem wheel build', date: '2026-11-30' },\n];\n\nexport function Example() {\n    const [active, setActive] = useState<SelectionKey | null>(null);\n    const [selected, setSelected] = useState<SelectionKey[]>([]);\n    const [, setOpened] = useState<SelectionKey | null>(null);\n    return (\n        <MessageList\n            label=\"Workshop\"\n            messages={MESSAGES}\n            active={active}\n            onActiveChange={setActive}\n            selected={selected}\n            onSelectedChange={setSelected}\n            onOpen={setOpened}\n        />\n    );\n}\n"
+  }
 }

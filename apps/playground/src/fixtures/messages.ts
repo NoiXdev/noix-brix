@@ -1,4 +1,4 @@
-import type { MessageListItem } from '@noix-dev/brix-vue';
+import type { MessageListItem } from '@noix-dev/brix-core';
 
 /** The present the message list page reads its dates against, so they never drift. */
 export const MESSAGES_NOW = '2026-12-18T10:00:00Z';

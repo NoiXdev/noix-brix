@@ -61,6 +61,7 @@ import { KeycapView } from './views/KeycapView';
 import { SpinnerView } from './views/SpinnerView';
 import { SearchFieldView } from './views/SearchFieldView';
 import { FilterBarView } from './views/FilterBarView';
+import { MessageListView } from './views/MessageListView';
 import { LabelView } from './views/LabelView';
 import { MenuView } from './views/MenuView';
 import { MorphSelectView } from './views/MorphSelectView';
@@ -207,6 +208,7 @@ export const routes: FamilyRoute[] = [
     { path: '/spinner', family: 'spinner', view: SpinnerView },
     { path: '/search-field', family: 'search-field', view: SearchFieldView },
     { path: '/filter-bar', family: 'filter-bar', view: FilterBarView },
+    { path: '/message-list', family: 'message-list', view: MessageListView },
     { path: '/label', family: 'label', view: LabelView },
     { path: '/menu', family: 'menu', view: MenuView },
     { path: '/morph-select', family: 'morph-select', view: MorphSelectView },

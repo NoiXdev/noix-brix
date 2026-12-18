@@ -814,6 +814,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   button that carries `activeCount`; the count and Reset stay outside the fold.
   `ActiveFilters` draws each filter as a removable neutral chip (`onRemove(id)`); `ResultCount` is
   "12 of 137 jobs", which changes only when a number does.
+- `MessageList` and `MessageListHead`, with the type `MessageListItem`: a dense listbox of
+  messages, each row the sender, the subject, a preview and a date, with markers for unread,
+  flagged, attachments, answered or forwarded and a thread count. One row is `active`
+  (`onActiveChange`, `defaultActive`), the one a reader beside it shows, and several are
+  `selected` (`onSelectedChange`, `defaultSelected`) with Space, Shift and Ctrl or Cmd; Enter or a
+  double press calls `onOpen`. `MessageListHead` holds a box that checks every loaded row and the
+  caller's `head`, which a bar with `selectionActions` (a node or `({ selected, narrow }) => node`)
+  replaces while rows are checked. The end counts what is shown and calls `onLoadMore`, by its
+  button or with `autoLoad`; `loading`, `error` (with `onRetry`) and `empty` draw the other states.
+  With `externalHead` the list draws no head and the caller places `MessageListHead` itself.
 - `SearchField`: a search input in the field box, with a clear button while there is text. `value`
   with `defaultValue` and `onValueChange`; `onSearch` gets the query a quarter of a second after
   the last key (`debounce`), at once on Enter, and `''` at once when the text is cleared, by the
