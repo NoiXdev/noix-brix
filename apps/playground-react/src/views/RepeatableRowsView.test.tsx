@@ -62,4 +62,17 @@ describe('the repeatable rows page', () => {
         expect(ordered.querySelector('[data-slot="repeatable-rows-field-error"]')).toBeNull();
         expect(ordered.querySelector('[data-slot="repeatable-rows-detail-error"]')).not.toBeNull();
     });
+
+    it('names each row’s supplier switch apart', () => {
+        const { container } = render(<RepeatableRowsView />);
+        const ordered = container.querySelectorAll('[data-slot="repeatable-rows"]')[2]!;
+        const names = [...ordered.querySelectorAll('[role="switch"]')].map((control) =>
+            container.querySelector(`label[for="${control.id}"]`)!.textContent!.trim(),
+        );
+        expect(names).toEqual([
+            'Order from the supplier, row 1',
+            'Order from the supplier, row 2',
+            'Order from the supplier, row 3',
+        ]);
+    });
 });

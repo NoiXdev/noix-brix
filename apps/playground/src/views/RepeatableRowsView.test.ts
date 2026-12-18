@@ -65,4 +65,22 @@ describe('the repeatable rows page', () => {
         expect(ordered.find('[data-slot="repeatable-rows-field-error"]').exists()).toBe(false);
         expect(ordered.find('[data-slot="repeatable-rows-detail-error"]').exists()).toBe(true);
     });
+
+    it('names each row’s supplier switch apart', async () => {
+        const page = mount(RepeatableRowsView, { attachTo: document.body });
+        await flushPromises();
+        const ordered = page.findAll('[data-slot="repeatable-rows"]')[2]!;
+        const names = ordered
+            .findAll('[role="switch"]')
+            .map((control) =>
+                document
+                    .querySelector(`label[for="${control.attributes('id')}"]`)!
+                    .textContent!.trim(),
+            );
+        expect(names).toEqual([
+            'Order from the supplier, row 1',
+            'Order from the supplier, row 2',
+            'Order from the supplier, row 3',
+        ]);
+    });
 });

@@ -142,8 +142,11 @@ const props = withDefaults(
              * so hold it in state: an object literal built on every render re-shows them each time.
              */
             errors?: Readonly<Record<string | number, RowErrors>>;
-            /** Matches `errors` by this key instead of the row's index in the value. */
-            rowKey?: (row: T) => string;
+            /**
+             * Matches `errors` by this key instead of the row's index in the value. A number is compared
+             * as text, so a numeric id matches the key `errors` holds it under.
+             */
+            rowKey?: (row: T) => string | number;
             class?: string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
@@ -812,17 +815,22 @@ function onText(next: string | number): void {
 
 /**
  * A new `errors` object takes a snapshot: each entry is kept under the draft it names, with that
- * row's value, against the rows as the same update's value leaves them.
+ * row's value, against the rows as the same update's value leaves them. `follow` first, because a
+ * value given in the same update may not have reached the drafts yet; it reads `document`, so the
+ * setup's own snapshot below skips it (the drafts were just seeded from the value).
  */
-function snapshot(given: Readonly<Record<string | number, RowErrors>> | undefined): void {
-    follow(props.modelValue);
+function snapshot(
+    given: Readonly<Record<string | number, RowErrors>> | undefined,
+    followValue = true,
+): void {
+    if (followValue) follow(props.modelValue);
     const next = new Map<number, { errors: RowErrors; value: T }>();
     const listed = drafts.value.filter((draft) => inValue(draft.value));
     for (const [key, entry] of Object.entries(given ?? {})) {
         const rowKey = props.rowKey;
         const draft =
             rowKey !== undefined
-                ? listed.find((each) => rowKey(each.value) === key)
+                ? listed.find((each) => String(rowKey(each.value)) === key)
                 : /^(?:0|[1-9]\d*)$/.test(key)
                   ? listed[Number(key)]
                   : undefined;
@@ -832,7 +840,12 @@ function snapshot(given: Readonly<Record<string | number, RowErrors>> | undefine
     }
     serverErrors.value = next;
 }
-watch(() => props.errors, snapshot, { immediate: true });
+// In setup, also on a server: no `follow`, so nothing reads `document` on that path.
+snapshot(props.errors, false);
+watch(
+    () => props.errors,
+    (given) => snapshot(given),
+);
 // A row that left or changed drops its server messages for good; a move keeps them.
 watch(drafts, (list) => {
     const kept = new Map(serverErrors.value);

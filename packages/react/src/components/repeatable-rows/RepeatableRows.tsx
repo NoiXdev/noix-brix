@@ -101,8 +101,11 @@ export type RepeatableRowsProps<T> = Omit<
      * in state: an object literal built on every render re-shows them each time.
      */
     errors?: Readonly<Record<string | number, RowErrors>>;
-    /** Matches `errors` by this key instead of the row's index in the value. */
-    rowKey?: (row: T) => string;
+    /**
+     * Matches `errors` by this key instead of the row's index in the value. A number is compared
+     * as text, so a numeric id matches the key `errors` holds it under.
+     */
+    rowKey?: (row: T) => string | number;
     /** A row's controls, one per column, in the columns' order. */
     renderRow: (
         row: T,
@@ -337,7 +340,7 @@ export function RepeatableRows<T>({
         for (const [key, entry] of Object.entries(serverGiven ?? {})) {
             const draft =
                 rowKey !== undefined
-                    ? listed.find((each) => rowKey(each.value) === key)
+                    ? listed.find((each) => String(rowKey(each.value)) === key)
                     : WHOLE_NUMBER.test(key)
                       ? listed[Number(key)]
                       : undefined;

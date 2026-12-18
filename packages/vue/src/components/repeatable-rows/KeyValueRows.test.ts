@@ -107,4 +107,26 @@ describe('KeyValueRows', () => {
             'Line 2: a row needs a = between the name and the value.',
         );
     });
+
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no server errors and no row key, which RepeatableRows alone takes', () => {
+        const written: Partial<InstanceType<typeof KeyValueRows>['$props']>[] = [
+            // @ts-expect-error — the built-in pair takes no server messages
+            { errors: { 0: { fields: { key: 'Taken.' } } } },
+            // @ts-expect-error — the built-in pair takes no row key
+            { rowKey: (row: KeyValueRow) => row.key },
+        ];
+        expect(written).toHaveLength(2);
+    });
+
+    it('passes no server errors or row key on to the rows, given as attributes', async () => {
+        await make({
+            errors: { wheel: { fields: { key: 'Taken.' } }, 0: { fields: { key: 'Taken.' } } },
+            rowKey: (row: KeyValueRow) => row.key,
+            'row-key': (row: KeyValueRow) => row.key,
+        });
+        expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
+        expect(document.body.textContent).not.toContain('Taken.');
+        expect(document.querySelector('[errors], [rowkey], [row-key]')).toBeNull();
+    });
 });

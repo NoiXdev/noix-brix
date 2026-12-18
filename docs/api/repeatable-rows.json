@@ -166,10 +166,10 @@
           },
           {
             "name": "rowKey",
-            "type": "(row: T) => string",
+            "type": "(row: T) => string | number",
             "required": false,
             "default": "undefined",
-            "description": "Matches `errors` by this key instead of the row's index in the value.",
+            "description": "Matches `errors` by this key instead of the row's index in the value. A number is compared as text, so a numeric id matches the key `errors` holds it under.",
             "kind": "prop",
             "source": "brix"
           }
@@ -529,10 +529,10 @@
           },
           {
             "name": "rowKey",
-            "type": "(row: T) => string",
+            "type": "(row: T) => string | number",
             "required": false,
             "default": null,
-            "description": "Matches `errors` by this key instead of the row's index in the value.",
+            "description": "Matches `errors` by this key instead of the row's index in the value. A number is compared as text, so a numeric id matches the key `errors` holds it under.",
             "kind": "prop",
             "source": "brix"
           },
@@ -682,33 +682,6 @@
             "default": null,
             "description": "What the empty state says; the label contract's line when not given.",
             "kind": "prop",
-            "source": "brix"
-          },
-          {
-            "name": "errors",
-            "type": "Readonly<Record<string | number, RowErrors>>",
-            "required": false,
-            "default": null,
-            "description": "Messages a server gave, by the row's index in the value (or by `rowKey`), shown until that row changes. A new object shows its messages again and the same object does not, so hold it in state: an object literal built on every render re-shows them each time.",
-            "kind": "prop",
-            "source": "brix"
-          },
-          {
-            "name": "rowKey",
-            "type": "(row: T) => string",
-            "required": false,
-            "default": null,
-            "description": "Matches `errors` by this key instead of the row's index in the value.",
-            "kind": "prop",
-            "source": "brix"
-          },
-          {
-            "name": "renderDetails",
-            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string, label?: string) => RepeatableRowsField; }, ) => ReactNode",
-            "required": false,
-            "default": null,
-            "description": "A line under the row's cells, as wide as its columns: anything the row needs below them.",
-            "kind": "render",
             "source": "brix"
           },
           {

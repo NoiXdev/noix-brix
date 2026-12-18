@@ -207,7 +207,11 @@ export function RepeatableRowsView() {
                                                     }
                                                     size="sm"
                                                     side="start"
-                                                    label="Order from the supplier"
+                                                    label={
+                                                        field('order', 'Order from the supplier')[
+                                                            'aria-label'
+                                                        ]
+                                                    }
                                                 />
                                                 {row.order ? (
                                                     <Input

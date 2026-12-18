@@ -1033,4 +1033,45 @@ describe('RepeatableRows: details and server errors', () => {
         expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
         expect(document.body.textContent).not.toContain(STOCK);
     });
+
+    it('matches a numeric rowKey against the key as text', async () => {
+        await makeLines({
+            rowKey: (row: Line) => Number(row.qty),
+            errors: { 3: { fields: { qty: STOCK } } },
+        });
+        expect(textsOf(byName('Quantity, row 3'))).toEqual([STOCK]);
+        expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    });
+
+    it('keeps a server message with its row when a row above it is removed', async () => {
+        await makeLines({ errors: { 1: { fields: { qty: STOCK } } } });
+        await click(byName('Remove row 1: Brake pads'));
+        expect(lineEmitted.at(-1)!.map((line) => line.name)).toEqual(['Chain', 'Inner tube']);
+        expect(textsOf(byName('Quantity, row 1'))).toEqual([STOCK]);
+        expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('reads a new errors object against the value given in the same update', async () => {
+        const wrapper = await makeLines({ errors: { 1: { fields: { qty: STOCK } } } });
+        await wrapper.setProps({
+            start: [PARTS[1]!, PARTS[2]!],
+            rowsProps: { errors: { 1: { fields: { qty: 'Out of stock.' } } } },
+        });
+        await wait();
+        expect(rows()).toHaveLength(2);
+        expect(byName('Quantity, row 1').hasAttribute('aria-invalid')).toBe(false);
+        expect(textsOf(byName('Quantity, row 2'))).toEqual(['Out of stock.']);
+        expect(document.body.textContent).not.toContain(STOCK);
+    });
+
+    it("lets validate's row message win over the server's", async () => {
+        const validate = (list: Line[]): (RowErrors | undefined)[] =>
+            list.map((_, index) => (index === 1 ? { row: 'Check the row.' } : undefined));
+        await makeLines({
+            validate,
+            errors: { 1: { row: 'Ask the stockroom.', fields: { qty: STOCK } } },
+        });
+        expect(textsOf(byName('Quantity, row 2'))).toEqual([STOCK, 'Check the row.']);
+        expect(document.body.textContent).not.toContain('Ask the stockroom.');
+    });
 });

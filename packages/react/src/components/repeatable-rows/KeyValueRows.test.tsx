@@ -108,4 +108,17 @@ describe('KeyValueRows', () => {
             'Line 2: a row needs a = between the name and the value.',
         );
     });
+
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no server errors, row key or details line, which RepeatableRows alone takes', () => {
+        const written: Partial<KeyValueRowsProps>[] = [
+            // @ts-expect-error — the built-in pair takes no server messages
+            { errors: { 0: { fields: { key: 'Taken.' } } } },
+            // @ts-expect-error — the built-in pair takes no row key
+            { rowKey: (row: KeyValueRow) => row.key },
+            // @ts-expect-error — the built-in pair draws no details line
+            { renderDetails: () => null },
+        ];
+        expect(written).toHaveLength(3);
+    });
 });

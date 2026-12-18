@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { REPEATABLE_ROWS_LABELS, formatLabel } from '@noix-dev/brix-core';
-import { computed } from 'vue';
+import { computed, useAttrs } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { Input } from '../input';
@@ -67,6 +67,18 @@ const props = withDefaults(
     },
 );
 
+defineOptions({ inheritAttrs: false });
+
+/**
+ * The attributes handed on to the rows, less what only `RepeatableRows` takes: server messages and
+ * a row key are not the built-in pair's, and an attribute would otherwise reach them as props.
+ */
+const REFUSED = new Set(['errors', 'rowKey', 'row-key', 'rowkey']);
+const attrs = useAttrs();
+const passOn = computed(() =>
+    Object.fromEntries(Object.entries(attrs).filter(([key]) => !REFUSED.has(key))),
+);
+
 const emit = defineEmits<{
     /** The pairs after every change, without the empty ones unless `keepEmpty`. */
     (e: 'update:modelValue', rows: KeyValueRow[]): void;
@@ -106,6 +118,7 @@ const parse = (text: string) =>
         :empty-text="props.emptyText"
         :disabled="props.disabled"
         :class="props.class"
+        v-bind="passOn"
         @update:model-value="(rows: KeyValueRow[]) => emit('update:modelValue', rows)"
     >
         <template #row="{ row, update, field }">

@@ -46,7 +46,8 @@ function segmentsOf(rest: string): string[] | null {
  * a key of another path (or one that only starts with `path`), an `N` that is not a whole number
  * (`parts.x.qty`, `parts.-1.qty`, and `parts.1.5.qty`, whose field would start with a number), and
  * a malformed key. `path` is compared as text, never read as a pattern. The first message given
- * for a row or a field is kept.
+ * for a row or a field is kept, and a field named like a member every object inherits
+ * (`constructor`, `toString`, `__proto__`) is kept as an own property like any other.
  */
 export function rowErrorsFromPaths(
     messages: Readonly<Record<string, string | readonly string[]>>,
@@ -67,7 +68,17 @@ export function rowErrorsFromPaths(
             entry.row ??= message;
         } else {
             const fields = (entry.fields ??= {});
-            fields[field.join('.')] ??= message;
+            const name = field.join('.');
+            // Own properties only: a field named `constructor` or `toString` must not read the
+            // inherited member as a message already kept, and `__proto__` must not set the prototype.
+            if (!Object.hasOwn(fields, name)) {
+                Object.defineProperty(fields, name, {
+                    value: message,
+                    enumerable: true,
+                    writable: true,
+                    configurable: true,
+                });
+            }
         }
     }
     return result;

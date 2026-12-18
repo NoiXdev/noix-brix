@@ -74,4 +74,16 @@ describe('rowErrorsFromPaths', () => {
             ),
         ).toEqual({ 0: { fields: { qty: 'Too many.' } } });
     });
+
+    it.each(['constructor', 'toString', '__proto__'])(
+        'keeps a field named %s, which an inherited member must not hide',
+        (name) => {
+            const read = rowErrorsFromPaths({ [`parts.0.${name}`]: 'Pick one.' }, 'parts');
+            const fields = read[0]!.fields!;
+            expect(Object.hasOwn(fields, name)).toBe(true);
+            expect(Object.getOwnPropertyDescriptor(fields, name)!.value).toBe('Pick one.');
+            expect(Object.keys(fields)).toEqual([name]);
+            expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
+        },
+    );
 });

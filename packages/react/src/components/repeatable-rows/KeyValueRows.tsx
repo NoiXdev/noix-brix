@@ -7,7 +7,8 @@ import type { KeyValueRow } from './types';
 
 export type KeyValueRowsProps = Omit<
     RepeatableRowsProps<KeyValueRow>,
-    'create' | 'columns' | 'parse' | 'format' | 'renderRow'
+    // Server messages, a row key and a details line are `RepeatableRows`' alone.
+    'create' | 'columns' | 'parse' | 'format' | 'renderRow' | 'errors' | 'rowKey' | 'renderDetails'
 > & {
     /** The first column's heading; the label contract's "Name" when not given. */
     keyLabel?: string;

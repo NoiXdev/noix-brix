@@ -209,7 +209,11 @@ const required = ref<KeyValueRow[]>([]);
                                             :model-value="row.order"
                                             size="sm"
                                             side="start"
-                                            label="Order from the supplier"
+                                            :label="
+                                                field('order', 'Order from the supplier')[
+                                                    'aria-label'
+                                                ]
+                                            "
                                             @update:model-value="
                                                 (order: boolean) => update({ ...row, order })
                                             "
