@@ -28,4 +28,37 @@ describe('the card page', () => {
         });
         expect(names).toEqual(['Bench 1', 'Bench 2']);
     });
+
+    it('draws three link cards, each named by its heading', async () => {
+        const page = mount(CardView, { attachTo: document.body });
+        await flushPromises();
+        const links = [
+            ...document.querySelectorAll('[data-demo="link-cards"] [data-slot="card-link"]'),
+        ];
+        expect(links).toHaveLength(3);
+        expect(links.map((link) => link.closest('h3') !== null)).toEqual([true, true, true]);
+        expect(links.map((link) => link.textContent?.trim())).toEqual([
+            'Stat tile',
+            'Containers',
+            'Badge',
+        ]);
+        const hover = 'hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+        for (const card of document.querySelectorAll(
+            '[data-demo="link-cards"] [data-slot="card"]',
+        )) {
+            expect(card.classList.contains(hover)).toBe(true);
+        }
+        page.unmount();
+    });
+
+    it('keeps the action outside the link', async () => {
+        const page = mount(CardView, { attachTo: document.body });
+        await flushPromises();
+        const button = document.querySelector(
+            '[data-demo="link-cards"] [data-slot="card-action"] button',
+        )!;
+        expect(button).not.toBeNull();
+        expect(button.closest('[data-slot="card-link"]')).toBeNull();
+        page.unmount();
+    });
 });

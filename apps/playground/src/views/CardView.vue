@@ -29,6 +29,18 @@ const PHOTO_STAND_IN =
     "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='200'><rect width='640' height='200' fill='%23b4bdbd'/></svg>";
 
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
+/** The consumer's own arrow beside a link card's title; the card draws none of its own. */
+const ARROW = ['M5 12h14', 'm12 5 7 7-7 7'];
+
+const LINK_CARDS = [
+    { to: '/stat-tile', title: 'Stat tile', description: 'A number that matters, with its label.' },
+    {
+        to: '/containers',
+        title: 'Containers',
+        description: 'Boxes and sections that group a page.',
+    },
+    { to: '/badge', title: 'Badge', description: 'A short word in a tone.' },
+];
 </script>
 
 <template>
@@ -173,6 +185,53 @@ const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
                             <CardDescription>Drivetrain</CardDescription>
                         </CardHeader>
                         <CardContent>One job waiting for a chain from the shelf.</CardContent>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Link cards"
+                note="`to` makes the title a link that covers the card: one stop, named by the title,
+                      with the stat tile's hover ground and focus ring."
+            >
+                <div class="grid gap-4 sm:grid-cols-3" data-demo="link-cards">
+                    <Card
+                        v-for="(card, index) in LINK_CARDS"
+                        :key="card.to"
+                        size="sm"
+                        :to="card.to"
+                    >
+                        <CardHeader>
+                            <CardTitle as="h3">
+                                {{ card.title }}
+                                <svg
+                                    class="ms-1 inline size-3.5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path v-for="d in ARROW" :key="d" :d="d" />
+                                </svg>
+                            </CardTitle>
+                            <CardDescription>{{ card.description }}</CardDescription>
+                            <CardAction v-if="index === 0">
+                                <Button variant="ghost" size="icon-sm" aria-label="More actions">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        stroke-linecap="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path v-for="d in KEBAB" :key="d" :d="d" />
+                                    </svg>
+                                </Button>
+                            </CardAction>
+                        </CardHeader>
                     </Card>
                 </div>
             </DemoBlock>
