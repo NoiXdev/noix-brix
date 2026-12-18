@@ -2,6 +2,7 @@ export * from './cards';
 export * from './columns';
 export * from './panelId';
 export * from './rowActivation';
+export * from './rowDrag';
 export * from './rowKeys';
 export * from './selection';
 export * from './sort';

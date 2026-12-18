@@ -1970,11 +1970,25 @@
             "description": "The media query a data table's `cardsBelow` asks of the viewport. A breakpoint name gives \"narrower than\" it, `(max-width: <px - 1>px)`, so `cardsQuery('md')` is `(max-width: 767px)` and matches a phone; a string that starts with `(` is a media query of its own and is returned as given, so `(min-width: 0px)` matches at every width. Anything else throws a `TypeError` naming the accepted names, as `breakpointQuery` does. Touches neither `window` nor `document`."
           },
           {
+            "name": "defaultDragItems",
+            "kind": "function",
+            "signature": "(keys: readonly (string | number)[]) => DraggedItem[]",
+            "value": null,
+            "description": "The default payload items: each key as `{ id: String(key), kind: 'row', label: String(key) }`."
+          },
+          {
             "name": "defaultVisibleKeys",
             "kind": "function",
             "signature": "(columns: readonly DataTableColumn[]) => string[]",
             "value": null,
             "description": "The one definition of \"visible by default\", shared by the column menu's reset and by any per-user preference default a caller keeps: a column is on unless it opts out with `defaultVisible: false`, and an `alwaysVisible` column is on regardless (it cannot be hidden, so a reset must keep it)."
+          },
+          {
+            "name": "dragKeys",
+            "kind": "function",
+            "signature": "(key: string | number, selectedKeys: readonly (string | number)[] | undefined) => (string | number)[]",
+            "value": null,
+            "description": "The keys a drag from this row carries: the selection in its order when the row is chosen, else the row. The selection is taken whole, keys on no page the table shows included."
           },
           {
             "name": "headSelection",
@@ -2003,6 +2017,13 @@
             "signature": "(event: Event, row?: Node) => boolean",
             "value": null,
             "description": "Whether a click on a body row should activate the row (open it, expand it): true for a click on the plain cells, false for one on a genuine control, in the trailing actions cell or the selection cell, or while a text selection reaches into the row. A caller whose event's `currentTarget` is not the row, as with the native event a React handler hands on, passes the row as the second argument, or any text selection in the page blocks the press."
+          },
+          {
+            "name": "isRowDraggable",
+            "kind": "function",
+            "signature": "<T>(setting: RowDraggable<T> | undefined, row: T) => boolean",
+            "value": null,
+            "description": "Whether `row` can be dragged under `setting`; `undefined` and `false` say no, `true` says yes for every row, and a predicate is asked about this row. A data table calls it per row on every render, so a predicate should be cheap and pure."
           },
           {
             "name": "nextSort",
@@ -2102,6 +2123,7 @@
           "DataTableSortChoice",
           "DataTableSortEntry",
           "RowActivatable",
+          "RowDraggable",
           "RowKeyAction",
           "SelectionKey",
           "SortCycle",
@@ -2941,6 +2963,13 @@
             "description": "The labels the diff view family reads, with their English defaults."
           },
           {
+            "name": "DROP_AREA_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the drop area family reads, with their English defaults."
+          },
+          {
             "name": "DURATION_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3367,6 +3396,7 @@
           "DescriptionListLabels",
           "DialogLabels",
           "DiffViewLabels",
+          "DropAreaLabels",
           "DurationFieldLabels",
           "EmptyStateLabels",
           "FileUploadLabels",

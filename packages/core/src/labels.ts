@@ -25,6 +25,7 @@ import { DATE_TIME_PICKER_LABELS } from './labels/date-time-picker';
 import { DESCRIPTION_LIST_LABELS } from './labels/description-list';
 import { DIALOG_LABELS } from './labels/dialog';
 import { DIFF_VIEW_LABELS } from './labels/diff-view';
+import { DROP_AREA_LABELS } from './labels/drop-area';
 import { DURATION_FIELD_LABELS } from './labels/duration-field';
 import { EMPTY_STATE_LABELS } from './labels/empty-state';
 import { FILE_UPLOAD_LABELS } from './labels/file-upload';
@@ -1484,6 +1485,43 @@ export interface UiLabels {
     treeNavSum: string;
     /** Read after a shut tree section's heading, for the count of its whole tree; takes `{count}`. */
     treeNavSectionSum: string;
+    /**
+     * The word for a caller's own row or selection action that moves items, the keyboard way to
+     * what a drag does. No family draws it: a caller reads it for its own control.
+     */
+    moveTo: string;
+    /** The data table's drag picture for a drag of more than one row; takes `{count}`. */
+    dataTableDragCount: string;
+    /** The word for a caller's own button that picks files to upload. No family draws it. */
+    uploadFiles: string;
+    /** The word for a caller's own button that picks a folder to upload. No family draws it. */
+    uploadFolder: string;
+    /** The drop area's panel while files are dragged over it. */
+    dropAreaDrop: string;
+    /** The drop area's panel while files are dragged over it, with a `target`; takes `{target}`. */
+    dropAreaDropTo: string;
+    /** The drop area's panel while an inner target takes the drag; takes that target's `{name}`. */
+    dropAreaInto: string;
+    /** The drop area's panel while no file dragged over it is a type it takes. */
+    dropAreaRefused: string;
+    /** The drop area's panel while files are dragged over it and it is disabled. */
+    dropAreaDisabled: string;
+    /** The disabled drop area's panel with a `target`; takes `{target}`. */
+    dropAreaDisabledTo: string;
+    /** The drop area's status while it reads dropped folders. */
+    dropAreaReading: string;
+    /** The running count of files read from dropped folders; takes `{count}`. */
+    dropAreaReadCount: string;
+    /** The drop area's summary of a drop with refused files; takes `{count}`. */
+    dropAreaNotUploaded: string;
+    /** A dropped file whose type the area's `accept` does not name; takes `{name}`. */
+    dropAreaWrongType: string;
+    /** A dropped folder an area that takes no folders refused. */
+    dropAreaFolder: string;
+    /** A dropped file past the area's limit of files per drop; takes `{name}` and `{max}`. */
+    dropAreaTooMany: string;
+    /** A dropped file or folder that could not be read; takes `{name}`. */
+    dropAreaUnreadable: string;
 }
 
 /**
@@ -1572,6 +1610,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BLOCKING_SCREEN_LABELS,
     ...FRAMES_LABELS,
     ...TREE_NAV_LABELS,
+    ...DROP_AREA_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

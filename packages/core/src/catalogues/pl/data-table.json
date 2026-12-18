@@ -41,5 +41,7 @@
   "sortableListHintMove": "przesuń",
   "sortableListHintDrop": "upuść",
   "sortableListHintCancel": "anuluj",
-  "sortableListKeySpace": "Spacja"
+  "sortableListKeySpace": "Spacja",
+  "moveTo": "Przenieś do…",
+  "dataTableDragCount": "Elementy: {count}"
 }

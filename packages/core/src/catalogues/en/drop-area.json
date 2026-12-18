@@ -1,0 +1,18 @@
+{
+  "uploadTooLarge": "“{name}” is too large ({size}) – the maximum is {max}.",
+  "uploadFiles": "Upload files",
+  "uploadFolder": "Upload a folder",
+  "dropAreaDrop": "Drop files to upload them",
+  "dropAreaDropTo": "Drop files to upload them to {target}",
+  "dropAreaInto": "Drop to upload into “{name}”",
+  "dropAreaRefused": "These files can't be uploaded here",
+  "dropAreaDisabled": "You can't upload here",
+  "dropAreaDisabledTo": "You can't upload to {target}",
+  "dropAreaReading": "Reading folders…",
+  "dropAreaReadCount": "Files read: {count}",
+  "dropAreaNotUploaded": "Files not uploaded: {count}",
+  "dropAreaWrongType": "“{name}” is not a file type that can be uploaded here.",
+  "dropAreaFolder": "Folders can't be uploaded here.",
+  "dropAreaTooMany": "“{name}” is over the limit of files per drop ({max}).",
+  "dropAreaUnreadable": "“{name}” could not be read."
+}

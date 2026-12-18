@@ -41,5 +41,7 @@
   "sortableListHintMove": "verschieben",
   "sortableListHintDrop": "ablegen",
   "sortableListHintCancel": "abbrechen",
-  "sortableListKeySpace": "Leertaste"
+  "sortableListKeySpace": "Leertaste",
+  "moveTo": "Verschieben nach…",
+  "dataTableDragCount": "Elemente: {count}"
 }

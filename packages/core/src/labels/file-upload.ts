@@ -1,12 +1,12 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
-import { uploadPreviewPending } from './common';
+import { uploadPreviewPending, uploadTooLarge } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const fileUpload = {
     uploadPreviewPending,
-    uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
+    uploadTooLarge,
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadDropzone: 'Choose a file or drag it here',
     uploadUploading: 'Uploading…',

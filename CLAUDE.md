@@ -2653,7 +2653,9 @@ code:
   `useUiLabels()`, which brings the whole table into the bundle; `labelReach.test.ts` in each
   package holds that, and core's `labels/reach.test.ts` holds that no other core module reaches
   the whole table. A word several families read is defined once, in `labels/common.ts`, and
-  named by each family that reads it. When a family's keys change, run `pnpm labels` and commit
+  named by each family that reads it. A family's constant may also carry a word it documents for
+  its caller's own control and does not draw itself (`moveTo`, `uploadFiles`, `uploadFolder`), so
+  that every caller's button says it the same way. When a family's keys change, run `pnpm labels` and commit
   the slices it writes; `pnpm labels:check` holds them.
 - **Density is a user preference, never a theme property.** A theme says what the
   application looks like; density says how much of it fits on a screen. No theme file

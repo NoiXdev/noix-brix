@@ -41,5 +41,7 @@
   "sortableListHintMove": "move",
   "sortableListHintDrop": "drop",
   "sortableListHintCancel": "cancel",
-  "sortableListKeySpace": "Space"
+  "sortableListKeySpace": "Space",
+  "moveTo": "Move to…",
+  "dataTableDragCount": "Items: {count}"
 }

@@ -1,0 +1,18 @@
+{
+  "uploadTooLarge": "„{name}“ ist zu groß ({size}) – erlaubt sind max. {max}.",
+  "uploadFiles": "Dateien hochladen",
+  "uploadFolder": "Ordner hochladen",
+  "dropAreaDrop": "Dateien ablegen, um sie hochzuladen",
+  "dropAreaDropTo": "Dateien ablegen, um sie in {target} hochzuladen",
+  "dropAreaInto": "Ablegen, um in „{name}“ hochzuladen",
+  "dropAreaRefused": "Diese Dateien können hier nicht hochgeladen werden",
+  "dropAreaDisabled": "Hier können Sie nichts hochladen",
+  "dropAreaDisabledTo": "In {target} können Sie nichts hochladen",
+  "dropAreaReading": "Ordner werden gelesen…",
+  "dropAreaReadCount": "Gelesene Dateien: {count}",
+  "dropAreaNotUploaded": "Nicht hochgeladene Dateien: {count}",
+  "dropAreaWrongType": "„{name}“ ist kein Dateityp, der hier hochgeladen werden kann.",
+  "dropAreaFolder": "Ordner können hier nicht hochgeladen werden.",
+  "dropAreaTooMany": "„{name}“ liegt über der Höchstzahl an Dateien pro Ablage ({max}).",
+  "dropAreaUnreadable": "„{name}“ konnte nicht gelesen werden."
+}

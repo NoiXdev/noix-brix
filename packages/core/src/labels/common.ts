@@ -102,6 +102,16 @@ export const moreActions: UiLabels['moreActions'] = 'More actions';
 /** The `uploadPreviewPending` label's English default. */
 export const uploadPreviewPending: UiLabels['uploadPreviewPending'] = 'Creating preview…';
 
+/** The `uploadTooLarge` label's English default. */
+export const uploadTooLarge: UiLabels['uploadTooLarge'] =
+    '“{name}” is too large ({size}) – the maximum is {max}.';
+
+/**
+ * The `moveTo` label's English default: the word for the caller's own row or selection action
+ * that moves items, the keyboard way to what a drag does. No family draws it.
+ */
+export const moveTo: UiLabels['moveTo'] = 'Move to…';
+
 /** The `close` label's English default. */
 export const close: UiLabels['close'] = 'Close';
 

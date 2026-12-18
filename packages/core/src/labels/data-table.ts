@@ -3,6 +3,7 @@
 import type { UiLabels } from '../labels';
 import {
     descriptionEmpty,
+    moveTo,
     noMatches,
     reset,
     search,
@@ -44,6 +45,8 @@ const dataTable = {
     sortableListHintDrop,
     sortableListHintCancel,
     sortableListKeySpace,
+    // A documented word: the caller's own row or selection action says it; the table draws none.
+    moveTo,
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
     tableCollapseRow: 'Collapse',
@@ -68,6 +71,7 @@ const dataTable = {
     tableSortAscending: 'A–Z',
     tableSortDescending: 'Z–A',
     tableSortNamed: 'Sort by: {column}, {direction}',
+    dataTableDragCount: 'Items: {count}',
 } satisfies Partial<UiLabels>;
 
 /** The labels the data table family reads, with their English defaults. */

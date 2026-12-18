@@ -712,5 +712,22 @@
   "frameListDetailResize": "Zmień szerokość listy",
   "frameListDetailDetails": "Szczegóły",
   "treeNavSum": "W tym folderze i jego podfolderach: {count}",
-  "treeNavSectionSum": "W tej sekcji: {count}"
+  "treeNavSectionSum": "W tej sekcji: {count}",
+  "moveTo": "Przenieś do…",
+  "dataTableDragCount": "Elementy: {count}",
+  "uploadFiles": "Prześlij pliki",
+  "uploadFolder": "Prześlij folder",
+  "dropAreaDrop": "Upuść pliki, aby je przesłać",
+  "dropAreaDropTo": "Upuść pliki, aby przesłać je do {target}",
+  "dropAreaInto": "Upuść, aby przesłać do „{name}”",
+  "dropAreaRefused": "Tych plików nie można tu przesłać",
+  "dropAreaDisabled": "Nie możesz tu przesyłać plików",
+  "dropAreaDisabledTo": "Nie możesz przesyłać plików do {target}",
+  "dropAreaReading": "Odczytywanie folderów…",
+  "dropAreaReadCount": "Odczytane pliki: {count}",
+  "dropAreaNotUploaded": "Nieprzesłane pliki: {count}",
+  "dropAreaWrongType": "Plik „{name}” ma typ, którego nie można tu przesłać.",
+  "dropAreaFolder": "Folderów nie można tu przesłać.",
+  "dropAreaTooMany": "Plik „{name}” przekracza limit plików na jedno upuszczenie ({max}).",
+  "dropAreaUnreadable": "Nie udało się odczytać pliku „{name}”."
 }

@@ -712,5 +712,22 @@
   "frameListDetailResize": "Breite der Liste ändern",
   "frameListDetailDetails": "Einzelheiten",
   "treeNavSum": "In diesem Ordner und seinen Unterordnern: {count}",
-  "treeNavSectionSum": "In diesem Bereich: {count}"
+  "treeNavSectionSum": "In diesem Bereich: {count}",
+  "moveTo": "Verschieben nach…",
+  "dataTableDragCount": "Elemente: {count}",
+  "uploadFiles": "Dateien hochladen",
+  "uploadFolder": "Ordner hochladen",
+  "dropAreaDrop": "Dateien ablegen, um sie hochzuladen",
+  "dropAreaDropTo": "Dateien ablegen, um sie in {target} hochzuladen",
+  "dropAreaInto": "Ablegen, um in „{name}“ hochzuladen",
+  "dropAreaRefused": "Diese Dateien können hier nicht hochgeladen werden",
+  "dropAreaDisabled": "Hier können Sie nichts hochladen",
+  "dropAreaDisabledTo": "In {target} können Sie nichts hochladen",
+  "dropAreaReading": "Ordner werden gelesen…",
+  "dropAreaReadCount": "Gelesene Dateien: {count}",
+  "dropAreaNotUploaded": "Nicht hochgeladene Dateien: {count}",
+  "dropAreaWrongType": "„{name}“ ist kein Dateityp, der hier hochgeladen werden kann.",
+  "dropAreaFolder": "Ordner können hier nicht hochgeladen werden.",
+  "dropAreaTooMany": "„{name}“ liegt über der Höchstzahl an Dateien pro Ablage ({max}).",
+  "dropAreaUnreadable": "„{name}“ konnte nicht gelesen werden."
 }
