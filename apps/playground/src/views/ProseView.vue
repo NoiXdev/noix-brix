@@ -3,6 +3,7 @@ import { Button, Card, CardContent, FormField, Input, Prose, ProseTable } from '
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { pickUpNotice, workshopFields } from '../fixtures/mergeFields';
 
 // A README as an application would store it, drawn through `v-html` with its `h1` offset by one.
 const readme = [
@@ -94,6 +95,20 @@ const narrow = [
                         </table>
                     </ProseTable>
                 </Prose>
+            </DemoBlock>
+            <DemoBlock
+                title="Merge fields"
+                note="The pick-up notice as stored, with plain {{token}} text. Given the field list, each token outside code is drawn as the rich editor draws it: a chip with the field's label, and frame_size, which the list does not name, in --destructive. Given true, each token is drawn raw, in a monospace chip. Without the option the text is drawn as written."
+            >
+                <div class="grid max-w-3xl gap-3">
+                    <Card>
+                        <CardContent>
+                            <Prose :merge-fields="workshopFields" v-html="pickUpNotice" />
+                        </CardContent>
+                    </Card>
+                    <Prose merge-fields v-html="pickUpNotice" />
+                    <Prose v-html="pickUpNotice" />
+                </div>
             </DemoBlock>
         </template>
 

@@ -1,13 +1,16 @@
 import { type ComponentProps, useMemo, useRef, useState } from 'react';
-import { FormField, Input, Label } from '@noix-dev/brix-react';
+import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
 import {
     RichEditor,
     type RichEditorAction,
     type RichEditorFeature,
+    type RichEditorMenuAction,
     type RichEditorMentionItem,
     type RichEditorUpload,
 } from '@noix-dev/brix-react/rich-editor';
+import { pickUpNotice, workshopFields } from '../../../playground/src/fixtures/mergeFields';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import { pointerHighlight } from '../lib/pointerHighlight';
 import rearHub from '../assets/rear-hub.svg';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -205,6 +208,126 @@ const CRACK_REPORT = '<p>The crack runs along the flange. Paste or drop a photo 
 const tableMenu = (): HTMLElement | null =>
     document.querySelector<HTMLElement>('[data-testid="rich-editor-table-menu"]');
 
+const PEN = glyph(['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z']);
+const SNIPPET = glyph(['M4 6h16', 'M4 12h16', 'M4 18h10']);
+
+type RunningEditor = Parameters<RichEditorAction['run']>[0];
+
+/** Whether the notice ends in the workshop's signature line, which the toggle adds and removes. */
+function signed(editor: RunningEditor): boolean {
+    return editor.state.doc.lastChild?.textContent.startsWith('— Bench 3') === true;
+}
+
+/**
+ * The workshop's own toolbar: a toggle that signs the notice, and a menu of snippets. The last
+ * snippet is refused, because no earlier visit is on file for this job. The Vue page's.
+ */
+const NOTICE_ACTIONS: (RichEditorAction | RichEditorMenuAction)[] = [
+    {
+        key: 'signature',
+        label: 'Insert signature',
+        icon: PEN,
+        isActive: (editor) => signed(editor),
+        run: (editor) => {
+            const { doc } = editor.state;
+            if (signed(editor)) {
+                const last = doc.lastChild!;
+                editor
+                    .chain()
+                    .deleteRange({ from: doc.content.size - last.nodeSize, to: doc.content.size })
+                    .run();
+                return;
+            }
+            editor
+                .chain()
+                .insertContentAt(doc.content.size, {
+                    type: 'paragraph',
+                    content: [
+                        { type: 'text', text: '— Bench 3, ' },
+                        { type: 'mergeField', attrs: { token: 'workshop_name' } },
+                    ],
+                })
+                .run();
+        },
+    },
+    {
+        key: 'snippets',
+        label: 'Snippets',
+        icon: SNIPPET,
+        items: [
+            {
+                key: 'opening-hours',
+                label: 'Opening hours paragraph',
+                run: (editor) =>
+                    editor
+                        .chain()
+                        .insertContent([
+                            { type: 'text', text: 'We are open ' },
+                            { type: 'mergeField', attrs: { token: 'opening_hours' } },
+                            { type: 'text', text: '.' },
+                        ])
+                        .run(),
+            },
+            {
+                key: 'warranty',
+                label: 'Warranty note',
+                hint: '12 months',
+                run: (editor) =>
+                    editor.chain().insertContent('Parts fitted carry a 12-month warranty.').run(),
+            },
+            {
+                key: 'last-visit',
+                label: 'Last visit summary',
+                run: () => undefined,
+                isDisabled: () => true,
+            },
+        ],
+    },
+];
+
+const MERGE_DEMO = 'rich-editor-merge-demo';
+const MENUS_DEMO = 'rich-editor-menus-demo';
+const FIELDS = { fields: workshopFields };
+const FIELDS_NO_TRIGGER = { fields: workshopFields, trigger: false as const };
+// The notice's handle, for the state that types into it; the page draws it once.
+const mergeHandle: { current: HandleValue } = { current: null };
+
+const within = (scope: string, selector: string): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`[data-testid="${scope}"] ${selector}`);
+const menuPanel = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>('[data-slot="menu-content"]');
+const fieldList = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>('[data-slot="rich-editor-mention-list"]');
+
+async function waitFor(found: () => unknown, what: string): Promise<void> {
+    for (let tries = 0; tries < 30 && !found(); tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    if (!found()) throw new Error(what);
+}
+
+/** Opens a menu trigger on the pointer down, as every menu trigger of the package opens. */
+function pointerDown(target: HTMLElement | null): void {
+    target?.dispatchEvent(
+        new PointerEvent('pointerdown', {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            pointerType: 'mouse',
+        }),
+    );
+}
+
+async function closeMenu(): Promise<void> {
+    menuPanel()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    for (let tries = 0; tries < 20 && menuPanel() !== null; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+}
+
+const ROW_FOCUS_NOTE =
+    'the library takes a menu row’s highlight from a real focus event, so a document without focus cannot show it';
+
 const openStates: OpenState[] = [
     {
         name: 'the link dialog open',
@@ -250,6 +373,49 @@ const openStates: OpenState[] = [
             }
         },
     },
+    {
+        name: 'the Field menu open, Total highlighted',
+        open: async () => {
+            pointerDown(within(MENUS_DEMO, '[data-testid="rich-editor-fields"]'));
+            await waitFor(menuPanel, 'the Field button opened no menu');
+            const total = [...menuPanel()!.querySelectorAll('[role="menuitem"]')].find((row) =>
+                row.textContent?.startsWith('Total'),
+            );
+            if (total === undefined) throw new Error('the Field menu has no Total row');
+            await pointerHighlight(total, 'data-highlighted', 'the Total row', ROW_FOCUS_NOTE);
+        },
+        close: closeMenu,
+    },
+    {
+        name: 'the field list open on {{to',
+        open: async () => {
+            const editor = mergeHandle.current?.editor;
+            if (editor == null) throw new Error('the merge field editor is not built');
+            // Focused without a scroll, and typed at the end of the text: a state may not move
+            // the page it is measured on.
+            editor.view.dom.focus({ preventScroll: true });
+            editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+            editor.commands.insertContent(' {{to');
+            await waitFor(fieldList, 'typing {{to opened no field list');
+        },
+        close: async () => {
+            within(MERGE_DEMO, '[contenteditable="true"]')?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            for (let tries = 0; tries < 20 && fieldList() !== null; tries += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            mergeHandle.current?.editor?.commands.undo();
+        },
+    },
+    {
+        name: 'the Snippets menu open',
+        open: async () => {
+            pointerDown(within(MENUS_DEMO, '[data-action="snippets"]'));
+            await waitFor(menuPanel, 'the Snippets button opened no menu');
+        },
+        close: closeMenu,
+    },
 ];
 
 export function RichEditorView() {
@@ -267,6 +433,12 @@ export function RichEditorView() {
     const [partsTable, setPartsTable] = useState(PARTS_TABLE);
     const [crackReport, setCrackReport] = useState(CRACK_REPORT);
     const workshopEditor = useRef<HandleValue>(null);
+    const [notice, setNotice] = useState(pickUpNotice);
+    const [noticeHeld, setNoticeHeld] = useState(pickUpNotice);
+    const [noticeEmpty, setNoticeEmpty] = useState('');
+    const [noticeOwnRow, setNoticeOwnRow] = useState('<p>Hello , your bike is ready.</p>');
+    const [noticeMenus, setNoticeMenus] = useState(pickUpNotice);
+    const ownRowEditor = useRef<HandleValue>(null);
 
     /**
      * The workshop's own buttons. The first inserts a placeholder token through the handle's
@@ -432,6 +604,92 @@ export function RichEditorView() {
                             className="max-w-2xl"
                         />
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="Merge fields"
+                        note="`mergeFields` draws each `{{token}}` of the stored text as a chip: the field's
+                      label on a `--muted` fill behind a braces glyph, one atom the arrows step over
+                      and Backspace removes whole. The value stays plain text, so the server fills
+                      the tokens as it always has. A token the list does not name, `frame_size`
+                      here, is drawn in `--destructive` with an alert glyph and kept as typed.
+                      Typing `{{` opens the field list under the caret; the Field menu on the
+                      toolbar inserts a field at the caret."
+                    >
+                        <div data-testid={MERGE_DEMO}>
+                            <RichEditor
+                                ref={mergeHandle as never}
+                                value={notice}
+                                onValueChange={setNotice}
+                                mergeFields={FIELDS}
+                                className="max-w-2xl"
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Merge fields, read-only"
+                        note="The same notice with `readonly`: the chips are drawn, the toolbar's buttons
+                      and the Field menu are disabled, and typing `{{` opens nothing."
+                    >
+                        <RichEditor
+                            value={noticeHeld}
+                            onValueChange={setNoticeHeld}
+                            mergeFields={FIELDS}
+                            readonly
+                            className="max-w-2xl"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A chip row of the caller's own"
+                        note="`trigger: false` keeps the braces as typed text with no list; the Field menu
+                      stays. The row of buttons under the editor is the caller's own, and calls the
+                      handle's `insertMergeField` at the caret."
+                    >
+                        <div className="grid max-w-2xl gap-2">
+                            <RichEditor
+                                ref={ownRowEditor}
+                                value={noticeOwnRow}
+                                onValueChange={setNoticeOwnRow}
+                                mergeFields={FIELDS_NO_TRIGGER}
+                            />
+                            <div className="flex flex-wrap gap-1.5">
+                                {workshopFields.slice(0, 4).map((field) => (
+                                    <Button
+                                        key={field.token}
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            ownRowEditor.current?.insertMergeField(field.token)
+                                        }
+                                    >
+                                        {field.label}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A toolbar menu of the workshop's own"
+                        note="An action with `items` opens a menu of its own rows instead of running: the
+                      Snippets menu holds two rows, one with a hint, and a third that its
+                      `isDisabled` refuses. Beside it, Insert signature is a toggle button, and the
+                      Field and Table menus are the presets'. The menu's module is loaded the first
+                      time such an action is given."
+                    >
+                        <div data-testid={MENUS_DEMO}>
+                            <RichEditor
+                                value={noticeMenus}
+                                onValueChange={setNoticeMenus}
+                                mergeFields={FIELDS}
+                                toolbarActions={NOTICE_ACTIONS}
+                                tables
+                                className="max-w-2xl"
+                            />
+                        </div>
+                    </DemoBlock>
                 </>
             }
             states={
@@ -536,6 +794,34 @@ export function RichEditorView() {
                                 )}
                             </FormField>
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Invalid, with merge fields"
+                        note="The invalid edge on a notice editor left empty: the Field menu and the typed
+                      trigger stay, and the chips take no colour from the edge."
+                    >
+                        <FormField
+                            label="Pick-up notice"
+                            className="max-w-2xl"
+                            error={isBlank(noticeEmpty) ? 'Write the pick-up notice.' : undefined}
+                        >
+                            {({ id, describedBy }) => (
+                                <RichEditor
+                                    value={noticeEmpty}
+                                    onValueChange={setNoticeEmpty}
+                                    mergeFields={FIELDS}
+                                    invalid={isBlank(noticeEmpty)}
+                                    contentAttributes={{
+                                        id,
+                                        'aria-label': 'Pick-up notice',
+                                        ...(describedBy === undefined
+                                            ? {}
+                                            : { 'aria-describedby': describedBy }),
+                                    }}
+                                />
+                            )}
+                        </FormField>
                     </DemoBlock>
                 </>
             }

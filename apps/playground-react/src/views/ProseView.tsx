@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import { pickUpNotice, workshopFields } from '../../../playground/src/fixtures/mergeFields';
 
 // A README as an application would store it, drawn through `dangerouslySetInnerHTML` with its
 // `h1` offset by one.
@@ -104,6 +105,23 @@ export function ProseView() {
                                 </table>
                             </ProseTable>
                         </Prose>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Merge fields"
+                        note="The pick-up notice as stored, with plain {{token}} text. Given the field list, each token outside code is drawn as the rich editor draws it: a chip with the field's label, and frame_size, which the list does not name, in --destructive. Given true, each token is drawn raw, in a monospace chip. Without the option the text is drawn as written."
+                    >
+                        <div className="grid max-w-3xl gap-3">
+                            <Card>
+                                <CardContent>
+                                    <Prose
+                                        mergeFields={workshopFields}
+                                        dangerouslySetInnerHTML={{ __html: pickUpNotice }}
+                                    />
+                                </CardContent>
+                            </Card>
+                            <Prose mergeFields dangerouslySetInnerHTML={{ __html: pickUpNotice }} />
+                            <Prose dangerouslySetInnerHTML={{ __html: pickUpNotice }} />
+                        </div>
                     </DemoBlock>
                 </>
             }
