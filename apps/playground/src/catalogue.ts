@@ -152,6 +152,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Data table', 'data-table'),
             shipped('Chart', 'chart'),
             shipped('Segmented bar', 'segmented-bar'),
+            shipped('Meter', 'meter'),
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),
             shipped('JSON viewer', 'json-viewer'),

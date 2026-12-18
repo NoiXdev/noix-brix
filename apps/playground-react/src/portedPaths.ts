@@ -34,6 +34,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/card', family: 'card' },
     { path: '/chart', family: 'chart' },
     { path: '/segmented-bar', family: 'segmented-bar' },
+    { path: '/meter', family: 'meter' },
     { path: '/sparkline', family: 'sparkline' },
     { path: '/stat-tile', family: 'stat-tile' },
     { path: '/json-viewer', family: 'json-viewer' },

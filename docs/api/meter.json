@@ -2,11 +2,11 @@
   "schema": 1,
   "family": "meter",
   "title": "Meter",
-  "group": "Other",
+  "group": "Data",
   "summary": "A meter: one horizontal bar for a value out of a maximum, with a label and a readout of the value and its share.",
   "playground": {
-    "vue": null,
-    "react": null
+    "vue": "/meter",
+    "react": "/meter"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
