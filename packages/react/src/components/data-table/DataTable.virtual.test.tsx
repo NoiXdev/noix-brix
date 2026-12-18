@@ -434,6 +434,20 @@ describe('DataTable with virtual', () => {
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
         });
 
+        it('End on the last row, then End from the first, still reaches the last', async () => {
+            await mountWindowed({ rowActivatable: true });
+            await focus(rowEl(1)!);
+            key(rowEl(1)!, 'End');
+            await settle();
+            key(rowEl(20000)!, 'End');
+            await settle();
+            await scrollTo(0);
+            await focus(rowEl(1)!);
+            key(rowEl(1)!, 'End');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+        });
+
         it('PageUp from the top stays on the first', async () => {
             await mountWindowed({ rowActivatable: true });
             await focus(rowEl(1)!);

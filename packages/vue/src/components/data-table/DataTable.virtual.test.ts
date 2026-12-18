@@ -447,6 +447,22 @@ describe('DataTable with virtual', () => {
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
         });
 
+        it('End on the last row, then End from the first, still reaches the last', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 1)!.focus();
+            key(rowEl(wrapper, 1)!, 'End');
+            await settle();
+            key(rowEl(wrapper, 20000)!, 'End');
+            await settle();
+            await scrollTo(wrapper, 0);
+            rowEl(wrapper, 1)!.focus();
+            await settle();
+            key(rowEl(wrapper, 1)!, 'End');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+        });
+
         it('PageUp from the top stays on the first', async () => {
             const wrapper = mountWindowed({ rowActivatable: true });
             await settle();

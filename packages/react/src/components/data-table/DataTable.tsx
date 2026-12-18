@@ -1898,12 +1898,13 @@ export function DataTable<T>({
         windowed ? rows.map((row, i) => [rowKey(row), i] as const) : [],
     );
     // A row a key is moving focus to, and the row that holds focus: both stay drawn.
-    const [pendingFocusKey, setPendingFocusKey] = useState<string | number | null>(null);
+    // A fresh object per request, so asking for the same row again focuses it again.
+    const [pendingFocus, setPendingFocus] = useState<{ key: string | number } | null>(null);
     const [heldKey, setHeldKey] = useState<string | number | null>(null);
     const keep: number[] = [];
     if (windowed) {
         const menu = rowMenu?.open ? rowMenu.key : null;
-        for (const key of [stopKey, menu, pendingFocusKey, heldKey]) {
+        for (const key of [stopKey, menu, pendingFocus?.key ?? null, heldKey]) {
             const index = key === null ? undefined : keyIndex.get(key);
             if (index !== undefined && !keep.includes(index)) {
                 keep.push(index);
@@ -2197,7 +2198,7 @@ export function DataTable<T>({
     // not among the rows drawn beside it; the target is scrolled clear of the sticky header,
     // drawn, and focused once it is in the document.
     function revealRow(key: string | number): void {
-        setPendingFocusKey(key);
+        setPendingFocus({ key });
         const index = keyIndex.get(key);
         const box = boxRef.current;
         const now = sizes.current;
@@ -2218,17 +2219,18 @@ export function DataTable<T>({
         refreshWindow();
     }
     useLayoutEffect(() => {
-        if (pendingFocusKey === null) {
+        if (pendingFocus === null) {
             return;
         }
         const target = Array.from(
             rootEl.current?.querySelectorAll('tbody > [data-body-row]') ?? [],
-        ).find((el) => el.getAttribute('data-row-key') === String(pendingFocusKey));
-        // The row's focus handler clears the request once the row has it.
+        ).find((el) => el.getAttribute('data-row-key') === String(pendingFocus.key));
+        // The row's focus handler clears the request once the row has it, and its blur handler
+        // once focus leaves it.
         if (target instanceof HTMLElement) {
             target.focus();
         }
-    }, [pendingFocusKey]);
+    }, [pendingFocus]);
 
     function onWindowedRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
         const element = event.currentTarget;
@@ -2251,8 +2253,9 @@ export function DataTable<T>({
             }
             return;
         }
+        // A key at an end stays where it is: the row already has focus and is drawn.
         const target = stopKeys[action.index];
-        if (target !== undefined) {
+        if (target !== undefined && target !== rowKey(row)) {
             revealRow(target);
         }
     }
@@ -2285,17 +2288,22 @@ export function DataTable<T>({
     function onWindowedRowFocus(row: T): void {
         const key = rowKey(row);
         setHeldKey(key);
-        setPendingFocusKey((pending) => (pending === key ? null : pending));
+        setPendingFocus((pending) => (pending?.key === key ? null : pending));
     }
 
     // Focus that moves into the row's own menu, which is portalled out of the row, still holds it:
     // the menu gives focus back to its kebab when it closes, and a scroll closes it.
-    function onWindowedRowBlur(row: HTMLElement, to: EventTarget | null): void {
+    function onWindowedRowBlur(
+        row: HTMLElement,
+        to: EventTarget | null,
+        key: string | number,
+    ): void {
         const kept =
             to instanceof Element &&
             (row.contains(to) || to.closest('[data-slot="menu-content"]') !== null);
         if (!kept) {
             setHeldKey(null);
+            setPendingFocus((pending) => (pending?.key === key ? null : pending));
         }
     }
 
@@ -3141,6 +3149,7 @@ export function DataTable<T>({
                                                                               onWindowedRowBlur(
                                                                                   event.currentTarget,
                                                                                   event.relatedTarget,
+                                                                                  rowKey(row),
                                                                               )
                                                                         : undefined
                                                                 }

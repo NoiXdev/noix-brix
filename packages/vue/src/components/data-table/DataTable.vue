@@ -2469,8 +2469,9 @@ function onWindowedRowKeydown(event: KeyboardEvent, row: T, element: HTMLElement
         }
         return;
     }
+    // A key at an end stays where it is: the row already has focus and is drawn.
     const target = keys[action.index];
-    if (target !== undefined) {
+    if (target !== undefined && target !== props.rowKey(row)) {
         revealRow(target);
     }
 }
