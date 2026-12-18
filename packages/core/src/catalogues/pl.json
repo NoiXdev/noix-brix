@@ -367,6 +367,7 @@
   "lineChartSeries": "Serie",
   "lineChartEmptyTitle": "Brak danych w tym przedziale",
   "lineChartReadout": "{time}: {values}",
+  "stackedBarChartTotal": "Suma",
   "segmentedBarPart": "{label}, {value}, {share}",
   "calendarViewTodayLabel": "Dzisiaj",
   "calendarViewToday": "dzisiaj",

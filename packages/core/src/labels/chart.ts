@@ -8,6 +8,7 @@ const chart = {
     lineChartSeries: 'Series',
     lineChartEmptyTitle: 'No data in this window',
     lineChartReadout: '{time}: {values}',
+    stackedBarChartTotal: 'Total',
 } satisfies Partial<UiLabels>;
 
 /** The labels the chart family reads, with their English defaults. */

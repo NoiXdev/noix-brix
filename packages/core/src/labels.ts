@@ -290,6 +290,8 @@ export interface UiLabels {
     lineChartEmptyTitle: string;
     /** What a line chart says as keys move its crosshair; `{time}`, then `{values}` (label and value). */
     lineChartReadout: string;
+    /** The word for a stacked chart's column total, in its computed description. */
+    stackedBarChartTotal: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
     segmentedBarPart: string;
     /** The calendar view's Today button, and the badge on today's agenda heading. */

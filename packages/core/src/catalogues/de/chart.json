@@ -2,5 +2,6 @@
   "lineChartSummary": "{start} bis {end}, Reihen: {count}",
   "lineChartSeries": "Reihen",
   "lineChartEmptyTitle": "Keine Daten in diesem Zeitraum",
-  "lineChartReadout": "{time}: {values}"
+  "lineChartReadout": "{time}: {values}",
+  "stackedBarChartTotal": "Summe"
 }

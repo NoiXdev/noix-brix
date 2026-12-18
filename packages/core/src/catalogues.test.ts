@@ -3,6 +3,7 @@ import de from './catalogues/de.json';
 import en from './catalogues/en.json';
 import pl from './catalogues/pl.json';
 import { DEFAULT_UI_LABELS, type UiLabels } from './labels';
+import { CHART_LABELS } from './labels/chart';
 
 const german: Record<string, string> = de;
 const english: Record<string, string> = en;
@@ -168,6 +169,14 @@ describe('the line chart summary', () => {
     it('reads with one series as with many in Polish, where the noun has three forms', () => {
         // Polish bends the noun for 1, for 2 to 4 and for 5 and more: a colon reads for all three.
         expect(polish.lineChartSummary).toBe('od {start} do {end}, serie: {count}');
+    });
+});
+
+describe("the stacked chart's total", () => {
+    it("words the stacked chart's total in every catalogue", () => {
+        expect(CHART_LABELS.stackedBarChartTotal).toBe('Total');
+        expect(german.stackedBarChartTotal).toBe('Summe');
+        expect(polish.stackedBarChartTotal).toBe('Suma');
     });
 });
 

@@ -367,6 +367,7 @@
   "lineChartSeries": "Reihen",
   "lineChartEmptyTitle": "Keine Daten in diesem Zeitraum",
   "lineChartReadout": "{time}: {values}",
+  "stackedBarChartTotal": "Summe",
   "segmentedBarPart": "{label}, {value}, {share}",
   "calendarViewTodayLabel": "Heute",
   "calendarViewToday": "heute",
