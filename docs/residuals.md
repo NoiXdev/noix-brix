@@ -6890,3 +6890,32 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **The unbounded-height warning** fires when, once measured, the box does not scroll and the rows
   would be taller than the window; a box bounded by a layout rather than by `virtualHeight` and
   shorter than its rows is not warned about.
+
+## Dashboard grid: what no browser has seen
+
+- **Nothing of the family has been seen in a browser**, only in jsdom: the container-query
+  collapse below `collapseBelow`, the touch size's 48px strip and 44px handles, the strip at a
+  1024px wide grid with narrow tiles, and right-to-left (the mirrored resize glyph, the arrows in
+  the reading direction, and the corner arithmetic of a pointer drag). Nothing was seen in Safari
+  or Firefox.
+- **The resize cursor does not mirror in right-to-left**: the engine reads its cursor once, at
+  construction, as `nwse-resize`, and a drag shows it whatever the direction; the handle's own
+  `rtl:cursor-nesw-resize` is right at rest only.
+- **No announcement has been heard** in VoiceOver or NVDA: the handles' names and instructions,
+  the pick-up, each step with its pushed-down count, the limits' words, the drop, a cancel and a
+  removal, nor whether a click with `detail === 0` from a virtual cursor arrives as the suites
+  send it.
+
+## Dashboard grid: left for later, and what the owner holds
+
+- **Whether the touch handles should be 48px** rather than the 44px the page draws: the page's
+  open question, not decided. The strip is 48px tall at the touch size, its controls 44 by 44.
+- **A pushed widget moves without a tween**, and the ghost at 40% can overlap a pushed widget at
+  the ghost's old place while a pointer drags.
+- **A widget whose content needs more than its edit-mode height clips**: the strip takes 36px of
+  the widget's cells, and the content is `overflow-hidden` rather than spilling.
+- **noix light's `--ring` against a guide reads 3.16**, enforced with 0.16 to spare, and travels
+  with the owner's ring bundle (CLAUDE.md).
+- **`narrow` is `false` on a server and until the grid has been measured**, so a widget that
+  draws differently when narrow renders once wide (the approval's decision 6, and its cost); the
+  collapse itself is CSS only and is right from the first paint.

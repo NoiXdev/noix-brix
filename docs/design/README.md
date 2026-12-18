@@ -6874,7 +6874,7 @@ muted ink on the chip's `--muted`, which reads 4.34 in kingfisher light.
 ## Stage 12: dashboard grid (`stage-12-dashboard-grid.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with every recommendation the page prints but one,
-and not built yet**: a `DashboardGrid` family in both packages, in the barrel, with widgets placed
+and built since ("Stage 12: dashboard grid, as built" below)**: a `DashboardGrid` family in both packages, in the barrel, with widgets placed
 by `{ id, x, y, w, h }` on a column grid with a fixed row height; no layout library, core's pointer
 engine for the drag and a new pure layout module in core for cells, collisions and order;
 collisions push down, live while carried, and the gaps a person leaves are kept; a second handle,
@@ -6900,7 +6900,7 @@ widget's edge and the drop slot's edge, enforced at 3:1, 9.03 12.34 9.32 6.46 5.
 ring bundle. The strip's pairings are added by the slice.
 
 **What the shipped parts do differently from the page:** the edit strip above (decided at
-approval); the rest none yet, recorded here as the family lands.
+approval), and the rest in "Stage 12: dashboard grid, as built" below.
 
 ## Stage 12: connected sortable lists (`stage-12-sortable-connected.html`, 2026-12-18)
 
@@ -7960,3 +7960,60 @@ the document.
 Awaiting a mockup, and not built: a non-flush sticky header, a count of the rows chosen in the
 table's own chrome, a jump to the top, skeleton rows in place of the loading row, and the cards'
 load-more line.
+
+## Stage 12: dashboard grid, as built (`stage-12-dashboard-grid.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints but one
+(the edit strip), and built in both packages on 2026-12-18**: a new family, `dashboard-grid`, with
+`DashboardGrid` in both barrels, widgets placed by `{ id, x, y, w, h }` on a column grid with a
+fixed row height; a pure layout module in core (`dashboardGrid.ts`: `normaliseLayout`,
+`readingOrder`, `moveTo`, `resizeTo`, `pushedCount`, `firstFreePlace`, `cellAt`, `clampSize`,
+`sizeLimits` and the keyboard arithmetic); collisions push down only, live from the current model,
+so nothing is pushed twice; core's pointer engine for the drag, one engine per handle kind; a
+second handle for resizing, its own tab stop; the one-column collapse by a container query on the
+grid's own width (`collapseBelow`, `md` by default); and the content `inert` in edit mode. Three
+indicators arrived in `contract.json`, all on the guides' 40% `--muted` wash over the page (CLAUDE.md,
+invariant 3).
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **The strip in place of the panel**, the approval's change. In edit mode a widget's cells hold a
+  32px strip above its content, 4px apart (`grid-rows-[2rem_minmax(0,1fr)] gap-1`), so the content
+  is 36px shorter than at rest, and it is clipped to what is left (`overflow-hidden`) rather than
+  spilling over the next widget. The strip keeps the panel's look, `--popover` with the 10%
+  `--foreground` ring and a small shadow, so the grip and the caller's ghost buttons read on the
+  ground D9 measured; the strip adds no pairing. At the touch size it is 48px and its controls
+  44 by 44 (`control-size.css`), which answers the page's open question for the strip.
+- **The separator between the grip and the caller's controls is dropped.** The strip has the room
+  the panel did not: the grip sits at its start and the `chrome` slot at its end (`ms-auto`).
+- **Two slots beyond `item`**: `chrome`, the caller's controls at the strip's end, and `empty`,
+  what an empty grid says inside its box. In React they are the props `chrome` and `empty`, which
+  take render functions.
+- **The size readout is `aria-hidden`.** The live region says the size at every step in the label
+  contract's words, so the readout would be read twice.
+- **The hint bar is the sortable list's, string for string**, with a `·` between its three groups
+  (the arrows, Space, Esc), each `aria-hidden`; on a resize handle its words are "resize" and
+  "done".
+- **A click with `detail === 0` picks up and drops**, as Space does: a screen reader's own
+  activation sends a click and no key, so the keyboard way stays reachable from a virtual cursor.
+  A pointer's click on a handle does nothing.
+- **Eight label keys the page's D8 does not name**: `dashboardGridResizeCancelled`,
+  `dashboardGridAtMostTall`, `dashboardGridAtLeastWide`, `dashboardGridAtLeastTall` (the page shows
+  one of the four limit lines), `dashboardGridSize` and `dashboardGridSizeLimit` (the readout, which
+  the page writes as literal text), and `dashboardGridHintResize` and `dashboardGridHintDone` (the
+  hint bar's resize words). The four sortable-list hint words are named from `labels/common.ts`.
+- **`move` and `resize` follow `update:modelValue`** (React: `onMove` and `onResize` after
+  `onValueChange`) whenever a drop changed anything, the moved widget's place or size included;
+  `from` is its place or size at the pick-up, as drawn (the model made valid). A cancel, and a drop
+  where nothing changed, write nothing.
+- **"Pushed down: n" counts against the layout as drawn at rest**, the model made valid, so a
+  model that overlapped before the carry does not count its own repair as a push.
+- **The family's private custom properties carry a fallback** (`var(--dashboard-grid-columns,12)`,
+  `56px`, `1`, `auto`): `portability.test.ts` reads a `var()` with no fallback as a role name and
+  holds it to the contract.
+- **The collapse classes come from a function**, `dashboardGridCollapse(below)`, with a literal
+  string per breakpoint, so Tailwind compiles each from the source and `parity:check` reads it.
+- **Gate figures where they differ from the page's**: none. The three entries read the page's D9
+  figures: the guide against the page 1.03 1.08 1.03 1.08 1.04 1.08 (recorded), `--primary` against
+  the guide wash 9.03 12.34 9.32 6.46 5.58 7.59 and `--ring` against it 9.03 12.34 9.32 6.46 3.16
+  7.59, in house order, noix light the thinnest of both.

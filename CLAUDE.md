@@ -884,7 +884,7 @@ guide itself against the page, 1.03 1.08 1.03 1.08 1.04 1.08 in house order, rec
 and not enforced: a guide is a faint tint of the page by design, and the slot, the lifted edge and
 the handles carry every cue. The second is the lifted widget's 2px `--primary` edge and the drop
 slot's dashed edge where they cross a guide, enforced at 3:1, 9.03 12.34 9.32 6.46 5.58 7.59,
-graphite dark the thinnest. The third is a handle's outset focus ring where it reaches past the
+noix light the thinnest. The third is a handle's outset focus ring where it reaches past the
 widget onto a guide, `--ring`, enforced at 3:1, 9.03 12.34 9.32 6.46 3.16 7.59, noix light the
 thinnest with 0.16 to spare, the `--ring` of the owner's ring bundle. No pair arrived: the edit
 strip keeps the panel's `--popover` ground, whose pairings were entries already, and everything else
@@ -1271,7 +1271,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (fourteen declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (seventeen declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1298,9 +1298,11 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and fourteen declarations
-in twelve files draw it** (re-derived on 2026-12-14, from the grep below, after the QR code's plate
-took the card's hairline; on 2026-12-12 this paragraph said thirteen in eleven files, re-derived
+**`--foreground/10` is the edge of every panel and card in the catalogue, and seventeen declarations
+in fourteen files draw it** (re-derived on 2026-12-18, from the grep below, after the dashboard
+grid's edit strip took the panel's hairline, and with it the data table's two card strings and
+the card suite's line, which had arrived since the last recount without one; on 2026-12-14 this paragraph said fourteen in twelve files,
+re-derived after the QR code's plate took the card's hairline; on 2026-12-12 this paragraph said thirteen in eleven files, re-derived
 after the file upload's stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
 said twelve, and its count of suite lines had missed two suites; before that it named
 `date-picker/DateField.vue` and the small-screen sheet as two more sites after the date field's
@@ -1315,13 +1317,17 @@ darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, 
 `chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row at the small thumbnail and at the larger two, two declarations that are a
 card's edge, `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
-declarations that are a card's edge, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
+declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the
+card that stands for an empty or a failed list, two declarations that are a card's edge,
+`dashboard-grid/dashboardGridClasses.ts`, a widget's edit strip, which is the panel's look on
+`--popover`, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints twenty-nine more lines, a comment in `menuClasses.ts` and
-twenty-eight in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
+is the whole list; it prints thirty-one more lines, a comment in `menuClasses.ts` and one in
+`data-table/cardClasses.ts`, and twenty-nine in the suites: eleven snapshot lines in
+`stat-tile/StatTile.test.ts`, four in
 `dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
-`lib/linkDoor.pin.test.ts`, and one each in
+`lib/linkDoor.pin.test.ts`, and one each in `card/Card.test.ts`,
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
 `board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`,
 `row-actions/RowActions.test.ts`, `settings/Settings.test.ts` and `qr-code/QrCode.test.ts`. It
@@ -1331,7 +1337,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the fourteen declarations draws.
+ring would measure, which is not what any of the seventeen declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -2266,8 +2272,12 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 
 **A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle
-of `RepeatableRows` and the column menu's handle with `reorder` (whose Tab drops and then closes
-the panel, as Tab always does there), in both packages. Space or Enter on the handle (a board card is its own
+of `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes
+the panel, as Tab always does there) and `DashboardGrid`'s move handle, in both packages. The
+grid's second axis is a second dimension: the four arrows move one cell (ArrowLeft and ArrowRight
+in the reading direction), Home and End go to the first and the last column the widget fits,
+ArrowDown stops one row below the lowest other widget, and what the widget would overlap is pushed
+down; its resize handle is a second carry whose arrows change the size and stop at its limits. Space or Enter on the handle (a board card is its own
 handle, and carries a grip button too) picks the item up; the arrows clamp at the ends and at a
 fixed item, the board's ArrowLeft and ArrowRight follow the reading direction; Space or Enter
 drops; Tab drops and lets the browser move on; Escape from anywhere inside the family, a control
