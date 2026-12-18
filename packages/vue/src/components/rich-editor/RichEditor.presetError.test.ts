@@ -47,6 +47,9 @@ afterEach(() => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
+/** Settles to wait for the editor: a cold load of the presets is slow under a full run. */
+const LOAD_TRIES = 200;
+
 const editorOf = (wrapper: VueWrapper): Editor | undefined =>
     (wrapper.vm as unknown as { editor: Editor | undefined }).editor;
 
@@ -58,7 +61,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             attachTo: document.body,
         });
         mounted.push(wrapper);
-        for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
             await settle();
         }
 
@@ -93,7 +96,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             attachTo: document.body,
         });
         mounted.push(wrapper);
-        for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
             await settle();
         }
         await settle();
@@ -147,7 +150,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
                 attachTo: document.body,
             });
             mounted.push(wrapper);
-            for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+            for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
                 await settle();
             }
             await settle();
@@ -205,7 +208,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
                 attachTo: document.body,
             });
             mounted.push(wrapper);
-            for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+            for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
                 await settle();
             }
             await settle();

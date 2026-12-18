@@ -50,6 +50,9 @@ beforeEach(() => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
+/** Settles to wait for the editor: a cold load of the presets is slow under a full run. */
+const LOAD_TRIES = 200;
+
 /** The bicycle workshop's fields, as the approved page lists them. */
 const FIELDS = [
     { token: 'first_name', label: 'First name', group: 'Customer' },
@@ -76,7 +79,7 @@ async function mountFields(
         attachTo: document.body,
     });
     mounted.push(wrapper);
-    for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+    for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
         await settle();
     }
     await settle();
@@ -313,7 +316,7 @@ describe('RichEditor merge fields', () => {
         const wrapper = mount(Host, { attachTo: document.body });
         mounted.push(wrapper);
         const inner = wrapper.findComponent(RichEditor);
-        for (let tries = 0; tries < 40 && editorOf(inner) === undefined; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && editorOf(inner) === undefined; tries += 1) {
             await settle();
         }
         const editor = editorOf(inner);
@@ -341,19 +344,23 @@ describe('RichEditor merge fields', () => {
         const wrapper = mount(Host, { attachTo: document.body });
         mounted.push(wrapper);
         const inner = wrapper.findComponent(RichEditor);
-        for (let tries = 0; tries < 40 && editorOf(inner) === undefined; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && editorOf(inner) === undefined; tries += 1) {
             await settle();
         }
         const editor = editorOf(inner);
         editor.commands.setNodeSelection(3);
         await settle();
         expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+        // What else the library writes on a selected node stays too.
+        const drag = chips(editor)[0]?.getAttribute('draggable');
+        expect(drag).not.toBeNull();
         fields.value = FIELDS.map((field) =>
             field.token === 'bike' ? { ...field, label: 'Bicycle' } : field,
         );
         await settle();
         expect(shown(chips(editor)[0])).toBe('Bicycle');
         expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+        expect(chips(editor)[0]?.getAttribute('draggable')).toBe(drag);
     });
 
     it('refuses insertMergeField in code and disables the Field menu there', async () => {
@@ -607,7 +614,11 @@ describe('RichEditor merge fields: the typed trigger', () => {
                     ),
             });
             mounted.push(mount(Host, { attachTo: document.body }));
-            for (let tries = 0; tries < 40 && inner.value?.editor === undefined; tries += 1) {
+            for (
+                let tries = 0;
+                tries < LOAD_TRIES && inner.value?.editor === undefined;
+                tries += 1
+            ) {
                 await settle();
             }
             const editor = inner.value!.editor!;

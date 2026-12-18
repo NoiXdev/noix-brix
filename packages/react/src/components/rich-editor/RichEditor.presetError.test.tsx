@@ -50,6 +50,9 @@ beforeEach(() => {
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 15)));
 
+/** Settles to wait for the editor: a cold load of the presets is slow under a full run. */
+const LOAD_TRIES = 200;
+
 describe('RichEditor with a preset that cannot be loaded', () => {
     it('draws today’s editor, says which package to install and calls onPresetError', async () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -63,7 +66,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
                 onPresetError={onPresetError}
             />,
         );
-        for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && handle.current?.editor == null; tries += 1) {
             await settle();
         }
         await settle();
@@ -103,7 +106,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
                 onPresetError={onPresetError}
             />,
         );
-        for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+        for (let tries = 0; tries < LOAD_TRIES && handle.current?.editor == null; tries += 1) {
             await settle();
         }
         await settle();
@@ -172,7 +175,7 @@ describe('RichEditor with a preset that cannot be loaded', () => {
                     {...extra}
                 />,
             );
-            for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+            for (let tries = 0; tries < LOAD_TRIES && handle.current?.editor == null; tries += 1) {
                 await settle();
             }
             await settle();

@@ -8050,7 +8050,17 @@ existing entries name the new sites. Both playgrounds' rich editor and prose pag
   replaced by `brixListAria`, which takes the open list's attributes, else the first list's closed
   shape; opening one list dismisses the other.
 - **A consumer's menu is a disabled button of the same look** (decision 13), with
-  `aria-haspopup="menu"`, until its module arrives by `import()`.
+  `aria-haspopup="menu"`, until its module arrives by `import()`. An `import()` that fails leaves
+  the button disabled, is named once on the console and is not asked for again.
+- **`insertMergeField` returns whether it inserted the chip**, and refuses (`false`) where its
+  other refusals do and while the caret is in a code block; the Field menu is disabled there and
+  for an empty field list. In inline code it still inserts, and the chip splits the code span
+  (`docs/residuals.md`).
+- **A chip's arrow keys follow the reading direction**: under right to left, ArrowLeft steps
+  forward over the chip, as each arrow moves to its own side of the screen.
+- **`Prose` takes back only the chips it made**: they are held in a module-level `WeakSet`, and
+  `data-prose-made` is a selector hook, so stored HTML that carries the attribute keeps its
+  content.
 - **The selected chip's ring is written in the editor**, as `MERGE_FIELD_SELECTED_CLASS` on the
   editable area, not in the content rule: `Prose` draws no selection.
 - **The chip is written back as `{{token}}` through a serializer wrap**, not through the node's

@@ -89,8 +89,8 @@ interface RichEditorHandle {
      * focuses the editor and announces it, as the menu does; a token the list does not hold is
      * inserted as an unknown chip. Returns whether it inserted the chip. Refuses, and returns
      * `false`, for a token of the wrong shape, without `mergeFields`, before its run time has
-     * arrived, while the editor is not editable, while the caret is in code, and before it is
-     * built or once destroyed.
+     * arrived, while the editor is not editable, while the caret is in a code block, and before
+     * it is built or once destroyed.
      */
     readonly insertMergeField: (token: string) => boolean;
 }

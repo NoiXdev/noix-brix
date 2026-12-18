@@ -230,10 +230,11 @@ export function mergeFieldNode(
             inputs.fields(),
             inputs.words(),
         );
-        // Only the chip's own attributes are replaced: the class the library writes on a selected
-        // chip (`ProseMirror-selectednode`) has to outlive a refresh, or its ring goes.
+        // Only the chip's own `data-*` attributes are replaced: what the library writes on a
+        // selected chip (its `ProseMirror-selectednode` class, `draggable`) has to outlive a
+        // refresh, or its ring goes.
         for (const name of dom.getAttributeNames()) {
-            if (name !== 'class' && !next.hasAttribute(name)) dom.removeAttribute(name);
+            if (name.startsWith('data-') && !next.hasAttribute(name)) dom.removeAttribute(name);
         }
         for (const name of next.getAttributeNames()) {
             dom.setAttribute(name, next.getAttribute(name) ?? '');
