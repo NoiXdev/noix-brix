@@ -102,6 +102,7 @@ describe('familyFacts, over the real tree', () => {
             'multi-select',
             'nav',
             'notification-list',
+            'numeric-keypad',
             'page-header',
             'pagination',
             'pin-field',
