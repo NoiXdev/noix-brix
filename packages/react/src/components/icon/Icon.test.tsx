@@ -10,6 +10,7 @@ import { ChevronDownIcon } from './ChevronDownIcon';
 import { ChevronLeftIcon } from './ChevronLeftIcon';
 import { ChevronRightIcon } from './ChevronRightIcon';
 import { ChevronUpIcon } from './ChevronUpIcon';
+import { BracesIcon } from './BracesIcon';
 import { CircleAlertIcon } from './CircleAlertIcon';
 import { CircleCheckIcon } from './CircleCheckIcon';
 import { CircleStopIcon } from './CircleStopIcon';
@@ -83,6 +84,7 @@ const ICONS = [
     ['ChevronRightIcon', ChevronRightIcon],
     ['ChevronUpIcon', ChevronUpIcon],
     ['CircleAlertIcon', CircleAlertIcon],
+    ['BracesIcon', BracesIcon],
     ['CircleCheckIcon', CircleCheckIcon],
     ['CircleStopIcon', CircleStopIcon],
     ['ClockIcon', ClockIcon],

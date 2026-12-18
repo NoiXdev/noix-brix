@@ -13,6 +13,7 @@ export { ArrowDownToLineIcon } from './ArrowDownToLineIcon';
 export { ArrowRightIcon } from './ArrowRightIcon';
 export { BellIcon } from './BellIcon';
 export { BoldIcon } from './BoldIcon';
+export { BracesIcon } from './BracesIcon';
 export { CalendarDaysIcon } from './CalendarDaysIcon';
 export { CheckIcon } from './CheckIcon';
 export { ChevronDownIcon } from './ChevronDownIcon';

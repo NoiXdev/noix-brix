@@ -30,6 +30,7 @@ import RotateCcwIcon from './RotateCcwIcon.vue';
 import RotateCwIcon from './RotateCwIcon.vue';
 import FlipHorizontalIcon from './FlipHorizontalIcon.vue';
 import Undo2Icon from './Undo2Icon.vue';
+import BracesIcon from './BracesIcon.vue';
 import CircleAlertIcon from './CircleAlertIcon.vue';
 import ClockIcon from './ClockIcon.vue';
 import Columns3Icon from './Columns3Icon.vue';
@@ -100,6 +101,7 @@ const ICONS = [
     ['FlipHorizontalIcon', FlipHorizontalIcon],
     ['Undo2Icon', Undo2Icon],
     ['CircleAlertIcon', CircleAlertIcon],
+    ['BracesIcon', BracesIcon],
     ['ClockIcon', ClockIcon],
     ['Columns3Icon', Columns3Icon],
     ['PenLineIcon', PenLineIcon],

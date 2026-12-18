@@ -13,6 +13,7 @@ export { default as ArrowDownToLineIcon } from './ArrowDownToLineIcon.vue';
 export { default as ArrowRightIcon } from './ArrowRightIcon.vue';
 export { default as BellIcon } from './BellIcon.vue';
 export { default as BoldIcon } from './BoldIcon.vue';
+export { default as BracesIcon } from './BracesIcon.vue';
 export { default as CalendarDaysIcon } from './CalendarDaysIcon.vue';
 export { default as CheckIcon } from './CheckIcon.vue';
 export { default as ChevronDownIcon } from './ChevronDownIcon.vue';
