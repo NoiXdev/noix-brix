@@ -418,4 +418,12 @@ describe('NumericKeypad, focus()', () => {
         const dir: Props = { dir: 'rtl' };
         expect([role, dir]).toHaveLength(2);
     });
+
+    it('calls onSubmit with the value as a string, and its ref gives focus()', () => {
+        const onSubmit: NonNullable<Props['onSubmit']> = (value: string) => void value;
+        // @ts-expect-error — onSubmit is given the value, never a form event
+        const wrong: Props = { onSubmit: (event: { preventDefault(): void }) => event };
+        const ref: NonNullable<Props['ref']> = createRef<{ focus(): void }>();
+        expect([onSubmit, wrong, ref]).toHaveLength(3);
+    });
 });

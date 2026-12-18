@@ -66,6 +66,15 @@
             "source": "brix"
           },
           {
+            "name": "hardwareKeys",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Take digits, Backspace, Delete and Enter from a hardware keyboard while the pad is mounted (the last pad mounted takes them). On by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "labels",
             "type": "Partial<NumericKeypadLabels>",
             "required": false,
@@ -181,6 +190,15 @@
             "required": false,
             "default": "false",
             "description": "The caller is working: every press refused, keys at full strength, OK a spinner.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hardwareKeys",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Take digits, Backspace, Delete and Enter from a hardware keyboard while the pad is mounted (the last pad mounted takes them). On by default.",
             "kind": "prop",
             "source": "brix"
           },

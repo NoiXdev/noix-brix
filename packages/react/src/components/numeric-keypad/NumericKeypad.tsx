@@ -1,4 +1,9 @@
-import { NUMERIC_KEYPAD_LABELS, formatLabel } from '@noix-dev/brix-core';
+import {
+    NUMERIC_KEYPAD_LABELS,
+    claimHardwareKeys,
+    formatLabel,
+    keypadKeyOf,
+} from '@noix-dev/brix-core';
 import type { NumericKeypadLabels } from '@noix-dev/brix-core';
 import {
     useEffect,
@@ -58,6 +63,11 @@ type NumericKeypadProps = Omit<
     disabled?: boolean;
     /** The caller is working: every press refused, keys at full strength, OK a spinner. */
     busy?: boolean;
+    /**
+     * Take digits, Backspace, Delete and Enter from a hardware keyboard while the pad is mounted
+     * (the last pad mounted takes them). On by default.
+     */
+    hardwareKeys?: boolean;
     /** Overrides the five phrases member by member; the rest keep the contract's. */
     labels?: Partial<NumericKeypadLabels>;
     /** OK was pressed at `minLength` digits or more: called with the value. */
@@ -117,6 +127,14 @@ function given(name: unknown): boolean {
  * inside it says `numericKeypadCount` after every change of the value, never the digit, and
  * nothing at mount.
  *
+ * HARDWARE KEYS. With `hardwareKeys` (on by default) the pad takes a keyboard's keys while it is
+ * mounted, enabled and not busy, by core's `keypadKeyOf`: a digit (a separate number pad's with
+ * Num Lock on) appends and flashes its key, Backspace takes the last digit and flashes backspace,
+ * Delete clears the value, and Enter presses OK when it is available. A key pressed in a field, on
+ * a button or a link elsewhere, with Ctrl, Meta or Alt, while a modal the pad is not in is open,
+ * or already prevented is left alone; a key the pad acts on, a refused digit included, is
+ * prevented. Of several pads on a page, the one mounted (or switched on) last takes the keys.
+ *
  * THE ACTION. `action` is drawn in OK's cell instead of OK; the pad then calls no `onSubmit`.
  *
  * Other props land on the group, before its own `role`, `dir`, `aria-busy` and `data-slot`; the
@@ -130,6 +148,7 @@ export function NumericKeypad({
     minLength = 1,
     disabled = false,
     busy = false,
+    hardwareKeys = true,
     labels,
     onSubmit,
     action,
@@ -210,6 +229,12 @@ export function NumericKeypad({
     function release(key: Key): void {
         held.current.delete(key);
         if (!timers.current.has(key)) withPressed(key, false);
+    }
+
+    /** Shows a key pressed for PRESS_MS, as a forwarded key does. */
+    function flash(key: Key): void {
+        setPressed(key);
+        release(key);
     }
 
     // THE VALUE.
@@ -316,6 +341,50 @@ export function NumericKeypad({
         previous.current = current;
         setStatus(formatLabel(countTemplate, { count: current.length }));
     }, [current, countTemplate]);
+
+    // HARDWARE KEYS. A claim and a window listener in the bubble phase, so a field's own handlers
+    // and React's run first, held while the pad is mounted with `hardwareKeys` on. The listener
+    // reads the latest render through a ref, written in an effect.
+    const onWindowKeydown = (event: globalThis.KeyboardEvent): void => {
+        const pad = root.current;
+        if (pad === null || disabled || busyNow) return;
+        const taken = keypadKeyOf(event, pad);
+        if (taken === null) return;
+        if (taken.kind === 'submit') {
+            if (hasAction || !ready) return;
+            event.preventDefault();
+            flash('submit');
+            onSubmit?.(current);
+            return;
+        }
+        event.preventDefault();
+        if (taken.kind === 'clear') {
+            if (current !== '') setValue('');
+            return;
+        }
+        if (taken.kind === 'backspace') {
+            flash('backspace');
+            act('backspace');
+            return;
+        }
+        flash(taken.digit as Key);
+        act(taken.digit as Key);
+    };
+    const latestKeydown = useRef(onWindowKeydown);
+    useEffect(() => {
+        latestKeydown.current = onWindowKeydown;
+    });
+    useEffect(() => {
+        const pad = root.current;
+        if (!hardwareKeys || pad === null) return;
+        const unclaim = claimHardwareKeys(pad);
+        const listener = (event: globalThis.KeyboardEvent) => latestKeydown.current(event);
+        window.addEventListener('keydown', listener);
+        return () => {
+            unclaim();
+            window.removeEventListener('keydown', listener);
+        };
+    }, [hardwareKeys]);
 
     useImperativeHandle(
         ref,

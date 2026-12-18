@@ -1,7 +1,22 @@
 <script setup lang="ts">
-import { NUMERIC_KEYPAD_LABELS, formatLabel } from '@noix-dev/brix-core';
+import {
+    NUMERIC_KEYPAD_LABELS,
+    claimHardwareKeys,
+    formatLabel,
+    keypadKeyOf,
+} from '@noix-dev/brix-core';
 import type { NumericKeypadLabels } from '@noix-dev/brix-core';
-import { computed, onBeforeUnmount, reactive, ref, useAttrs, useId, useSlots, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    reactive,
+    ref,
+    useAttrs,
+    useId,
+    useSlots,
+    watch,
+} from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -55,6 +70,14 @@ import {
  * inside it says `numericKeypadCount` after every change of the value, never the digit, and
  * nothing at mount.
  *
+ * HARDWARE KEYS. With `hardwareKeys` (on by default) the pad takes a keyboard's keys while it is
+ * mounted, enabled and not busy, by core's `keypadKeyOf`: a digit (a separate number pad's with
+ * Num Lock on) appends and flashes its key, Backspace takes the last digit and flashes backspace,
+ * Delete clears the value, and Enter presses OK when it is available. A key pressed in a field, on
+ * a button or a link elsewhere, with Ctrl, Meta or Alt, while a modal the pad is not in is open,
+ * or already prevented is left alone; a key the pad acts on, a refused digit included, is
+ * prevented. Of several pads on a page, the one mounted (or switched on) last takes the keys.
+ *
  * THE ACTION SLOT. `#action` is drawn in OK's cell instead of OK, given `{ value, ready }`
  * (`ready` once the value reaches `minLength`); the pad then emits no `submit`.
  *
@@ -80,6 +103,11 @@ const props = withDefaults(
             disabled?: boolean;
             /** The caller is working: every press refused, keys at full strength, OK a spinner. */
             busy?: boolean;
+            /**
+             * Take digits, Backspace, Delete and Enter from a hardware keyboard while the pad is
+             * mounted (the last pad mounted takes them). On by default.
+             */
+            hardwareKeys?: boolean;
             /** Overrides the five phrases member by member; the rest keep the contract's. */
             labels?: Partial<NumericKeypadLabels>;
             class?: HTMLAttributes['class'];
@@ -91,6 +119,7 @@ const props = withDefaults(
         minLength: 1,
         disabled: false,
         busy: false,
+        hardwareKeys: true,
         labels: undefined,
         class: undefined,
     },
@@ -183,6 +212,12 @@ function setPressed(key: Key): void {
 function release(key: Key): void {
     held.delete(key);
     if (!timers.has(key)) pressed.delete(key);
+}
+
+/** Shows a key pressed for PRESS_MS, as a forwarded key does. */
+function flash(key: Key): void {
+    setPressed(key);
+    release(key);
 }
 
 onBeforeUnmount(() => {
@@ -311,6 +346,60 @@ function keyClass(key: Key): string {
 }
 
 const root = ref<HTMLElement | null>(null);
+
+// HARDWARE KEYS. A claim and a window listener in the bubble phase, so a field's own handlers run
+// first, held while the pad is mounted with `hardwareKeys` on.
+function onWindowKeydown(event: KeyboardEvent): void {
+    const pad = root.value;
+    if (pad === null || props.disabled || busyNow.value) return;
+    const taken = keypadKeyOf(event, pad);
+    if (taken === null) return;
+    if (taken.kind === 'submit') {
+        if (hasAction.value || !ready.value) return;
+        event.preventDefault();
+        flash('submit');
+        emit('submit', value.value);
+        return;
+    }
+    event.preventDefault();
+    if (taken.kind === 'clear') {
+        if (value.value !== '') emit('update:modelValue', '');
+        return;
+    }
+    if (taken.kind === 'backspace') {
+        flash('backspace');
+        act('backspace');
+        return;
+    }
+    flash(taken.digit as Key);
+    act(taken.digit as Key);
+}
+
+let releaseClaim: (() => void) | null = null;
+
+function takeKeys(): void {
+    if (releaseClaim !== null || root.value === null) return;
+    const unclaim = claimHardwareKeys(root.value);
+    window.addEventListener('keydown', onWindowKeydown);
+    releaseClaim = () => {
+        unclaim();
+        window.removeEventListener('keydown', onWindowKeydown);
+    };
+}
+
+function giveKeysBack(): void {
+    releaseClaim?.();
+    releaseClaim = null;
+}
+
+onMounted(() => {
+    if (props.hardwareKeys) takeKeys();
+});
+watch(
+    () => props.hardwareKeys,
+    (on) => (on ? takeKeys() : giveKeysBack()),
+);
+onBeforeUnmount(giveKeysBack);
 
 /** Focuses the pad's tab stop. Does nothing while the pad is disabled. */
 function focus(): void {
