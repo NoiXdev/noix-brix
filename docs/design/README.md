@@ -6999,8 +6999,8 @@ field box's dark `--input` wash, and a theme of the consumer's own.
 
 ## Stage 12: progress bar and task list (`stage-12-progress-and-transfers.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a `ProgressBar` (`role="progressbar"`, determinate or indeterminate) in a family of its
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: progress bar and task list, as built" below)**: a `ProgressBar` (`role="progressbar"`, determinate or indeterminate) in a family of its
 own, `progress-bar`, taking the meter's track, fill, head and readout strings from one class module
 both families import, its strings pinned by its own suite in both packages because
 `pnpm parity:check` does not follow it; `TaskList` and `TaskTray` as the names; reduced motion as a
@@ -7028,7 +7028,7 @@ badge on the hovered or open trigger, 4.02 to 4.88, under 4.5 in kingfisher ligh
 and noix light, which the solid count replaces.
 
 **What the shipped parts do differently from the page:** recorded in "Stage 12: progress bar and
-task list, as built" below. **Status: built** (the bar's VoiceOver and NVDA hearing is still open).
+task list, as built" below.
 
 ## Stage 12: drag and drop across families (`stage-12-drag-and-drop.html`, 2026-12-18)
 
@@ -7664,7 +7664,7 @@ line while its panel is shut (settled 16); and the panel shut when the trigger s
 - **Virtualisation is not built** (decision 9): the long set is capped at five rows a group with
   Show all.
 
-**The gate's figures for the four new indicators** match the page's: `--success`, `--warning` and
+**The four new indicators** are entered as the page measured them: `--success`, `--warning` and
 `--destructive` against `--accent` and `--foreground` against it as a glyph, enforced at 3:1, 4.40 at
 worst (graphite light, `--warning`) and 11.22 for the glyph (graphite dark). The task list and the
 tray are named as a site on the existing entries they draw.
