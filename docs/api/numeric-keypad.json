@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "family": "numeric-keypad",
-  "title": "NumericKeypad",
-  "group": "Other",
+  "title": "Numeric keypad",
+  "group": "More pickers",
   "summary": "An on-screen number pad: twelve keys that type a string of digits, for a touch screen with no keyboard.",
   "playground": {
-    "vue": null,
-    "react": null
+    "vue": "/numeric-keypad",
+    "react": "/numeric-keypad"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",

@@ -655,6 +655,12 @@ export const routes = [
         component: () => import('./views/PinFieldView.vue'),
     },
     {
+        path: '/numeric-keypad',
+        name: 'numeric-keypad',
+        meta: { nav: 'Numeric keypad' },
+        component: () => import('./views/NumericKeypadView.vue'),
+    },
+    {
         path: '/address-field',
         name: 'address-field',
         meta: { nav: 'Address field' },

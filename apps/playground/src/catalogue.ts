@@ -143,6 +143,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Colour picker', 'colour-picker'),
             shipped('Icon picker', 'icon-picker'),
             shipped('PIN field', 'pin-field'),
+            shipped('Numeric keypad', 'numeric-keypad'),
             shipped('Address field', 'address-field'),
         ],
     },
