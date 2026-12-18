@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 11, a message list</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 11 mockups — a message list (working name MessageList): a dense listbox
+   of multi-line rows with read state, markers, one active row and a selection
+   of several. Approved by the owner on 2026-12-18, with every recommendation
+   as recommended.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings: `table/TableRow.vue` (`border-b`, `hover:bg-muted/50`,
+   `data-[state=selected]:bg-muted`), `data-table/DataTable.vue`
+   (SELECTED_ROW_WASH `data-[state=selected]:bg-muted/50`, ROW_FOCUS_RING
+   `outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`),
+   `checkbox/Checkbox.vue` (`h-5 w-5 rounded-md border border-muted-foreground`,
+   checked and indeterminate `border-primary bg-primary`, the indicator
+   `text-primary-foreground`), `notification-list/NotificationList.vue` (the
+   unread dot `mt-1.5 size-2 shrink-0 rounded-full bg-primary`, `data-unread`),
+   `result-window/ResultWindow.vue` (a listbox of `role="option"` rows with
+   `aria-selected`, one highlighted row, clamped at the ends),
+   `presence/presenceClasses.ts` (AVATAR_ROOT, AVATAR_SM `size-7 text-[11px]`,
+   AVATAR_FACE), `filter-bar/filterBarClasses.ts` (FILTER_BAR_ROW
+   `flex flex-wrap items-center gap-2 px-3 py-2.5`, FILTER_BAR_ACTIONS,
+   RESULT_COUNT, RESULT_COUNT_SHOWN), `chip/chipClasses.ts` (CHIP_BASE,
+   CHIP_TOGGLE, CHIP_TOGGLE_PRESSED, CHIP_COUNT), `relative-time/RelativeTime.vue`
+   (a `<time datetime>` with `rounded-[3px]`, and its `now` prop),
+   `button/index.ts` (outline and ghost, size sm `h-7 px-2.5 text-[0.8rem]`),
+   `spinner/` (`text-muted-foreground inline-flex items-center gap-1.5
+   text-[12.5px]`, a track at `opacity-25`), `empty-state/EmptyState.vue` (the
+   block size: tile, title, description) and `empty-state/Skeleton.vue` (PULSE:
+   `bg-muted`), `sortable-list/` (a lifted item's source at `opacity-40`), and
+   the approved list–detail frame from `stage-10-list-detail.html` (the panes,
+   their heads, the rule between them).
+
+   The badge (`badge/index.ts`) is deliberately NOT used: the neutral tone's
+   opaque `--muted` fill disappears on the active row's `--muted`, so the thread
+   count is a new outlined count instead (M1).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The rows are written by the script before that copy. Parts that are NEW carry
+   `data-new`, outlined by the review bar. Hover, focus, selection and drag are
+   drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:72ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.n{white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .mr[data-new],body.mark .lh[data-new],body.mark .end[data-new]{outline-offset:-2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.vr{display:grid;gap:10px;min-width:0;align-content:start}
+.vr>.lab{margin:0}
+.stack{display:grid;gap:26px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.cols.narrow{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}
+/* a standalone list: the list pane's page ground, its edge a stand-in for the pane */
+.box{border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.box.w440{max-width:440px}
+
+/* ======================= THE LIST–DETAIL FRAME (approved, restated) ========== */
+.app{display:flex;flex-direction:column;height:560px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.fbody{display:flex;flex:1;min-height:0}
+.ld{position:relative;display:flex;flex:1;min-width:0;min-height:0;--lw:340px}
+.lp{display:flex;flex-direction:column;flex:none;width:var(--lw);min-height:0;min-width:0;border-inline-end:1px solid var(--border)}
+.dp{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:8px 16px;border-bottom:1px solid var(--border)}
+.ph .pt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:650;color:var(--foreground)}
+.ph .ps{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.ph .sp{margin-inline-start:auto}
+.pb{flex:1;min-height:0;overflow:hidden;position:relative}
+.pb.pad{padding:16px 20px}
+.pb.sc::after{content:"";position:absolute;top:var(--st,6px);inset-inline-end:3px;width:4px;height:var(--sh,38%);border-radius:4px;background:color-mix(in oklab,var(--foreground) 22%,transparent)}
+/* the reader's content: a stand-in for the caller's */
+.rd h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.rd .from{margin-top:6px;font-size:12.5px;color:var(--muted-foreground)}
+.rd .from b{color:var(--foreground);font-weight:600}
+.rd p.body{margin-top:14px;max-width:62ch;font-size:13px;line-height:1.6}
+.rd p.body+p.body{margin-top:10px}
+
+/* ======================= THE LIST (new) ====================================== */
+/* The listbox: `role="listbox" aria-multiselectable="true" tabindex="0"`, holding focus;
+   the active row is its `aria-activedescendant`. Density sets four variables. */
+.lb{position:relative;background:var(--background);color:var(--foreground);--py:9px;--fs:13px;--lh:18px;--g:1px}
+.lb.d-comf{--py:12px;--fs:13.5px;--lh:19px;--g:2px}
+.lb.d-comp{--py:5px;--fs:12px;--lh:16px;--g:0px}
+.lb.d-dense{--py:2px;--fs:11.5px;--lh:14.5px;--g:0px}
+/* a row: `role="option"`, a body row's grounds and its rule */
+.mr{position:relative;display:flex;gap:10px;padding:var(--py) 12px var(--py) 8px;border-bottom:1px solid var(--border);font-size:var(--fs);line-height:var(--lh);cursor:default}
+.mr .lead{display:flex;align-items:center;gap:6px;flex:none;height:max(var(--lh),20px)}
+.mr .bd{flex:1;min-width:0;display:grid;gap:var(--g);align-content:start}
+.mr .l1,.mr .l2{display:flex;align-items:baseline;gap:8px;min-width:0}
+.snd{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--foreground)}
+.sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--foreground)}
+.l2 .one{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l2 .one .sub{display:inline}
+.l3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu{color:var(--muted-foreground)}
+/* the date: RelativeTime's `<time datetime>`, absolute here; `tabular-nums` */
+.dtm{margin-inline-start:auto;flex:none;border-radius:3px;font-size:calc(var(--fs) - 1px);font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+/* the markers, after the subject */
+.mk{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;flex:none;align-self:center;color:var(--muted-foreground)}
+.mk .ic{width:14px;height:14px}
+.lb.d-dense .mk .ic,.lb.d-comp .mk .ic{width:13px;height:13px}
+.mk .star{color:var(--warning);fill:var(--warning)}
+/* the thread count: NEW, outlined, so it survives the active row's --muted */
+.tc{flex:none;padding:0 6px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--border);font-size:11px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+/* unread: the notification list's dot, and weight; the dot's cell is kept when read */
+.dot{width:8px;height:8px;flex:none;border-radius:99px}
+.mr.un .dot{background:var(--primary)}
+.mr.un .snd,.mr.un .sub{font-weight:700}
+.mr.un .dtm{color:var(--foreground);font-weight:600}
+/* hover and a checked row: the row wash `bg-muted/50`; the active row: opaque `bg-muted`
+   and a 3px `--primary` bar; on --muted every --muted-foreground ink becomes --foreground */
+.mr.hov,.mr.sel{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.mr.act{background:var(--muted)}
+.mr.act::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--primary)}
+.mr.act .mu,.mr.act .dtm,.mr.act .tc,.mr.act .mk{color:var(--foreground)}
+.mr.act .mk .star{color:var(--warning)}
+/* ROW_FOCUS_RING: inset, because the list body scrolls */
+.mr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* the source of a pointer drag: SortableList's `opacity-40` */
+.mr.lift{opacity:.4}
+/* a face, with `faces`: presence AVATAR_SM */
+.face{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:99px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:11px;font-weight:700;line-height:1}
+.mr.wf .lead{height:28px}
+
+/* ---- Checkbox: `h-5 w-5 rounded-md border border-muted-foreground`, checked `bg-primary` */
+.cb{display:inline-flex;flex:none;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);color:var(--primary-foreground)}
+.cb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.cb.on,.cb.ind{border-color:var(--primary);background:var(--primary)}
+.cb.on svg.k,.cb.ind svg.m{visibility:visible}
+.cb svg.m{display:none}.cb.ind svg.m{display:block}.cb.ind svg.k{display:none}
+
+/* ---- the head: FILTER_BAR_ROW, the caller's filter and sort in it ---------- */
+.lh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:48px;padding:10px 12px 10px 8px;border-bottom:1px solid var(--border);font-size:13px}
+.lh .acts{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
+.lh .cnt{color:var(--muted-foreground);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lh .cnt b{color:var(--foreground);font-weight:600}
+.lh .lead{display:flex;align-items:center;gap:6px;padding-inline-start:14px}
+/* CHIP_BASE + CHIP_TOGGLE, pressed CHIP_TOGGLE_PRESSED */
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;line-height:18px;white-space:nowrap;color:var(--foreground)}
+.chip.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+/* Button, size sm: outline and ghost */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.bt.o{background:var(--background);border-color:var(--border)}
+.dark .bt.o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.bt .ic{width:14px;height:14px}
+.bt.ic-only{width:28px;padding:0}
+.tl{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+/* ---- the drag preview, on the popover ground (new) -------------------------- */
+.ghost{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:12.5px;font-weight:600;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 6px 16px -4px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.ghost .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font-size:11px;font-weight:700}
+
+/* ---- the end of the list (new): a count, load more, loading more, the end ---- */
+.end{display:grid;justify-items:center;gap:8px;padding:14px 12px 18px;font-size:12.5px;color:var(--muted-foreground);text-align:center}
+.end b{color:var(--foreground);font-weight:600}
+.end .err{color:var(--destructive)}
+.spin{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted-foreground)}
+.spin i{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid color-mix(in oklab,currentColor 25%,transparent);border-top-color:currentColor}
+
+/* ---- Skeleton (PULSE `bg-muted`) and EmptyState, block size ---------------- */
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.skr{display:flex;gap:10px;padding:11px 12px 11px 22px;border-bottom:1px solid var(--border)}
+.skr .s{display:grid;gap:7px;flex:1}
+.skr .bx{width:20px;height:20px;flex:none;border-radius:calc(var(--radius) - 2px);background:var(--muted)}
+.es{display:grid;justify-items:center;gap:6px;padding:32px 24px;text-align:center}
+.es .tile{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:var(--muted);color:var(--muted-foreground)}
+.es .tile .ic{width:20px;height:20px}
+.es .tile.err{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.es h3{margin:0;font-family:var(--font-heading);font-size:15px;font-weight:700;letter-spacing:-.01em}
+.es p{max-width:44ch;font-size:13px;color:var(--muted-foreground)}
+.es .acts{margin-top:10px;display:flex;gap:8px;justify-content:center}
+
+/* ---- narrow: the preview wraps under the sender, two lines at most ---------- */
+.lb.nar .l3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.phw{display:grid;gap:8px;justify-items:start;min-width:0}
+.phw .lab{margin:0}
+.phone{position:relative;display:flex;flex-direction:column;width:360px;max-width:100%;height:660px;border-radius:30px;overflow:hidden;background:var(--background);color:var(--foreground);font-size:13px;box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .notch{flex:none;height:26px}
+.phone .ttl{display:flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 14px;border-bottom:1px solid var(--border);font-weight:700}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:24px 28px;justify-content:start}
+
+/* ---- keyboard diagram ------------------------------------------------------- */
+.kmap{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:0 18px;align-items:start}
+.kmap .notes{display:grid;gap:0;font-size:12px;color:var(--muted-foreground)}
+.kmap .notes div{display:flex;align-items:center;min-height:62px;border-bottom:1px dashed var(--border)}
+.key{display:inline-block;min-width:22px;padding:1px 6px;margin-inline-end:4px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--border),inset 0 -1px 0 var(--border);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground);text-align:center}
+@media(max-width:800px){.kmap{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3"/><path d="M17 20V4M14 17l3 3 3-3"/></symbol>
+  <symbol id="i-read" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="m3 10.5 9 6 9-6"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10V19H3z"/><path d="m12 14h6m-2.5-2.5L18 14l-2.5 2.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 11 — a message list</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended</b>: the name <code>MessageList</code>; fixed fields, not a row slot; a "load more" end with <code>autoLoad</code>, windowing left for later behind a prop; drag out to a folder tree later, in its own slice with the drop target; the date formatted by the family through <code>Intl</code> and the language provider, with <code>now</code>; two models, <code>active</code> and <code>selected</code>, and three events, <code>open</code>, <code>load-more</code> and <code>retry</code>, marking read left to the caller; the active row on opaque <code>--muted</code> with a 3px <code>--primary</code> bar; a checked row on the row wash, as <code>DataTable</code>'s; and an opt-in face per message, off by default. The section tags below still read "proposed", as the page was drawn. Not built yet.</p>
+<p class="lede">As drawn for the owner before any code is written: a new family, working name <b>MessageList</b>, in both packages. It is a dense list of rows that each pack two or three lines (the sender, the subject, a one-line preview and a date), with markers for unread, flagged, attachments, answered or forwarded and a thread count. It behaves like a listbox: one <b>active</b> row, the one a reader beside it shows, moved by pointer or by the arrow keys; a <b>selection</b> of several rows by checkbox, Shift and Ctrl or Cmd; a head with a caller's filter and sort that a selection bar replaces while rows are chosen; an end that loads more; and loading, empty and error states.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. Every pairing the list draws is in the contrast table (M8), with the contract entry it reuses or, for the two it would add, six figures computed for this page with <code>packages/tokens/src/contrast.ts</code> on the gate's own path. Names and data come from the bicycle workshop: its customers write to the workshop about the jobs on the bench and the parts on the shelf.</p>
+<p class="toc"><a class="lk" href="#m1">M1 A row, four densities</a><a class="lk" href="#m2">M2 States</a><a class="lk" href="#m3">M3 Head and selection bar</a><a class="lk" href="#m4">M4 A long folder</a><a class="lk" href="#m5">M5 Loading, empty, error</a><a class="lk" href="#m6">M6 Narrow and in the frame</a><a class="lk" href="#m7">M7 Keyboard</a><a class="lk" href="#m8">M8 Contrast</a><a class="lk" href="#m9">M9 API sketch</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= M1. ANATOMY ======================= -->
+<section class="sec" id="m1">
+  <header>
+    <p class="n">Stage 11 · MessageList · M1</p>
+    <h2>M1 — A row, three lines or two, at the table axis's four densities <span class="prop">proposed</span></h2>
+    <p>The table density (<code>data-brix-table-density</code>) has four steps, not three: <code>comfortable</code>, <code>normal</code>, <code>compact</code> and <code>dense</code>. The list follows the same attribute and changes only its padding and its text size, as a table cell does. Whether a row has three lines or two is the caller's (<code>lines</code>), not the density's; <code>dense</code> always draws two.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">comfortable · three lines <span>· with <code>faces</code></span></p>
+        <div class="box"><div class="lb d-comf" data-new data-msgs="3" data-lines="3" data-faces="1"></div></div>
+        <p class="lab">12px block padding, 13.5px text. A face (the presence family's <code>AVATAR_SM</code>, 28px, initials on its gradient) is an option at any density; it is drawn here once to show where it sits.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">normal · three lines <span>· the default</span></p>
+        <div class="box"><div class="lb" data-new data-msgs="3" data-lines="3"></div></div>
+        <p class="lab">9px block padding, 13px text. Line 1: the unread dot, the checkbox, the sender, a thread count, the date. Line 2: the subject and the markers. Line 3: the preview.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">compact · two lines</p>
+        <div class="box"><div class="lb d-comp" data-new data-msgs="4" data-lines="2"></div></div>
+        <p class="lab">5px block padding, 12px text, the table's compact size. Two lines: the preview runs after the subject, behind an em dash, in the muted ink.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">dense · two lines</p>
+        <div class="box"><div class="lb d-dense" data-new data-msgs="5" data-lines="2"></div></div>
+        <p class="lab">2px block padding, 11.5px text at a 1.25 line height, the table's dense size. The 20px checkbox is taller than a 14.5px line; it centres on the first line and does not grow the two-line row.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">in a folder of sent messages and drafts <span>· the first line names the recipients</span></p>
+        <div class="box"><div class="lb" data-new data-msgs="2" data-lines="3" data-sent="1"></div></div>
+        <p class="lab">The field is the same; the caller fills it with "To Mara Linden" or "To Hannah Voss, Jonas Brecht". The family does not know the folder.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Fixed fields, not a row slot</b> (decision 2): <code>sender</code>, <code>subject</code>, <code>preview</code>, <code>date</code>, and the markers <code>unread</code>, <code>flagged</code>, <code>attachments</code>, <code>answered</code> or <code>forwarded</code>, <code>threadCount</code>, and an optional <code>face</code>. Fixed fields keep every row's height known per density and line count, which keeps the keyboard's PageUp and PageDown honest and leaves windowing open for later (M4).</li>
+    <li><b>Unread is three cues</b>, never weight alone: the notification list's 8px <code>--primary</code> dot in a cell that is kept empty when the row is read (so the senders line up), the sender and subject at 700 against 500 and 400, and the date in <code>--foreground</code> at 600 against <code>--muted-foreground</code>. The row's name says it too ("Unread, Mara Linden, …"), M7.</li>
+    <li><b>The markers</b> are glyphs at 14px (13px compact and dense) in <code>--muted-foreground</code>, after the subject: an attachment clip, an answered arrow or a forwarded arrow (never both: the later wins), and a flag star filled in <code>--warning</code>. Each glyph is <code>aria-hidden</code> and named in the row's accessible name instead. The star is a marker, not a button: flagging is the caller's action (in the reader or the selection bar).</li>
+    <li><b>The thread count</b> is a NEW outlined count after the sender (<code>--muted-foreground</code> on the row's ground, a 1px <code>--border</code> ring as decoration). Not the neutral badge, whose opaque <code>--muted</code> fill vanishes on the active row's <code>--muted</code>.</li>
+    <li><b>The date</b> is a <code>&lt;time datetime&gt;</code>: a time for today ("09:42"), a day and a short month for this year ("12 Dec"), and a short date with the year before that. Decision 5 asks where it is formatted.</li>
+    <li><b>Densities</b>: comfortable 12px and 13.5px, normal 9px and 13px, compact 5px and 12px, dense 2px and 11.5px. Unlayered rules on the family's own slot under the table attribute, beside the table's in <code>density.css</code>, each naming its value (never the attribute's presence).</li>
+  </ul>
+</section>
+
+<!-- ======================= M2. STATES ======================= -->
+<section class="sec" id="m2">
+  <header>
+    <p class="n">Stage 11 · MessageList · M2</p>
+    <h2>M2 — The states of a row <span class="prop">proposed</span></h2>
+    <p>Resting, under the pointer, active (the one in the reader), checked, active and checked, keyboard focus, unread, and the source of a drag with its preview. Normal density, three lines.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Each state, one row each</p>
+        <div class="box"><div class="lb" data-new data-msgs="8" data-lines="3" data-states="rest,hov,act,sel,act sel,act foc,un,un hov"></div></div>
+        <p class="lab">From the top: <b>resting</b> (read); <b>hover</b>, the row wash <code>bg-muted/50</code>; <b>active</b>, opaque <code>bg-muted</code> with a 3px <code>--primary</code> bar at its start; <b>checked</b>, the box ticked and the same 50% wash (DataTable's SELECTED_ROW_WASH); <b>active and checked</b>; <b>active with keyboard focus</b> on the list, ROW_FOCUS_RING's inset ring; <b>unread</b> at rest; <b>unread under the pointer</b>.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A pointer drag: three checked rows leave the list</p>
+        <div class="box" style="position:relative;overflow:visible"><div class="lb" data-new data-msgs="6" data-lines="2" data-states="sel lift,rest,act sel lift,sel lift,rest,rest"></div>
+          <span class="ghost" data-new style="top:118px;left:46%"><span class="n">3</span>Moving 3 messages</span>
+        </div>
+        <p class="lab">The rows being dragged stay in place at <code>opacity-40</code> (the sortable list's lifted source), and a preview on the <code>--popover</code> panel follows the pointer with a count. The drop target, a folder in a tree, is a separate request and is not drawn. Decision 4 asks whether this is in the first slice.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Active and checked are two things.</b> Active is the one row the reader shows, <code>aria-activedescendant</code> of the listbox; checked is a member of the selection, <code>aria-selected="true"</code> on its option. A row can be either, both or neither.</li>
+    <li><b>Active is drawn on opaque <code>--muted</code></b>, the table's chosen row and the approved list–detail frame's, <b>plus a 3px <code>--primary</code> bar</b>: the fill alone reads 1.09–1.31 against the page, under 3:1, so the bar is the cue that can be seen (5.32 at worst against <code>--muted</code>, an existing entry). The bar is NEW in a list row; the navigation row's bar is the precedent.</li>
+    <li><b>On the active row every <code>--muted-foreground</code> ink turns <code>--foreground</code></b>, as the search select's chosen row does: the preview, the date, the markers and the thread count. <code>--muted-foreground</code> on opaque <code>--muted</code> reads <b>4.34</b> in kingfisher light, under 4.5, which is exactly why DataTable narrows its chosen row to a 50% wash. The checkbox's edge stays <code>--muted-foreground</code> (4.35 against <code>--muted</code>, an enforced 3:1 entry).</li>
+    <li><b>Checked takes the row wash, as DataTable's chosen row does</b>, not the opaque fill: checking several rows must not look like activating several. Hovered and checked rows share that wash, and the ticked box tells them apart.</li>
+    <li><b>Hover never outranks active</b>: an active row under the pointer keeps <code>--muted</code> (the class order puts the active fill last).</li>
+    <li><b>Focus</b> is on the listbox, never on a row: the active row draws the inset ring while the list has keyboard focus (<code>:focus-visible</code> on the listbox, read on the row through a <code>data-</code> attribute). Inset, because the list body is a scroller (the recipe's seventh kind). The ring is only ever on the active row, so its ground is always opaque <code>--muted</code>: 3.01 at worst (noix light), an enforced entry.</li>
+    <li><b>The checkbox is a picture of the state, not a second control</b>: <code>aria-hidden</code> and no tab stop, because an interactive element inside an option is not allowed. A press on it toggles the row's selection without moving the active row (M7).</li>
+  </ul>
+</section>
+
+<!-- ======================= M3. HEAD ======================= -->
+<section class="sec" id="m3">
+  <header>
+    <p class="n">Stage 11 · MessageList · M3</p>
+    <h2>M3 — The head, and the selection bar that replaces it <span class="prop">proposed</span></h2>
+    <p>The head is the list's own row above the rows: a select-all box, then the caller's slot (a filter, a count, a sort). While one row or more is checked, a selection bar takes its place: the count, the caller's bulk actions, and a way to clear.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols narrow">
+      <div class="vr"><p class="colh" style="margin:0">1 · Nothing checked: the head with the caller's filter and sort</p>
+        <div class="box w440">
+          <div class="lh" data-new><span class="lead"><span class="cb"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only <b>4</b></span><span class="acts"><span class="cnt"><b>50</b> of 1,240</span><span class="bt"><svg class="ic"><use href="#i-sort"/></svg>Newest first<svg class="ic"><use href="#i-chev"/></svg></span></span></div>
+          <div class="lb" data-msgs="3" data-lines="2" data-states="act,rest,un"></div>
+        </div>
+        <p class="lab">The chip is the shipped toggle chip (resting, <code>--border</code> edge); the count is the filter bar's RESULT_COUNT; the sort is a ghost button opening the caller's menu. Everything right of the box is the <code>head</code> slot.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">2 · The filter on</p>
+        <div class="box w440">
+          <div class="lh" data-new><span class="lead"><span class="cb"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip on">Unread only <b>4</b></span><span class="acts"><span class="cnt"><b>4</b> of 1,240</span><span class="bt"><svg class="ic"><use href="#i-sort"/></svg>Newest first<svg class="ic"><use href="#i-chev"/></svg></span></span></div>
+          <div class="lb" data-msgs="3" data-lines="2" data-only-unread="1" data-states="un act,un,un"></div>
+        </div>
+        <p class="lab">CHIP_TOGGLE_PRESSED: <code>--primary-foreground</code> on <code>--primary</code>. The list only draws what the caller gives it: the filter is the caller's.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">3 · Three checked: the selection bar</p>
+        <div class="box w440">
+          <div class="lh" data-new><span class="lead"><span class="cb ind"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span><b>3</b> selected</span><span class="acts"><span class="bt o"><svg class="ic"><use href="#i-read"/></svg>Mark read</span><span class="bt o"><svg class="ic"><use href="#i-move"/></svg>Move</span><span class="bt o"><svg class="ic"><use href="#i-trash"/></svg>Delete</span><span class="bt ic-only" aria-label="Clear the selection"><svg class="ic"><use href="#i-x"/></svg></span></span></div>
+          <div class="lb" data-msgs="4" data-lines="2" data-states="act sel,sel,rest,un sel"></div>
+        </div>
+        <p class="lab">The head's box turns indeterminate; the bar names the count ("3 selected", label contract); the three buttons are the caller's <code>selection-actions</code> slot (outline, size sm); the clear button is the family's. The bar is the head's height, so the rows do not move.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">4 · Every loaded row checked (Ctrl or Cmd+A)</p>
+        <div class="box w440">
+          <div class="lh" data-new style="row-gap:4px"><span class="lead"><span class="cb on"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span><b>50</b> selected</span><span class="acts"><span class="bt o"><svg class="ic"><use href="#i-read"/></svg>Mark read</span><span class="bt o"><svg class="ic"><use href="#i-move"/></svg>Move</span><span class="bt o"><svg class="ic"><use href="#i-trash"/></svg>Delete</span><span class="bt ic-only" aria-label="Clear the selection"><svg class="ic"><use href="#i-x"/></svg></span></span><span style="flex-basis:100%;padding-inline-start:40px;font-size:12.5px;color:var(--muted-foreground)">All 50 loaded rows. <span class="tl">Select all 1,240 in Inbox</span></span></div>
+          <div class="lb" data-msgs="2" data-lines="2" data-states="act sel,sel"></div>
+        </div>
+        <p class="lab">The family can only check what it has. The second line is the caller's <code>selection-note</code> slot, drawn only when every loaded row is checked and the caller knows there are more; what "all 1,240" means is the caller's to carry out.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The head is the family's</b> (FILTER_BAR_ROW's spacing, a 48px minimum to line up with the frame's pane heads), <b>its content the caller's</b>: the <code>head</code> slot holds a filter, a count and a sort. The family draws only the select-all box at the start, aligned with the rows' boxes, named "Select all loaded messages".</li>
+    <li><b>The selection bar replaces the head</b> in place while <code>selected</code> is not empty: the box (indeterminate, or checked when every loaded row is), the count (<code>{count} selected</code>, the label contract's one wording for every number), the caller's <code>selection-actions</code>, and the family's clear button (Escape does the same, M7). The bar is announced through a polite status ("3 selected"), not by moving focus: focus stays in the list.</li>
+    <li><b>Delete is drawn as an outline button</b>, not <code>variant="destructive"</code>, because that variant's hover state is the parked failure in CLAUDE.md (3.83 in kingfisher light). A caller that confirms before deleting draws the danger in the confirm dialog.</li>
+    <li><b>Pressing the head's box</b>: nothing or some checked → every loaded row checked; all checked → none. It never reaches rows not yet loaded (M4).</li>
+    <li><b>Inks</b>, all existing entries: the count <code>--foreground</code> on the page (15.29), the chip's three looks (<code>--foreground</code> on the page, on <code>--accent</code> under the pointer, <code>--primary-foreground</code> on <code>--primary</code> pressed), the result count's <code>--muted-foreground</code> (4.73), the select-all link <code>--primary-on-wash</code> plain on the page (5.79). The buttons are the button family's own pairings.</li>
+  </ul>
+</section>
+
+<!-- ======================= M4. LONG LISTS ======================= -->
+<section class="sec" id="m4">
+  <header>
+    <p class="n">Stage 11 · MessageList · M4</p>
+    <h2>M4 — A folder of thousands: a "load more" end <span class="prop">proposed</span></h2>
+    <p>Recommended: the list draws what the caller has loaded, and its end asks for the next page. The caller loads it and appends. Windowed rendering is the alternative; decision 3 gives the trade-off.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols narrow">
+      <div class="vr"><p class="colh" style="margin:0">1 · The end, more to load</p>
+        <div class="box w440"><div class="lb" data-msgs="3" data-from="9" data-lines="2"></div>
+          <div class="end" data-new><span>Showing <b>50</b> of 1,240</span><span class="bt o">Load 50 more</span></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">2 · Loading more, from the button or on reaching the end</p>
+        <div class="box w440"><div class="lb" data-msgs="3" data-from="9" data-lines="2"></div>
+          <div class="end" data-new aria-busy="true"><span class="spin"><i></i>Loading 50 more…</span></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">3 · The next page failed</p>
+        <div class="box w440"><div class="lb" data-msgs="3" data-from="9" data-lines="2"></div>
+          <div class="end" data-new><span class="err">The next 50 could not be loaded.</span><span class="bt o"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">4 · Everything is loaded</p>
+        <div class="box w440"><div class="lb" data-msgs="3" data-from="9" data-lines="2" data-states="rest,rest,act foc"></div>
+          <div class="end" data-new><span>All <b>1,240</b> shown.</span></div></div>
+        <p class="lab">End has moved the active row to the last loaded row, with focus on the list; a further ArrowDown or End stays there (clamps).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The end is a foot inside the scroller</b>, after the last row and outside the listbox (it is not an option): the count (<code>total</code>, when the caller knows it), the "Load more" button, and the busy and failed forms. <code>hasMore</code> draws the button; <code>loadingMore</code> replaces it with the spinner and sets <code>aria-busy</code> on the listbox; <code>loadMoreError</code> draws the destructive line and "Try again".</li>
+    <li><b>Reaching the end loads by itself</b> when the caller opts in (<code>autoLoad</code>): an observer on the end emits <code>load-more</code> once as it scrolls into view. The button stays as the keyboard's and the screen reader's way, and as the fallback when the observer does not fire.</li>
+    <li><b>The active row stays in view</b>: moving it scrolls it to the nearest edge (<code>block: 'nearest'</code>); appending rows below moves nothing; replacing the rows (a new folder, a new sort) keeps the active key if it is still there and scrolls to it, else scrolls to the top.</li>
+    <li><b>The keys stop at the loaded end</b>: End, PageDown and ArrowDown clamp at the last loaded row and never load on their own. A screen reader hears the real size: each option carries <code>aria-setsize</code> (the <code>total</code>, or -1 when unknown) and <code>aria-posinset</code>.</li>
+    <li><b>Inks</b>: the count line <code>--muted-foreground</code> and <code>--foreground</code> on the page, the spinner <code>--muted-foreground</code> (its track a 25% tint, decoration), the failed line <code>--destructive</code> plain on the page (4.90 at worst), all existing entries.</li>
+  </ul>
+</section>
+
+<!-- ======================= M5. LOADING, EMPTY, ERROR ======================= -->
+<section class="sec" id="m5">
+  <header>
+    <p class="n">Stage 11 · MessageList · M5</p>
+    <h2>M5 — Loading, empty and failed <span class="prop">proposed</span></h2>
+    <p>The first load draws skeleton rows of the right shape, because the family knows its own row (unlike the list–detail frame, which composes the caller's). Empty and failed are <code>EmptyState</code> at <code>block</code> size.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols narrow">
+      <div class="vr"><p class="colh" style="margin:0">Loading: <code>loading</code>, skeleton rows</p>
+        <div class="box w440" aria-busy="true">
+          <div class="lh"><span class="lead"><span class="cb" style="opacity:.5"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only</span></div>
+          <div data-new>
+            <div class="skr"><span class="bx"></span><span class="s"><span class="sk" style="width:42%"></span><span class="sk" style="width:76%"></span><span class="sk" style="width:64%"></span></span></div>
+            <div class="skr"><span class="bx"></span><span class="s"><span class="sk" style="width:36%"></span><span class="sk" style="width:68%"></span><span class="sk" style="width:58%"></span></span></div>
+            <div class="skr"><span class="bx"></span><span class="s"><span class="sk" style="width:48%"></span><span class="sk" style="width:62%"></span><span class="sk" style="width:70%"></span></span></div>
+            <div class="skr"><span class="bx"></span><span class="s"><span class="sk" style="width:30%"></span><span class="sk" style="width:72%"></span><span class="sk" style="width:52%"></span></span></div>
+          </div>
+        </div>
+        <p class="lab">As many skeleton rows as fill the list (at most 20, Skeleton's MAX_LINES), each with the row's line count and density. The head's box is disabled (<code>opacity-50</code>) until rows arrive; the caller's head stays usable.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Empty folder</p>
+        <div class="box w440">
+          <div class="lh"><span class="lead"><span class="cb" style="opacity:.5"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only</span></div>
+          <div class="es" data-new><span class="tile"><svg class="ic"><use href="#i-inbox"/></svg></span><h3>No messages in Inbox</h3><p>When a customer writes to the workshop, it shows up here.</p></div>
+        </div>
+        <p class="lab">The caller's words (<code>emptyTitle</code>, <code>emptyText</code>, or the <code>empty</code> slot); with neither, the label contract's "No messages".</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Empty because of the filter</p>
+        <div class="box w440">
+          <div class="lh"><span class="lead"><span class="cb" style="opacity:.5"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip on">Unread only <b>0</b></span></div>
+          <div class="es" data-new><span class="tile"><svg class="ic"><use href="#i-inbox"/></svg></span><h3>Nothing unread</h3><p>Every message in Inbox has been read.</p><div class="acts"><span class="bt o">Show all</span></div></div>
+        </div>
+        <p class="lab">The same state with the caller's words and action: the family cannot tell a filtered list from an empty folder.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Failed: <code>error</code>, with a <code>retry</code> listener</p>
+        <div class="box w440">
+          <div class="lh"><span class="lead"><span class="cb" style="opacity:.5"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only</span></div>
+          <div class="es" data-new><span class="tile err"><svg class="ic"><use href="#i-alert"/></svg></span><h3>Inbox could not be loaded</h3><p>Check the connection and try again.</p><div class="acts"><span class="bt o"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Loading is built in</b> (<code>loading</code>): the listbox carries <code>aria-busy="true"</code> and the label contract's "Loading messages" as a polite status, and draws skeleton rows with Skeleton's PULSE (<code>bg-muted motion-safe:animate-pulse</code>). Reloading with rows already shown keeps the rows and sets only <code>aria-busy</code>: a list that blanks on every refresh loses the reader's place.</li>
+    <li><b>Empty and failed are <code>EmptyState</code></b> at <code>block</code>, variant <code>empty</code> and <code>error</code>, with no role of their own; the failed one draws "Try again" only when the caller listens for <code>retry</code>. In either state the listbox is not drawn, so there is nothing to focus but the caller's head and the retry button.</li>
+    <li><b>Inks</b>, all existing entries: the skeleton's <code>--muted</code> against the page (recorded, 1.09–1.31, a tint by design), the tile's glyph <code>--muted-foreground</code> against <code>--muted</code> (4.35), the title on the page (15.29), the description (4.73), the error tile's danger wash. The disabled box fades by the recipe and has no entry.</li>
+  </ul>
+</section>
+
+<!-- ======================= M6. NARROW AND IN THE FRAME ======================= -->
+<section class="sec" id="m6">
+  <header>
+    <p class="n">Stage 11 · MessageList · M6</p>
+    <h2>M6 — Narrow (360px), and in the list pane of the list–detail frame <span class="prop">proposed</span></h2>
+    <p>Narrow, the preview wraps under the sender and subject to two lines. In the approved frame the list is the list pane's body, its head the pane's head, and the reader the detail pane.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div class="phones">
+        <div class="phw"><p class="lab">360px · nothing checked</p>
+          <div class="phone"><div class="notch"></div><div class="ttl">Inbox</div>
+            <div class="lh" data-new><span class="lead"><span class="cb"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only <b>4</b></span><span class="acts"><span class="bt ic-only" aria-label="Sort"><svg class="ic"><use href="#i-sort"/></svg></span></span></div>
+            <div class="lb nar" data-new data-msgs="6" data-lines="3"></div>
+          </div>
+        </div>
+        <div class="phw"><p class="lab">360px · two checked, the bar's actions fold into a menu</p>
+          <div class="phone"><div class="notch"></div><div class="ttl">Inbox</div>
+            <div class="lh" data-new><span class="lead"><span class="cb ind"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span><b>2</b> selected</span><span class="acts"><span class="bt o ic-only" aria-label="Mark read"><svg class="ic"><use href="#i-read"/></svg></span><span class="bt o ic-only" aria-label="Delete"><svg class="ic"><use href="#i-trash"/></svg></span><span class="bt o ic-only" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span><span class="bt ic-only" aria-label="Clear the selection"><svg class="ic"><use href="#i-x"/></svg></span></span></div>
+            <div class="lb nar" data-new data-msgs="6" data-lines="3" data-states="sel,rest,un sel,rest,rest,rest"></div>
+          </div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">In the list–detail frame: the list pane at <code>md</code>, 340px</p>
+        <div class="app">
+          <div class="fbody"><div class="ld">
+            <div class="lp">
+              <div class="lh" data-new><span class="lead"><span class="cb"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span></span><span class="chip">Unread only <b>4</b></span><span class="acts"><span class="bt"><svg class="ic"><use href="#i-sort"/></svg>Newest<svg class="ic"><use href="#i-chev"/></svg></span></span></div>
+              <div class="pb sc" style="--sh:22%"><div class="lb" data-new data-msgs="9" data-lines="3" data-states="un,un act foc,rest,rest,rest,rest,rest,rest,rest"></div></div>
+            </div>
+            <div class="dp">
+              <div class="ph"><span class="pt">Re: Rear derailleur on back order</span><span class="sp"></span><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt ic-only" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></span></div>
+              <div class="pb pad sc" style="--sh:48%"><div class="rd"><h3>Re: Rear derailleur on back order</h3><p class="from"><b>Tomás Oyelaran</b> · to the workshop · today, 08:15</p><p class="body">Thursday works for me. If the long cage arrives earlier, just call and I'll come by after work. Could you also check the shift cable while it's on the stand? It felt stiff on the last ride.</p><p class="body">Thanks, Tomás</p></div></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="lab">The list fills the list pane's body, which is its scroller; the head sits in the pane's head row, outside the scroller, so it holds still. The active row is the one the reader shows; the list holds keyboard focus. In one column (the frame's phone layout) the list shows until an item is opened, as the frame's L4 draws.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Narrow is the list's own width, not the window's</b>: a container query on the list (below 400px of its own width) wraps the preview to two lines (<code>line-clamp-2</code>) under the subject; a two-line list draws three lines there, because the preview no longer fits beside the subject. No script, so the server and the client draw the same markup.</li>
+    <li><b>The selection bar folds</b> with the same query: the caller's actions become icon buttons named by their words, and those past the first two go to a "More actions" menu. Which ones stay is the order the caller gives them.</li>
+    <li><b>The checkbox stays</b> at narrow widths, the shipped 20px box. Long-press to start a selection is not proposed: it collides with the pointer engine's touch drag (M2), and the box is the visible way in. Under <code>data-brix-control-size="touch"</code> the box takes the touch scale, as everywhere.</li>
+    <li><b>In the frame</b>: the family goes in the <code>list</code> slot and its <code>head</code> in the frame's <code>list-head</code> (an <code>external-head</code> option draws the list without its own head row and exposes the select-all box's state for the caller to place). The frame's back control, skip link and named regions are unchanged; the listbox is named by the frame's <code>listLabel</code> through <code>aria-labelledby</code>.</li>
+  </ul>
+</section>
+
+<!-- ======================= M7. KEYBOARD ======================= -->
+<section class="sec" id="m7">
+  <header>
+    <p class="n">Stage 11 · MessageList · M7</p>
+    <h2>M7 — Keyboard, focus and what assistive technology hears <span class="prop">proposed</span></h2>
+    <p>One tab stop: the listbox element holds focus, and <code>aria-activedescendant</code> names the active row. The keys follow the listbox rule of "Keyboard ends": they clamp.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="kmap">
+      <div class="box"><div class="lb" data-new data-msgs="5" data-lines="2" data-states="act foc,sel,sel,rest,rest"></div></div>
+      <div class="notes">
+        <div><span><span class="key">↑</span> here stays here: the first row clamps</span></div>
+        <div><span>rows 2 and 3 checked with <span class="key">Space</span>; the active row is apart from them</span></div>
+        <div><span>the anchor of a range is the last row Space or a click checked</span></div>
+        <div><span><span class="key">PgDn</span> moves by the rows that fit</span></div>
+        <div><span><span class="key">End</span> stops at the last loaded row</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">Keys, with focus on the listbox</h3>
+  <ul class="kb">
+    <li><span class="key">↑</span> <span class="key">↓</span> move the active row by one, and the reader follows (<code>update:active</code>). At the first and the last loaded row they stay put: <b>clamp</b>. With no active row, <span class="key">↓</span> goes to the first and <span class="key">↑</span> to the last, as the search select does.</li>
+    <li><span class="key">Home</span> <span class="key">End</span> to the first and the last loaded row. <span class="key">PgUp</span> <span class="key">PgDn</span> by the number of rows that fit in the list's height, clamped. None of them loads more (M4).</li>
+    <li><span class="key">Space</span> checks or unchecks the active row and sets the range anchor. It never scrolls the list.</li>
+    <li><span class="key">⇧</span> with <span class="key">↑</span> <span class="key">↓</span>, <span class="key">Home</span>, <span class="key">End</span>, <span class="key">PgUp</span> or <span class="key">PgDn</span> moves the active row and checks every row from the anchor to it; moving back unchecks what the range had added (the range is re-derived from the anchor, not accumulated).</li>
+    <li><span class="key">Ctrl</span>/<span class="key">⌘</span> <span class="key">A</span> checks every loaded row; again unchecks them. The browser's select-all is cancelled only while the list has focus.</li>
+    <li><span class="key">Esc</span> clears the selection when there is one; otherwise it does nothing and is left to what is around the list (a dialog, a panel).</li>
+    <li><span class="key">Enter</span> emits <code>open</code> for the active row: a caller opens it in full, or in the frame's one-column layout shows the detail. A double press does the same.</li>
+    <li><b>Pointer</b>: a press on a row makes it active (and clears nothing); a press on its box toggles it alone; <span class="key">⇧</span>+press checks the range from the anchor; <span class="key">Ctrl</span>/<span class="key">⌘</span>+press toggles the row without moving the active row. A press never takes the browser's text selection (<code>select-none</code> on the rows only).</li>
+    <li>Arrow keys pressed with Alt, Ctrl or Meta (other than the combinations above) are left to the browser, as the radio families do.</li>
+  </ul>
+  <h3 class="dh">What assistive technology hears</h3>
+  <ul class="kb">
+    <li><code>role="listbox"</code>, <code>aria-multiselectable="true"</code>, named by the caller's <code>label</code> (or the frame's pane), <code>tabindex="0"</code>. Each row is <code>role="option"</code> with <code>aria-selected</code> (checked or not), <code>aria-setsize</code> and <code>aria-posinset</code>.</li>
+    <li><b>A row's name</b> is built from its fields in a fixed order through the label contract: "Unread, flagged, Mara Linden, Gravel bike: chain still skipping, 09:42, 1 attachment, 3 in the thread". The preview is its <code>aria-describedby</code>, so it is read after a pause and can be skipped.</li>
+    <li><b>Changes said aloud</b>: the selection count ("3 selected") and "Loading messages" through one polite status. The active row changing is said by the activedescendant itself.</li>
+    <li><b>Focus never lands on a row</b>, so a row's markup holds no tab stop: the box, the star and the glyphs are pictures. The head's controls, the selection bar's buttons and the end's button are ordinary tab stops before and after the listbox, with the outset recipe ring (they are outside the scroller, or have room in the end's padding).</li>
+  </ul>
+</section>
+
+<!-- ======================= M8. CONTRAST ======================= -->
+<section class="sec" id="m8">
+  <header>
+    <p class="n">Stage 11 · MessageList · M8</p>
+    <h2>M8 — Every pairing the list draws</h2>
+    <p>Figures in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes. Computed for this page with <code>contrast.ts</code> through the gate's own reading paths (pair path for text, indicator path for shapes); every existing figure below matches its entry.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where the list draws it</th><th>Entry</th><th>Figures</th><th>Floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page</td><td>sender, subject, the count in the bar</td><td>pairs, 30th</td><td class="n">19.79 18.96 17.80 15.29 17.39 15.95</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on a 50% <code>--muted</code> wash over the page</td><td>sender and subject of a hovered or checked row</td><td>pairs, 64th</td><td class="n">18.96 17.01 17.07 13.79 16.72 14.42</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>every ink of the active row, the preview, the date and the glyphs included</td><td>pairs, 26th</td><td class="n">18.16 14.49 16.31 12.18 15.96 12.58</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page</td><td>preview, date, glyphs, thread count, the result count</td><td>pairs, 27th</td><td class="n">4.73 7.63 5.60 7.80 5.54 8.32</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 50% <code>--muted</code> wash over the page</td><td>the same on a hovered or checked row; also the empty box's edge there (a glyph held to the text floor)</td><td>pairs, 48th</td><td class="n">4.53 6.85 5.37 7.03 5.33 7.52</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>not drawn</b>: the active row switches to <code>--foreground</code></td><td>none, and none needed</td><td class="n"><b>4.34</b> 5.84 5.13 6.21 5.09 6.56</td><td>4.5</td></tr>
+      <tr><td><code>--primary</code> against the page</td><td>the unread dot, a checked box, at rest</td><td>indicators, 34th</td><td class="n">9.34 13.38 9.65 7.00 5.79 8.21</td><td>3</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the active row's bar, its dot, its checked box</td><td>indicators, 27th</td><td class="n">8.56 10.22 8.84 5.58 5.32 6.47</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: <code>--primary</code> against a 50% <code>--muted</code> wash over the page (spelled the wash as the ink, <code>alpha</code> 0.5 <code>over</code> the page, against <code>--primary</code>)</td><td>the unread dot and a checked box on a hovered or checked row</td><td><b>new indicator</b>, enforced</td><td class="n">8.95 12.00 9.25 6.32 5.57 7.42</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against the page</td><td>the empty box's edge at rest</td><td>indicators, 40th</td><td class="n">4.74 7.66 5.60 7.80 5.54 8.32</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code></td><td>the empty box's edge on the active row; the empty state's tile glyph</td><td>indicators, 45th</td><td class="n">4.35 5.85 5.13 6.21 5.09 6.56</td><td>3</td></tr>
+      <tr><td><code>--warning</code> against the page</td><td>the flag star at rest</td><td>indicators, 55th</td><td class="n">5.02 10.62 5.02 9.73 5.02 10.07</td><td>3</td></tr>
+      <tr><td><code>--warning</code> against <code>--muted</code></td><td>the flag star on the active row</td><td>indicators, 67th</td><td class="n">4.60 8.11 4.60 7.75 4.61 7.94</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: <code>--warning</code> against a 50% <code>--muted</code> wash over the page (spelled as above)</td><td>the flag star on a hovered or checked row</td><td><b>new indicator</b>, enforced</td><td class="n">4.81 9.53 4.81 8.78 4.83 9.10</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against <code>--muted</code></td><td>the inset focus ring on the active row</td><td>indicators, 85th</td><td class="n">8.56 10.22 8.84 5.58 <b>3.01</b> 6.47</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against the page</td><td>the outset ring of the head's, bar's and end's buttons</td><td>indicators, 86th</td><td class="n">9.34 13.38 9.65 7.00 3.28 8.21</td><td>3</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>a checked box's tick, the pressed chip, the drag preview's count</td><td>pairs, 2nd</td><td class="n">9.34 9.63 9.65 6.23 5.79 6.05</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--accent</code></td><td>the toggle chip under the pointer</td><td>pairs, 40th</td><td class="n">18.16 14.49 15.58 11.22 15.35 11.50</td><td>4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> plain on the page</td><td>"Select all 1,240 in Inbox"</td><td>pairs, 42nd</td><td class="n">9.34 13.38 9.65 7.00 5.79 8.21</td><td>4.5</td></tr>
+      <tr><td><code>--destructive</code> plain on the page</td><td>"The next 50 could not be loaded."</td><td>pairs, 32nd</td><td class="n">4.90 6.89 6.57 6.32 5.69 7.50</td><td>4.5</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>the drag preview's words</td><td>pairs, 70th</td><td class="n">19.79 17.17 17.80 14.11 17.39 14.59</td><td>4.5</td></tr>
+      <tr><td><code>--border</code> against the page</td><td>the rule under each row, the thread count's ring, the resting chip's edge</td><td>indicators, 3rd, recorded</td><td class="n">1.26 1.26 1.28 1.44 1.26 1.57</td><td>3, not enforced</td></tr>
+      <tr><td><code>--muted</code> against the page</td><td>the active row's fill and the skeleton (the bar carries the active cue)</td><td>indicators, 68th, recorded</td><td class="n">1.09 1.31 1.09 1.26 1.09 1.27</td><td>3, not enforced</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Two new entries, neither under its floor.</b> Both are indicators at 3:1, read the gate's way round for a wash ground (the wash as the ink with <code>alpha</code> and <code>over</code>, the shape as the ground, because an indicator's ground is a bare role): the <code>--primary</code> dot or box on the row wash, 5.57 at worst (noix light), and the <code>--warning</code> star on it, 4.81 at worst (kingfisher and graphite light). The empty box's edge on the wash needs no entry: it is the same composite as the 48th pair, which a site can name, held to 4.5. <b>Thinnest readings the list leans on</b>: the active row's focus ring at 3.01 (noix light), an enforced entry with 0.01 to spare, which a recolouring of noix's <code>--ring</code> or <code>--muted</code> would have to re-measure; and the muted ink on the row wash at 4.53 (kingfisher light, 0.03 of headroom). <b>Not measured, and named</b>: a face's initials (the presence family's hand measurement, by no entry); the drag preview's <code>ring-foreground/10</code> edge (the panel edge of CLAUDE.md's block, decoration); and every pairing inside the caller's head and the buttons, which are the chip, the filter bar and the button families' own.</p>
+</section>
+
+<!-- ======================= M9. API SKETCH ======================= -->
+<section class="sec" id="m9">
+  <header>
+    <p class="n">Stage 11 · M9</p>
+    <h2>M9 — The proposed API, as a sketch <span class="prop">proposed</span></h2>
+    <p>One family, <code>message-list</code>, in the barrel of both packages (no library). React takes the same names under the fixed translation. Data enters by props (ADR 0017); words go through the label contract (a module <code>packages/core/src/labels/message-list.ts</code>).</p>
+  </header>
+<pre class="code">&lt;MessageList
+  label="Inbox"
+  :messages="page.rows"
+  :total="page.total"
+  v-model:active="activeKey"
+  v-model:selected="checkedKeys"
+  :has-more="page.hasMore"
+  :loading-more="page.loadingMore"
+  auto-load
+  @load-more="loadNextPage"
+  @open="(key) =&gt; router.push({ name: 'message', params: { key } })"
+&gt;
+  &lt;template #head&gt;…the filter chip, the count, the sort…&lt;/template&gt;
+  &lt;template #selection-actions&gt;…Mark read, Move, Delete…&lt;/template&gt;
+&lt;/MessageList&gt;</pre>
+  <table class="ch">
+    <thead><tr><th>Name</th><th>Kind</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><code>messages</code></td><td>prop</td><td><code>{ key, sender, subject, preview?, date, unread?, flagged?, attachments?, reply?: 'answered' | 'forwarded', threadCount?, face? }[]</code></td></tr>
+      <tr><td><code>active</code> (model)</td><td>prop + <code>update:active</code></td><td>The key of the row the reader shows, or <code>null</code>.</td></tr>
+      <tr><td><code>selected</code> (model)</td><td>prop + <code>update:selected</code></td><td>The checked keys, in the order given. Keys not in <code>messages</code> are kept, so a caller can hold "all 1,240".</td></tr>
+      <tr><td><code>lines</code></td><td>prop</td><td><code>2 | 3</code>, default 3; <code>dense</code> draws 2.</td></tr>
+      <tr><td><code>total</code>, <code>hasMore</code>, <code>loadingMore</code>, <code>loadMoreError</code>, <code>autoLoad</code></td><td>props</td><td>The end of the list (M4).</td></tr>
+      <tr><td><code>loading</code>, <code>error</code>, <code>emptyTitle</code>, <code>emptyText</code></td><td>props</td><td>The list's own states (M5).</td></tr>
+      <tr><td><code>now</code>, <code>locale</code></td><td>props</td><td>The date's reference and language (decision 5).</td></tr>
+      <tr><td><code>open</code></td><td>event</td><td>Enter or a double press on a row; the key.</td></tr>
+      <tr><td><code>load-more</code>, <code>retry</code></td><td>events</td><td>The end's button or observer; the failed state's button.</td></tr>
+      <tr><td><code>head</code>, <code>selection-actions</code>, <code>selection-note</code>, <code>empty</code></td><td>slots</td><td>The caller's head; its bulk actions (given the checked keys); the note under the bar; the empty state.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Not emitted, on purpose: a separate "read" event (marking a row read when it becomes active is the caller's rule, done in its <code>update:active</code> handler), and anything for the star (flagging is an action, not a list gesture). <code>data-slot</code> values: <code>message-list</code>, <code>message-list-head</code>, <code>message-list-selection</code>, <code>message-list-row</code>, <code>message-list-end</code>. Labels it would add: the row's name parts ("Unread", "Flagged", "{count} attachments", "{count} in the thread", "Answered", "Forwarded"), "{count} selected", "Select all loaded messages", "Clear the selection", "Load {count} more", "Loading messages", "No messages", "Try again", and the drag preview's "Moving {count} messages" if decision 4 brings it in.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 11 · for the owner</p>
+    <h2>Decisions</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>Name</td><td><code>MessageList</code> · <code>ConversationList</code> · a general <code>RichList</code></td><td><b><code>MessageList</code></b></td></tr>
+      <tr><td>Row content</td><td>fixed fields · a row slot · fields with a slot per line</td><td><b>fixed fields</b></td></tr>
+      <tr><td>A long folder</td><td>a "load more" end · windowed rendering</td><td><b>load more</b>, with <code>autoLoad</code></td></tr>
+      <tr><td>Drag out</td><td>in the first slice · later</td><td><b>later</b>, its own slice with the drop target</td></tr>
+      <tr><td>The date</td><td>the family formats · the caller formats · both</td><td><b>the family</b>, through <code>Intl</code> and the language provider, with <code>now</code></td></tr>
+      <tr><td>What it emits</td><td>models and a few events · a single <code>change</code></td><td><b><code>update:active</code>, <code>update:selected</code>, <code>open</code>, <code>load-more</code>, <code>retry</code></b></td></tr>
+      <tr><td>Active look</td><td>opaque <code>--muted</code> and a bar · the fill alone</td><td><b>fill and bar</b></td></tr>
+      <tr><td>Checked look</td><td>the row wash · the opaque fill</td><td><b>the row wash</b>, as DataTable</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>The family's name.</b> <i>Recommendation:</i> <code>MessageList</code>. Its fields (sender, subject, preview) are a message's; a general name would promise a list that takes any row, which decision 2 declines.</li>
+    <li><b>Fixed fields or a row slot?</b> <i>Recommendation:</i> fixed fields. A slot would let every caller draw its own row and drift again, which is the request's complaint; fixed fields also make each row's height known, the condition for windowing later.</li>
+    <li><b>Windowed rendering or a "load more" end?</b> Windowing keeps a 1,240-row folder at a few dozen nodes, but its rows must have a known height (narrow wrapping breaks that), the browser's find-in-page misses every row not drawn, and the active row must be kept drawn for <code>aria-activedescendant</code> to point at something. A "load more" end keeps every loaded row in the page (all of it findable, server-rendered and simple), and costs memory after many pages. <i>Recommendation:</i> load more, with <code>autoLoad</code>; windowing can be added later behind a prop without changing the API, because the fields are fixed.</li>
+    <li><b>Drag out to a folder tree: in the first slice or later?</b> <i>Recommendation:</i> later. The drop target is a separate request, the pointer engine (ADR 0028) is ready but a drag with no target to land on cannot be tested end to end, and the keyboard needs a "Move to…" action anyway, which the selection bar already gives. M2 shows where it would go.</li>
+    <li><b>Where the date is formatted.</b> <i>Recommendation:</i> in the family, from a <code>Date</code>, a number or an ISO string, with <code>Intl.DateTimeFormat</code> in the language the provider gives (as the date families read it), and a <code>now</code> prop as <code>RelativeTime</code> has, so the server and the client draw the same text and a test can fix "today". A caller that needs another form passes a <code>formatDate</code> function.</li>
+    <li><b>What the list emits.</b> <i>Recommendation:</i> two models, <code>active</code> and <code>selected</code>, and three events, <code>open</code>, <code>load-more</code> and <code>retry</code>. Marking read is the caller's rule on <code>update:active</code>, so a caller can delay it or skip it.</li>
+    <li><b>The active row's bar.</b> The opaque fill alone is 1.09–1.31 against the page. <i>Recommendation:</i> the 3px <code>--primary</code> bar at the row's start, 5.32 at worst against the fill, an existing entry.</li>
+    <li><b>Faces.</b> <i>Recommendation:</i> an opt-in <code>face</code> per message (initials, or a picture), drawn at any density; off by default, because a dense folder spends the 38px better on the sender.</li>
+  </ol>
+
+  <p class="ns"><b>Not shown, and not decided here.</b> The touch scale of every part (the box and the buttons follow <code>control-size.css</code> as everywhere, not drawn); a right-to-left page (the bar and the markers mirror by logical properties, not drawn); grouping by day ("Today", "Yesterday") with sticky headings, which the request does not ask for and would add a second kind of row; threads expanded in the list; a search hit's highlight in the subject or preview; the drop target and its pairings; the reader itself. <b>Not determined</b>: how a screen reader reads a 1,240-item <code>aria-setsize</code> with only 50 options in the page (it varies by reader and is to be checked in the implementation); and the row heights at each density, which are stated from the padding and the line heights here and not measured in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Customers writing to the workshop. key, sender, initials, subject, preview, date, markers:
+  // u unread, f flagged, a attachment, r answered, w forwarded, tN a thread of N.
+  var MSGS=[
+    ['m1','Mara Linden','ML','Gravel bike: chain still skipping','Picked it up on Tuesday and on the first climb the chain jumped twice under load. Can I bring it back this week?','09:42','u a t3'],
+    ['m2','Tomás Oyelaran','TO','Re: Rear derailleur on back order',"Thursday works for me. If the long cage arrives earlier, just call and I'll come by after work.",'08:15','u r t4'],
+    ['m3','Hannah Voss','HV','Cargo bike collection on Tuesday','Thanks for the call. My partner will collect it, she has the job slip and the key for the lock.','17 Dec','f r'],
+    ['m4','Samuel Okonkwo','SO','Lights and cables: the bill, itemised','Could you send the bill itemised? I claim it as a work expense, so the parts need to be listed.','17 Dec','a w'],
+    ['m5','Lena Hartwig','LH','Tandem wheel build','Any news on the hub bearing set? We wanted to ride it at the weekend if the rebuild is done.','16 Dec','u f'],
+    ['m6','Pavel Idris','PI','Photos of the frame scratch','Three photos of the scratch on the top tube I mentioned at the counter, taken in daylight.','16 Dec','a'],
+    ['m7','Ingrid Sorokin','IS','Annual service: a slot before the 2nd?','Is there a slot before the 2nd? I can drop the trekking bike off any morning next week.','15 Dec','r'],
+    ['m8','Jonas Brecht','JB','Warranty: first service','The shop where I bought it says the first service is covered. Do you need the receipt?','14 Dec','t2'],
+    ['m9','Mara Linden','ML','Bottom bracket creak','The creak is back, only under power and only on the left pedal. Same bike as last time.','13 Dec',''],
+    ['m10','Pavel Idris','PI','Handlebar tape colour','Black is fine after all, if the cork one is out of stock. No need to wait for it.','12 Dec','r'],
+    ['m11','Hannah Voss','HV','Tyre swap, both wheels','Please fit the 40 mm gravel tyres on both wheels when the cargo bike is in anyway.','11 Dec','w'],
+    ['m12','Ingrid Sorokin','IS','Gear hub: withdrawing the job','Sorry to do this: I am selling the city bike instead, so please stop work on the gear hub.','10 Dec','f']
+  ];
+  var SENT=[['To Mara Linden','Re: Gravel bike: chain still skipping','Of course. Bring it by on Thursday morning and we will look at the chain and the cassette together.','10:05','t3'],
+    ['To Hannah Voss, Jonas Brecht','Collection times over the holidays','The workshop is open until the 23rd and again from the 2nd. Bikes on the bench stay safe in between.','16 Dec','a']];
+
+  function ic(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>';}
+  function has(m,f){return (' '+m+' ').indexOf(' '+f+' ')>=0;}
+  function tcount(m){var r=/t(\d+)/.exec(m);return r?r[1]:'';}
+  function row(m,st,lines,faces,sent){
+    // With data-states on the list, the state list alone says which rows are unread.
+    var mk=m[6],c='mr';
+    if(st===null)st='';else mk=mk.replace(/\bu\b/,'');
+    if(has(mk,'u'))c+=' un';
+    (st||'').split(' ').forEach(function(s){if(s&&s!=='rest'&&s!=='un')c+=' '+s;if(s==='un')c+=' un';});
+    if(faces)c+=' wf';
+    var checked=/\bsel\b/.test(c);
+    var marks=(has(mk,'a')?ic('i-clip'):'')+(has(mk,'w')?ic('i-fwd'):has(mk,'r')?ic('i-reply'):'')+(has(mk,'f')?ic('i-star','star'):'');
+    var tc=tcount(mk)?'<span class="tc">'+tcount(mk)+'</span>':'';
+    var h='<div class="'+c+'" role="option" aria-selected="'+checked+'">';
+    h+='<span class="lead"><span class="dot"></span><span class="cb'+(checked?' on':'')+'" aria-hidden="true"><svg class="k"><use href="#i-check"/></svg><svg class="m"><use href="#i-dash"/></svg></span>'+(faces?'<span class="face">'+m[2]+'</span>':'')+'</span>';
+    h+='<span class="bd"><span class="l1"><span class="snd">'+m[1]+'</span>'+tc+'<time class="dtm">'+m[5]+'</time></span>';
+    if(lines===2){
+      h+='<span class="l2"><span class="one"><span class="sub">'+m[3]+'</span><span class="mu"> — '+m[4]+'</span></span>'+(marks?'<span class="mk">'+marks+'</span>':'')+'</span>';
+    }else{
+      h+='<span class="l2"><span class="sub">'+m[3]+'</span>'+(marks?'<span class="mk">'+marks+'</span>':'')+'</span><span class="l3 mu">'+m[4]+'</span>';
+    }
+    return h+'</span></div>';
+  }
+
+  // The rows: written before the dark copy below.
+  document.querySelectorAll('[data-msgs]').forEach(function(el){
+    var n=+el.dataset.msgs,from=+(el.dataset.from||0),lines=+(el.dataset.lines||3),faces=!!el.dataset.faces;
+    var states=(el.dataset.states||'').split(',');
+    var pool=MSGS;
+    if(el.dataset.onlyUnread)pool=MSGS.filter(function(m){return has(m[6],'u')});
+    if(el.dataset.sent)pool=SENT.map(function(s,i){return ['s'+i,s[0],'',s[1],s[2],s[3],s[4]];});
+    var h='';
+    for(var i=0;i<n;i++){
+      var m=pool[(from+i)%pool.length];
+      var st=el.dataset.states?(states[i]||''):null;
+      if(el.dataset.onlyUnread)m=m.slice(0,6).concat([m[6]]);
+      h+=row(m,st,lines,faces&&i<3,!!el.dataset.sent);
+    }
+    el.setAttribute('role','listbox');
+    el.setAttribute('aria-multiselectable','true');
+    el.innerHTML=h;
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

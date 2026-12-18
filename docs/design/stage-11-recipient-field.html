@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 11, recipient field</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 11 mockups — a field for a list of recipients (working name
+   `RecipientField`): chips that show a display name and keep an address,
+   suggestions with avatars, groups, pasted lists, and the optional group
+   expansion and drag between To, Cc and Bcc. Approved by the owner on
+   2026-12-18, with every recommendation as recommended.
+
+   Every colour here is a role. The one rung on the page is the shipped avatar
+   face's far gradient stop (`--brand-alt` inside a `color-mix()`), restated as it
+   ships. The shipped parts are restated from their class strings at the theme's
+   own radius:
+   `tag-input/tagInputClasses.ts` (TAG_ROOT, TAG_BOX with its
+   `has-[input:focus-visible]:` focus form and its invalid edge and halo,
+   TAG_BOX_DISABLED, TAG_BOX_READONLY, TAG_CHIP_ITEM, TAG_DUPLICATE, TAG_INPUT,
+   TAG_STATUS, TAG_FOOT, TAG_BUSY); `multi-select/multiSelectClasses.ts`
+   (MULTI_AVATAR, the 18px avatar in a chip's icon place, drawn round here);
+   `search-select/optionRowClasses.ts` (OPTION_PANEL, OPTION_LIST, OPTION_ROW,
+   OPTION_ROW_MARKED, OPTION_ROW_HINTED, OPTION_ROW_ACTIVE, OPTION_LABEL,
+   OPTION_DESCRIPTION, OPTION_HINT, OPTION_GROUP, OPTION_LOADING, OPTION_EMPTY,
+   OPTION_CREATE, OPTION_CREATE_ACTIVE); `chip/chipClasses.ts` (CHIP_BASE,
+   CHIP_FILLED, CHIP_ICON, CHIP_LABEL, CHIP_COUNT, CHIP_REMOVE,
+   CHIP_REMOVE_ICON); `badge/index.ts` (stateToneClasses: the neutral chip's
+   `bg-muted text-foreground`, and the danger tone for the invalid chip's
+   alternative B); `presence/presenceClasses.ts` (AVATAR_FACE, AVATAR_XS,
+   AVATAR_SM) and `record-avatar/RecordAvatar.vue` (the gradient, the initials
+   ink, `shape="round"`); `form-field/FormField.vue` and `label/Label.vue`
+   (label, hint, error); `tooltip/Tooltip.vue` (TIP, POINTER);
+   `popover-panel/PopoverPanel.vue` (PANEL, for the group's members);
+   `button/index.ts` (outline, for the toolbar); and
+   `packages/tokens/src/control-size.css` (the touch rules for
+   `tag-input-box`, `tag-input-suggestion`, `chip`, `chip-remove`).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The fields are written by the script before that copy. Parts that are NEW
+   carry `data-new`, outlined by the review bar. Hover, focus, the open list and
+   the drag are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch{display:block;overflow-x:auto}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.opt{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:28px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:flex;flex-direction:column;gap:14px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:14px 16px}
+
+/* ======================= FORM FIELD ========================================= */
+/* FormField: `grid gap-1.5`; Label: `text-sm leading-none font-medium`; hint
+   `text-muted-foreground text-xs`; error `text-destructive text-sm`. */
+.ff{display:grid;gap:6px;min-width:0}
+.ff>.fl{font-size:14px;line-height:1;font-weight:500;color:var(--foreground)}
+.ff>.fh{font-size:12px;color:var(--muted-foreground)}
+.ff>.fe{font-size:14px;color:var(--destructive)}
+.ff.dis>.fl{opacity:.5}
+
+/* ======================= THE FIELD BOX ====================================== */
+/* TAG_ROOT `grid w-full gap-1.5`; TAG_BOX: `flex min-h-8 flex-wrap items-center gap-1
+   rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 text-base
+   md:text-sm dark:bg-input/30`, focus and invalid as below. */
+.rf{display:grid;gap:6px;width:100%;min-width:0}
+.rf-box{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:32px;width:100%;min-width:0;padding:2px 4px 2px 2px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px;color:var(--foreground)}
+.dark .rf-box{background:color-mix(in oklab,var(--input) 30%,transparent)}
+/* has-[input:focus-visible]: border-ring ring-2 ring-ring ring-offset-2 ring-offset-background */
+.rf-box.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* aria-invalid: border-destructive ring-3 ring-destructive/20 (dark /40); focused: the focus ring */
+.rf-box.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .rf-box.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.rf-box.inv.foc,.dark .rf-box.inv.foc{border-color:var(--destructive);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* TAG_BOX_DISABLED `cursor-not-allowed bg-input/50 opacity-50 dark:bg-input/80` */
+.rf-box.dis{cursor:not-allowed;background:color-mix(in oklab,var(--input) 50%,transparent);opacity:.5}
+.dark .rf-box.dis{background:color-mix(in oklab,var(--input) 80%,transparent)}
+/* TAG_BOX_READONLY `border-dashed` */
+.rf-box.ro{border-style:dashed}
+/* NEW, optional: the box that a dragged chip will land in */
+.rf-box.drop{border-color:var(--primary)}
+/* TAG_CHIP_ITEM `flex max-w-full min-w-0` */
+.rf-li{display:flex;max-width:100%;min-width:0;position:relative}
+/* TAG_INPUT `min-w-[8ch] flex-[1_1_8ch] bg-transparent ps-1.5 leading-[26px]` */
+.rf-in{flex:1 1 8ch;min-width:8ch;padding-left:6px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-in .ph{color:var(--muted-foreground)}
+.rf-in .caret{display:inline-block;width:1px;height:16px;margin-left:1px;vertical-align:-3px;background:var(--foreground)}
+/* TAG_BUSY: the spinner at the box's end */
+.rf-busy{display:grid;place-items:center;width:20px;height:26px;color:var(--muted-foreground)}
+/* TAG_STATUS `text-xs text-muted-foreground` */
+.rf-st{font-size:12px;color:var(--muted-foreground)}
+
+/* ======================= THE CHIP =========================================== */
+/* CHIP_BASE `inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-[3px]
+   text-xs leading-[18px] whitespace-nowrap`; CHIP_FILLED `border-transparent`; the neutral
+   tone `bg-muted text-foreground`. */
+.chp{position:relative;display:inline-flex;max-width:100%;align-items:center;gap:6px;padding:3px 10px;border:1px solid transparent;border-radius:999px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:18px;white-space:nowrap}
+/* NEW: a recipient chip caps its width, so one long name does not take a whole line */
+.chp.cap{max-width:16rem}
+/* CHIP_LABEL `min-w-0 truncate` */
+.chp .cl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* CHIP_COUNT `font-bold tabular-nums` */
+.chp .cc{font-weight:700;font-variant-numeric:tabular-nums}
+/* CHIP_ICON `inline-flex shrink-0 [&_svg]:size-[13px]` */
+.chp .ci{display:inline-flex;flex:none}
+.chp .ci svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* CHIP_REMOVE `-me-[5px] grid size-4 shrink-0 place-items-center rounded-full` + the recipe's ring */
+.chp .cx{display:grid;place-items:center;flex:none;width:16px;height:16px;margin-inline-end:-5px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.chp .cx svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.chp .cx.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* NEW, optional: the group's expand button, the remove button's shape, before it */
+.chp .ce{margin-inline-end:-2px}
+/* MULTI_AVATAR `-ms-[7px] size-[18px] text-[8.5px]` on AVATAR_FACE, drawn round (a person) */
+.av{display:grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-weight:700;line-height:1}
+.chp .av{width:18px;height:18px;margin-inline-start:-7px;font-size:8.5px}
+/* NEW: a group's face, `bg-muted` with the group glyph in `--muted-foreground` */
+.av.grp{background:var(--muted);color:var(--muted-foreground)}
+.av.grp svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chp .av.grp{background:none;color:currentColor;margin-inline-start:-4px;width:14px;height:14px}
+.chp .av.grp svg{width:13px;height:13px}
+/* NEW: unknown but valid address. Outlined, a dashed `--muted-foreground` edge, the at glyph */
+.chp.unk{background:transparent;border:1px dashed var(--muted-foreground)}
+/* NEW: an address that is not valid. A: outlined, a full-strength `--destructive` edge and ink,
+   the alert glyph, the text struck through by nothing (it must stay readable to be fixed). */
+.chp.bad{background:transparent;border-color:var(--destructive);color:var(--destructive)}
+/* B (alternative): the badge's danger tone, `bg-destructive/10 text-destructive-on-wash` */
+.chp.badB{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+/* TAG_DUPLICATE `ring-2 ring-warning ring-offset-2 ring-offset-background` */
+.chp.dup{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--warning)}
+/* NEW, optional: the carried chip and the place it left */
+.chp.carried{box-shadow:0 0 0 2px var(--primary),0 10px 24px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.chp.gone{background:transparent;border:1px dashed var(--border);color:transparent}
+.chp.gone *{visibility:hidden}
+.dropbar{display:inline-block;width:2px;height:22px;border-radius:1px;background:var(--primary);margin:0 -1px}
+
+/* ---- the touch control size: control-size.css on tag-input-box, chip, chip-remove ---- */
+.touch .rf-box{min-height:48px;border-radius:12px;font-size:18px}
+.touch .rf-in{line-height:44px}
+.touch .rf-in .caret{height:22px;vertical-align:-5px}
+.touch .chp{min-height:48px;gap:8px;padding-inline:20px;font-size:18px;line-height:24px}
+.touch .chp .cx{min-width:32px;min-height:32px;margin-inline-end:-12px}
+.touch .chp .cx svg{width:16px;height:16px}
+.touch .chp .ci svg{width:18px;height:18px}
+/* NEW: the avatar at the touch size, 28px; control-size.css reaches no avatar today */
+.touch .chp .av{width:28px;height:28px;font-size:11px;margin-inline-start:-12px}
+.touch .chp .av.grp{width:18px;height:18px;margin-inline-start:-6px}
+.touch .chp .av.grp svg{width:18px;height:18px}
+.touch .chp.cap{max-width:20rem}
+
+/* ======================= TOOLTIP ============================================ */
+/* TIP `z-60 w-max max-w-60 rounded-md bg-foreground px-[9px] py-[5px] text-xs leading-[1.35]
+   font-medium text-background`; POINTER `fill-foreground` */
+.tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:3;width:max-content;max-width:240px;padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font-size:12px;line-height:1.35;font-weight:500;white-space:normal}
+.tip::after{content:"";position:absolute;left:16px;top:100%;border:5px solid transparent;border-top-color:var(--foreground)}
+
+/* ======================= SUGGESTIONS ======================================== */
+/* OPTION_PANEL `overflow-hidden rounded-md border border-border bg-popover shadow-lg`;
+   OPTION_LIST `max-h-56 overflow-auto p-1` */
+.op{width:360px;max-width:100%;overflow:hidden;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--popover);color:var(--popover-foreground);box-shadow:0 10px 15px -3px color-mix(in oklab,var(--foreground) 12%,transparent),0 4px 6px -4px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.op-l{max-height:none;padding:4px;margin:0;list-style:none}
+/* OPTION_ROW `rounded px-2 py-1.5 text-sm hover:bg-muted` + OPTION_ROW_MARKED `flex items-start gap-[9px]` */
+.op-r{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:4px;font-size:14px;cursor:pointer}
+.op-r.hov{background:var(--muted)}
+/* OPTION_ROW_ACTIVE `bg-accent text-accent-foreground ring-2 ring-ring ring-inset` */
+.op-r.act{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.op-r .av{width:28px;height:28px;font-size:11px}
+.op-lb{flex:1;min-width:0;line-height:20px}
+/* OPTION_DESCRIPTION `block truncate text-xs text-muted-foreground`, accent-foreground when active */
+.op-d{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--muted-foreground)}
+.op-r.act .op-d,.op-r.act .op-h{color:var(--accent-foreground)}
+.op-r.hov .op-d,.op-r.hov .op-h{color:var(--foreground)}
+/* OPTION_HINT `shrink-0 text-[11px] text-muted-foreground` */
+.op-h{flex:none;font-size:11px;color:var(--muted-foreground)}
+/* OPTION_GROUP `px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground` */
+.op-g{padding:8px 8px 4px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+/* OPTION_LOADING, OPTION_EMPTY `px-2 py-1.5 text-xs text-muted-foreground` */
+.op-e{padding:6px 8px;font-size:12px;color:var(--muted-foreground)}
+/* OPTION_CREATE `m-1 flex items-center gap-2 rounded border border-dashed border-primary/35
+   bg-primary/5 px-2.5 py-2 text-sm font-medium text-primary-on-wash`; _ACTIVE `bg-primary/10 ring-2 ring-ring ring-inset` */
+.op-c{margin:4px;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed color-mix(in oklab,var(--primary) 35%,transparent);border-radius:4px;background:color-mix(in oklab,var(--primary) 5%,transparent);font-size:14px;font-weight:500;color:var(--primary-on-wash)}
+.op-c.act{background:color-mix(in oklab,var(--primary) 10%,transparent);box-shadow:inset 0 0 0 2px var(--ring)}
+/* TAG_FOOT `border-t border-border px-3 py-1.5 text-[12.5px] text-muted-foreground` */
+.op-f{border-top:1px solid var(--border);padding:6px 12px;font-size:12.5px;color:var(--muted-foreground)}
+.touch .op-r{min-height:48px;font-size:18px;padding-block:11px}
+.touch .op-r .op-d{font-size:14px;line-height:18px}
+.touch .op-r .av{width:34px;height:34px;font-size:12px}
+.spin{width:14px;height:14px;animation:none}
+
+/* ======================= COMPOSING ========================================== */
+.stack{display:grid;gap:10px}
+.addr{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:10px}
+.addr>.al{padding-top:8px;font-size:14px;font-weight:500;line-height:1;color:var(--muted-foreground)}
+.touch .addr>.al{padding-top:16px}
+.clip{display:block;padding:8px 10px;border:1px dashed var(--border);border-radius:calc(var(--radius) - 2px);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--foreground);white-space:pre-wrap;word-break:break-all}
+.arrow{font-size:12px;font-weight:700;color:var(--muted-foreground);letter-spacing:.06em;text-transform:uppercase}
+.floating{position:absolute;left:58%;top:-18px;z-index:2}
+/* PopoverPanel's PANEL, for the members of a group */
+.pp{padding:8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent);width:280px;max-width:100%}
+.pp .op-r{cursor:default}
+.btn-o{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);color:var(--foreground);font:inherit;font-size:14px;font-weight:500}
+.dark .btn-o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.live{font-size:12px;color:var(--muted-foreground);font-style:italic}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 11 — recipient field</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended</b>: a <code>RecipientField</code> family on the tag input's class strings (b), its behaviour shared with the tag input through one private composable and hook; the value <code>Recipient</code>, <code>{ address, name?, avatar?, group? }</code>, the address its identity; a loose default <code>isRecipientAddress(text)</code> in core, replaceable by <code>validate</code>; <code>parseRecipients(text)</code> in core; group expansion and drag between fields left for one later slice; <code>update:modelValue</code> with the whole list and <code>search</code> with the typed text; the invalid chip outlined in <code>--destructive</code> (A); an invalid chip only for a recipient already in the value; known or unknown by the caller's <code>isKnown</code>; and a chip capped at 16rem (20rem at the touch size), with a 28px avatar rule in <code>control-size.css</code>. The section tags below still read "proposed", as the page was drawn. Not built yet.</p>
+<p class="lede">As drawn for the owner, before any component code existed: a field for a list of recipients: each chip shows a display name and keeps an address (<code>{ name, address }</code>), the address is in the chip's accessible name and in a tooltip on hover and on keyboard focus, suggestions come from the caller while typing (people with an avatar or initials, groups marked as groups), a pasted list becomes one chip per address, and a chip that is not a known contact or not a valid address has a look of its own. Expanding a group into its members and dragging chips between To, Cc and Bcc are drawn and marked optional.</p>
+<p class="lede">The field is drawn to look like the shipped <code>TagInput</code>, string for string: the same box, the same neutral chip, the same remove button, the same suggestion panel and the same duplicate ring. What is new is the avatar in a chip and a row, the unknown and the invalid chip, the group chip, the address in the chip's name and tooltip, the paste parsing, and the two optional parts. Each pane is drawn once in light and once in dark; the review bar switches the theme and turns the dashed outline of the new parts off.</p>
+<p class="lede">Names and addresses are the bicycle workshop's customers and staff, on the reserved <code>example.test</code> domain. The message being written is the pick-up notice for repair job #1042. Figures for existing pairings are the contract's own; the figures for the pairings that would be new were computed for this page with <code>packages/tokens/src/contrast.ts</code>, on the gate's pair path for text and its indicator path for edges, in all three themes and both dark preludes (the two preludes agree to the second decimal in every row).</p>
+<p class="toc"><a class="lk" href="#r1">R1 The field and its chips</a><a class="lk" href="#r2">R2 Chip kinds</a><a class="lk" href="#r3">R3 Suggestions</a><a class="lk" href="#r4">R4 Pasting a list</a><a class="lk" href="#r5">R5 Optional: groups and drag</a><a class="lk" href="#r6">R6 States</a><a class="lk" href="#r7">R7 Keyboard</a><a class="lk" href="#r8">R8 Contrast</a><a class="lk" href="#decisions">Decisions for the owner</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= R1. THE FIELD ======================= -->
+<section class="sec" id="r1">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R1</p>
+    <h2>R1 — The field, its chips, and where the address goes <span class="prop">proposed</span></h2>
+    <p>A chip shows the display name, or the bare address when there is none. The address is never lost: it is the end of the chip's accessible name, the end of its remove button's name, and the text of a tooltip shown on hover and while the chip's remove button holds keyboard focus.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">At rest, on the page</p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"},{"a":"frame.supplier@example.test","k":"unk"}],"ph":""}'></div>
+        </div>
+        <p class="lab">A known contact has its avatar or initials; the third chip has no name, so it shows the address, and it is not a known contact (R2).</p>
+      </div>
+      <div class="vr"><p class="colh">Hover: the address in a tooltip <span>· the pointer is on Mara Linden's chip</span></p>
+        <div style="padding-top:34px"><div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML","tip":true},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"}]}'></div></div>
+        <p class="lab">The shipped <code>Tooltip</code>'s look, above the chip. It shows the address only; the name is already on the chip.</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus on a chip's remove button <span>· the tooltip shows too</span></p>
+        <div style="padding-top:34px"><div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO","tip":true,"fx":true}]}'></div></div>
+        <p class="lab">The remove button is the chip's tab target, as in <code>TagInput</code>; its ring is the recipe's outset ring with its gap. Its name is "Remove Tomás Oyelaran, t.oyelaran@example.test".</p>
+      </div>
+      <div class="vr"><p class="colh">A long name truncates; the address stays whole in the name and tooltip</p>
+        <div style="max-width:420px;padding-top:34px"><div data-rf='{"chips":[{"n":"Ingrid Sorokin, fleet account for the city courier service","a":"i.sorokin@example.test","i":"IS","tip":true},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB"}],"ph":""}'></div></div>
+        <p class="lab">A recipient chip caps its width at 16rem (NEW; the tag chip caps only at the box's width), so one long name does not take a line of its own.</p>
+      </div>
+      <div class="vr"><p class="colh">Many recipients wrap onto several lines</p>
+        <div style="max-width:460px"><div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"},{"n":"Pavel Idris","a":"pavel.idris@example.test","i":"PI"},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4},{"n":"Lena Hartwig","a":"lena.hartwig@example.test","i":"LH"},{"n":"Samuel Okonkwo","a":"s.okonkwo@example.test","i":"SO"}],"text":"jon","caret":true,"st":"foc"}'></div></div>
+        <p class="lab">The box grows by one chip height per line (30px), as the tag input does; the input follows the last chip and takes what is left of the line, at least 8ch.</p>
+      </div>
+      <div class="vr"><p class="colh">On a card</p>
+        <div class="cd"><div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4}],"ph":""}'></div></div></div>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">The two control sizes</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh"><code>normal</code> · a 32px box, 26px chips, a 16px remove button</p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"a":"frame.supplier@example.test","k":"unk"},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4}],"ph":"Add recipients"}'></div>
+      </div>
+      <div class="vr touch"><p class="colh"><code>touch</code> · a 48px box, 48px chips, a 32px remove button, 18px type</p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"a":"frame.supplier@example.test","k":"unk"},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4}],"ph":"Add recipients"}'></div>
+        <p class="lab">Drawn by a class here; the component takes it from <code>data-brix-control-size</code>. The box, the chip and the remove button are reached by <code>control-size.css</code>'s existing rules once the family's slots are named in them. The avatar is not reached today: it is drawn at 28px here, a NEW rule.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The box and the chip are the tag input's</b>: TAG_BOX, the neutral removable chip (<code>bg-muted text-foreground</code>), CHIP_REMOVE. Nothing about the box changes.</li>
+    <li><b>The avatar</b> sits in the chip's icon place at 18px, as <code>MultiSelect</code>'s does (MULTI_AVATAR), but <b>round</b>: a recipient is a person, which is <code>RecordAvatar</code>'s named exception, and the presence face is round. Initials come from the caller, as everywhere else.</li>
+    <li><b>The accessible name</b>: the chip list is named "Recipients" (or by the field's label); each chip's text is the name followed by a visually hidden ", address" so a list read in order gives both; the remove button is "Remove {name}, {address}". With no name, the address alone.</li>
+    <li><b>The tooltip</b> is the shipped <code>Tooltip</code>, anchored to the chip and opened by the pointer on the chip and by keyboard focus on its remove button. It is a sighted pointer user's way to the address; it carries nothing the name does not.</li>
+  </ul>
+</section>
+
+<!-- ======================= R2. CHIP KINDS ======================= -->
+<section class="sec" id="r2">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R2</p>
+    <h2>R2 — Chip kinds: known, unknown, invalid, group, duplicate <span class="prop">proposed</span></h2>
+    <p>Every kind differs in <b>shape or glyph</b> as well as in colour: the known contact has a face, the unknown one a dashed edge and an at sign, the invalid one a solid edge and an alert glyph, the group a group glyph and its member count.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Known contact</p>
+        <div data-rf='{"chips":[{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"}],"ph":""}'></div>
+        <p class="lab">The neutral chip with the avatar. Name: "Hannah Voss, hannah.voss@example.test".</p>
+      </div>
+      <div class="vr"><p class="colh">Unknown but valid address</p>
+        <div data-rf='{"chips":[{"a":"frame.supplier@example.test","k":"unk"},{"n":"Ole Brandt","a":"ole.brandt@example.test","k":"unk"}],"ph":""}'></div>
+        <p class="lab">Outlined: no fill, a dashed <code>--muted-foreground</code> edge, the at glyph where a face would be. It may have a name (typed as <code>Name &lt;address&gt;</code>) and still be unknown. Name: "frame.supplier@example.test, not in your contacts".</p>
+      </div>
+      <div class="vr"><p class="colh">Not a valid address <span>· A, recommended</span></p>
+        <div class="ff">
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"a":"jonas.brecht@example","k":"bad"}],"ph":"","st":"inv"}'></div>
+          <span class="fe" data-new>jonas.brecht@example is not a valid address.</span>
+        </div>
+        <p class="lab">Outlined: a full-strength <code>--destructive</code> edge and ink, the alert glyph. The field is <code>aria-invalid</code> and draws its invalid edge; the error under it names the chip. Name: "jonas.brecht@example, not a valid address".</p>
+      </div>
+      <div class="vr"><p class="colh">Not a valid address <span>· B, the badge's danger tone</span></p>
+        <div class="ff">
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"a":"jonas.brecht@example","k":"badB"}],"ph":"","st":"inv"}'></div>
+          <span class="fe" data-new>jonas.brecht@example is not a valid address.</span>
+        </div>
+        <p class="lab">A filled 10% <code>--destructive</code> wash. In dark it is a wash over the field's own <code>--input</code> wash, which the gate cannot spell, and it reads 4.56 at worst (graphite dark, over a card), with 0.06 to spare. A keeps a margin and matches the unknown chip's outlined shape.</p>
+      </div>
+      <div class="vr"><p class="colh">A group</p>
+        <div data-rf='{"chips":[{"n":"Workshop team","a":"team@example.test","k":"grp","c":4},{"n":"Wheel-build course","a":"wheel.course@example.test","k":"grp","c":12}],"ph":""}'></div>
+        <p class="lab">The neutral chip, the group glyph in the face's place and the member count after the name (CHIP_COUNT). Name: "Workshop team, group, 4 members, team@example.test".</p>
+      </div>
+      <div class="vr"><p class="colh">A duplicate <span>· Hannah Voss was added again</span></p>
+        <div class="ff">
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV","dup":true}],"text":"","caret":true,"st":"foc"}'></div>
+          <span class="rf-st">Hannah Voss is already a recipient.</span>
+        </div>
+        <p class="lab">The tag input's TAG_DUPLICATE: the existing chip takes a 2px <code>--warning</code> ring on the recipe's gap for 1.2s (nothing under reduced motion) and the status line says it. Two recipients are the same when their addresses are equal, ignoring case; the name does not count.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Known or unknown</b> is the caller's answer, not the field's: a chip is unknown when the caller's <code>isKnown(recipient)</code> says no. Without that function nothing is drawn as unknown, so a field that has no address book never marks everyone.</li>
+    <li><b>Invalid</b> is drawn only for a recipient that is already in the value: one the caller gave (a saved draft) or one its own check flagged later. A typed or pasted text that is not an address is refused and stays as text in the input with the error, as the tag input refuses (R4).</li>
+    <li><b>Groups</b> are recipients with <code>group: { count }</code>; the count is the caller's. A group has an address of its own (a list address), which is what is kept.</li>
+    <li><b>Not carried by colour alone</b>: the face, the at glyph with the dashed edge, the alert glyph with the solid edge and the error line, the group glyph with the count, and the duplicate's status line each say the kind without the hue.</li>
+  </ul>
+</section>
+
+<!-- ======================= R3. SUGGESTIONS ======================= -->
+<section class="sec" id="r3">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R3</p>
+    <h2>R3 — Suggestions while typing <span class="prop">proposed</span></h2>
+    <p>The tag input's suggestion panel, with an avatar before each row and the address as the row's second line. People and groups each under their own heading; a group row carries the group face and its member count.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Results, the second row highlighted by the keyboard</p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"text":"ha","caret":true,"st":"foc"}'></div>
+        <div data-op='{"groups":[["People",[{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"},{"n":"Lena Hartwig","a":"lena.hartwig@example.test","i":"LH","act":true},{"n":"Samuel Okonkwo","a":"s.okonkwo@example.test","i":"SO"}]],["Groups",[{"n":"Workshop team","a":"team@example.test","g":4}]]],"foot":"ha"}'></div>
+        <p class="lab">"ha" matches a name or an address. The highlighted row is OPTION_ROW_ACTIVE; its second line takes <code>--accent-foreground</code>. A group's hint is "Group · 4"; the name is the row's label.</p>
+      </div>
+      <div class="vr"><p class="colh">The pointer on a row the keyboard did not highlight</p>
+        <div data-rf='{"chips":[],"text":"wo","caret":true,"st":"foc"}'></div>
+        <div data-op='{"groups":[["People",[{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"}]],["Groups",[{"n":"Workshop team","a":"team@example.test","g":4,"hov":true},{"n":"Wheel-build course","a":"wheel.course@example.test","g":12}]]],"foot":"wo"}'></div>
+        <p class="lab">The row under the pointer is <code>hover:bg-muted</code>, its second line <code>--foreground</code>, as the search select draws it.</p>
+      </div>
+      <div class="vr"><p class="colh">Nothing matches, and the text is an address</p>
+        <div data-rf='{"chips":[],"text":"spokes@example.test","caret":true,"st":"foc"}'></div>
+        <div data-op='{"empty":true,"create":"spokes@example.test","createAct":true,"foot":"spokes@example.test"}'></div>
+        <p class="lab">"No matches", then the quick-create row, OPTION_CREATE, worded "Add spokes@example.test". It is offered only when the text is a valid address; Enter adds it as an unknown chip.</p>
+      </div>
+      <div class="vr"><p class="colh">Nothing matches, and the text is not an address</p>
+        <div data-rf='{"chips":[],"text":"spokes","caret":true,"st":"foc"}'></div>
+        <div data-op='{"empty":true,"foot":"spokes"}'></div>
+        <p class="lab">No create row. Enter is refused with the error under the field, the text stays.</p>
+      </div>
+      <div class="vr"><p class="colh">Loading, while the caller fetches</p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"text":"pav","caret":true,"st":"foc"}'></div>
+        <div data-op='{"loading":true}'></div>
+        <p class="lab">OPTION_LOADING in place of the rows, "Loading…"; no foot line until rows arrive.</p>
+      </div>
+      <div class="vr touch"><p class="colh">At the touch size</p>
+        <div data-rf='{"chips":[],"text":"ha","caret":true,"st":"foc"}'></div>
+        <div data-op='{"groups":[["People",[{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV","act":true},{"n":"Lena Hartwig","a":"lena.hartwig@example.test","i":"LH"}]]]}'></div>
+        <p class="lab">The tag input's touch rows: 48px, 18px type. The row avatar grows to 34px (AVATAR_MD), NEW.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The rows are the search select's</b> (OPTION_ROW, OPTION_ROW_MARKED's 9px gap, OPTION_DESCRIPTION for the address, OPTION_HINT for a group's count, OPTION_GROUP for the headings). New is the 28px round face before the label, AVATAR_SM on AVATAR_FACE, and a group's face: <code>bg-muted</code> with the group glyph in <code>--muted-foreground</code>.</li>
+    <li><b>Suggestions are the caller's</b>: the field emits the typed text (debounced, as <code>serverFilter</code> does) and draws what it is given. Recipients already in the value are left out of the rows.</li>
+    <li><b>The foot line</b> is TAG_FOOT, worded for recipients: "Enter adds "{term}" as typed; ↓ picks a suggestion." when the text is an address, and "↓ picks a suggestion." when it is not.</li>
+    <li><b>The list clamps</b> at its ends, as every listbox-shaped control does (R7).</li>
+  </ul>
+</section>
+
+<!-- ======================= R4. PASTE ======================= -->
+<section class="sec" id="r4">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R4</p>
+    <h2>R4 — Pasting a list <span class="prop">proposed</span></h2>
+    <p>A paste is split on commas, semicolons and line breaks that are outside quotes and angle brackets; each part is read as <code>Name &lt;address&gt;</code>, <code>"Last, First" &lt;address&gt;</code> or a bare address. One chip per address; a part that is not an address stays in the input as text, with the error.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Before: what is on the clipboard</p>
+        <code class="clip" data-new>Mara Linden &lt;mara.linden@example.test&gt;, t.oyelaran@example.test; Hannah Voss &lt;hannah.voss@example&gt;, "Brecht, Jonas" &lt;jonas.brecht@example.test&gt;; spokes@example.test</code>
+        <div data-rf='{"chips":[],"text":"","caret":true,"st":"foc","ph":"Add recipients"}'></div>
+      </div>
+      <div class="vr"><p class="colh">After: four chips, the fifth part left as text</p>
+        <div class="ff">
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB"},{"a":"spokes@example.test","k":"unk"}],"text":"Hannah Voss <hannah.voss@example>","caret":true,"st":"inv foc"}'></div>
+          <span class="fe" data-new>hannah.voss@example is not a valid address.</span>
+        </div>
+        <p class="live" data-new>Announced: "Recipients added: 4, refused: 1".</p>
+        <p class="lab">The order is the paste's. "t.oyelaran@example.test" had no name in the paste and matched a contact, so it shows the contact's name and face; "Brecht, Jonas" is read as one name and shown as the caller's contact name. "spokes@example.test" is valid and unknown.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The split and the reading are one framework-free function in core</b>, <code>parseRecipients(text)</code>, returning <code>{ recipients, rest }</code>: both packages read a paste the same way, and a caller can use it on an import or a draft. It knows no contacts.</li>
+    <li><b>Contacts are the caller's</b>: a bare address that matches a known contact takes its name and face through the same <code>isKnown</code> lookup (or a <code>resolve(address)</code> that returns the contact); nothing is fetched by the field.</li>
+    <li><b>What stays</b>: every refused part, joined with ", " in the order pasted, is put back in the input, and the field is invalid until it is fixed or cleared. A duplicate is dropped and named in the status line, as the tag input does.</li>
+    <li><b>The tag input's paste limit</b> still applies: one paste adds at most <code>max</code> minus what is there, and the rest is named ("{count} more not read").</li>
+  </ul>
+</section>
+
+<!-- ======================= R5. OPTIONAL ======================= -->
+<section class="sec" id="r5">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R5</p>
+    <h2>R5 — Optional: expanding a group, and moving chips between To, Cc and Bcc <span class="prop opt">optional</span></h2>
+    <p>Both are drawn so the owner can decide whether they are in the first slice (decision 5). Neither changes the look of anything above.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">A group chip with its expand button <span>· focused</span></p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4,"exp":"foc"}],"ph":""}'></div>
+        <p class="lab">A second button in the remove button's shape, before it: a chevron, named "Show the 4 members of Workshop team". Offered only when the caller gives <code>expandGroup</code>.</p>
+        <div class="pp" data-new>
+          <p class="op-g" style="padding-top:2px">Workshop team · 4 members</p>
+          <div data-op-rows='[{"n":"Lena Hartwig","a":"lena.hartwig@example.test","i":"LH"},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB"},{"n":"Samuel Okonkwo","a":"s.okonkwo@example.test","i":"SO"},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"}]'></div>
+          <div style="display:flex;gap:8px;padding:8px 4px 2px"><span class="btn-o">Replace with members</span></div>
+        </div>
+        <p class="lab">The press opens the members in a <code>PopoverPanel</code>, read only, with one action. The panel is the place to look before replacing.</p>
+      </div>
+      <div class="vr"><p class="colh">After "Replace with members"</p>
+        <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Lena Hartwig","a":"lena.hartwig@example.test","i":"LH"},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB"},{"n":"Samuel Okonkwo","a":"s.okonkwo@example.test","i":"SO"},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"}],"ph":""}'></div>
+        <p class="live" data-new>Announced: "Workshop team replaced by 4 recipients".</p>
+        <p class="lab">The members take the group's place in the order, duplicates of chips already there are dropped, and focus goes to the first member's remove button.</p>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:28px">Dragging Jonas Brecht from To into Cc</p>
+    <div class="stack" style="max-width:620px">
+      <div class="addr"><span class="al">To</span><div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB","gone":true},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"}],"ph":""}'></div></div>
+      <div class="addr"><span class="al">Cc</span><div data-rf='{"chips":[{"n":"Workshop team","a":"team@example.test","k":"grp","c":4},{"bar":true},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"}],"ph":"","st":"drop","carry":{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB"}}'></div></div>
+      <div class="addr"><span class="al">Bcc</span><div data-rf='{"chips":[],"ph":""}'></div></div>
+    </div>
+    <p class="lab" style="max-width:96ch">The carried chip follows the pointer with a 2px <code>--primary</code> edge and a shadow; the place it left keeps its width as a dashed outline; the target box's edge turns <code>--primary</code> and a 2px <code>--primary</code> bar marks where it will land. Released over no field, it goes back. Dropped on a field that already holds the address, the target keeps its own and the duplicate ring flashes there.</p>
+    <p class="colh" style="margin-top:18px">The keyboard way: the remove button of Jonas Brecht holds focus</p>
+    <div class="stack" style="max-width:620px">
+      <div class="addr"><span class="al">To</span><div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Jonas Brecht","a":"jonas.brecht@example.test","i":"JB","fx":true},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"}],"ph":""}'></div></div>
+      <div class="addr"><span class="al">Cc</span><div data-rf='{"chips":[{"n":"Workshop team","a":"team@example.test","k":"grp","c":4}],"ph":""}'></div></div>
+    </div>
+    <p class="live" data-new>Alt+ArrowDown: "Jonas Brecht moved to Cc". Focus follows the chip to the end of Cc.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Group expansion</b>: <code>expandGroup(recipient)</code> returns the members (or a promise of them); the field draws the expand button only when it is given. The members are shown before anything is replaced, because replacing a list address by its members changes who receives later changes to that list.</li>
+    <li><b>Drag between fields</b> needs the fields to know each other: they share a <code>group</code> name (a string, as radio inputs share a name), and a chip may move only between fields of one group. Each field emits its own <code>update:modelValue</code>; there is no fourth model. The pointer drag reuses the carried-item look (the sortable list's 2px <code>--primary</code> edge) and the board's drop line.</li>
+    <li><b>The keyboard way</b> is not the carry pattern: a chip's tab target is its remove button, where Space and Enter already remove. So Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the chip to the end of the previous or next field of the group, clamping at To and at Bcc; the move is announced and focus follows. A "Move to…" entry in a menu is the alternative (decision 5).</li>
+  </ul>
+</section>
+
+<!-- ======================= R6. STATES ======================= -->
+<section class="sec" id="r6">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R6</p>
+    <h2>R6 — States of the field, inside a <code>FormField</code></h2>
+    <p>All the tag input's: the control-state recipe's focus ring drawn while the input holds focus, <code>opacity-50</code> when disabled, a dashed edge when read only, the full-strength <code>--destructive</code> edge and the halo when invalid.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Resting</p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"ph":"Add recipients"}'></div>
+          <span class="fh">Names or addresses, separated by commas.</span></div>
+      </div>
+      <div class="vr"><p class="colh">Focus <span>· the input holds it</span></p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"text":"","caret":true,"st":"foc","ph":"Add recipients"}'></div>
+          <span class="fh">Names or addresses, separated by commas.</span></div>
+        <p class="lab">The box's <code>has-[input:focus-visible]:</code> ring; a focused remove button shows only its own ring (R1).</p>
+      </div>
+      <div class="vr"><p class="colh">Disabled</p>
+        <div class="ff dis"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML","ro":true},{"a":"frame.supplier@example.test","k":"unk","ro":true}],"st":"dis","ph":""}'></div>
+          <span class="fh">Names or addresses, separated by commas.</span></div>
+        <p class="lab">TAG_BOX_DISABLED; chips lose their remove buttons; the hint stays at full strength.</p>
+      </div>
+      <div class="vr"><p class="colh">Read only</p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML","ro":true},{"n":"Workshop team","a":"team@example.test","k":"grp","c":4,"ro":true}],"st":"ro","ph":""}'></div></div>
+        <p class="lab">The dashed edge; the chips at full strength, without remove buttons. The tooltip still shows the address on hover.</p>
+      </div>
+      <div class="vr"><p class="colh">Invalid <span>· a required field left empty</span></p>
+        <div class="ff"><span class="fl">To *</span>
+          <div data-rf='{"chips":[],"st":"inv","ph":"Add recipients"}'></div>
+          <span class="fe">Add at least one recipient.</span></div>
+        <p class="lab">The field's own <code>aria-invalid</code>, the edge and the halo; the error is FormField's, <code>role="alert"</code>.</p>
+      </div>
+      <div class="vr"><p class="colh">Invalid and focused</p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"text":"pavel.idris@","caret":true,"st":"inv foc"}'></div>
+          <span class="fe">pavel.idris@ is not a valid address.</span></div>
+        <p class="lab">The destructive edge stays; the focus ring replaces the halo, as TAG_BOX restates it.</p>
+      </div>
+      <div class="vr"><p class="colh"><code>max</code> reached <span>· max 3</span></p>
+        <div class="ff"><span class="fl">Notify on pick-up</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"},{"n":"Tomás Oyelaran","a":"t.oyelaran@example.test","i":"TO"},{"n":"Hannah Voss","a":"hannah.voss@example.test","i":"HV"}],"text":"","caret":false,"ph":""}'></div>
+          <span class="rf-st">Recipients: 3 of 3</span></div>
+        <p class="lab">The input stays focusable and read only, its placeholder gone; the status line counts, as <code>tagInputCount</code> does. Remove a chip to add another.</p>
+      </div>
+      <div class="vr"><p class="colh">Waiting for the caller's commit</p>
+        <div class="ff"><span class="fl">To</span>
+          <div data-rf='{"chips":[{"n":"Mara Linden","a":"mara.linden@example.test","i":"ML"}],"text":"pavel.idris@example.test","busy":true}'></div></div>
+        <p class="lab">The tag input's TAG_BUSY spinner while an asynchronous check of the address runs; the text is kept and Enter neither adds nor submits.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= R7. KEYBOARD ======================= -->
+<section class="sec" id="r7">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R7</p>
+    <h2>R7 — Keyboard and assistive technology</h2>
+    <p>The tag input's keys, unchanged unless a line says so.</p>
+  </header>
+  <ul class="kb">
+    <li><b>Typing</b> opens the suggestions (the input is a <code>combobox</code> with <code>aria-autocomplete="list"</code>; the list never takes focus, the highlight is <code>aria-activedescendant</code>).</li>
+    <li><b>Enter</b> adds the highlighted suggestion, or with none highlighted the typed text if it is an address; a text that is not an address is refused with the error and stays. An empty Enter, or one with Ctrl or Meta, is the form's.</li>
+    <li><b>Comma and semicolon</b> commit the text before them, as the tag input's <code>separators</code> do; for this field the default is <code>[',', ';']</code>. A comma inside quotes or angle brackets (<code>"Brecht, Jonas"</code>) is part of the name, not a separator (NEW: the tag input splits on every separator).</li>
+    <li><b>Tab</b> commits a valid typed address and moves on (<code>commitOnTab</code>), and closes the list; with an invalid text it moves on and leaves the text and the error.</li>
+    <li><b>Backspace in an empty input removes the last chip</b> that is not locked, at once, once per press, as the tag input does (it does not first focus it). A held Backspace that cleared the text does not run on into the chips.</li>
+    <li><b>ArrowLeft</b> at the start of the input moves focus to the last chip's remove button; <b>ArrowLeft and ArrowRight</b> move between chips' buttons (a group's expand button and remove button are two stops), and ArrowRight from the last goes back to the input. They clamp at the first chip.</li>
+    <li><b>Delete, Backspace, Enter and Space</b> on a remove button remove that chip; focus goes to the next chip's remove button, else the input.</li>
+    <li><b>ArrowDown and ArrowUp</b> open the list and move the highlight; <b>Home and End</b> go to the first and last row while the list is open (NEW for this family). All four <b>clamp</b> at the ends; ArrowUp with nothing highlighted goes to the last row. Disabled rows are skipped.</li>
+    <li><b>Escape</b> closes the list and only the list, consumed only while it is open, so a dialog around the field still hears it.</li>
+    <li><b>Optional</b>: Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the chip to the previous or next field of its group, clamping at the first and the last field (R5).</li>
+    <li><b>Announcements</b> (polite): "Recipient {name} added", "Recipient {name} removed", "{name} is already a recipient.", "Recipients added: {added}, refused: {refused}", and, optionally, "{name} moved to {field}" and "{group} replaced by {count} recipients".</li>
+  </ul>
+</section>
+
+<!-- ======================= R8. CONTRAST ======================= -->
+<section class="sec" id="r8">
+  <header>
+    <p class="n">Stage 11 · RecipientField · R8</p>
+    <h2>R8 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>"Existing" names the entry by its ordinal in <code>contract.json</code>'s <code>pairs</code> (P) or <code>indicators</code> (I) and gives its worst figure. "NEW" rows were computed for this page on the gate's own path and would be added with the family. The field's ground is the box's: transparent in light (so the page or the card), a 30% <code>--input</code> wash in dark, the ground the duration field's entries already spell (P68, P69, with <code>modes.light.mix 0</code>).</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the field ground, over the page</td><td>typed text; the unknown chip's label and at glyph</td><td><b>NEW pair</b> (light reads as P30)</td><td class="fig">19.79 · 17.49</td><td class="fig">17.80 · 13.62</td><td class="fig">17.39 · 13.85</td><td class="fig">13.62 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on the field ground, over a card</td><td>as above</td><td><b>NEW pair</b> (light reads as P31)</td><td class="fig">19.79 · 15.24</td><td class="fig">17.80 · 12.67</td><td class="fig">17.39 · 12.75</td><td class="fig">12.67 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> dashed edge against the field ground, over the page</td><td>the unknown chip's edge</td><td><b>NEW indicator</b>, spelled the wash as the ink, as the calendar's ring entries are (light reads as I40)</td><td class="fig">4.74 · 7.07</td><td class="fig">5.60 · 6.95</td><td class="fig">5.54 · 7.23</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> dashed edge against the field ground, over a card</td><td>as above</td><td><b>NEW indicator</b> (light reads as I39)</td><td class="fig">4.74 · 6.16</td><td class="fig">5.60 · 6.46</td><td class="fig">5.54 · 6.65</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--destructive</code> on the field ground, over the page</td><td>the invalid chip's label and alert glyph (A)</td><td><b>NEW pair</b> (light reads as P32)</td><td class="fig">4.90 · 6.36</td><td class="fig">6.57 · 5.63</td><td class="fig">5.69 · 6.51</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on the field ground, over a card</td><td>as above</td><td><b>NEW pair</b> (light reads as P33)</td><td class="fig">4.90 · 5.54</td><td class="fig">6.57 · 5.24</td><td class="fig">5.69 · 5.99</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> edge against the field ground, over the page</td><td>the invalid chip's edge (A)</td><td><b>NEW indicator</b> (light reads as I42)</td><td class="fig">4.90 · 6.36</td><td class="fig">6.57 · 5.63</td><td class="fig">5.69 · 6.51</td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--destructive</code> edge against the field ground, over a card</td><td>as above</td><td><b>NEW indicator</b> (light reads as I36)</td><td class="fig">4.90 · 5.54</td><td class="fig">6.57 · 5.24</td><td class="fig">5.69 · 5.99</td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--destructive-on-wash</code> on a 10% <code>--destructive</code> wash over the field ground, over the page</td><td>the invalid chip, alternative B</td><td><b>no spelling</b> in dark: a wash over a wash; by hand with the gate's maths (light is the existing 10%-wash entry)</td><td class="fig">4.63 · 5.62</td><td class="fig">5.58 · 4.90</td><td class="fig">4.87 · 5.59</td><td class="fig">4.63 kingfisher light, 4.5</td></tr>
+      <tr><td>the same, over a card</td><td>as above</td><td><b>no spelling</b>, by hand</td><td class="fig">4.63 · 4.82</td><td class="fig">5.58 · 4.56</td><td class="fig">4.87 · 5.15</td><td class="fig"><b>4.56</b> graphite dark, 4.5</td></tr>
+      <tr><td><code>--primary</code> 2px drop bar against the field ground, over the page / a card</td><td>where a dragged chip lands (optional)</td><td><b>NEW indicator</b>, two entries (light reads as I34, I33)</td><td class="fig">9.34 · 12.34 / 9.34 · 10.75</td><td class="fig">9.65 · 6.24 / 9.65 · 5.81</td><td class="fig">5.79 · 7.13 / 5.79 · 6.56</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--muted</code> chip fill against the field ground</td><td>every filled chip</td><td>not an entry, as in the tag input today: decoration, the label carries the chip</td><td class="fig">1.09 · 1.21 / 1.09 · 1.05</td><td class="fig">1.09 · 1.12 / 1.09 · 1.04</td><td class="fig">1.09 · 1.10 / 1.09 · 1.01</td><td class="fig">1.01, none</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a known and a group chip's label, glyph and count; a hovered row's second line</td><td>existing, P26</td><td colspan="3"></td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--primary-foreground</code> initials on the avatar face</td><td>chip and row avatars</td><td>no entry: a <code>color-mix()</code> the gate refuses; held at 4.5 or better by <code>RecordAvatar</code>'s docblock, by hand</td><td colspan="3"></td><td class="fig">—</td></tr>
+      <tr><td><code>--muted-foreground</code> placeholder on the field ground</td><td>"Add recipients"</td><td>existing, P68, P69</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> box edge against the page / a card</td><td>the resting and read-only edge</td><td>existing, I40, I39</td><td colspan="3"></td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--ring</code> against the page / a card</td><td>the box's focus ring; a remove or expand button's ring (on its <code>--background</code> gap)</td><td>existing, I86, I83</td><td colspan="3"></td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--destructive</code> against the page / a card</td><td>the invalid box's edge</td><td>existing, I42, I36</td><td colspan="3"></td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--warning</code> against the page / a card</td><td>the duplicate's ring, on its <code>--background</code> gap</td><td>existing, I55, I35</td><td colspan="3"></td><td class="fig">5.02 every light mode, 3</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>the address tooltip</td><td>existing, P29</td><td colspan="3"></td><td class="fig">15.29 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code>, <code>--muted-foreground</code>, <code>--destructive</code> on the page</td><td>FormField's label, hint and status line, error</td><td>existing, P30, P27, P32</td><td colspan="3"></td><td class="fig">4.73 kingfisher light (hint), 4.5</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>a row's label</td><td>existing, P70</td><td colspan="3"></td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>a row's address and hint, a heading, "No matches", "Loading…", the foot line</td><td>existing, P43</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code></td><td>the highlighted row, both lines</td><td>existing, P44</td><td colspan="3"></td><td class="fig">11.22 graphite dark, 4.5</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the highlighted row's inset ring</td><td>existing, I49, recorded</td><td colspan="3"></td><td class="fig"><b>2.90</b> noix light, under 3:1, in the owner's ring bundle</td></tr>
+      <tr><td><code>--primary-on-wash</code> on a 5% / 10% <code>--primary</code> wash over <code>--popover</code></td><td>"Add spokes@example.test", resting and highlighted</td><td>existing, the quick-create entries</td><td colspan="3"></td><td class="fig">5.03 noix light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code></td><td>a group's face glyph in a row</td><td>existing, I45</td><td colspan="3"></td><td class="fig">4.35 kingfisher light, 3</td></tr>
+      <tr><td><code>--primary</code> against the page / a card</td><td>the drop target's edge (optional)</td><td>existing, I34, I33</td><td colspan="3"></td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the carried chip's 2px edge against its own fill (optional)</td><td>existing, I27</td><td colspan="3"></td><td class="fig">5.32 noix light, 3</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Nothing new is under its floor.</b> The thinnest new figure is the invalid chip's <code>--destructive</code>, 4.90 in kingfisher light, which is the existing destructive ink on the page. Alternative B's 4.56 in graphite dark over a card clears 4.5 by 0.06 and has no spelling in the gate, which is part of why A is recommended. The highlighted row's inset ring is the one pairing drawn here that is under its floor (2.90, noix light), and it is the existing, recorded entry the owner already holds. <b>Not measured, and named</b>: a dot or glyph on the 50% hover wash (none is drawn there); the unknown chip's label on the 10% hover wash of a drop target (none is drawn); the avatar initials (a <code>color-mix()</code>); the faded disabled chips (unavailable by design).</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 11 · for the owner</p>
+    <h2>Decisions</h2>
+  </header>
+
+  <h3 class="dh">1. The big one: grow <code>TagInput</code>, or a <code>RecipientField</code> family</h3>
+  <table class="ch">
+    <thead><tr><th></th><th>(a) <code>TagInput</code> grows an object value and option avatars</th><th>(b) a <code>RecipientField</code> family on the same class strings <i>(recommended)</i></th></tr></thead>
+    <tbody>
+      <tr><td><b>API</b></td><td><code>TagInput&lt;T = string&gt;</code> with <code>getLabel</code>, <code>getValue</code> (or a <code>{ label, value }</code> item type), <code>avatar</code> on its suggestion options, chip <code>kind</code> hooks for unknown and invalid, a <code>parse</code> prop for paste. Every existing caller keeps <code>string[]</code>.</td><td><code>RecipientField</code> with <code>v-model: Recipient[]</code>, <code>suggestions</code>, <code>isKnown</code>, <code>validate</code>, <code>expandGroup</code>, <code>group</code>. Its words are a recipient's: "Remove {name}, {address}", "not a valid address", "{count} members".</td></tr>
+      <tr><td><b>What it costs</b></td><td>The generic field takes on recipient rules it cannot name (an address, quotes in names, groups); the strict <code>v-model</code> typing gains a type parameter on a shipped family; its labels say "tag" and would need a second set of keys or overrides; its docs and suites grow by a feature most tag fields never use.</td><td>A second family to keep in step with the tag input. Mitigated by moving the tag input's commit, paste, refusal and chip-keyboard machinery into one private composable (Vue) and hook (React) both families call, and by restating the class strings, which <code>parity:check</code> already compares per family.</td></tr>
+      <tr><td><b>Parity and labels</b></td><td>No new family for <code>parity:check</code>; <code>labels/tag-input.ts</code> grows keys only recipients read; the React <code>TagInput</code> becomes generic too.</td><td>A new family in both packages: <code>labels/recipient-field.ts</code> (<code>RECIPIENT_FIELD_LABELS</code>), its slices, handler-order rows, pass-through probes, API data, two examples, control-size rules for its slots, and a docs page synced to the docs site.</td></tr>
+      <tr><td><b>Option avatars</b></td><td><code>SearchSelectOption</code> grows <code>avatar</code>, drawn by every select's rows.</td><td>The row avatar is drawn by this family's rows only; <code>SearchSelectOption</code> is unchanged. If another family needs it later, the row string moves to <code>optionRowClasses.ts</code> then.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Recommendation: (b).</b> A recipient is a different value with different rules, and a generic field that knows about addresses is harder to read for every caller who wants tags; the shared look is kept by restating the strings and the shared behaviour by one private composable, which is cheaper than a type parameter on a shipped family.</p>
+
+  <h3 class="dh">The rest</h3>
+  <ol class="dec" start="2">
+    <li><b>The value shape.</b> Options: <code>{ name, address }</code> as the request writes it, or the tag input's <code>{ label, value }</code>. <i>Recommendation:</i> <code>Recipient = { address: string; name?: string; avatar?: { src?: string | null; initials: string }; group?: { count: number } }</code>, address required and the identity (compared ignoring case). <i>Why:</i> the words say what the field holds; <code>address</code> is unambiguous next to the postal <code>AddressField</code> because the type is <code>Recipient</code>.</li>
+    <li><b>Who validates an address.</b> Options: a default check in core, or only a caller function. <i>Recommendation:</i> a default <code>isRecipientAddress(text)</code> in core (one <code>@</code>, a local part, a domain with a dot, no spaces; deliberately loose), replaceable by a <code>validate</code> prop that may also be asynchronous through the tag input's commit hook. <i>Why:</i> a field that accepts anything is not a recipient field, and a strict check rejects real addresses, so the default stays loose and the caller decides the rest.</li>
+    <li><b>Who parses a pasted list.</b> <i>Recommendation:</i> a framework-free <code>parseRecipients(text)</code> in core, returning <code>{ recipients, rest }</code>, used by both packages and exported for callers. <i>Why:</i> the quoting rules are the hard part and must be identical in Vue and React.</li>
+    <li><b>Group expansion and drag between fields in the first slice?</b> <i>Recommendation:</i> no; ship the field, the chip kinds, suggestions and paste first, and take expansion and drag as one later slice, with the keyboard move as Alt+ArrowUp and Alt+ArrowDown (a "Move to…" menu is the alternative). <i>Why:</i> drag needs the fields to share a group and a carried-item engine of their own, which is most of the work and none of the request's core.</li>
+    <li><b>What the field emits.</b> <i>Recommendation:</i> <code>update:modelValue</code> with the whole <code>Recipient[]</code> (React: <code>value</code>, <code>onValueChange</code>, <code>defaultValue</code>), <code>search</code> with the typed text for the caller's suggestions, and nothing per chip. <i>Why:</i> one model is what the tag input and the multi-select emit; added and removed are the difference of two arrays and are announced by the field already.</li>
+    <li><b>The invalid chip's look.</b> Options: A outlined in <code>--destructive</code> with the alert glyph, or B the badge's danger wash. <i>Recommendation:</i> A. <i>Why:</i> it matches the unknown chip's outlined shape, its figures are the existing destructive ink's (4.90 at worst), and B has no spelling in the gate and reads 4.56 in graphite dark.</li>
+    <li><b>When an invalid chip exists at all.</b> <i>Recommendation:</i> only for a recipient already in the value (given by the caller or flagged later); typed and pasted text that is not an address is refused and stays as text. <i>Why:</i> it is the tag input's refusal, and a chip that cannot be sent should not be created by the person typing.</li>
+    <li><b>Known or unknown.</b> <i>Recommendation:</i> the caller's <code>isKnown(recipient)</code>; without it nothing is drawn as unknown. <i>Why:</i> only the application knows its contacts, and marking every chip unknown by default would teach people to ignore the mark.</li>
+    <li><b>The chip's width cap and the touch avatar.</b> <i>Recommendation:</i> cap a chip at 16rem (20rem at the touch size) and add a 28px avatar rule to <code>control-size.css</code>. <i>Why:</i> one long name otherwise takes a line, and an 18px face beside 18px type is too small to read.</li>
+  </ol>
+
+  <p class="ns"><b>Not shown, not decided.</b> Matching text highlighted in a row (no shipped row draws it). A recipient's own presence badge on its face (the presence family could supply it; not asked). Sorting or grouping chips by kind. How a group's member count is refreshed. Right-to-left: the chip and the box follow the reading direction as the tag input's do, and Alt+ArrowUp/Down do not depend on it. Whether a <code>locked</code> recipient (the tag input's <code>locked</code>) is needed: nothing in the request asks for one, so it is not drawn. What I could not determine from the repository: how the tag input's <code>commitOnBlur</code> should treat a pasted remainder that is invalid when focus leaves (drawn here as kept, with the error).</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function svg(id,cls){return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  // One chip. k: known (default) | unk | bad | badB | grp
+  function chip(c){
+    if(c.bar)return '<li class="rf-li" aria-hidden="true"><span class="dropbar" data-new></span></li>';
+    var k=c.k||'known', label=c.n||c.a, cls=['chp','cap'], isNew=false, icon='', extra='';
+    if(k==='unk'){cls.push('unk');isNew=true;icon='<span class="ci">'+svg('i-at')+'</span>';extra=', not in your contacts'}
+    else if(k==='bad'){cls.push('bad');isNew=true;icon='<span class="ci">'+svg('i-alert')+'</span>';extra=', not a valid address'}
+    else if(k==='badB'){cls.push('badB');isNew=true;icon='<span class="ci">'+svg('i-alert')+'</span>';extra=', not a valid address'}
+    else if(k==='grp'){icon='<span class="av grp" data-new>'+svg('i-users')+'</span>'}
+    else if(c.i){icon='<span class="av" data-new aria-hidden="true">'+esc(c.i)+'</span>'}
+    if(c.dup)cls.push('dup');
+    if(c.gone)cls.push('gone');
+    // the visually hidden rest of the chip's name, after the visible label
+    var rest=(k==='grp'?', group, '+c.c+' members':'')+(c.n?', '+c.a:'')+extra;
+    var h='<li class="rf-li">';
+    if(c.tip)h+='<span class="tip" role="tooltip" data-new>'+esc(c.a)+'</span>';
+    h+='<span class="'+cls.join(' ')+'"'+(isNew||c.gone?' data-new':'')+'>'+icon;
+    h+='<span class="cl">'+esc(label)+'<span class="sr">'+esc(rest)+'</span></span>';
+    if(k==='grp')h+='<span class="cc" data-new aria-hidden="true">'+c.c+'</span>';
+    if(c.exp)h+='<button type="button" class="cx ce'+(c.exp==='foc'?' foc':'')+'" tabindex="-1" aria-label="Show the '+c.c+' members of '+esc(label)+'" data-new><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg></button>';
+    if(!c.ro)h+='<button type="button" class="cx'+(c.fx?' foc':'')+'" tabindex="-1" aria-label="Remove '+esc(c.n?c.n+', '+c.a:c.a)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>';
+    return h+'</span></li>';
+  }
+
+  function field(f){
+    var st=(f.st||'').split(' ').filter(Boolean);
+    var h='<div class="rf">';
+    h+='<div class="rf-box '+st.join(' ')+'"'+(st.indexOf('inv')!==-1?' aria-invalid="true"':'')+(st.indexOf('drop')!==-1?' data-new':'')+'>';
+    if(f.carry)h+='<span class="floating" data-new>'+chip(Object.assign({},f.carry)).replace('<li class="rf-li">','').replace(/<\/li>$/,'').replace('class="chp cap','class="chp cap carried')+'</span>';
+    if(f.chips&&f.chips.length){
+      h+='<span class="sr">Recipients</span><ul style="display:contents;list-style:none;margin:0;padding:0">'+f.chips.map(chip).join('')+'</ul>';
+    }
+    var ph=('ph' in f)?f.ph:'Add recipients';
+    var t=f.text||'';
+    h+='<span class="rf-in" role="combobox" aria-expanded="false">'+(t?esc(t):(ph&&!f.caret?'<span class="ph">'+esc(ph)+'</span>':''))+(f.caret?'<i class="caret"></i>':'')+(!t&&f.caret&&ph?'<span class="ph">'+esc(ph)+'</span>':'')+'</span>';
+    if(f.busy)h+='<span class="rf-busy">'+svg('i-spin','ic')+'</span>';
+    return h+'</div></div>';
+  }
+
+  function row(r){
+    var cls=['op-r'];
+    if(r.act)cls.push('act');
+    if(r.hov)cls.push('hov');
+    var face=r.g?'<span class="av grp" data-new aria-hidden="true">'+svg('i-users')+'</span>':'<span class="av" data-new aria-hidden="true">'+esc(r.i)+'</span>';
+    return '<li class="'+cls.join(' ')+'" role="option" aria-selected="false">'+face+'<span class="op-lb">'+esc(r.n)+'<span class="op-d">'+esc(r.a)+'</span></span>'+(r.g?'<span class="op-h" data-new>Group · '+r.g+'</span>':'')+'</li>';
+  }
+  function panel(p){
+    var h='<div class="op"><ul class="op-l" role="listbox" aria-label="Suggestions">';
+    if(p.loading)h+='<li class="op-e">Loading…</li>';
+    else{
+      (p.groups||[]).forEach(function(g){h+='<li class="op-g" role="presentation">'+esc(g[0])+'</li>'+g[1].map(row).join('')});
+      if(p.empty)h+='<li class="op-e">No matches</li>';
+      if(p.create)h+='<li class="op-c'+(p.createAct?' act':'')+'" role="option" aria-selected="false">'+svg('i-plus','ic')+'Add '+esc(p.create)+'</li>';
+    }
+    h+='</ul>';
+    if(p.foot!=null){
+      var valid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.foot);
+      h+='<div class="op-f">'+(valid?'Enter adds "'+esc(p.foot)+'" as typed; ↓ picks a suggestion.':'↓ picks a suggestion.')+'</div>';
+    }
+    return h+'</div>';
+  }
+
+  document.querySelectorAll('[data-rf]').forEach(function(el){el.innerHTML=field(JSON.parse(el.getAttribute('data-rf')))});
+  document.querySelectorAll('[data-op]').forEach(function(el){el.innerHTML=panel(JSON.parse(el.getAttribute('data-op')))});
+  document.querySelectorAll('[data-op-rows]').forEach(function(el){el.innerHTML='<ul class="op-l" style="padding:0">'+JSON.parse(el.getAttribute('data-op-rows')).map(row).join('')+'</ul>'});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

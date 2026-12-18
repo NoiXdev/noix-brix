@@ -32,6 +32,9 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-10-month-navigator.html`       | a month on its own: marks, the shown range, week numbers, 2026-12-17          | —    |
 | `stage-10-table-cards.html`           | the data table drawing its rows as cards below a breakpoint, 2026-12-17       | —    |
 | `stage-10-list-detail.html`           | a list pane beside a detail pane, one column on a phone, 2026-12-17           | —    |
+| `stage-11-message-list.html`          | a dense list of messages: one active row, a selection of several, 2026-12-18  | —    |
+| `stage-11-tree-nav.html`              | a tree of folders for the navigation column, rows as drop targets, 2026-12-18 | —    |
+| `stage-11-recipient-field.html`       | a field of recipient chips: name and address, groups, a paste, 2026-12-18     | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 | `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
@@ -6274,3 +6277,103 @@ list-detail frame"); the badge on a hovered row is a wash over a wash and is in
   page, as `PageHeader`'s does not.
 - **The skip link takes `z-10`**, the separator's layer, rather than a layer of its own: it is
   inside the list pane and never meets the separator.
+
+## Stage 11: message list (`stage-11-message-list.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `MessageList`, in the barrel of both packages, with its words in a core
+label module; fixed fields (sender, subject, preview, date, the unread, flagged, attachment, answered
+or forwarded markers, a thread count and an optional face) rather than a row slot, so every row's
+height is known per density and line count; a "load more" end with `autoLoad`, windowing left for
+later behind a prop; dragging rows out to a folder tree later, in its own slice with the drop target;
+the date formatted by the family from a `Date`, a number or an ISO string through `Intl` in the
+provider's language, with a `now` prop, and `formatDate` for another form; two models, `active` and
+`selected`, and three events, `open`, `load-more` and `retry`, marking a row read being the caller's
+rule on `update:active`; the active row on opaque `--muted` with a 3px `--primary` bar at its start,
+every muted ink on it turning `--foreground`; a checked row on the 50% row wash, as `DataTable`'s
+chosen row; and an opt-in face per message, off by default. The page carries the rest: unread as
+three cues (the 8px dot, the weight, the date's ink); the thread count a new outlined count rather
+than the neutral badge; the four table densities; a listbox with one tab stop, `aria-activedescendant`
+and `aria-multiselectable`, its keys clamping; a head slot that a selection bar replaces while rows are
+checked; skeleton rows on the first load and `EmptyState` for empty and failed; and a container query
+below 400px that wraps the preview. The page's banner now says so; its section tags still read
+"proposed", as the page was drawn.
+
+**The contract entries the family will add** (M8), both indicators enforced at 3:1 and spelled the
+wash as the ink over the page, the shape as the ground: the unread dot and a checked box,
+`--primary` against the 50% `--muted` wash, 8.95 12.00 9.25 6.32 5.57 7.42 in house order; and the
+flag star, `--warning` against that wash, 4.81 9.53 4.81 8.78 4.83 9.10. Every other pairing is an
+existing entry. The thinnest it leans on are the active row's focus ring, `--ring` against `--muted`
+at 3.01 (noix light), and the muted ink on the row wash at 4.53 (kingfisher light).
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 11: tree navigation (`stage-11-tree-nav.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with all eighteen of the page's recommendations, and
+not built yet**: a new family, `tree-nav`, with `TreeNav` and `TreeNavSection` in the barrel, put in
+`NavSidebar`'s slot and importing nav's class constants; flat rows with `parentKey`, as the data
+table's tree; the open folders a caller's model (`v-model:open`), the current row's shut ancestors
+opened once and no storage in the family; a shut folder showing the sum of what it hides in the same
+pill (A), danger if any hidden count is; unread in bold from a row flag, `strong`, never from the
+count; the chevron at the row's start in `ExpandCaret`'s ink at full strength, an `aria-hidden` pointer
+target inside the treeitem rather than a button; roving tabindex, not `aria-activedescendant`; rows as
+links with `role="treeitem"` through the link door, `aria-current="page"` on the current row, `select`
+for a row without `to`; drop targets in the first slice (`canDrop` and `drop`, no mark on a refusal,
+hover-open after 700 ms); moving rows opt-in (`movable`) and in a second slice; the drop mark a dashed
+`--primary` edge on a 10% `--primary` wash; rename through the caller's dialog (A); the kebab in the
+count's place on hover and focus, `aria-hidden` and no tab stop, drawn on the current row where there
+is no hover; one tree per account under a `TreeNavSection` whose heading can be a disclosure (A); in
+the 56px rail, the top rows that carry an icon (A); a cut-short row's full name as its accessible name
+always and a tooltip only while it is cut; the optional `*` key; and the tree recorded as a fourth
+"Keyboard ends" pattern in the family's commit. The page's banner now says so; its section tags still
+read "proposed", as the page was drawn.
+
+**The contract entries the family will add** (the page's contrast record), in house order. Pairs,
+enforced at 4.5:1: a drop-marked row's name, `--sidebar-foreground` on 10% `--primary` over
+`--sidebar`, 16.09 13.88 14.23 12.02 14.35 12.35; the current row while drop-marked,
+`--primary-on-wash` on that wash, 7.59 9.80 7.71 5.50 4.78 6.36. Indicators, enforced at 3:1: the
+drop line, the lifted ring and the dashed edge's outer side, `--primary` against `--sidebar`, 8.95
+12.11 9.07 6.46 5.51 7.51; the dashed edge on the wash it encloses, spelled the wash as the ink, 7.59
+9.80 7.71 5.50 4.78 6.36; `--primary` against `--sidebar-accent`, 8.56 10.22 8.29 5.58 5.11 6.47.
+Recorded: the drop wash alone against the column, 1.15-1.24; the focus ring on a drop-marked row,
+2.71-9.80, **2.71 in noix light, under 3:1**, which joins the owner's ring bundle; and the neutral
+count's `--muted` fill on a filled row, 1.00-1.07. The inline-rename pair is not added, rename being
+the caller's dialog.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 11: recipient field (`stage-11-recipient-field.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `RecipientField`, in both packages (b), drawn on the tag input's class
+strings, with the tag input's commit, paste, refusal and chip-keyboard machinery moved into one
+private composable (Vue) and hook (React) that both families call, and
+`SearchSelectOption` unchanged; the value `Recipient = { address; name?; avatar?; group? }`, the
+address required and the identity, compared ignoring case; a deliberately loose default
+`isRecipientAddress(text)` in core, replaceable by a `validate` prop that may be asynchronous;
+`parseRecipients(text)` in core, returning `{ recipients, rest }`, for both packages and for callers;
+the field, the chip kinds, suggestions and paste first, with group expansion and drag between To, Cc
+and Bcc (keyboard: Alt+ArrowUp and Alt+ArrowDown) taken together in one later slice; one model, the
+whole `Recipient[]`, and `search` with the typed text, nothing per chip; the invalid chip outlined in
+a full-strength `--destructive` edge and ink with the alert glyph (A); an invalid chip only for a
+recipient already in the value, typed or pasted text that is not an address refused and kept as text;
+known or unknown by the caller's `isKnown`, nothing marked unknown without it; and a chip capped at
+16rem (20rem at the touch size), with a 28px avatar rule in `control-size.css`. The page carries the
+rest: the address at the end of the chip's and its remove button's accessible names and in a tooltip;
+the round 18px face in a chip and the 28px face in a suggestion row; the unknown chip's dashed edge and
+at glyph; the group chip's glyph and member count; and the tag input's keys, with `,` and `;` as the
+separators and a separator inside quotes or angle brackets kept as part of the name. The page's banner
+now says so; its section tags still read "proposed", as the page was drawn.
+
+**The contract entries the family will add** (R8), on the field box's ground (transparent in light, a
+30% `--input` wash in dark, the duration field's spelling), in house order. Pairs, enforced at 4.5:1:
+typed text and the unknown chip's label, `--foreground`, 19.79 17.49 17.80 13.62 17.39 13.85 over the
+page and 19.79 15.24 17.80 12.67 17.39 12.75 over a card; the invalid chip's label and glyph,
+`--destructive`, 4.90 6.36 6.57 5.63 5.69 6.51 over the page and 4.90 5.54 6.57 5.24 5.69 5.99 over a
+card. Indicators, enforced at 3:1: the unknown chip's dashed `--muted-foreground` edge, 4.74 7.07 5.60
+6.95 5.54 7.23 over the page and 4.74 6.16 5.60 6.46 5.54 6.65 over a card; the invalid chip's
+`--destructive` edge, the same figures as its ink. The drag's 2px `--primary` drop bar (two more
+indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new is under its floor.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.

@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 11, tree navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 11 mockups — a tree of folders for the navigation column (working name
+   `TreeNav`): nested folders that open and close, a count per row, special
+   folders first, the tree view's keyboard, rows as drop targets, a row menu and
+   several accounts. Approved by the owner on 2026-12-18, with every
+   recommendation as recommended.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius:
+   `nav/navClasses.ts` (navSidebarClass at 216px, navRowClass, navRowDepthClass's
+   31/28/27px rows, navRowCurrentClass and its bar, navIconClass with
+   navIconRestClass and navIconCurrentClass, navLabelClass, navKidsClass's
+   22/15/13px indent and its guide line, navSectionHeadClass and
+   navSectionTitleClass, navCountClass and navCountToneClass, the inset
+   `ring-ring` focus ring and its docblock's reason, navSidebarRailClass and
+   navRowCollapsedClass, navRailDotClass and navRailNumberClass,
+   navDrawerHeadClass and navDrawerBrandPanelClass); `nav/NavItem.vue` (the
+   count's hidden span and `countLabel`); `data-table/ExpandCaret.vue` (the
+   caret's `text-muted-foreground hover:text-foreground`, the `rotate-90` turn,
+   the chevron's ink and turn only);
+   `row-actions/RowActionsMenu.vue` (the kebab's class string, `text-destructive`
+   for a danger action); `context-menu/ContextMenu.vue` (right-click, Shift+F10
+   and the ContextMenu key, `data-menu-open` and its held wash);
+   `menu/menuClasses.ts` (menuPanelClass, menuRowClass, menuItemLayoutClass) and
+   `menu/MenuSeparator.vue`; `sortable-list/sortableListClasses.ts`
+   (SORTABLE_DROP and SORTABLE_DROP_EDGE, SORTABLE_ROW_LIFTED,
+   SORTABLE_ROW_GHOST, SORTABLE_HINT); `board/boardClasses.ts` (BOARD_SLOT's
+   dashed `--primary` edge, BOARD_CARD_GHOST); `tooltip/Tooltip.vue` (TIP);
+   `input/Input.vue` (the field's `border-muted-foreground`, `dark:bg-input/30`);
+   `dialog/DialogSurface.vue` (the scrim, `bg-black/40`).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The trees are written by the script before that copy. Parts that are NEW
+   carry `data-new`, outlined by the review bar. Hover, focus, open and closed,
+   and drag are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.f{white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a[href],summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .tr[data-new],body.mark .tree[data-new]{outline-offset:-1px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;justify-items:start;min-width:0}
+.vr>.lab{margin:0}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,216px);gap:20px 24px;align-items:start}
+.sg>div{display:grid;gap:6px;align-content:start}
+.sg .lab{margin:0}
+.stg{position:relative}
+
+/* ======================= THE PAGE FRAME (shipped, restated) ================= */
+.app{display:flex;flex-direction:column;height:760px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.tb{display:flex;align-items:center;gap:10px;flex:none;height:46px;padding:0 14px;border-bottom:1px solid var(--border)}
+.tb .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.tb .crumb{color:var(--muted-foreground);font-size:12.5px}
+.fbody{display:flex;flex:1;min-height:0}
+.ml{flex:1;min-width:0;padding:0}
+.ml>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:9px 16px;border-bottom:1px solid var(--border)}
+.ml b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ml span{font-size:11.5px;color:var(--muted-foreground)}
+.ml i{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml .mh{display:flex;align-items:center;min-height:48px;font-weight:650;font-size:14px}
+
+/* navSidebarClass: `flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3` */
+.side{position:relative;display:flex;flex-direction:column;gap:1px;width:216px;flex:none;padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border)}
+.side.box{border:1px solid var(--sidebar-border);border-radius:10px}
+.side.rail{width:56px;align-items:center;padding:8px 6px 12px}
+/* a navigation row of the shipped kind, outside the tree (NavItem) */
+.nrow{position:relative;display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500;white-space:nowrap}
+.nrow .ico{opacity:.72}
+/* navSectionHeadClass + navSectionTitleClass */
+.shd{display:flex;align-items:center;gap:6px;width:100%;padding:11px 8px 4px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:calc(var(--radius) - 2px)}
+.shd .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+/* NEW: a collapsible head is a button; its chevron is the caret's ink */
+.shd.hb{cursor:pointer}
+.shd.hb .hc{display:inline-grid;place-items:center;width:12px;height:12px;flex:none;color:var(--muted-foreground)}
+.shd.hb .hc svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.shd.hb.open .hc svg{transform:rotate(90deg)}
+.shd.hb.hov .st,.shd.hb.hov .hc{color:var(--foreground)}
+.shd.hb.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.shd .cnt{margin-inline-start:auto}
+
+/* ======================= THE TREE (new family) =============================== */
+.tree{display:grid;gap:1px}
+/* navKidsClass(level): the indent and the guide line */
+.kids{position:relative;display:grid;gap:1px;margin:1px 0 2px;padding-inline-start:22px}
+.kids::before{content:"";position:absolute;top:3px;bottom:3px;inset-inline-start:14px;width:1px;background:var(--sidebar-border)}
+.kids.l2{padding-inline-start:15px}.kids.l2::before{inset-inline-start:7px}
+.kids.l3{padding-inline-start:13px}.kids.l3::before{inset-inline-start:7px}
+/* navRowClass + navRowDepthClass */
+.tr{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-width:0;height:31px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500;color:var(--sidebar-foreground);text-decoration:none;cursor:pointer;user-select:none;outline:none}
+.tr.d1{height:28px;font-size:12.5px}
+.tr.d2{height:27px;font-size:12px}
+.tr.hov,.tr.held{background:var(--sidebar-accent)}
+/* navRowCurrentClass: the wash, the ink, the weight and the bar */
+.tr.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.tr.cur::before{content:"";position:absolute;inset-inline-start:-8px;top:6px;bottom:6px;width:3px;border-start-end-radius:3px;border-end-end-radius:3px;background:var(--accent-base)}
+/* the inset focus ring, `ring-ring` (the column's reason, navClasses.ts) */
+.tr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.tr.dis{opacity:.5;cursor:default}
+/* NEW: the chevron at the row's start: ExpandCaret's ink, a pointer target and no tab stop */
+.tr .chv{display:inline-grid;place-items:center;width:15px;height:15px;flex:none;margin-inline-end:-4px;color:var(--muted-foreground);border-radius:4px}
+.tr .chv svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.tr .chv.open svg{transform:rotate(90deg)}
+.tr .chv.hov{color:var(--foreground)}
+/* navIconClass, dimmed at rest, opaque on the current row */
+.tr .ico,.nrow .ico{display:inline-grid;place-items:center;width:15px;height:15px;flex:none}
+.tr .ico{opacity:.72}
+.tr.cur .ico{opacity:1}
+.tr .ico svg,.nrow .ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tr .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+/* NEW: a row the caller marks `strong` (unread) */
+.tr.strong .lb{font-weight:700}
+/* navCountClass + navCountToneClass */
+.cnt{flex:none;margin-inline-start:auto;min-width:18px;padding:0 5px;border-radius:99px;text-align:center;font-size:10.5px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.cnt.n{background:var(--muted);color:var(--foreground)}
+.cnt.d{background:var(--destructive);color:var(--background)}
+.cnt.plain{background:none;color:var(--muted-foreground);font-weight:600;padding:0 2px}
+/* NEW: the kebab, RowActionsMenu's string: `text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-1.5 py-0.5` */
+.mor{flex:none;margin-inline-start:auto;display:grid;place-items:center;width:22px;height:20px;border-radius:calc(var(--radius) - 2px);color:var(--muted-foreground)}
+.mor svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.mor.hov{background:var(--muted);color:var(--foreground)}
+/* NEW: a drop target that accepts: a 10% --primary wash and BOARD_SLOT's dashed --primary edge, inset */
+.tr.drop{background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px}
+.tr.nodropB{outline:2px dashed var(--destructive);outline-offset:-2px}
+/* NEW: the carried row (SORTABLE_ROW_LIFTED, its ring drawn inset in the column) and the ghost */
+.tr.lift{z-index:2;background:var(--sidebar);box-shadow:inset 0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.tr.lift.cur{background:var(--sidebar-accent)}
+.tr.ghost{opacity:.4}
+.copy{position:absolute;z-index:3;width:178px;inset-inline-start:24px;top:16px;pointer-events:none}
+/* NEW: the drop line (SORTABLE_DROP: 2px of --primary and a dot at its start) */
+.dln{position:relative;height:0}
+.dln i{position:absolute;inset-inline:4px;top:-1px;height:2px;border-radius:1px;background:var(--primary)}
+.dln i::before{content:"";position:absolute;inset-inline-start:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+/* NEW: the inline rename field (option B only): Input's edge and dark fill, the column's inset ring */
+.rn{flex:1;min-width:0;height:24px;padding:0 6px;border:1px solid var(--ring);border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--foreground);font:inherit;font-size:12.5px;box-shadow:inset 0 0 0 1px var(--ring)}
+.dark .rn{background:color-mix(in oklab,var(--input) 30%,transparent)}
+/* the hint bar under a carried row: SORTABLE_HINT */
+.hint{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 8px;font-size:12px;color:var(--muted-foreground)}
+.hint kbd{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground)}
+
+/* ---- the tooltip: TIP, `rounded-md bg-foreground px-[9px] py-[5px] text-xs font-medium text-background` */
+.tip{position:absolute;z-index:4;width:max-content;max-width:240px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500}
+/* ---- the menu: menuPanelClass, menuRowClass, menuItemLayoutClass, MenuSeparator */
+.mp{position:absolute;z-index:3;min-width:176px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:16px;white-space:nowrap;padding:8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px}
+.mi .mc{display:flex;align-items:center;gap:8px}
+.mi svg{width:14px;height:14px;opacity:.8;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mi.dg{color:var(--destructive)}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+/* ---- the pointer and the source's drag image, stand-ins ---- */
+.ptr{position:absolute;z-index:5;width:14px;height:20px;pointer-events:none}
+.ptr path{fill:var(--foreground);stroke:var(--background);stroke-width:1.4;stroke-linejoin:round}
+.ptr.no circle,.ptr.no line{fill:none;stroke:var(--foreground);stroke-width:2.2}
+.dimg{position:absolute;z-index:4;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:11.5px;font-weight:600;box-shadow:0 0 0 1px var(--border),0 6px 16px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.dimg .ic{width:13px;height:13px}
+
+/* ======================= RAIL AND DRAWER ==================================== */
+/* navRowCollapsedClass: 38 x 34, the icon centred; the bar 6px out */
+.rr{position:relative;display:grid;place-items:center;width:38px;height:34px;border-radius:calc(var(--radius) - 2px);color:var(--sidebar-foreground)}
+.rr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.rr.cur{background:var(--sidebar-accent);color:var(--primary-on-wash)}
+.rr.cur svg{opacity:1}
+.rr.cur::before{content:"";position:absolute;inset-inline-start:-6px;top:6px;bottom:6px;width:3px;border-start-end-radius:3px;border-end-end-radius:3px;background:var(--accent-base)}
+/* navRailDotClass and navRailNumberClass */
+.rdot{position:absolute;inset-inline-end:6px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--muted-foreground);box-shadow:0 0 0 2px var(--sidebar)}
+.rnum{position:absolute;inset-inline-end:1px;top:1px;min-width:15px;padding:0 3px;border-radius:99px;background:var(--destructive);color:var(--background);text-align:center;font-size:9px;line-height:13px;font-weight:800;box-shadow:0 0 0 2px var(--sidebar)}
+.rsep{width:22px;height:1px;margin:6px 0;background:var(--sidebar-border)}
+.railw{display:flex;height:420px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--background)}
+.railw>.rest{flex:1;padding:14px;font-size:12px;color:var(--muted-foreground)}
+/* the phone and the drawer: DialogSurface's scrim, navDrawerHeadClass, navDrawerBrandPanelClass */
+.phone{position:relative;display:flex;flex-direction:column;width:375px;max-width:100%;height:720px;border-radius:30px;overflow:hidden;background:var(--background);color:var(--foreground);font-size:13px;box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .notch{flex:none;height:26px}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0 / 40%);z-index:3}
+.drw{position:absolute;inset-block:0;inset-inline-start:0;z-index:4;width:288px;max-width:85%;overflow:hidden;padding:0 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);display:flex;flex-direction:column;gap:1px}
+.drw .dh2{display:flex;align-items:center;gap:10px;margin:0 -8px 8px;padding:12px 8px 12px 14px;border-bottom:1px solid var(--sidebar-border);font-weight:800;color:var(--foreground)}
+.drw .dh2 .x{margin-inline-start:auto;display:grid;place-items:center;width:32px;height:32px;border-radius:8px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></symbol>
+  <symbol id="i-draft" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-junk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 11 — tree navigation</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended</b>: a new family, <code>tree-nav</code>, component <code>TreeNav</code>, in <code>NavSidebar</code>'s slot on nav's class constants; flat rows with <code>parentKey</code>; the open state the caller's model; a shut folder showing the sum of what it hides (A); unread in bold from a row flag, <code>strong</code>; the chevron at the row's start in <code>ExpandCaret</code>'s ink at full strength, an <code>aria-hidden</code> pointer target; roving tabindex; rows as links with <code>role="treeitem"</code> through the link door; drop targets in the first slice; moving rows opt-in (<code>movable</code>) in a second slice; the drop mark a dashed <code>--primary</code> edge on a 10% wash; rename through the caller's dialog (A); the kebab in the count's place, no tab stop; a tree per account under a collapsible <code>TreeNavSection</code> (A); the top rows that carry an icon in the rail (A); the full name as the accessible name and a tooltip only while cut; the <code>*</code> key; and the tree recorded as a fourth "Keyboard ends" pattern. The section tags below still read "proposed", as the page was drawn. Not built yet.</p>
+<p class="lede">As drawn for the owner: a tree of folders for the navigation column, working name <b>TreeNav</b>, drawn before its code is written: nested folders of any depth that open and close, a count on each row, special folders with an icon first, the tree view's keyboard (one tab stop, arrows, type-ahead), rows that accept something dragged from elsewhere, an opt-in move of rows by drag, a row menu through a "more" button and a right-click, and several accounts as several trees with a heading each. It sits in <code>NavSidebar</code>'s 216px column, beside or instead of its rows.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. <b>Every figure on this page was computed for it</b>, with the gate's own maths (<code>packages/tokens/src/contrast.ts</code> through the theme check's readers, pair path for a pair and indicator path for an indicator, the lower of the two dark preludes), and the script reproduced the contract's own figures for three existing entries first (the ring on a filled row's 2.90, the ring on the column's 3.12, and the month navigator's hover wash). Figures are in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+<p class="lede">Names come from the bicycle workshop's mail: the front desk's folders (Inbox, Drafts, Sent, Junk, Trash, Archive, then its own: Suppliers, Customers, Bench notes) and the parts desk's. Today the front desk's Inbox is open, with 12 unread.</p>
+<p class="toc"><a class="lk" href="#t1">T1 The tree</a><a class="lk" href="#t2">T2 Row states</a><a class="lk" href="#t3">T3 Drop targets and moving</a><a class="lk" href="#t4">T4 Row menu</a><a class="lk" href="#t5">T5 Several accounts</a><a class="lk" href="#t6">T6 Rail and drawer</a><a class="lk" href="#t7">T7 Keyboard and roles</a><a class="lk" href="#t8">T8 API</a><a class="lk" href="#decisions">Decisions and contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= T1. THE TREE ======================= -->
+<section class="sec" id="t1">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T1</p>
+    <h2>T1 — The tree in the 216px column <span class="prop">proposed</span></h2>
+    <p>Special folders first, each with the caller's icon; then the account's own folders, three levels deep, some open and some shut. A count on a row is the column's own pill; an unread folder's name is bold; a shut folder shows the sum of what it hides.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="app">
+      <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Mail / Inbox</span></div>
+      <div class="fbody">
+        <div class="side">
+          <div class="shd"><span class="st">Front desk</span></div>
+          <div data-tree="main" data-label="Front desk folders"></div>
+        </div>
+        <div class="ml">
+          <div class="mh">Inbox <span style="margin-inline-start:8px">12 unread</span></div>
+          <div><b>Mara Linden</b><span>09:42</span><i>Brake squeal after the service on Tuesday</i></div>
+          <div><b>Tyre supplier</b><span>09:10</span><i>Delivery note 4471: 700 × 40 gravel, 12 pieces</i></div>
+          <div><b>Jonas Brecht</b><span>08:55</span><i>Pick-up on Friday instead of Thursday?</i></div>
+          <div><b>Ingrid Sorokin</b><span>Yesterday</span><i>Warranty: cracked rear hub, photos attached</i></div>
+          <div><b>Lena Hartwig</b><span>Yesterday</span><i>Fitting request for a new commuter</i></div>
+          <p class="lab" style="padding:10px 16px">The message list is the caller's, a stand-in here.</p>
+        </div>
+      </div>
+    </div>
+    <p class="lab">Inbox is current (<code>aria-current="page"</code>), with the column's bar. Archive and Bench notes are shut and show the sum of their sub-folders; Customers › Warranty › 2026 carries the one urgent count. "Quotes awaiting the customer's go-ahead" is cut short; T2 shows what carries the full name.</p>
+
+    <p class="colh" style="margin:22px 0 8px">What a shut folder shows: three ways</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · the sum of the folder and its sub-folders, in the pill <span>· recommended</span></p>
+        <div class="side box"><div data-tree="sumA" data-label="Sum, A"></div></div>
+        <p class="lab">The component adds the counts of every row the shut folder hides to its own. The pill is danger when any hidden row's count is. The name says "3 unread in this folder and its sub-folders".</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · its own count only</p>
+        <div class="side box"><div data-tree="sumB" data-label="Sum, B"></div></div>
+        <p class="lab">Bench notes has nothing of its own, so it draws nothing: five unread wheel-build messages vanish when the folder is shut, and an urgent one would too.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · the sum, as a quiet number without a pill</p>
+        <div class="side box"><div data-tree="sumC" data-label="Sum, C"></div></div>
+        <p class="lab">Tells "summed" from "own" by its look, but <code>--muted-foreground</code> on a hovered row reads <b>4.34</b> in kingfisher light and <b>3.85</b> on a drop-marked row, under 4.5.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The row is the navigation row</b>, string for string: <code>navRowClass</code> and <code>navRowDepthClass</code> (31, 28 and 27px, 13, 12.5 and 12px type), the icon dimmed to 0.72 at rest and opaque when current, the label truncating, the current row's <code>--sidebar-accent</code> fill under <code>--primary-on-wash</code> at 650 and the <code>--accent-base</code> bar 8px outside its start edge. The nesting is <code>navKidsClass</code>: 22, 15 and then 13px of indent, and the <code>--sidebar-border</code> guide line.</li>
+    <li><b>New: the chevron sits at the row's start</b>, not at its end where <code>NavGroup</code> draws it. A folder row is both a link (to its messages) and a parent, so the toggle needs a target of its own; at the start it is where the data table's tree rows put it. It is <code>ExpandCaret</code>'s ink at full strength, <code>--muted-foreground</code>, turned by <code>rotate-90</code> when open, but not a button: a part of the treeitem, <code>aria-hidden</code>, with a pointer handler of its own (a button inside a link, or a button in a tree that is not a treeitem, is not valid). Its slot is kept on every row so a depth's labels line up; a tree with no parent at all draws none.</li>
+    <li><b>Special folders are ordinary rows</b> the caller puts first, with an icon (the icon slot, ADR 0013). The tree does not know which folders are special; a row without an icon draws no icon box.</li>
+    <li><b>Counts</b> are <code>navCountClass</code>'s pill: neutral <code>--foreground</code> on <code>--muted</code>, urgent <code>--background</code> on <code>--destructive</code>, the number <code>aria-hidden</code> and the row's name carrying <code>countLabel</code> (", 12 unread") through a hidden span, capped at <code>99+</code>, as <code>NavItem</code>. The tone is the caller's.</li>
+    <li><b>New: a bold name for unread</b>, from a row flag (<code>strong</code>), not from the count: Drafts and Trash carry totals that are not unread. Weight 700; the current row stays 650 unless it is also strong.</li>
+    <li><b>New: a shut folder sums</b> (A, question 4).</li>
+  </ul>
+</section>
+
+<!-- ======================= T2. ROW STATES ======================= -->
+<section class="sec" id="t2">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T2</p>
+    <h2>T2 — Every state a row can be in <span class="prop">proposed</span></h2>
+    <p>Each on its own strip of the column. Hover and keyboard focus show the "more" button in the count's place (T4).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="sg">
+      <div><div class="side box"><div data-tree="sRest"></div></div><p class="lab">resting</p></div>
+      <div><div class="side box"><div data-tree="sHov"></div></div><p class="lab">under the pointer: <code>--sidebar-accent</code>, the count gives way to the kebab</p></div>
+      <div><div class="side box"><div data-tree="sCur"></div></div><p class="lab">current, strong, with a count</p></div>
+      <div><div class="side box"><div data-tree="sFoc"></div></div><p class="lab">keyboard focus: the inset <code>--ring</code></p></div>
+      <div><div class="side box"><div data-tree="sCurFoc"></div></div><p class="lab">current and focused: the ring on <code>--sidebar-accent</code>, a recorded <b>2.90 in noix light</b>, under 3:1 (the navigation row's own entry)</p></div>
+      <div><div class="side box"><div data-tree="sOpen"></div></div><p class="lab">open: the chevron turned down, the children below on the guide line</p></div>
+      <div><div class="side box"><div data-tree="sShut"></div></div><p class="lab">shut, summing what it hides</p></div>
+      <div><div class="side box"><div data-tree="sChv"></div></div><p class="lab">the chevron under the pointer: <code>hover:text-foreground</code>; a press there opens or shuts, a press on the name follows</p></div>
+      <div><div class="side box"><div data-tree="sUrg"></div></div><p class="lab">an urgent count</p></div>
+      <div><div class="side box"><div data-tree="sDis"></div></div><p class="lab">disabled: <code>opacity-50</code>, still in the arrow sequence</p></div>
+      <div><div class="side box stg" style="overflow:visible"><div data-tree="sLong"></div><span class="tip" data-new style="inset-inline-start:60px;top:72px">Quotes awaiting the customer's go-ahead</span></div><p class="lab" style="margin-top:30px">a long name: cut short; the full name is the accessible name always, and a tooltip on hover and on keyboard focus only while it is cut</p></div>
+      <div><div class="side box"><div data-tree="sDepth"></div></div><p class="lab">depth 0, 1, 2 and 3: 31, 28, 27 and 27px; the indent stops growing at the third level</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Focus</b> is the column's inset ring, <code>ring-2 ring-inset ring-ring</code>, and deliberately <code>--ring</code>, not <code>--sidebar-ring</code>, for the reason <code>navClasses.ts</code> records (the latter reads 2.44 against the column in graphite light). Against the column it is 3.12 at worst (noix light). <b>On a filled row</b>, hovered or current, it reads 8.56 10.22 8.29 5.58 <b>2.90</b> 6.47: under 3:1 in noix light, recorded and not enforced, and in the owner's ring bundle already. The tree inherits that decision; it adds no new figure to it here (but see T3's drop-marked row).</li>
+    <li><b>The chevron's ink</b> is <code>--muted-foreground</code> at full strength: 4.54 at worst against the column and 4.35 against a filled row (kingfisher light), both enforced indicators. <code>NavGroup</code>'s chevron is the row's ink at <code>opacity-50</code>, which reads 3.30 on the column but <b>2.10 to 3.63</b> on a current row (half of <code>--primary-on-wash</code> on <code>--sidebar-accent</code>; under 3:1 in five pairs of six), where the tree's chevron is a control and not decoration.</li>
+    <li><b>Disabled</b> is <code>opacity-50</code> and <code>aria-disabled</code>; the row stays focusable so its name is heard, opens and shuts, does not follow and accepts no drop.</li>
+    <li><b>The full name</b> of a cut-short row is its accessible name always; the tooltip (<code>Tooltip</code>'s TIP, <code>--background</code> on <code>--foreground</code>, 15.29 at worst) shows only while the label is actually cut, measured on hover and focus.</li>
+  </ul>
+</section>
+
+<!-- ======================= T3. DROP TARGETS ======================= -->
+<section class="sec" id="t3">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T3</p>
+    <h2>T3 — A row as a drop target, and moving rows <span class="prop">proposed</span></h2>
+    <p>Something dragged from elsewhere (two messages from the message list) marks the row it is over when the caller says the row takes it. Moving the tree's own rows is opt-in (<code>movable</code>): a drop line between rows, the same mark for "into", the carried row by pointer and by keyboard.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Accepts: two messages over Customers › Warranty <span>· recommended look</span></p>
+        <div class="side box stg"><div data-tree="dAccept"></div>
+        </div>
+        <p class="lab">A 10% <code>--primary</code> wash and a 2px dashed <code>--primary</code> edge, inside the row (the board's slot edge, drawn inset). The dashes are a shape the focus ring does not have, so a marked row and a focused row never look alike; <code>--ring</code> is <code>--primary</code>'s colour in five pairs of six. The drag image is the source's.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Refuses: the same messages over Sent <span>· A, recommended</span></p>
+        <div class="side box stg"><div data-tree="dRefuse"></div>
+        </div>
+        <p class="lab">No mark at all; the browser's "no drop" pointer says it (<code>dropEffect = 'none'</code>). Nothing to read, nothing to measure.</p>
+        <p class="colh" style="margin:6px 0 0">B · a dashed <code>--destructive</code> edge</p>
+        <div class="side box"><div data-tree="dRefuseB"></div></div>
+        <p class="lab">4.70 at worst against the column, but a red edge under the pointer reads as an error the reader made, and it marks the row more loudly than a row that accepts.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A shut folder opens after a hover</p>
+        <div class="side box"><div data-tree="dOpen1"></div></div>
+        <p class="lab">0 ms: Suppliers is shut and marked (it takes messages itself).</p>
+        <div class="side box"><div data-tree="dOpen2"></div></div>
+        <p class="lab">700 ms later, the pointer still on it: it opens, and the mark follows the pointer onto Tyres. Leaving the tree, or Escape, shuts again what the drag opened; a drop keeps it open.</p>
+      </div>
+    </div>
+
+    <p class="colh" style="margin:24px 0 8px">Moving the tree's own rows (opt-in, <code>movable</code>)</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">By pointer: a place between rows</p>
+        <div class="side box stg"><div data-tree="mLine"></div>
+        </div>
+        <p class="lab">The row picked up stays in place as a ghost at 40% (SORTABLE_ROW_GHOST); a copy of it, lifted, follows the pointer; the drop line (SORTABLE_DROP) shows where it lands, indented to the depth it will take: between Brakes and cables and Frame builders, inside Suppliers.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">By pointer: into a folder</p>
+        <div class="side box stg"><div data-tree="mInto"></div>
+        </div>
+        <p class="lab">Over the middle half of a row the target is the folder itself, marked as in "accepts"; over its top or bottom quarter, the place before or after it. A row cannot go into itself or its own sub-folders: those refuse, as above.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">By keyboard: the carried row moves in place</p>
+        <div class="side box"><div data-tree="mKey"></div>
+          <p class="hint" data-new><span><kbd>↑ ↓</kbd> place</span><span><kbd>→</kbd> into the folder above</span><span><kbd>←</kbd> out</span><span><kbd>Enter</kbd> drop</span><span><kbd>Esc</kbd> put back</span></p>
+        </div>
+        <p class="lab">"Move" in the row menu lifts the row where it is (the lifted look, inset); the arrows move it through the places a pointer could drop it, and a polite line says each one ("Fitting requests, in Suppliers, 3 of 4").</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>From elsewhere</b>, native drag and drop: the tree asks <code>canDrop(row, event)</code> on <code>dragenter</code> and <code>dragover</code>; yes marks the row and lets the drop happen, no leaves it unmarked; a drop emits <code>drop</code> with the row and the event, and the caller reads <code>dataTransfer</code> and moves the messages. The tree does not know what is dragged.</li>
+    <li><b>The mark</b> is new to the contract: the label on the wash, <code>--sidebar-foreground</code> on 10% <code>--primary</code> over <code>--sidebar</code>, 12.02 at worst (graphite dark); the current row's <code>--primary-on-wash</code> on it, <b>4.78</b> (noix light); the dashed edge against the wash it encloses 4.78 and against the column beyond 5.51 (noix light). The wash alone against the column is 1.15 to 1.24, which is why the edge is there.</li>
+    <li><b>A focused row that is marked</b> (focus stays where it was while a pointer drags) draws the ring on the wash: <b>2.71 in noix light</b>, under 3:1, a figure lower than the filled row's 2.90 for the same reason. It goes into the owner's ring bundle, recorded, not enforced.</li>
+    <li><b>Hover-open</b> after 700 ms, a constant, not a prop. The column scrolls while a drag holds near its top or bottom edge.</li>
+    <li><b>Moving rows</b> is the carried-item rule of CLAUDE.md unchanged, with one axis added: ArrowUp and ArrowDown move through the places and clamp at the ends; ArrowRight puts the row into the folder above it, ArrowLeft takes it one level out; Enter or Space drops; Tab drops and moves on; Escape puts it back and is cancelled in the capture phase (core's <code>carryEscapeGuard</code>). The carry belongs to the row's key. A drop emits <code>move</code> with the key, the new <code>parentKey</code> and the index; the caller writes it.</li>
+    <li><b>The lifted ring and the drop line</b> are <code>--primary</code> against the column (5.51) and against a filled row (5.11), both noix light, both new indicators.</li>
+  </ul>
+</section>
+
+<!-- ======================= T4. ROW MENU ======================= -->
+<section class="sec" id="t4">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T4</p>
+    <h2>T4 — The row menu: "more", right-click, and renaming <span class="prop">proposed</span></h2>
+    <p>One menu, three ways in: the kebab that takes the count's place while a row is hovered or focused, a right-click, and Shift+F10 or the ContextMenu key on the focused row. The actions are the caller's.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">From the kebab, on Tyres</p>
+        <div class="stg" style="min-height:330px;width:100%">
+          <div class="side box"><div data-tree="menuK"></div></div>
+          <div class="mp" data-new style="inset-inline-start:150px;top:96px" role="menu" aria-label="Tyres">
+            <div class="mi hl" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-edit"/></svg>Rename</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-plus"/></svg>New sub-folder</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-move"/></svg>Move</span></div>
+            <div class="msep" role="separator"></div>
+            <div class="mi dg" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-trash"/></svg>Delete</span></div>
+          </div>
+        </div>
+        <p class="lab">The kebab keeps its row's hover fill while the menu is open (<code>data-menu-open</code>). "Move" is the tree's own row, added with <code>movable</code>; the rest are <code>actions</code>, as <code>RowActions</code> takes them. The first row is highlighted: the menu's inset ring on <code>--accent</code>.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">From a right-click on Customers</p>
+        <div class="stg" style="min-height:330px;width:100%">
+          <div class="side box"><div data-tree="menuR"></div></div>
+          <div class="mp" data-new style="inset-inline-start:110px;top:124px" role="menu" aria-label="Customers">
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-edit"/></svg>Rename</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-plus"/></svg>New sub-folder</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-check"/></svg>Mark all as read</span></div>
+            <div class="mi" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-move"/></svg>Move</span></div>
+            <div class="msep" role="separator"></div>
+            <div class="mi dg" role="menuitem"><span class="mc"><svg aria-hidden="true"><use href="#i-trash"/></svg>Delete</span></div>
+          </div>
+        </div>
+        <p class="lab"><code>ContextMenu</code> on the row: the menu opens at the pointer, the row holds the hover fill while it is open, no kebab. Shift+F10 opens it at the row's start corner. A special folder gets whatever <code>actions(row)</code> returns for it, possibly none, and then nothing opens.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Renaming in place <span>· B, not recommended</span></p>
+        <div class="side box"><div data-tree="menuRn"></div></div>
+        <p class="lab">The name becomes a field (<code>Input</code>'s edge and dark fill, the column's inset ring); Enter keeps, Escape restores, focus returns to the row. While it is open the tree's arrows and type-ahead stop, and a refusal ("A folder of that name exists") has 150px to be said in.</p>
+        <p class="colh" style="margin:6px 0 0">A · the caller's dialog <span>· recommended</span></p>
+        <p class="lab">"Rename" is an action like the others; the caller opens its own dialog with a <code>FormField</code>, which has the room for a refusal, and the tree draws the new name when the data changes. Focus returns to the row (<code>DialogSurface</code>'s held return).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The kebab</b> is <code>RowActionsMenu</code>'s look, drawn inside the row, <code>aria-hidden</code> and <b>not a tab stop</b>: a tree has one tab stop, and the keyboard and assistive technology open the same menu with Shift+F10 or the ContextMenu key (T7 says why it is not a button). It shows while the row is hovered, focused or holds its menu, in the count's place; the count returns when it goes. Its glyph is <code>--muted-foreground</code> against the filled row (4.35, kingfisher light) or the column (4.54); under the pointer <code>--foreground</code> on <code>--muted</code> (12.18 at worst).</li>
+    <li><b>The menu</b> is the row actions' menu (<code>menu/menuClasses.ts</code>): <code>--popover</code>, rows at 12.5px, a danger action in <code>--destructive</code> (4.90 at worst on the popover). Its highlighted row's ring on <code>--accent</code> is the recorded 2.90 in noix light, the menu's own entry.</li>
+    <li><b>On a phone</b> there is no hover, so the kebab is drawn on the current row; a long press opens the menu where the platform raises <code>contextmenu</code> (T6).</li>
+    <li><b>Rename</b>: A (question 12). Inline rename would add the field's dark fill as a new pair, <code>--foreground</code> on 30% <code>--input</code> over <code>--sidebar</code> (15.24, 12.67, 12.75 in the three dark modes; in light the field is transparent and reads on the column, an existing entry).</li>
+  </ul>
+</section>
+
+<!-- ======================= T5. ACCOUNTS ======================= -->
+<section class="sec" id="t5">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T5</p>
+    <h2>T5 — Several accounts: several trees, a heading each <span class="prop">proposed</span></h2>
+    <p>The front desk and the parts desk, each a tree of its own under the column's section heading. A heading can be made a disclosure that shuts its whole tree.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · collapsible headings (opt-in) <span>· recommended</span></p>
+        <div class="side box">
+          <button type="button" class="shd hb open" data-new tabindex="-1" aria-expanded="true"><span class="st">Front desk</span><span class="hc"><svg aria-hidden="true"><use href="#i-chr"/></svg></span></button>
+          <div data-tree="acc1" data-label="Front desk"></div>
+          <button type="button" class="shd hb foc" data-new tabindex="-1" aria-expanded="false"><span class="st">Parts desk</span><span class="hc"><svg aria-hidden="true"><use href="#i-chr"/></svg></span><span class="cnt n" data-new aria-hidden="true">9</span><span class="sr">, 9 unread</span></button>
+          <button type="button" class="shd hb hov" data-new tabindex="-1" aria-expanded="false"><span class="st">Workshop archive</span><span class="hc"><svg aria-hidden="true"><use href="#i-chr"/></svg></span></button>
+        </div>
+        <p class="lab">The parts desk is shut and holds keyboard focus (the column's inset ring); its heading sums the whole tree, as a shut folder does. The archive account's heading is under the pointer (<code>--foreground</code>). Each heading is a button with <code>aria-expanded</code> naming the tree it controls, and a tab stop of its own.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · plain headings, always open</p>
+        <div class="side box">
+          <div class="shd"><span class="st">Front desk</span></div>
+          <div data-tree="acc1b" data-label="Front desk"></div>
+          <div class="shd"><span class="st">Parts desk</span></div>
+          <div data-tree="acc2" data-label="Parts desk"></div>
+        </div>
+        <p class="lab"><code>NavSection</code>'s heading exactly. Fine for two accounts; with four, the column is mostly the special folders four times.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · one tree, an account as its first level</p>
+        <div class="side box"><div data-tree="accC" data-label="Mail"></div></div>
+        <p class="lab">One tab stop for everything and one type-ahead across accounts ("I" finds the front desk's Inbox, then the parts desk's). The account rows are treeitems that follow nowhere, and the request asks for headings.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (question 14): one <code>TreeNav</code> per account, each its own tab stop and named by its heading (<code>aria-labelledby</code>), the heading drawn by a <code>TreeNavSection</code> that wraps <code>NavSection</code>'s look. <code>collapsible</code> turns the heading into a disclosure button; the shut state is a model, as the folders' is.</li>
+    <li><b>The heading's ink</b> is <code>--muted-foreground</code> on the column (4.53 at worst, kingfisher light), under the pointer <code>--foreground</code> (14.11, graphite dark); its chevron the caret's ink; its focus ring the column's (3.12, noix light). All existing entries.</li>
+  </ul>
+</section>
+
+<!-- ======================= T6. RAIL AND DRAWER ======================= -->
+<section class="sec" id="t6">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T6</p>
+    <h2>T6 — In the 56px rail, and in the phone's drawer <span class="prop">proposed</span></h2>
+    <p>A rail has room for an icon and a mark, not for nesting. A drawer is the column again, on a screen without hover or a drag source beside it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · the top rows that carry an icon, as rail rows <span>· recommended</span></p>
+        <div class="railw">
+          <div class="side rail" data-new>
+            <a class="rr cur" role="treeitem" aria-level="1" aria-label="Inbox, 12 unread" tabindex="-1"><svg aria-hidden="true"><use href="#i-inbox"/></svg><span class="rdot" aria-hidden="true"></span></a>
+            <a class="rr" role="treeitem" aria-level="1" aria-label="Drafts, 2" tabindex="-1"><svg aria-hidden="true"><use href="#i-draft"/></svg><span class="rdot" aria-hidden="true"></span></a>
+            <a class="rr" role="treeitem" aria-level="1" aria-label="Sent" tabindex="-1"><svg aria-hidden="true"><use href="#i-send"/></svg></a>
+            <a class="rr" role="treeitem" aria-level="1" aria-label="Junk, 7" tabindex="-1"><svg aria-hidden="true"><use href="#i-junk"/></svg><span class="rdot" aria-hidden="true"></span></a>
+            <a class="rr" role="treeitem" aria-level="1" aria-label="Trash" tabindex="-1"><svg aria-hidden="true"><use href="#i-trash"/></svg></a>
+            <a class="rr" role="treeitem" aria-level="1" aria-label="Archive, 3 in sub-folders" tabindex="-1"><svg aria-hidden="true"><use href="#i-archive"/></svg><span class="rdot" aria-hidden="true"></span></a>
+            <span class="rsep" aria-hidden="true"></span>
+            <a class="rr" aria-label="Repair jobs" tabindex="-1"><svg aria-hidden="true"><use href="#i-wrench"/></svg><span class="rnum" aria-hidden="true">2</span></a>
+          </div>
+          <div class="rest">The folders without an icon (Suppliers, Customers, Bench notes) are not drawn; the rail's expand control is the way to them. An urgent count up to 9 is the rail's number (the repair jobs row, a <code>NavItem</code>, shows it), anything else its dot.</div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · not drawn in the rail at all</p>
+        <div class="railw">
+          <div class="side rail">
+            <a class="rr" aria-label="Mail, 43 unread" tabindex="-1"><svg aria-hidden="true"><use href="#i-mail"/></svg><span class="rdot" aria-hidden="true"></span></a>
+            <a class="rr" aria-label="Repair jobs" tabindex="-1"><svg aria-hidden="true"><use href="#i-wrench"/></svg><span class="rnum" aria-hidden="true">2</span></a>
+          </div>
+          <div class="rest">The caller puts one ordinary <code>NavItem</code> for the mail area in the rail, with the summed count. The tree draws nothing there. Simple, but Inbox is two presses away.</div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">On a phone: the drawer</p>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="tb"><span style="display:grid;place-items:center;width:32px;height:32px"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="brand">Inbox</span></div>
+          <div class="ml"><div><b>Mara Linden</b><span>09:42</span><i>Brake squeal after the service</i></div><div><b>Tyre supplier</b><span>09:10</span><i>Delivery note 4471</i></div></div>
+          <div class="scrim"></div>
+          <div class="drw">
+            <div class="dh2">Workshop<span class="x"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></span></div>
+            <div class="shd"><span class="st">Front desk</span></div>
+            <div data-tree="drawer" data-label="Front desk"></div>
+          </div>
+        </div>
+        <p class="lab">The tree as in the column, in the drawer's 288px. The kebab is drawn on the current row, there being no hover. Under the touch control size the rows take the navigation rows' 48 and 44px (<code>control-size.css</code>, by the tree's own slots).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (question 15): in a rail the tree draws its depth-0 rows that have an icon, as <code>navRowCollapsedClass</code> rows with the rail's count marks (<code>navRailDotClass</code>, <code>navRailNumberClass</code>), named by the label and the count; still a tree with one tab stop, now flat. A shut folder's sum goes into its mark. No chevrons, no menu, no drop targets in the rail.</li>
+    <li><b>In a drawer</b> no drop targets: the drawer covers whatever a drag would start from. Moving rows by keyboard still works from the menu.</li>
+    <li><b>The marks</b> are existing entries: the dot <code>--muted-foreground</code> against the column 4.54 and against a filled row 4.35; the number <code>--background</code> on <code>--destructive</code> 4.90 (kingfisher light), its fill against the column 4.70.</li>
+  </ul>
+</section>
+
+<!-- ======================= T7. KEYBOARD ======================= -->
+<section class="sec" id="t7">
+  <header>
+    <p class="n">Stage 11 · TreeNav · T7</p>
+    <h2>T7 — The keyboard and the roles: the tree view pattern <span class="prop">proposed</span></h2>
+    <p>One tab stop per tree, real focus moving between the rows (roving <code>tabindex</code>), the WAI-ARIA tree view's keys.</p>
+  </header>
+  <ul class="kb">
+    <li><b>Tab</b> enters the tree on the current row, else the last focused row, else the first; Tab again leaves it.</li>
+    <li><b>ArrowDown, ArrowUp</b>: the next or previous visible row. They <b>clamp</b> at the first and last row, by the listbox rule.</li>
+    <li><b>ArrowRight</b>: on a shut folder, opens it; on an open folder, moves to its first child; on a row with no children, nothing.</li>
+    <li><b>ArrowLeft</b>: on an open folder, shuts it; otherwise moves to the parent; on a top row that is shut or has none, nothing.</li>
+    <li><b>Home, End</b>: the first and the last visible row.</li>
+    <li><b>Type-ahead</b>: printable characters within 500 ms build a prefix; focus moves to the next visible row whose name starts with it, wrapping once round the visible rows. Shut folders' children are not searched.</li>
+    <li><b>Enter</b> follows the row's link (through the link door, ADR 0029); a row without <code>to</code> emits <code>select</code>. Space is not taken.</li>
+    <li><b><code>*</code></b> opens every shut sibling of the focused row (the pattern's optional key, question 17).</li>
+    <li><b>Shift+F10 and the ContextMenu key</b> open the row menu at the row's start corner (<code>ContextMenu</code>'s rule); with <code>movable</code>, its "Move" starts the carry of T3.</li>
+    <li><b>An arrow with Alt, Ctrl or Meta</b> is left to the browser, as in the radio families.</li>
+  </ul>
+  <h3 class="dh">The roles</h3>
+<pre class="code">&lt;ul role="tree" aria-labelledby="heading-front-desk"&gt;
+  &lt;li role="none"&gt;
+    &lt;a role="treeitem" href="/mail/inbox" aria-level="1" aria-setsize="9" aria-posinset="1"
+       aria-current="page" tabindex="0"&gt;Inbox&lt;span class="sr"&gt;, 12 unread&lt;/span&gt;&lt;/a&gt;
+  &lt;/li&gt;
+  &lt;li role="none"&gt;
+    &lt;a role="treeitem" href="/mail/customers" aria-level="1" aria-expanded="true"
+       aria-owns="tree-customers" tabindex="-1"&gt;&lt;span aria-hidden="true"&gt;(chevron)&lt;/span&gt;Customers&lt;/a&gt;
+    &lt;ul role="group" id="tree-customers"&gt; … aria-level="2" … &lt;/ul&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</pre>
+  <ul class="kb">
+    <li><b>Rows are links</b> where they have <code>to</code>: an anchor drawn through the link door (or the registered <code>RouterLink</code>, or a plain anchor), carrying <code>role="treeitem"</code>; a row with no <code>to</code> is a <code>&lt;div role="treeitem"&gt;</code> that emits <code>select</code>. The current row carries <code>aria-current="page"</code>, never <code>aria-selected</code>, as the pattern's navigation example. A link that opens elsewhere (<code>target</code>) keeps the door's rules.</li>
+    <li><b>The chevron and the kebab are not buttons</b>: they are <code>aria-hidden</code> parts of the treeitem with pointer handlers that stop the link. A button inside a link is invalid, and a button beside the treeitem would be a child of the tree that is not a treeitem. The row carries <code>aria-expanded</code>, and the keys and the menu key reach both actions. <b>The cost</b>: voice control can say the row's name (which follows) but cannot name the chevron or the kebab; the WAI pattern's navigation example draws its toggle the same way.</li>
+    <li><b>Roving <code>tabindex</code>, not <code>aria-activedescendant</code></b> (question 7): the row holds real focus, so <code>:focus-visible</code> draws the ring, <code>ContextMenu</code> finds its target focused, and the link door's anchor is the element that has focus when Enter is pressed.</li>
+    <li><b>Announcements</b>: a polite line during a keyboard carry; nothing when counts change (the counts are in the names).</li>
+  </ul>
+  <h3 class="dh">How it relates to the three patterns in "Keyboard ends"</h3>
+  <ul class="kb">
+    <li><b>It is a fourth entry, and not the flyout chain.</b> The chain nests panels that are portalled and closed by Escape and by following a link; this tree draws its children in place, Escape does nothing in it, and Enter follows without closing anything.</li>
+    <li><b>Nor is it the in-place <code>NavGroup</code></b>, which CLAUDE.md describes as "a column of ordinary rows and a stack of disclosures" where "the arrows are the browser's" and ArrowRight does nothing. A <code>TreeNav</code> takes the arrows itself and is one tab stop; that is the reason it is a family of its own (question 1).</li>
+    <li><b>Its vertical axis is the listbox rule unchanged</b> (clamp); its horizontal axis walks the depth and does nothing at a leaf (Right) or at a shut top row (Left) — an end that is a no-op, not a clamp or a wrap. The record would gain one bullet: "A tree view clamps on its vertical axis, and its horizontal axis opens, enters, shuts or climbs."</li>
+    <li><b>A carried row is the carried-item rule</b>, with ArrowRight and ArrowLeft added for depth.</li>
+  </ul>
+</section>
+
+<!-- ======================= T8. API ======================= -->
+<section class="sec" id="t8">
+  <header>
+    <p class="n">Stage 11 · T8</p>
+    <h2>T8 — The proposed API <span class="prop">proposed</span></h2>
+    <p>Two components in a new family <code>tree-nav</code>, in the barrel (no library): <code>TreeNav</code> and <code>TreeNavSection</code>. React takes the same names under the fixed translation (<code>open</code>, <code>onOpenChange</code>, <code>defaultOpen</code>).</p>
+  </header>
+  <h3 class="dh"><code>TreeNav</code> (new; <code>data-slot="tree-nav"</code>, a row <code>tree-nav-row</code>, its chevron <code>tree-nav-toggle</code>, a group <code>tree-nav-group</code>, the kebab <code>tree-nav-more</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>rows</code></td><td><code>TreeNavRow[]</code></td><td>—</td><td>Flat, in display order: <code>{ key; parentKey?; label; to?; icon?; count?; countTone?; countLabel?; strong?; disabled? }</code>, the data table's tree shape. A row whose <code>parentKey</code> names no row is a top row.</td></tr>
+      <tr><td><code>open</code></td><td><code>string[]</code></td><td>none open</td><td>The open folders' keys, as <code>v-model:open</code>. The tree writes it on a press, an arrow, <code>*</code> and a drag's hover; keeping it between visits is the caller's.</td></tr>
+      <tr><td><code>current</code></td><td><code>string</code></td><td>the route's match</td><td>The current row's key; when it changes, its shut ancestors are opened once.</td></tr>
+      <tr><td><code>sumShut</code></td><td><code>boolean</code></td><td><code>true</code></td><td>A shut folder shows the sum of what it hides (T1 A).</td></tr>
+      <tr><td><code>actions</code></td><td><code>(row) =&gt; RowAction[]</code></td><td>—</td><td>The row menu, <code>RowActions</code>' action shape. None, no kebab and no menu.</td></tr>
+      <tr><td><code>canDrop</code></td><td><code>(row, event: DragEvent) =&gt; boolean</code></td><td>—</td><td>Whether a row takes what is dragged over it. Without it no row is a drop target.</td></tr>
+      <tr><td><code>movable</code></td><td><code>boolean | (row) =&gt; boolean</code></td><td><code>false</code></td><td>Rows can be moved by drag and by the menu's "Move" (a second slice, question 10).</td></tr>
+      <tr><td><code>countCap</code></td><td><code>number</code></td><td><code>99</code></td><td>As <code>NavSidebar</code>'s.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Event or slot</th><th>Payload</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>update:open</code></td><td><code>string[]</code></td><td>A folder opens or shuts.</td></tr>
+      <tr><td><code>select</code></td><td><code>string</code>, the key</td><td>Enter or a press on a row without <code>to</code>.</td></tr>
+      <tr><td><code>drop</code></td><td><code>{ key, event }</code></td><td>Something from elsewhere is dropped on a row <code>canDrop</code> accepted.</td></tr>
+      <tr><td><code>move</code></td><td><code>{ key, parentKey, index }</code></td><td>A row is moved; the caller writes the data.</td></tr>
+      <tr><td>slot <code>icon</code></td><td><code>{ row }</code></td><td>A row's icon, where <code>row.icon</code> is not a component.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b><code>TreeNavSection</code></b>: <code>title</code>, <code>collapsible</code>, <code>v-model:shut</code>, and the default slot for its <code>TreeNav</code>; it names the tree by its heading. In the rail it draws <code>NavSection</code>'s separator, as a section does. <b>Labels</b> (<code>packages/core/src/labels/tree-nav.ts</code>): "Open {name}", "Shut {name}" for the chevron, "{count} in this folder and its sub-folders" for a sum, "Move" and the carry's announcements; "More actions" is the row actions' <code>moreActions</code>.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 11 · for the owner</p>
+    <h2>Decisions, and the contrast record</h2>
+  </header>
+  <h3 class="dh">Open questions for the owner</h3>
+  <ol class="dec">
+    <li><b>A new family, or part of <code>nav</code>? And its name?</b> <i>Recommendation:</i> a new family, <code>tree-nav</code>, component <code>TreeNav</code>, put in <code>NavSidebar</code>'s slot and importing <code>nav</code>'s class constants so its rows cannot drift. <code>nav</code>'s groups are disclosures with the browser's arrows; giving <code>NavGroup</code> a second keyboard contract would make one family two. <code>TreeNav</code> over <code>FolderTree</code>, because a file area will use it too and the rows need not be folders.</li>
+    <li><b>Data shape: flat with <code>parentKey</code>, or nested?</b> <i>Recommendation:</i> flat, as the data table's tree. Folders come from a server flat with a parent id, and a move is one changed <code>parentKey</code>.</li>
+    <li><b>Who owns the open state?</b> <i>Recommendation:</i> the caller, as a model (<code>v-model:open</code>, with an uncontrolled default); the tree writes it and opens the current row's ancestors once. No storage in the family, as the list-detail frame's width.</li>
+    <li><b>Counts on a shut parent?</b> <i>Recommendation:</i> A, the sum of the folder and everything it hides, in the same pill, danger if any hidden count is; the name says it is a sum. An unread message in a shut folder must not vanish, and C's quiet number fails 4.5 on a hovered row (4.34).</li>
+    <li><b>Unread in bold: a flag or derived from the count?</b> <i>Recommendation:</i> a row flag, <code>strong</code>. Drafts and Trash carry totals, not unread.</li>
+    <li><b>The chevron: at the start, as a target of its own?</b> <i>Recommendation:</i> yes, in <code>ExpandCaret</code>'s ink at full strength, an <code>aria-hidden</code> pointer target inside the treeitem rather than a button. A folder row is a link and a parent at once, so pressing the name must follow and only the chevron toggle; the navigation group's half-strength chevron reads 2.10 on a current row.</li>
+    <li><b>One tab stop: roving <code>tabindex</code> or <code>aria-activedescendant</code>?</b> <i>Recommendation:</i> roving <code>tabindex</code>. The row menu needs its target focused, and the link door's anchor should hold the focus Enter acts on.</li>
+    <li><b>Rows as links with <code>role="treeitem"</code>?</b> <i>Recommendation:</i> yes, through the link door, <code>aria-current="page"</code> on the current row; a row without <code>to</code> emits <code>select</code>. A mail client's folders are addresses a reader bookmarks and opens in a new tab.</li>
+    <li><b>Drop targets in the first slice, or later?</b> <i>Recommendation:</i> in the first slice: <code>canDrop</code> and <code>drop</code>, the dashed edge on a 10% wash, no mark on a refusal, hover-open after 700 ms. It is the request's main use, and it needs no keyboard model of its own: moving messages by keyboard is the message list's own "Move to" action.</li>
+    <li><b>Moving the tree's rows: opt-in, and when?</b> <i>Recommendation:</i> opt-in (<code>movable</code>), in a second slice: it needs the carried-item rule with a depth axis, its announcements and its pointer geometry, none of which the first use needs.</li>
+    <li><b>The drop mark: a dashed edge, or the hover fill with a ring?</b> <i>Recommendation:</i> the dashed <code>--primary</code> edge on a 10% wash. A solid ring would look like the focus ring, which is the same colour in five pairs of six; the dash is a shape cue, and the board already uses it for a place to drop.</li>
+    <li><b>Rename: inline, or the caller's dialog?</b> <i>Recommendation:</i> the caller's dialog through an action. A refusal needs room, and an edit field inside a treeitem suspends the tree's keys; inline can follow as an opt-in when a caller needs it.</li>
+    <li><b>The kebab: in the count's place on hover and focus, and no tab stop?</b> <i>Recommendation:</i> yes, <code>aria-hidden</code> and pointer-only, the menu key being the way in for the keyboard; on a screen without hover, drawn on the current row after its count. A second tab stop per row would break the tree's one stop.</li>
+    <li><b>Several accounts: several trees with collapsible headings?</b> <i>Recommendation:</i> A, a <code>TreeNav</code> per account under a <code>TreeNavSection</code>, its heading a disclosure when <code>collapsible</code>, summing its tree when shut. It is what the request asks for, and it keeps type-ahead inside one account.</li>
+    <li><b>The rail?</b> <i>Recommendation:</i> A, the top rows that carry an icon as rail rows with the rail's marks; the rest not drawn. The special folders are the ones a reader goes to most, and the rail has an icon for exactly those.</li>
+    <li><b>The full name of a cut-short row?</b> <i>Recommendation:</i> the accessible name always, and a tooltip on hover and focus only while the label is cut, so a short name never shows a tooltip that repeats it.</li>
+    <li><b>The optional <code>*</code> key?</b> <i>Recommendation:</i> include it; it costs one branch and the pattern names it.</li>
+    <li><b>Record the tree as a fourth "Keyboard ends" pattern?</b> <i>Recommendation:</i> yes, in the family's commit: the next tree-shaped family (a file area) copies whatever is written there.</li>
+  </ol>
+
+  <h3 class="dh">Contrast: every pairing this page draws</h3>
+  <p class="ns">Six figures each, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), computed for this page with the gate's maths. <b>Existing</b> names the contract entry by its ordinal in <code>pairs</code> (P) or <code>indicators</code> (I); <b>new</b> is an entry the implementation would add, with the floor it would be held to. Figures under their floor are bold.</p>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Drawn where</th><th>Kind, floor</th><th>Status</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td><code>--sidebar-foreground</code> on <code>--sidebar</code></td><td>a resting row's name</td><td>pair, 4.5</td><td>existing, P16</td><td class="f">18.96 17.17 16.74 14.11 16.55 14.59</td></tr>
+      <tr><td><code>--sidebar-foreground</code> on <code>--sidebar-accent</code></td><td>a hovered row's name; a row holding its menu</td><td>pair, 4.5</td><td>existing, P18 (P19 where a theme re-inks it)</td><td class="f">18.16 14.49 15.30 12.18 15.35 12.58</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--sidebar-accent</code></td><td>the current row's name</td><td>pair, 4.5</td><td>existing, P10</td><td class="f">8.57 10.23 8.29 5.58 5.11 6.47</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--sidebar</code></td><td>a section heading; the carry's hint line</td><td>pair, 4.5</td><td>existing, P15</td><td class="f">4.53 6.91 5.26 7.20 5.28 7.61</td></tr>
+      <tr><td><code>--foreground</code> on <code>--sidebar</code></td><td>a collapsible heading under the pointer; the drawer's brand; the rename field's text in light (B)</td><td>pair, 4.5</td><td>existing, P90</td><td class="f">18.96 17.17 16.74 14.11 16.55 14.59</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the neutral count; the kebab under the pointer</td><td>pair, 4.5</td><td>existing, P26</td><td class="f">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td><code>--background</code> on <code>--destructive</code></td><td>the urgent count; the rail's number</td><td>pair, 4.5</td><td>existing, P45</td><td class="f">4.90 6.89 6.57 6.32 5.69 7.50</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>the full-name tooltip</td><td>pair, 4.5</td><td>existing, P29</td><td class="f">19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>a menu row</td><td>pair, 4.5</td><td>existing, P70</td><td class="f">19.79 17.17 17.80 14.11 17.39 14.59</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code></td><td>the highlighted menu row</td><td>pair, 4.5</td><td>existing, P44</td><td class="f">16.43 14.49 12.80 11.22 12.75 11.50</td></tr>
+      <tr><td><code>--destructive</code> on <code>--popover</code></td><td>the Delete row</td><td>pair, 4.5</td><td>existing, P50</td><td class="f">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+      <tr><td><code>--ring</code> against <code>--sidebar</code></td><td>focus on a resting row or a heading</td><td>indicator, 3</td><td>existing, I18</td><td class="f">8.95 12.11 9.07 6.46 3.12 7.51</td></tr>
+      <tr><td><code>--ring</code> against <code>--sidebar-accent</code></td><td>focus on a hovered or current row</td><td>indicator, 3</td><td>existing, I19, recorded 2.90–10.22</td><td class="f">8.56 10.22 8.29 5.58 <b>2.90</b> 6.47</td></tr>
+      <tr><td><code>--accent-base</code> against <code>--sidebar</code></td><td>the current row's bar</td><td>indicator, 3</td><td>existing, I20</td><td class="f">8.95 12.11 9.07 6.46 3.12 7.51</td></tr>
+      <tr><td><code>--sidebar-border</code> against <code>--sidebar</code></td><td>the guide line</td><td>indicator, 3</td><td>existing, I21, recorded</td><td class="f">1.21 1.32 1.20 1.33 1.20 1.43</td></tr>
+      <tr><td><code>--sidebar-accent</code> against <code>--sidebar</code></td><td>the hover and current fill</td><td>indicator, 3</td><td>existing, I23, recorded</td><td class="f">1.04 1.18 1.09 1.16 1.08 1.16</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--sidebar</code></td><td>the chevron, the kebab, the rail's dot</td><td>indicator, 3</td><td>existing, I43</td><td class="f">4.54 6.93 5.26 7.20 5.28 7.61</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--sidebar-accent</code></td><td>the chevron and the kebab on a filled row; the rail's dot on the current row</td><td>indicator, 3</td><td>existing, I44</td><td class="f">4.35 5.85 4.81 6.21 4.89 6.56</td></tr>
+      <tr><td><code>--muted</code> against <code>--sidebar</code></td><td>the neutral count's fill</td><td>indicator, 3</td><td>existing, I48, recorded</td><td class="f">1.04 1.18 1.03 1.16 1.04 1.16</td></tr>
+      <tr><td><code>--destructive</code> against <code>--sidebar</code></td><td>the rail's number; the refusal edge (B)</td><td>indicator, 3</td><td>existing, I41</td><td class="f">4.70 6.24 6.18 5.83 5.42 6.86</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the highlighted menu row's ring</td><td>indicator, 3</td><td>existing, I49, recorded 2.90–10.22</td><td class="f">8.56 10.22 8.44 5.14 <b>2.90</b> 5.92</td></tr>
+      <tr data-new><td><code>--sidebar-foreground</code> on 10% <code>--primary</code> over <code>--sidebar</code></td><td>a drop-marked row's name</td><td>pair, 4.5</td><td><b>new</b>, enforced</td><td class="f">16.09 13.88 14.23 12.02 14.35 12.35</td></tr>
+      <tr data-new><td><code>--primary-on-wash</code> on 10% <code>--primary</code> over <code>--sidebar</code></td><td>the current row while drop-marked</td><td>pair, 4.5</td><td><b>new</b>, enforced</td><td class="f">7.59 9.80 7.71 5.50 4.78 6.36</td></tr>
+      <tr data-new><td><code>--primary</code> against <code>--sidebar</code></td><td>the drop line and its dot; the lifted ring; the dashed edge's outer side</td><td>indicator, 3</td><td><b>new</b>, enforced</td><td class="f">8.95 12.11 9.07 6.46 5.51 7.51</td></tr>
+      <tr data-new><td>10% <code>--primary</code> over <code>--sidebar</code> against <code>--primary</code></td><td>the dashed edge on the wash it encloses (spelled the wash as the ink, the edge as the ground, as the calendar's ring entries)</td><td>indicator, 3</td><td><b>new</b>, enforced</td><td class="f">7.59 9.80 7.71 5.50 4.78 6.36</td></tr>
+      <tr data-new><td><code>--primary</code> against <code>--sidebar-accent</code></td><td>the drop line beside a filled row; the lifted current row's ring</td><td>indicator, 3</td><td><b>new</b>, enforced</td><td class="f">8.56 10.22 8.29 5.58 5.11 6.47</td></tr>
+      <tr data-new><td>10% <code>--primary</code> over <code>--sidebar</code> against <code>--sidebar</code></td><td>the drop wash alone, against the column</td><td>indicator, 3</td><td><b>new</b>, recorded 1.15–1.24 (the edge carries the cue)</td><td class="f"><b>1.18 1.24 1.18 1.17 1.15 1.18</b></td></tr>
+      <tr data-new><td>10% <code>--primary</code> over <code>--sidebar</code> against <code>--ring</code></td><td>focus on a drop-marked row</td><td>indicator, 3</td><td><b>new</b>, recorded 2.71–9.80, the owner's ring bundle</td><td class="f">7.59 9.80 7.71 5.50 <b>2.71</b> 6.36</td></tr>
+      <tr data-new><td><code>--muted</code> against <code>--sidebar-accent</code></td><td>the neutral count's fill on a filled row</td><td>indicator, 3</td><td><b>new</b>, recorded 1.00–1.07 (the number is the content)</td><td class="f"><b>1.00 1.00 1.07 1.00 1.04 1.00</b></td></tr>
+      <tr data-new><td><code>--foreground</code> on 30% <code>--input</code> over <code>--sidebar</code></td><td>the rename field's text in dark, only with inline rename (B); <code>modes.light</code> null</td><td>pair, 4.5</td><td><b>new</b> if B is chosen</td><td class="f">— 15.24 — 12.67 — 12.75</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Rejected looks, measured so the reasons are numbers</b> (not entries): C's quiet sum, <code>--muted-foreground</code> on <code>--sidebar-accent</code>, <b>4.34</b> 5.84 4.81 6.21 4.89 6.56, and on the drop wash <b>3.85</b> 5.59 <b>4.47</b> 6.13 4.57 6.44; the navigation group's 50% chevron on a current row, half of <code>--primary-on-wash</code> over <code>--sidebar-accent</code>, 2.53 3.63 2.43 2.48 2.10 2.68 (on the column, half of <code>--sidebar-foreground</code>, it clears: 3.30 at worst, and 3.23 on a hovered row). <b>A finding about the shipped column, not this family:</b> <code>NavGroup</code>'s chevron is drawn at that 50% on a shut group that holds the current page, where it is the second figure; it is decoration beside <code>aria-expanded</code> there, but no entry records it.</p>
+  <p class="ns"><b>Not shown, or not decided here.</b> The dragged copy's shadow and the ghost's 40% are looks with no reading. A row's own drag start (the tree as a drag source for something else) is not proposed. The touch control size's rules for the tree's slots are named, not drawn. Whether a top row that is a special folder can be moved under <code>movable</code> is the caller's <code>movable(row)</code>. The pointer geometry of "before, into, after" (quarters of the row) is proposed, not measured in a browser. Auto-scroll speed during a drag, and how long type-ahead keeps a prefix (500 ms is the pattern's custom, not measured), are the implementation's. How the kebab looks under the touch control size, and the phone drawer's long press on iOS, which raises no <code>contextmenu</code>, are open: the drawn kebab on the current row is the only way to the menu there. The accent sets' bindings of <code>--accent-base</code> (the amber set's 2.91 against the column) apply to the current row's bar here exactly as in <code>nav</code>, and are not re-measured.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // A row: d depth, l label, ic icon, n count, t 'd' for danger, s strong, o open (true/false; absent = leaf),
+  // sum (a shut folder's sum, drawn new), and the static states: cur hov foc dis drop lift ghost mor morHov chvHov held rn nodropB.
+  // {line:d} is a drop line at depth d.
+  var F='folder';
+  var SPECIAL=[
+    {d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},
+    {d:0,l:'Drafts',ic:'draft',n:2},
+    {d:0,l:'Sent',ic:'send'},
+    {d:0,l:'Junk',ic:'junk',n:7,s:1},
+    {d:0,l:'Trash',ic:'trash'},
+    {d:0,l:'Archive',ic:'archive',o:false,n:3,sum:1}
+  ];
+  var TREES={
+    main:SPECIAL.concat([
+      {d:0,l:'Suppliers',ic:F,o:true},
+      {d:1,l:'Tyres',ic:F,n:4,s:1},
+      {d:1,l:'Brakes and cables',ic:F},
+      {d:1,l:'Frame builders',ic:F,o:false},
+      {d:0,l:'Customers',ic:F,o:true},
+      {d:1,l:'Warranty',ic:F,o:true},
+      {d:2,l:'2026',ic:F,n:2,t:'d',s:1},
+      {d:2,l:'Returns',ic:F},
+      {d:1,l:'Fitting requests',ic:F,n:1,s:1},
+      {d:1,l:"Quotes awaiting the customer's go-ahead",ic:F},
+      {d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}
+    ]),
+    sumA:[{d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1,hov:1}],
+    sumB:[{d:0,l:'Customers',ic:F,o:false},{d:0,l:'Bench notes',ic:F,o:false},{d:0,l:'Bench notes',ic:F,o:false,hov:1}],
+    sumC:[{d:0,l:'Customers',ic:F,o:false,n:3,plain:1,sum:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,plain:1,sum:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,plain:1,sum:1,hov:1}],
+    sRest:[{d:0,l:'Sent',ic:'send'}],
+    sHov:[{d:0,l:'Junk',ic:'junk',n:7,s:1,hov:1,mor:1}],
+    sCur:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1}],
+    sFoc:[{d:0,l:'Drafts',ic:'draft',n:2,foc:1,mor:1}],
+    sCurFoc:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1,foc:1,mor:1}],
+    sOpen:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1}],
+    sShut:[{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}],
+    sChv:[{d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1,chvHov:1,hov:1}],
+    sUrg:[{d:0,l:'Warranty',ic:F,o:true},{d:1,l:'2026',ic:F,n:2,t:'d',s:1}],
+    sDis:[{d:0,l:'Frame builders',ic:F,o:false,dis:1}],
+    sLong:[{d:0,l:'Customers',ic:F,o:true},{d:1,l:"Quotes awaiting the customer's go-ahead",ic:F,hov:1}],
+    sDepth:[{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:true},{d:2,l:'2026',ic:F,o:true},{d:3,l:'Frames',ic:F}],
+    dAccept:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Sent',ic:'send'},{d:0,l:'Suppliers',ic:F,o:false},{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1,drop:1,ptr:'arrow'},{d:1,l:'Fitting requests',ic:F,n:1,s:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}],
+    dRefuse:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Drafts',ic:'draft',n:2},{d:0,l:'Sent',ic:'send',ptr:'no'},{d:0,l:'Suppliers',ic:F,o:false}],
+    dRefuseB:[{d:0,l:'Drafts',ic:'draft',n:2},{d:0,l:'Sent',ic:'send',nodropB:1}],
+    dOpen1:[{d:0,l:'Suppliers',ic:F,o:false,n:4,sum:1,drop:1},{d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1}],
+    dOpen2:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1,drop:1},{d:1,l:'Brakes and cables',ic:F},{d:1,l:'Frame builders',ic:F,o:false},{d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1}],
+    mLine:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1},{d:1,l:'Brakes and cables',ic:F,copy:38},{line:1},{d:1,l:'Frame builders',ic:F,o:false},{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1},{d:1,l:'Fitting requests',ic:F,n:1,s:1,ghost:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}],
+    mInto:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1},{d:1,l:'Brakes and cables',ic:F,drop:1,copy:14},{d:1,l:'Frame builders',ic:F,o:false},{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1},{d:1,l:'Fitting requests',ic:F,n:1,s:1,ghost:1}],
+    mKey:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1},{d:1,l:'Brakes and cables',ic:F},{d:1,l:'Fitting requests',ic:F,n:1,s:1,lift:1},{d:1,l:'Frame builders',ic:F,o:false},{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1}],
+    menuK:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1,held:1,mor:1,morHov:1},{d:1,l:'Brakes and cables',ic:F},{d:0,l:'Customers',ic:F,o:true},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1},{d:1,l:'Fitting requests',ic:F,n:1,s:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}],
+    menuR:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Sent',ic:'send'},{d:0,l:'Suppliers',ic:F,o:false,n:4,sum:1},{d:0,l:'Customers',ic:F,o:true,held:1},{d:1,l:'Warranty',ic:F,o:false,n:2,t:'d',sum:1},{d:1,l:'Fitting requests',ic:F,n:1,s:1},{d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}],
+    menuRn:[{d:0,l:'Suppliers',ic:F,o:true},{d:1,l:'Tyres',ic:F,n:4,s:1,rn:'Tyres and tubes'},{d:1,l:'Brakes and cables',ic:F}],
+    acc1:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Drafts',ic:'draft',n:2},{d:0,l:'Sent',ic:'send'},{d:0,l:'Junk',ic:'junk',n:7,s:1},{d:0,l:'Trash',ic:'trash'},{d:0,l:'Suppliers',ic:F,o:false,n:4,sum:1},{d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1}],
+    acc1b:[{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:0,l:'Drafts',ic:'draft',n:2},{d:0,l:'Sent',ic:'send'},{d:0,l:'Junk',ic:'junk',n:7,s:1},{d:0,l:'Trash',ic:'trash'}],
+    acc2:[{d:0,l:'Inbox',ic:'inbox',n:9,s:1},{d:0,l:'Sent',ic:'send'},{d:0,l:'Trash',ic:'trash'},{d:0,l:'Orders',ic:F,o:false}],
+    accC:[{d:0,l:'Front desk',o:true},{d:1,l:'Inbox',ic:'inbox',n:12,s:1,cur:1},{d:1,l:'Drafts',ic:'draft',n:2},{d:1,l:'Sent',ic:'send'},{d:1,l:'Junk',ic:'junk',n:7,s:1},{d:1,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1},{d:0,l:'Parts desk',o:true},{d:1,l:'Inbox',ic:'inbox',n:9,s:1},{d:1,l:'Sent',ic:'send'},{d:1,l:'Orders',ic:F,o:false}],
+    drawer:SPECIAL.slice(0,5).map(function(r,i){return i===0?{d:0,l:'Inbox',ic:'inbox',n:12,s:1,cur:1,mor:1,both:1}:r}).concat([
+      {d:0,l:'Archive',ic:'archive',o:false,n:3,sum:1},
+      {d:0,l:'Suppliers',ic:F,o:true},
+      {d:1,l:'Tyres',ic:F,n:4,s:1},
+      {d:1,l:'Brakes and cables',ic:F},
+      {d:0,l:'Customers',ic:F,o:false,n:3,t:'d',sum:1},
+      {d:0,l:'Bench notes',ic:F,o:false,n:5,sum:1}
+    ])
+  };
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+  function row(r){
+    var cls=['tr','d'+Math.min(r.d,2)];
+    ['cur','hov','foc','dis','drop','lift','ghost','held','nodropB'].forEach(function(k){if(r[k])cls.push(k)});
+    if(r.s)cls.push('strong');
+    var isNew=r.drop||r.lift||r.nodropB;
+    var a='<a class="'+cls.join(' ')+'" role="treeitem" aria-level="'+(r.d+1)+'" tabindex="-1"'+
+      (r.o!==undefined?' aria-expanded="'+(r.o?'true':'false')+'"':'')+
+      (r.cur?' aria-current="page"':'')+(r.dis?' aria-disabled="true"':'')+(isNew?' data-new':'')+'>';
+    a+='<span class="chv'+(r.o?' open':'')+(r.chvHov?' hov':'')+'"'+(r.o!==undefined?' data-new':'')+'>'+
+      (r.o!==undefined?'<svg aria-hidden="true"><use href="#i-chr"/></svg>':'')+'</span>';
+    if(r.ic)a+='<span class="ico"><svg aria-hidden="true"><use href="#i-'+r.ic+'"/></svg></span>';
+    if(r.rn){a+='<input class="rn" data-new tabindex="-1" aria-label="Folder name" value="'+esc(r.rn)+'">';}
+    else a+='<span class="lb">'+esc(r.l)+'</span>';
+    var spoken='';
+    if(r.n){
+      spoken=r.sum?', '+r.n+' unread in this folder and its sub-folders':', '+r.n+' unread';
+      if(!r.mor||r.both)a+='<span class="cnt '+(r.plain?'plain':(r.t==='d'?'d':'n'))+'"'+(r.sum?' data-new':'')+' aria-hidden="true">'+r.n+'</span>';
+      a+='<span class="sr">'+spoken+'</span>';
+    }
+    if(r.mor)a+='<span class="mor'+(r.morHov?' hov':'')+'" data-new aria-hidden="true"'+(r.both?' style="margin-inline-start:2px"':'')+'><svg><use href="#i-more"/></svg></span>';
+    if(r.ptr==='arrow')a+='<svg class="ptr" style="inset-inline-start:58%;top:12px" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-3.5 2.6 6 2.4-1-2.6-6H13z"/></svg>';
+    if(r.ptr==='no')a+='<svg class="ptr no" style="inset-inline-start:58%;top:10px;width:18px;height:18px" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><line x1="4" y1="4" x2="14" y2="14"/></svg>';
+    if(r.ptr)a+='<span class="dimg" aria-hidden="true" style="inset-inline-start:calc(58% + 16px);top:26px"><svg class="ic"><use href="#i-mail"/></svg>2 messages</span>';
+    if(r.copy)a+='<span class="copy" data-new aria-hidden="true" style="top:'+r.copy+'px;inset-inline-start:40px"><span class="tr d1 lift" style="display:flex"><span class="chv"></span><span class="ico"><svg><use href="#i-folder"/></svg></span><span class="lb">Fitting requests</span><span class="cnt n">1</span></span></span>';
+    return a+'</a>';
+  }
+  function tree(items,label){
+    var h='<div class="tree" role="tree" data-new'+(label?' aria-label="'+esc(label)+'"':'')+'>', cd=0;
+    items.forEach(function(r){
+      var d=r.line!=null?r.line:r.d;
+      while(cd>d){h+='</div>';cd--}
+      while(cd<d){cd++;h+='<div class="kids'+(cd>1?' l'+Math.min(cd,3):'')+'" role="group">'}
+      if(r.line!=null)h+='<div class="dln" data-new aria-hidden="true"><i></i></div>';
+      else h+=row(r);
+    });
+    while(cd>0){h+='</div>';cd--}
+    return h+'</div>';
+  }
+  document.querySelectorAll('[data-tree]').forEach(function(el){
+    el.innerHTML=tree(TREES[el.getAttribute('data-tree')],el.getAttribute('data-label'));
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
