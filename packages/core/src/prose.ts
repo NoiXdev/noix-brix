@@ -22,10 +22,24 @@
  *   is watched with a `ResizeObserver`, because a table can grow with no change to its box (a
  *   picture in a cell loads); where there is none, nothing is made a stop.
  *
+ * - **Merge fields** (`mergeFields`, only where `wrapTables` says the content is an HTML string)
+ *   turn every `{{token}}` in the text, outside code, into a chip (`createMergeFieldElement`): a
+ *   list draws each field's label and marks a token it does not hold, `true` draws the token. A
+ *   chip made here is drawn again whenever the list or the words change, and turned back into its
+ *   `{{token}}` text when the option is taken away; a chip the content brought itself is left alone.
+ *
  * Changes to the content are read with a `MutationObserver` on the container's subtree. It
  * observes no attribute, so an attribute written here does not wake it again; a box made here is a
  * change of the tree and wakes it once more, and that pass finds nothing left to wrap.
  */
+
+import {
+    createMergeFieldElement,
+    formatMergeField,
+    type MergeField,
+    type MergeFieldWords,
+    wrapMergeFields,
+} from './mergeFields';
 
 /** The scroll box's `data-slot`, written here and nowhere else in the package. */
 const SCROLL_BOX = 'prose-table';
@@ -46,6 +60,13 @@ export interface ProseOptions {
      * it stood when the value was handed over.
      */
     wrapTables?: boolean | (() => boolean);
+    /**
+     * Draws `{{token}}` as a chip in stored HTML: a list draws labels and marks unknown tokens,
+     * `true` draws the token. Only where `wrapTables` says the content is an HTML string.
+     */
+    mergeFields?: boolean | readonly MergeField[];
+    /** The chip's words; required when `mergeFields` is given. */
+    mergeFieldWords?: MergeFieldWords;
 }
 
 /** The running enhancement of one container. */
@@ -71,6 +92,10 @@ export interface ProseTableEnhancement {
 }
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+/** The mark on a chip this module made, so that only those are drawn again or taken back. */
+const MADE = 'data-prose-made';
+/** The words a chip falls back to when none are given. */
+const NO_WORDS: MergeFieldWords = { name: '{label}', unknown: '{token}' };
 const STOP_ATTRIBUTES = ['tabindex', 'role', 'aria-label'] as const;
 
 /** The offset as the container applies it: a whole number from 0 to 5. */
@@ -204,10 +229,45 @@ export function enhanceProse(root: HTMLElement, options: ProseOptions): ProseEnh
         for (const heading of levelled) if (!root.contains(heading)) levelled.delete(heading);
     }
 
+    /** A chip for `token` as the current options draw it, marked as made here. */
+    function chip(token: string, fields: readonly MergeField[] | true): HTMLSpanElement {
+        const made = createMergeFieldElement(
+            root.ownerDocument,
+            token,
+            fields,
+            current.mergeFieldWords ?? NO_WORDS,
+        );
+        made.setAttribute(MADE, '');
+        return made;
+    }
+
+    /**
+     * Draws the chips: each one made here is replaced only when it would be drawn differently, so a
+     * pass over chips already right changes nothing and wakes no other pass; then the new tokens.
+     */
+    function drawFields(fields: readonly MergeField[] | true): void {
+        for (const element of root.querySelectorAll(`[${MADE}]`)) {
+            const next = chip(element.getAttribute('data-token') ?? '', fields);
+            if (!next.isEqualNode(element)) element.replaceWith(next);
+        }
+        wrapMergeFields(root, (token) => chip(token, fields));
+    }
+
+    /** Turns every chip made here back into the text it was read from. */
+    function undrawFields(): void {
+        for (const element of root.querySelectorAll(`[${MADE}]`)) {
+            const token = element.getAttribute('data-token') ?? '';
+            element.replaceWith(root.ownerDocument.createTextNode(formatMergeField(token)));
+        }
+    }
+
     function apply(): void {
         const door = current.wrapTables;
         const html = typeof door === 'function' ? door() === true : door === true;
         if (html) wrapTables();
+        const fields = current.mergeFields;
+        if (html && fields !== undefined && fields !== false) drawFields(fields);
+        else undrawFields();
         levelHeadings();
         stops.sync([...root.querySelectorAll(html ? `pre, [data-slot="${SCROLL_BOX}"]` : 'pre')]);
     }

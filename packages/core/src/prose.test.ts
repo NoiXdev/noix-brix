@@ -315,6 +315,125 @@ describe('enhanceProse', () => {
         });
     });
 
+    describe('merge fields', () => {
+        const FIELDS = [
+            { token: 'first_name', label: 'First name' },
+            { token: 'bike', label: 'Bike' },
+            { token: 'total', label: 'Total' },
+        ];
+        const WORDS = { name: '{label}, field', unknown: '{token}, unknown field' };
+        const NOTICE = '<p>Hello {{first_name}}, your {{bike}} is ready. Size {{frame_size}}.</p>';
+        const chips = () => [...root.querySelectorAll('[data-type="merge-field"]')];
+
+        it('wraps tokens with a list: a known label, an unknown token marked', () => {
+            root.innerHTML = NOTICE;
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            expect(chips().map((chip) => chip.getAttribute('data-token'))).toEqual([
+                'first_name',
+                'bike',
+                'frame_size',
+            ]);
+            expect(chips()[1]?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('Bike');
+            expect(chips()[1]?.querySelector('[data-merge-field-name]')?.textContent).toBe(
+                'Bike, field',
+            );
+            expect(chips()[2]?.hasAttribute('data-unknown')).toBe(true);
+            expect(chips().every((chip) => chip.hasAttribute('data-prose-made'))).toBe(true);
+        });
+
+        it('draws the raw token with true', () => {
+            root.innerHTML = '<p>Your {{bike}}</p>';
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: true,
+                mergeFieldWords: WORDS,
+            });
+            expect(chips()[0]?.hasAttribute('data-raw')).toBe(true);
+            expect(chips()[0]?.textContent).toBe('{{bike}}');
+        });
+
+        it('wraps nothing without the HTML door', () => {
+            root.innerHTML = NOTICE;
+            enhancement = enhanceProse(root, {
+                ...LABELS,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            expect(chips()).toHaveLength(0);
+        });
+
+        it('leaves inline code and a code block untouched', () => {
+            root.innerHTML = '<p><code>{{bike}}</code></p><pre>{{total}}</pre>';
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            expect(chips()).toHaveLength(0);
+            expect(root.textContent).toBe('{{bike}}{{total}}');
+        });
+
+        it('draws a chip again when a label is renamed', () => {
+            root.innerHTML = NOTICE;
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            enhancement.update({
+                ...HTML,
+                mergeFields: [...FIELDS, { token: 'frame_size', label: 'Frame size' }].map(
+                    (field) => (field.token === 'bike' ? { ...field, label: 'Bicycle' } : field),
+                ),
+                mergeFieldWords: WORDS,
+            });
+            expect(chips()[1]?.querySelector('span[aria-hidden="true"]')?.textContent).toBe(
+                'Bicycle',
+            );
+            expect(chips()[2]?.hasAttribute('data-unknown')).toBe(false);
+        });
+
+        it('restores the text when the option is taken away, and leaves a chip of the content', () => {
+            root.innerHTML =
+                '<p>Your {{bike}}</p><p><span data-type="merge-field" data-token="own">own</span></p>';
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            expect(chips()).toHaveLength(2);
+            enhancement.update({ ...HTML });
+            expect(root.querySelector('p')?.textContent).toBe('Your {{bike}}');
+            expect(chips()).toHaveLength(1);
+            expect(chips()[0]?.getAttribute('data-token')).toBe('own');
+        });
+
+        it('wraps a token that arrives after mount, and a second pass makes nothing', async () => {
+            root.innerHTML = NOTICE;
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            root.querySelector('p')?.append(' Total {{total}}');
+            await mutationsRead();
+            expect(chips().map((chip) => chip.getAttribute('data-token'))).toContain('total');
+            // The pass that made the chip woke one more pass, which found nothing: no change left.
+            await mutationsRead();
+            const seen: MutationRecord[] = [];
+            const watcher = new MutationObserver((records) => seen.push(...records));
+            watcher.observe(root, { childList: true, subtree: true, characterData: true });
+            enhancement.update({ ...HTML, mergeFields: FIELDS, mergeFieldWords: WORDS });
+            await mutationsRead();
+            watcher.disconnect();
+            expect(seen).toEqual([]);
+        });
+    });
+
     it('stops reading the content once destroyed', async () => {
         enhancement = enhanceProse(root, { ...HTML, headingOffset: 1 });
         enhancement.destroy();
