@@ -504,7 +504,17 @@ let underDrag: string | undefined;
 let dragTimer: ReturnType<typeof setTimeout> | undefined;
 const dragOpened = new Set<string>();
 let watchingEnd = false;
-/** The deferred end of a `dragleave`, which a `dragenter` or `dragover` inside the tree cancels. */
+/**
+ * How deep the drag is inside the tree: one up for every `dragenter` the root hears, one down for
+ * every `dragleave`. The drag model fires the enter on the new element before the leave on the
+ * old one, so a crossing inside the tree never brings it to 0, and no `relatedTarget` is read.
+ */
+let dragDepth = 0;
+/**
+ * The end a `dragleave` that brought the depth to 0 asks for, a task later. Only an engine that
+ * fired the leave before the enter (the reverse of the model's order) needs it: its next
+ * `dragenter` cancels the end.
+ */
 let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 /** A drag that started on one of the tree's own rows: not a drop from elsewhere, so ignored. */
 let ownDrag = false;
@@ -518,6 +528,7 @@ function stopTimer(): void {
 }
 function endDrag(keepOpened: boolean): void {
     stopTimer();
+    dragDepth = 0;
     clearTimeout(leaveTimer);
     leaveTimer = undefined;
     marked.value = undefined;
@@ -543,11 +554,24 @@ function onDragstart(event: Event): void {
     ownDrag = true;
     document.addEventListener('dragend', onOwnDragEnd);
 }
+/**
+ * A drag that carries files is never one of the tree's rows, so it ends a watch whose `dragend`
+ * never came (a row removed while it was dragged hears it, detached, and the document does not).
+ */
+function forgetOwnDrag(event: Event): void {
+    if (!ownDrag) return;
+    const types = (event as DragEvent).dataTransfer?.types;
+    if (types !== undefined && Array.from(types).includes('Files')) onOwnDragEnd();
+}
 
 function onDragOver(event: Event): void {
+    forgetOwnDrag(event);
     if (!dropOn() || ownDrag) return;
-    clearTimeout(leaveTimer);
-    leaveTimer = undefined;
+    if (event.type === 'dragenter') {
+        dragDepth += 1;
+        clearTimeout(leaveTimer);
+        leaveTimer = undefined;
+    }
     const drag = event as DragEvent;
     if (!watchingEnd) {
         watchingEnd = true;
@@ -582,16 +606,16 @@ function onDragOver(event: Event): void {
         if (drag.dataTransfer) drag.dataTransfer.dropEffect = 'none';
     }
 }
-// Leaving is decided a task later: an engine that names no `relatedTarget` on a crossing between
-// two elements of the tree follows it with a `dragenter` inside, which cancels the end.
-function onDragleave(event: Event): void {
+// The drag has left the tree when the depth is back at 0 (see `dragDepth`).
+function onDragleave(): void {
     if (!dropOn() || ownDrag) return;
-    const to = (event as DragEvent).relatedTarget;
-    if (to instanceof Node && root.value?.contains(to)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth > 0) return;
     clearTimeout(leaveTimer);
     leaveTimer = setTimeout(() => endDrag(false), 0);
 }
 function onDrop(event: Event): void {
+    forgetOwnDrag(event);
     if (!dropOn() || ownDrag) return;
     const key = marked.value;
     if (key === undefined) {

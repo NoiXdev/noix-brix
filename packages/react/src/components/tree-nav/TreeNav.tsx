@@ -518,7 +518,8 @@ export function TreeNav({
     }
 
     // Focus that moves to an element outside the tree ends the hold at once; focus that goes to
-    // nothing ends it a task later, so a row removed while it holds the focus still hands it on.
+    // nothing ends it a task later, unless the row is still the page's focus (the window lost
+    // it), so a row removed while it holds the focus still hands it on.
     const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     function handleFocus(event: FocusEvent<HTMLUListElement>) {
         onFocus?.(event);
@@ -538,7 +539,11 @@ export function TreeNav({
         if (to !== null) focusedRow.current = undefined;
         else
             blurTimer.current = setTimeout(() => {
-                focusedRow.current = undefined;
+                // A blur that left the row the page's focus (the window lost it) keeps the hold.
+                const key = focusedRow.current;
+                if (key === undefined || document.activeElement !== rowEls.current.get(key)) {
+                    focusedRow.current = undefined;
+                }
             }, 0);
     }
 
@@ -561,7 +566,18 @@ export function TreeNav({
     const dragTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const dragOpened = useRef(new Set<string>());
     const onDragend = useRef<(() => void) | null>(null);
-    /** The deferred end of a `dragleave`, which a `dragenter` or `dragover` inside cancels. */
+    /**
+     * How deep the drag is inside the tree: one up for every `dragenter` the root hears, one down
+     * for every `dragleave`. The drag model fires the enter on the new element before the leave on
+     * the old one, so a crossing inside the tree never brings it to 0, and no `relatedTarget` is
+     * read.
+     */
+    const dragDepth = useRef(0);
+    /**
+     * The end a `dragleave` that brought the depth to 0 asks for, a task later. Only an engine
+     * that fired the leave before the enter (the reverse of the model's order) needs it: its next
+     * `dragenter` cancels the end.
+     */
     const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     /** A drag that started on one of the tree's own rows: not a drop from elsewhere, so ignored. */
     const ownDragEnd = useRef<(() => void) | null>(null);
@@ -577,6 +593,7 @@ export function TreeNav({
     };
     function endDrag(keepOpened: boolean) {
         stopTimer();
+        dragDepth.current = 0;
         clearTimeout(leaveTimer.current);
         leaveTimer.current = undefined;
         mark(undefined);
@@ -606,13 +623,26 @@ export function TreeNav({
         ownDragEnd.current = end;
         document.addEventListener('dragend', end);
     }
+    /**
+     * A drag that carries files is never one of the tree's rows, so it ends a watch whose
+     * `dragend` never came (a row removed while it was dragged hears it, detached, and the
+     * document does not).
+     */
+    function forgetOwnDrag(event: ReactDragEvent<HTMLUListElement>) {
+        const types = event.dataTransfer?.types;
+        if (types !== undefined && Array.from(types).includes('Files')) ownDragEnd.current?.();
+    }
 
     function handleDragOver(event: ReactDragEvent<HTMLUListElement>) {
         if (event.type === 'dragenter') onDragEnter?.(event);
         else onDragOver?.(event);
+        forgetOwnDrag(event);
         if (!dropOn || ownDragEnd.current !== null) return;
-        clearTimeout(leaveTimer.current);
-        leaveTimer.current = undefined;
+        if (event.type === 'dragenter') {
+            dragDepth.current += 1;
+            clearTimeout(leaveTimer.current);
+            leaveTimer.current = undefined;
+        }
         if (onDragend.current === null) {
             onDragend.current = () => latestEnd.current(false);
             document.addEventListener('dragend', onDragend.current);
@@ -649,16 +679,16 @@ export function TreeNav({
     function handleDragLeave(event: ReactDragEvent<HTMLUListElement>) {
         onDragLeave?.(event);
         if (!dropOn || ownDragEnd.current !== null) return;
-        // Leaving is decided a task later: an engine that names no `relatedTarget` on a crossing
-        // between two elements of the tree follows it with a `dragenter` inside, which cancels it.
-        const to = event.relatedTarget;
-        if (to instanceof Node && rootEl.current?.contains(to)) return;
+        // The drag has left the tree when the depth is back at 0 (see `dragDepth`).
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current > 0) return;
         clearTimeout(leaveTimer.current);
         leaveTimer.current = setTimeout(() => latestEnd.current(false), 0);
     }
     function handleDrop(event: ReactDragEvent<HTMLUListElement>) {
         // The consumer's own `onDrop` is the family's event, so a native drop listener of the
         // consumer's goes on the element through a ref.
+        forgetOwnDrag(event);
         if (!dropOn || ownDragEnd.current !== null) return;
         const key = markedNow.current;
         if (key === undefined) {

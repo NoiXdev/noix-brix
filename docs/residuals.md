@@ -6370,13 +6370,15 @@ jsdom, which lays nothing out, has no `:focus-visible` of its own and drives dra
 synthetic events. What follows is held by class names and by the suites, and has not been looked at:
 
 - **Native drag and drop in a real browser.** `dragenter`, `dragover`, `dragleave` and `drop` are
-  dispatched by hand in the suites. The tree no longer trusts `dragleave`'s `relatedTarget` alone
-  to tell a move between its rows from leaving it: a `dragleave` that names no element inside the
-  tree ends the drag a task later, unless a `dragenter` or `dragover` inside comes first, and the
-  suites drive that with a `relatedTarget` of `null`. Whether every engine sends that `dragenter`
-  before the task runs, and whether a drop on a link row is the tree's and not the anchor's, is
-  unseen. So is a drag started on one of the tree's own link rows, which the tree ignores from its
-  `dragstart` to its `dragend`. Auto-scroll of the column
+  dispatched by hand in the suites. The tree tells a move between its rows from leaving it by a
+  depth count, one up for each `dragenter` the root hears and one down for each `dragleave`, and
+  reads no `relatedTarget`. The model fires the enter on the new element before the leave on the
+  old one, and the suites drive that order with a `relatedTarget` of `null`; they also drive the
+  other order, which a deferred end at depth 0 covers. Whether every engine fires an enter and a
+  leave for each element, so the count returns to 0 on the way out (an element removed under the
+  pointer sends no leave, and then only `dragend` or a drop ends the drag), and whether a drop on a
+  link row is the tree's and not the anchor's, is unseen. So is a drag started on one of the
+  tree's own link rows, which the tree ignores from its `dragstart` to its `dragend`. Auto-scroll of the column
   while dragging is the browser's and untried.
 - **The drop mark's paint.** The dashed edge is an `outline` with a negative offset inside the
   row; whether the column's scroll clip cuts it at the first or the last row is unseen.
@@ -6401,10 +6403,21 @@ synthetic events. What follows is held by class names and by the suites, and has
   drop-target registry and `canDrop`'s second argument is widened.
 - **No touch drop.** The drawer takes none, and native drag and drop has none on most touch
   screens.
-- **The drag's presence is the family's own.** The deferred end of a `dragleave` and the
+- **The drag's presence is the family's own.** The depth count, its deferred end at 0 and the
   `dragstart` watch that ignores the tree's own rows live in each package's `TreeNav`, private to
   the family. A presence tracker for native drags is being built in core on another branch; when it
   lands, both `TreeNav`s take it and these two pieces go.
+- **A lost `dragend` of the tree's own drag.** A row removed while it is dragged hears its
+  `dragend` detached, so the document never does, and the tree keeps ignoring drags. A drag that
+  carries files clears that; a later drag of text or a link from elsewhere is still ignored until
+  the next `dragend` the document hears.
+- **React holds the focused row from its focus events; Vue reads the page.** Vue asks
+  `document.activeElement`, just before the rows are drawn anew, whether a row of the tree has the
+  focus. React cannot read the page before its commit, so it keeps the row from the tree's `focus`
+  and `blur`: a blur to an element outside ends the hold at once, and a blur to nothing ends it a
+  task later unless the row is still the page's focus (the window lost it). Within that one task
+  the two differ: React still counts the tree as holding the focus and may hand it to a row, where
+  Vue, reading the page, does not.
 - **The second slice** the approved page names: moving rows by drag and by the keyboard's carry
   (`movable`), and its "Move" menu row. Rename stays the caller's dialog.
 - **The chevron's own labels** the page drew for a pointer ("Open", "Shut") are not added: the

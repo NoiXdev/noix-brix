@@ -702,8 +702,40 @@ describe('TreeNav', () => {
         expect(menuTargets.has(tyres)).toBe(false);
     });
 
-    // Fails if: an engine that reports no relatedTarget inside the tree ends the drag there.
-    it('keeps the mark, the open timer and the opened folders through inner crossings', async () => {
+    // Fails if: a crossing in the order the drag model fires it (enter the new element, then
+    // leave the old one, naming nothing) ends the drag.
+    it('keeps the mark, the timer and the opened folders through crossings in the model’s order', async () => {
+        vi.useFakeTimers();
+        const { open } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        vi.advanceTimersByTime(700);
+        expect(open.value).toEqual(['suppliers']);
+        await nextTick();
+        drag('dragenter', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        drag('dragleave', row('Suppliers'));
+        // A task passes before the next dragover, as in a browser.
+        vi.advanceTimersByTime(1);
+        expect(open.value).toEqual(['suppliers']);
+        drag('dragover', row('Tyres'));
+        await nextTick();
+        expect(row('Tyres').className).toContain('outline-dashed');
+        // Across a row's own parts: the timer runs on.
+        drag('dragenter', row('Customers'));
+        drag('dragleave', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        vi.advanceTimersByTime(400);
+        drag('dragenter', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        drag('dragleave', row('Customers'));
+        vi.advanceTimersByTime(300);
+        expect(open.value).toEqual(['suppliers', 'customers']);
+        // The last leave, out of the tree: everything ends.
+        drag('dragleave', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        vi.advanceTimersByTime(1);
+        expect(open.value).toEqual([]);
+    });
+
+    // Fails if: an engine that fires a crossing's leave before its enter, naming nothing, ends the
+    // drag there.
+    it('keeps the mark, the timer and the opened folders through crossings in the reverse order', async () => {
         vi.useFakeTimers();
         const { open } = draw({ props: { canDrop: () => true } });
         drag('dragenter', row('Suppliers'));
@@ -716,6 +748,7 @@ describe('TreeNav', () => {
         vi.advanceTimersByTime(1);
         expect(open.value).toEqual(['suppliers']);
         // Across a row's own parts: the timer runs on.
+        drag('dragleave', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
         drag('dragenter', row('Customers'));
         vi.advanceTimersByTime(400);
         drag('dragleave', row('Customers'));
@@ -725,7 +758,7 @@ describe('TreeNav', () => {
         await vi.runOnlyPendingTimersAsync();
         expect(row('Customers').className).toContain('outline-dashed');
         // Out of the tree, the engine again naming nothing: everything ends.
-        drag('dragleave', row('Customers'));
+        drag('dragleave', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
         vi.advanceTimersByTime(1);
         expect(open.value).toEqual([]);
         await vi.runOnlyPendingTimersAsync();
@@ -750,6 +783,21 @@ describe('TreeNav', () => {
         vi.advanceTimersByTime(1);
         expect(open.value).toEqual(['suppliers']);
         expect(tree.emitted('drop')![0]![0]).toMatchObject({ key: 'tyres' });
+    });
+
+    // Fails if: a drag of the tree's own row whose dragend never came blocks every later drop.
+    it('forgets its own drag once a drag that carries files arrives', () => {
+        const canDrop = vi.fn(() => true);
+        draw({ props: { canDrop } });
+        drag('dragstart', row('Drafts'));
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(false);
+        const files = new Event('dragenter', { bubbles: true, cancelable: true });
+        Object.defineProperty(files, 'dataTransfer', {
+            value: { dropEffect: 'copy', types: ['Files'], getData: () => '' },
+        });
+        row('Inbox').dispatchEvent(files);
+        expect(files.defaultPrevented).toBe(true);
+        expect(canDrop).toHaveBeenCalledTimes(1);
     });
 
     // Fails if: a row of the tree dragged over the tree is taken as a drop from elsewhere.

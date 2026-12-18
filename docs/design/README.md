@@ -6364,9 +6364,14 @@ packages):
   is a native drag source) is not a drop from elsewhere: the tree watches `dragstart` on its root and
   ignores that drag until it ends, so it asks `canDrop` nothing, draws no mark, opens no folder and
   emits no `drop`. The second slice's `movable` is what will take such a drag.
-- **A drag leaves the tree a task after its last `dragleave`**, unless a `dragenter` or `dragover`
-  inside the tree comes first: an engine that reports no `relatedTarget` on a crossing between two
-  of the tree's elements would otherwise end the drag at every crossing (`docs/residuals.md`).
+- **A drag leaves the tree when its depth is back at 0.** The root counts one up for every
+  `dragenter` it hears and one down for every `dragleave`, never below 0, and resets on a drop and
+  on `dragend`; no `relatedTarget` is read. The drag model fires the enter on the new element
+  before the leave on the old one, so a crossing inside the tree never reaches 0. The end that 0
+  asks for waits one task, and a `dragenter` inside cancels it, which is only for an engine that
+  fires the two the other way round (`docs/residuals.md`).
+- **A drag of the tree's own row that never sends `dragend`** (the row was removed while dragged)
+  is forgotten when a drag that carries files arrives.
 - **A focused row that leaves the rows hands the focus on**, to its next drawn sibling, else the one
   before it, else its parent, else the first row (core's `treeNavRefocus`), and only while the tree
   held the focus; a row a shut folder hides hands it to that folder.

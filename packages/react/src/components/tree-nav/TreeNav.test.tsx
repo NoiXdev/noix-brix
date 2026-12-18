@@ -752,6 +752,23 @@ describe('TreeNav', () => {
         expect(document.activeElement).toBe(outside);
     });
 
+    // Fails if: a blur to nothing that leaves the row focused (the window lost the focus) makes the
+    // tree forget it holds the focus, so a row the data removes later hands nothing on.
+    it('still hands the focus on after the window lost and kept it', async () => {
+        const { setRows, without } = drawRows(FRONT_DESK, { defaultOpen: ['suppliers'] });
+        focus(row('Brakes and cables'));
+        act(() => {
+            row('Brakes and cables').dispatchEvent(
+                new FocusEvent('focusout', { bubbles: true, relatedTarget: null }),
+            );
+        });
+        await settle();
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+        setRows(without('brakes'));
+        await settle();
+        expect(document.activeElement).toBe(row('Frame builders'));
+    });
+
     // Fails if: the current row stays hidden when the rows arrive after it is named.
     it('opens the current row’s folders when the rows arrive later', async () => {
         const { open, setRows } = drawRows([], { current: 'lugs' });
@@ -769,8 +786,38 @@ describe('TreeNav', () => {
         expect(open.value).toEqual(['frames']);
     });
 
-    // Fails if: an engine that reports no relatedTarget inside the tree ends the drag there.
-    it('keeps the mark, the open timer and the opened folders through inner crossings', () => {
+    // Fails if: a crossing in the order the drag model fires it (enter the new element, then
+    // leave the old one, naming nothing) ends the drag.
+    it('keeps the mark, the timer and the opened folders through crossings in the model’s order', () => {
+        vi.useFakeTimers();
+        const { open } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        advance(700);
+        expect(open.value).toEqual(['suppliers']);
+        drag('dragenter', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        drag('dragleave', row('Suppliers'));
+        // A task passes before the next dragover, as in a browser.
+        advance(1);
+        expect(open.value).toEqual(['suppliers']);
+        drag('dragover', row('Tyres'));
+        expect(row('Tyres').className).toContain('outline-dashed');
+        // Across a row's own parts: the timer runs on.
+        drag('dragenter', row('Customers'));
+        drag('dragleave', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        advance(400);
+        drag('dragenter', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        drag('dragleave', row('Customers'));
+        advance(300);
+        expect(open.value).toEqual(['suppliers', 'customers']);
+        // The last leave, out of the tree: everything ends.
+        drag('dragleave', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        advance(1);
+        expect(open.value).toEqual([]);
+    });
+
+    // Fails if: an engine that fires a crossing's leave before its enter, naming nothing, ends the
+    // drag there.
+    it('keeps the mark, the timer and the opened folders through crossings in the reverse order', () => {
         vi.useFakeTimers();
         const { open } = draw({ props: { canDrop: () => true } });
         drag('dragenter', row('Suppliers'));
@@ -782,6 +829,7 @@ describe('TreeNav', () => {
         advance(1);
         expect(open.value).toEqual(['suppliers']);
         // Across a row's own parts: the timer runs on.
+        drag('dragleave', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
         drag('dragenter', row('Customers'));
         advance(400);
         drag('dragleave', row('Customers'));
@@ -790,7 +838,7 @@ describe('TreeNav', () => {
         expect(open.value).toEqual(['suppliers', 'customers']);
         expect(row('Customers').className).toContain('outline-dashed');
         // Out of the tree, the engine again naming nothing: everything ends.
-        drag('dragleave', row('Customers'));
+        drag('dragleave', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
         advance(1);
         expect(open.value).toEqual([]);
         expect(document.querySelector('.outline-dashed')).toBeNull();
@@ -815,6 +863,23 @@ describe('TreeNav', () => {
         advance(1);
         expect(open.value).toEqual(['suppliers']);
         expect(onDrop.mock.calls[0]![0]).toMatchObject({ key: 'tyres' });
+    });
+
+    // Fails if: a drag of the tree's own row whose dragend never came blocks every later drop.
+    it('forgets its own drag once a drag that carries files arrives', () => {
+        const canDrop = vi.fn(() => true);
+        draw({ props: { canDrop } });
+        drag('dragstart', row('Drafts'));
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(false);
+        const files = new Event('dragenter', { bubbles: true, cancelable: true });
+        Object.defineProperty(files, 'dataTransfer', {
+            value: { dropEffect: 'copy', types: ['Files'], getData: () => '' },
+        });
+        act(() => {
+            row('Inbox').dispatchEvent(files);
+        });
+        expect(files.defaultPrevented).toBe(true);
+        expect(canDrop).toHaveBeenCalledTimes(1);
     });
 
     // Fails if: a row of the tree dragged over the tree is taken as a drop from elsewhere.
