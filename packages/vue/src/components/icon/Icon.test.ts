@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import AtSignIcon from './AtSignIcon.vue';
+import UsersIcon from './UsersIcon.vue';
 import CalendarDaysIcon from './CalendarDaysIcon.vue';
 import CheckIcon from './CheckIcon.vue';
 import ChevronDownIcon from './ChevronDownIcon.vue';
@@ -140,6 +142,8 @@ const ICONS = [
     ['TableIcon', TableIcon],
     ['MessageSquareIcon', MessageSquareIcon],
     ['MailDotIcon', MailDotIcon],
+    ['AtSignIcon', AtSignIcon],
+    ['UsersIcon', UsersIcon],
 ] as const;
 
 describe('icons', () => {

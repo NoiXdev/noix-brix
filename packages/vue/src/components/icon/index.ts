@@ -76,3 +76,5 @@ export { default as WifiOffIcon } from './WifiOffIcon.vue';
 export { default as GripVerticalIcon } from './GripVerticalIcon.vue';
 export { default as Trash2Icon } from './Trash2Icon.vue';
 export { default as TableIcon } from './TableIcon.vue';
+export { default as AtSignIcon } from './AtSignIcon.vue';
+export { default as UsersIcon } from './UsersIcon.vue';

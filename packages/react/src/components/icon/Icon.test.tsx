@@ -1,5 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { AtSignIcon } from './AtSignIcon';
+import { UsersIcon } from './UsersIcon';
 import { BellIcon } from './BellIcon';
 import { BoldIcon } from './BoldIcon';
 import { CalendarDaysIcon } from './CalendarDaysIcon';
@@ -140,6 +142,8 @@ const ICONS = [
     ['ZoomOutIcon', ZoomOutIcon],
     ['MessageSquareIcon', MessageSquareIcon],
     ['MailDotIcon', MailDotIcon],
+    ['AtSignIcon', AtSignIcon],
+    ['UsersIcon', UsersIcon],
 ] as const;
 
 const svgOf = (container: HTMLElement): SVGSVGElement =>
