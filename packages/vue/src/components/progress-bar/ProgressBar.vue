@@ -199,6 +199,11 @@ onMounted(() => {
     );
     watch(percent, (next) => {
         if (!props.announce) return;
+        // A bar that goes back (a second run, a retry) is measured from where it went back to.
+        if (next !== null && next < previous) {
+            previous = next;
+            lastAt = null;
+        }
         const now = Date.now();
         const due = announceDue(previous, next, lastAt, now);
         if (due === null || next === null) return;

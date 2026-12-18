@@ -190,6 +190,24 @@ describe('ProgressBar', () => {
         expect(slot(draw().container, 'progress-bar-status')).toBeNull();
     });
 
+    it('announces a second run after the bar goes back', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const { container, rerender } = draw({ value: 0, announce: true });
+        const status = () => slot(container, 'progress-bar-status')!;
+        const to = (value: number) =>
+            act(() => rerender(<ProgressBar value={value} label={PHOTOS} announce />));
+        to(100);
+        expect(status().textContent).toBe(`${PHOTOS}: done`);
+        vi.setSystemTime(1_000);
+        to(0);
+        to(30);
+        expect(status().textContent).toBe(`${PHOTOS}: 30%`);
+        vi.setSystemTime(2_000);
+        to(100);
+        expect(status().textContent).toBe(`${PHOTOS}: done`);
+    });
+
     it('names the announcement from aria-labelledby when there is no label', () => {
         const cell = document.createElement('span');
         cell.id = 'job-cell';

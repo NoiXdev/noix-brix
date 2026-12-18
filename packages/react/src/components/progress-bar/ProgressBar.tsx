@@ -155,6 +155,11 @@ export function ProgressBar({
             lastAt.current = null;
             return;
         }
+        // A bar that goes back (a second run, a retry) is measured from where it went back to.
+        if (percent !== null && percent < previous.current) {
+            previous.current = percent;
+            lastAt.current = null;
+        }
         const now = Date.now();
         const due = announceDue(previous.current, percent, lastAt.current, now);
         if (due === null || percent === null) return;
