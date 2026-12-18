@@ -25,9 +25,11 @@ import {
     getCurrentInstance,
     nextTick,
     onBeforeUnmount,
+    onBeforeUpdate,
     onMounted,
     onUpdated,
     ref,
+    shallowRef,
     toRaw,
     useSlots,
     useTemplateRef,
@@ -175,7 +177,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * `event-content` takes the place of an event's title wherever it is drawn, inside the title's own
  * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
  * `status`), so what the slot draws is not read: give `eventLabel` the words it adds, and put
- * nothing interactive in it (it is inside the event's button or link).
+ * nothing interactive in it (it is inside the event's button or link). Every event keeps the slot as
+ * one function, so a change to one event draws no other again: an event's content is drawn again when
+ * the event changes, when reactive state the slot reads changes, or when the slot's function is
+ * replaced (a `v-if` between two templates, a render function's new closure). A plain value the
+ * slot reads that is changed in place, without any of those, shows only where an event is drawn
+ * again. A slot that renders nothing draws an empty title, not the event's title; the React
+ * package's `eventContent` falls back to the title for `null` or `undefined`.
  *
  * `eventHref` makes an event a link: an in-app path (one leading `/`) goes to the application's
  * link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no
@@ -183,7 +191,7 @@ declare const process: { env: { NODE_ENV?: string } };
  * Its look, its place in the Tab order and Escape are the button's.
  *
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
- * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words.
+ * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
  */
 const props = withDefaults(
     defineProps<
@@ -252,11 +260,21 @@ defineSlots<{
 
 const slots = useSlots();
 /**
- * `event-content`, handed to every event as one function for the calendar's life: the slot
- * function itself is new on each render of the caller, and handing it on as it is would draw every
- * event again whenever one changes.
+ * `event-content`, handed to every event as one function for the calendar's life, so that a change
+ * to one event does not draw the others again. A compiled template's slot keeps its function from
+ * one render to the next; a slot whose function is replaced (a `v-if` between two templates, a
+ * render function's closure) is a new function, and `slotTurn` moves then, so that every event that
+ * drew the old one draws the new one.
  */
+const slotTurn = shallowRef(0);
+let lastSlot = slots['event-content'];
+onBeforeUpdate(() => {
+    if (slots['event-content'] === lastSlot) return;
+    lastSlot = slots['event-content'];
+    slotTurn.value += 1;
+});
 function drawContent(scope: CalendarEventScope): VNodeChild {
+    void slotTurn.value;
     return slots['event-content']?.(scope) as VNodeChild;
 }
 
@@ -688,7 +706,14 @@ function rowOf(event: CalendarEvent, open: (event: CalendarEvent) => void) {
     return { is: link.is, bind: { ...link.bind, ...link.on } };
 }
 
-function closeMore(): void {
+/**
+ * Closes the "+n more" panel after a press on a linked row that follows it in place: the primary
+ * button and no modifier. A press that opens a new tab or window leaves the list open, so a reader
+ * can open several rows that way.
+ */
+function closeMore(press: MouseEvent): void {
+    if (press.button !== 0 || press.metaKey || press.ctrlKey || press.shiftKey || press.altKey)
+        return;
     openMore.value = null;
 }
 
@@ -876,7 +901,9 @@ const emptyText = computed(() =>
                                         :aria-label="eventName(item, cell.day)"
                                         :class="cn(CALENDAR_ROW, 'w-full')"
                                         @click="
-                                            hrefOf(item) === undefined ? undefined : closeMore()
+                                            hrefOf(item) === undefined
+                                                ? undefined
+                                                : closeMore($event)
                                         "
                                     >
                                         <span

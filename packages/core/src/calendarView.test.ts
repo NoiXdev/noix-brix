@@ -346,6 +346,26 @@ describe('calendarMonth', () => {
         expect(week.days.find((d) => d.day === '2026-12-09')!.rows).toHaveLength(4);
     });
 
+    it('keeps a bar in lane 3 in its lane on a crowded day and a sparse one', () => {
+        // Three bars hold lanes 0 to 2 on the 8th and 9th; the stand bar starts on the 9th, so it
+        // takes lane 3, and on the 10th it is alone.
+        const events = [
+            ...['frame', 'fork', 'wheel'].map((id) => ev(id, '2026-12-08', '2026-12-09', true)),
+            ev('stand', '2026-12-09', '2026-12-10', true),
+        ];
+        const rowOf = (rows: number, day: string) =>
+            calendarMonth('2026-12-09', 1, events, UTC, rows)[1]!
+                .days.find((d) => d.day === day)!
+                .rows.find((r) => r.event.id === 'stand')?.row;
+        const all = calendarMonth('2026-12-09', 1, events, UTC, Number.POSITIVE_INFINITY)[1]!;
+        expect(all.bars.find((b) => b.event.id === 'stand')!.lane).toBe(3);
+        expect(rowOf(Number.POSITIVE_INFINITY, '2026-12-09')).toBe(3);
+        expect(rowOf(Number.POSITIVE_INFINITY, '2026-12-10')).toBe(3);
+        // With three rows the crowded day folds it away and the sparse day moves it up.
+        expect(rowOf(3, '2026-12-09')).toBeUndefined();
+        expect(rowOf(3, '2026-12-10')).toBe(0);
+    });
+
     it('still falls back to three rows for a value it cannot read', () => {
         for (const rows of [Number.NaN, 0, 2.5, Number.NEGATIVE_INFINITY]) {
             const week = calendarMonth('2026-12-09', 1, crowded(), UTC, rows)[1]!;

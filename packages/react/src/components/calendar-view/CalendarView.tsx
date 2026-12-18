@@ -38,7 +38,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
-import type { LinkNavigate } from '../../lib/linkPress';
+import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -178,8 +178,10 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * with an ellipsis. A node, or a function of the event, the view, the day and the kind. The
      * event's name is still built from the event (time, title, `status`), so what this draws is not
      * read: give `eventLabel` the words it adds, and put nothing interactive in it (it is inside the
-     * event's button or link). An inline function draws every event again on each render of the
-     * calendar; `useCallback` keeps them.
+     * event's button or link). An inline function or element is new on each render of the calendar
+     * and draws every event again; `useCallback`, `useMemo` or a value outside the component keeps
+     * them. A function that returns `null` or `undefined` draws the event's title; the Vue package's
+     * slot that renders nothing draws an empty title instead.
      */
     eventContent?: ReactNode | ((scope: CalendarEventScope) => ReactNode);
     /**
@@ -260,7 +262,9 @@ function onEventKeyDown(event: KeyboardEvent<HTMLElement>): void {
 
 /**
  * What an event's element is: its link through the door, with the link's own press, or the
- * button that opens it. `then` runs after a link's press, or after the button's.
+ * button that opens it. `then` runs after the button's press, and after a link's press that
+ * follows it in place (the primary button, no modifier): a press that opens a new tab leaves the
+ * "+n more" list open.
  */
 function eventRoot(
     link: DrawnLink | null,
@@ -285,7 +289,7 @@ function eventRoot(
             ...link.props,
             onClick: (event: MouseEvent<HTMLElement>) => {
                 link.follow(event);
-                then?.();
+                if (followsInPlace(event)) then?.();
             },
         },
     };
@@ -295,7 +299,7 @@ function eventRoot(
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
  * the week's hours. Every prop is a plain value, the caller's own event object, the caller's
  * `eventContent` as given or a stable callback, so `memo` leaves it alone when another event
- * changes (an inline `eventContent` function is new on each render and draws it again). A bar's
+ * changes (an inline `eventContent` function or element is new on each render and draws it again). A bar's
  * lead piece draws the title across the pieces it joins; the later ones carry no text and keep
  * their own name. With `href` it is a link through the door, with the button's attributes and
  * classes, and calls no `onOpen`.
@@ -525,7 +529,8 @@ function ListRow({
  * `eventContent` takes the place of an event's title wherever it is drawn, inside the title's own
  * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
  * `status`), so what it draws is not read: give `eventLabel` the words it adds, and put nothing
- * interactive in it (it is inside the event's button or link).
+ * interactive in it (it is inside the event's button or link). An inline function or element draws
+ * every event again on each render; one that returns `null` or `undefined` draws the title.
  */
 export function CalendarView({
     events,

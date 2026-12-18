@@ -2470,7 +2470,7 @@ describe('where a part has no own handler', () => {
                     events: [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00Z' }],
                     date: '2026-12-09',
                     timeZone: 'UTC',
-                    eventHref: () => '/jobs/w-1042',
+                    eventHref: () => '#w-1042',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },

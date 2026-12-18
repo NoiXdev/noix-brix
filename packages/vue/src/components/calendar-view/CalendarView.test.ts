@@ -1,6 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, isReactive, nextTick, ref } from 'vue';
+import * as Vue from 'vue';
+import { defineComponent, h, isReactive, nextTick, ref, shallowRef } from 'vue';
+import { compileTemplate } from 'vue/compiler-sfc';
 import { createLinkDoor } from '../../linkDoor';
 import CalendarView from './CalendarView.vue';
 import {
@@ -9,7 +11,7 @@ import {
     CALENDAR_DOT,
     CALENDAR_LABEL,
 } from './calendarClasses';
-import type { CalendarEvent, CalendarEventScope } from './calendarEvent';
+import type { CalendarEvent, CalendarEventScope, CalendarViewName } from './calendarEvent';
 
 const NOW = '2026-12-09T10:40:00Z';
 
@@ -967,6 +969,33 @@ describe('CalendarView, every event of a day', () => {
         expect(cell(w, '2026-12-09').findAll('[data-slot="calendar-view-event"]')).toHaveLength(5);
     });
 
+    it('keeps a bar in lane 3 in one row past the explicit rows, which three rows do not', () => {
+        // Three bars hold lanes 0 to 2 on the 8th and 9th; the stand bar starts on the 9th, so it
+        // takes lane 3, and on the 10th it is alone.
+        const stacked: CalendarEvent[] = [
+            ...['frame', 'fork', 'wheel'].map((id) => ({
+                id,
+                title: id,
+                start: '2026-12-08',
+                end: '2026-12-09',
+                allDay: true,
+            })),
+            { id: 'stand', title: 'Stand', start: '2026-12-09', end: '2026-12-10', allDay: true },
+        ];
+        const rowsOf = (w: VueWrapper) =>
+            eventsOf(w, 'stand').map((p) => (p.element as HTMLElement).style.gridRow);
+        const all = draw({ showAllEvents: true, events: stacked });
+        const rows = rowsOf(all);
+        expect(rows).toHaveLength(2);
+        expect(rows[1]).toBe(rows[0]);
+        // The day number is row 1 and three rows follow; lane 3 is the first implicit row.
+        expect(rows[0]).toBe('5');
+        all.unmount();
+        const folded = rowsOf(draw({ events: stacked }));
+        expect(folded).toHaveLength(1);
+        expect(folded[0]).not.toBe(rows[0]);
+    });
+
     it('draws the fold exactly as before without showAllEvents', () => {
         const w = draw();
         const day = cell(w, '2026-12-09');
@@ -1088,6 +1117,82 @@ describe('CalendarView, event content', () => {
         );
     });
 
+    it('draws every event again when the slot function is replaced', async () => {
+        const prefix = ref('');
+        const shut = ref(false);
+        const Host = defineComponent({
+            setup: () => () => {
+                // A render function's closure over a value read here: a new slot function each time.
+                const p = prefix.value;
+                return h(
+                    CalendarView,
+                    { events, now: NOW, timeZone: 'UTC', locale: 'en-GB', date: '2026-12-09' },
+                    shut.value
+                        ? { 'event-content': ({ event }: CalendarEventScope) => `[${event.title}]` }
+                        : {
+                              'event-content': ({ event }: CalendarEventScope) =>
+                                  `${p}${event.title}`,
+                          },
+                );
+            },
+        });
+        wrapper = mount(Host, { attachTo: document.body });
+        const jan = () => labelOf(eventsOf(wrapper!, 'jan')[0]!).textContent;
+        expect(jan()).toBe('Service, Jan Vogt');
+        prefix.value = 'Bench 2: ';
+        await nextTick();
+        expect(jan()).toBe('Bench 2: Service, Jan Vogt');
+        shut.value = true;
+        await nextTick();
+        expect(jan()).toBe('[Service, Jan Vogt]');
+        expect(eventsOf(wrapper, 'bench')[0]!.text()).toBe('[Bench 2 out of use]');
+    });
+
+    it("does not draw an unchanged event's content again under a compiled template", async () => {
+        // A template compiled as an application's would be: its slot is stable, so the calendar
+        // keeps one function and only the changed event draws its content again.
+        const { code } = compileTemplate({
+            source: `<CalendarView :events="list" :now="now" time-zone="UTC" locale="en-GB"
+                date="2026-12-09"><template #event-content="{ event }">{{ draw(event) }}</template>
+                </CalendarView>`,
+            id: 'calendar-compiled',
+            filename: 'CalendarCompiled.vue',
+            compilerOptions: { mode: 'function' },
+        });
+        const render = new Function('Vue', code)(Vue) as () => unknown;
+        const many: CalendarEvent[] = Array.from({ length: 120 }, (_, i) => ({
+            id: `e${i}`,
+            title: `Job ${i}`,
+            start: Date.UTC(2026, 11, 1 + (i % 31), 8 + (i % 9)),
+        }));
+        const list = shallowRef(many);
+        let drawn = 0;
+        const Host = defineComponent({
+            components: { CalendarView },
+            setup: () => ({
+                list,
+                now: NOW,
+                draw: (event: CalendarEvent) => {
+                    drawn += 1;
+                    return `#${event.title}`;
+                },
+            }),
+            render,
+        });
+        wrapper = mount(Host, { attachTo: document.body });
+        const changed = wrapper
+            .findAll('[data-slot="calendar-view-event"]')[0]!
+            .attributes('data-event')!;
+        const at = many.findIndex((e) => e.id === changed);
+        drawn = 0;
+        const next = many.slice();
+        next[at] = { ...many[at]!, title: 'Moved job' };
+        list.value = next;
+        await nextTick();
+        expect(wrapper.get(`[data-event="${changed}"]`).text()).toContain('#Moved job');
+        expect(drawn).toBe(1);
+    });
+
     it('does not draw an unchanged event again when one changes, with event-content given', async () => {
         const many: CalendarEvent[] = Array.from({ length: 400 }, (_, i) => ({
             id: `e${i}`,
@@ -1095,9 +1200,15 @@ describe('CalendarView, event content', () => {
             start: Date.UTC(2026, 11, 1 + (i % 31), 8 + (i % 9)),
         }));
         let updates = 0;
+        let drawnContent = 0;
         wrapper = mount(CalendarView, {
             props: { events: many, now: NOW, timeZone: 'UTC', locale: 'en-GB', date: '2026-12-09' },
-            slots: { 'event-content': ({ event }: CalendarEventScope) => `#${event.title}` },
+            slots: {
+                'event-content': ({ event }: CalendarEventScope) => {
+                    drawnContent += 1;
+                    return `#${event.title}`;
+                },
+            },
             attachTo: document.body,
             global: {
                 mixins: [
@@ -1113,6 +1224,7 @@ describe('CalendarView, event content', () => {
         const changed = drawn[0]!.attributes('data-event')!;
         const kept = drawn[1]!;
         const at = many.findIndex((e) => e.id === changed);
+        drawnContent = 0;
         const next = many.slice();
         next[at] = { ...many[at]!, title: 'Moved job' };
         await wrapper.setProps({ events: next });
@@ -1121,6 +1233,9 @@ describe('CalendarView, event content', () => {
             kept.element,
         );
         expect(updates).toBe(1);
+        // The mounting library hands a new slot function on every render, so each event's content is
+        // drawn again (its button is not); a compiled template's stable slot is the case above.
+        expect(drawnContent).toBeGreaterThan(1);
     });
 });
 
@@ -1212,10 +1327,43 @@ describe('CalendarView, event links', () => {
             'aria-label',
             'tabindex',
             'class',
+            'style',
         ].map((name) => e.getAttribute(name));
     const allEvents = () => [
         ...document.body.querySelectorAll('[data-slot="calendar-view-event"]'),
     ];
+    const press = (element: Element, init: MouseEventInit = {}) => {
+        const event = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            ...init,
+        });
+        element.dispatchEvent(event);
+        return event;
+    };
+    const RouterLink = defineComponent({
+        props: { to: { type: String, required: true } },
+        setup(props, { slots }) {
+            return () => h('a', { href: props.to, 'data-router': '' }, slots.default?.());
+        },
+    });
+    function mountRouted(view: CalendarViewName, global: Record<string, unknown>) {
+        wrapper = mount(CalendarView, {
+            props: {
+                events,
+                now: NOW,
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                view,
+                eventHref: () => '/jobs/w-1042',
+            },
+            attachTo: document.body,
+            global,
+        });
+        return wrapper;
+    }
     async function openMore(w: VueWrapper): Promise<Element[]> {
         (w.get('[data-slot="calendar-view-more"]').element as HTMLElement).click();
         await flushPromises();
@@ -1336,6 +1484,51 @@ describe('CalendarView, event links', () => {
         await flushPromises();
         expect(document.body.querySelector('[data-slot="popover-panel"]')).toBeNull();
         expect(w.emitted('event-open')).toBeUndefined();
+    });
+
+    it('keeps the "+n more" panel open on a modified press of a linked row', async () => {
+        const w = draw({ eventHref: toW1042 });
+        const rows = await openMore(w);
+        for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+            press(rows[2]!, init);
+            await flushPromises();
+            expect(document.body.querySelector('[data-slot="popover-panel"]')).not.toBeNull();
+        }
+        (rows[2] as HTMLElement).click();
+        await flushPromises();
+        expect(document.body.querySelector('[data-slot="popover-panel"]')).toBeNull();
+    });
+
+    it('hands an agenda row and a "+n more" row to the link door, and emits no event-open', async () => {
+        const navigate = vi.fn();
+        const door = { plugins: [createLinkDoor({ navigate, href: (to) => String(to) })] };
+        const agenda = mountRouted('agenda', door);
+        const row = eventsOf(agenda, 'wheel')[0]!;
+        expect(row.element.tagName).toBe('A');
+        expect(press(row.element).defaultPrevented).toBe(true);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(agenda.emitted('event-open')).toBeUndefined();
+        agenda.unmount();
+        const month = mountRouted('month', door);
+        const rows = await openMore(month);
+        expect(press(rows[1]!).defaultPrevented).toBe(true);
+        expect(navigate).toHaveBeenCalledTimes(2);
+        expect(navigate.mock.calls[1]![0]).toBe('/jobs/w-1042');
+        await flushPromises();
+        expect(document.body.querySelector('[data-slot="popover-panel"]')).toBeNull();
+        expect(month.emitted('event-open')).toBeUndefined();
+    });
+
+    it('draws an agenda row and a "+n more" row as the registered RouterLink', async () => {
+        const routed = { components: { RouterLink } };
+        const agenda = mountRouted('agenda', routed);
+        const row = eventsOf(agenda, 'wheel')[0]!;
+        expect(row.attributes('data-router')).toBe('');
+        expect(row.attributes('href')).toBe('/jobs/w-1042');
+        agenda.unmount();
+        const month = mountRouted('month', routed);
+        const rows = await openMore(month);
+        expect(rows.map((r) => r.hasAttribute('data-router'))).toEqual([true, true, true, true]);
     });
 
     it('treats an empty address as no link', async () => {

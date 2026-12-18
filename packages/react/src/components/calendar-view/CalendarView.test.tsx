@@ -946,6 +946,33 @@ describe('CalendarView, every event of a day', () => {
         ).toHaveLength(5);
     });
 
+    it('keeps a bar in lane 3 in one row past the explicit rows, which three rows do not', () => {
+        // Three bars hold lanes 0 to 2 on the 8th and 9th; the stand bar starts on the 9th, so it
+        // takes lane 3, and on the 10th it is alone.
+        const stacked: CalendarEvent[] = [
+            ...['frame', 'fork', 'wheel'].map((id) => ({
+                id,
+                title: id,
+                start: '2026-12-08',
+                end: '2026-12-09',
+                allDay: true,
+            })),
+            { id: 'stand', title: 'Stand', start: '2026-12-09', end: '2026-12-10', allDay: true },
+        ];
+        const rowsOf = () => eventsOf('stand').map((p) => p.style.gridRow);
+        const all = draw({ showAllEvents: true, events: stacked });
+        const rows = rowsOf();
+        expect(rows).toHaveLength(2);
+        expect(rows[1]).toBe(rows[0]);
+        // The day number is row 1 and three rows follow; lane 3 is the first implicit row.
+        expect(rows[0]).toBe('5');
+        all.unmount();
+        draw({ events: stacked });
+        const folded = rowsOf();
+        expect(folded).toHaveLength(1);
+        expect(folded[0]).not.toBe(rows[0]);
+    });
+
     it('draws the fold exactly as before without showAllEvents', () => {
         draw();
         const day = cell('2026-12-09');
@@ -1121,6 +1148,7 @@ describe('CalendarView, event links', () => {
             'aria-label',
             'tabindex',
             'class',
+            'style',
         ].map((name) => e.getAttribute(name));
     const allEvents = () => [...document.querySelectorAll('[data-slot="calendar-view-event"]')];
     async function openMore(): Promise<Element[]> {
@@ -1216,6 +1244,8 @@ describe('CalendarView, event links', () => {
             </LinkDoorProvider>,
         );
         const row = eventsOf('wheel')[0]!;
+        // jsdom cannot open a new tab, and would report a navigation it does not implement.
+        row.addEventListener('click', (e) => e.preventDefault(), { once: true });
         press(row, { ctrlKey: true });
         expect(onNavigate).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalled();
@@ -1251,6 +1281,66 @@ describe('CalendarView, event links', () => {
         fireEvent.click(rows[2]!);
         await settle();
         expect(document.querySelector('[data-slot="popover-panel"]')).toBeNull();
+        expect(onEventOpen).not.toHaveBeenCalled();
+    });
+
+    it('keeps the "+n more" panel open on a modified press of a linked row', async () => {
+        draw({ eventHref: toW1042 });
+        const rows = await openMore();
+        for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+            press(rows[2]!, init);
+            await settle();
+            expect(document.querySelector('[data-slot="popover-panel"]')).not.toBeNull();
+        }
+        press(rows[2]!);
+        await settle();
+        expect(document.querySelector('[data-slot="popover-panel"]')).toBeNull();
+    });
+
+    it('hands an agenda row and a "+n more" row to onNavigate, and opens nothing', async () => {
+        const onEventOpen = vi.fn();
+        const onNavigate = vi.fn((_to: string, event: { preventDefault(): void }) =>
+            event.preventDefault(),
+        );
+        const props = { eventHref: () => '/jobs/w-1042', onNavigate, onEventOpen };
+        const agenda = draw({ ...props, view: 'agenda' });
+        const row = eventsOf('wheel')[0]!;
+        expect(row.tagName).toBe('A');
+        expect(press(row).defaultPrevented).toBe(true);
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        agenda.unmount();
+        draw(props);
+        const rows = await openMore();
+        expect(press(rows[1]!).defaultPrevented).toBe(true);
+        expect(onNavigate).toHaveBeenCalledTimes(2);
+        expect(onNavigate.mock.calls[1]![0]).toBe('/jobs/w-1042');
+        await settle();
+        expect(document.querySelector('[data-slot="popover-panel"]')).toBeNull();
+        expect(onEventOpen).not.toHaveBeenCalled();
+    });
+
+    it('hands an agenda row and a "+n more" row to the link door', async () => {
+        const navigate = vi.fn();
+        const onEventOpen = vi.fn();
+        const drawDoor = (view: 'agenda' | 'month') =>
+            render(
+                <LinkDoorProvider door={{ navigate }}>
+                    <CalendarView
+                        {...base}
+                        view={view}
+                        eventHref={() => '/jobs/w-1042'}
+                        onEventOpen={onEventOpen}
+                    />
+                </LinkDoorProvider>,
+            );
+        const agenda = drawDoor('agenda');
+        expect(press(eventsOf('wheel')[0]!).defaultPrevented).toBe(true);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        agenda.unmount();
+        drawDoor('month');
+        const rows = await openMore();
+        expect(press(rows[1]!).defaultPrevented).toBe(true);
+        expect(navigate).toHaveBeenCalledTimes(2);
         expect(onEventOpen).not.toHaveBeenCalled();
     });
 
