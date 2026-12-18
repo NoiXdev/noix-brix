@@ -386,3 +386,25 @@ the date library, and that importer is what its graph check fails on.
 **Not measured for this door.** No run exported `MonthNavigator` from either barrel on purpose, so
 the claim that the graph checks catch it rests on the calendar view's and the date fields' runs,
 which reach the libraries through the same file.
+
+## Amendment (2026-12-18): the merge-field preset adds no optional peer
+
+The rich editor's fourth preset, `mergeFields`, declares no new optional peer in either package.
+Its chip is a node built from the editor's own library (`@tiptap/vue-3`, `@tiptap/core` in React),
+which every editor already installs. Its typed trigger reuses two of the five preset libraries the
+mention preset already declares, `@tiptap/suggestion` and `@tiptap/pm`, loaded with `import()` only
+when the trigger is on; when they cannot be loaded, the chips, the typed and pasted rules and the
+Field menu stay, and only the trigger is dropped.
+
+Its run time (`mergeFieldRuntime`) and its Field menu (`RichEditorFieldMenu`) are reached through
+`presetRuntime`, by `import()` only when `mergeFields` is given. A consumer's toolbar menu
+(`RichEditorActionMenu`, drawn for an action with `items`) is loaded by `import()` the first time
+such an action is given. Both menus draw the menu family, which must stay out of a plain editor's
+entry chunk, so the proof's entry-chunk pattern names the three new modules beside
+`presetRuntime`; a used static import of the action menu in the Vue `RichEditor.vue` failed that
+check on 2026-12-18 and named the menu family's modules it pulled in.
+
+The module of content rules (`prose/contentRules.ts`) now exports four strings, the fourth
+`RICH_MERGE_FIELD_RULES`. It still imports nothing, and the editor still imports it from the barrel
+family `prose`, as the amendment of 2026-12-10 allows. `Prose` draws a chip with core's
+`createMergeFieldElement`, never with the editor's module.

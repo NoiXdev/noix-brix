@@ -87,11 +87,13 @@ import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 
 An application that never imports the path installs and builds without the library.
 
-Its three presets are opt-in and each needs packages of its own, which are optional peers too.
-Install only those of the presets you give: `mentions` needs `@tiptap/extension-mention`,
-`@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which `@tiptap/suggestion`
-declares as a peer of its own; `tables` needs `@tiptap/extension-table`; `upload` needs
-`@tiptap/extension-image` and `@tiptap/pm`. An editor given none of them loads none, and its
+Its four presets are opt-in, and three of them need packages of their own, which are optional
+peers too. Install only those of the presets you give: `mentions` needs
+`@tiptap/extension-mention`, `@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which
+`@tiptap/suggestion` declares as a peer of its own; `tables` needs `@tiptap/extension-table`;
+`upload` needs `@tiptap/extension-image` and `@tiptap/pm`. `mergeFields` needs nothing more for its
+chips and its Field menu; its typed trigger (`{{`, on unless `trigger: false`) needs
+`@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, as `mentions` does. An editor given none of them loads none, and its
 bundle carries none of the presets' code beyond a small bridge (the mention bridge, the presets'
 types and helpers); the rest is a chunk reached by `import()` only. That holds under Vite (and
 Rollup), which stands an absent optional peer in. A bundler that resolves every `import()`

@@ -6850,8 +6850,9 @@ below.
 
 ## Stage 12: rich editor merge fields (`stage-12-rich-editor-merge-fields.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a fourth opt-in preset on `RichEditor`, `mergeFields`, taking `{ token, label }`; the
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (Stage 12: rich editor merge fields, as built below)**: a fourth opt-in preset on
+`RichEditor`, `mergeFields`, taking `{ token, label }`; the
 value holds plain `{{token}}` text only, the chip drawn from it on reading (A); the chip an atom,
 neutral, `--foreground` on `--muted` with a braces glyph (A); a `{{name}}` the list does not hold
 drawn as a chip outlined in full-strength `--destructive` with the alert glyph and the token as its
@@ -6869,7 +6870,8 @@ and `prose`; the thinnest text is the toolbar's resting ink, 4.53 in kingfisher 
 2.90 in noix light (recorded, in the owner's ring bundle). **Avoided on purpose**: the token in the
 muted ink on the chip's `--muted`, which reads 4.34 in kingfisher light.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page:** recorded in "Stage 12: rich editor merge
+fields, as built" below.
 
 ## Stage 12: dashboard grid (`stage-12-dashboard-grid.html`, 2026-12-18)
 
@@ -8017,3 +8019,48 @@ invariant 3).
   figures: the guide against the page 1.03 1.08 1.03 1.08 1.04 1.08 (recorded), `--primary` against
   the guide wash 9.03 12.34 9.32 6.46 5.58 7.59 and `--ring` against it 9.03 12.34 9.32 6.46 3.16
   7.59, in house order, noix light the thinnest of both.
+
+## Stage 12: rich editor merge fields, as built (`stage-12-rich-editor-merge-fields.html`, 2026-12-18)
+
+**Status: built in both packages on 2026-12-18**: core's `mergeFields.ts` (the pattern, the
+reading, the chip's DOM) and two label keys in `labels/common.ts` with four in
+`labels/rich-editor.ts`; `RICH_MERGE_FIELD_RULES` in `prose/contentRules.ts`; `Prose` with
+`mergeFields`; `RichEditor` with the `mergeFields` preset (the chip, the typed and pasted rules, the
+Field menu, the `{{` trigger and `insertMergeField`); and `toolbarActions` taking a
+`RichEditorMenuAction`. No new optional peer, no `exports` change, no new contract entry: sixteen
+existing entries name the new sites. Both playgrounds' rich editor and prose pages show it.
+
+**What the shipped parts do differently from the page:**
+
+- **A second action type** (decision 1): the page adds `items` to `RichEditorAction` and makes
+  `run` optional, which would break a consumer that reads `run`. `RichEditorAction` is unchanged; a
+  new `RichEditorMenuAction` has `items` and no `run`, and `toolbarActions` takes either. They are
+  told apart by `'items' in action`.
+- **More core exports than the page's API** (decision 2): `isMergeFieldToken`, `MergeFieldWords`,
+  `wrapMergeFields` and `createMergeFieldElement`, because both families and `Prose` need the same
+  reading and the same chip DOM. `MERGE_FIELD_PATTERN` is exported without the `g` flag;
+  `splitMergeFields` builds its own global copy.
+- **The chip's accessible text is one hidden string** (decision 3): the visible label is
+  `aria-hidden="true"` and the whole name ("Total, field"; unknown: "frame_size, unknown field") is
+  an `sr-only` element after it, because a label key cannot be split round a visible label.
+- **The trigger opens after any character** (decision 4): `allowedPrefixes: null`, so `(frame {{`
+  opens the list. The first trigger case pins that the library takes `'{{'` as written.
+- **The Field menu draws the fields without a group first**, under no heading (decision 5).
+- **One combobox attribute plugin for both lists** (decision 12): the mention's own plugin is
+  replaced by `brixListAria`, which takes the open list's attributes, else the first list's closed
+  shape; opening one list dismisses the other.
+- **A consumer's menu is a disabled button of the same look** (decision 13), with
+  `aria-haspopup="menu"`, until its module arrives by `import()`.
+- **The selected chip's ring is written in the editor**, as `MERGE_FIELD_SELECTED_CLASS` on the
+  editable area, not in the content rule: `Prose` draws no selection.
+- **The chip is written back as `{{token}}` through a serializer wrap**, not through the node's
+  `renderHTML`: ProseMirror's `renderSpec` reads a string as a tag name and threw on `{`. The node
+  wraps the schema's cached DOM serializer so that `getHTML()` and the clipboard write the token as
+  text; `renderHTML` keeps a `span[data-type=merge-field][data-token]` as the fallback
+  (`docs/residuals.md`).
+- **A focus a menu row's `run` moves is given back to it**: the open menu pulls the focus back
+  inside itself, so the action menu notes where `run` put it (on `focusin` while `run` runs) and
+  focuses that element as it closes; otherwise the text takes it.
+- **Figures**: every R7 figure the page prints is the gate's, worst for worst (12.18, 4.35, 5.79,
+  5.32, 4.90, 1.09, 4.53, 14.11, 4.73, 11.22 and 2.90), read from `checkTheme` over the three
+  themes on 2026-12-18. None differs.

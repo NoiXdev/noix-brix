@@ -6927,3 +6927,40 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **`narrow` is `false` on a server and until the grid has been measured**, so a widget that
   draws differently when narrow renders once wide (the approval's decision 6, and its cost); the
   collapse itself is CSS only and is right from the first paint.
+
+## Rich editor merge fields: what no browser and no screen reader has seen, and what is left
+
+- **No person has seen the chips, the field list or the two menus in a browser.** The suites run in
+  jsdom, and the playground's `?dev` walk of the new sections (the rich editor's "Merge fields" to
+  "A toolbar menu of the workshop's own", and the prose page's "Merge fields") has not been run.
+- **The hidden ", field" inside a `contenteditable`** has been read by no screen reader. The chip
+  draws its label `aria-hidden="true"` and its whole name (`mergeFieldName`) in an `sr-only`
+  element; whether each reader speaks that name inside an editable region, and once, is the page's
+  own open question.
+- **Copying from `Prose` copies both words of a chip**: the visible label and the hidden name
+  ("Total" and "Total, field"). Copying from the editor writes `{{total}}`, because the editor's
+  serializer writes a chip as its token.
+- **The highlighted field row's tile** (`--background` on the `--accent` row) is decoration and no
+  entry; its glyph is measured as `--foreground` on `--background`.
+- **The list under the caret has no touch rows**, for the field list as for the mention's: the
+  missing slot and touch rule are left to the owner for both lists together.
+- **The highlighted row's inset ring** in the Field menu, a consumer's toolbar menu and the field
+  list is `--ring` against `--accent`, 2.90 in noix light, under 3:1, and travels with the owner's
+  ring bundle (CLAUDE.md, invariant 3).
+- **Not measured**: a chip inside a table header's 50% `--muted` wash and inside a selected cell's
+  10% `--primary` wash (the label is still `--foreground` on the chip's opaque `--muted`; the fill is
+  not read against those grounds), and the browser's own selection over a chip.
+- **A bundler that resolves every `import()` specifier** while it builds needs `@tiptap/suggestion`
+  and `@tiptap/pm` for the typed trigger, as it does for mentions, even for an editor that turns the
+  trigger off.
+- **The chip is written as `{{token}}` by a serializer wrap.** ProseMirror's `renderSpec` reads a
+  string as a tag name, so the node cannot render its token as text through `renderHTML`; the node
+  wraps the schema's cached DOM serializer instead (`mergeFieldRuntime`, `writeAsText`). A library
+  release that changes how that cache is built would bring back the `<span data-type="merge-field">`
+  fallback in `getHTML()` and on the clipboard, which the copy and seed cases would catch.
+- **A focus that a toolbar menu row's `run` moves** is noted on `focusin` while `run` runs and given
+  back as the menu closes, because the open menu holds the focus inside itself. A `run` that moves
+  the focus later, after a `setTimeout` say, sees the text focused first.
+- **One React playground case timed out once under a full parallel run**, the code editor page's
+  "lists the job card's three problems under its editor" (5.7s); it passed when run alone.
+  Nothing in this slice touches that page.
