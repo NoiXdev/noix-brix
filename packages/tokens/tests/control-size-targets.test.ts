@@ -198,6 +198,12 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // mark-all button has no slot of its own (its markup is pinned), so it is reached from the
     // panel by its test id.
     "[data-slot='notification-list-trigger']": { width: true },
+    // The task list (stage 12, T4): a row action 48 x 48, the head's actions, a group's Show all
+    // and the tray's trigger at least 48px high (their width is their label's).
+    "[data-slot='task-list-action']": { width: true },
+    "[data-slot='task-list-head-action']": {},
+    "[data-slot='task-list-group-more']": {},
+    "[data-slot='task-tray-trigger']": {},
     "[data-slot='notification-chip']": {},
     [NOTIFICATION_READ_ALL]: {},
     "[data-slot='notification-retry']": {},
@@ -467,6 +473,15 @@ const NOT_A_TARGET = new Set([
     "[data-slot='notification-list-after'] > h3",
     // The bell's marker, a dot that is read, not pressed.
     "[data-slot='notification-list-marker']",
+    // The task list's type, a row's padding, its name, readout, second line and error, and a row
+    // action's glyph: read, not pressed.
+    "[data-slot='task-list']",
+    "[data-slot='task-list-item']",
+    "[data-slot='task-list-name']",
+    "[data-slot='task-list-readout']",
+    "[data-slot='task-list'] [data-slot='progress-bar-detail']",
+    "[data-slot='task-list-error']",
+    "[data-slot='task-list-action'] > svg",
     // The month navigator's width, its week column, its title, a mark's dot and a day's number:
     // read, not pressed.
     "[data-slot='month-navigator']",
@@ -795,6 +810,29 @@ describe('touch hit targets', () => {
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }
+    });
+
+    it("draws the task list at the page's sizes", () => {
+        const size = (selector: string, property: string) =>
+            px(declared.get(selector)!.get(property));
+        expect(size("[data-slot='task-list']", 'font-size')).toBe(18);
+        expect(size("[data-slot='task-list-name']", 'font-size')).toBe(18);
+        expect(size("[data-slot='task-list-item']", 'padding-block')).toBe(12);
+        for (const read of [
+            "[data-slot='task-list-readout']",
+            "[data-slot='task-list'] [data-slot='progress-bar-detail']",
+            "[data-slot='task-list-error']",
+        ]) {
+            expect(size(read, 'font-size'), read).toBe(14);
+        }
+        expect(size("[data-slot='task-list-action']", 'border-radius')).toBe(12);
+        expect(size("[data-slot='task-list-action'] > svg", 'width')).toBe(18);
+        expect(size("[data-slot='task-list-action'] > svg", 'height')).toBe(18);
+        expect(size("[data-slot='task-list-head-action']", 'font-size')).toBe(16);
+        expect(size("[data-slot='task-list-group-more']", 'font-size')).toBe(16);
+        expect(declared.get("[data-slot='task-list-group-more']")!.get('display')).toBe('flex');
+        expect(size("[data-slot='task-tray-trigger']", 'font-size')).toBe(18);
+        expect(size("[data-slot='task-tray-trigger']", 'border-radius')).toBe(12);
     });
 
     it("draws the notification list's glyphs at the page's sizes and wraps its head", () => {

@@ -646,7 +646,7 @@
       "on": "--accent",
       "over": "--accent",
       "min": 4.5,
-      "site": "chip/Chip.vue — a hovered toggle chip: --foreground on the --accent hover fill"
+      "site": "chip/Chip.vue — a hovered toggle chip: --foreground on the --accent hover fill; task-list/TaskTray.vue — the trigger's summary, hovered or open"
     },
     {
       "text": "--code-foreground",
@@ -667,7 +667,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel"
     },
     {
       "text": "--accent-foreground",
@@ -681,7 +681,7 @@
       "on": "--destructive",
       "over": "--destructive",
       "min": 4.5,
-      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number"
+      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger"
     },
     {
       "text": "--primary",
@@ -718,7 +718,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel; task-list/TaskList.vue — a failed task's state word and its error line on the panel"
     },
     {
       "text": "--primary-on-wash",
@@ -842,7 +842,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry; notification-list/ — the error line's Try again, plain on the panel"
+      "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry; notification-list/ — the error line's Try again, plain on the panel; task-list/TaskList.vue — the head's actions and a group's Show all, plain on the panel"
     },
     {
       "text": "--primary",
@@ -1026,7 +1026,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel"
     },
     {
       "text": "--foreground",
@@ -1561,7 +1561,7 @@
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; task-list/TaskList.vue — a row's kind glyph and a resting action's glyph on the panel"
     },
     {
       "ink": "--border",
@@ -1585,7 +1585,7 @@
       "ink": "--ring",
       "against": "--accent",
       "min": 3,
-      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill",
+      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill; task-list/TaskList.vue — the same inset ring on a hovered and focused action, which travels with the owner's ring bundle",
       "enforced": false,
       "why": "The command palette's chosen row takes the listbox recipe's inset `--ring` over its `--accent` fill, as every other listbox does. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. It is the same reading and the same cause as the navigation row's ring on its filled row (the `--ring` against `--sidebar-accent` entry, and the navigation-ring palette decision in CLAUDE.md's invariant 3), because noix light binds `--accent` and `--sidebar-accent` alike, so it travels with that decision rather than being closed here. The ring is a second cue on that row: the `--accent` wash and its gated `--accent-foreground` ink mark the chosen row as well.",
       "recorded": [2.9, 10.22]
@@ -1622,13 +1622,13 @@
       "ink": "--muted-foreground",
       "against": "--accent",
       "min": 3,
-      "site": "multi-select/MultiSelect.vue — the empty option box on the highlighted row, read against its --accent fill; 4.35 at worst, kingfisher light"
+      "site": "multi-select/MultiSelect.vue — the empty option box on the highlighted row, read against its --accent fill; 4.35 at worst, kingfisher light; task-list/TaskTray.vue — the trigger's glyph, hovered or open"
     },
     {
       "ink": "--primary",
       "against": "--accent",
       "min": 3,
-      "site": "multi-select/MultiSelect.vue — the ticked option box on the highlighted row, read against its --accent fill; 5.11 at worst, noix light"
+      "site": "multi-select/MultiSelect.vue — the ticked option box on the highlighted row, read against its --accent fill; 5.11 at worst, noix light; task-list/ — the head's actions and a group's Show all under the pointer, and the summary bar's default fill on the hovered or open trigger"
     },
     {
       "ink": "--warning",
@@ -1872,7 +1872,7 @@
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel"
     },
     {
       "ink": "--ring",
@@ -1884,7 +1884,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap"
     },
     {
       "ink": "--muted",
@@ -2032,6 +2032,30 @@
       "against": "--popover",
       "min": 3,
       "site": "numeric-keypad/ — a pressed key's --foreground fill, the press feedback itself, read against a popover beyond its 12px gap; 19.80 17.16 17.80 14.11 17.39 14.59 in house order, 14.11 at worst (graphite dark), the card's figures because the shipped themes bind --popover to --card"
+    },
+    {
+      "ink": "--success",
+      "against": "--accent",
+      "min": 3,
+      "site": "task-list/TaskTray.vue — the summary bar's fill on the trigger's --accent, hovered or open, once every task is done"
+    },
+    {
+      "ink": "--warning",
+      "against": "--accent",
+      "min": 3,
+      "site": "task-list/TaskTray.vue — the summary bar's fill on the trigger's --accent, hovered or open, once every task is done and one carries the warning tone"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--accent",
+      "min": 3,
+      "site": "task-list/TaskTray.vue — the summary bar's fill on the trigger's --accent, hovered or open, once nothing is left and a task failed"
+    },
+    {
+      "ink": "--foreground",
+      "against": "--accent",
+      "min": 3,
+      "site": "task-list/TaskList.vue — a row action's glyph under the pointer, on its --accent fill; task-list/TaskTray.vue — the trigger's text, hovered or open, read as a shape"
     }
   ]
 }

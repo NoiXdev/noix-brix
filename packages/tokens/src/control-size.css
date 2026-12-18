@@ -1079,6 +1079,55 @@
     height: 1.875rem;
 }
 
+/* ---- The task list -------------------------------------------------------------------
+   Stage 12's approved page (T4). The list's type is 18px and a task's name 18px, a row's padding
+   12px on the block axis; its readout, second line and error 14px. A row action is 48 x 48 with a
+   12px radius and an 18px glyph; the head's actions and a group's Show all are at least 48px high
+   with 16px type; the tray's trigger is at least 48px high with 18px type and a 12px radius. The
+   list is reached wherever it is drawn, in the tray's portalled panel or docked by the caller. The
+   rings stay inset. */
+[data-brix-control-size='touch'] [data-slot='task-list'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-item'] {
+    padding-block: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-name'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-readout'],
+[data-brix-control-size='touch'] [data-slot='task-list'] [data-slot='progress-bar-detail'],
+[data-brix-control-size='touch'] [data-slot='task-list-error'] {
+    font-size: 0.875rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-action'] {
+    min-width: 3rem;
+    min-height: 3rem;
+    border-radius: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-action'] > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='task-list-head-action'],
+[data-brix-control-size='touch'] [data-slot='task-list-group-more'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 0.875rem;
+    font-size: 1rem;
+}
+/* Show all keeps the whole row: a block-level flex box, where the head's actions are inline. */
+[data-brix-control-size='touch'] [data-slot='task-list-group-more'] {
+    display: flex;
+}
+[data-brix-control-size='touch'] [data-slot='task-tray-trigger'] {
+    min-height: 3rem;
+    padding-inline: 0.875rem;
+    font-size: 1.125rem;
+    border-radius: 0.75rem;
+}
+
 /* ---- Beside a page density: touch wins the size ------------------------------
    Under the touch size no control's height, type or hit area is reduced by either density
    axis; density keeps what it does to the spacing between things (section padding, gaps, the

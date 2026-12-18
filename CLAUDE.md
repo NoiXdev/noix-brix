@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **102** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **106** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -837,6 +837,24 @@ word, `--background` on `--foreground`, OK's word and its busy spinner (`--prima
 and against `--primary`), OK's `--primary` shape and a key's focus ring against the page, a card and
 a popover. Figures are the gate's own, pair path for the pair and indicator path for the
 indicators, in all three themes and both dark preludes.
+
+**The progress bar arrived with no entry either**: it draws the meter's track, fills, label, readout
+and share on the same grounds, and every entry that names the meter's part names the progress bar's.
+
+**Four indicators arrived with the task tray**, the hundred-and-third to the hundred-and-sixth
+of `indicators`, all enforced at 3:1 and read against `--accent`, the fill the tray's trigger
+takes under the pointer and while its panel is open: the summary bar's fill once every task is done
+(`--success`, 5.03 7.86 4.80 6.93 4.84 7.04 in house order), once one of them carries the warning
+tone (`--warning`, 4.60 8.11 4.40 7.14 4.43 7.26) and once a task failed (`--destructive`, 4.50 5.26
+5.75 4.64 5.02 5.40), and a row action's glyph under the pointer on that fill (`--foreground`, 18.15
+14.48 15.58 11.22 15.35 11.50), graphite light and graphite dark the thinnest. Everything else the
+task list and the tray read by was an entry already and names them as a site: the inks on
+`--popover`, the failure count's `--background` on a solid `--destructive`, the trigger's
+`--foreground` on `--accent`, `--primary` and `--muted-foreground` against `--accent`,
+`--muted-foreground` against `--popover`, `--ring` against the page and a popover, and the recorded
+`--ring` against `--accent` (2.90 in noix light, the owner's ring bundle). The summary bar's
+`--muted` track on the trigger's `--accent` is no entry (`docs/residuals.md`). Figures are the
+gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
