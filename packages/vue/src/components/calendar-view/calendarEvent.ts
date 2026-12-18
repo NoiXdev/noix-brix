@@ -1,4 +1,4 @@
-import type { CustomTone, StateTone } from '../badge';
+import type { ColourTone, CustomTone, StateTone } from '../badge';
 
 /** One event the calendar draws; the caller's data, read and never changed. */
 export interface CalendarEvent {
@@ -10,8 +10,18 @@ export interface CalendarEvent {
     /** Written as text, never as markup. */
     title: string;
     allDay?: boolean;
-    /** A state tone, or a consumer's `{ wash, ink }` pair; neutral when not given. */
-    tone?: StateTone | CustomTone;
+    /**
+     * A state tone, a consumer's `{ wash, ink }` pair, or a colour, `{ colour: '#00c737' }` (hex,
+     * `rgb()`, `oklch()` or `oklab()`), or a tone derived from one ahead; neutral when not given.
+     * A colour is drawn as its 10% wash under an ink derived from it, with a dot and a start edge
+     * in its derived mark, in light and in dark (`@noix-dev/brix-tokens/tone`). The category's word
+     * belongs in `status`, which is read as part of the event's name; the colour is never
+     * announced. A near-black or blue wash is invisible on a dark page (1.00–1.01), so such a bar
+     * is drawn there by its ink and its edge. The inset focus ring on a colour's wash over a card
+     * is under 3:1 in noix light for some colours (2.68–2.99), recorded with the owner's ring
+     * decision. A tone that cannot be used draws neutral and is said once in development.
+     */
+    tone?: StateTone | CustomTone | ColourTone;
     /** The caller's word for the event's state, read as part of its name. */
     status?: string;
 }

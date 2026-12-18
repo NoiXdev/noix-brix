@@ -121,6 +121,7 @@ import {
     allDayRowTracks,
     hoursHeadHeight,
     toneInk,
+    ownsStyle,
     toneParts,
 } from './calendarClasses';
 
@@ -383,7 +384,7 @@ const EventButton = memo(function EventButton({
                 <>
                     <span
                         className={cn(CALENDAR_DOT, tone.dot)}
-                        style={tone.name === 'custom' ? (tone.style as CSSProperties) : undefined}
+                        style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
                     />
                     <span className={CALENDAR_TIME}>{time}</span>
                     <span className={CALENDAR_LABEL}>{title}</span>
@@ -456,7 +457,7 @@ function ListRow({
         >
             <span
                 className={cn(CALENDAR_DOT, tone.dot)}
-                style={tone.name === 'custom' ? (tone.style as CSSProperties) : undefined}
+                style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
             />
             <span className={CALENDAR_TIME}>{calendarEventTime(event, text, allDay)}</span>
             <span className={CALENDAR_LABEL}>
@@ -1372,7 +1373,7 @@ export function CalendarView({
                                                 <span
                                                     className={cn(CALENDAR_AGENDA_DOT, tone.dot)}
                                                     style={
-                                                        tone.name === 'custom'
+                                                        ownsStyle(tone.name)
                                                             ? (tone.style as CSSProperties)
                                                             : undefined
                                                     }

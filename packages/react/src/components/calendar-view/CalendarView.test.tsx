@@ -1,15 +1,22 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 import { LinkDoorProvider } from '../../linkDoor';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import {
+    CALENDAR_AGENDA_DOT,
     CALENDAR_BLOCK_TITLE,
     CALENDAR_DAY_ALL,
     CALENDAR_DOT,
+    CALENDAR_EDGE,
     CALENDAR_LABEL,
+    CALENDAR_RUN_ON_TITLE,
     toneParts,
+    type CalendarTone,
 } from './calendarClasses';
+import { colourToneClasses, type StateTone } from '../badge';
+import { resetToneColourForTests } from '../../lib/toneColour';
 import type { CalendarEvent, CalendarEventScope } from './calendarEvent';
 
 afterEach(cleanup);
@@ -1352,5 +1359,177 @@ describe('CalendarView, event links', () => {
         expect(row.getAttribute('type')).toBe('button');
         fireEvent.click(row);
         expect(onEventOpen).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('CalendarView colour tones', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+        resetToneColourForTests();
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        warn.mockRestore();
+    });
+    const GREEN = { colour: '#00c737' };
+    const green = toneFromColour('#00c737', { grounds: toneGrounds() });
+    const MARKS = {
+        '--brix-tone-mark': green.light.mark,
+        '--brix-tone-mark-dark': green.dark.mark,
+    };
+    const styleOf = (el: Element) => (el as HTMLElement).style;
+    const expectMarks = (el: Element) => {
+        for (const [name, value] of Object.entries(MARKS)) {
+            expect(styleOf(el).getPropertyValue(name)).toBe(value);
+        }
+    };
+    /** The first element under `root` whose class list holds `token`. */
+    const classed = (root: Element, token: string): Element => {
+        const found = [...root.querySelectorAll('*')].find((el) => el.classList.contains(token));
+        expect(found).toBeDefined();
+        return found!;
+    };
+    const expectTokens = (el: Element, classes: string) => {
+        for (const cls of classes.split(' ')) expect(el.classList).toContain(cls);
+    };
+    const coloured = (tones: Record<string, unknown>): CalendarEvent[] => [
+        ...events.map((event) =>
+            event.id in tones ? { ...event, tone: tones[event.id] as CalendarTone } : event,
+        ),
+        {
+            id: 'rental',
+            title: 'Rental bikes out',
+            start: '2026-12-16',
+            end: '2026-12-17',
+            allDay: true,
+            tone: GREEN,
+        },
+    ];
+
+    it('writes both edge properties for every kind of tone', () => {
+        const EDGE: Record<StateTone, string> = {
+            neutral: 'var(--muted-foreground)',
+            info: 'var(--info, var(--primary))',
+            success: 'var(--success)',
+            warning: 'var(--warning)',
+            danger: 'var(--destructive)',
+        };
+        for (const [name, role] of Object.entries(EDGE)) {
+            const style = toneParts(name as StateTone).style;
+            expect(style['--brix-tone-edge']).toBe(role);
+            expect(style['--brix-tone-edge-dark']).toBe(role);
+        }
+        const pair = toneParts({ wash: '--rental', ink: '--rental-on-wash' }).style;
+        expect(pair['--brix-tone-edge']).toBe('var(--rental)');
+        expect(pair['--brix-tone-edge-dark']).toBe('var(--rental)');
+        const nearBlack = toneFromColour('#14161a', { grounds: toneGrounds() });
+        const colour = toneParts({ colour: '#14161a' }).style;
+        expect(colour['--brix-tone-edge']).toBe(nearBlack.light.mark);
+        expect(colour['--brix-tone-edge-dark']).toBe(nearBlack.dark.mark);
+        expect(nearBlack.dark.mark).not.toBe(nearBlack.light.mark);
+        const derived = toneParts(nearBlack).style;
+        expect(derived['--brix-tone-edge-dark']).toBe(nearBlack.dark.mark);
+        for (const none of [undefined, 'bogus']) {
+            const style = toneParts(none as CalendarTone | undefined).style;
+            expect(style['--brix-tone-edge']).toBe(EDGE.neutral);
+            expect(style['--brix-tone-edge-dark']).toBe(EDGE.neutral);
+        }
+    });
+
+    it('draws a colour bar with its wash, its ink in both modes and its edge', () => {
+        draw({ events: coloured({}) });
+        const pieces = eventsOf('rental');
+        expect(pieces).toHaveLength(2);
+        expect(pieces.map((p) => p.getAttribute('data-tone'))).toEqual(['colour', 'colour']);
+        expectTokens(pieces[0]!, CALENDAR_EDGE);
+        expectTokens(pieces[0]!, colourToneClasses.tone);
+        expect(pieces[1]!.classList).not.toContain('border-s-(color:--brix-tone-edge)');
+        const style = styleOf(pieces[0]!);
+        expect(style.getPropertyValue('--brix-tone-edge')).toBe(green.light.mark);
+        expect(style.getPropertyValue('--brix-tone-edge-dark')).toBe(green.dark.mark);
+        expect(style.getPropertyValue('--brix-tone-ink')).toBe(green.light.ink);
+        expect(style.getPropertyValue('--brix-tone-ink-dark')).toBe(green.dark.ink);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('colours a timed row\'s dot, a "+n more" row\'s dot and an agenda dot from a colour tone', async () => {
+        draw({ events: coloured({ service: GREEN, fitting: GREEN }) });
+        const rowDot = classed(eventsOf('service')[0]!, 'size-[7px]');
+        expectTokens(rowDot, `${CALENDAR_DOT} ${colourToneClasses.dot}`);
+        expectMarks(rowDot);
+        // A state tone's dot at the same site carries no style of its own.
+        expect(classed(eventsOf('jan')[0]!, 'size-[7px]').getAttribute('style')).toBeNull();
+        const more = cell('2026-12-09').querySelector<HTMLElement>(
+            '[data-slot="calendar-view-more"]',
+        )!;
+        act(() => more.focus());
+        fireEvent.click(more);
+        await settle();
+        const panel = document.querySelector('[data-slot="popover-panel"]')!;
+        const moreDot = classed(panel.querySelector('[data-event="fitting"]')!, 'size-[7px]');
+        expectTokens(moreDot, colourToneClasses.dot);
+        expectMarks(moreDot);
+        const wheelDot = classed(panel.querySelector('[data-event="wheel"]')!, 'size-[7px]');
+        expect(wheelDot.getAttribute('style')).toBeNull();
+        cleanup();
+        draw({ view: 'agenda', events: coloured({ wheel: GREEN }) });
+        const dotToken = CALENDAR_AGENDA_DOT.split(' ')[0]!;
+        const agendaDot = classed(eventsOf('wheel')[0]!, dotToken);
+        expectTokens(agendaDot, colourToneClasses.dot);
+        expectMarks(agendaDot);
+        expect(classed(eventsOf('visit')[0]!, dotToken).getAttribute('style')).toBeNull();
+    });
+
+    it('draws a colour week block with the ink in its title and time', () => {
+        draw({ view: 'week', hours: [8, 15], events: coloured({ wheel: GREEN }) });
+        const block = eventsOf('wheel')[0]!;
+        expect(block.getAttribute('data-kind')).toBe('block');
+        expectTokens(block, colourToneClasses.tone);
+        expect(styleOf(block).getPropertyValue('--brix-tone-ink')).toBe(green.light.ink);
+        expect(styleOf(block).getPropertyValue('--brix-tone-ink-dark')).toBe(green.dark.ink);
+        // The title and the time set no ink of their own: they take the block's, in both modes.
+        expect(classed(block, 'font-bold').getAttribute('class')).toBe(CALENDAR_BLOCK_TITLE);
+        cleanup();
+        // A run-on bar title in the week draws both inks.
+        draw({ view: 'week', date: '2026-12-16', events: coloured({}) });
+        const runOn = [...document.querySelectorAll('span')].find(
+            (span) =>
+                span.classList.contains(CALENDAR_RUN_ON_TITLE.split(' ')[0]!) &&
+                span.textContent === 'Rental bikes out',
+        );
+        expect(runOn).toBeDefined();
+        expect(runOn!.classList).toContain('text-(color:--brix-tone-ink)');
+        expect(runOn!.classList).toContain('dark:text-(color:--brix-tone-ink-dark)');
+        expect(styleOf(runOn!).getPropertyValue('--brix-tone-ink-dark')).toBe(green.dark.ink);
+    });
+
+    it('warns once for a refused tone and draws neutral', () => {
+        const refused: [unknown, string][] = [
+            [
+                { colour: '#fde68a80' },
+                '[brix] CalendarView: the tone colour "#fde68a80" was not used: it is ' +
+                    'translucent, and a tone is derived from an opaque colour. The event is drawn ' +
+                    'in the neutral tone.',
+            ],
+            [
+                { wash: 'service', ink: '--x' },
+                '[brix] CalendarView: the tone { wash: "service", ink: "--x" } was not used: a ' +
+                    'consumer pair names two custom properties starting with "--". The event is ' +
+                    'drawn in the neutral tone.',
+            ],
+        ];
+        for (const [tone, message] of refused) {
+            warn.mockClear();
+            draw({ events: coloured({ jan: tone }) });
+            expect(eventsOf('jan')[0]!.getAttribute('data-tone')).toBe('neutral');
+            cleanup();
+            draw({ events: coloured({ jan: tone }) });
+            cleanup();
+            const calls = warn.mock.calls.filter((call: unknown[]) =>
+                String(call[0]).includes('CalendarView'),
+            );
+            expect(calls).toHaveLength(1);
+            expect(calls[0]![0]).toBe(message);
+        }
     });
 });

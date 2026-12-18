@@ -2,7 +2,24 @@
  * The calendar view's class strings, as the approved page draws them (`stage-3a-data-views.html`,
  * "CalendarView", month B). The React package restates every string unchanged.
  */
-import { stateToneClasses, stateToneDotClasses, customToneClasses, type StateTone } from '../badge';
+import {
+    colourToneClasses,
+    customToneClasses,
+    stateToneClasses,
+    stateToneDotClasses,
+    type ColourTone,
+    type CustomTone,
+    type StateTone,
+} from '../badge';
+import {
+    colourToneStyle,
+    isColourTone,
+    isDerivedTone,
+    isPairShaped,
+    resolveColourTone,
+    warnRejectedPair,
+    warnUnknownTone,
+} from '../../lib/toneColour';
 
 /** The root: the toolbar above the view. */
 export const CALENDAR_ROOT = 'flex flex-col gap-3';
@@ -83,10 +100,12 @@ export const CALENDAR_BAR =
     'relative my-px flex min-h-[18px] min-w-0 items-center rounded px-1.5 text-start text-[11.5px] leading-[18px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /**
- * The 3px start edge, in the tone's role, on the day the event begins. A border takes room, so the
- * padding gives the 3px back and the text stands where the page's inset edge leaves it.
+ * The 3px start edge, in the tone's role, on the day the event begins, with a value of its own in
+ * dark: a colour tone's edge is its derived mark, which differs by mode. A border takes room, so
+ * the padding gives the 3px back and the text stands where the page's inset edge leaves it.
  */
-export const CALENDAR_EDGE = 'border-s-3 border-s-(color:--brix-tone-edge) ps-[3px]';
+export const CALENDAR_EDGE =
+    'border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]';
 
 /** A piece that goes on from the day before or into the day after. */
 export const CALENDAR_BAR_FROM = 'rounded-s-none';
@@ -247,39 +266,78 @@ const EDGE_ROLE: Record<StateTone, string> = {
     danger: 'var(--destructive)',
 };
 
-/** A caller's tone as the calendar draws it: a state tone or the badge's consumer pair. */
-export type CalendarTone = StateTone | { wash: string; ink: string };
+/** A caller's tone as the calendar draws it: a state tone, the badge's consumer pair or a colour. */
+export type CalendarTone = StateTone | CustomTone | ColourTone;
 
 const ROLE = /^--[\w-]+$/;
 
-/** The wash and ink, the dot and the edge of an event's tone; `neutral` when none is usable. */
-export function toneParts(tone: CalendarTone | undefined): {
+/** Whether a part of this tone carries an inline style of its own (a dot, besides the box). */
+export function ownsStyle(name: string): boolean {
+    return name === 'custom' || name === 'colour';
+}
+
+/**
+ * The wash and ink, the dot and the edge of an event's tone; `neutral` when none is usable. Every
+ * path writes the edge for both modes: a state tone its role twice, a pair its wash twice, a colour
+ * its light and its dark mark. An object is read in this order: a derived tone (with `light` and
+ * `dark`), a pair (with `ink`), a colour (with `colour`). A tone that cannot be used is said once
+ * in development; `undefined` and `null` are no tone and are not.
+ */
+export function toneParts(tone: CalendarTone | null | undefined): {
     name: string;
     wash: string;
     dot: string;
     style: Record<string, string>;
 } {
-    if (
-        typeof tone === 'object' &&
-        tone !== null &&
-        typeof tone.wash === 'string' &&
-        typeof tone.ink === 'string' &&
-        ROLE.test(tone.wash) &&
-        ROLE.test(tone.ink)
-    ) {
+    if (tone === undefined || tone === null) return stateParts('neutral');
+    if (typeof tone === 'string') {
+        if (Object.hasOwn(stateToneClasses, tone)) return stateParts(tone);
+        warnUnknownTone('CalendarView', tone);
+        return stateParts('neutral');
+    }
+    if (typeof tone !== 'object') {
+        warnUnknownTone('CalendarView', tone);
+        return stateParts('neutral');
+    }
+    if (isDerivedTone(tone) || (!isPairShaped(tone) && isColourTone(tone))) {
+        const derived = resolveColourTone(tone, 'CalendarView');
+        if (derived === null) return stateParts('neutral');
         return {
-            name: 'custom',
-            wash: customToneClasses.tone,
-            dot: customToneClasses.dot,
+            name: 'colour',
+            wash: colourToneClasses.tone,
+            dot: colourToneClasses.dot,
             style: {
-                '--brix-tone-wash': `var(${tone.wash})`,
-                '--brix-tone-ink': `var(${tone.ink})`,
-                '--brix-tone-edge': `var(${tone.wash})`,
+                ...colourToneStyle(derived),
+                '--brix-tone-edge': derived.light.mark,
+                '--brix-tone-edge-dark': derived.dark.mark,
             },
         };
     }
-    if (typeof tone === 'string' && Object.hasOwn(stateToneClasses, tone)) return stateParts(tone);
-    return stateParts('neutral');
+    if (!isPairShaped(tone)) {
+        warnUnknownTone('CalendarView', tone);
+        return stateParts('neutral');
+    }
+    const { wash, ink } = tone as { wash?: unknown; ink?: unknown };
+    if (
+        typeof wash !== 'string' ||
+        typeof ink !== 'string' ||
+        !ROLE.test(wash) ||
+        !ROLE.test(ink)
+    ) {
+        warnRejectedPair('CalendarView', tone);
+        return stateParts('neutral');
+    }
+    return {
+        name: 'custom',
+        wash: customToneClasses.tone,
+        dot: customToneClasses.dot,
+        style: {
+            '--brix-tone-wash': `var(${wash})`,
+            '--brix-tone-ink': `var(${ink})`,
+            '--brix-tone-edge': `var(${wash})`,
+            '--brix-tone-edge-dark': `var(${wash})`,
+        },
+    };
 }
 
 function stateParts(name: StateTone): {
@@ -292,6 +350,6 @@ function stateParts(name: StateTone): {
         name,
         wash: stateToneClasses[name],
         dot: stateToneDotClasses[name],
-        style: { '--brix-tone-edge': EDGE_ROLE[name] },
+        style: { '--brix-tone-edge': EDGE_ROLE[name], '--brix-tone-edge-dark': EDGE_ROLE[name] },
     };
 }

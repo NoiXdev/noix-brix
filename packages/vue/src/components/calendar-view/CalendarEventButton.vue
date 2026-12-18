@@ -20,6 +20,7 @@ import {
     CALENDAR_ROW,
     CALENDAR_TIME,
     leadWidth,
+    ownsStyle,
     toneParts,
 } from './calendarClasses';
 
@@ -189,7 +190,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template v-if="kind === 'timed'">
             <span
                 :class="cn(CALENDAR_DOT, tone.dot)"
-                :style="tone.name === 'custom' ? tone.style : undefined"
+                :style="ownsStyle(tone.name) ? tone.style : undefined"
             />
             <span :class="CALENDAR_TIME">{{ time }}</span>
             <span :class="CALENDAR_LABEL"

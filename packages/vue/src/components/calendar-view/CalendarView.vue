@@ -112,6 +112,7 @@ import {
     allDayRowTracks,
     hoursHeadHeight,
     toneInk,
+    ownsStyle,
     toneParts,
 } from './calendarClasses';
 
@@ -909,7 +910,7 @@ const emptyText = computed(() =>
                                         <span
                                             :class="cn(CALENDAR_DOT, toneParts(item.tone).dot)"
                                             :style="
-                                                toneParts(item.tone).name === 'custom'
+                                                ownsStyle(toneParts(item.tone).name)
                                                     ? toneParts(item.tone).style
                                                     : undefined
                                             "
@@ -1128,7 +1129,7 @@ const emptyText = computed(() =>
                             <span
                                 :class="cn(CALENDAR_AGENDA_DOT, toneParts(event.tone).dot)"
                                 :style="
-                                    toneParts(event.tone).name === 'custom'
+                                    ownsStyle(toneParts(event.tone).name)
                                         ? toneParts(event.tone).style
                                         : undefined
                                 "
