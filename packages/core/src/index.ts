@@ -126,6 +126,7 @@ export * from './relativeTime';
 export * from './reorder';
 export * from './richEditorFeatures';
 export * from './rowDrafts';
+export * from './rowErrors';
 export * from './rowMenu';
 export * from './saveTextFile';
 export * from './searchFold';
