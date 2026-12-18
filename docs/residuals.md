@@ -6726,3 +6726,21 @@ has not been seen:
   `announce` stays silent if its value starts again from 0, because `announceDue` measures from the
   percent at the last announcement. A caller that reuses one bar for a second run toggles
   `announce` or keys the bar on the run.
+
+## Task list: what no screen reader and no browser has seen, and what is left
+
+- **Outcomes not heard in VoiceOver or NVDA**: the list's status line, the tray's own status line
+  while its panel is shut, and a row's state word and value text.
+- **Not seen in a browser**: the tray's panel above a status bar at a 360px width (the panel's
+  height is capped by the shell's available height at the small breakpoint), the touch-size rows
+  and actions, the sticky group headings while the region scrolls, and the self-clearing hold under
+  a real pointer. Nothing was seen in Safari or Firefox.
+- **The summary bar's track vanishes on the hovered or open trigger's `--accent`** (1.00 to 1.09):
+  recorded on the approved page, not entered in the contract. The fill, enforced against `--accent`,
+  and the text still read; only the empty part is lost.
+- **A hovered and focused action draws its ring on `--accent`**, the recorded `--ring` entry at
+  2.90 in noix light, under 3:1, which travels with the owner's ring bundle (CLAUDE.md).
+- **The sticky group heading is opaque `--popover`**, which assumes the list sits on `--popover`: a
+  caller that docks a grouped list on a card sees a popover-coloured band under each heading (the
+  shipped themes bind the two to one value today).
+- **No virtualisation**: a very long list draws every row of an expanded group.

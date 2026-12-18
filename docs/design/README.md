@@ -7028,7 +7028,7 @@ badge on the hovered or open trigger, 4.02 to 4.88, under 4.5 in kingfisher ligh
 and noix light, which the solid count replaces.
 
 **What the shipped parts do differently from the page:** recorded in "Stage 12: progress bar and
-task list, as built" below, as each part lands.
+task list, as built" below. **Status: built** (the bar's VoiceOver and NVDA hearing is still open).
 
 ## Stage 12: drag and drop across families (`stage-12-drag-and-drop.html`, 2026-12-18)
 
@@ -7555,7 +7555,7 @@ says none of it:
 
 ## Stage 12: progress bar and task list, as built (`stage-12-progress-and-transfers.html`, 2026-12-18)
 
-**Status: Part 1 built in both packages on 2026-12-18** (the task list and the tray follow): a new
+**Status: built in both packages on 2026-12-18**, Part 1 then Part 2 (below): a new
 family, `progress-bar`, with `ProgressBar` in the barrel of both packages. The track is
 `role="progressbar"`, named by `label` or, without one, by a caller's `aria-label` or
 `aria-labelledby`, which land on the track and not the root; `aria-valuenow` is the whole percent
@@ -7610,3 +7610,66 @@ the readout's three places and the small size, a table whose bars are named by t
 row drawn hovered with `bg-muted/50`, one chosen with the table's `data-state="selected"`), list rows
 with `w-40` bars, the sweep, and a bar with `announce` that a button advances. The reduced form of
 the sweep is the system setting; the page has no switch for it.
+
+### Part 2: the task list and the tray, as built
+
+**Status: built in both packages on 2026-12-18**: a new family, `task-list`, with `TaskList` and
+`TaskTray` and the type `TaskItem` in the barrel of both packages (`task-list/tasks.ts`, because
+`TaskItem.tone` is the badge's `StateTone`; core's `tasks.ts` works on the state alone, settled 6).
+Core decides what both packages draw: `taskSummary` (settled 7), `taskActions` (settled 10),
+`taskStateTone` and `taskGroups` (settled 12) and `taskOutcome` (settled 15). The rows take the
+progress bar (`ProgressBar`, `size="sm"`), and the tray's summary bar the meter's track and fill
+strings and the progress bar's `PROGRESS_BAR_SWEEP`, which `TaskTray.test.*` holds because
+`pnpm parity:check` does not follow another directory's constants. `CircleStopIcon` is new in the
+icon set, the page's stop glyph for Cancel.
+
+The settled decisions as built, in both packages: the trigger's text, its name with the failures
+and the solid failure badge (`--background` on `--destructive`, `aria-hidden`; settled 7 and 8); the
+head's label and muted count, Cancel all and Clear finished drawn only for their listener and their
+states (settled 9); up to two actions per row by state, each drawn only for its listener (settled
+10); focus kept on a position and handed to the next row, the previous one, the panel or the list's
+`tabindex="-1"` root when a row leaves (settled 11); the state word's tone, the readout split on
+`' · '` into unbroken parts, and the four groups in fixed order, empty ones not drawn (settled 12);
+the scrolling region and its sticky heading at `z-10` only with `grouped` (settled 13, ADR 0018);
+`clearDoneAfter`, once per id, held under the pointer and focus and restarted with at least 1000 ms,
+never for failed or cancelled tasks, cleared on unmount (settled 14); one outcome per change in the
+list's status line, nothing at mount, cancelled never spoken (settled 15); the tray's own status
+line while its panel is shut (settled 16); and the panel shut when the trigger stops being drawn
+(settled 17).
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **The tray's panel is named by its trigger, not by the list's head** (the plan's code-wins item
+  1): `PopoverPanel` names its panel after the trigger and has no label of its own. The list's `ul`
+  is named by the head (or a group's heading).
+- **A task action is the notification list's ink, hover and inset ring on the page's 32px square**
+  (`inline-grid size-8 place-items-center rounded-md`; code-wins item 3), not the notification list's
+  unboxed `px-3 text-xs` text button.
+- **`task-tray-status` is a slot the page does not name** (settled 16): a visually hidden
+  `role="status"` outside the panel, filled only while the panel is shut and emptied when it opens,
+  because the list's own status line exists only while the panel does.
+- **`data-slot="task-tray"` is the panel content's own `div`**, inside the shell's
+  `popover-panel`, because the shell draws no element of the family's; the arrow keys are bound
+  there.
+- **ArrowDown and ArrowUp move through the panel's controls and wrap** (`movePanelFocus`); Tab is
+  the shell's focus loop, and the tray does not close on Tab.
+- **The summary bar draws no fill at `summaryValue` 0**, as the progress bar's empty track does;
+  with nothing left it is full in the outcome's tone (success, warning, danger).
+- **The docked panel is left to the caller** (decision 6): the playground pages draw a region of
+  their own on `--popover` around a `TaskList`, which keeps its head.
+- **At the touch size** (`control-size.css`, "The task list") an action is at least 48px with an
+  18px glyph and a 12px radius, a head action and a group's Show all at least 48px tall, Show all a
+  flex row so its text stays centred, and the trigger at least 48px tall with 18px text. Each is a
+  minimum, which `control-size-targets.test.ts` requires.
+- **Virtualisation is not built** (decision 9): the long set is capped at five rows a group with
+  Show all.
+
+**The gate's figures for the four new indicators** match the page's: `--success`, `--warning` and
+`--destructive` against `--accent` and `--foreground` against it as a glyph, enforced at 3:1, 4.40 at
+worst (graphite light, `--warning`) and 11.22 for the glyph (graphite dark). The task list and the
+tray are named as a site on the existing entries they draw.
+
+The playground pages draw every state on a popover with its actions, the long set grouped and the
+one-task-per-batch alternative, the empty list, the tray's trigger at rest, with a failure and all
+done, a live run that finishes, fails and clears, the tray in a status bar (a declared open state),
+and a list docked by the page.

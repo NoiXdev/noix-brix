@@ -53,6 +53,9 @@ pinned table column stood here as the example and draws no layer at all — `PIN
 `data-table/pinned.ts` is a sticky position and an opaque fill, nothing more.) A panel drawn in
 place (20) stacks against the cells and rows around it, which is why a pinned cell is not a safe
 host for one.
+The sites have grown since: a sticky heading takes 10 too, as the task list's group heading
+does in its own scroller (`TASK_LIST_GROUP_HEADING_STICKY`, `task-list/taskListClasses.ts`), over
+the rows that scroll under it and under nothing the page draws.
 Chrome (30) sits above the panels of the page it frames, so a listbox that opens near a bar
 scrolls under it instead of over it. The update notice (40) is above the chrome, because it
 must be seen on any screen, and below everything that takes the page over.
