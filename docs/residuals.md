@@ -6299,3 +6299,36 @@ names and by the logic's suites, and has not been looked at:
   entries (CLAUDE.md, invariant 3), and were not measured on a rendered page in any theme.
 - **Server render and hydration** of the Vue frame are held by the example suites (the family's
   example draws it); the React package makes no server promise.
+
+## Recipient field: what no browser has seen
+
+`RecipientField` was built in both packages without a browser: every suite runs in jsdom, which
+lays nothing out and has no `:focus-visible` of its own. What follows is held by class names and
+by the suites, and has not been looked at:
+
+- **The address tooltip opened by keyboard focus.** A remove button opens its chip's tooltip when
+  it matches `:focus-visible`; the suites stub that match. Whether Safari and Firefox report it for
+  a Tab onto the button and not for a press, and whether the tooltip then closes as focus moves on
+  through the chips, is unseen.
+- **The touch size in a real browser.** The chip's 48px, its 20rem cap, the 28px face beside 18px
+  type, a group's 18px glyph, the 32px remove button and the suggestion row's 34px face are read
+  from declared properties, not measured. The face's touch rule and the density rules for
+  `record-avatar` inside a page shape have the same specificity, and touch wins only because
+  `control-size.css` is imported after `density.css`; an application that imports them the other
+  way round gets the density's face. A compact or dense page density alone also reaches a chip's
+  face and a row's face inside `[data-brix-page-shape]`, where nothing asked it to.
+- **The panel's place** against the box, its flip above the box near the window's foot and its
+  tracking on scroll are guarded on a real measurement and were never measured.
+
+## Recipient field: what the contract cannot spell, and what is the owner's
+
+- **The faces' initials** are `--primary-foreground` on `RecordAvatar`'s gradient, held at 4.5:1 by
+  that component's docblock and by no entry, as the presence family's are (invariant 3's first
+  table, item 1): the gate refuses the `color-mix()` the gradient is.
+- **The highlighted suggestion row's ring** is the option row's, recorded at 2.90 in noix light
+  against the 10% highlight wash, under 3:1, and travels with the owner's ring bundle (CLAUDE.md,
+  the navigation-ring paragraph). The create row's is the quick-create row's, 2.85 at worst.
+- **An unknown chip's label on a drop target's wash** is not drawn: dragging a chip between fields
+  is a later slice, and its drop bar's two indicators come with it.
+- **The duplicate's ring on a chip's own fill** is the tag input's `--warning` ring against the
+  page and a card; against the chip's opaque `--muted` it is not an entry.

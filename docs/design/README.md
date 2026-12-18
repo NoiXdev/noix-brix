@@ -6345,8 +6345,8 @@ the caller's dialog.
 
 ## Stage 11: recipient field (`stage-11-recipient-field.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `RecipientField`, in both packages (b), drawn on the tag input's class
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built in both packages on 2026-12-18**: a new family, `RecipientField`, in both packages (b), drawn on the tag input's class
 strings, with the tag input's commit, paste, refusal and chip-keyboard machinery moved into one
 private composable (Vue) and hook (React) that both families call, and
 `SearchSelectOption` unchanged; the value `Recipient = { address; name?; avatar?; group? }`, the
@@ -6376,4 +6376,41 @@ card. Indicators, enforced at 3:1: the unknown chip's dashed `--muted-foreground
 `--destructive` edge, the same figures as its ink. The drag's 2px `--primary` drop bar (two more
 indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new is under its floor.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page** (`RecipientField`, both packages):
+
+- **The chip is the family's own markup, not `Chip`.** `Chip` takes one `label`, which can carry
+  neither the visually hidden rest of the name (the group, the members, the address, the kind) nor
+  a count hidden from assistive technology, so the family draws the chip's shape and remove button
+  from restated strings under slots of its own (`recipient-field-chip`, `-remove`, `-chip-icon`,
+  `-group-glyph`, `-chip-count`), and `control-size.css` names those slots where it names the
+  chip's.
+- **The member count reads "members: 4"**, where the page writes "4 members": the label contract
+  has no plural forms, so a count label is worded the same for every number.
+- **Tab always commits and is never cancelled.** A plain Tab adds a valid typed address, or the
+  highlighted row, and focus moves on; on a text that is not an address it moves on and leaves the
+  text and its error. There is no `commitOnTab` prop. `commitOnBlur`, off by default, is kept from
+  the tag input.
+- **`validate` answers at once.** The record above says it may be asynchronous; the shipped prop
+  returns a message or `undefined`. A check that has to wait goes in `commit`, which holds the
+  field busy while its promise is open and refuses on a string or a rejection, as the tag input's
+  does. With a `validate` given, an invalid chip's message is `validate`'s own.
+- **The create row is the last row, and only when no suggestion row shows**: it is drawn when the
+  trimmed text reads as a valid address that is not a recipient yet and the field is not full, with
+  `PlusIcon` as its glyph.
+- **At `max` the placeholder is dropped and the status line counts** ("Recipients: 3 of 3"), where
+  the tag input puts the count in the placeholder; the duplicate's line wins while it stands.
+- **Focus after a removal by its button follows the tag input's rule** (the remove button now at
+  that place, else the previous one, else the input), because the two families share one machine.
+- **The kinds take a precedence**: invalid, then group, then unknown, then known.
+- **The faces are hidden from assistive technology.** A chip's and a row's `RecordAvatar` carry
+  `aria-hidden`, so the initials are not read before the name.
+- **The tooltip opens on keyboard focus of the remove button only** (`:focus-visible`), not on a
+  press that focuses it, and on hover of the chip.
+- **`search` is asked only for text that is not empty**, debounced by a quarter of a second, and a
+  search still waiting when the list closes is dropped.
+- **A suggestion row's second line is the address only when the row has a name**; a row named by
+  its address draws it once.
+- **The unknown chip's edge reads 4.73 at worst, not 4.74.** The contract entries are the gate's own
+  figures: over the page 4.73 7.04 5.60 6.95 5.54 7.23 and over a card 4.73 6.14 5.60 6.46 5.54
+  6.65, in house order, where the page printed 4.74 7.07 and 4.74 6.16 for the first two of each.
+  Every other figure of R8 is the gate's to the digit.
