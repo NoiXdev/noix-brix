@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import {
     TASK_LIST_LABELS,
+    createTaskClearer,
     formatLabel,
     movePanelFocus,
     taskOutcome,
     taskSummary,
+    type TaskClearer,
     type TaskGroup,
     type TaskLike,
 } from '@noix-dev/brix-core';
-import { computed, onMounted, ref, useAttrs, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
 import { cn } from '../../lib/cn';
@@ -47,6 +49,10 @@ import {
  * "drawn only while listened for" holds through the tray. While the panel is shut, the list's
  * outcomes are spoken by the tray's own status line, outside the panel. `class` and every other
  * attribute land on the trigger.
+ *
+ * `clearDoneAfter` is the tray's, not the panel's list's, so a shut tray clears itself: the tray
+ * holds the timers for as long as it is mounted, and while the panel is open the list's rule
+ * applies (the pointer or the focus inside the panel holds every timer); they resume on close.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -61,7 +67,10 @@ const props = withDefaults(
             grouped?: boolean;
             /** The rows a group shows before its Show all button. */
             groupLimit?: number;
-            /** Removes a done task this many ms after it is first seen done. */
+            /**
+             * Removes a done task this many ms after it is first seen done, whether the panel is
+             * open or shut; held while the pointer or the focus is inside the open panel.
+             */
             clearDoneAfter?: number;
             /** The trigger's text and the start of its name; "{count} running" when not given. */
             summary?: string;
@@ -184,43 +193,90 @@ watch(drawn, (isDrawn) => {
     if (!isDrawn && open.value) open.value = false;
 });
 
-// ---- Outcomes while the panel is shut ---------------------------------------------------------
+// ---- Outcomes while the panel is shut, and self-clearing ---------------------------------------
 const spoken = ref('');
 let mounted = false;
 const seen = (items: readonly TaskItem[]): TaskLike[] =>
     items.map(({ id, state, tone }) => ({ id, state, tone }));
 let before = seen(props.items);
 
+let clearer: TaskClearer | null = null;
+let pointerInside = false;
+let focusInside = false;
+const syncHeld = () => clearer?.setHeld(open.value && (pointerInside || focusInside));
+const syncTimers = () => clearer?.sync(props.items, props.clearDoneAfter);
+
 onMounted(() => {
     mounted = true;
+    clearer = createTaskClearer((taskId) => emit('remove', taskId));
+    syncTimers();
 });
+onBeforeUnmount(() => clearer?.dispose());
 
+// A signature of the tasks' ids and states, so a task changed in place, a push and a splice are
+// noticed as well as a new array.
+const signature = () =>
+    props.items
+        .map(({ id: taskId, state, tone }) => `${taskId}\u0000${state}\u0000${tone ?? ''}`)
+        .join('\u0001');
+
+watch(signature, () => {
+    const items = props.items;
+    const now = seen(items);
+    const outcome = mounted && !open.value ? taskOutcome(before, now) : null;
+    before = now;
+    syncTimers();
+    // An emptied list forgets what it said, so an old outcome is never spoken again.
+    if (items.length === 0) spoken.value = '';
+    if (outcome === null) return;
+    const item = items.find((task) => task.id === outcome.id);
+    spoken.value =
+        outcome.kind === 'all-done'
+            ? labels.value.taskListAllDone
+            : formatLabel(
+                  outcome.kind === 'failed'
+                      ? labels.value.taskListAnnounceFailed
+                      : labels.value.taskListAnnounceDone,
+                  { name: item?.name ?? '' },
+              );
+});
 watch(
-    () => props.items,
-    (items) => {
-        const now = seen(items);
-        const outcome = mounted && !open.value ? taskOutcome(before, now) : null;
-        before = now;
-        if (outcome === null) return;
-        const item = items.find((task) => task.id === outcome.id);
-        spoken.value =
-            outcome.kind === 'all-done'
-                ? labels.value.taskListAllDone
-                : formatLabel(
-                      outcome.kind === 'failed'
-                          ? labels.value.taskListAnnounceFailed
-                          : labels.value.taskListAnnounceDone,
-                      { name: item?.name ?? '' },
-                  );
-    },
+    () => props.clearDoneAfter,
+    () => syncTimers(),
 );
 watch(open, (isOpen) => {
     if (isOpen) spoken.value = '';
+    else pointerInside = focusInside = false;
+    syncHeld();
 });
 
+function onPointerEnter(): void {
+    pointerInside = true;
+    syncHeld();
+}
+function onPointerLeave(): void {
+    pointerInside = false;
+    syncHeld();
+}
+function onFocusIn(): void {
+    focusInside = true;
+    syncHeld();
+}
+function onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next !== null && panel.value?.contains(next)) return;
+    focusInside = false;
+    syncHeld();
+}
+
 const panel = ref<HTMLElement | null>(null);
-function moveFocus(delta: number): void {
-    movePanelFocus(panel.value, delta);
+/** ArrowDown and ArrowUp move through the panel, unless a field the caller put there owns them. */
+function onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    movePanelFocus(panel.value, event.key === 'ArrowDown' ? 1 : -1);
 }
 </script>
 
@@ -273,8 +329,11 @@ function moveFocus(delta: number): void {
             <div
                 ref="panel"
                 data-slot="task-tray"
-                @keydown.down.prevent="moveFocus(1)"
-                @keydown.up.prevent="moveFocus(-1)"
+                @keydown="onKeydown"
+                @pointerenter="onPointerEnter"
+                @pointerleave="onPointerLeave"
+                @focusin="onFocusIn"
+                @focusout="onFocusOut"
             >
                 <TaskList
                     v-model:expanded="expanded"
@@ -282,7 +341,6 @@ function moveFocus(delta: number): void {
                     :label="props.label"
                     :grouped="props.grouped"
                     :group-limit="props.groupLimit"
-                    :clear-done-after="props.clearDoneAfter"
                     v-bind="listListeners()"
                 >
                     <template v-if="$slots.icon" #icon="{ item }">

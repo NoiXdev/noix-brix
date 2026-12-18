@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stateToneDotClasses } from '../badge';
 import TaskList from './TaskList.vue';
@@ -228,7 +228,12 @@ describe('TaskList', () => {
             ],
         });
         const headings = w.findAll('[data-slot="task-list-group-heading"]').map((h) => h.text());
-        expect(headings).toEqual(['Needs attention2', 'Running2', 'Waiting214', 'Finished38']);
+        expect(headings).toEqual([
+            'Needs attention, 2',
+            'Running, 2',
+            'Waiting, 214',
+            'Finished, 38',
+        ]);
         expect(rows(w)).toHaveLength(2 + 2 + 5 + 5);
         expect(w.findAll('[data-slot="task-list-group-more"]').map((b) => b.text())).toEqual([
             'Show all 214',
@@ -258,6 +263,8 @@ describe('TaskList', () => {
         for (const group of w.findAll('[data-slot="task-list-group"]')) {
             const heading = group.find('h3');
             expect(group.find('ul').attributes('aria-labelledby')).toBe(heading.attributes('id'));
+            // The name reads "Needs attention, 2", not the two run together.
+            expect(heading.find('.sr-only').text()).toBe(',');
         }
         expect(w.find('[data-slot="task-list"] > div:last-child').classes()).toContain(
             'overflow-y-auto',
@@ -304,6 +311,62 @@ describe('TaskList', () => {
             ],
         });
         expect(status()).toBe('All tasks finished');
+    });
+
+    it('notices a task changed in place, a push and a splice', async () => {
+        vi.useFakeTimers();
+        const onRemove = vi.fn();
+        const items = reactive<TaskItem[]>([{ ...photos }, { ...catalogue }]);
+        const w = draw({ items, clearDoneAfter: 5000 }, { onRemove });
+        const status = () => w.find('[data-slot="task-list-status"]').text();
+        items[1]!.state = 'failed';
+        await nextTick();
+        await nextTick();
+        expect(status()).toBe('Importing the parts catalogue failed');
+        items.push({ ...backup, state: 'running' });
+        await nextTick();
+        items[2]!.state = 'done';
+        await nextTick();
+        await nextTick();
+        expect(status()).toBe('Backing up the job archive finished');
+        vi.advanceTimersByTime(5000);
+        expect(onRemove).toHaveBeenCalledWith('backup');
+        items.splice(0, 1);
+        await nextTick();
+        expect(rows(w)).toHaveLength(2);
+    });
+
+    it('forgets what it said when the list empties, so an old outcome is never spoken again', async () => {
+        const w = draw({ items: [photos] });
+        const status = () => w.find('[data-slot="task-list-status"]').text();
+        await w.setProps({ items: [{ ...photos, state: 'failed' }] });
+        expect(status()).toBe('Uploading photos for job 1042 failed');
+        await w.setProps({ items: [] });
+        await w.setProps({ items: [catalogue] });
+        expect(status()).toBe('');
+    });
+
+    it('builds idrefs that hold when a task id has a space', () => {
+        const w = draw({ items: [{ ...photos, id: 'job 1042' }] });
+        const name = w.find('[data-slot="task-list-name"]').attributes('id')!;
+        expect(name).not.toContain(' ');
+        const action = w.find('[data-slot="task-list-action"]');
+        expect(action.attributes('aria-describedby')).toBe(name);
+    });
+
+    it('does not hold the timers for focus on the list itself, only on a control', async () => {
+        // Only the timers are faked: Vue drops a DOM event stamped before its listener was
+        // attached, which a frozen clock makes every event.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const onRemove = vi.fn();
+        const w = draw({ items: [backup], clearDoneAfter: 5000 }, { onRemove });
+        (w.find('[data-slot="task-list"]').element as HTMLElement).focus();
+        vi.advanceTimersByTime(5000);
+        expect(onRemove).toHaveBeenCalledWith('backup');
+        await w.setProps({ items: [{ ...backup, id: 'later' }] });
+        (w.find('[data-slot="task-list-action"]').element as HTMLElement).focus();
+        vi.advanceTimersByTime(60_000);
+        expect(onRemove).toHaveBeenCalledTimes(1);
     });
 
     it('clears a done task after clearDoneAfter, never a failed or cancelled one, and holds while the pointer or focus is inside', async () => {

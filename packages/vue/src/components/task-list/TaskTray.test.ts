@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick, reactive, ref } from 'vue';
 import { stateToneDotClasses } from '../badge';
 import {
     METER_BAR_FILL,
@@ -37,6 +37,7 @@ const mounted: VueWrapper[] = [];
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     document.body.innerHTML = '';
+    vi.useRealTimers();
 });
 
 function draw(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
@@ -212,6 +213,78 @@ describe('TaskTray', () => {
         await flushPromises();
         expect(open.value).toBe(false);
         expect(panel()).toBeNull();
+    });
+
+    it('clears a done task after clearDoneAfter while the panel is shut', async () => {
+        vi.useFakeTimers();
+        const onRemove = vi.fn();
+        const wrapper = draw({ clearDoneAfter: 5000 }, { onRemove });
+        await wrapper.setProps({ items: [{ ...photos, state: 'done' }, catalogue, queued] });
+        expect(panel()).toBeNull();
+        vi.advanceTimersByTime(4999);
+        expect(onRemove).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(onRemove.mock.calls).toEqual([['photos']]);
+    });
+
+    it('holds the timers while the pointer or focus is in the open panel, and resumes on close', async () => {
+        // Only the timers are faked: Vue drops a DOM event stamped before its listener was
+        // attached, which a frozen clock makes every event.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const onRemove = vi.fn();
+        draw(
+            { items: [{ ...photos, state: 'done' }, catalogue], clearDoneAfter: 5000 },
+            { onRemove, onCancel: () => undefined },
+        );
+        await openTray();
+        const action = slot('task-list-action')!;
+        action.blur();
+        action.focus();
+        vi.advanceTimersByTime(60_000);
+        expect(onRemove).not.toHaveBeenCalled();
+        action.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        expect(panel()).toBeNull();
+        vi.advanceTimersByTime(1000);
+        expect(onRemove).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(4000);
+        expect(onRemove).toHaveBeenCalledWith('photos');
+    });
+
+    it('notices a task changed in place, and forgets an outcome when the list empties', async () => {
+        const items = reactive<TaskItem[]>([{ ...photos }, { ...catalogue }]);
+        draw({ items, persistent: true });
+        const status = () => slot('task-tray-status')!.textContent;
+        items[0]!.state = 'failed';
+        await nextTick();
+        expect(status()).toBe('Uploading photos for job 1042 failed');
+        items.splice(0, 2);
+        await nextTick();
+        items.push({ ...queued });
+        await nextTick();
+        expect(status()).toBe('');
+    });
+
+    it("leaves the arrows to a field the caller puts in the panel's head", async () => {
+        mounted.push(
+            mount(TaskTray, {
+                props: { items: RUNNING },
+                attrs: { onCancel: () => undefined },
+                slots: { 'head-action': () => h('input', { 'data-testid': 'filter' }) },
+                attachTo: document.body,
+            }),
+        );
+        await openTray();
+        const field = document.querySelector<HTMLInputElement>('[data-testid="filter"]')!;
+        field.focus();
+        const event = new KeyboardEvent('keydown', {
+            key: 'ArrowDown',
+            bubbles: true,
+            cancelable: true,
+        });
+        field.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(field);
     });
 
     it('lands attributes on the trigger', () => {

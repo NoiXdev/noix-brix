@@ -1,9 +1,11 @@
 import {
     TASK_LIST_LABELS,
+    createTaskClearer,
     formatLabel,
     movePanelFocus,
     taskOutcome,
     taskSummary,
+    type TaskClearer,
     type TaskGroup,
     type TaskLike,
 } from '@noix-dev/brix-core';
@@ -13,6 +15,7 @@ import {
     useRef,
     useState,
     type ComponentPropsWithRef,
+    type FocusEvent,
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
@@ -46,7 +49,10 @@ type TaskTrayProps = Omit<
     grouped?: boolean;
     /** The rows a group shows before its Show all button. */
     groupLimit?: number;
-    /** Removes a done task this many ms after it is first seen done. */
+    /**
+     * Removes a done task this many ms after it is first seen done, whether the panel is open or
+     * shut; held while the pointer or the focus is inside the open panel.
+     */
     clearDoneAfter?: number;
     /** The trigger's text and the start of its name; "{count} running" when not given. */
     summary?: string;
@@ -109,6 +115,10 @@ const seen = (items: readonly TaskItem[]): TaskLike[] =>
  * list prop and callback, so the list's "drawn only for a callback" holds through the tray. While
  * the panel is shut, the list's outcomes are spoken by the tray's own status line, outside the
  * panel. `className` and every other attribute land on the trigger.
+ *
+ * `clearDoneAfter` is the tray's, not the panel's list's, so a shut tray clears itself: the tray
+ * holds the timers for as long as it is mounted, and while the panel is open the list's rule
+ * applies (the pointer or the focus inside the panel holds every timer); they resume on close.
  */
 export function TaskTray({
     items,
@@ -208,17 +218,66 @@ export function TaskTray({
         setWasOpen(open);
         if (open) setSpoken('');
     }
+    // An emptied list forgets what it said, so an old outcome is never spoken again.
+    const empty = items.length === 0;
+    const [wasEmpty, setWasEmpty] = useState(empty);
+    if (wasEmpty !== empty) {
+        setWasEmpty(empty);
+        if (empty) setSpoken('');
+    }
 
     const panel = useRef<HTMLDivElement | null>(null);
+    /** ArrowDown and ArrowUp move through the panel, unless a field the caller put there owns them. */
     function onPanelKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-        if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            movePanelFocus(panel.current, 1);
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            movePanelFocus(panel.current, -1);
-        }
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const target = event.target as HTMLElement;
+        if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        event.preventDefault();
+        movePanelFocus(panel.current, event.key === 'ArrowDown' ? 1 : -1);
     }
+
+    // ---- Self-clearing, the tray's for as long as it is mounted -------------------------------
+    const clearer = useRef<TaskClearer | null>(null);
+    const inside = useRef({ pointer: false, focus: false });
+    const removeRef = useRef(onRemove);
+    useEffect(() => {
+        removeRef.current = onRemove;
+    });
+    useEffect(() => {
+        const made = createTaskClearer((taskId) => removeRef.current?.(taskId));
+        clearer.current = made;
+        return () => {
+            made.dispose();
+            clearer.current = null;
+        };
+    }, []);
+    useEffect(() => {
+        clearer.current?.sync(items, clearDoneAfter);
+    }, [items, clearDoneAfter]);
+    const syncHeld = (isOpen: boolean) =>
+        clearer.current?.setHeld(isOpen && (inside.current.pointer || inside.current.focus));
+    useEffect(() => {
+        if (!open) inside.current = { pointer: false, focus: false };
+        syncHeld(open);
+    }, [open]);
+    const onPanelPointerEnter = () => {
+        inside.current.pointer = true;
+        syncHeld(open);
+    };
+    const onPanelPointerLeave = () => {
+        inside.current.pointer = false;
+        syncHeld(open);
+    };
+    const onPanelFocus = () => {
+        inside.current.focus = true;
+        syncHeld(open);
+    };
+    const onPanelBlur = (event: FocusEvent<HTMLDivElement>) => {
+        const next = event.relatedTarget as Node | null;
+        if (next !== null && panel.current?.contains(next)) return;
+        inside.current.focus = false;
+        syncHeld(open);
+    };
 
     return (
         <Fragment>
@@ -270,13 +329,20 @@ export function TaskTray({
                         </button>
                     }
                     panel={
-                        <div ref={panel} data-slot="task-tray" onKeyDown={onPanelKeyDown}>
+                        <div
+                            ref={panel}
+                            data-slot="task-tray"
+                            onKeyDown={onPanelKeyDown}
+                            onPointerEnter={onPanelPointerEnter}
+                            onPointerLeave={onPanelPointerLeave}
+                            onFocus={onPanelFocus}
+                            onBlur={onPanelBlur}
+                        >
                             <TaskList
                                 items={items}
                                 label={label}
                                 grouped={grouped}
                                 groupLimit={groupLimit}
-                                clearDoneAfter={clearDoneAfter}
                                 expanded={expanded}
                                 defaultExpanded={defaultExpanded}
                                 onExpandedChange={onExpandedChange}

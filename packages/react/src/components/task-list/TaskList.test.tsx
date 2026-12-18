@@ -223,10 +223,10 @@ describe('TaskList', () => {
             ],
         });
         expect(all(container, 'task-list-group-heading').map((h) => h.textContent)).toEqual([
-            'Needs attention2',
-            'Running2',
-            'Waiting214',
-            'Finished38',
+            'Needs attention, 2',
+            'Running, 2',
+            'Waiting, 214',
+            'Finished, 38',
         ]);
         expect(rows(container)).toHaveLength(2 + 2 + 5 + 5);
         expect(all(container, 'task-list-group-more').map((b) => b.textContent)).toEqual([
@@ -268,6 +268,8 @@ describe('TaskList', () => {
         for (const group of all(container, 'task-list-group')) {
             const heading = group.querySelector('h3')!;
             expect(group.querySelector('ul')!.getAttribute('aria-labelledby')).toBe(heading.id);
+            // The name reads "Needs attention, 2", not the two run together.
+            expect(heading.querySelector('.sr-only')!.textContent).toBe(', ');
         }
         expect([...one(container, 'task-list')!.lastElementChild!.classList]).toContain(
             'overflow-y-auto',
@@ -315,6 +317,36 @@ describe('TaskList', () => {
             ],
         });
         expect(status()).toBe('All tasks finished');
+    });
+
+    it('forgets what it said when the list empties, so an old outcome is never spoken again', () => {
+        const { container, update } = draw({ items: [photos] });
+        const status = () => one(container, 'task-list-status')!.textContent;
+        update({ items: [{ ...photos, state: 'failed' }] });
+        expect(status()).toBe('Uploading photos for job 1042 failed');
+        update({ items: [] });
+        update({ items: [catalogue] });
+        expect(status()).toBe('');
+    });
+
+    it('builds idrefs that hold when a task id has a space', () => {
+        const { container } = draw({ items: [{ ...photos, id: 'job 1042' }] });
+        const name = one(container, 'task-list-name')!.id;
+        expect(name).not.toContain(' ');
+        expect(one(container, 'task-list-action')!.getAttribute('aria-describedby')).toBe(name);
+    });
+
+    it('does not hold the timers for focus on the list itself, only on a control', () => {
+        vi.useFakeTimers();
+        const onRemove = vi.fn();
+        const { container, update } = draw({ items: [backup], clearDoneAfter: 5000, onRemove });
+        act(() => one(container, 'task-list')!.focus());
+        act(() => void vi.advanceTimersByTime(5000));
+        expect(onRemove).toHaveBeenCalledWith('backup');
+        update({ items: [{ ...backup, id: 'later' }], onRemove });
+        act(() => one(container, 'task-list-action')!.focus());
+        act(() => void vi.advanceTimersByTime(60_000));
+        expect(onRemove).toHaveBeenCalledTimes(1);
     });
 
     it('clears a done task after clearDoneAfter, never a failed or cancelled one, and holds while the pointer is inside', () => {

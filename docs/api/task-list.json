@@ -194,7 +194,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "Removes a done task this many ms after it is first seen done.",
+            "description": "Removes a done task this many ms after it is first seen done, whether the panel is open or shut; held while the pointer or the focus is inside the open panel.",
             "kind": "prop",
             "source": "brix"
           },
@@ -553,7 +553,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "Removes a done task this many ms after it is first seen done.",
+            "description": "Removes a done task this many ms after it is first seen done, whether the panel is open or shut; held while the pointer or the focus is inside the open panel.",
             "kind": "prop",
             "source": "brix"
           },

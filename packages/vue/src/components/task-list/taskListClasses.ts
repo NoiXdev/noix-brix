@@ -25,6 +25,8 @@ export const TASK_LIST_GROUP_HEADING =
     'bg-popover text-muted-foreground block truncate px-3 pt-2 pb-1 text-xs font-semibold';
 /** ADR 0018's within-component layer: the bars' tracks are `relative` and would paint over it. */
 export const TASK_LIST_GROUP_HEADING_STICKY = 'border-border sticky top-0 z-10 border-b';
+/** Keeps the group's name and count apart when the heading names its list. */
+export const TASK_LIST_GROUP_SEPARATOR = 'sr-only';
 export const TASK_LIST_GROUP_COUNT = 'ms-1.5 font-normal tabular-nums';
 export const TASK_LIST_GROUP_MORE =
     'text-primary hover:bg-accent focus-visible:ring-ring border-border block w-full border-b px-3 py-2 text-start text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset';

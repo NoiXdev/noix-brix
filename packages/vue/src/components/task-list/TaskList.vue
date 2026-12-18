@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {
     TASK_LIST_LABELS,
+    createTaskClearer,
     formatLabel,
     groupTasks,
     taskActions,
     taskOutcome,
     taskTone,
     type TaskAction,
+    type TaskClearer,
     type TaskGroup,
     type TaskState,
 } from '@noix-dev/brix-core';
@@ -39,6 +41,7 @@ import {
     TASK_LIST_GROUP_HEADING,
     TASK_LIST_GROUP_HEADING_STICKY,
     TASK_LIST_GROUP_MORE,
+    TASK_LIST_GROUP_SEPARATOR,
     TASK_LIST_HEAD,
     TASK_LIST_HEAD_ACTION,
     TASK_LIST_HEAD_ACTIONS,
@@ -154,7 +157,8 @@ const listened = useListened();
 const labels = useFamilyLabels(TASK_LIST_LABELS);
 const id = useId();
 const titleId = `task-list-${id}`;
-const nameId = (item: TaskItem) => `task-list-${id}-${item.id}`;
+// A caller's id may hold a space or another character an idref cannot carry.
+const nameId = (item: TaskItem) => `task-list-${id}-${encodeURIComponent(item.id)}`;
 const groupId = (group: TaskGroup) => `task-list-${id}-${group}`;
 
 const rootAttrs = (): Record<string, unknown> => ({ ...attrs });
@@ -302,82 +306,34 @@ function refocus(): void {
 const spoken = ref('');
 let before = props.items.map(({ id: taskId, state, tone }) => ({ id: taskId, state, tone }));
 
-const timers = new Map<
-    string,
-    { handle?: ReturnType<typeof setTimeout>; left: number; at: number }
->();
-const cleared = new Set<string>();
 let pointerInside = false;
 let focusInside = false;
 let mounted = false;
+let clearer: TaskClearer | null = null;
 
-const held = () => pointerInside || focusInside;
+const syncTimers = () => clearer?.sync(props.items, props.clearDoneAfter);
+const syncHeld = () => clearer?.setHeld(pointerInside || focusInside);
 
-function arm(
-    taskId: string,
-    entry: { handle?: ReturnType<typeof setTimeout>; left: number; at: number },
-) {
-    entry.at = Date.now();
-    entry.handle = setTimeout(() => {
-        timers.delete(taskId);
-        if (cleared.has(taskId)) return;
-        cleared.add(taskId);
-        emit('remove', taskId);
-    }, entry.left);
-}
-
-function syncTimers(): void {
-    const after = props.clearDoneAfter;
-    const done = new Set(
-        after === undefined
-            ? []
-            : props.items.filter((item) => item.state === 'done').map((item) => item.id),
-    );
-    for (const [taskId, entry] of timers) {
-        if (done.has(taskId)) continue;
-        if (entry.handle !== undefined) clearTimeout(entry.handle);
-        timers.delete(taskId);
-    }
-    if (after === undefined) return;
-    for (const taskId of done) {
-        if (timers.has(taskId) || cleared.has(taskId)) continue;
-        const entry = { left: after, at: Date.now() };
-        timers.set(taskId, entry);
-        if (!held()) arm(taskId, entry);
-    }
-}
-
-function hold(): void {
-    const now = Date.now();
-    for (const entry of timers.values()) {
-        if (entry.handle === undefined) continue;
-        clearTimeout(entry.handle);
-        entry.handle = undefined;
-        entry.left = Math.max(entry.left - (now - entry.at), 0);
-    }
-}
-
-function release(): void {
-    if (held()) return;
-    for (const [taskId, entry] of timers) {
-        if (entry.handle !== undefined) continue;
-        entry.left = Math.max(entry.left, 1000);
-        arm(taskId, entry);
-    }
+/** Forgets the rows that are no longer drawn, so a long-running list keeps no detached row. */
+function pruneRows(): void {
+    const shown = new Set(shownIds.value);
+    for (const taskId of rows.keys()) if (!shown.has(taskId)) rows.delete(taskId);
 }
 
 function onPointerEnter(): void {
     pointerInside = true;
-    hold();
+    syncHeld();
 }
 function onPointerLeave(): void {
     pointerInside = false;
-    release();
+    syncHeld();
 }
 function onFocusIn(event: FocusEvent): void {
-    focusInside = true;
-    hold();
     const target = event.target as HTMLElement | null;
+    // The root takes focus from a click on a row's text or as the refocus fallback; that is not a
+    // control, so it does not hold the timers.
+    focusInside = target !== root.value;
+    syncHeld();
     const row = target?.closest<HTMLElement>('[data-slot="task-list-item"]');
     if (target?.dataset.slot !== 'task-list-action' || !row) {
         focused = null;
@@ -391,19 +347,28 @@ function onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (next !== null && root.value?.contains(next)) return;
     focusInside = false;
-    release();
+    syncHeld();
 }
 
 onMounted(() => {
     mounted = true;
+    clearer = createTaskClearer((taskId) => emit('remove', taskId));
     order = shownIds.value;
     syncTimers();
 });
 
+// A signature of the tasks' ids and states, so a task changed in place, a push and a splice are
+// noticed as well as a new array.
+const signature = () =>
+    props.items
+        .map(({ id: taskId, state, tone }) => `${taskId}\u0000${state}\u0000${tone ?? ''}`)
+        .join('\u0001');
+
 watch(
-    () => props.items,
-    (items) => {
+    signature,
+    () => {
         if (!mounted) return;
+        const items = props.items;
         const now = items.map(({ id: taskId, state, tone }) => ({ id: taskId, state, tone }));
         const outcome = taskOutcome(before, now);
         before = now;
@@ -419,8 +384,11 @@ watch(
                           { name: item?.name ?? '' },
                       );
         }
+        // An emptied list forgets what it said, so an old outcome is never spoken again.
+        if (items.length === 0) spoken.value = '';
         refocus();
         order = shownIds.value;
+        pruneRows();
         syncTimers();
     },
     { flush: 'post' },
@@ -428,7 +396,9 @@ watch(
 watch(
     shownIds,
     (ids) => {
-        if (mounted) order = ids;
+        if (!mounted) return;
+        order = ids;
+        pruneRows();
     },
     { flush: 'post' },
 );
@@ -437,10 +407,7 @@ watch(
     () => mounted && syncTimers(),
 );
 
-onBeforeUnmount(() => {
-    for (const entry of timers.values()) if (entry.handle !== undefined) clearTimeout(entry.handle);
-    timers.clear();
-});
+onBeforeUnmount(() => clearer?.dispose());
 </script>
 
 <template>
@@ -503,8 +470,8 @@ onBeforeUnmount(() => {
                     data-slot="task-list-group-heading"
                     :class="cn(TASK_LIST_GROUP_HEADING, TASK_LIST_GROUP_HEADING_STICKY)"
                 >
-                    {{ groupName(section.group)
-                    }}<span :class="TASK_LIST_GROUP_COUNT">{{ section.items.length }}</span>
+                    {{ groupName(section.group) }}<span :class="TASK_LIST_GROUP_SEPARATOR">, </span
+                    ><span :class="TASK_LIST_GROUP_COUNT">{{ section.items.length }}</span>
                 </h3>
                 <ul
                     :aria-labelledby="section.group ? groupId(section.group) : titleId"

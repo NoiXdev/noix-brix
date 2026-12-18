@@ -1,11 +1,13 @@
 import {
     TASK_LIST_LABELS,
+    createTaskClearer,
     formatLabel,
     groupTasks,
     taskActions,
     taskOutcome,
     taskTone,
     type TaskAction,
+    type TaskClearer,
     type TaskGroup,
     type TaskState,
 } from '@noix-dev/brix-core';
@@ -47,6 +49,7 @@ import {
     TASK_LIST_GROUP_HEADING,
     TASK_LIST_GROUP_HEADING_STICKY,
     TASK_LIST_GROUP_MORE,
+    TASK_LIST_GROUP_SEPARATOR,
     TASK_LIST_HEAD,
     TASK_LIST_HEAD_ACTION,
     TASK_LIST_HEAD_ACTIONS,
@@ -117,7 +120,6 @@ const GLYPH: Record<TaskAction, Glyph> = {
     remove: XIcon,
 };
 
-type Timer = { handle?: ReturnType<typeof setTimeout>; left: number; at: number };
 type Seen = { id: string; state: TaskState; tone?: TaskItem['tone'] };
 const seen = (items: TaskItem[]): Seen[] =>
     items.map(({ id, state, tone }) => ({ id, state, tone }));
@@ -184,7 +186,8 @@ export function TaskList({
     const labels = useFamilyLabels(TASK_LIST_LABELS);
     const id = useId();
     const titleId = `task-list-${id}`;
-    const nameId = (item: TaskItem) => `task-list-${id}-${item.id}`;
+    // A caller's id may hold a space or another character an idref cannot carry.
+    const nameId = (item: TaskItem) => `task-list-${id}-${encodeURIComponent(item.id)}`;
     const groupId = (group: TaskGroup) => `task-list-${id}-${group}`;
     const [expanded, setExpanded] = useControllableState<TaskGroup[]>({
         value: expandedProp,
@@ -278,41 +281,13 @@ export function TaskList({
     // ---- Outcomes and self-clearing ---------------------------------------------------------
     const [spoken, setSpoken] = useState('');
     const before = useRef<Seen[] | null>(null);
-    const timers = useRef(new Map<string, Timer>());
-    const cleared = useRef(new Set<string>());
+    const clearer = useRef<TaskClearer | null>(null);
     const inside = useRef({ pointer: false, focus: false });
     const latest = useRef({ onRemove, clearDoneAfter, items });
     useEffect(() => {
         latest.current = { onRemove, clearDoneAfter, items };
     });
-
-    const held = () => inside.current.pointer || inside.current.focus;
-    const arm = (taskId: string, entry: Timer) => {
-        entry.at = Date.now();
-        entry.handle = setTimeout(() => {
-            timers.current.delete(taskId);
-            if (cleared.current.has(taskId)) return;
-            cleared.current.add(taskId);
-            latest.current.onRemove?.(taskId);
-        }, entry.left);
-    };
-    const hold = () => {
-        const now = Date.now();
-        for (const entry of timers.current.values()) {
-            if (entry.handle === undefined) continue;
-            clearTimeout(entry.handle);
-            entry.handle = undefined;
-            entry.left = Math.max(entry.left - (now - entry.at), 0);
-        }
-    };
-    const release = () => {
-        if (held()) return;
-        for (const [taskId, entry] of timers.current) {
-            if (entry.handle !== undefined) continue;
-            entry.left = Math.max(entry.left, 1000);
-            arm(taskId, entry);
-        }
-    };
+    const syncHeld = () => clearer.current?.setHeld(inside.current.pointer || inside.current.focus);
 
     // After each commit: say an outcome, move a focus that was lost, keep the clearing timers.
     useLayoutEffect(() => {
@@ -332,6 +307,8 @@ export function TaskList({
                           ),
                 );
             }
+            // An emptied list forgets what it said, so an old outcome is never spoken again.
+            if (items.length === 0) setSpoken('');
         }
         before.current = now;
 
@@ -359,38 +336,25 @@ export function TaskList({
             }
         }
         order.current = shownIds;
+        // Forget the rows that are no longer drawn, so a long-running list keeps no detached row.
+        const shown = new Set(shownIds);
+        for (const taskId of rows.current.keys())
+            if (!shown.has(taskId)) rows.current.delete(taskId);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a new task array only
     }, [items, grouped, expanded, groupLimit]);
 
     useEffect(() => {
-        const map = timers.current;
-        const done = new Set(
-            clearDoneAfter === undefined
-                ? []
-                : items.filter((item) => item.state === 'done').map((item) => item.id),
-        );
-        for (const [taskId, entry] of map) {
-            if (done.has(taskId)) continue;
-            if (entry.handle !== undefined) clearTimeout(entry.handle);
-            map.delete(taskId);
-        }
-        if (clearDoneAfter === undefined) return;
-        for (const taskId of done) {
-            if (map.has(taskId) || cleared.current.has(taskId)) continue;
-            const entry: Timer = { left: clearDoneAfter, at: Date.now() };
-            map.set(taskId, entry);
-            if (!held()) arm(taskId, entry);
-        }
-    }, [items, clearDoneAfter]);
-
-    useEffect(() => {
-        const map = timers.current;
+        const made = createTaskClearer((taskId) => latest.current.onRemove?.(taskId));
+        clearer.current = made;
+        made.setHeld(inside.current.pointer || inside.current.focus);
         return () => {
-            for (const entry of map.values())
-                if (entry.handle !== undefined) clearTimeout(entry.handle);
-            map.clear();
+            made.dispose();
+            clearer.current = null;
         };
     }, []);
+    useEffect(() => {
+        clearer.current?.sync(items, clearDoneAfter);
+    }, [items, clearDoneAfter]);
 
     const row = (item: TaskItem) => {
         const word = stateWord(item.state);
@@ -502,18 +466,20 @@ export function TaskList({
             onPointerEnter={(event) => {
                 onPointerEnter?.(event);
                 inside.current.pointer = true;
-                hold();
+                syncHeld();
             }}
             onPointerLeave={(event) => {
                 onPointerLeave?.(event);
                 inside.current.pointer = false;
-                release();
+                syncHeld();
             }}
             onFocus={(event) => {
                 onFocus?.(event);
-                inside.current.focus = true;
-                hold();
                 const target = event.target as HTMLElement;
+                // The root takes focus from a click on a row's text or as the refocus fallback;
+                // that is not a control, so it does not hold the timers.
+                inside.current.focus = target !== root.current;
+                syncHeld();
                 const at = target.closest<HTMLElement>('[data-slot="task-list-item"]');
                 if (target.dataset.slot !== 'task-list-action' || at === null) {
                     focused.current = null;
@@ -531,7 +497,7 @@ export function TaskList({
                 const next = event.relatedTarget as Node | null;
                 if (next !== null && root.current?.contains(next)) return;
                 inside.current.focus = false;
-                release();
+                syncHeld();
             }}
         >
             <div data-slot="task-list-head" className={TASK_LIST_HEAD}>
@@ -588,6 +554,7 @@ export function TaskList({
                                 )}
                             >
                                 {groupName[section.group]}
+                                <span className={TASK_LIST_GROUP_SEPARATOR}>, </span>
                                 <span className={TASK_LIST_GROUP_COUNT}>
                                     {section.items.length}
                                 </span>

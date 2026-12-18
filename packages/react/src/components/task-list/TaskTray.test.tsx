@@ -41,6 +41,7 @@ afterEach(() => {
     document.body.innerHTML = '';
     document.body.removeAttribute('style');
     vi.restoreAllMocks();
+    vi.useRealTimers();
 });
 
 type Props = Partial<ComponentProps<typeof TaskTray>>;
@@ -220,6 +221,62 @@ describe('TaskTray', () => {
         await settle();
         expect(onOpenChange).toHaveBeenLastCalledWith(false);
         expect(panel()).toBeNull();
+    });
+
+    it('clears a done task after clearDoneAfter while the panel is shut', () => {
+        vi.useFakeTimers();
+        const onRemove = vi.fn();
+        const { update } = draw({ clearDoneAfter: 5000, onRemove });
+        update({ items: [{ ...photos, state: 'done' }, catalogue, queued] });
+        expect(panel()).toBeNull();
+        act(() => void vi.advanceTimersByTime(4999));
+        expect(onRemove).not.toHaveBeenCalled();
+        act(() => void vi.advanceTimersByTime(1));
+        expect(onRemove.mock.calls).toEqual([['photos']]);
+    });
+
+    it('holds the timers while the pointer or focus is in the open panel, and resumes on close', () => {
+        vi.useFakeTimers();
+        const onRemove = vi.fn();
+        const props: Props = {
+            items: [{ ...photos, state: 'done' }, catalogue],
+            clearDoneAfter: 5000,
+            onRemove,
+            onCancel: () => undefined,
+            open: true,
+        };
+        const { update } = draw(props);
+        const action = slot('task-list-action')!;
+        act(() => action.blur());
+        act(() => action.focus());
+        act(() => void vi.advanceTimersByTime(60_000));
+        expect(onRemove).not.toHaveBeenCalled();
+        update({ open: false });
+        expect(panel()).toBeNull();
+        act(() => void vi.advanceTimersByTime(4999));
+        expect(onRemove).not.toHaveBeenCalled();
+        act(() => void vi.advanceTimersByTime(1));
+        expect(onRemove).toHaveBeenCalledWith('photos');
+    });
+
+    it('forgets an outcome when the list empties', () => {
+        const { update } = draw({ persistent: true });
+        const status = () => slot('task-tray-status')!.textContent;
+        update({ items: [{ ...photos, state: 'failed' }, catalogue] });
+        expect(status()).toBe('Uploading photos for job 1042 failed');
+        update({ items: [] });
+        update({ items: [queued] });
+        expect(status()).toBe('');
+    });
+
+    it("leaves the arrows to a field the caller puts in the panel's head", async () => {
+        draw({ onCancel: () => undefined, headAction: <input data-testid="filter" /> });
+        await openTray();
+        const field = document.querySelector<HTMLInputElement>('[data-testid="filter"]')!;
+        act(() => field.focus());
+        const allowed = fireEvent.keyDown(field, { key: 'ArrowDown' });
+        expect(allowed).toBe(true);
+        expect(document.activeElement).toBe(field);
     });
 
     it('lands attributes on the trigger', () => {
