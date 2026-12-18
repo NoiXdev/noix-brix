@@ -10,6 +10,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
     nextTick,
+    onBeforeUnmount,
     onMounted,
     ref,
     useAttrs,
@@ -60,6 +61,9 @@ declare const process: { env: { NODE_ENV?: string } };
  * whole), so Tab leaves the field and does not walk six boxes. While an input method composes
  * (a phone's text keyboard, an East Asian input method), nothing is taken, no focus moves and
  * nothing is written into the input; the composed text is taken once, as the composition ends.
+ * A paste while composing is left to the browser and taken with the composition. A composition
+ * that never reports its end (its input blurs, or the field is disabled, under it) produced no
+ * character: it is dropped, nothing is taken, and the input shows its value again.
  *
  * CHARACTERS. `charset` is `'digits'` by default, and `'alphanumeric'` takes ASCII letters and
  * digits (`A`-`Z`, `a`-`z`, `0`-`9`): a non-ASCII letter, a digit of another script, a space, a
@@ -541,12 +545,15 @@ function refused(row: Row): boolean {
 // --- An input method's composition. ---
 
 /**
- * An input method is composing in one of the field's inputs. A text keyboard composes Latin text
- * on a phone, and an East Asian input method composes on any keyboard: until the composition ends
- * the field takes nothing, moves no focus and writes nothing into the input, because writing the
- * value of a composing input doubles or loses characters.
+ * The input an input method is composing in, and what it shows when the composition is dropped;
+ * `null` while none is. A text keyboard composes Latin text on a phone, and an East Asian input
+ * method composes on any keyboard: until the composition ends the field takes nothing, moves no
+ * focus and writes nothing into the input, because writing the value of a composing input doubles
+ * or loses characters.
  */
-let composing = false;
+let composing: { input: HTMLInputElement; shown: () => string } | null = null;
+/** The timer that forgets `composed`, cleared if the field leaves the page first. */
+let forget: ReturnType<typeof setTimeout> | undefined;
 /**
  * The input a composition just ended in and the value it was left with. Safari fires a plain
  * `input` after `compositionend` that repeats it, and that one is not taken a second time.
@@ -554,7 +561,7 @@ let composing = false;
 let composed: { input: HTMLInputElement; value: string } | null = null;
 
 function isComposing(event: Event): boolean {
-    return composing || (event as InputEvent | KeyboardEvent).isComposing === true;
+    return composing !== null || (event as InputEvent | KeyboardEvent).isComposing === true;
 }
 
 /** Whether an input event only repeats the composition that just ended. */
@@ -565,20 +572,43 @@ function repeatsComposition(event: Event): boolean {
     return last !== null && last.input === input && last.value === input.value;
 }
 
-function onCompositionStart(): void {
-    composing = true;
+function onCompositionStart(event: CompositionEvent, shown: () => string): void {
+    composing = { input: event.target as HTMLInputElement, shown };
     composed = null;
 }
 
+/**
+ * Drops a composition that never reported its end: the input blurred under it, or the field was
+ * disabled. A composition that did not end produced no character, so nothing is taken, and the
+ * input shows what it showed before it began.
+ */
+function dropComposition(): void {
+    if (composing === null) return;
+    const { input, shown } = composing;
+    composing = null;
+    input.value = shown();
+}
+
+function onCompositionBlur(event: FocusEvent): void {
+    if (composing?.input === event.target) dropComposition();
+}
+
+watch([isDisabled, repeatDisabled], ([first, second]) => {
+    if (first || second) dropComposition();
+});
+
+onBeforeUnmount(() => clearTimeout(forget));
+
 /** The composed text is taken once, by the handler an `input` would have run. */
 function onCompositionEnd(event: CompositionEvent, take: (event: Event) => void): void {
-    composing = false;
+    composing = null;
     take(event);
     const input = event.target as HTMLInputElement;
     const left = { input, value: input.value };
     composed = left;
     // Only the event Safari fires straight after repeats it; a later keystroke is new.
-    setTimeout(() => {
+    clearTimeout(forget);
+    forget = setTimeout(() => {
         if (composed === left) composed = null;
     });
 }
@@ -621,7 +651,9 @@ function onInput(index: number, event: Event, row: Row = 'first'): void {
 }
 
 function onPaste(index: number, event: ClipboardEvent, row: Row = 'first'): void {
-    if (refused(row)) {
+    // Ignored while composing, its default not prevented: what the browser pastes into the
+    // composition is taken, filtered, when the composition ends.
+    if (isComposing(event) || refused(row)) {
         return;
     }
     event.preventDefault();
@@ -837,7 +869,7 @@ function onSingleKeydown(event: KeyboardEvent): void {
  * replaces the value, so a full field can take the right code over a wrong one.
  */
 function onSinglePaste(event: ClipboardEvent): void {
-    if (isDisabled.value) {
+    if (isDisabled.value || isComposing(event)) {
         return;
     }
     event.preventDefault();
@@ -880,7 +912,7 @@ function onRepeatSingleKeydown(event: KeyboardEvent): void {
 
 /** A paste into the second one input: appended, or a whole code over what it holds. */
 function onRepeatSinglePaste(event: ClipboardEvent): void {
-    if (refused('repeat')) {
+    if (isComposing(event) || refused('repeat')) {
         return;
     }
     event.preventDefault();
@@ -932,9 +964,9 @@ const singleAriaLabel = computed(() => {
 
 /**
  * The one input's attributes, a consumer's listeners included: its own `input`, `keydown`,
- * `paste`, `focus`, `click`, `keyup`, `select`, `compositionstart` and `compositionend` run after
- * a consumer's on the same event. A function rather than a `computed`, so a listener a consumer
- * adds later is seen.
+ * `paste`, `focus`, `click`, `keyup`, `select`, `blur`, `compositionstart` and `compositionend`
+ * run after a consumer's on the same event. A function rather than a `computed`, so a listener a
+ * consumer adds later is seen.
  */
 function singleAttrs(): Record<string, unknown> {
     return consumerFirst(groupAttrs.value, {
@@ -945,7 +977,9 @@ function singleAttrs(): Record<string, unknown> {
         onClick: onSingleCaret as Listener,
         onKeyup: onSingleCaret as Listener,
         onSelect: onSingleCaret as Listener,
-        onCompositionstart: onCompositionStart as Listener,
+        onBlur: onCompositionBlur as Listener,
+        onCompositionstart: ((event: CompositionEvent) =>
+            onCompositionStart(event, () => digits.value)) as Listener,
         onCompositionend: ((event: CompositionEvent) =>
             onCompositionEnd(event, onSingleInput)) as Listener,
     });
@@ -1095,7 +1129,8 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @paste="onPaste(index, $event)"
                     @keydown="onKeydown(index, $event)"
                     @focus="onFocus"
-                    @compositionstart="onCompositionStart"
+                    @blur="onCompositionBlur"
+                    @compositionstart="onCompositionStart($event, () => digits[index] ?? '')"
                     @compositionend="onCompositionEnd($event, (end) => onInput(index, end))"
                 />
             </template>
@@ -1140,7 +1175,8 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @click="onSingleCaret"
                     @keyup="onSingleCaret"
                     @select="onSingleCaret"
-                    @compositionstart="onCompositionStart"
+                    @blur="onCompositionBlur"
+                    @compositionstart="onCompositionStart($event, () => repeat)"
                     @compositionend="onCompositionEnd($event, onRepeatSingleInput)"
                 />
                 <span
@@ -1186,7 +1222,8 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @paste="onPaste(index, $event, 'repeat')"
                     @keydown="onKeydown(index, $event, 'repeat')"
                     @focus="onFocus"
-                    @compositionstart="onCompositionStart"
+                    @blur="onCompositionBlur"
+                    @compositionstart="onCompositionStart($event, () => repeat[index] ?? '')"
                     @compositionend="
                         onCompositionEnd($event, (end) => onInput(index, end, 'repeat'))
                     "

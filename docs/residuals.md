@@ -696,6 +696,10 @@ packages). What a phone, a browser and a screen reader then do with them is not.
   text once on `compositionend` (`PinField.composition.test.*`, decision 8 in
   `docs/design/README.md`). The tests dispatch the two event orders browsers are documented to
   fire; neither an Android keyboard, iOS nor an East Asian input method has been seen doing it.
+  The two packages also part on Safari's plain `input` after `compositionend`: Vue skips the one
+  that repeats the value the composition left, and React takes it, on the reading that the end's
+  render is on the page before that event arrives (a discrete event's update is flushed first),
+  so it repeats a value the field already holds. That render order is verified in jsdom only.
 - **A refused character is not announced.** A screen-reader user who types `é` or a space hears
   nothing, and the box stays as it was. It was so for digits already; a text keyboard makes it
   more reachable, because it offers those characters. **Repair:** a polite live message, which is

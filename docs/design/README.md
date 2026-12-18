@@ -3082,8 +3082,15 @@ rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacte
    second time: Vue skips the one that repeats the value the composition left, and React takes
    it, because the end's render is already on the page and it changes nothing. A React input
    shows the text being composed in place of its value until the end, since its restore would
-   otherwise end the composition. `PinField.composition.test.*` covers the boxes, the one input
-   and the confirmation row, with `uppercase` on and off, in both event orders.
+   otherwise end the composition. A paste during a composition is ignored by the field, its
+   default not prevented, so what the browser pastes into the composition is taken, filtered, at
+   its end. A composition that never reports its end, because its input blurs or the field (or
+   the second row) is disabled under it, is dropped (controller's ruling, the owner may change
+   it): it produced no character, so nothing is taken, the input shows its value again, and the
+   field takes input and keys as before; Vue also clears the timer that forgets the end on
+   unmount. `PinField.composition.test.*` covers the boxes, the one input and the confirmation
+   row, with `uppercase` on and off, in both event orders, and the dropped composition and the
+   paste in the boxes and the one input.
 
 **Rulings on the open questions** (controller's ruling, the owner may change it):
 

@@ -214,4 +214,84 @@ describe('PinField composition', () => {
             );
         },
     );
+
+    describe('a composition that never reports its end', () => {
+        it('is dropped when the box blurs, and the boxes take typing and Backspace again', () => {
+            const { root, heard } = mountPin({});
+            const box = first(root)[0]!;
+            composeStart(box, 'k');
+            act(() => box.blur());
+            expect(first(root)[0]!.value).toBe('');
+            expect(heard.updates).toEqual([]);
+
+            typeInto(() => first(root), false, 'B');
+            expect(heard.updates).toEqual(['B']);
+            const next = first(root)[1]!;
+            expect(document.activeElement).toBe(next);
+            fireEvent.keyDown(next, { key: 'Backspace' });
+            expect(document.activeElement).toBe(first(root)[0]);
+        });
+
+        it('is dropped when the one input blurs, and it takes typing and Backspace again', () => {
+            const { root, heard } = mountPin({ variant: 'single' });
+            const input = first(root)[0]!;
+            composeStart(input, 'k');
+            act(() => input.blur());
+            expect(input.value).toBe('');
+            expect(heard.updates).toEqual([]);
+
+            typeInto(() => first(root), true, 'B');
+            expect(heard.updates).toEqual(['B']);
+            fireEvent.input(input, { target: { value: '' } });
+            expect(heard.updates).toEqual(['B', '']);
+        });
+
+        it.each([false, true])(
+            "shows a parent's value again once dropped by a blur (single %s)",
+            (single) => {
+                const draw = (value: string) => (
+                    <PinField
+                        length={4}
+                        charset="alphanumeric"
+                        variant={single ? 'single' : 'boxes'}
+                        value={value}
+                    />
+                );
+                const view = render(draw(''));
+                const input = first(view.container)[0]!;
+                composeStart(input, 'k');
+                act(() => input.blur());
+                view.rerender(draw('B1'));
+                expect(first(view.container)[0]!.value).toBe(single ? 'B1' : 'B');
+            },
+        );
+
+        it('is dropped when the field is disabled, and typing acts once it is enabled', () => {
+            const heard: string[] = [];
+            const draw = (disabled: boolean) => (
+                <PinField
+                    length={4}
+                    charset="alphanumeric"
+                    disabled={disabled}
+                    value=""
+                    onValueChange={(next) => heard.push(next)}
+                />
+            );
+            const view = render(draw(false));
+            composeStart(first(view.container)[0]!, 'k');
+            view.rerender(draw(true));
+            view.rerender(draw(false));
+            expect(first(view.container)[0]!.value).toBe('');
+            typeInto(() => first(view.container), false, 'B');
+            expect(heard).toEqual(['B']);
+        });
+    });
+
+    it.each([false, true])('ignores a paste while composing (single %s)', (single) => {
+        const { root, heard } = mountPin({ variant: single ? 'single' : 'boxes' });
+        const input = first(root)[0]!;
+        composeStart(input, 'k');
+        fireEvent.paste(input, { clipboardData: { getData: () => 'B1KX' } });
+        expect(heard.updates).toEqual([]);
+    });
 });

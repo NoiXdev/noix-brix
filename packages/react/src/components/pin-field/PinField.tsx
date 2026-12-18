@@ -152,6 +152,9 @@ export type PinFieldProps = Omit<
  * whole), so Tab leaves the field and does not walk six boxes. While an input method composes
  * (a phone's text keyboard, an East Asian input method), nothing is taken, no focus moves and
  * nothing is written into the input; the composed text is taken once, as the composition ends.
+ * A paste while composing is left to the browser and taken with the composition. A composition
+ * that never reports its end (its input blurs, or the field is disabled, under it) produced no
+ * character: it is dropped, nothing is taken, and the input shows its value again.
  *
  * CHARACTERS. `charset` is `'digits'` by default, and `'alphanumeric'` takes ASCII letters and
  * digits (`A`-`Z`, `a`-`z`, `0`-`9`): a non-ASCII letter, a digit of another script, a space, a
@@ -471,6 +474,11 @@ export function PinField(props: PinFieldProps) {
     /** What the input `key` shows: the text being composed in it, or `value`. */
     const drawn = (key: string, value: string): string =>
         draft !== null && draft.input === key ? draft.text : value;
+    // A composition that never reported its end is dropped once its input is disabled: it produced
+    // no character, so nothing is taken, and the input shows its value again.
+    if (draft !== null && (draft.input.startsWith('repeat') ? repeatDisabled : disabled)) {
+        setDraft(null);
+    }
 
     useEffect(() => {
         if (focusRequest === null) return;
@@ -578,6 +586,14 @@ export function PinField(props: PinFieldProps) {
         setDraft({ input: key, text: event.currentTarget.value });
     }
 
+    /**
+     * Drops a composition whose input blurred before it reported its end: it produced no
+     * character, so nothing is taken, and the input shows its value again.
+     */
+    function onCompositionBlur(key: string): void {
+        if (draft?.input === key) setDraft(null);
+    }
+
     /** The composed text is taken once, by the handler an `input` would have run. */
     function onCompositionEnd(
         event: CompositionEvent<HTMLInputElement>,
@@ -619,7 +635,9 @@ export function PinField(props: PinFieldProps) {
         event: ClipboardEvent<HTMLInputElement>,
         row: Row = 'first',
     ): void {
-        if (refused(row)) {
+        // Ignored while composing, its default not prevented: what the browser pastes into the
+        // composition is taken, filtered, when the composition ends.
+        if (isComposing(event) || refused(row)) {
             return;
         }
         event.preventDefault();
@@ -776,7 +794,7 @@ export function PinField(props: PinFieldProps) {
      */
     function onSinglePaste(event: ClipboardEvent<HTMLInputElement>): void {
         consumer.onPaste?.(event);
-        if (disabled) {
+        if (disabled || isComposing(event)) {
             return;
         }
         event.preventDefault();
@@ -816,7 +834,7 @@ export function PinField(props: PinFieldProps) {
 
     /** A paste into the second one input: appended, or a whole code over what it holds. */
     function onRepeatSinglePaste(event: ClipboardEvent<HTMLInputElement>): void {
-        if (refused('repeat')) {
+        if (isComposing(event) || refused('repeat')) {
             return;
         }
         event.preventDefault();
@@ -1026,6 +1044,10 @@ export function PinField(props: PinFieldProps) {
                             onClick={onSingleClick}
                             onKeyUp={onSingleKeyUp}
                             onSelect={onSingleSelect}
+                            onBlur={(event) => {
+                                consumer.onBlur?.(event);
+                                onCompositionBlur('single');
+                            }}
                             onCompositionStart={(event) => {
                                 consumer.onCompositionStart?.(event);
                                 onCompositionStart(event, 'single');
@@ -1113,6 +1135,7 @@ export function PinField(props: PinFieldProps) {
                                     onPaste={(event) => onPaste(index, event)}
                                     onKeyDown={(event) => onKeyDown(index, event)}
                                     onFocus={(event) => event.currentTarget.select()}
+                                    onBlur={() => onCompositionBlur(`first-${index}`)}
                                     onCompositionStart={(event) =>
                                         onCompositionStart(event, `first-${index}`)
                                     }
@@ -1176,6 +1199,7 @@ export function PinField(props: PinFieldProps) {
                                     onClick={onRepeatSingleCaret}
                                     onKeyUp={onRepeatSingleCaret}
                                     onSelect={onRepeatSingleCaret}
+                                    onBlur={() => onCompositionBlur('repeat-single')}
                                     onCompositionStart={(event) =>
                                         onCompositionStart(event, 'repeat-single')
                                     }
@@ -1241,6 +1265,7 @@ export function PinField(props: PinFieldProps) {
                                         onPaste={(event) => onPaste(index, event, 'repeat')}
                                         onKeyDown={(event) => onKeyDown(index, event, 'repeat')}
                                         onFocus={(event) => event.currentTarget.select()}
+                                        onBlur={() => onCompositionBlur(`repeat-${index}`)}
                                         onCompositionStart={(event) =>
                                             onCompositionStart(event, `repeat-${index}`)
                                         }

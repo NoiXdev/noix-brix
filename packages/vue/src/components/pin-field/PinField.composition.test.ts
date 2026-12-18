@@ -223,4 +223,65 @@ describe('PinField composition', () => {
             );
         },
     );
+
+    describe('a composition that never reports its end', () => {
+        it('is dropped when the box blurs, and the boxes take typing and Backspace again', async () => {
+            const { wrapper, heard } = await mountPin({});
+            const box = first(wrapper)[0]!;
+            await composeStart(box, 'k');
+            box.blur();
+            await flushPromises();
+            expect(first(wrapper)[0]!.value).toBe('');
+            expect(heard.updates).toEqual([]);
+
+            await typeInto(() => first(wrapper), false, 'B');
+            expect(heard.updates).toEqual(['B']);
+            const next = first(wrapper)[1]!;
+            expect(document.activeElement).toBe(next);
+            next.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+            await flushPromises();
+            expect(document.activeElement).toBe(first(wrapper)[0]);
+        });
+
+        it('is dropped when the one input blurs, and it takes typing and Backspace again', async () => {
+            const { wrapper, heard } = await mountPin({ variant: 'single' });
+            const input = first(wrapper)[0]!;
+            await composeStart(input, 'k');
+            input.blur();
+            await flushPromises();
+            expect(input.value).toBe('');
+            expect(heard.updates).toEqual([]);
+
+            await typeInto(() => first(wrapper), true, 'B');
+            expect(heard.updates).toEqual(['B']);
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await flushPromises();
+            expect(heard.updates).toEqual(['B', '']);
+        });
+
+        it('is dropped when the field is disabled, and typing acts once it is enabled', async () => {
+            const { wrapper, heard } = await mountPin({});
+            await composeStart(first(wrapper)[0]!, 'k');
+            await wrapper.setProps({ disabled: true });
+            await wrapper.setProps({ disabled: false });
+            await settle();
+            expect(first(wrapper)[0]!.value).toBe('');
+            await typeInto(() => first(wrapper), false, 'B');
+            expect(heard.updates).toEqual(['B']);
+        });
+    });
+
+    it.each([false, true])('ignores a paste while composing (single %s)', async (single) => {
+        const { wrapper, heard } = await mountPin({ variant: single ? 'single' : 'boxes' });
+        const input = first(wrapper)[0]!;
+        await composeStart(input, 'k');
+        input.dispatchEvent(
+            Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+                clipboardData: { getData: () => 'B1KX' },
+            }),
+        );
+        await flushPromises();
+        expect(heard.updates).toEqual([]);
+    });
 });
