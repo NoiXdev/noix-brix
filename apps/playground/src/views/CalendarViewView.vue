@@ -9,7 +9,7 @@ import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
-import { benchCalendar, benchNow } from '../fixtures/benchCalendar';
+import { benchCalendar, benchCalendarPhone, benchNow } from '../fixtures/benchCalendar';
 import { categoryCalendar } from '../fixtures/jobCategories';
 
 const zone = 'Europe/Berlin';
@@ -25,6 +25,7 @@ const sundayView = ref<CalendarViewName>('month');
 const opened = ref('none yet');
 const jumpDate = ref('2026-12-09');
 const linkedDate = ref('2026-12-09');
+const phoneDate = ref('2026-12-10');
 const colourMonthDate = ref('2026-12-14');
 const colourWeekDate = ref('2026-12-14');
 const colourWeekView = ref<CalendarViewName>('week');
@@ -126,6 +127,31 @@ const linkedHref = (event: CalendarEvent) =>
                         {{ benchOf(event) ? `${event.title} · ${benchOf(event)}` : event.title }}
                     </template>
                 </CalendarView>
+            </DemoBlock>
+
+            <DemoBlock
+                title="On a phone"
+                note="Below 640px the view draws this by itself: the week's days with a dot per event,
+                      then the chosen day's events. A job over several days is listed from 00:00 and
+                      until 24:00, and a day in the middle of it reads all day. The chosen day is the
+                      date model."
+            >
+                <div class="max-w-[375px]" data-testid="calendar-phone">
+                    <CalendarView
+                        v-model:date="phoneDate"
+                        layout="compact"
+                        :events="benchCalendarPhone"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                    >
+                        <template #event-status="{ event }">
+                            <Badge v-if="event.status" :tone="event.tone ?? 'neutral'">
+                                {{ event.status }}
+                            </Badge>
+                        </template>
+                    </CalendarView>
+                </div>
             </DemoBlock>
         </template>
 

@@ -35,6 +35,7 @@ describe('the calendar view page', () => {
             'Week',
             'Agenda with status badges',
             'Linked jobs with their bench',
+            'On a phone',
             'An empty week',
             'Sunday first',
             'Beside a date field',
@@ -57,6 +58,7 @@ describe('the calendar view page', () => {
             'week',
             'agenda',
             'month',
+            'month',
             'agenda',
             'month',
             'month',
@@ -65,7 +67,7 @@ describe('the calendar view page', () => {
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
-        const sunday = page.findAll('[data-slot="calendar-view"]')[5]!;
+        const sunday = page.findAll('[data-slot="calendar-view"]')[6]!;
         expect(sunday.find('[role="columnheader"]').text()).toBe('Sun');
     });
 
@@ -73,7 +75,7 @@ describe('the calendar view page', () => {
         const page = mount(CalendarViewView, { attachTo: document.body });
         await flushPromises();
         const calendars = () => page.findAll('[data-slot="calendar-view"]');
-        for (const index of [1, 2, 4, 5]) {
+        for (const index of [1, 2, 5, 6]) {
             const before = calendars()[index]!.get('[data-slot="calendar-view-title"]').text();
             await calendars()[index]!.get('[aria-label^="Next"]').trigger('click');
             await flushPromises();
@@ -86,6 +88,20 @@ describe('the calendar view page', () => {
             await flushPromises();
             expect(calendars()[index]!.attributes('data-view')).toBe('week');
         }
+    });
+
+    it("draws the compact week with the respray's last part on the chosen day", async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const phone = page.get('[data-testid="calendar-phone"]');
+        expect(phone.find('[data-slot="calendar-view-strip"]').exists()).toBe(true);
+        expect(
+            phone
+                .get('[data-slot="calendar-view-strip-day"][aria-pressed="true"]')
+                .attributes('data-day'),
+        ).toBe('2026-12-10');
+        const respray = phone.get('[data-slot="calendar-view-event"][data-event="respray"]');
+        expect(respray.text()).toContain('00:00–11:00');
     });
 
     it('draws the linked month with every booking and its bench', async () => {

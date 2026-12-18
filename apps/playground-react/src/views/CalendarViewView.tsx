@@ -9,7 +9,11 @@ import {
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
-import { benchCalendar, benchNow } from '../../../playground/src/fixtures/benchCalendar';
+import {
+    benchCalendar,
+    benchCalendarPhone,
+    benchNow,
+} from '../../../playground/src/fixtures/benchCalendar';
 import { categoryCalendar } from '../../../playground/src/fixtures/jobCategories';
 
 const zone = 'Europe/Berlin';
@@ -35,6 +39,7 @@ export function CalendarViewView() {
     const [weekDate, setWeekDate] = useState('2026-12-09');
     const [weekView, setWeekView] = useState<CalendarViewName>('week');
     const [agendaDate, setAgendaDate] = useState('2026-12-09');
+    const [phoneDate, setPhoneDate] = useState('2026-12-10');
     const [agendaView, setAgendaView] = useState<CalendarViewName>('agenda');
     const [emptyDate, setEmptyDate] = useState('2026-12-30');
     const [emptyView, setEmptyView] = useState<CalendarViewName>('agenda');
@@ -141,6 +146,30 @@ export function CalendarViewView() {
                         <p className="text-muted-foreground mt-2 text-sm">
                             Last route: <b className="text-foreground">{lastRoute}</b>
                         </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="On a phone"
+                        note="Below 640px the view draws this by itself: the week's days with a dot per event,
+                      then the chosen day's events. A job over several days is listed from 00:00 and
+                      until 24:00, and a day in the middle of it reads all day. The chosen day is the
+                      date model."
+                    >
+                        <div className="max-w-[375px]" data-testid="calendar-phone">
+                            <CalendarView
+                                date={phoneDate}
+                                onDateChange={setPhoneDate}
+                                layout="compact"
+                                events={benchCalendarPhone}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                eventStatus={({ event }) =>
+                                    event.status ? (
+                                        <Badge tone={event.tone ?? 'neutral'}>{event.status}</Badge>
+                                    ) : null
+                                }
+                            />
+                        </div>
                     </DemoBlock>
                 </>
             }

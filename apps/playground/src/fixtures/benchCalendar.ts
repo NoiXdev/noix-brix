@@ -92,3 +92,25 @@ export const benchCalendar: BenchEvent[] = [
         tone: 'neutral',
     },
 ];
+
+/**
+ * The same December with two jobs that cross midnight, for the compact presentation: a respray
+ * over three days and a soak test that runs past midnight into the next day.
+ */
+export const benchCalendarPhone: BenchEvent[] = [
+    ...benchCalendar,
+    {
+        id: 'respray',
+        title: 'Frame respray #1038',
+        start: '2026-12-08T14:00:00+01:00',
+        end: '2026-12-10T11:00:00+01:00',
+        tone: 'info',
+        status: 'In the paint booth',
+    },
+    {
+        id: 'soak',
+        title: 'Hub bearing soak test',
+        start: '2026-12-10T22:00:00+01:00',
+        end: '2026-12-11T02:00:00+01:00',
+    },
+];

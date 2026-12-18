@@ -33,6 +33,7 @@ describe('the calendar view page', () => {
             'Week',
             'Agenda with status badges',
             'Linked jobs with their bench',
+            'On a phone',
             'An empty week',
             'Sunday first',
             'Beside a date field',
@@ -51,6 +52,7 @@ describe('the calendar view page', () => {
             'week',
             'agenda',
             'month',
+            'month',
             'agenda',
             'month',
             'month',
@@ -59,7 +61,7 @@ describe('the calendar view page', () => {
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
-        expect(views[5]!.querySelector('[role="columnheader"]')!.textContent).toBe('Sun');
+        expect(views[6]!.querySelector('[role="columnheader"]')!.textContent).toBe('Sun');
     });
 
     it('lets every demo switch its view and move its range', () => {
@@ -67,7 +69,7 @@ describe('the calendar view page', () => {
         const calendars = () => [...container.querySelectorAll('[data-slot="calendar-view"]')];
         const title = (index: number) =>
             calendars()[index]!.querySelector('[data-slot="calendar-view-title"]')!.textContent;
-        for (const index of [1, 2, 4, 5]) {
+        for (const index of [1, 2, 5, 6]) {
             const before = title(index);
             fireEvent.click(calendars()[index]!.querySelector('[aria-label^="Next"]')!);
             expect(title(index)).not.toBe(before);
@@ -76,6 +78,21 @@ describe('the calendar view page', () => {
             );
             expect(calendars()[index]!.getAttribute('data-view')).toBe('week');
         }
+    });
+
+    it("draws the compact week with the respray's last part on the chosen day", () => {
+        const { getByTestId } = render(<CalendarViewView />);
+        const phone = getByTestId('calendar-phone');
+        expect(phone.querySelector('[data-slot="calendar-view-strip"]')).not.toBeNull();
+        expect(
+            phone
+                .querySelector('[data-slot="calendar-view-strip-day"][aria-pressed="true"]')!
+                .getAttribute('data-day'),
+        ).toBe('2026-12-10');
+        const respray = phone.querySelector<HTMLElement>(
+            '[data-slot="calendar-view-event"][data-event="respray"]',
+        )!;
+        expect(respray.textContent).toContain('00:00–11:00');
     });
 
     it('draws the linked month with every booking and its bench', () => {
