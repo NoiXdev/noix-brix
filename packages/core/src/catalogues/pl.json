@@ -705,5 +705,7 @@
   "frameListDetailEmptyText": "Wybierz element z listy, aby zobaczyć go tutaj.",
   "frameListDetailSkip": "Przejdź do szczegółów",
   "frameListDetailResize": "Zmień szerokość listy",
-  "frameListDetailDetails": "Szczegóły"
+  "frameListDetailDetails": "Szczegóły",
+  "treeNavSum": "W tym folderze i jego podfolderach: {count}",
+  "treeNavSectionSum": "W tej sekcji: {count}"
 }

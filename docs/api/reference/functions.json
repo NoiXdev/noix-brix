@@ -3205,6 +3205,13 @@
             "description": "The labels the toast family reads, with their English defaults."
           },
           {
+            "name": "TREE_NAV_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ moreActions: string; treeNavSum: string; treeNavSectionSum: string; }>",
+            "value": null,
+            "description": "The labels the tree navigation family reads, with their English defaults."
+          },
+          {
             "name": "UPDATE_NOTICE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; updateTitle: string; updateText: string; updateReload: string; }>",
@@ -3296,6 +3303,7 @@
           "TimerChipLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
+          "TreeNavLabels",
           "UiLabels",
           "UpdateNoticeLabels",
           "UserMenuLabels"
@@ -4776,6 +4784,71 @@
           }
         ],
         "types": ["ToastClock", "ToastHoldCause"]
+      },
+      {
+        "id": "tree-nav",
+        "title": "Tree nav",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "TREE_NAV_DRAG_OPEN_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "700",
+            "description": "How long a drag rests on a shut folder before the folder opens."
+          },
+          {
+            "name": "TREE_NAV_TYPEAHEAD_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "500",
+            "description": "How long typed characters build one type-ahead prefix."
+          },
+          {
+            "name": "treeNavAncestors",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], key: string) => string[]",
+            "value": null,
+            "description": "The keys of the rows above `key`, the top row first: the folders to open for it to be drawn. Empty for a top row and for a key no row has."
+          },
+          {
+            "name": "treeNavCounts",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], open: Iterable<string>, sumShut: boolean) => ReadonlyMap<string, TreeNavCount>",
+            "value": null,
+            "description": "The count every row draws, keyed by the row: an entry only for a row with something to draw. An open or childless row draws its own count. A shut folder, under `sumShut`, draws its own count and every descendant's (open or shut below it), danger when any of those is, and is `summed` only when a descendant added to it; without `sumShut` it draws its own."
+          },
+          {
+            "name": "treeNavEntry",
+            "kind": "function",
+            "signature": "(visible: readonly TreeRow<TreeNavNode>[], current: string | undefined, last: string | undefined) => string | undefined",
+            "value": null,
+            "description": "The row that takes the tree's one tab stop: the current row if it is drawn, else the row focused last if it is drawn, else the first row; `undefined` for a tree with no rows."
+          },
+          {
+            "name": "treeNavKey",
+            "kind": "function",
+            "signature": "(key: string, visible: readonly TreeRow<TreeNavNode>[], at: string, dir?: \"ltr\" | \"rtl\") => TreeNavMove | null",
+            "value": null,
+            "description": "What a key pressed on the row `at` asks for, or `null`: the tree view pattern's keys. ArrowDown and ArrowUp move to the next and the previous drawn row and clamp at the ends; Home and End go to the first and the last. ArrowRight opens a shut folder and enters an open one, ArrowLeft shuts an open folder and otherwise climbs to the parent (both follow `dir`, as `treeKeyAction`), and neither does anything at a leaf or a shut top row. `*` opens every shut sibling of `at` that has children. Every other key is `null`; the caller leaves a key with Alt, Ctrl or Meta alone before asking."
+          },
+          {
+            "name": "treeNavTypeAhead",
+            "kind": "function",
+            "signature": "(labels: readonly string[], from: number, prefix: string) => number",
+            "value": null,
+            "description": "The index of the row type-ahead moves to, or -1: the next label that starts with `prefix`, ignoring case. A one-character prefix looks from the row after `from`, a longer one from `from` itself, so typing on keeps the row it found; the search wraps once round the list."
+          },
+          {
+            "name": "treeNavVisible",
+            "kind": "function",
+            "signature": "<T extends TreeNavNode>(rows: readonly T[], open: Iterable<string>) => TreeRow<T>[]",
+            "value": null,
+            "description": "The rows a tree navigation draws, in order: each row followed by its children when it is open. The data table's `treeRows` over the rows' `key` and `parentKey`: a row whose parent names no row is a top row, a cycle is broken and drawn, and levels count from 1."
+          }
+        ],
+        "types": ["TreeNavCount", "TreeNavCountTone", "TreeNavMove", "TreeNavNode"]
       },
       {
         "id": "upload-limit",

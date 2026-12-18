@@ -42,6 +42,7 @@ import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
+import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
 import { PAGINATION_LABELS } from './labels/pagination';
@@ -1468,6 +1469,10 @@ export interface UiLabels {
      * with no `detailLabel`, or a detail that draws no built-in empty state.
      */
     frameListDetailDetails: string;
+    /** Read after a shut tree folder's name, for a count that sums its sub-folders; takes `{count}`. */
+    treeNavSum: string;
+    /** Read after a shut tree section's heading, for the count of its whole tree; takes `{count}`. */
+    treeNavSectionSum: string;
 }
 
 /**
@@ -1554,6 +1559,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TIMELINE_LABELS,
     ...BLOCKING_SCREEN_LABELS,
     ...FRAMES_LABELS,
+    ...TREE_NAV_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

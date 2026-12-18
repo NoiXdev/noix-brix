@@ -312,6 +312,27 @@ describe('package exports', () => {
         expect(Object.keys(barrel.RECIPIENT_FIELD_LABELS)).toContain('recipientFieldAdd');
     });
 
+    it("offers the tree navigation's rows, keys, sums and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'treeNavAncestors',
+            'treeNavCounts',
+            'treeNavEntry',
+            'treeNavKey',
+            'treeNavTypeAhead',
+            'treeNavVisible',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.TREE_NAV_TYPEAHEAD_MS).toBe(500);
+        expect(barrel.TREE_NAV_DRAG_OPEN_MS).toBe(700);
+        expect(Object.keys(barrel.TREE_NAV_LABELS)).toEqual([
+            'moreActions',
+            'treeNavSum',
+            'treeNavSectionSum',
+        ]);
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');
