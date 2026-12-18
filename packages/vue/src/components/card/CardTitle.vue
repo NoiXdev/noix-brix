@@ -16,10 +16,12 @@ import { cardRegionKey } from './cardRegion';
  * in the same card names nothing until the first is removed, and then names it. A real heading
  * level suits a title that names a region.
  *
- * IN A LINKED CARD. The title holds the card's link around its words, keeping its own element,
- * `id` and slot. A second title draws none while the first is mounted, and takes the link when the
- * first is removed. In a server render and the first client render every title of a linked card
- * draws it, as no title has claimed yet.
+ * IN A LINKED CARD. The title holds the card's link around everything inside it, keeping its own
+ * element, `id` and slot, so put no control in a linked card's title: it would be drawn inside the
+ * link. A control in the card's description needs `relative` of its own, or the link's cover lies
+ * over it. A second title draws none while the first is mounted, and takes the link when the first
+ * is removed. In a server render and the first client render every title of a linked card draws it,
+ * as no title has claimed yet.
  *
  * @slot default - - The title text.
  */

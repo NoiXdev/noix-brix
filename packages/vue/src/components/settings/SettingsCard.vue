@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import { useSlots } from 'vue';
+import { useAttrs, useSlots } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -35,13 +35,16 @@ import Card from '../card/Card.vue';
  * width of its own, say) the line adds no width and the title can collapse: give such a card a
  * width.
  *
- * The attributes you pass and `class` land on the card.
+ * The attributes you pass and `class` land on the card, except `to` and `href`: a settings card
+ * holds controls and draws no `CardTitle`, so it is never a link.
  *
  * @slot default - - The rows.
  * @slot badge - - A short status beside the title: a `Badge` with a semantic tone.
  * @slot action - - A control at the end of the title's line: an `outline` `sm` `Button`.
  * @slot footer - - Under the rows: a `SaveBar`.
  */
+defineOptions({ inheritAttrs: false });
+
 const props = withDefaults(
     defineProps<
         {
@@ -85,6 +88,14 @@ const TITLE_FLOW = 'min-w-0 flex-[1_1_12ch]';
 const ACTION =
     'flex flex-none items-center gap-1.5 ms-auto @max-2xs/settings-card-title:ms-0 @max-2xs/settings-card-title:basis-full';
 
+const attrs = useAttrs();
+/** The attributes the card takes: all but a link's, which a settings card never draws. */
+function cardAttrs(): Record<string, unknown> {
+    return Object.fromEntries(
+        Object.entries(attrs).filter(([name]) => name !== 'to' && name !== 'href'),
+    );
+}
+
 const slots = useSlots();
 // Read on every render, never cached: a slot is not reactive, and its content can change.
 const withAction = () => hasContent(slots.action);
@@ -92,7 +103,7 @@ const withBadge = () => hasContent(slots.badge);
 </script>
 
 <template>
-    <Card :class="cn(CARD, props.class)">
+    <Card v-bind="cardAttrs()" :class="cn(CARD, props.class)">
         <div v-if="withAction()" data-slot="settings-card-title-line" :class="TITLE_LINE_ACTION">
             <div v-if="withBadge() && badgeLayout === 'inline'" :class="TITLE_FLOW">
                 <component :is="titleAs" data-slot="settings-card-title" :class="TITLE_INLINE">{{

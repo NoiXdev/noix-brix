@@ -223,7 +223,7 @@ export function CardView() {
                                         <CardTitle as="h3">
                                             {card.title}
                                             <svg
-                                                className="ms-1 inline size-3.5"
+                                                className="ms-1 inline size-3.5 rtl:-scale-x-100"
                                                 viewBox="0 0 24 24"
                                                 fill="none"
                                                 stroke="currentColor"

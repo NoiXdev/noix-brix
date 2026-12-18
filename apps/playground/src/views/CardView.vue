@@ -204,7 +204,7 @@ const LINK_CARDS = [
                             <CardTitle as="h3">
                                 {{ card.title }}
                                 <svg
-                                    class="ms-1 inline size-3.5"
+                                    class="ms-1 inline size-3.5 rtl:-scale-x-100"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"

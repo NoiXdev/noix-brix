@@ -230,6 +230,22 @@ describe('SettingsCard', () => {
         expect(wrapper.find('[data-slot="settings-row"]').exists()).toBe(true);
     });
 
+    // Fails if: `to` or `href` reaches the card, which then takes a link's hover ground and ring
+    // with no title to draw the link in.
+    it("keeps a link's attributes off its card and passes the others on", () => {
+        const wrapper = mount(SettingsCard, {
+            props: { title: 'Opening hours' },
+            attrs: { to: '/hours', href: '/hours', id: 'hours', 'data-testid': 'hours-card' },
+        });
+        expect(wrapper.attributes('data-slot')).toBe('card');
+        expect(wrapper.attributes('id')).toBe('hours');
+        expect(wrapper.attributes('data-testid')).toBe('hours-card');
+        expect(wrapper.attributes('to')).toBeUndefined();
+        expect(wrapper.attributes('href')).toBeUndefined();
+        expect(wrapper.classes()).not.toContain('relative');
+        expect(wrapper.find('[data-slot="card-link"]').exists()).toBe(false);
+    });
+
     it('takes another heading level', () => {
         const wrapper = mount(SettingsCard, { props: { title: 'Opening hours', titleAs: 'h3' } });
         expect(wrapper.find('h2').exists()).toBe(false);

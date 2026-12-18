@@ -126,12 +126,12 @@
   "card": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "class-variance-authority"],
-    "files": 12,
+    "files": 13,
     "fixed": 0,
-    "lines": 1090,
+    "lines": 1189,
     "roles": 7,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "change-diff": {
     "composes": {
@@ -935,7 +935,7 @@
     "deps": [],
     "files": 11,
     "fixed": 0,
-    "lines": 1296,
+    "lines": 1323,
     "roles": 12,
     "source": "brix",
     "tests": 1

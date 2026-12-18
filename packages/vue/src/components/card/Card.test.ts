@@ -477,8 +477,53 @@ describe('Card, link', () => {
             button: 0,
             ctrlKey: true,
         });
+        // The browser's own follow is stopped here, past the link, so jsdom does not try it.
+        wrapper.element.addEventListener('click', (event: Event) => event.preventDefault());
         anchor.dispatchEvent(modified);
         expect(navigate).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    // Fails if: an `href`, which is data, is handed to a door's `navigate` or drawn through its
+    // component instead of as a plain anchor the browser follows.
+    it("draws an href past a door's navigate and component", async () => {
+        const navigate = vi.fn();
+        const component = vi.fn(() => h('span', 'never'));
+        const wrapper = await linked(
+            { href: '/parts' },
+            { door: { navigate, component: defineComponent({ setup: () => component }) } },
+        );
+        const anchor = wrapper.get(LINK).element as HTMLAnchorElement;
+        expect(anchor.tagName).toBe('A');
+        expect(anchor.getAttribute('href')).toBe('/parts');
+        expect(component).not.toHaveBeenCalled();
+        let prevented: boolean | undefined;
+        wrapper.element.addEventListener('click', (event: Event) => {
+            prevented = event.defaultPrevented;
+            event.preventDefault();
+        });
+        anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(prevented).toBe(false);
+        wrapper.unmount();
+    });
+
+    // Fails if: a route object is not drawn at the address the door's `href` resolver gives it.
+    it("draws a route object at the address the door's href gives it", async () => {
+        const navigate = vi.fn();
+        const resolve = vi.fn((to: unknown) =>
+            (to as { name?: string }).name === 'jobs' ? '/jobs' : null,
+        );
+        const wrapper = await linked(
+            { to: { name: 'jobs' } },
+            { door: { navigate, href: resolve } },
+        );
+        const anchor = wrapper.get(LINK).element;
+        expect(anchor.getAttribute('href')).toBe('/jobs');
+        expect(resolve).toHaveBeenCalledWith({ name: 'jobs' });
+        anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toEqual({ name: 'jobs' });
         wrapper.unmount();
     });
 

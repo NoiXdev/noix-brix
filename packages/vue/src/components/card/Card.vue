@@ -29,15 +29,16 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  * A LINK. `to` draws the card as a link through the application's link door (`createLinkDoor`),
  * else the registered `RouterLink`, else a plain anchor; `href` draws a plain anchor whose address
  * passes core's `safeHref`, and a refused one draws no link. `to` wins over `href`. The first
- * `CardTitle` draws the link around its words, so the link's name is the title and the rest of
- * the card is read as text beside it; the link covers the card, so a press anywhere on it follows
- * the link. Give the title a heading level. A `CardAction` is lifted above the cover; a control in
- * the content or the footer needs `relative` of its own to stay pressable. Text in a linked card
- * cannot be selected with the pointer. A linked card takes the interactive stat tile's hover
- * ground and its focus ring, shown on the card while its link has keyboard focus. Do not put a
- * linked card inside a linked card. A consumer's listener on the card runs after the link has
- * acted (the DOM's order: the link is inside the card), so a `preventDefault()` there stops
- * nothing. A card with a link and no title draws no link at all.
+ * `CardTitle` draws the link around its words, so the link's name is the title and the rest of the
+ * card is read as text beside it; the link covers the card, so a press anywhere on it follows the
+ * link. Give the title a heading level, and put nothing pressable in it: everything inside the
+ * title is drawn inside the link. A `CardAction` that follows the title in source order is lifted
+ * above the cover; a control in the description, the content or the footer needs `relative` of its
+ * own to stay pressable. Text in a linked card cannot be selected with the pointer. A linked card
+ * takes the interactive stat tile's hover ground and its focus ring, shown on the card while its
+ * link has keyboard focus. Do not put a linked card inside a linked card. A consumer's listener on
+ * the card runs after the link has acted (the DOM's order: the link is inside the card), so a
+ * `preventDefault()` there stops nothing. A card with a link and no title draws no link at all.
  *
  * @slot default - - The card's parts: a header, content and a footer.
  */
