@@ -105,6 +105,7 @@ import {
     ProseTable,
     RadioGroup,
     Rating,
+    RecipientField,
     RecordAvatar,
     RelativeTime,
     RepeatableRows,
@@ -728,6 +729,11 @@ function noop(): void {}
     <Rating v-bind="need(Rating)" title="x" />
     <Rating v-bind="need(Rating)" @click="noop" />
     <Rating v-bind="need(Rating)" @focus="noop" />
+    <RecipientField v-bind="need(RecipientField)" id="x" />
+    <RecipientField v-bind="need(RecipientField)" title="x" />
+    <RecipientField v-bind="need(RecipientField)" @click="noop" />
+    <RecipientField v-bind="need(RecipientField)" @focus="noop" />
+    <RecipientField v-bind="need(RecipientField)" name="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" id="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" title="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" @click="noop" />

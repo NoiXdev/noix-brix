@@ -46,6 +46,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Time zone select', 'time-zone-select'),
             shipped('Multi select', 'multi-select'),
             shipped('Tag input', 'tag-input'),
+            shipped('Recipient field', 'recipient-field'),
             shipped('Search field', 'search-field'),
             shipped('Morph select', 'morph-select'),
             shipped('Checkbox', 'checkbox'),

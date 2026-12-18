@@ -6,6 +6,7 @@ import MultiSelect from './multi-select/MultiSelect.vue';
 import { PopoverPanel } from './popover-panel';
 import SearchSelect from './search-select/SearchSelect.vue';
 import TagInput from './tag-input/TagInput.vue';
+import RecipientField from './recipient-field/RecipientField.vue';
 
 /*
  * A held Escape closes ONE layer. The press that closes a field's list is followed, while the key
@@ -88,6 +89,23 @@ const families: Family[] = [
             await settle();
         },
         isOpen: () => q('[data-slot="tag-input-input"]')!.getAttribute('aria-expanded') === 'true',
+    },
+    {
+        name: 'RecipientField',
+        field: () => RecipientField,
+        initial: [],
+        props: () => ({
+            suggestions: [{ name: 'Mara Linden', address: 'mara.linden@example.test' }],
+        }),
+        open: async () => {
+            const input = q<HTMLInputElement>('[data-slot="recipient-field-input"]')!;
+            input.focus();
+            input.value = 'ma';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await settle();
+        },
+        isOpen: () =>
+            q('[data-slot="recipient-field-input"]')!.getAttribute('aria-expanded') === 'true',
     },
 ];
 

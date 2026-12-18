@@ -70,6 +70,7 @@ import Combobox from './components/combobox/Combobox.vue';
 import SearchSelect from './components/search-select/SearchSelect.vue';
 import MultiSelect from './components/multi-select/MultiSelect.vue';
 import TagInput from './components/tag-input/TagInput.vue';
+import RecipientField from './components/recipient-field/RecipientField.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -1252,6 +1253,23 @@ const ROWS: Row[] = [
         effect: (event) => event.defaultPrevented,
         applied: (root) =>
             $(root, '[data-slot="tag-input-input"]').getAttribute('aria-expanded') === 'true',
+        veto: 'none',
+    },
+    {
+        family: 'recipient-field',
+        part: 'the input',
+        mount: () =>
+            h(RecipientField, {
+                modelValue: [],
+                suggestions: [{ name: 'Mara Linden', address: 'mara.linden@example.test' }],
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="recipient-field-input"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-slot="recipient-field-input"]').getAttribute('aria-expanded') === 'true',
         veto: 'none',
     },
     {
@@ -2673,6 +2691,7 @@ describe('the families', () => {
             'multi-select: the input, keydown',
             'time-zone-select: the trigger, keydown',
             'tag-input: the input, keydown',
+            'recipient-field: the input, keydown',
             'time-picker: the input, input',
             'date-picker: the input, blur',
             'date-range-picker: the input, blur',

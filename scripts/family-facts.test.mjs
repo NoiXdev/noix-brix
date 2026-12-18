@@ -110,6 +110,7 @@ describe('familyFacts, over the real tree', () => {
             'qr-code',
             'radio-group',
             'rating',
+            'recipient-field',
             'record-avatar',
             'relative-time',
             'repeatable-rows',

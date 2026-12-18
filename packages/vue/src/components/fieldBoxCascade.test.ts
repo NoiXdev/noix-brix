@@ -9,6 +9,7 @@ import IconPicker from './icon-picker/IconPicker.vue';
 import MultiSelect from './multi-select/MultiSelect.vue';
 import SearchSelect from './search-select/SearchSelect.vue';
 import TagInput from './tag-input/TagInput.vue';
+import RecipientField from './recipient-field/RecipientField.vue';
 import TimePicker from './time-picker/TimePicker.vue';
 
 /*
@@ -312,6 +313,17 @@ describe('the tag input box, compiled', () => {
             attrs: { 'aria-invalid': 'true' },
         });
         const box = wrapper.get('[data-slot="tag-input-box"]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+describe('the recipient field box, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        wrapper = mount(RecipientField, {
+            props: { modelValue: [] },
+            attrs: { 'aria-invalid': 'true' },
+        });
+        const box = wrapper.get('[data-slot="recipient-field-box"]').classes().join(' ');
         holdsTheRecipe(box, await compiled([box]));
     });
 });

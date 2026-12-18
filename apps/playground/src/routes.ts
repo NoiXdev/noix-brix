@@ -241,6 +241,12 @@ export const routes = [
         component: () => import('./views/TagInputView.vue'),
     },
     {
+        path: '/recipient-field',
+        name: 'recipient-field',
+        meta: { nav: 'Recipient field' },
+        component: () => import('./views/RecipientFieldView.vue'),
+    },
+    {
         path: '/morph-select',
         name: 'morph-select',
         meta: { nav: 'Morph select' },
