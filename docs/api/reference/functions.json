@@ -3175,6 +3175,13 @@
             "description": "The labels the presence family reads, with their English defaults."
           },
           {
+            "name": "PROGRESS_BAR_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ progressBarAnnounce: string; progressBarDone: string; }>",
+            "value": null,
+            "description": "The labels the progress bar family reads, with their English defaults."
+          },
+          {
             "name": "PROSE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ proseTable: string; proseCode: string; }>",
@@ -3450,6 +3457,7 @@
           "PaginationLabels",
           "PinFieldLabels",
           "PresenceLabels",
+          "ProgressBarLabels",
           "ProseLabels",
           "QrCodeLabels",
           "RecipientFieldLabels",
@@ -4828,6 +4836,36 @@
           }
         ],
         "types": ["MeterReading", "MeterReadingInput"]
+      },
+      {
+        "id": "progress",
+        "title": "Progress",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "announceDue",
+            "kind": "function",
+            "signature": "(previous: number, next: number | null, lastAt: number | null, now: number) => \"done\" | \"quarter\" | null",
+            "value": null,
+            "description": "Whether a progress bar's opt-in announcement is due: at the end, or at a new quarter."
+          },
+          {
+            "name": "PROGRESS_ANNOUNCE_INTERVAL",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10_000",
+            "description": "The shortest time between two quarter announcements, in ms."
+          },
+          {
+            "name": "progressPercent",
+            "kind": "function",
+            "signature": "(value: number | null | undefined, max?: number) => number | null",
+            "value": null,
+            "description": "The whole percent a progress bar exposes as `aria-valuenow`, or `null` while indeterminate."
+          }
+        ],
+        "types": []
       },
       {
         "id": "timeline",

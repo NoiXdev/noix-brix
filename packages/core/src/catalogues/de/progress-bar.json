@@ -1,0 +1,4 @@
+{
+  "progressBarAnnounce": "{label}: {readout}",
+  "progressBarDone": "{label}: fertig"
+}

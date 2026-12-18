@@ -33,6 +33,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
+    progressBarAnnounce:
+        "A progress bar's announcement is only its two placeholders and a colon in both languages.",
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
     repeatableRowsViewText: 'The view switch\'s "Text" is the same word in German and English.',
     keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
@@ -69,6 +71,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
+    progressBarAnnounce:
+        "A progress bar's announcement is only its two placeholders and a colon in both languages.",
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',

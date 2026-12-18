@@ -374,6 +374,8 @@
   "segmentedBarPart": "{label}, {value}, {share}",
   "meterValueText": "{value}, {share}",
   "meterLeading": "Führend",
+  "progressBarAnnounce": "{label}: {readout}",
+  "progressBarDone": "{label}: fertig",
   "calendarViewTodayLabel": "Heute",
   "calendarViewToday": "heute",
   "calendarViewPreviousMonth": "Vorheriger Monat",

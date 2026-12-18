@@ -63,6 +63,7 @@ import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { METER_LABELS } from './labels/meter';
+import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
@@ -301,6 +302,10 @@ export interface UiLabels {
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
     meterLeading: string;
+    /** A progress bar's opt-in announcement at a new quarter; `{label}`, `{readout}` (its value text). */
+    progressBarAnnounce: string;
+    /** A progress bar's opt-in announcement at the end; `{label}`. */
+    progressBarDone: string;
     /** The calendar view's Today button, and the badge on today's agenda heading. */
     calendarViewTodayLabel: string;
     /** Read in a day's name on today, between the date and the count, in the calendar view and the month navigator. */
@@ -1617,6 +1622,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
     ...METER_LABELS,
+    ...PROGRESS_BAR_LABELS,
     ...STAT_TILE_LABELS,
     ...TIMER_CHIP_LABELS,
     ...TIMELINE_LABELS,
