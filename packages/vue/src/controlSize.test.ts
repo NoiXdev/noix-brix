@@ -568,6 +568,35 @@ function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda')
     }
 }
 
+/**
+ * The compact presentation (stage 12): a strip day's height, its weekday's type, its number's
+ * circle and type, a day row's height and type, and the row's time; the rest take nothing.
+ */
+function expectCalendarCompact(root: ParentNode): void {
+    expect(one(root, '[data-slot="calendar-view"]').getAttribute('data-layout')).toBe('compact');
+    const days = root.querySelectorAll('[data-slot="calendar-view-strip-day"]');
+    expect(days).toHaveLength(7);
+    for (const day of days) {
+        expect(declared(day)).toEqual(new Set(['min-height']));
+        expect(declared(one(day, ':scope > span:first-child'))).toEqual(
+            new Set(['font-size', 'line-height']),
+        );
+        expect(declared(one(day, ':scope > span:nth-child(2)'))).toEqual(
+            new Set(['width', 'height', 'font-size']),
+        );
+        expect(declared(one(day, ':scope > span:nth-child(3)')).size).toBe(0);
+    }
+    expect(declared(one(root, '[data-slot="calendar-view-strip"]')).size).toBe(0);
+    expect(declared(one(root, '[data-slot="calendar-view-day-list"]')).size).toBe(0);
+    const rows = root.querySelectorAll('[data-slot="calendar-view-event"][data-kind="day"]');
+    expect(rows.length).toBeGreaterThanOrEqual(1);
+    for (const row of rows) {
+        expect(declared(row)).toEqual(new Set(['min-height', 'font-size']));
+        expect(declared(one(row, ':scope > span:nth-child(2)')).size).toBe(0);
+        expect(declared(one(row, ':scope > span:nth-child(3)'))).toEqual(new Set(['font-size']));
+    }
+}
+
 const JOB_COLUMNS = [
     { key: 'tag', label: 'Tag', sortable: true },
     { key: 'job', label: 'Job', sortable: true },
@@ -1661,6 +1690,21 @@ describe('the touch size reaches', () => {
                 touch(() => calendar(view)),
                 view,
             );
+    });
+
+    it("the calendar view's compact strip and day list", () => {
+        expectCalendarCompact(
+            touch(() =>
+                h(CalendarView, {
+                    events: CALENDAR_EVENTS as never,
+                    now: '2026-12-09T08:00:00Z',
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                    date: '2026-12-09',
+                    layout: 'compact',
+                }),
+            ),
+        );
     });
 
     it("the month navigator's days, chevrons, week numbers, marks and width", () => {

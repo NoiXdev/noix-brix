@@ -76,6 +76,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         width: true,
     },
     "[data-slot='input']": {},
+    // A row of the calendar's compact day list (stage 12's page), a 48px row.
+    "[data-slot='calendar-view-event'][data-kind='day']": {},
     "[data-slot='select-trigger']": {},
     "[data-slot='textarea']": {},
     // The trigger takes its height from the rule both of the slot's buttons take (below).
@@ -310,6 +312,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2rem' },
         why: "a 32px floor under the block's computed height",
     },
+    // A day of the calendar's compact strip (stage 12's page): 68px high, under 48 by its width.
+    "[data-slot='calendar-view-strip-day']": {
+        declares: { 'min-height': '4.25rem' },
+        why: 'a seventh of the compact box: 47.9 wide at 375px, 45.7 at 360',
+    },
     // A pressable week number, 48 high in the week column the page draws 40px wide.
     "[data-slot='month-navigator-week']": {
         declares: { 'min-height': '3rem', 'font-size': '0.8125rem' },
@@ -442,6 +449,10 @@ const NOT_A_TARGET = new Set([
     WEEK,
     "[data-slot='calendar-view-run-on']",
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
+    // A compact strip day's weekday and number, and a compact day row's time: read, not pressed.
+    "[data-slot='calendar-view-strip-day'] > span:first-child",
+    "[data-slot='calendar-view-strip-day'] > span:nth-child(2)",
+    "[data-slot='calendar-view-event'][data-kind='day'] > span:nth-child(3)",
     // A card's head line, which holds the 48px box, title, status and kebab; the compact column
     // menu trigger's glyph.
     "[data-slot='data-table-card-head']",

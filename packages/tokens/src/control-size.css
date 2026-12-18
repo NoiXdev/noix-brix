@@ -819,7 +819,9 @@
    column's head and the run-on titles' tops) through `--brix-calendar-lane`, 20px when unset, and
    the week sets it to the month's 34px slot. A run-on title, read and not pressed, takes the bar's
    type and drops 6px to the middle of its 32px bar. The agenda's rows, which the page does not
-   draw, keep theirs. The rings stay inset. */
+   draw, keep theirs. The rings stay inset. Stage 12's compact presentation: a strip day is 68px
+   high and a seventh of the box wide (47.9px at 375, 45.7 at 360, under 48 by the width as the
+   phone sheet's days are); its number grows to 34px; a day row is a 48px target with 15px type. */
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month']
     [data-slot='calendar-view-day'] {
@@ -856,6 +858,27 @@
     margin-top: 0.375rem;
     font-size: 0.9375rem;
     line-height: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-strip-day'] {
+    min-height: 4.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-strip-day'] > span:first-child {
+    font-size: 0.8125rem;
+    line-height: 1.0625rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-strip-day'] > span:nth-child(2) {
+    width: 2.125rem;
+    height: 2.125rem;
+    font-size: 1.0625rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='day'] {
+    min-height: 3rem;
+    font-size: 0.9375rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event'][data-kind='day']
+    > span:nth-child(3) {
+    font-size: 0.84375rem;
 }
 
 /* ---- The row kebab and the sort head -------------------------------------------
