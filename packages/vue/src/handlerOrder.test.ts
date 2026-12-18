@@ -111,6 +111,8 @@ import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
 import TaskList from './components/task-list/TaskList.vue';
 import TaskTray from './components/task-list/TaskTray.vue';
+import MessageList from './components/message-list/MessageList.vue';
+import MessageListHead from './components/message-list/MessageListHead.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -2008,6 +2010,46 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'message-list',
+        part: "the listbox's keys",
+        mount: () =>
+            h(MessageList, {
+                label: 'Workshop',
+                messages: [
+                    {
+                        key: 'm1',
+                        sender: 'Mara Linden',
+                        subject: 'Chain',
+                        date: '2026-12-18T08:00:00Z',
+                    },
+                ],
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="message-list"] [role="listbox"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+    },
+    {
+        family: 'message-list',
+        part: "the head's clear button",
+        mount: () =>
+            h(MessageListHead, {
+                messages: [
+                    {
+                        key: 'm1',
+                        sender: 'Mara Linden',
+                        subject: 'Chain',
+                        date: '2026-12-18T08:00:00Z',
+                    },
+                ],
+                selected: ['m1'],
+                ...on('click'),
+            }),
+        acting: (root) =>
+            $(root, '[data-slot="message-list-head"] [aria-label="Clear the selection"]'),
+        event: 'click',
+    },
+    {
         family: 'toast',
         part: 'a toast inside the viewport',
         mount: () => {
@@ -2126,6 +2168,8 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
+    'message-list':
+        "The listbox's keydown and the rows' click and dblclick act; a consumer listener lands on the root around them. The head's box and its clear button act; on a head drawn apart, a consumer listener lands on the head's root around them.",
     'filter-bar':
         "The folded bar's Filter button, Reset and the pills' remove buttons act; a consumer listener lands on the bar's root or on the active filters' root around them. The count has no listener of its own.",
     chart: "The canvas takes the chart library's listeners, and the line chart's plot and legend buttons their own; a consumer listener lands on the wrapping div.",
@@ -2893,6 +2937,7 @@ describe('the families', () => {
             'filter-bar',
             'image-upload',
             'log-viewer',
+            'message-list',
             'nav',
             'numeric-keypad',
             'pagination',

@@ -16,6 +16,7 @@ import CalendarView from './components/calendar-view/CalendarView.vue';
 import { CronField } from './components/cron-field';
 import { FilterCheckMenu } from './components/filter-check-menu';
 import CalendarPanel from './components/date-picker/CalendarPanel.vue';
+import { MessageList } from './components/message-list';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
 import { SegmentedBar } from './components/segmented-bar';
@@ -261,6 +262,33 @@ const MORE: (Omit<Family, 'open' | 'de'> & { de: RegExp; fallback: RegExp })[] =
         fr: /il y a 3/,
         en: /3 hr/,
         fallback: /3 hr/,
+    },
+    {
+        name: 'MessageList',
+        draw: (locale) =>
+            defineComponent(
+                () => () =>
+                    h(MessageList, {
+                        label: 'Workshop',
+                        messages: [
+                            {
+                                key: 'm1',
+                                sender: 'Mara Linden',
+                                subject: 'Chain still skipping',
+                                date: '2026-12-05T10:00:00Z',
+                            },
+                        ],
+                        now: '2026-12-11T12:00:00Z',
+                        timeZone: 'UTC',
+                        locale,
+                    }),
+            ),
+        read: (container) =>
+            container.querySelector('[data-slot="message-list-date"]')?.textContent ?? '',
+        de: /Dez/,
+        fr: /déc/,
+        en: /Dec/,
+        fallback: /Dec/,
     },
     {
         name: 'Timeline',

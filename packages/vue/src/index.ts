@@ -243,6 +243,7 @@ export { TaskList, TaskTray, type TaskItem } from './components/task-list';
 export { Spinner } from './components/spinner';
 export { SearchField } from './components/search-field';
 export { ActiveFilters, FilterBar, ResultCount, type ActiveFilter } from './components/filter-bar';
+export { MessageList, MessageListHead, type MessageListItem } from './components/message-list';
 export {
     StatTile,
     StatSummary,

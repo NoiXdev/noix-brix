@@ -87,6 +87,8 @@ import {
     MenuSubContent,
     MenuSubTrigger,
     MenuTrigger,
+    MessageList,
+    MessageListHead,
     Meter,
     MeterList,
     MoneyField,
@@ -635,6 +637,14 @@ function noop(): void {}
     <MenuTrigger v-bind="need(MenuTrigger)" @focus="noop" />
     <MenuTrigger v-bind="need(MenuTrigger)" type="button" />
     <MenuTrigger v-bind="need(MenuTrigger)" target="_blank" />
+    <MessageList v-bind="need(MessageList)" id="x" />
+    <MessageList v-bind="need(MessageList)" title="x" />
+    <MessageList v-bind="need(MessageList)" @click="noop" />
+    <MessageList v-bind="need(MessageList)" @focus="noop" />
+    <MessageListHead v-bind="need(MessageListHead)" id="x" />
+    <MessageListHead v-bind="need(MessageListHead)" title="x" />
+    <MessageListHead v-bind="need(MessageListHead)" @click="noop" />
+    <MessageListHead v-bind="need(MessageListHead)" @focus="noop" />
     <Meter v-bind="need(Meter)" id="x" />
     <Meter v-bind="need(Meter)" title="x" />
     <Meter v-bind="need(Meter)" @click="noop" />
