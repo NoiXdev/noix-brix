@@ -3880,6 +3880,37 @@ pairing and the empty state's dashed edge is the recorded `--border` entry.
   `cursor-grab`, `touch-manipulation`, `select-none` and no touch callout.
 - **The text view writes the value, not the drafts**: an empty draft row is left out of the text.
 
+**Additions (2026-12-18): a details line and server errors per row.** Both reuse a look the family
+already draws; no new ink, ground or edge, so **Contract. No new entry.** above still holds.
+
+- **The `details` slot** (React `renderDetails`) draws a line under a row's cells with the `row`
+  slot's props, spanning the cell columns only (`2 / 2 + columns` with `reorder`, else
+  `1 / 1 + columns`), not the handle or remove tracks. It carries no chrome, only
+  `RR_DETAILS = 'empty:hidden'`, so a row whose details draw nothing adds no line and no gap, and
+  `data-slot="repeatable-rows-details"`. It is drawn after the field messages and before the row's
+  own message, and only when the slot is given. `field(key, label)` takes an optional name for a
+  control that is not a column; without it the key names the control, as before.
+- **A details control's messages** (a key that is not a column) are drawn under the details line,
+  one `RR_ERROR` line each, `data-slot="repeatable-rows-detail-error"`, with the id the control's
+  `aria-describedby` already names, in the order of the merged entry's keys. **Only when the
+  `details` slot is given** (controller's ruling, the owner may change it): without it such a key
+  still marks its control and names an id nothing draws, as before. They are drawn under the line,
+  not placed by the caller beside each control: there is no `message(key)` slot prop (controller's
+  ruling, the owner may change it).
+- **`errors`** takes `RowErrors` per row, keyed by the row's index in the value (empty rows not
+  counted unless `keepEmpty`), or by `rowKey(row)` when given; a key that matches no row is
+  ignored. The messages are drawn and wired exactly as `validate`'s, and are not announced.
+- **A message stays until its row changes.** A new `errors` object, by identity, takes a snapshot
+  against the rows the same update's value leaves (controller's ruling, the owner may change it): each
+  entry is kept with its row's value, travels with the row through a move, and is dropped for good
+  once the row leaves or its value changes (an edit, a parent's change, the text view). The same
+  object given again shows nothing; a new object with equal content shows its messages again.
+- **`validate` wins** per row and field over the server's message; the row message is
+  `validate`'s when it gives one, else the server's.
+- **The pointer copy stays a picture of the cells only**: the details line and its messages are
+  not in it.
+- **Left out, needs a mockup:** a column of move-up and move-down buttons in each row.
+
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 
 - **The pending frame's words are `--foreground`** (`FilePreview`, a fix, OD15). They were

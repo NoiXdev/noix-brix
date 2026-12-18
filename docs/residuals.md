@@ -4732,6 +4732,21 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   the label's end, or a controlled `view`.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
+- **The pointer copy of a row with a details line keeps the row's full height**, so while such a
+  row is dragged the copy shows an empty band under its cells: the copy is a picture of the cells
+  only.
+- **Server messages (`errors`) are not announced**, as `validate`'s are not: they are drawn, named
+  and described; a form's own error summary is the caller's.
+- **A message for a key that is not a column is still undrawn without the `details` slot**, from
+  `validate` or `errors` alike: it marks its control invalid and its `aria-describedby` names an id
+  nothing draws (owner decision, kept as it was).
+- **`errors` takes a new snapshot whenever its object changes by identity**, so a caller that
+  builds it as an object literal on every render shows every message again on every render, even
+  after the person has changed the row. The prop's docblock says to hold it in state; nothing
+  enforces it.
+- **The details line and its messages were not looked at in a browser, and the `?dev` instrument
+  was not run on the new playground block.** Where the grid puts the details line under a row
+  with field messages was measured in jsdom only, which does no layout.
 
 ## File upload: the stored file and uploading (stage 3d)
 
