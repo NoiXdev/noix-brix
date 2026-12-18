@@ -134,6 +134,7 @@ export * from './recipients';
 export * from './reachability';
 export * from './relativeTime';
 export * from './reorder';
+export * from './dashboardGrid';
 export * from './richEditorFeatures';
 export * from './rowDrafts';
 export * from './rowErrors';

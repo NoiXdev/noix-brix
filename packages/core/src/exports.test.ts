@@ -223,6 +223,26 @@ describe('package exports', () => {
         expect(typeof barrel.sameRow).toBe('function');
     });
 
+    it('offers the dashboard grid layout rules from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'readingOrder',
+            'sizeLimits',
+            'clampSize',
+            'normaliseLayout',
+            'moveTo',
+            'resizeTo',
+            'pushedCount',
+            'firstFreePlace',
+            'cellAt',
+            'dashboardKeyAction',
+            'dashboardMoveTarget',
+            'dashboardResizeTarget',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+    });
+
     it('offers the focus-return hand-over from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.holdFocusReturn).toBe('function');

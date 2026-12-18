@@ -4545,6 +4545,105 @@
         ]
       },
       {
+        "id": "dashboard-grid",
+        "title": "Dashboard grid",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "cellAt",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The grid line nearest a point, on each axis: the column line from the grid's start edge (its right edge in `rtl`) and the row line from its top. One column step is a column's width and a gap; one row step is `rowHeight` and a gap. Not clamped. A family passes a dragged widget's top-start corner for a move (the start cell) and its bottom-end corner for a resize (the end line, so the width is the line's `x` less the start column)."
+          },
+          {
+            "name": "clampSize",
+            "kind": "function",
+            "signature": "(item: DashboardItem, size: DashboardSize, columns: number) => DashboardSize & { limit: DashboardSizeLimit | null; }",
+            "value": null,
+            "description": "A size kept within the widget's limits at its place: the width from `minW` to `maxW` and to the columns left from the widget's start column (never under `minW`), the height from `minH` to `maxH`, both rounded. `limit` names the first bound the asked size passed, checked in the order `atMostWide`, `atLeastWide`, `atMostTall`, `atLeastTall`, and is `null` when nothing was clamped."
+          },
+          {
+            "name": "dashboardKeyAction",
+            "kind": "function",
+            "signature": "(key: string, lifted: boolean) => ReorderKeyAction | null",
+            "value": null,
+            "description": "What `key` means on a dashboard grid's handle: core's `reorderKeyAction`, with ArrowLeft and ArrowRight a second axis that moves while the widget is carried and is not the handle's at rest."
+          },
+          {
+            "name": "dashboardMoveTarget",
+            "kind": "function",
+            "signature": "(items: readonly DashboardItem[], id: string, at: DashboardCell, key: DashboardGridKey, columns: number, dir?: \"ltr\" | \"rtl\") => DashboardCell",
+            "value": null,
+            "description": "The carried widget's next start cell for `key`. `items` is the layout the carry began from (the carried widget's own place in it is ignored) and `at` the cell it is at now. ArrowLeft and ArrowRight go one column in the reading direction (in `rtl` ArrowLeft goes to the next column), kept so that the widget fits; ArrowUp goes one row up, not above row 0; ArrowDown one row down, not past the lowest bottom of the other widgets, and a widget already below it stays; Home and End go to the first and the last column the widget fits, on the same row."
+          },
+          {
+            "name": "dashboardResizeTarget",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The carried widget's next size for `key`. The key toward the end edge in the reading direction (ArrowRight, or ArrowLeft in `rtl`) adds a column and the other takes one; ArrowDown adds a row and ArrowUp takes one; Home and End change nothing. The size is kept within the widget's limits at its place in `items` (`clampSize`), so a key past a limit returns the size unchanged and names the limit."
+          },
+          {
+            "name": "firstFreePlace",
+            "kind": "function",
+            "signature": "(items: readonly DashboardItem[], size: DashboardSize, columns: number) => DashboardCell",
+            "value": null,
+            "description": "The first cell, by row and then by column, where a widget of `size` overlaps nothing; its width is kept from 1 to the columns. `{ x: 0, y: 0 }` on an empty layout. A caller adds a widget there."
+          },
+          {
+            "name": "moveTo",
+            "kind": "function",
+            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, cell: DashboardCell, columns: number) => T[]",
+            "value": null,
+            "description": "The layout with the widget `id` moved to start at `cell`, clamped to the columns and to row 0. The layout is normalised first; the moved widget is placed first, and every other widget, in reading order of its place, keeps it unless it overlaps something already placed, and is then pushed down. Nothing moves up. An unknown `id` returns the normalised layout."
+          },
+          {
+            "name": "normaliseLayout",
+            "kind": "function",
+            "signature": "<T extends DashboardItem>(items: readonly T[], columns: number) => T[]",
+            "value": null,
+            "description": "The layout made valid: every widget's size kept within its limits (`sizeLimits`), its start column so that it fits the columns, its row not under 0, all rounded (a place that is not a finite number reads as 0); then every overlap resolved by placing the widgets one by one in reading order, each pushed down below what it overlaps. A valid layout comes back equal, each item a copy; the input's order and every extra field are kept."
+          },
+          {
+            "name": "pushedCount",
+            "kind": "function",
+            "signature": "(before: readonly DashboardItem[], after: readonly DashboardItem[], id: string) => number",
+            "value": null,
+            "description": "How many widgets other than `id` are on another row in `after` than in `before`, matched by id: the count a step announces as pushed down."
+          },
+          {
+            "name": "readingOrder",
+            "kind": "function",
+            "signature": "<T extends DashboardItem>(items: readonly T[]) => T[]",
+            "value": null,
+            "description": "The items sorted into reading order: by row, then by column; items on one cell keep the order they were given in. Returns a new array, and is the one function here that does not keep the input's order."
+          },
+          {
+            "name": "resizeTo",
+            "kind": "function",
+            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, size: DashboardSize, columns: number) => T[]",
+            "value": null,
+            "description": "The layout with the widget `id` kept at its place and given `size`, within its limits (`clampSize`); what it now overlaps is pushed down as `moveTo` pushes. An unknown `id` returns the normalised layout."
+          },
+          {
+            "name": "sizeLimits",
+            "kind": "function",
+            "signature": "(item: DashboardItem, columns: number) => { minW: number; maxW: number; minH: number; maxH: number; }",
+            "value": null,
+            "description": "The bounds a widget's size keeps on a grid of `columns`: `minW` from 1 to the columns, `maxW` from `minW` to the columns, `minH` at least 1 and `maxH` at least `minH`, unbounded when not given. Each is rounded, and a limit that is not a finite number reads as its default."
+          }
+        ],
+        "types": [
+          "DashboardCell",
+          "DashboardGridKey",
+          "DashboardItem",
+          "DashboardSize",
+          "DashboardSizeLimit"
+        ]
+      },
+      {
         "id": "rich-editor-features",
         "title": "Rich editor features",
         "family": null,
