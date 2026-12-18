@@ -229,7 +229,12 @@ describe('RecipientField', () => {
         field.value = '"Brecht';
         field.setSelectionRange(7, 7);
         await input().trigger('input');
-        await input().trigger('keydown', { key: ',' });
+        const comma = new KeyboardEvent('keydown', { key: ',', cancelable: true });
+        field.dispatchEvent(comma);
+        expect(comma.defaultPrevented).toBe(false);
+        // The comma the browser then types stays text: the quote is still open.
+        await type(wrapper, '"Brecht,');
+        expect(field.value).toBe('"Brecht,');
         expect(changes).toHaveLength(2);
         await type(wrapper, '"Brecht, Jonas" <jonas.brecht@example.test>', 'Enter');
         expect(changes.at(-1)!.at(-1)).toEqual({
@@ -258,8 +263,15 @@ describe('RecipientField', () => {
         field.value = '<ann@example.test';
         field.setSelectionRange(17, 17);
         await input().trigger('input');
-        await input().trigger('keydown', { key: ',' });
-        await type(wrapper, '<ann@example.test,', 'Enter');
+        const comma = new KeyboardEvent('keydown', { key: ',', cancelable: true });
+        field.dispatchEvent(comma);
+        expect(comma.defaultPrevented).toBe(false);
+        // The comma stays text while the bracket is open, and the text is no address yet.
+        await type(wrapper, '<ann@example.test,');
+        expect(field.value).toBe('<ann@example.test,');
+        expect(changes).toHaveLength(0);
+        expect(refusals).toEqual([]);
+        await press(wrapper, 'Enter');
         expect(changes).toHaveLength(0);
         expect(input().element.value).toBe('<ann@example.test,');
         expect(refusals.at(-1)).toBe('<ann@example.test, is not a valid address.');
@@ -372,6 +384,18 @@ describe('RecipientField', () => {
         expect(wrapper.get('[data-slot="recipient-field-status"]').text()).toBe(
             'spokes@example.test is already a recipient.',
         );
+    });
+
+    it('says a paste of duplicates only in the live region, as the status line does', async () => {
+        const { wrapper, changes, input } = render({ modelValue: [HANNAH] });
+        await paste(wrapper, 'HANNAH.VOSS@example.test; hannah.voss@example.test');
+        await settle();
+        expect(changes).toHaveLength(0);
+        expect(input().element.value).toBe('');
+        expect(wrapper.get('[data-slot="recipient-field-status"]').text()).toBe(
+            'Hannah Voss is already a recipient.',
+        );
+        expect(live(wrapper)).toBe('Hannah Voss is already a recipient.');
     });
 
     it('reads only what max has room for from a paste, and says how many were left', async () => {
@@ -584,6 +608,22 @@ describe('RecipientField', () => {
         await settle();
         expect(changes).toHaveLength(1);
         expect(wrapper.find('[data-slot="recipient-field-busy"]').exists()).toBe(false);
+    });
+
+    it('asks again for the rows of the text a refused slow commit leaves', async () => {
+        const suggestions = [HANNAH];
+        const commit = () => Promise.reject(new Error('The address book is offline.'));
+        const typed = render({ commit, suggestions });
+        await type(typed.wrapper, 'spokes@example.test', 'Enter');
+        await settle();
+        expect(typed.input().element.value).toBe('spokes@example.test');
+        expect(typed.searches).toEqual(['spokes@example.test']);
+        const pasted = render({ commit, suggestions });
+        await type(pasted.wrapper, 'ha');
+        await paste(pasted.wrapper, 'spokes@example.test, rims@example.test');
+        await settle();
+        expect(pasted.input().element.value).toBe('ha');
+        expect(pasted.searches).toEqual(['ha']);
     });
 
     it('reports an invalid recipient in the given value at mount', () => {

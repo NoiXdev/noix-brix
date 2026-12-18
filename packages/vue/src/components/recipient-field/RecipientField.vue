@@ -293,6 +293,10 @@ const entry = useChipEntry<Recipient>({
     // The field reports its refusal itself, joined with the invalid recipients' (below).
     emitRefusal: () => {},
     closePanel: () => closeMenu(),
+    // The wait closed the list and dropped its search: the text left asks for its rows again.
+    refusedAfterWait: () => {
+        if (hasSuggestions.value && term.value.trim() !== '') emit('search', term.value);
+    },
 });
 const { term, busy, refusal, status, announcement, marked, atMax, removable, shut, taken } = entry;
 

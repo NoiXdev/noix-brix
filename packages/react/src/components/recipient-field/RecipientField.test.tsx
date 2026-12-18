@@ -230,6 +230,9 @@ describe('RecipientField', () => {
         input().setSelectionRange(7, 7);
         const comma = fireEvent.keyDown(input(), { key: ',' });
         expect(comma).toBe(true);
+        // The comma the browser then types stays text: the quote is still open.
+        type('"Brecht,');
+        expect(input().value).toBe('"Brecht,');
         expect(changes).toHaveLength(2);
         type('"Brecht, Jonas" <jonas.brecht@example.test>', 'Enter');
         expect(changes.at(-1)!.at(-1)).toEqual({
@@ -255,6 +258,11 @@ describe('RecipientField', () => {
         fireEvent.change(input(), { target: { value: '<ann@example.test' } });
         input().setSelectionRange(17, 17);
         expect(fireEvent.keyDown(input(), { key: ',' })).toBe(true);
+        // The comma stays text while the bracket is open, and the text is no address yet.
+        type('<ann@example.test,');
+        expect(input().value).toBe('<ann@example.test,');
+        expect(changes).toHaveLength(0);
+        expect(refusals).toEqual([]);
         type('<ann@example.test,', 'Enter');
         expect(changes).toHaveLength(0);
         expect(input().value).toBe('<ann@example.test,');
@@ -347,6 +355,18 @@ describe('RecipientField', () => {
         expect(q('[data-slot="recipient-field-status"]')!.textContent).toBe(
             'spokes@example.test is already a recipient.',
         );
+    });
+
+    it('says a paste of duplicates only in the live region, as the status line does', async () => {
+        const { paste, changes, input, live, q } = render({ value: [HANNAH] });
+        paste('HANNAH.VOSS@example.test; hannah.voss@example.test');
+        await wait();
+        expect(changes).toHaveLength(0);
+        expect(input().value).toBe('');
+        expect(q('[data-slot="recipient-field-status"]')!.textContent).toBe(
+            'Hannah Voss is already a recipient.',
+        );
+        expect(live()).toBe('Hannah Voss is already a recipient.');
     });
 
     it('reads only what max has room for from a paste, and says how many were left', async () => {
@@ -552,6 +572,23 @@ describe('RecipientField', () => {
         await wait();
         expect(changes).toHaveLength(1);
         expect(q('[data-slot="recipient-field-busy"]')).toBeNull();
+    });
+
+    it('asks again for the rows of the text a refused slow commit leaves', async () => {
+        const suggestions = [HANNAH];
+        const commit = () => Promise.reject(new Error('The address book is offline.'));
+        const typed = render({ commit, suggestions });
+        typed.type('spokes@example.test', 'Enter');
+        await wait();
+        expect(typed.input().value).toBe('spokes@example.test');
+        expect(typed.searches).toEqual(['spokes@example.test']);
+        cleanup();
+        const pasted = render({ commit, suggestions });
+        pasted.type('ha');
+        pasted.paste('spokes@example.test, rims@example.test');
+        await wait();
+        expect(pasted.input().value).toBe('ha');
+        expect(pasted.searches).toEqual(['ha']);
     });
 
     it('reports an invalid recipient in the given value at mount', () => {

@@ -350,6 +350,12 @@ export function RecipientField({
         // The field reports its refusal itself, joined with the invalid recipients' (below).
         emitRefusal: () => {},
         closePanel: () => closeMenu(),
+        // The wait closed the list and dropped its search: the text left asks for its rows again.
+        refusedAfterWait: () => {
+            const { onSearch: search, hasSuggestions: offered } = searchLatest.current;
+            const text = lastTerm.current;
+            if (offered && text.trim() !== '') search?.(text);
+        },
     });
     const { term, setTerm, busy, refusal, status, announcement, marked, atMax, removable, shut } =
         entry;

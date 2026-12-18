@@ -76,6 +76,11 @@ export interface ChipEntryOptions<T> {
     emitValue: (next: T[]) => void;
     emitRefusal: (message: string | null) => void;
     closePanel: () => void;
+    /**
+     * Runs once a commit that waited is refused, after the text is left as it stands, so a family
+     * can ask again for the rows of that text: the wait closed its list and dropped its search.
+     */
+    refusedAfterWait?: () => void;
 }
 
 /** How long the duplicate's chip stays marked. */
@@ -257,6 +262,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 if (!settle()) return;
                 if (typeof value === 'string') {
                     refuse(value === '' ? undefined : value, change);
+                    options.refusedAfterWait?.();
                     return;
                 }
                 // A retry that succeeds clears the refusal the last attempt left, and only that
@@ -266,7 +272,9 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 change.done(true);
             },
             (error: unknown) => {
-                if (settle()) refuse(messageOf(error), change);
+                if (!settle()) return;
+                refuse(messageOf(error), change);
+                options.refusedAfterWait?.();
             },
         );
         return 'pending';
@@ -413,7 +421,11 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                     markDuplicate(firstDuplicate);
                 }
             }
-            if (added + refused > 0 || unread > 0) {
+            if (added + refused === 0 && unread === 0) {
+                // A paste of dropped duplicates only: the live region says what the status line does.
+                if (firstDuplicate !== undefined && !options.keepsDuplicates)
+                    announce(words.duplicate(firstDuplicate));
+            } else if (added + refused > 0 || unread > 0) {
                 const said = [words.pasted(added, refused)];
                 if (unread > 0 && max !== undefined && words.full)
                     said.push(words.full(unread, max));
