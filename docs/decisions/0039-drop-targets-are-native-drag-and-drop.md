@@ -1,3 +1,6 @@
+> Amended by [0040](0040-native-drag-payload.md) on 2026-12-18: the drag-out side is native too, and
+> core writes and reads its payload.
+
 # 0039 — A drop target takes native drag and drop
 
 Builds on [0028](0028-pointer-drag-engine-in-core.md) (a family that moves its own items drags them with
@@ -47,3 +50,14 @@ If native drag proves too thin (no touch, a browser that drops events inside the
 clip), the way out is a drop-target registry in core that the pointer engine consults, with the
 native listeners kept beside it for files from the operating system. That changes `canDrop`'s
 second argument to a union and needs a decision of its own.
+
+## Amended by 0040
+
+[0040](0040-native-drag-payload.md), on 2026-12-18, settles the source side this file left open.
+The message list's drag-out is native, with its rows natively `draggable` for a mouse or a pen and
+no touch drag, as every other source's: a touch-started drag is cancelled, and the caller's
+"Move to…" action is the touch and keyboard way. Core writes and reads the payload
+(`writeDragItems`, `readDragItems`, `dragHasFiles`), so a source and a target in different
+families, or built against different copies of core, agree on it. The first consequence above, a
+drop-target registry in core and a widened `canDrop`, therefore no longer applies; the registry
+stays only as the way out this file and 0040 name.
