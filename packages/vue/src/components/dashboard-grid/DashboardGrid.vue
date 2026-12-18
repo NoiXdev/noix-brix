@@ -558,11 +558,6 @@ function onHandleKeyup(event: KeyboardEvent): void {
     if (event.key === ' ') event.preventDefault();
 }
 
-/**
- * A pointer's click on a handle does nothing: a pointer drags. A click with no pointer behind it
- * (`detail` 0, a screen reader's own activation, which sends no key) picks up and drops as Space
- * does, so the keyboard way stays reachable from a virtual cursor.
- */
 let ignoringClick: ReturnType<typeof setTimeout> | undefined;
 /** The next click on a handle is a modified key's, not a screen reader's activation. */
 function ignoreNextClick(): void {
@@ -571,6 +566,11 @@ function ignoreNextClick(): void {
     ignoringClick = setTimeout(() => (ignoringClick = undefined), 1000);
 }
 
+/**
+ * A pointer's click on a handle does nothing: a pointer drags. A click with no pointer behind it
+ * (`detail` 0, a screen reader's own activation, which sends no key) picks up and drops as Space
+ * does, so the keyboard way stays reachable from a virtual cursor.
+ */
 function onHandleClick(event: MouseEvent, item: T, mode: Mode): void {
     if (ignoringClick !== undefined) {
         clearTimeout(ignoringClick);
