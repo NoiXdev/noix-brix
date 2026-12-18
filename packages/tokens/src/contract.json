@@ -350,7 +350,7 @@
       "on": "--primary",
       "over": "--primary",
       "min": 4.5,
-      "site": "month-navigator/ — the selected day's number on its --primary fill"
+      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill"
     },
     {
       "text": "--warning-on-wash",
@@ -544,7 +544,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover"
     },
     {
       "text": "--muted-foreground",
@@ -565,7 +565,7 @@
       "on": "--foreground",
       "over": "--foreground",
       "min": 4.5,
-      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel; tree-nav/ — the full name of a cut-short tree row in its tooltip"
+      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel; tree-nav/ — the full name of a cut-short tree row in its tooltip; numeric-keypad/ — a pressed key's digit or word, --background on the --foreground fill"
     },
     {
       "text": "--foreground",
@@ -1129,7 +1129,7 @@
         }
       },
       "min": 4.5,
-      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark"
+      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark; numeric-keypad/ — a digit and the backspace glyph on a key: the outline key's ground, --background in light (the light reading's own) and a 30% wash of --input over the page in dark"
     },
     {
       "text": "--foreground",
@@ -1142,7 +1142,7 @@
         }
       },
       "min": 4.5,
-      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark"
+      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark; numeric-keypad/ — a digit and the backspace glyph on a key over a card: the key's light ground is --background, read on --card here, the two being one value in light in every shipped theme, and a 30% wash of --input over the card in dark"
     },
     {
       "text": "--destructive",
@@ -1185,6 +1185,15 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "tree-nav/treeNavClasses.ts — the current row's name while it is drop-marked: --primary-on-wash on the drop mark's 10% --primary wash over the --sidebar column, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
+    },
+    {
+      "text": "--foreground",
+      "on": "--input",
+      "over": "--popover",
+      "mix": 0.3,
+      "modes": { "light": { "over": "--background", "mix": 0 } },
+      "min": 4.5,
+      "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark)"
     }
   ],
   "indicators": [
@@ -1192,7 +1201,7 @@
       "ink": "--input",
       "against": "--background",
       "min": 3,
-      "site": "button/index.ts:27 — the outline button, written dark:border-input, so light draws no such edge",
+      "site": "button/index.ts:27 — the outline button, written dark:border-input, so light draws no such edge; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against the page",
       "modes": {
         "light": null
       },
@@ -1204,7 +1213,7 @@
       "ink": "--input",
       "against": "--card",
       "min": 3,
-      "site": "button/index.ts:27 — the same edge where the button sits on a card",
+      "site": "button/index.ts:27 — the same edge where the button sits on a card; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against a card",
       "modes": {
         "light": null
       },
@@ -1216,7 +1225,7 @@
       "ink": "--border",
       "against": "--background",
       "min": 3,
-      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page",
+      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page; numeric-keypad/ — a key's resting edge, the outline button's (light), read against the page",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.57]
@@ -1234,7 +1243,7 @@
       "ink": "--border",
       "against": "--card",
       "min": 3,
-      "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule",
+      "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule; numeric-keypad/ — a key's resting edge, the outline button's (light), read against a card",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.43]
@@ -1420,7 +1429,7 @@
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a popover"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a popover; numeric-keypad/ — the OK key's --primary shape, read against a popover"
     },
     {
       "ink": "--success",
@@ -1474,13 +1483,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page"
     },
     {
       "ink": "--warning",
@@ -1851,19 +1860,19 @@
       "ink": "--primary-foreground",
       "against": "--primary",
       "min": 3,
-      "site": "month-navigator/ — a mark's dot on the selected day, which every tone turns to --primary-foreground on the --primary fill, 5.79 at worst (noix light); the same roles are the pair a selected day's number reads on"
+      "site": "month-navigator/ — a mark's dot on the selected day, which every tone turns to --primary-foreground on the --primary fill, 5.79 at worst (noix light); the same roles are the pair a selected day's number reads on; numeric-keypad/ — the busy OK key's spinner arc, --primary-foreground against the --primary fill"
     },
     {
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card"
     },
     {
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue)"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover"
     },
     {
       "ink": "--ring",
@@ -1875,7 +1884,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page"
     },
     {
       "ink": "--muted",
@@ -2005,6 +2014,24 @@
       "why": "The neutral count's fill on a hovered or current row is a tint that can equal the row's own fill; the number inside it, --foreground on --muted, is the content and is enforced.",
       "site": "nav/ — the neutral count's --muted fill on a hovered or current navigation row (NavItem), read against the row's --sidebar-accent fill; tree-nav/ — the same count on a hovered, current or menu-holding tree row; 1.00 1.00 1.07 1.00 1.04 1.00 in house order",
       "recorded": [1, 1.07]
+    },
+    {
+      "ink": "--foreground",
+      "against": "--background",
+      "min": 3,
+      "site": "numeric-keypad/ — a pressed key's --foreground fill, the press feedback itself, read against the page beyond its 12px gap; 19.80 18.96 17.80 15.29 17.39 15.95 in house order, 15.29 at worst (graphite dark)"
+    },
+    {
+      "ink": "--foreground",
+      "against": "--card",
+      "min": 3,
+      "site": "numeric-keypad/ — a pressed key's --foreground fill, the press feedback itself, read against a card beyond its 12px gap; 19.80 17.16 17.80 14.11 17.39 14.59 in house order, 14.11 at worst (graphite dark)"
+    },
+    {
+      "ink": "--foreground",
+      "against": "--popover",
+      "min": 3,
+      "site": "numeric-keypad/ — a pressed key's --foreground fill, the press feedback itself, read against a popover beyond its 12px gap; 19.80 17.16 17.80 14.11 17.39 14.59 in house order, 14.11 at worst (graphite dark), the card's figures because the shipped themes bind --popover to --card"
     }
   ]
 }

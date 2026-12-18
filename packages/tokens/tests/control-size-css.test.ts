@@ -514,6 +514,42 @@ describe('control size CSS beside a page density', () => {
         ).toEqual([]);
     });
 
+    it('needs no twin for the numeric keypad, on which density sets nothing', () => {
+        // A keypad is a control, not a table or a page (stage 12): no density rule names one of
+        // its parts.
+        expect(naming(['numeric-keypad', 'numeric-keypad-key', 'numeric-keypad-action'])).toEqual(
+            [],
+        );
+    });
+
+    it("pins the numeric keypad's touch rules", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='numeric-keypad']`)).toEqual({
+            'grid-template-columns': 'repeat(3, minmax(4.5rem, 1fr))',
+            gap: '1rem',
+        });
+        expect(declared(`${T}[data-slot='numeric-keypad-key']`)).toEqual({
+            'min-width': '4.5rem',
+            'min-height': '4.5rem',
+            'border-radius': '0.75rem',
+            'font-size': '1.75rem',
+        });
+        const word = { 'min-height': '4.5rem', 'font-size': '1.25rem' };
+        expect(declared(`${T}[data-slot='numeric-keypad-key'][data-key='submit']`)).toEqual(word);
+        expect(
+            declared(`${T}[data-slot='numeric-keypad'] > [data-slot='numeric-keypad-action'] > *`),
+        ).toEqual(word);
+        expect(
+            declared(`${T}[data-slot='numeric-keypad-key'][data-key='backspace'] > svg`),
+        ).toEqual({ width: '1.875rem', height: '1.875rem' });
+    });
+
     it("needs no twin for a data table's card parts, on which density sets only spacing", () => {
         // Density names the card and its fields, for padding and gaps (stage 10, C6); the touch
         // rules name the card's box, head line, caret, select-all row and compact column menu

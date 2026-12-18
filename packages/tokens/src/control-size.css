@@ -47,11 +47,13 @@
    it was before this axis reached them, so they alone are named by a test id, from the panel:
    `:has(> [data-testid='notification-status']) > div:first-child` for the head and
    `[data-testid='notification-read-all']` for the button. The month navigator's root is read
-   from its week column, `:has([data-slot='month-navigator-week-col'])`. Five attributes
+   from its week column, `:has([data-slot='month-navigator-week-col'])`, and a caller's control in
+   a numeric keypad's action cell by `> [data-slot='numeric-keypad-action'] > *`. Six attributes
    beside a slot tell parts or layouts of one family apart: `data-rail` on the navigation column
    that is a rail, `data-trigger` on the user menu's row and avatar triggers, `data-layout` on
    the calendar panel (one month, two, or the phone sheet), `data-view` on the calendar view
-   (month or week) and `data-actions-cell` on a table's actions cell. The others a selector names
+   (month or week), `data-actions-cell` on a table's actions cell and `data-key` on a numeric
+   keypad's keys (a digit, `backspace` or `submit`). The others a selector names
    (`data-size`, `data-kind`, `data-state`, `data-variant`, `data-pin-box`, `data-removable`) are a family's own
    state or variant, each said at its rule. Each such step is a
    place a wrapper added to the family drops the size, which the reach suites catch. A part
@@ -1046,6 +1048,35 @@
 }
 [data-brix-control-size='touch'] [data-slot='notification-list-after'] > h3 {
     font-size: 0.9375rem;
+}
+
+/* ---- The numeric keypad: 72px keys ---------------------------------------------
+   A numeric keypad: 72px keys, a 28px digit, a 16px gap, a 12px radius. The OK word and a caller's
+   control in OK's cell take 20px; the backspace glyph 30px. The keys carry a slot of their own
+   (`numeric-keypad-key`), so the button's 48px rule does not reach them; `data-key` tells OK and
+   backspace apart. The action rule is three steps deep so that it outranks the button's own touch
+   rule on a `Button` the caller puts in OK's cell. */
+[data-brix-control-size='touch'] [data-slot='numeric-keypad'] {
+    grid-template-columns: repeat(3, minmax(4.5rem, 1fr));
+    gap: 1rem;
+}
+[data-brix-control-size='touch'] [data-slot='numeric-keypad-key'] {
+    min-width: 4.5rem;
+    min-height: 4.5rem;
+    border-radius: 0.75rem;
+    font-size: 1.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='numeric-keypad-key'][data-key='submit'],
+[data-brix-control-size='touch']
+    [data-slot='numeric-keypad']
+    > [data-slot='numeric-keypad-action']
+    > * {
+    min-height: 4.5rem;
+    font-size: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='numeric-keypad-key'][data-key='backspace'] > svg {
+    width: 1.875rem;
+    height: 1.875rem;
 }
 
 /* ---- Beside a page density: touch wins the size ------------------------------

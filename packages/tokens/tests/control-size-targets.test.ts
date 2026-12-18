@@ -208,6 +208,11 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // the chevrons 48 x 48.
     "[data-slot='month-navigator-day']": {},
     "[data-slot='month-navigator-nav']": { width: true },
+    // The numeric keypad (stage 12): every key 72 x 72, OK and a caller's control in OK's cell
+    // 72px high, as wide as the grid's column (at least 72px, `minmax(4.5rem, 1fr)`).
+    "[data-slot='numeric-keypad-key']": { width: true },
+    "[data-slot='numeric-keypad-key'][data-key='submit']": {},
+    "[data-slot='numeric-keypad'] > [data-slot='numeric-keypad-action'] > *": {},
 };
 
 /**
@@ -470,6 +475,10 @@ const NOT_A_TARGET = new Set([
     "[data-slot='month-navigator-title']",
     "[data-slot='month-navigator-mark']",
     "[data-slot='month-navigator-number']",
+    // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
+    // is pressed on its own.
+    "[data-slot='numeric-keypad']",
+    "[data-slot='numeric-keypad-key'][data-key='backspace'] > svg",
 ]);
 
 describe('touch hit targets', () => {
