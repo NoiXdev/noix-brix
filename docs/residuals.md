@@ -691,9 +691,25 @@ handle (`focus()` exposed in Vue, `focusRef` in React) and takes `required` and 
 `charset="alphanumeric"` and `uppercase` are pinned in jsdom (`PinField.charset.test.*` in both
 packages). What a phone, a browser and a screen reader then do with them is not.
 
-- **A phone keyboard's composition of a letter into a one-character box is not verified.** Android
-  keyboards compose in a text input, and the write-back of a kept letter (`a` written back as `A`)
-  during a composition has not been seen in a real browser.
+- **A phone keyboard's composition into a one-character box is pinned in jsdom only.** While an
+  input method composes, the field takes nothing and writes nothing, and it takes the composed
+  text once on `compositionend` (`PinField.composition.test.*`, decision 8 in
+  `docs/design/README.md`). The tests dispatch the two event orders browsers are documented to
+  fire; neither an Android keyboard, iOS nor an East Asian input method has been seen doing it.
+- **A refused character is not announced.** A screen-reader user who types `é` or a space hears
+  nothing, and the box stays as it was. It was so for digits already; a text keyboard makes it
+  more reachable, because it offers those characters. **Repair:** a polite live message, which is
+  a wording and a look decision, and the owner's.
+- **A paste with words around the code is filtered character by character.** With letters the
+  words are kept with the code: `Code: K7RX2M4Q` pasted into eight boxes fills them with
+  `CodeK7RX`, and `complete` fires with that wrong code (with digits, the words were dropped and
+  the code came through). There is no rule for it (controller's ruling, the owner may change it);
+  the `charset` docblock in both packages says so. **Repair:** a rule such as "a paste longer than
+  `length` keeps its last run of `length` characters", which is a behaviour decision.
+- **`PIN_FIELD_LABELS` has no signature in the reference.** The API generator prints `null` for a
+  signature over 160 characters, and with two more keys this constant's went over; it joins 68
+  others, most of them label constants (`docs/api/reference/functions.json`). **Repair:** raise or
+  drop the cap for label constants in the generator, in a commit of its own.
 - **Whether a phone honours `autocapitalize="characters"` and `inputmode="text"` on a password
   input** (a masked field) is not verified.
 - **How a screen reader speaks an unmasked readout such as `K7RX2M4Q`**, as a word or letter by

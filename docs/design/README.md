@@ -3042,7 +3042,8 @@ No new look. A letter is drawn in the same box, in the same classes, ink and gro
 new ground. `charset` (`'digits'` by default, or `'alphanumeric'`) and `uppercase` (off by default)
 are plain props, under the same names in both packages; a field without them draws and behaves as
 it did (`PinField.base.test.*`, `PinField.field.test.*`, `PinField.test.*`,
-`PinField.confirm.test.*` and `PinField.form.test.*` pass unedited in both packages). Core holds the
+`PinField.confirm.test.*` and `PinField.form.test.*` pass unedited in both packages), with one
+change of behaviour, under decision 5. Core holds the
 rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacterPattern`,
 `packages/core/src/pinCode.ts`). As built:
 
@@ -3057,8 +3058,15 @@ rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacte
    value set from outside.
 4. **The match of `confirm` is exact**: without `uppercase`, `b1k3` and `B1K3` are a mismatch; with
    it, both rows are upper-cased before they are compared.
-5. **A box writes back the kept character** (`a` kept as `A`) whenever its value differs from it,
-   since a box that already held `A` changes no model and nothing would re-render it.
+5. **A box shows the kept character** (`a` kept as `A`) whenever its value differs from it. In Vue
+   the box writes it back, since a box that already held `A` changes no model and nothing would
+   re-render it. In React nothing is written: React puts a controlled input back to its rendered
+   value after every input event, in jsdom and in a browser alike, so the write-back first built
+   there was dead code and is removed. **This changes a digits field too**, and is the one change
+   of behaviour without the new props: a first box with `autocomplete` on has no `maxlength`, so a
+   box holding `5` that takes an `a` after it held `5a` in Vue before; it now shows `5`, and
+   reports nothing (`PinField.charset.test.*`, "leaves a digits first box holding its digit
+   alone"). The React field showed `5` already, by its own restore.
 6. **`inputmode` is `text` with letters** (it stays `numeric` for digits), and every input then
    takes `autocapitalize` (`characters` with `uppercase`, `off` without), `autocorrect="off"` and
    `spellcheck="false"`; both rows take the same, and with digits none of those is written.
@@ -3066,6 +3074,16 @@ rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacte
    ("Character {position} of {total}") in place of `pinFieldDigit`, and
    `pinFieldCharactersFilled` ("Characters entered: {filled} of {total}") in place of
    `pinFieldFilled`, only with `charset="alphanumeric"`.
+8. **An input method's composition is taken once, as it ends** (fix wave). While an input method
+   composes (a text keyboard on a phone, an East Asian input method), no input path takes
+   anything, no focus moves, no key moves it and nothing is written into the input; on
+   `compositionend` the composed text goes through the handler an `input` would have run, so
+   through the same filter. The plain `input` Safari fires after `compositionend` is not taken a
+   second time: Vue skips the one that repeats the value the composition left, and React takes
+   it, because the end's render is already on the page and it changes nothing. A React input
+   shows the text being composed in place of its value until the end, since its restore would
+   otherwise end the composition. `PinField.composition.test.*` covers the boxes, the one input
+   and the confirmation row, with `uppercase` on and off, in both event orders.
 
 **Rulings on the open questions** (controller's ruling, the owner may change it):
 
@@ -3075,10 +3093,11 @@ rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacte
 - **O3.** Look-alike characters (`0` and `O`, `1`, `I` and `l`) are accepted as typed; nothing
   folds them.
 
-**Deviations.** In the React package the write-back of decision 5 is written as in Vue, but its
-case in `PinField.charset.test.tsx` passes without it too: React's controlled input puts the
-rendered value back after the event in jsdom, so that case does not prove the write-back there;
-the Vue case does. Not built: a visible separator between runs of boxes (a new look, not asked).
+**Deviations.** The React package has no write-back (decision 5): its controlled input is put
+back by React in every environment. Its case in `PinField.charset.test.tsx` therefore pins the
+outcome, the box showing `A`, and cannot tell which of the two put it there; the Vue case fails
+without the write-back. Not built: a visible separator between runs of boxes (a new look, not
+asked).
 
 ## SwitchField: the radio option row with a switch (stage 3, 2026-12-09)
 
