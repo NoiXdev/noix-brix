@@ -199,9 +199,11 @@ onMounted(() => {
     );
     watch(percent, (next) => {
         if (!props.announce) return;
-        // A bar that goes back (a second run, a retry) is measured from where it went back to.
-        if (next !== null && next < previous) {
-            previous = next;
+        // A restart (the value falls back under the first quarter, to 0, or goes indeterminate)
+        // is a new run, measured from where it went back to. A smaller drop is jitter: it keeps
+        // the last announced value and the 10 s window.
+        if (next === null || (next < 25 && next < previous)) {
+            previous = next ?? 0;
             lastAt = null;
         }
         const now = Date.now();

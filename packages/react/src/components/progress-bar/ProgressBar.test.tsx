@@ -190,19 +190,27 @@ describe('ProgressBar', () => {
         expect(slot(draw().container, 'progress-bar-status')).toBeNull();
     });
 
-    it('announces a second run after the bar goes back', () => {
+    it('keeps the 10 s window through a small drop, and speaks a restart as a new run', () => {
         vi.useFakeTimers();
         vi.setSystemTime(0);
         const { container, rerender } = draw({ value: 0, announce: true });
         const status = () => slot(container, 'progress-bar-status')!;
         const to = (value: number) =>
             act(() => rerender(<ProgressBar value={value} label={PHOTOS} announce />));
-        to(100);
-        expect(status().textContent).toBe(`${PHOTOS}: done`);
+        to(50);
+        expect(status().textContent).toBe(`${PHOTOS}: 50%`);
         vi.setSystemTime(1_000);
+        to(49);
+        to(51);
+        expect(status().textContent).toBe(`${PHOTOS}: 50%`);
+        to(80);
+        vi.setSystemTime(12_000);
+        to(80.5);
+        expect(status().textContent).toBe(`${PHOTOS}: 81%`);
+        vi.setSystemTime(13_000);
         to(0);
-        to(30);
-        expect(status().textContent).toBe(`${PHOTOS}: 30%`);
+        to(25);
+        expect(status().textContent).toBe(`${PHOTOS}: 25%`);
         vi.setSystemTime(2_000);
         to(100);
         expect(status().textContent).toBe(`${PHOTOS}: done`);

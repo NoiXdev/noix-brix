@@ -174,17 +174,25 @@ describe('ProgressBar', () => {
         expect(slot(draw(), 'progress-bar-status').exists()).toBe(false);
     });
 
-    it('announces a second run after the bar goes back', async () => {
+    it('keeps the 10 s window through a small drop, and speaks a restart as a new run', async () => {
         vi.useFakeTimers();
         vi.setSystemTime(0);
         const wrapper = draw({ value: 0, announce: true });
         const status = () => slot(wrapper, 'progress-bar-status');
-        await wrapper.setProps({ value: 100 });
-        expect(status().text()).toBe(`${PHOTOS}: done`);
+        await wrapper.setProps({ value: 50 });
+        expect(status().text()).toBe(`${PHOTOS}: 50%`);
         vi.setSystemTime(1_000);
+        await wrapper.setProps({ value: 49 });
+        await wrapper.setProps({ value: 51 });
+        expect(status().text()).toBe(`${PHOTOS}: 50%`);
+        await wrapper.setProps({ value: 80 });
+        vi.setSystemTime(12_000);
+        await wrapper.setProps({ value: 80.5 });
+        expect(status().text()).toBe(`${PHOTOS}: 81%`);
+        vi.setSystemTime(13_000);
         await wrapper.setProps({ value: 0 });
-        await wrapper.setProps({ value: 30 });
-        expect(status().text()).toBe(`${PHOTOS}: 30%`);
+        await wrapper.setProps({ value: 25 });
+        expect(status().text()).toBe(`${PHOTOS}: 25%`);
         vi.setSystemTime(2_000);
         await wrapper.setProps({ value: 100 });
         expect(status().text()).toBe(`${PHOTOS}: done`);

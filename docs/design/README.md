@@ -7600,10 +7600,11 @@ module, so nothing went into `progressBarClasses.ts` in its place.
 - **The React family exports no `ProgressBarProps`.** The plan named it for the barrel; the meter
   exports no props type either, and `parity:check` holds the family's exports equal on both sides.
   A caller types the props with `ComponentProps<typeof ProgressBar>`.
-- **A bar that goes back is measured from where it went back to** (the fix wave): when the
-  percent falls under the one last announced, a second run or a retry, the bar takes the lower
-  percent as its last announcement and forgets the 10 s window, so the new run's quarters and end
-  are spoken. `announceDue` is unchanged; the component resets what it hands it.
+- **A restart is spoken as a new run** (the fix wave): when the value falls back under the first
+  quarter (below the one last announced), to 0, or goes indeterminate, a second run or a retry, the
+  bar takes that percent as its last announcement and forgets the 10 s window, so the new run's
+  quarters and end are spoken. A smaller drop is jitter and keeps both the last announced value and
+  the window. `announceDue` is unchanged; the component resets what it hands it.
 - **The 150ms width transition the page mentions is not built**; the determinate width is set.
 
 The playground pages draw the page's P1 to P3: the bars on a card and in a popover, the five tones,
