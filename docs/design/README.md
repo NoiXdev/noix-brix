@@ -3228,6 +3228,52 @@ figures are in `CLAUDE.md`, invariant 3.
 - **Times and values** follow `locale` and `timeZone`, the runtime's when not given, as the bar
   charts' numbers do. `yUnit` follows a value after a no-break space.
 
+## Bar charts: name, formatter, orientation (no mockup)
+
+No mockup, because nothing here is a look the family does not draw already. `label` and `summary`
+name and describe the canvas and are never seen: the description is a visually hidden element the
+canvas points at. `formatValue` changes text the charts already write, where they already write it:
+the value axis' ticks, the tooltip, and now the description. Upright bars (`orientation` on
+`BarChart`) are the column mark `StackedBarChart` already draws: the value grid in `--border`, no
+grid on the category axis, the ticks in `--muted-foreground`, with no new class string and no new
+colour. A role per bar (`colors`) is what `color` already does, applied per bar.
+
+As built, in both packages, inside the shipped `chart` door:
+
+- **`label` is optional** on both bar charts (controller's ruling, the owner may change it). It is
+  required on `LineChart`; requiring it here would break every existing caller. Without it a bar
+  chart stays an unnamed image.
+- **The description** is `summary` when given; otherwise, only when `label` is given, it is
+  computed from the data; with neither there is no description element and no `aria-describedby`,
+  and `aria-label` is written only for a `label`. An `aria-label` given as an attribute still lands
+  on the root. With none of the new props the markup is today's, pinned in both suites (the Vue
+  root carries the anchor comment of a `v-if` that draws nothing).
+- **The computed description lists the data.** `BarChart` writes "{category} {value}" per bar,
+  joined with ", ". `StackedBarChart` writes "{column}: {values}" per column, joined with "; ",
+  where `{values}` is every series as "{series} {value}" and then "{Total} {sum}": the word is the
+  one new label key, `stackedBarChartTotal` (Total, Summe, Suma). The column's colon and the joins
+  are written in the code, as the bar chart's are, because they hold no word to translate. It
+  covers every series, a hidden legend entry's included: it describes the data, not the view.
+- **A value** is `formatValue(v)` when given, else `Intl.NumberFormat(locale)`, then `valueSuffix`
+  as before. A missing value is "–" with no suffix in a description; the tooltip still writes 0
+  for one, as it always did. A tick takes `formatValue` and no suffix, as the line chart's do; with
+  no formatter no tick callback is set, and chart.js writes its own tick text (the stacked chart
+  keeps `precision: 0` either way).
+- **`orientation`** defaults to `horizontal`, whose options are unchanged. `vertical` sets
+  `indexAxis: 'x'`, puts the value axis on `y` with `beginAtZero` and the grid, and the tooltip
+  reads the parsed `y`.
+- **`colors`** names one role per bar in the order of `labels`; an entry left out takes `color`.
+  Each distinct role is read once, a role no theme declares is refused by name as `color` is, and
+  without `colors` the fill stays one colour. No contract entry: a bar's fill is a role the caller
+  names, the default stays `--primary`, and the sparkline's rule applies.
+
+**Left out, needs a mockup.**
+
+- **A whole-column tooltip with a total** on `StackedBarChart`: more rows and a total line on
+  chart.js's own tooltip box, which the family has never themed, so it waits for an approved look.
+- **An area fill under a `LineChart` series**: a translucent wash per series under its line, with
+  grounds no contract entry measures.
+
 ## SegmentedBar (`stage-3a-data-views.html`, "SegmentedBar")
 
 Shipped with B as the default and A as `palette="steps"` (owner decision O10), in the root barrel

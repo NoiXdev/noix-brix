@@ -2481,9 +2481,12 @@ it, from the suite:
   suites pin it. `setLink` still returns false for both reasons, so a caller that reaches it another
   way gets the dialog's message. **Repair:** a message of its own for the second reason, if a caller
   needs one.
-- **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
-  fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
-  and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at
+- **The chart draws the canvas `vue-chartjs` draws**, an image role and an empty fallback
+  paragraph (probed; `chart/BarChart.tsx:202-209`, pinned at `BarChart.test.tsx:248`). It has no
+  name unless the chart is given `label` or `summary`: then the canvas carries `aria-label` and
+  `aria-describedby`, naming a visually hidden description beside it (`BarChart.tsx:211-215`,
+  pinned at `BarChart.test.tsx:372`), as `vue-chartjs` writes its own two props on its canvas.
+  **A role no theme declares throws from the render** (`BarChart.tsx:99-122`, pinned at
   `BarChart.test.tsx:202`). In an application that is not the same failure: without an error
   boundary React 19 unmounts the whole root, where a Vue production build logs the error and
   carries on (read from the two runtimes, not probed). The README's `Chart` bullet and the docs
@@ -2521,13 +2524,29 @@ it, from the suite:
   `commentBody.test.ts` beside it). **Repair:** move it to
   `packages/core/src/`, export it from core's barrel, and re-export `isBlankBody` unchanged from
   both comments families.
-- **A chart redraws for fresh arrays, and nothing enforces the copies.** A chart's data is
-  memoised on the arrays it is given, `labels` and `values` in `BarChart.tsx:80-94` and `labels`
-  and `datasets` in `StackedBarChart.tsx:109-123`, so a parent that writes fresh literals on every
-  render redraws the chart on every render. The README's `Chart` bullet and the docs page's Notes
+- **A chart redraws for fresh arrays and functions, and nothing enforces the copies.** A chart's
+  data and options are memoised on what it is given: `labels`, `values` and `colors` in
+  `BarChart.tsx:99-159`, with `formatValue` in its options (`:193`), and `labels`, `datasets` and
+  `formatValue` in `StackedBarChart.tsx:161-217`. So a parent that writes fresh literals, or a
+  fresh formatter, on every render redraws the chart on every render. The README's `Chart` bullet and the docs page's Notes
   advise stable arrays (`useMemo`); nothing in the code prevents the redraw. The lifetime hook
   takes copies on trust, from its docblock only (`chart/useChartInstance.ts:16-18`).
   **Repair:** a copy inside the hook if a second caller appears.
+- **The computed description of a bar chart grows with the data and has no cap.** A bar chart
+  with `label` and no `summary` describes every bar, and a stacked chart every column with every
+  series and its total, so a chart of many categories hands a screen reader one long sentence.
+  `summary` is the way out, and both docblocks say what the description holds. **Repair:** a cap,
+  or a summary computed from the extremes, if a caller asks.
+- **A stacked chart's description counts every series, a hidden legend entry's too.** It is
+  computed from the data, not from what is drawn, so a series switched off in the legend still
+  appears in each column and its total (pinned by neither suite, read from the code). The tooltip
+  shows one segment and no total, so the two never disagree on screen today; a whole-column
+  tooltip with a total of the shown series would make them differ.
+- **Upright toned bars were not seen in a browser.** `orientation="vertical"` and `colors` were
+  checked through the options and data handed to chart.js, in both suites, and the playground
+  blocks were built and rendered in jsdom only; no screen in any theme, mode or density was looked
+  at by the work that added them.
+
 - **The rich editor's page suite patches `Range` for good.** It gives `Range.prototype` the two
   rectangle methods at module scope and never takes them off
   (`apps/playground-react/src/views/RichEditorView.test.tsx:34-37`), where the comments page suite

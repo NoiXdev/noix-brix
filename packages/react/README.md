@@ -459,8 +459,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `@noix-dev/brix-core`; a role no theme declares throws from the render, naming it, and without an
   error boundary around the chart React removes the whole tree. `ground` (`--card` by default) is
   what the grid is composited over, `valueSuffix` follows a value in the tooltip and `locale`
-  groups the numbers. A new `labels`, `values` or `datasets` array redraws the chart even when it
-  holds the same entries, so pass the same arrays from one render to the next (`useMemo`). The
+  groups the numbers; `formatValue` writes a value instead, on the value axis, in the tooltip and
+  in the description. `label` names the canvas and `summary` describes it (with `label` alone the
+  description is computed from the data); a bar chart takes `orientation` (`horizontal` by
+  default, or `vertical`) and `colors`, one role per bar. A new `labels`, `values`, `datasets` or
+  `colors` array, or a new `formatValue` function, redraws the chart even when it holds the same
+  entries, so pass the same ones from one render to the next (`useMemo`, a module constant). The
   chart is built in an effect and destroyed with it, and with no document only the wrapper is
   drawn. Attributes and `className` land on the wrapper. `LineChart`, from the same path, with the
   types `LineSeries` and `LineThreshold`: a time series over shared `timestamps` (epoch ms, ISO
