@@ -1,5 +1,15 @@
+/** A small coloured label for a status or a count. */
 import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
+import {
+    colourToneStyle,
+    isColourTone,
+    isDerivedTone,
+    isPairShaped,
+    resolveColourTone,
+    warnRejectedPair,
+    warnUnknownTone,
+} from '../../lib/toneColour';
 
 export { Badge } from './Badge';
 
@@ -156,11 +166,10 @@ export const stateToneEdgeClasses = {
 
 /**
  * A consumer's own tone: the names of two custom properties, each matching `--` and word
- * characters or hyphens (a pair that does not is ignored: the badge draws as with no `tone`, with
- * no dot and no error), one for the wash's colour and one for the ink on
- * it, for example
- * `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`. It is drawn like a semantic tone,
- * on a 10% wash. The package's gate cannot measure a consumer's roles: the consumer adds the
+ * characters or hyphens (a pair that does not is ignored, and said once in development: the
+ * badge draws as with no `tone`, with no dot and no error), one for the wash's colour and one
+ * for the ink on it, for example `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`. It is
+ * drawn like a semantic tone, on a 10% wash. The package's gate cannot measure a consumer's roles: the consumer adds the
  * pair to their own run of the exported theme check.
  */
 export type CustomTone = { wash: string; ink: string };
@@ -193,15 +202,40 @@ function isCustomTone(tone: CustomTone): boolean {
     );
 }
 
-/** What `Badge`'s `tone` takes: a semantic tone, a consumer's pair, or a hue tone (see `hue`). */
-export type BadgeTone = StateTone | CustomTone | Exclude<Tone, 'neutral'>;
+/** What a part draws of a tone derived ahead: `@noix-dev/brix-tokens/tone`'s `DerivedTone` fits it. */
+export interface DerivedToneShape {
+    colour: string;
+    wash: string;
+    light: { ink: string; mark: string };
+    dark: { ink: string; mark: string };
+}
+
+/**
+ * A tone from a colour value (`#fde68a`, `rgb()`, `oklch()`, `oklab()`), or one derived ahead with
+ * `toneFromColour` from `@noix-dev/brix-tokens/tone`.
+ */
+export type ColourTone = { colour: string } | DerivedToneShape;
+
+/** The classes of a colour tone: they read five inline properties `colourToneStyle` writes. */
+export const colourToneClasses = {
+    tone: 'bg-(color:--brix-tone-wash)/10 text-(color:--brix-tone-ink) dark:text-(color:--brix-tone-ink-dark)',
+    dot: 'bg-(color:--brix-tone-mark) dark:bg-(color:--brix-tone-mark-dark)',
+} as const;
+
+/**
+ * What `Badge`'s `tone` takes: a semantic tone, a consumer's pair, a colour or a tone derived from
+ * one, or a hue tone (see `hue`).
+ */
+export type BadgeTone = StateTone | CustomTone | ColourTone | Exclude<Tone, 'neutral'>;
 
 /**
  * What `Badge` draws for a `tone`: its colour classes, its dot's, its attribute and its style, or
- * `null` for no tone. `null` and `undefined` are no tone, and so are a string that names no tone
- * and a pair that is not two custom property names: each falls back to `hue`, with no dot and no
- * error, because a throw while rendering unmounts a React root. Only a map's own names count, so
- * `toString` is not a tone.
+ * `null` for no tone. `null` and `undefined` are no tone. A string that names no tone, a pair that
+ * is not two custom property names and a colour the maths refuses are no tone either, and each is
+ * said once in development: each falls back to `hue`, with no dot and no error, because a throw
+ * while rendering unmounts a React root. Only a map's own names count, so `toString` is not a tone.
+ * An object is read in this order: a derived tone (with `light` and `dark`), a pair (with `ink`),
+ * a colour (with `colour`).
  */
 export function resolveBadgeTone(tone: BadgeTone | null | undefined): {
     name: string;
@@ -212,16 +246,36 @@ export function resolveBadgeTone(tone: BadgeTone | null | undefined): {
     if (tone === null || tone === undefined) return null;
 
     if (typeof tone === 'object') {
-        if (!isCustomTone(tone)) return null;
+        if (isDerivedTone(tone) || (!isPairShaped(tone) && isColourTone(tone))) {
+            const derived = resolveColourTone(tone, 'Badge');
+            if (derived === null) return null;
+            return {
+                name: 'colour',
+                classes: colourToneClasses.tone,
+                dot: colourToneClasses.dot,
+                style: colourToneStyle(derived),
+            };
+        }
+        if (!isPairShaped(tone)) {
+            warnUnknownTone('Badge', tone);
+            return null;
+        }
+        if (!isCustomTone(tone as CustomTone)) {
+            warnRejectedPair('Badge', tone);
+            return null;
+        }
         return {
             name: 'custom',
             classes: customToneClasses.tone,
             dot: customToneClasses.dot,
-            style: customToneStyle(tone),
+            style: customToneStyle(tone as CustomTone),
         };
     }
 
-    if (typeof tone !== 'string') return null;
+    if (typeof tone !== 'string') {
+        warnUnknownTone('Badge', tone);
+        return null;
+    }
 
     if (Object.hasOwn(stateToneClasses, tone)) {
         const name = tone as StateTone;
@@ -239,6 +293,7 @@ export function resolveBadgeTone(tone: BadgeTone | null | undefined): {
         return { name: tone, classes: toneClasses[tone as Tone], dot: '', style: undefined };
     }
 
+    warnUnknownTone('Badge', tone);
     return null;
 }
 

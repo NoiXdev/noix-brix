@@ -18,6 +18,7 @@ export {
     toneClasses,
     type BadgeTone,
     type BadgeVariants,
+    type ColourTone,
     type CustomTone,
     type StateTone,
     type Tone,

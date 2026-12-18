@@ -13,7 +13,14 @@ export {
     stateToneEdgeClasses,
     toneClasses,
 } from './components/badge';
-export type { BadgeTone, BadgeVariants, CustomTone, StateTone, Tone } from './components/badge';
+export type {
+    BadgeTone,
+    BadgeVariants,
+    ColourTone,
+    CustomTone,
+    StateTone,
+    Tone,
+} from './components/badge';
 export { Board } from './components/board';
 export type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './components/board';
 export { Keycap } from './components/keycap';
