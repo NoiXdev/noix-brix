@@ -1,0 +1,22 @@
+{
+  "messageListUnread": "Nieprzeczytana",
+  "messageListFlagged": "Oznaczona",
+  "messageListAttachments": "Załączniki: {count}",
+  "messageListAnswered": "Odpowiedziano",
+  "messageListForwarded": "Przekazano dalej",
+  "messageListThread": "W wątku: {count}",
+  "messageListSelected": "Zaznaczone: {count}",
+  "messageListSelectAll": "Zaznacz wszystkie wczytane wiadomości",
+  "messageListClearSelection": "Wyczyść zaznaczenie",
+  "messageListLoadMore": "Wczytaj więcej",
+  "messageListLoadMoreCount": "Wczytaj kolejne: {count}",
+  "messageListLoadingMore": "Wczytywanie kolejnych…",
+  "messageListLoadingMoreCount": "Wczytywanie kolejnych: {count}…",
+  "messageListLoadMoreFailed": "Nie udało się wczytać kolejnych wiadomości.",
+  "messageListLoadMoreFailedCount": "Nie udało się wczytać kolejnych: {count}.",
+  "messageListShowing": "Wyświetlane: {shown} z {total}",
+  "messageListAllShown": "Wyświetlono wszystkie: {total}.",
+  "messageListLoading": "Wczytywanie wiadomości",
+  "messageListEmpty": "Brak wiadomości",
+  "messageListRetry": "Spróbuj ponownie"
+}

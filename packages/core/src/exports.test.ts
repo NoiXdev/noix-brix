@@ -353,6 +353,25 @@ describe('package exports', () => {
         expect(Object.keys(barrel.RECIPIENT_FIELD_LABELS)).toContain('recipientFieldAdd');
     });
 
+    it("offers the message list's date, key, range and selection helpers and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'formatMessageDate',
+            'isAppendedList',
+            'labelParts',
+            'messageListKeyTarget',
+            'messageRangeSelection',
+            'messageRowName',
+            'messageSelectionBar',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.MESSAGE_LIST_NARROW).toBe(400);
+        expect(barrel.MESSAGE_LIST_SKELETON_ROWS).toBe(8);
+        expect(Object.keys(barrel.MESSAGE_LIST_LABELS)).toHaveLength(20);
+        expect(barrel.MESSAGE_LIST_LABELS.messageListSelected).toBe('{count} selected');
+    });
+
     it("offers the tree navigation's rows, keys, sums and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

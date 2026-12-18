@@ -3113,6 +3113,13 @@
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
           },
           {
+            "name": "MESSAGE_LIST_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the message list family reads, with their English defaults."
+          },
+          {
             "name": "METER_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ meterValueText: string; meterLeading: string; }>",
@@ -3468,6 +3475,7 @@
           "ImageUploadUiLabels",
           "JsonViewerLabels",
           "LogViewerLabels",
+          "MessageListLabels",
           "MeterLabels",
           "MoneyFieldLabels",
           "MonthNavigatorLabels",
@@ -3765,6 +3773,78 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "message-list",
+        "title": "Message list",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatMessageDate",
+            "kind": "function",
+            "signature": "(value: Date | number | string, options: MessageDateOptions) => { text: string; iso: string; } | null",
+            "value": null,
+            "description": "The text a message row prints for its date, and the machine value for its `datetime`. On the calendar day of `now` in `timeZone` it is the time (\"09:42\"), in the same calendar year the day and a short month (\"17 Dec\"), and otherwise the day, a short month and the year (\"31 Dec 2025\"); a future date follows the same rule. The wording is the runtime's (`Intl.DateTimeFormat`). A locale or a zone the runtime does not know is left out and the call retried, so neither throws. Returns `null` for a value that does not parse to a finite time."
+          },
+          {
+            "name": "isAppendedList",
+            "kind": "function",
+            "signature": "(before: readonly SelectionKey[], after: readonly SelectionKey[]) => boolean",
+            "value": null,
+            "description": "Whether `after` is `before` with rows added at its end: it starts with every key of `before`, in order, and `before` is not empty. An append keeps the scroll position; anything else is a new list."
+          },
+          {
+            "name": "labelParts",
+            "kind": "function",
+            "signature": "(template: string, name: string, value: string) => { before: string; value: string; after: string; }",
+            "value": null,
+            "description": "A label template split round one placeholder, so the value can be drawn in its own element (a bold number): `before`, the value, `after`. Other placeholders stay as written. A template that does not name the placeholder is all `before`, and the value is not drawn."
+          },
+          {
+            "name": "MESSAGE_LIST_NARROW",
+            "kind": "constant",
+            "signature": "number",
+            "value": "400",
+            "description": "The list's own width, in pixels, under which the selection slot is told it is narrow."
+          },
+          {
+            "name": "MESSAGE_LIST_SKELETON_ROWS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "8",
+            "description": "The skeleton rows a first load draws on the server and before the list is measured."
+          },
+          {
+            "name": "messageListKeyTarget",
+            "kind": "function",
+            "signature": "(key: string, index: number, count: number, pageRows: number) => number | undefined",
+            "value": null,
+            "description": "The index of the row a key makes active, or `undefined` when the key moves nothing (any other key, or no rows). `index` is the active row's, or -1 for none. The keys clamp at both ends, as every listbox does: ArrowDown and ArrowUp by one, Home and End to the ends, PageDown and PageUp by `pageRows` (at least one). With no active row ArrowDown and PageDown go to the first row, ArrowUp and PageUp to the last."
+          },
+          {
+            "name": "messageRangeSelection",
+            "kind": "function",
+            "signature": "(base: readonly SelectionKey[], loaded: readonly SelectionKey[], anchor: SelectionKey | null, target: SelectionKey) => SelectionKey[]",
+            "value": null,
+            "description": "The selection Shift asks for: `base` as it is, in its order, then every loaded key from `anchor` to `target` (in row order, either direction, both ends included) that `base` does not hold. The range is derived from the anchor each time, never accumulated, so moving back from a longer range drops what it had added. With no anchor, or one that is not loaded, the range is the target alone."
+          },
+          {
+            "name": "messageRowName",
+            "kind": "function",
+            "signature": "(item: MessageListItem, dateText: string, labels: MessageListLabels) => string",
+            "value": null,
+            "description": "A row's accessible name, its parts in a fixed order and joined with a comma: Unread, Flagged, the sender, the subject, the date's text, the attachments, Answered or Forwarded, and the thread (only above 1). A part the message does not have is skipped. The preview is never in the name: it is the row's description."
+          },
+          {
+            "name": "messageSelectionBar",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "What the head draws for the loaded rows and the checked keys: whether the selection bar replaces the head (`open`, while anything is checked), the count it names (every checked key, loaded or not), the head box's state (the data table's {@link headSelection}), and whether the caller's note under the bar is drawn: only while every loaded row is checked and more exist than are loaded (`hasMore`, or a `total` above the loaded count)."
+          }
+        ],
+        "types": ["MessageDateOptions", "MessageListItem", "MessageListKey"]
       },
       {
         "id": "money",

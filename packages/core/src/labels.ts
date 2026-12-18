@@ -41,6 +41,7 @@ import { LOG_VIEWER_LABELS } from './labels/log-viewer';
 import { cleanUiLabels } from './labels/merge';
 import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
+import { MESSAGE_LIST_LABELS } from './labels/message-list';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
@@ -1550,6 +1551,46 @@ export interface UiLabels {
     treeNavSum: string;
     /** Read after a shut tree section's heading, for the count of its whole tree; takes `{count}`. */
     treeNavSectionSum: string;
+    /** A message row's name part for an unread message. */
+    messageListUnread: string;
+    /** A message row's name part for a flagged message. */
+    messageListFlagged: string;
+    /** A message row's name part for its attachments; takes `{count}`. */
+    messageListAttachments: string;
+    /** A message row's name part for a message that was answered. */
+    messageListAnswered: string;
+    /** A message row's name part for a message that was forwarded. */
+    messageListForwarded: string;
+    /** A message row's name part, and its count's meaning, for a thread; takes `{count}`. */
+    messageListThread: string;
+    /** The message list's selection bar, and its announcement; takes `{count}`. */
+    messageListSelected: string;
+    /** The name of the message list head's box that checks every loaded row. */
+    messageListSelectAll: string;
+    /** The message list selection bar's button that empties the selection. */
+    messageListClearSelection: string;
+    /** The message list end's button that asks for the next page, with no page size. */
+    messageListLoadMore: string;
+    /** The message list end's button that asks for the next page; takes `{count}`. */
+    messageListLoadMoreCount: string;
+    /** The message list end's line while the next page loads, with no page size. */
+    messageListLoadingMore: string;
+    /** The message list end's line while the next page loads; takes `{count}`. */
+    messageListLoadingMoreCount: string;
+    /** The message list end's line when the next page failed, with no page size. */
+    messageListLoadMoreFailed: string;
+    /** The message list end's line when the next page failed; takes `{count}`. */
+    messageListLoadMoreFailedCount: string;
+    /** The message list end's count while more can be loaded; takes `{shown}` and `{total}`. */
+    messageListShowing: string;
+    /** The message list end's count when every message is loaded; takes `{total}`. */
+    messageListAllShown: string;
+    /** The message list's announcement while its first page loads. */
+    messageListLoading: string;
+    /** The message list's empty state's title, when the caller gives none. */
+    messageListEmpty: string;
+    /** The message list end's button that asks for a failed page again. */
+    messageListRetry: string;
     /**
      * The word for a caller's own row or selection action that moves items, the keyboard way to
      * what a drag does. No family draws it: a caller reads it for its own control.
@@ -1687,6 +1728,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BLOCKING_SCREEN_LABELS,
     ...FRAMES_LABELS,
     ...TREE_NAV_LABELS,
+    ...MESSAGE_LIST_LABELS,
     ...DROP_AREA_LABELS,
     ...NUMERIC_KEYPAD_LABELS,
 });
