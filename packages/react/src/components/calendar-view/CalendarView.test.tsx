@@ -1036,3 +1036,75 @@ describe('CalendarView, event content', () => {
         expect(row.querySelector('b')).toBeNull();
     });
 });
+
+describe('CalendarView, event names', () => {
+    const bench2 = ({ name }: { name: string }) => `${name}, bench 2`;
+    const names = (id: string) => eventsOf(id).map((e) => e.getAttribute('aria-label')!);
+
+    it("extends an event's name with eventLabel in every view", async () => {
+        const built = draw();
+        const month = { wheel: names('wheel'), bench: names('bench') };
+        built.unmount();
+        draw({ eventLabel: bench2 });
+        expect(names('wheel')).toEqual(month.wheel.map((n) => `${n}, bench 2`));
+        expect(names('bench')).toEqual(month.bench.map((n) => `${n}, bench 2`));
+        const more = slot('calendar-view-more');
+        act(() => more.focus());
+        fireEvent.click(more);
+        await settle();
+        const listed = [
+            ...document.querySelectorAll(
+                '[data-slot="popover-panel"] [data-slot="calendar-view-event"]',
+            ),
+        ];
+        expect(listed).toHaveLength(4);
+        for (const row of listed) expect(row.getAttribute('aria-label')).toMatch(/, bench 2$/);
+        expect(listed[1]!.getAttribute('aria-label')).toBe(`${month.wheel[0]}, bench 2`);
+        cleanup();
+        for (const view of ['week', 'agenda'] as const) {
+            const plain = draw({ view });
+            const before = names('wheel');
+            plain.unmount();
+            const given = draw({ view, eventLabel: bench2 });
+            expect(names('wheel')).toEqual(before.map((n) => `${n}, bench 2`));
+            given.unmount();
+        }
+    });
+
+    it('hands eventLabel the day the piece is drawn on', () => {
+        const calls: { id: string | number; day: string; name: string }[] = [];
+        draw({
+            eventLabel: ({ event, day, name }) => {
+                calls.push({ id: event.id, day, name });
+                return name;
+            },
+        });
+        const bench = calls.filter((c) => c.id === 'bench');
+        expect([...new Set(bench.map((c) => c.day))]).toEqual([
+            '2026-12-12',
+            '2026-12-13',
+            '2026-12-14',
+            '2026-12-15',
+        ]);
+        expect(bench.find((c) => c.day === '2026-12-12')!.name).not.toContain('continued');
+        expect(bench.find((c) => c.day === '2026-12-13')!.name).toContain('continued');
+    });
+
+    it('keeps the built name when eventLabel returns nothing usable', () => {
+        const built = draw();
+        const before = names('wheel');
+        built.unmount();
+        for (const result of ['', undefined as never, 7 as never]) {
+            const w = draw({ eventLabel: () => result });
+            expect(names('wheel')).toEqual(before);
+            w.unmount();
+        }
+    });
+
+    it("leaves the day's name alone", () => {
+        draw({ eventLabel: bench2 });
+        expect(cell('2026-12-09').getAttribute('aria-label')).toBe(
+            'Wednesday 9 December, today, events: 4',
+        );
+    });
+});

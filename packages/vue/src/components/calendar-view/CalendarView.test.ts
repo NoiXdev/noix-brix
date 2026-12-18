@@ -1122,3 +1122,80 @@ describe('CalendarView, event content', () => {
         expect(updates).toBe(1);
     });
 });
+
+describe('CalendarView, event names', () => {
+    const bench2 = ({ name }: { name: string }) => `${name}, bench 2`;
+    const names = (w: VueWrapper, id: string) =>
+        eventsOf(w, id).map((e) => e.attributes('aria-label')!);
+
+    it("extends an event's name with eventLabel in every view", async () => {
+        const built = draw();
+        const month = { wheel: names(built, 'wheel'), bench: names(built, 'bench') };
+        built.unmount();
+        const w = draw({ eventLabel: bench2 });
+        expect(names(w, 'wheel')).toEqual(month.wheel.map((n) => `${n}, bench 2`));
+        expect(names(w, 'bench')).toEqual(month.bench.map((n) => `${n}, bench 2`));
+        (w.get('[data-slot="calendar-view-more"]').element as HTMLElement).click();
+        await flushPromises();
+        const listed = [
+            ...document.body.querySelectorAll(
+                '[data-slot="popover-panel"] [data-slot="calendar-view-event"]',
+            ),
+        ];
+        expect(listed).toHaveLength(4);
+        for (const row of listed) expect(row.getAttribute('aria-label')).toMatch(/, bench 2$/);
+        expect(listed[1]!.getAttribute('aria-label')).toBe(`${month.wheel[0]}, bench 2`);
+        for (const view of ['week', 'agenda']) {
+            const plain = draw({ view });
+            const before = names(plain, 'wheel');
+            plain.unmount();
+            const given = draw({ view, eventLabel: bench2 });
+            expect(names(given, 'wheel')).toEqual(before.map((n) => `${n}, bench 2`));
+            given.unmount();
+            wrapper = undefined;
+        }
+    });
+
+    it('hands eventLabel the day the piece is drawn on', () => {
+        const calls: { id: string | number; day: string; name: string }[] = [];
+        draw({
+            eventLabel: ({
+                event,
+                day,
+                name,
+            }: {
+                event: CalendarEvent;
+                day: string;
+                name: string;
+            }) => {
+                calls.push({ id: event.id, day, name });
+                return name;
+            },
+        });
+        const bench = calls.filter((c) => c.id === 'bench');
+        expect(bench.map((c) => c.day)).toEqual([
+            '2026-12-12',
+            '2026-12-13',
+            '2026-12-14',
+            '2026-12-15',
+        ]);
+        expect(bench[0]!.name).not.toContain('continued');
+        expect(bench[1]!.name).toContain('continued');
+    });
+
+    it('keeps the built name when eventLabel returns nothing usable', () => {
+        const built = names(draw(), 'wheel');
+        for (const result of ['', undefined as never, 7 as never]) {
+            wrapper!.unmount();
+            const w = draw({ eventLabel: () => result });
+            expect(names(w, 'wheel')).toEqual(built);
+        }
+    });
+
+    it("leaves the day's name alone", () => {
+        const w = draw({ eventLabel: bench2 });
+        expect(cell(w, '2026-12-09').attributes('aria-label')).toBe(
+            'Wednesday 9 December, today, events: 4',
+        );
+    });
+});

@@ -204,6 +204,8 @@ const props = withDefaults(
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
             /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
             showAllEvents?: boolean;
+            /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
+            eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -217,6 +219,7 @@ const props = withDefaults(
         now: undefined,
         titleAs: 'h2',
         showAllEvents: false,
+        eventLabel: undefined,
     },
 );
 
@@ -529,13 +532,15 @@ const weekNumberOf = (day: string) => text.value.number(isoWeek(addDays(day, 3))
 
 // --- names ------------------------------------------------------------------------------------
 
-/** An event's name on `day`, the day its piece is drawn on. */
+/** An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it. */
 function eventName(event: CalendarEvent, day?: string): string {
-    return calendarEventName(event, text.value, labels.value.calendarViewAllDay, {
+    const name = calendarEventName(event, text.value, labels.value.calendarViewAllDay, {
         span: labels.value.calendarViewSpan,
         continued: labels.value.calendarViewContinued,
         day,
     });
+    const given = props.eventLabel?.({ event, day: day ?? '', name });
+    return typeof given === 'string' && given !== '' ? given : name;
 }
 
 function rowTime(event: CalendarEvent): string {

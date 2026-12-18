@@ -178,6 +178,13 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * calendar; `useCallback` keeps them.
      */
     eventContent?: ReactNode | ((scope: CalendarEventScope) => ReactNode);
+    /**
+     * The name of an event's button or link. `name` is the one the calendar builds (time, title,
+     * `status`, its days, 'continued' on a later piece); return it with the words `eventContent`
+     * adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the
+     * built name.
+     */
+    eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
 };
 
 type EventContent = CalendarViewProps['eventContent'];
@@ -469,6 +476,7 @@ export function CalendarView({
     eventStatus,
     showAllEvents = false,
     eventContent,
+    eventLabel,
     className,
     ...rest
 }: CalendarViewProps) {
@@ -708,9 +716,12 @@ export function CalendarView({
     const allDay = labels.calendarViewAllDay;
     const span = labels.calendarViewSpan;
     const continued = labels.calendarViewContinued;
-    /** An event's name on `day`, the day its piece is drawn on. */
-    const eventName = (event: CalendarEvent, day?: string) =>
-        calendarEventName(event, text, allDay, { span, continued, day });
+    /** An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it. */
+    const eventName = (event: CalendarEvent, day?: string) => {
+        const name = calendarEventName(event, text, allDay, { span, continued, day });
+        const given: unknown = eventLabel?.({ event, day: day ?? '', name });
+        return typeof given === 'string' && given !== '' ? given : name;
+    };
     const weekNumberOf = (day: string) => text.number(isoWeek(addDays(day, 3)));
     const dayName = (day: string, count: number) => {
         const parts = [text.dayName(day)];
