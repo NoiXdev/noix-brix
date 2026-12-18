@@ -1,11 +1,21 @@
 import {
+    formatLabel,
+    isMergeFieldToken,
+    type MergeField,
     RICH_EDITOR_LABELS,
     type RichEditorFeature,
     type RichEditorLabels,
     richEditorKitOptions,
     richEditorToolbar,
 } from '@noix-dev/brix-core';
-import { type AnyExtension, type Editor, Extension } from '@tiptap/core';
+import {
+    type AnyExtension,
+    type Editor,
+    Extension,
+    InputRule,
+    Node as EditorNode,
+    PasteRule,
+} from '@tiptap/core';
 import {
     type ComponentProps,
     Fragment,
@@ -23,10 +33,20 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
-import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from '../prose/contentRules';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+} from '../prose/contentRules';
 import type { RichEditorAction } from './action';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
-import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
+import {
+    createMentionBridge,
+    type RichEditorMentions,
+    type RichEditorMergeFields,
+    type RichEditorUpload,
+} from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance } from './useEditorInstance';
@@ -63,7 +83,23 @@ interface RichEditorHandle {
      * the editor is built and once it is destroyed.
      */
     readonly insertFiles: (files: readonly File[]) => void;
+    /**
+     * Inserts a merge field's chip for `token` over the selection, leaves the caret after it,
+     * focuses the editor and announces it, as the menu does; a token the list does not hold is
+     * inserted as an unknown chip. Does nothing for a token of the wrong shape, without
+     * `mergeFields`, before its run time has arrived, while the editor is not editable, and before
+     * it is built or once destroyed.
+     */
+    readonly insertMergeField: (token: string) => void;
 }
+
+/**
+ * A selected merge field chip: a 2px `--primary` ring with no offset and no gap, because a gap
+ * would cover the letters beside it. A state, not focus (the box rings for focus), and the
+ * editor's own: the class the library paints on a selected node is never written into the value.
+ */
+const MERGE_FIELD_SELECTED_CLASS =
+    '[&_[data-type=merge-field].ProseMirror-selectednode]:ring-2 [&_[data-type=merge-field].ProseMirror-selectednode]:ring-primary';
 
 type RichEditorProps = Omit<
     ComponentProps<'div'>,
@@ -135,6 +171,13 @@ type RichEditorProps = Omit<
     /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
     tables?: boolean;
     /**
+     * Merge fields: each `{{token}}` of the value, outside code, is drawn as a chip with its
+     * field's label (a token the list does not hold is marked unknown) and is written back as
+     * `{{token}}`; typing `{{name}}` through its closing braces and pasting one make a chip too.
+     * The preset is read once; its `fields` are read live.
+     */
+    mergeFields?: RichEditorMergeFields;
+    /**
      * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
      * becomes an image, any other file a link named by the file. Read once.
      */
@@ -197,7 +240,7 @@ type RichEditorProps = Omit<
     orderedListIcon?: ReactNode;
     /** The link button's glyph. */
     linkIcon?: ReactNode;
-    /** Reaches the running `editor`, `insertText` and `insertFiles`. */
+    /** Reaches the running `editor`, `insertText`, `insertFiles` and `insertMergeField`. */
     ref?: Ref<RichEditorHandle>;
 };
 
@@ -341,11 +384,14 @@ function running(editor: Editor | null): Editor | null {
  * adds the editable area; a consumer who minds wraps this in a client-only boundary. Server
  * rendering is not otherwise supported.
  *
- * **THREE PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
+ * **FOUR PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
  * its trigger is typed and inserts an atom (`<span data-type="mention" data-id data-label>`),
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
  * styles; `upload` takes pasted and dropped files (and `insertFiles`) through the caller's
- * callback, with a block in the text while it runs and once it has failed. Each loads its
+ * callback, with a block in the text while it runs and once it has failed; `mergeFields` draws
+ * each `{{token}}` as a chip that shows its field's label and is stepped over and deleted as one
+ * character, while the value holds plain `{{token}}` text: no new element or attribute reaches the
+ * HTML, so the promise below is unchanged with it. Each loads its
  * libraries with `import()` only when given (`presetRuntime.ts`, reached by `import()` too), so
  * the editor is then built once they have arrived rather than in the effect's own run. A consumer
  * who gives none installs none of them under Vite, and bundles none of that code but the bridge
@@ -393,6 +439,7 @@ export function RichEditor({
     invalid = false,
     mentions: mentionsProp,
     tables: tablesProp = false,
+    mergeFields: mergeFieldsProp,
     upload: uploadProp,
     allowImageSrc: allowImageSrcProp,
     onPresetError,
@@ -441,14 +488,16 @@ export function RichEditor({
     // `overflow-hidden` would cut what does not.
     const wraps = features !== undefined || actions.length > 0;
 
-    // The three presets, read once as `features` is.
-    const [{ mentions, tables, upload, allowImageSrc }] = useState(() => ({
+    // The four presets, read once as `features` is.
+    const [{ mentions, tables, upload, allowImageSrc, mergeFields }] = useState(() => ({
         mentions: mentionsProp,
         tables: tablesProp === true,
         upload: uploadProp,
         allowImageSrc: allowImageSrcProp,
+        mergeFields: mergeFieldsProp,
     }));
-    const presets = mentions !== undefined || tables || upload !== undefined;
+    const presets =
+        mentions !== undefined || tables || upload !== undefined || mergeFields !== undefined;
     /** The presets' run time once it and their libraries have arrived; never when they failed. */
     const [runtime, setRuntime] = useState<PresetRuntime | undefined>();
     // Set when the presets cannot be loaded: today's editor, without their content styles.
@@ -467,6 +516,7 @@ export function RichEditor({
               mentions !== undefined && RICH_MENTION_RULES,
               tables && TABLE_CONTENT_CLASS,
               upload !== undefined && RICH_IMAGE_RULES,
+              mergeFields !== undefined && [RICH_MERGE_FIELD_RULES, MERGE_FIELD_SELECTED_CLASS],
           );
 
     /** What the polite region says: a mention count, an upload's start, failure and success. */
@@ -481,11 +531,52 @@ export function RichEditor({
     // A plain holder rather than a ref: the callbacks are built once, at the first render, and
     // read it only when they run, after a layout effect below has filled it.
     const [live] = useState(() =>
-        holder<{ running: () => Editor | null; labels: RichEditorLabels }>({
+        holder<{
+            running: () => Editor | null;
+            labels: RichEditorLabels;
+            fields: readonly MergeField[];
+        }>({
             running: () => null,
             labels,
+            fields: mergeFieldsProp?.fields ?? [],
         }),
     );
+    // The tokens already named on the console for their shape, so each is named once.
+    const [badTokens] = useState(() => new Set<string>());
+    // The given fields less those whose token could not be read back: each of those is named
+    // once on the console in development.
+    const usable = useCallback(
+        (all: readonly MergeField[]): readonly MergeField[] =>
+            all.filter((field) => {
+                if (isMergeFieldToken(field.token)) return true;
+                if (process.env.NODE_ENV !== 'production' && !badTokens.has(field.token)) {
+                    badTokens.add(field.token);
+                    console.warn(
+                        `\`RichEditor\` left out the merge field \`${field.token}\`: a token starts ` +
+                            'with a letter or `_` and holds letters, digits, `_` and `.`.',
+                    );
+                }
+                return false;
+            }),
+        [badTokens],
+    );
+    // The caller's fields as the last commit gave them, for the presets' callbacks.
+    const fieldList = useCallback(() => usable(live.get().fields), [usable, live]);
+    // Says that a field was inserted, or that a typed token is not one the list holds.
+    const announceField = useCallback(
+        (token: string, known: boolean) => {
+            const words = live.get().labels;
+            const field = fieldList().find((entry) => entry.token === token);
+            announce(
+                known && field !== undefined
+                    ? formatLabel(words.editorMergeFieldInserted, { label: field.label })
+                    : formatLabel(words.editorMergeFieldUnknownInserted, { token }),
+            );
+        },
+        [live, fieldList, announce],
+    );
+    // Draws every chip again from the current list and words; set once the run time arrives.
+    const [refresh] = useState(() => holder<(() => void) | undefined>(undefined));
     const [mentionBridge] = useState(() =>
         mentions === undefined
             ? undefined
@@ -548,19 +639,32 @@ export function RichEditor({
                                 announce,
                                 ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
                             });
-                  const extensions = await loaded.loadPresets(
+                  const result = await loaded.loadPresets(
                       {
                           mentions,
                           mentionBridge,
                           tables,
                           upload: made === undefined ? undefined : { plugin: made.plugin },
+                          mergeFields:
+                              mergeFields === undefined
+                                  ? undefined
+                                  : {
+                                        fields: fieldList,
+                                        words: () => ({
+                                            name: live.get().labels.mergeFieldName,
+                                            unknown: live.get().labels.mergeFieldUnknown,
+                                        }),
+                                        announce: announceField,
+                                    },
                       },
-                      Extension,
+                      { Extension, Node: EditorNode, InputRule, PasteRule },
                   );
                   return {
-                      extensions,
+                      extensions: result.extensions,
+                      ...(mergeFields === undefined ? {} : { prepare: loaded.prepareMergeFields }),
                       accept: () => {
                           uploads.set(made);
+                          refresh.set(result.refreshFields);
                           setRuntime(loaded);
                       },
                       discard: () => made?.destroy(),
@@ -584,8 +688,22 @@ export function RichEditor({
         },
     });
     useLayoutEffect(() => {
-        live.set({ running: () => running(editorRef.current), labels });
+        live.set({
+            running: () => running(editorRef.current),
+            labels,
+            fields: mergeFieldsProp?.fields ?? [],
+        });
     });
+    // The field list and the chip's words, live: every chip is drawn again, and nothing is
+    // reported.
+    const fieldsKey = JSON.stringify([
+        mergeFieldsProp?.fields ?? [],
+        labels.mergeFieldName,
+        labels.mergeFieldUnknown,
+    ]);
+    useEffect(() => {
+        refresh.get()?.();
+    }, [fieldsKey, refresh, runtime]);
     // `readonly`, live both ways, without an update: the parent is told nothing it did not do. A
     // locked editor stays locked.
     useEffect(() => {
@@ -654,8 +772,29 @@ export function RichEditor({
                 if (running(editorRef.current)?.isEditable !== true) return;
                 uploads.get()?.insertFiles(files);
             },
+            insertMergeField(token: string) {
+                const current = running(editorRef.current);
+                if (
+                    mergeFields === undefined ||
+                    current === null ||
+                    !current.isEditable ||
+                    current.schema.nodes.mergeField === undefined ||
+                    !isMergeFieldToken(token)
+                ) {
+                    return;
+                }
+                current
+                    .chain()
+                    .focus()
+                    .insertContent({ type: 'mergeField', attrs: { token } })
+                    .run();
+                announceField(
+                    token,
+                    fieldList().some((field) => field.token === token),
+                );
+            },
         }),
-        [editorRef, uploads],
+        [editorRef, uploads, mergeFields, announceField, fieldList],
     );
 
     const active = useMemo(() => {

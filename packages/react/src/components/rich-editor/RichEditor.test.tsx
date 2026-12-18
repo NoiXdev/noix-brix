@@ -77,6 +77,7 @@ interface Handle {
     readonly editor: Editor | null;
     insertText(text: string): void;
     insertFiles(files: readonly File[]): void;
+    insertMergeField(token: string): void;
 }
 
 afterEach(() => {

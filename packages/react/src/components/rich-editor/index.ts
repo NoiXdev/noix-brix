@@ -4,12 +4,20 @@
 // `import()` only for its prop: `@tiptap/extension-mention` and `@tiptap/suggestion` (mentions),
 // `@tiptap/extension-table` (tables), `@tiptap/extension-image` and `@tiptap/pm` (uploads).
 //
-// Only the editor leaves, with the two types its props name. `RichEditorLinkDialog` is how this
+// The fourth preset, `mergeFields`, needs none of its own: its chip is built from the editor
+// library, and its typed trigger reuses `@tiptap/suggestion` and `@tiptap/pm`.
+//
+// Only the editor leaves, with the types its props name. `RichEditorLinkDialog` is how this
 // family asks for a URL and is of no use without it — exporting it would publish a surface
 // nobody asked for, and one that reaches the library through nothing but its sibling.
 
 /** A rich text editor, behind its own door with the editor library. */
 export { RichEditor } from './RichEditor';
 export type { RichEditorAction } from './action';
-export type { RichEditorMentionItem, RichEditorMentions, RichEditorUpload } from './presets';
-export type { RichEditorFeature } from '@noix-dev/brix-core';
+export type {
+    RichEditorMentionItem,
+    RichEditorMentions,
+    RichEditorMergeFields,
+    RichEditorUpload,
+} from './presets';
+export type { MergeField, RichEditorFeature } from '@noix-dev/brix-core';

@@ -1,22 +1,43 @@
 <script setup lang="ts">
 import {
+    formatLabel,
+    isMergeFieldToken,
+    type MergeField,
     type RichEditorFeature,
     RICH_EDITOR_LABELS,
     richEditorKitOptions,
     richEditorToolbar,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { type AnyExtension, Editor, EditorContent, Extension } from '@tiptap/vue-3';
+import {
+    type AnyExtension,
+    Editor,
+    EditorContent,
+    Extension,
+    InputRule,
+    Node as EditorNode,
+    PasteRule,
+} from '@tiptap/vue-3';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
-import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from '../prose/contentRules';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_MERGE_FIELD_RULES,
+} from '../prose/contentRules';
 import type { RichEditorAction } from './action';
 import { editorKit, roundTrips } from './kit';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
-import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
+import {
+    createMentionBridge,
+    type RichEditorMentions,
+    type RichEditorMergeFields,
+    type RichEditorUpload,
+} from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 
@@ -75,11 +96,14 @@ type PresetRuntime = typeof import('./presetRuntime');
  * a hydration mismatch when the client adds the editable area, and a consumer who minds should
  * wrap this in a client-only boundary. Server rendering is not otherwise supported.
  *
- * **THREE PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
+ * **FOUR PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
  * its trigger is typed and inserts an atom (`<span data-type="mention" data-id data-label>`),
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
  * styles; `upload` takes pasted and dropped files (and `insertFiles`) through the caller's
- * callback, with a block in the text while it runs and once it has failed. Each loads its
+ * callback, with a block in the text while it runs and once it has failed; `mergeFields` draws
+ * each `{{token}}` as a chip that shows its field's label and is stepped over and deleted as one
+ * character, while the value holds plain `{{token}}` text: no new element or attribute reaches the
+ * HTML, so the promise below is unchanged with it. Each loads its
  * libraries with `import()` only when given (`presetRuntime.ts`, which this file reaches by
  * `import()` too, with the list and the table menu), so the editor is then built once they have
  * arrived rather than on mount. A consumer who gives none installs none of them under Vite, and
@@ -175,6 +199,13 @@ const props = defineProps<
         mentions?: RichEditorMentions;
         /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
         tables?: boolean;
+        /**
+         * Merge fields: each `{{token}}` of the value, outside code, is drawn as a chip with its
+         * field's label (a token the list does not hold is marked unknown) and is written back as
+         * `{{token}}`; typing `{{name}}` through its closing braces and pasting one make a chip too.
+         * The preset is read once; its `fields` are read live.
+         */
+        mergeFields?: RichEditorMergeFields;
         /**
          * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
          * becomes an image, any other file a link named by the file. Read once.
@@ -282,6 +313,14 @@ const TOOL_CLASS =
  */
 const PLACEHOLDER_CLASS =
     'data-[empty]:before:text-muted-foreground data-[empty]:before:pointer-events-none data-[empty]:before:float-start data-[empty]:before:h-0 data-[empty]:before:content-[attr(data-placeholder)]';
+
+/**
+ * A selected merge field chip: a 2px `--primary` ring with no offset and no gap, because a gap
+ * would cover the letters beside it. A state, not focus (the box rings for focus), and the
+ * editor's own: the class the library paints on a selected node is never written into the value.
+ */
+const MERGE_FIELD_SELECTED_CLASS =
+    '[&_[data-type=merge-field].ProseMirror-selectednode]:ring-2 [&_[data-type=merge-field].ProseMirror-selectednode]:ring-primary';
 
 // Shallow on purpose: the editor is a large object that drives its own view, and a deep ref
 // would make Vue walk it on every transaction.
@@ -394,18 +433,64 @@ if (
 }
 const kitOptions = richEditorKitOptions(features);
 
-// The three presets, read once as `features` is.
+// The four presets, read once as `features` is.
 const mentions = props.mentions;
 const tables = props.tables === true;
 const upload = props.upload;
 const allowImageSrc = props.allowImageSrc;
-const presets = mentions !== undefined || tables || upload !== undefined;
+const mergeFields = props.mergeFields;
+const presets =
+    mentions !== undefined || tables || upload !== undefined || mergeFields !== undefined;
 // Cleared when the presets cannot be loaded, before today's editor is built.
 let presetClass = cn(
     mentions !== undefined && RICH_MENTION_RULES,
     tables && TABLE_CONTENT_CLASS,
     upload !== undefined && RICH_IMAGE_RULES,
+    mergeFields !== undefined && [RICH_MERGE_FIELD_RULES, MERGE_FIELD_SELECTED_CLASS],
 );
+
+/** The tokens already named on the console for their shape, so each is named once. */
+const badTokens = new Set<string>();
+
+/**
+ * The caller's fields, read live, less those whose token could not be read back: each of those is
+ * named once on the console in development.
+ */
+function fieldList(): readonly MergeField[] {
+    const all = props.mergeFields?.fields ?? [];
+    return all.filter((field) => {
+        if (isMergeFieldToken(field.token)) return true;
+        if (process.env.NODE_ENV !== 'production' && !badTokens.has(field.token)) {
+            badTokens.add(field.token);
+            console.warn(
+                `\`RichEditor\` left out the merge field \`${field.token}\`: a token starts with a ` +
+                    'letter or `_` and holds letters, digits, `_` and `.`.',
+            );
+        }
+        return false;
+    });
+}
+
+/** The chip's hidden names, from the label contract. */
+const fieldWords = () => ({
+    name: labels.value.mergeFieldName,
+    unknown: labels.value.mergeFieldUnknown,
+});
+
+/** Says that a field was inserted, or that a typed token is not one the list holds. */
+function announceField(token: string, known: boolean): void {
+    const field = fieldList().find((entry) => entry.token === token);
+    announce(
+        known && field !== undefined
+            ? formatLabel(labels.value.editorMergeFieldInserted, { label: field.label })
+            : formatLabel(labels.value.editorMergeFieldUnknownInserted, { token }),
+    );
+}
+
+/** Turns stored `{{token}}` text into chips once the merge-field run time has arrived. */
+let prepare: (html: string) => string = (html) => html;
+/** Draws every chip again from the current list and words. */
+let refreshFields: (() => void) | undefined;
 
 /** The presets' run time once it and their libraries have arrived; never when they failed. */
 const runtime = shallowRef<PresetRuntime | undefined>();
@@ -453,7 +538,7 @@ let unmounted = false;
 function build(added: readonly AnyExtension[], editable = true): void {
     editor.value = new Editor({
         // Read here rather than at setup, so a value that arrived in between is the one seeded.
-        content: props.modelValue,
+        content: prepare(props.modelValue),
         extensions: [
             ...editorKit(kitOptions, features !== undefined),
             ...added,
@@ -508,15 +593,22 @@ async function loadRuntime(): Promise<void> {
                       announce,
                       ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
                   });
-        added = await loaded.loadPresets(
+        const result = await loaded.loadPresets(
             {
                 mentions,
                 mentionBridge,
                 tables,
                 upload: made === undefined ? undefined : { plugin: made.plugin },
+                mergeFields:
+                    mergeFields === undefined
+                        ? undefined
+                        : { fields: fieldList, words: fieldWords, announce: announceField },
             },
-            Extension,
+            { Extension, Node: EditorNode, InputRule, PasteRule },
         );
+        added = result.extensions;
+        refreshFields = result.refreshFields;
+        if (mergeFields !== undefined) prepare = loaded.prepareMergeFields;
         uploads = made;
     } catch (error) {
         if (unmounted) return;
@@ -625,8 +717,19 @@ watch(
         if (!current || value === current.getHTML()) {
             return;
         }
-        current.commands.setContent(value, { emitUpdate: false });
+        current.commands.setContent(prepare(value), { emitUpdate: false });
     },
+);
+
+// The field list and the chip's words, live: every chip is drawn again, and nothing is emitted.
+watch(
+    () =>
+        JSON.stringify([
+            props.mergeFields?.fields ?? [],
+            labels.value.mergeFieldName,
+            labels.value.mergeFieldUnknown,
+        ]),
+    () => refreshFields?.(),
 );
 
 // Live, so a field that renames its control mid-life is obeyed. The getter is the serialised
@@ -762,7 +865,31 @@ function insertFiles(files: readonly File[]): void {
     uploads?.insertFiles(files);
 }
 
-defineExpose({ editor, insertText, insertFiles });
+/**
+ * Inserts a merge field's chip for `token` over the selection, leaves the caret after it, focuses
+ * the editor and announces it, as the menu does; a token the list does not hold is inserted as an
+ * unknown chip. Does nothing for a token of the wrong shape, without `mergeFields`, before its run
+ * time has arrived, while the editor is not editable, and before it is built or once destroyed.
+ */
+function insertMergeField(token: string): void {
+    const current = running();
+    if (
+        mergeFields === undefined ||
+        current === undefined ||
+        !current.isEditable ||
+        current.schema.nodes.mergeField === undefined ||
+        !isMergeFieldToken(token)
+    ) {
+        return;
+    }
+    current.chain().focus().insertContent({ type: 'mergeField', attrs: { token } }).run();
+    announceField(
+        token,
+        fieldList().some((field) => field.token === token),
+    );
+}
+
+defineExpose({ editor, insertText, insertFiles, insertMergeField });
 </script>
 
 <template>

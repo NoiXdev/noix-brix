@@ -64,6 +64,11 @@ function isBlank(doc: {
 /** What a load of the presets hands the build. */
 export interface LoadedPresets {
     extensions: AnyExtension[];
+    /**
+     * Turns a value into what the editor is seeded with (the merge fields' chips), at the build
+     * and at every re-seed. The comparison with the document's HTML reads the raw value.
+     */
+    prepare?: (html: string) => string;
     /** The editor is built with them. */
     accept: () => void;
     /** The run was cleaned up before it built: whatever the load made is dropped. */
@@ -138,6 +143,8 @@ export function useEditorInstance(inputs: EditorInputs): {
     const latestRef = useRef(inputs);
     // The value last seen, so a commit that does not move it does not re-seed the document.
     const lastValueRef = useRef<string | undefined>(undefined);
+    /** What the running editor is seeded with from a value; the presets can change it. */
+    const prepareRef = useRef<(html: string) => string>((html) => html);
     // The serialised attributes the running editor carries, so its own build is not repeated.
     const appliedKeyRef = useRef<string | null>(null);
 
@@ -162,14 +169,18 @@ export function useEditorInstance(inputs: EditorInputs): {
         if (host === null) return;
         let built: Editor | null = null;
         let cleaned = false;
-        const build = (added: readonly AnyExtension[], editable = true) => {
+        const build = (
+            added: readonly AnyExtension[],
+            editable = true,
+            prepare: (html: string) => string = (html) => html,
+        ) => {
             const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
                 latestRef.current;
             built = new Editor({
                 element: host,
                 // Read here rather than at the first render, so a value that arrived in between
                 // is the one seeded.
-                content: value ?? defaultValue ?? '',
+                content: prepare(value ?? defaultValue ?? ''),
                 extensions: [...editorKit(kitOptions, restricted), ...added, ...extensions],
                 editable: editable && !latestRef.current.readonly,
                 editorProps: editorProps(),
@@ -180,6 +191,7 @@ export function useEditorInstance(inputs: EditorInputs): {
                 onTransaction: () => bump(),
             });
             editorRef.current = built;
+            prepareRef.current = prepare;
             lastValueRef.current = value;
             appliedKeyRef.current = JSON.stringify([attributes, latestRef.current.markEmpty]);
             setEditor(built);
@@ -194,7 +206,7 @@ export function useEditorInstance(inputs: EditorInputs): {
                         return;
                     }
                     loaded.accept();
-                    build(loaded.extensions);
+                    build(loaded.extensions, true, loaded.prepare);
                 },
                 (error: unknown) => {
                     if (cleaned) return;
@@ -226,7 +238,7 @@ export function useEditorInstance(inputs: EditorInputs): {
         if (value === lastValueRef.current) return;
         lastValueRef.current = value;
         if (value === undefined || value === current.getHTML()) return;
-        current.commands.setContent(value, { emitUpdate: false });
+        current.commands.setContent(prepareRef.current(value), { emitUpdate: false });
     });
 
     const attributesKey = JSON.stringify([inputs.attributes, inputs.markEmpty]);

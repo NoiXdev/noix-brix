@@ -109,6 +109,15 @@
             "source": "brix"
           },
           {
+            "name": "mergeFields",
+            "type": "RichEditorMergeFields",
+            "required": false,
+            "default": null,
+            "description": "Merge fields: each `{{token}}` of the value, outside code, is drawn as a chip with its field's label (a token the list does not hold is marked unknown) and is written back as `{{token}}`; typing `{{name}}` through its closing braces and pasting one make a chip too. The preset is read once; its `fields` are read live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "upload",
             "type": "RichEditorUpload",
             "required": false,
@@ -219,6 +228,11 @@
             "name": "insertFiles",
             "type": "(files: readonly File[]) => void",
             "description": "Uploads files to the caret, as a paste would: a consumer's own toolbar action with a file input reaches the upload this way from the keyboard. Does nothing without `upload`, before the editor is built and once it is destroyed."
+          },
+          {
+            "name": "insertMergeField",
+            "type": "(token: string) => void",
+            "description": "Inserts a merge field's chip for `token` over the selection, leaves the caret after it, focuses the editor and announces it, as the menu does; a token the list does not hold is inserted as an unknown chip. Does nothing for a token of the wrong shape, without `mergeFields`, before its run time has arrived, while the editor is not editable, and before it is built or once destroyed."
           }
         ]
       }
@@ -227,6 +241,7 @@
       "RichEditorAction",
       "RichEditorMentionItem",
       "RichEditorMentions",
+      "RichEditorMergeFields",
       "RichEditorUpload"
     ],
     "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
@@ -346,6 +361,15 @@
             "required": false,
             "default": "false",
             "description": "A \"Table\" menu on the toolbar, and tables in the schema. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mergeFields",
+            "type": "RichEditorMergeFields",
+            "required": false,
+            "default": null,
+            "description": "Merge fields: each `{{token}}` of the value, outside code, is drawn as a chip with its field's label (a token the list does not hold is marked unknown) and is written back as `{{token}}`; typing `{{name}}` through its closing braces and pasting one make a chip too. The preset is read once; its `fields` are read live.",
             "kind": "prop",
             "source": "brix"
           },
@@ -471,7 +495,7 @@
             "type": "Ref<RichEditorHandle>",
             "required": false,
             "default": null,
-            "description": "Reaches the running `editor`, `insertText` and `insertFiles`.",
+            "description": "Reaches the running `editor`, `insertText`, `insertFiles` and `insertMergeField`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -494,6 +518,11 @@
             "name": "insertFiles",
             "type": "(files: readonly File[]) => void",
             "description": "Uploads files to the caret, as a paste would: a consumer's own toolbar action with a file input reaches the upload this way from the keyboard. Does nothing without `upload`, before the editor is built and once it is destroyed."
+          },
+          {
+            "name": "insertMergeField",
+            "type": "(token: string) => void",
+            "description": "Inserts a merge field's chip for `token` over the selection, leaves the caret after it, focuses the editor and announces it, as the menu does; a token the list does not hold is inserted as an unknown chip. Does nothing for a token of the wrong shape, without `mergeFields`, before its run time has arrived, while the editor is not editable, and before it is built or once destroyed."
           }
         ]
       }
@@ -502,6 +531,7 @@
       "RichEditorAction",
       "RichEditorMentionItem",
       "RichEditorMentions",
+      "RichEditorMergeFields",
       "RichEditorUpload"
     ],
     "example": "import { RichEditor } from '@noix-dev/brix-react/rich-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [note, setNote] = useState('<p>New rear tyre, 28 inch.</p>');\n    return (\n        <RichEditor\n            value={note}\n            onValueChange={setNote}\n            contentAttributes={{ 'aria-label': 'Job notes' }}\n        />\n    );\n}\n"

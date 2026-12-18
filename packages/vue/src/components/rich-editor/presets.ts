@@ -1,7 +1,9 @@
+import type { MergeField } from '@noix-dev/brix-core';
+
 /**
- * What the rich editor's three presets — mentions, tables and uploads — share with the editor
- * itself: their public types, the pure helpers and the mention bridge. Private to the family: the
- * door exports the types below and nothing else.
+ * What the rich editor's four presets — mentions, tables, uploads and merge fields — share with
+ * the editor itself: their public types, the pure helpers and the mention bridge. Private to the
+ * family: the door exports the types below and nothing else.
  *
  * **NOTHING HERE REACHES A PRESET'S LIBRARY**, not even for a type, because the editor imports
  * this file statically. The libraries, the list and the table menu are in `presetRuntime.ts`,
@@ -32,6 +34,16 @@ export interface RichEditorMentions {
     ) => Promise<readonly RichEditorMentionItem[]>;
     /** The character that opens the list. `'@'` when not given. */
     trigger?: string;
+}
+
+/** The merge-field preset: chips for the caller's fields, a toolbar menu and a typed trigger. */
+export interface RichEditorMergeFields {
+    /** The fields. Read live: a renamed label redraws every chip, an added token stops being unknown. */
+    fields: readonly MergeField[];
+    /** The characters that open the list under the caret. `'{{'` when not given; `false` (or `''`) for none. */
+    trigger?: string | false;
+    /** The toolbar's "Field" menu. True when not given. */
+    menu?: boolean;
 }
 
 /**

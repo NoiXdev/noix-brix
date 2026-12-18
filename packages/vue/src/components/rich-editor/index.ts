@@ -5,13 +5,21 @@
 // `@tiptap/suggestion` (mentions), `@tiptap/extension-table` (tables), `@tiptap/extension-image`
 // and `@tiptap/pm` (uploads).
 //
-// Only the editor leaves, with the two types its props name. `RichEditorLinkDialog` is how this
+// The fourth preset, `mergeFields`, needs none of its own: its chip is built from the editor
+// library, and its typed trigger reuses `@tiptap/suggestion` and `@tiptap/pm`.
+//
+// Only the editor leaves, with the types its props name. `RichEditorLinkDialog` is how this
 // family asks for a URL and is of no use without it — exporting it would publish a surface
 // nobody asked for, and one that reaches the library through nothing but its sibling.
 export { default as RichEditor } from './RichEditor.vue';
 export type { RichEditorAction } from './action';
-export type { RichEditorMentionItem, RichEditorMentions, RichEditorUpload } from './presets';
-export type { RichEditorFeature } from '@noix-dev/brix-core';
+export type {
+    RichEditorMentionItem,
+    RichEditorMentions,
+    RichEditorMergeFields,
+    RichEditorUpload,
+} from './presets';
+export type { MergeField, RichEditorFeature } from '@noix-dev/brix-core';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).
 import type {} from '../../attributes';

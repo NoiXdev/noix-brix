@@ -1,5 +1,6 @@
 import { isAllowedUri } from '@tiptap/extension-link';
 import type { AnyExtension, Editor } from '@tiptap/vue-3';
+import { type MergeFieldInputs, type MergeFieldLibrary, mergeFieldNode } from './mergeFieldRuntime';
 import {
     clampSpan,
     createMentionBridge,
@@ -9,8 +10,9 @@ import {
 import type { PmModules } from './richEditorUpload';
 
 /**
- * The rich editor's three presets at run time, private to the family: the one place their
- * libraries are reached, with the upload block, the mention list and the table menu.
+ * The rich editor's four presets at run time, private to the family: the one place their
+ * libraries are reached, with the upload block, the mention list, the table menu and the merge
+ * fields (`mergeFieldRuntime.ts`, whose node and rules need no library of their own).
  *
  * **THE EDITOR REACHES THIS FILE ONLY BY `import()`, AND ONLY WHEN A PRESET IS GIVEN.** So an
  * editor given none of them loads none of what is here, and its entry chunk carries none of it,
@@ -44,6 +46,7 @@ import type { PmModules } from './richEditorUpload';
  */
 
 export { createUploadController } from './richEditorUpload';
+export { prepareMergeFields } from './mergeFieldRuntime';
 export { default as RichEditorMentionList } from './RichEditorMentionList.vue';
 export { default as RichEditorTableMenu } from './RichEditorTableMenu.vue';
 
@@ -56,6 +59,20 @@ export interface PresetInputs {
         /** The upload plugin, given the loaded `@tiptap/pm` modules and the source check. */
         plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => unknown;
     };
+    /** The merge fields: the list and the words, read live, and what a typed chip says. */
+    mergeFields?: MergeFieldInputs;
+}
+
+/** The editor library's parts the presets build from, handed in by the editor. */
+export type PresetLibrary = MergeFieldLibrary & {
+    Extension: { create: (config: Record<string, unknown>) => AnyExtension };
+};
+
+/** What `loadPresets` hands the editor. */
+export interface LoadedPresetExtensions {
+    extensions: AnyExtension[];
+    /** Draws every merge field chip again from the current list and words; with `mergeFields`. */
+    refreshFields?: () => void;
 }
 
 /** The utilities a dotted query wears while the list is open, on the plugin's own decoration. */
@@ -153,15 +170,17 @@ async function loadPm(): Promise<PmModules> {
 }
 
 /**
- * The extensions the three presets add, in a fixed order, each library loaded only for its prop.
- * `Extension` is the editor library's own, handed in so this file reaches it through the family's
- * import rather than a second one. Rejects when a library cannot be loaded.
+ * The extensions the four presets add, in a fixed order, each library loaded only for its prop.
+ * `library` is the editor library's own parts, handed in so this file reaches them through the
+ * family's import rather than a second one. Rejects when a library cannot be loaded.
  */
 export async function loadPresets(
     inputs: PresetInputs,
-    Extension: { create: (config: Record<string, unknown>) => AnyExtension },
-): Promise<AnyExtension[]> {
+    library: PresetLibrary,
+): Promise<LoadedPresetExtensions> {
+    const { Extension } = library;
     const added: AnyExtension[] = [];
+    let refreshFields: (() => void) | undefined;
     const pm =
         inputs.upload !== undefined || inputs.mentions !== undefined ? await loadPm() : undefined;
 
@@ -341,5 +360,11 @@ export async function loadPresets(
         );
     }
 
-    return added;
+    if (inputs.mergeFields !== undefined) {
+        const node = mergeFieldNode(library, inputs.mergeFields);
+        added.push(node.extension);
+        refreshFields = node.refresh;
+    }
+
+    return { extensions: added, refreshFields };
 }
