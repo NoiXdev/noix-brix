@@ -30,7 +30,7 @@ import {
     type RowMenuAction,
     type TableSort,
 } from '@noix-dev/brix-vue';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
@@ -43,6 +43,13 @@ import {
     repairJobs,
     stageLabels,
 } from '../fixtures/workshop';
+import {
+    PART_COUNT,
+    PART_DELAY,
+    PART_PAGE,
+    makeParts,
+    type CataloguePart,
+} from '../fixtures/parts';
 import { columnMenuState, pinnedCellState, sortMenuState } from '../lib/dataDrive';
 import { formatDate, formatHours, formatMoney } from '../lib/format';
 import type { OpenState } from '../lib/measureContrast';
@@ -343,6 +350,35 @@ const emptyRows = ref<RepairJob[]>([]);
 const stageFilter = ref<string | null>('Collected today');
 const filteredJobs = computed(() => (stageFilter.value === null ? repairJobs.slice(0, 2) : []));
 const stageGroup = (job: RepairJob): string => job.stage;
+
+// Many rows: the parts catalogue, windowed, a page at a time until the whole catalogue is in.
+const manyColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part', alwaysVisible: true },
+    { key: 'shelf', label: 'Shelf' },
+    { key: 'stock', label: 'In stock', align: 'right' },
+];
+const manyKeys = ref(defaultVisibleKeys(manyColumns));
+const manyRows = shallowRef<CataloguePart[]>(makeParts(1, PART_PAGE));
+const manyLoading = ref(false);
+const manyChosen = ref<(string | number)[]>([]);
+const manyActions = (): RowMenuAction[] => [
+    { label: 'Open', handler: () => undefined },
+    { label: 'Move to shelf', handler: () => undefined },
+];
+let manyTimer: ReturnType<typeof setTimeout> | undefined;
+function loadMoreParts(): void {
+    const held = manyRows.value.length;
+    if (manyLoading.value || held >= PART_COUNT) return;
+    manyLoading.value = true;
+    manyTimer = setTimeout(() => {
+        manyRows.value = [
+            ...manyRows.value,
+            ...makeParts(held + 1, Math.min(PART_PAGE, PART_COUNT - held)),
+        ];
+        manyLoading.value = false;
+    }, PART_DELAY);
+}
+onBeforeUnmount(() => clearTimeout(manyTimer));
 
 /**
  * The hand-built table: bays, then the stages inside each bay, from the table primitives and the
@@ -1073,6 +1109,42 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             </template>
                         </DataTable>
                     </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Many rows"
+                note="A catalogue of 20,000 parts, of which only the rows in view are in the page.
+                      It starts with a thousand, and asks for the next thousand as the scroll nears
+                      the end, which take a moment to arrive. The header stays at the top of the
+                      box. Shift and a box pick a range, Ctrl+A or Cmd+A on a row picks every part,
+                      and Page Up and Page Down move a page of rows."
+            >
+                <div class="grid gap-3" data-testid="datatable-many">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:visible-keys="manyKeys"
+                            v-model:selected-keys="manyChosen"
+                            aria-label="Parts on the shelf"
+                            :sort="noSort"
+                            :columns="manyColumns"
+                            :rows="manyRows"
+                            :row-key="(part: CataloguePart) => part.id"
+                            :row-actions="manyActions"
+                            :row-count="PART_COUNT"
+                            :loading-more="manyLoading"
+                            virtual
+                            flush
+                            row-activatable
+                            @end-reached="loadMoreParts"
+                        >
+                            <template #cell:name="{ row }">{{ row.name }}</template>
+                            <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                            <template #cell:stock="{ row }">{{ row.stock }}</template>
+                        </DataTable>
+                    </Card>
+                    <p class="text-muted-foreground text-sm">
+                        Chosen: <b class="text-foreground">{{ manyChosen.length }}</b>
+                    </p>
                 </div>
             </DemoBlock>
         </template>

@@ -1,4 +1,4 @@
-import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
     Badge,
     Button,
@@ -33,6 +33,13 @@ import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGl
 import { STAGE_FOLD, stageOptions } from '../fixtures/stageFilter';
 import { pointerHighlight } from '../lib/pointerHighlight';
 import { bays, jobsInBay } from '../../../playground/src/fixtures/bays';
+import {
+    PART_COUNT,
+    PART_DELAY,
+    PART_PAGE,
+    makeParts,
+    type CataloguePart,
+} from '../../../playground/src/fixtures/parts';
 import {
     type JobStage,
     type RepairJob,
@@ -479,7 +486,36 @@ function builtTreeFor(by: TableSort) {
     });
 }
 
+// Many rows: the parts catalogue, windowed, a page at a time until the whole catalogue is in.
+const manyColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part', alwaysVisible: true },
+    { key: 'shelf', label: 'Shelf' },
+    { key: 'stock', label: 'In stock', align: 'right' },
+];
+const manyActions = (): RowMenuAction[] => [
+    { label: 'Open', handler: () => undefined },
+    { label: 'Move to shelf', handler: () => undefined },
+];
+
 export function DataTableView() {
+    const [manyKeys, setManyKeys] = useState(() => defaultVisibleKeys(manyColumns));
+    const [manyRows, setManyRows] = useState<CataloguePart[]>(() => makeParts(1, PART_PAGE));
+    const [manyLoading, setManyLoading] = useState(false);
+    const [manyChosen, setManyChosen] = useState<(string | number)[]>([]);
+    const manyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(manyTimer.current), []);
+    function loadMoreParts(): void {
+        const held = manyRows.length;
+        if (manyLoading || held >= PART_COUNT) return;
+        setManyLoading(true);
+        manyTimer.current = setTimeout(() => {
+            setManyRows((rows) => [
+                ...rows,
+                ...makeParts(held + 1, Math.min(PART_PAGE, PART_COUNT - held)),
+            ]);
+            setManyLoading(false);
+        }, PART_DELAY);
+    }
     const [visibleKeys, setVisibleKeys] = useState(() => defaultVisibleKeys(columns));
     const [sort, setSort] = useState<TableSort>({ column: 'dueOn', direction: 'asc' });
     const [stages, setStages] = useState<string[]>([]);
@@ -1301,6 +1337,45 @@ export function DataTableView() {
                                     }
                                 />
                             </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Many rows"
+                        note="A catalogue of 20,000 parts, of which only the rows in view are in the page.
+                  It starts with a thousand, and asks for the next thousand as the scroll nears
+                  the end, which take a moment to arrive. The header stays at the top of the
+                  box. Shift and a box pick a range, Ctrl+A or Cmd+A on a row picks every part,
+                  and Page Up and Page Down move a page of rows."
+                    >
+                        <div className="grid gap-3" data-testid="datatable-many">
+                            <Card className="gap-0 py-3">
+                                <DataTable<CataloguePart>
+                                    aria-label="Parts on the shelf"
+                                    visibleKeys={manyKeys}
+                                    onVisibleKeysChange={setManyKeys}
+                                    selectedKeys={manyChosen}
+                                    onSelectedKeysChange={setManyChosen}
+                                    sort={noSort}
+                                    columns={manyColumns}
+                                    rows={manyRows}
+                                    rowKey={(part) => part.id}
+                                    rowActions={manyActions}
+                                    rowCount={PART_COUNT}
+                                    loadingMore={manyLoading}
+                                    virtual
+                                    flush
+                                    rowActivatable
+                                    onEndReached={loadMoreParts}
+                                    cells={{
+                                        name: ({ row }) => row.name,
+                                        shelf: ({ row }) => row.shelf,
+                                        stock: ({ row }) => row.stock,
+                                    }}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground text-sm">
+                                Chosen: <b className="text-foreground">{manyChosen.length}</b>
+                            </p>
                         </div>
                     </DemoBlock>
                 </>

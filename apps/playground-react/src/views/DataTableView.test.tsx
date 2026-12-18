@@ -19,6 +19,28 @@ vi.mock('../components/FamilyPage', async (importOriginal) => {
     };
 });
 
+// The windowed table's latest props, read from what the page hands it, as the Vue suite reads
+// the component's props.
+interface WindowedProps {
+    virtual?: boolean;
+    rows: unknown[];
+    loadingMore?: boolean;
+    onEndReached?: () => void;
+}
+const windowed: { current: WindowedProps | undefined } = { current: undefined };
+vi.mock('@noix-dev/brix-react', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@noix-dev/brix-react')>();
+    return {
+        ...real,
+        DataTable: (props: Parameters<typeof real.DataTable>[0]) => {
+            if (props.virtual === true) {
+                windowed.current = props as WindowedProps;
+            }
+            return real.DataTable(props);
+        },
+    };
+});
+
 import { DataTableView } from './DataTableView';
 
 /**
@@ -89,7 +111,7 @@ describe('the data table page', () => {
         }
     });
 
-    it('renders its sections and its fourteen data tables', () => {
+    it('renders its sections and its fifteen data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
@@ -104,9 +126,10 @@ describe('the data table page', () => {
         expect(text).toContain('Built by hand from the parts');
         expect(text).toContain('As cards on a narrow screen');
         expect(text).toContain('Loading, reloading and empty');
+        expect(text).toContain('Many rows');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(14);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(15);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -397,5 +420,36 @@ describe('the table built by hand', () => {
         act(() => shelf().querySelector<HTMLElement>('label [role="checkbox"]')!.click());
         expect(shelf().querySelector('table')!.hasAttribute('role')).toBe(false);
         expect(shelf().querySelectorAll('tbody tr[data-row-key]')).toHaveLength(16);
+    });
+});
+
+describe('the many-rows table', () => {
+    // Fails if: the windowed table draws every part it holds.
+    it('the many-rows table draws fewer rows than it holds', async () => {
+        render(<DataTableView />);
+        await settle();
+        expect(windowed.current?.rows).toHaveLength(1000);
+        const scope = document.querySelector('[data-testid="datatable-many"]')!;
+        const drawn = scope.querySelectorAll('[data-testid="data-table-row"]').length;
+        expect(drawn).toBeGreaterThan(0);
+        expect(drawn).toBeLessThan(100);
+    });
+
+    // Fails if: the end of the rows does not bring the next page, or brings it without a wait.
+    it('loading more appends a page', async () => {
+        render(<DataTableView />);
+        await settle();
+        vi.useFakeTimers();
+        try {
+            act(() => windowed.current!.onEndReached!());
+            expect(windowed.current?.loadingMore).toBe(true);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(600);
+            });
+            expect(windowed.current?.rows).toHaveLength(2000);
+            expect(windowed.current?.loadingMore).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

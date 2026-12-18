@@ -1,5 +1,6 @@
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { DataTable } from '@noix-dev/brix-vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -280,10 +281,11 @@ describe('the data table page, stage 3 sections', () => {
             'Small table',
             'Right-click a row',
             'Rows that open per row',
+            'Many rows',
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(14);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(15);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
@@ -375,5 +377,47 @@ describe('the table of rows that open per row', () => {
         first.querySelector('td')!.click();
         await flushPromises();
         expect(scope.textContent).toContain(`row ${first.getAttribute('data-row-key')}`);
+    });
+});
+
+describe('the many-rows table', () => {
+    const manyTable = (page: ReturnType<typeof mount>) => {
+        const table = page
+            .findAllComponents(DataTable)
+            .find((found) => (found.props() as Record<string, unknown>).virtual === true);
+        if (table === undefined) throw new Error('no windowed table on the page');
+        return table;
+    };
+    // A generic component's props are typed `never` from outside; read them as a record.
+    const many = (page: ReturnType<typeof mount>) =>
+        manyTable(page).props() as { rows: unknown[]; loadingMore: boolean };
+
+    // Fails if: the windowed table draws every part it holds.
+    it('the many-rows table draws fewer rows than it holds', async () => {
+        const page = mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        expect(many(page).rows.length).toBe(1000);
+        const scope = document.querySelector('[data-testid="datatable-many"]')!;
+        const drawn = scope.querySelectorAll('[data-testid="data-table-row"]').length;
+        expect(drawn).toBeGreaterThan(0);
+        expect(drawn).toBeLessThan(100);
+    });
+
+    // Fails if: the end of the rows does not bring the next page, or brings it without a wait.
+    it('loading more appends a page', async () => {
+        const page = mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        vi.useFakeTimers();
+        try {
+            manyTable(page).vm.$emit('endReached');
+            await flushPromises();
+            expect(many(page).loadingMore).toBe(true);
+            vi.advanceTimersByTime(600);
+            await flushPromises();
+            expect(many(page).rows.length).toBe(2000);
+            expect(many(page).loadingMore).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
