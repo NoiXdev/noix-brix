@@ -4747,6 +4747,19 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **The details line and its messages were not looked at in a browser, and the `?dev` instrument
   was not run on the new playground block.** Where the grid puts the details line under a row
   with field messages was measured in jsdom only, which does no layout.
+- **`rowErrorsFromPaths` reads no list at the top level, and refuses a path with a trailing dot**
+  (review M2): with `path` `''` a key must still start with `.` or `[`, so a server's `0.qty` gives
+  nothing, and `parts.` matches no key, both silently.
+- **An edit and its revert in one update keep the server message** (review M3): the snapshot is
+  pruned against the rows as they stand when it runs, so a row changed and changed back by two
+  `update` calls in one handler is equal to its snapshot and keeps the message. Both packages do
+  the same.
+- **The matching and the merge exist once per package** (review M5): the snapshot's index or
+  `rowKey` match and `validate`'s merge over the server's are restated in `RepeatableRows.vue` and
+  `RepeatableRows.tsx`, and the whole-number pattern a third time in core. They are pure functions
+  over plain data and belong in core beside `rowDrafts`; moving them is a later refactor.
+- **The playground's supplier switch shows the row in its visible label** ("Order from the
+  supplier, row 2"), the name `field` gives, so each row's switch is named apart.
 
 ## File upload: the stored file and uploading (stage 3d)
 

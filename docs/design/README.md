@@ -3898,8 +3898,8 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   not placed by the caller beside each control: there is no `message(key)` slot prop (controller's
   ruling, the owner may change it).
 - **`errors`** takes `RowErrors` per row, keyed by the row's index in the value (empty rows not
-  counted unless `keepEmpty`), or by `rowKey(row)` when given; a key that matches no row is
-  ignored. The messages are drawn and wired exactly as `validate`'s, and are not announced.
+  counted unless `keepEmpty`), or by `rowKey(row)` when given, a string or a number compared as
+  text; a key that matches no row is ignored. The messages are drawn and wired exactly as `validate`'s, and are not announced.
 - **A message stays until its row changes.** A new `errors` object, by identity, takes a snapshot
   against the rows the same update's value leaves (controller's ruling, the owner may change it): each
   entry is kept with its row's value, travels with the row through a move, and is dropped for good
@@ -3909,6 +3909,8 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   `validate`'s when it gives one, else the server's.
 - **The pointer copy stays a picture of the cells only**: the details line and its messages are
   not in it.
+- **`KeyValueRows` takes none of `errors`, `rowKey` and the details line** (controller's ruling):
+  the React props omit them, and the Vue component keeps them out of the attributes it hands on.
 - **Left out, needs a mockup:** a column of move-up and move-down buttons in each row.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
