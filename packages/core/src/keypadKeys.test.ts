@@ -401,6 +401,17 @@ describe('claimHardwareKeys', () => {
         expect(press(second, { key: '1' })).toEqual({ kind: 'digit', digit: '1' });
     });
 
+    it('passes over a later pad nobody can see, and gives the keys back to it once it is seen', () => {
+        const first = makePad();
+        const second = makePad();
+        second.hidden = true;
+        expect(press(first, { key: '1' })).toEqual({ kind: 'digit', digit: '1' });
+        expect(press(second, { key: '1' })).toBeNull();
+        second.hidden = false;
+        expect(press(first, { key: '1' })).toBeNull();
+        expect(press(second, { key: '1' })).toEqual({ kind: 'digit', digit: '1' });
+    });
+
     it('keeps a pad claimed twice until both claims are released', () => {
         const pad = makePad(false);
         const one = claimHardwareKeys(pad);

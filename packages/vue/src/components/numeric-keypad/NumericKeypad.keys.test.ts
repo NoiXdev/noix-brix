@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, KeepAlive, nextTick, ref, type Ref } from 'vue';
+import { defineComponent, h, KeepAlive, nextTick, ref, vShow, withDirectives, type Ref } from 'vue';
 import { BlockingScreen } from '../blocking-screen';
 import { Dialog } from '../dialog';
 import { Input } from '../input';
@@ -394,6 +394,34 @@ describe('NumericKeypad, the claim follows what the pad can do', () => {
         expect(type('5').defaultPrevented).toBe(true);
         await settle();
         expect(model.value).toBe('5');
+    });
+
+    it('leaves the keys to the pad before it while it is drawn under v-show false', async () => {
+        const first = pad();
+        const shown = ref(false);
+        const model = ref('');
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    withDirectives(
+                        h(NumericKeypad, {
+                            modelValue: model.value,
+                            'onUpdate:modelValue': (value: string) => (model.value = value),
+                        }),
+                        [[vShow, shown.value]],
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        type('1');
+        await settle();
+        expect([first.model.value, model.value]).toEqual(['1', '']);
+        shown.value = true;
+        await settle();
+        type('2');
+        await settle();
+        expect([first.model.value, model.value]).toEqual(['1', '2']);
     });
 
     it('gives the keys back while it is cached by KeepAlive, and claims them when it returns', async () => {

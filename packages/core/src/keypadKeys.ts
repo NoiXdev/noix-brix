@@ -21,7 +21,9 @@ const claims: Claim[] = [];
  * function releases it.
  *
  * The claims are a stack: the pad claimed last takes the keys, and releasing it gives them back to
- * the one claimed before it, wherever in the stack a released claim stood. Each call is a claim of
+ * the one claimed before it, wherever in the stack a released claim stood. A claimed pad nobody can
+ * see (out of the document, `hidden` or `display: none`) is passed over while it is unseen, so the
+ * keys go to the newest claim that is on screen. Each call is a claim of
  * its own, so a pad claimed twice (a component mounted twice in a row, or its switch turned off
  * and on) keeps the keys until both are released, and releasing one claim twice is harmless.
  */
@@ -34,9 +36,17 @@ export function claimHardwareKeys(pad: Element): () => void {
     };
 }
 
-/** The pad that takes hardware keys now, or `null` when none is claimed. */
+/**
+ * The pad that takes hardware keys now: the one claimed last that anyone can see, or `null` when
+ * there is none. A pad out of sight (`isOutOfSight`) keeps its claim but passes the keys on to the
+ * pad claimed before it, and takes them back as soon as it is seen again.
+ */
 function claimedPad(): Element | null {
-    return claims.at(-1)?.pad ?? null;
+    for (let at = claims.length - 1; at >= 0; at -= 1) {
+        const pad = claims[at]!.pad;
+        if (!isOutOfSight(pad)) return pad;
+    }
+    return null;
 }
 
 // A control that takes keys of its own: a key pressed on it is its own, never a pad's.
@@ -184,7 +194,7 @@ function keyTarget(event: KeyboardEvent): Element | null {
  * browser reports `End`, `ArrowDown` and the like, which are left alone). A digit `0` to `9` is a
  * digit, Backspace takes the last one, Delete clears the value and Enter submits; every other key
  * is left alone. Before that, a key is left alone, in this order, when: `pad` is not the pad
- * claimed last (`claimHardwareKeys`); its default is already prevented; Ctrl, Meta or Alt is held;
+ * claimed last of those anyone can see (`claimHardwareKeys`); its default is already prevented; Ctrl, Meta or Alt is held;
  * an input method is composing; its target is a control of its own (an `input`, `textarea`,
  * `select`, `button`, a link with an address, a `summary`, an editable element, or an element
  * inside one) other than one of the pad's own keys, a caller's control in the pad's action cell

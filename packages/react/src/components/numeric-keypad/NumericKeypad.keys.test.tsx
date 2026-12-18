@@ -335,6 +335,31 @@ describe('NumericKeypad, the claim follows what the pad can do', () => {
         expect(seen.value).toBe('5');
     });
 
+    it('leaves the keys to the pad before it while it is drawn hidden', () => {
+        const first = recorder();
+        const later = recorder();
+        const view = render(
+            <>
+                <Pad seen={first} />
+                <div hidden>
+                    <Pad seen={later} />
+                </div>
+            </>,
+        );
+        type('1');
+        expect([first.value, later.value]).toEqual(['1', '']);
+        view.rerender(
+            <>
+                <Pad seen={first} />
+                <div>
+                    <Pad seen={later} />
+                </div>
+            </>,
+        );
+        type('2');
+        expect([first.value, later.value]).toEqual(['1', '2']);
+    });
+
     it('reads the render just committed for a key that lands before the passive effects', () => {
         const changes: string[] = [];
         /** Types a digit from a layout effect, after the pad's own layout effects in one commit. */

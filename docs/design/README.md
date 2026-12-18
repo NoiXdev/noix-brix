@@ -7538,7 +7538,9 @@ says none of it:
   the focused element alone, never its ancestors. Core's suite pins each role and both exceptions.
 - **A pad nobody can see takes no key**: not in the document, `hidden`, `display: none` (`v-show`),
   or inside either, read with `checkVisibility` where the browser has it. The Vue pad gives its
-  claim back while a `<KeepAlive>` caches it and claims again, on top, when it returns.
+  claim back while a `<KeepAlive>` caches it and claims again, on top, when it returns. A claimed pad
+  out of sight is passed over: the keys go to the newest claim on screen, an earlier visible pad
+  included, and come back to the hidden pad as soon as it is seen.
 - **A disabled or busy pad holds no claim.** It gives the keys back to the pad claimed before it and
   claims them again, on top, once it is enabled and no longer busy, so the docblock's "mounted,
   enabled and not busy" is what the claim follows.
