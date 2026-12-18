@@ -711,7 +711,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "text": "--destructive",
@@ -928,7 +928,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark; calendar-view/ — a compact day row's title on its 50% --muted hover ground, over a card"
+      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark; calendar-view/ — a compact day row's title on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "text": "--foreground",
@@ -1441,7 +1441,7 @@
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "ink": "--destructive",
@@ -1555,7 +1555,7 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill; meter/ — a bar's fill, in `tone=\"neutral\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on the active row, against its --muted"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill; meter/ — a bar's fill, in `tone=\"neutral\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on the active row, against its --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "ink": "--muted-foreground",
@@ -1892,7 +1892,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card"
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "ink": "--primary",

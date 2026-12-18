@@ -1,0 +1,733 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { pageRows, scrollTopFor, virtualWindow, type DataTableColumn } from '@noix-dev/brix-core';
+import type { RowMenuAction } from '../row-actions';
+import DataTable from './DataTable.vue';
+import { PINNED_CELL_WASH } from './pinned';
+
+// The windowed table (`virtual`): a parts catalogue of 20,000 rows, of which only the rows in view
+// are drawn. jsdom has no layout, so the box's height, the rows' and the head's boxes are stubbed:
+// the box is 640px tall, the head 33px, a row 32px, and the first row starts 40px into the box.
+
+interface Part {
+    id: string;
+    name: string;
+    shelf: string;
+    stock: number;
+}
+
+const pad = (n: number) => String(n).padStart(5, '0');
+const part = (n: number): Part => ({
+    id: `part-${pad(n)}`,
+    name: `Brake pad #${pad(n)}`,
+    shelf: `Shelf ${(n % 40) + 1}`,
+    stock: n % 17,
+});
+const parts = (count: number, from = 1): Part[] =>
+    Array.from({ length: count }, (_, i) => part(from + i));
+const ALL = parts(20000);
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'shelf', label: 'Shelf' },
+    { key: 'stock', label: 'Stock' },
+];
+
+const cells = {
+    'cell:name': ({ row }: { row: Part }) => row.name,
+    'cell:shelf': ({ row }: { row: Part }) => row.shelf,
+    'cell:stock': ({ row }: { row: Part }) => String(row.stock),
+};
+
+const geometry = { rowHeight: 32, head: 33, offset: 40, viewport: 640, widths: [] as number[] };
+const observers: { callback: () => void; targets: Element[] }[] = [];
+
+function box(wrapper: VueWrapper): HTMLElement {
+    return wrapper.get('[data-slot="table-container"]').element as HTMLElement;
+}
+
+function stubLayout(): void {
+    const isBox = (el: Element) => el.getAttribute('data-slot') === 'table-container';
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return isBox(this) ? geometry.viewport : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return isBox(this) ? 800 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return isBox(this) ? 10_000_000 : 0;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        const rect = (top: number, width: number, height: number) =>
+            ({ top, left: 0, width, height, bottom: top + height, right: width }) as DOMRect;
+        const key = this.getAttribute('data-row-key');
+        if (this.tagName === 'TR' && key !== null) {
+            const index = Number(key.slice('part-'.length)) - 1;
+            const scrolled = (this.closest('[data-slot="table-container"]') as HTMLElement)
+                .scrollTop;
+            return rect(
+                geometry.offset + index * geometry.rowHeight - scrolled,
+                800,
+                geometry.rowHeight,
+            );
+        }
+        if (this.tagName === 'THEAD') {
+            return rect(0, 800, geometry.head);
+        }
+        if (this.tagName === 'TH') {
+            const at = Array.from(this.parentElement!.children).indexOf(this);
+            return rect(0, geometry.widths[at] ?? 0, geometry.head);
+        }
+        return rect(0, 0, 0);
+    });
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            record: { callback: () => void; targets: Element[] };
+            constructor(callback: () => void) {
+                this.record = { callback, targets: [] };
+                observers.push(this.record);
+            }
+            observe(el: Element): void {
+                this.record.targets.push(el);
+            }
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+}
+
+const mounted: VueWrapper[] = [];
+
+beforeEach(() => {
+    geometry.rowHeight = 32;
+    geometry.widths = [];
+    observers.length = 0;
+});
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+});
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function settle(): Promise<void> {
+    await tick();
+    await flushPromises();
+    await nextTick();
+}
+
+function mountWindowed(
+    props: Record<string, unknown> = {},
+    slots: Record<string, unknown> = {},
+    layout = true,
+) {
+    if (layout) {
+        stubLayout();
+    }
+    const wrapper: VueWrapper = mount(DataTable as never, {
+        attachTo: document.body,
+        props: {
+            'aria-label': 'Parts',
+            columns,
+            rows: ALL,
+            rowKey: (row: Part) => row.id,
+            sort: null,
+            columnMenu: false,
+            virtual: true,
+            'onUpdate:selectedKeys': (keys: string[]) => wrapper.setProps({ selectedKeys: keys }),
+            ...props,
+        } as never,
+        slots: { ...cells, ...slots } as never,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+async function scrollTo(wrapper: VueWrapper, top: number): Promise<void> {
+    const el = box(wrapper);
+    el.scrollTop = top;
+    el.dispatchEvent(new Event('scroll'));
+    await settle();
+}
+
+const drawnKeys = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-testid="data-table-row"]').map((row) => row.attributes('data-row-key'));
+const spacers = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-slot="data-table-spacer"]').map((row) => row.element as HTMLElement);
+const spacerHeight = (row: HTMLElement) => Number.parseFloat(row.querySelector('td')!.style.height);
+const rowEl = (wrapper: VueWrapper, n: number) =>
+    (wrapper.element as HTMLElement).querySelector<HTMLElement>(`[data-row-key="part-${pad(n)}"]`);
+
+function expectedWindow(scrollTop: number, keep: number[] = []) {
+    return virtualWindow({
+        count: 20000,
+        rowHeight: geometry.rowHeight,
+        scrollTop,
+        viewportHeight: geometry.viewport,
+        offset: geometry.offset,
+        keep,
+    });
+}
+
+const menuActions = (row: Part): RowMenuAction[] => [
+    { label: `Open ${row.name}`, handler: () => {} },
+];
+
+describe('DataTable with virtual', () => {
+    it('draws the first rows and one spacer before anything is measured', async () => {
+        const wrapper = mountWindowed({}, {}, false);
+        await settle();
+        expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(30);
+        const [spacer, ...more] = spacers(wrapper);
+        expect(more).toHaveLength(0);
+        expect(spacerHeight(spacer!)).toBe((20000 - 30) * 32);
+        expect(spacer!.getAttribute('aria-hidden')).toBe('true');
+        expect(spacer!.hasAttribute('data-body-row')).toBe(false);
+    });
+
+    it('draws the window after measuring', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        const want = expectedWindow(0);
+        expect(drawnKeys(wrapper)).toEqual(ALL.slice(want.start, want.end).map((row) => row.id));
+        const [spacer, ...more] = spacers(wrapper);
+        expect(more).toHaveLength(0);
+        expect(spacerHeight(spacer!)).toBe((20000 - want.end) * 32);
+        expect(spacer!.nextElementSibling).toBeNull();
+    });
+
+    it('moves the window on scroll, with both spacers', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        await scrollTo(wrapper, 320000);
+        const want = expectedWindow(320000);
+        expect(drawnKeys(wrapper)[0]).toBe(ALL[want.start]!.id);
+        const [before, after] = spacers(wrapper);
+        expect(spacerHeight(before!)).toBe(want.start * 32);
+        expect(spacerHeight(after!)).toBe((20000 - want.end) * 32);
+    });
+
+    it('renders nothing new for a scroll inside the overscan', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        await scrollTo(wrapper, 320000);
+        const first = rowEl(wrapper, Number(drawnKeys(wrapper)[0]!.slice(5)));
+        const keys = drawnKeys(wrapper);
+        await scrollTo(wrapper, 320000 + 3 * 32);
+        expect(drawnKeys(wrapper)).toEqual(keys);
+        expect(rowEl(wrapper, Number(keys[0]!.slice(5)))).toBe(first);
+    });
+
+    it('keeps the scroll height of the full list', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        for (const top of [0, 320000, 639000]) {
+            await scrollTo(wrapper, top);
+            const gaps = spacers(wrapper).reduce((sum, row) => sum + spacerHeight(row), 0);
+            expect(gaps + drawnKeys(wrapper).length * 32).toBe(20000 * 32);
+        }
+    });
+
+    it("the last body row is the body's last child at the end of the list", async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        await scrollTo(wrapper, 20000 * 32);
+        const body = wrapper.get('tbody').element;
+        expect(body.lastElementChild?.getAttribute('data-row-key')).toBe('part-20000');
+    });
+
+    it('follows a new row height', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        geometry.rowHeight = 22;
+        observers.forEach((observer) => observer.callback());
+        await settle();
+        const want = expectedWindow(0);
+        expect(drawnKeys(wrapper)).toHaveLength(want.end - want.start);
+        expect(spacerHeight(spacers(wrapper)[0]!)).toBe((20000 - want.end) * 22);
+    });
+
+    it('writes aria-rowcount and aria-rowindex', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20001');
+        expect(box(wrapper).hasAttribute('aria-rowcount')).toBe(false);
+        expect(wrapper.get('thead tr').attributes('aria-rowindex')).toBe('1');
+        expect(rowEl(wrapper, 1)!.getAttribute('aria-rowindex')).toBe('2');
+        await scrollTo(wrapper, 40 + 9999 * 32);
+        expect(rowEl(wrapper, 10000)!.getAttribute('aria-rowindex')).toBe('10001');
+        await wrapper.setProps({ rowCount: 50000 } as never);
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('50001');
+    });
+
+    it('counts the footer and gives it the last index', async () => {
+        const wrapper = mountWindowed({}, { footer: () => 'Page 1' });
+        await settle();
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20002');
+        expect(wrapper.get('tfoot tr').attributes('aria-rowindex')).toBe('20002');
+    });
+
+    it('selects every row with the header box, drawn or not', async () => {
+        const wrapper = mountWindowed({ selectedKeys: [] });
+        await settle();
+        await wrapper.get('[data-testid="data-table-select-all"]').trigger('click');
+        const emitted = wrapper.emitted('update:selectedKeys')!;
+        expect(emitted.at(-1)![0]).toEqual(ALL.map((row) => row.id));
+    });
+
+    it('Shift-press selects a range across rows that are not drawn', async () => {
+        const wrapper = mountWindowed({ selectedKeys: [] });
+        await settle();
+        await wrapper.get('[data-testid="data-table-select-part-00001"]').trigger('click');
+        expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toEqual(['part-00001']);
+        await scrollTo(wrapper, 40 + 14999 * 32 - 300);
+        await wrapper
+            .get('[data-testid="data-table-select-part-15000"]')
+            .trigger('click', { shiftKey: true });
+        const range = wrapper.emitted('update:selectedKeys')!.at(-1)![0] as string[];
+        expect(range).toEqual(ALL.slice(0, 15000).map((row) => row.id));
+        await scrollTo(wrapper, 0);
+        await wrapper
+            .get('[data-testid="data-table-select-part-00010"]')
+            .trigger('click', { shiftKey: true });
+        const after = wrapper.emitted('update:selectedKeys')!.at(-1)![0] as string[];
+        expect(after).toEqual(ALL.slice(10, 15000).map((row) => row.id));
+    });
+
+    it('Shift-press without an anchor picks one row', async () => {
+        const wrapper = mountWindowed({ selectedKeys: [] });
+        await settle();
+        await wrapper
+            .get('[data-testid="data-table-select-part-00004"]')
+            .trigger('click', { shiftKey: true });
+        expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toEqual(['part-00004']);
+    });
+
+    it('Shift-press does not range in a table without virtual', async () => {
+        const wrapper = mountWindowed({ virtual: false, rows: parts(5), selectedKeys: [] });
+        await settle();
+        await wrapper.get('[data-testid="data-table-select-part-00001"]').trigger('click');
+        await wrapper
+            .get('[data-testid="data-table-select-part-00004"]')
+            .trigger('click', { shiftKey: true });
+        expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toEqual([
+            'part-00001',
+            'part-00004',
+        ]);
+    });
+
+    describe('Ctrl+A', () => {
+        function press(target: Element, init: KeyboardEventInit): KeyboardEvent {
+            const event = new KeyboardEvent('keydown', {
+                key: 'a',
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            target.dispatchEvent(event);
+            return event;
+        }
+
+        it('Ctrl+A on a focused row selects every page key and prevents the default', async () => {
+            const wrapper = mountWindowed({ selectedKeys: [], rowActivatable: true });
+            await settle();
+            const event = press(rowEl(wrapper, 1)!, { ctrlKey: true });
+            expect(event.defaultPrevented).toBe(true);
+            expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toHaveLength(20000);
+        });
+
+        it('Meta+A does the same', async () => {
+            const wrapper = mountWindowed({ selectedKeys: [] });
+            await settle();
+            const event = press(
+                wrapper.get('[data-testid="data-table-select-part-00002"]').element,
+                { metaKey: true },
+            );
+            expect(event.defaultPrevented).toBe(true);
+            expect(wrapper.emitted('update:selectedKeys')!.at(-1)![0]).toHaveLength(20000);
+        });
+
+        it("Ctrl+A in a field inside a cell is the browser's", async () => {
+            const wrapper = mountWindowed(
+                { selectedKeys: [], rowActivatable: true },
+                { 'cell:name': () => h('input', { 'data-testid': 'field' }) },
+            );
+            await settle();
+            const event = press(wrapper.get('[data-testid="field"]').element, { ctrlKey: true });
+            expect(event.defaultPrevented).toBe(false);
+            expect(wrapper.emitted('update:selectedKeys')).toBeUndefined();
+        });
+
+        it('Ctrl+A does nothing without virtual', async () => {
+            const wrapper = mountWindowed({
+                virtual: false,
+                rows: parts(5),
+                selectedKeys: [],
+                rowActivatable: true,
+            });
+            await settle();
+            const event = press(rowEl(wrapper, 1)!, { ctrlKey: true });
+            expect(event.defaultPrevented).toBe(false);
+            expect(wrapper.emitted('update:selectedKeys')).toBeUndefined();
+        });
+    });
+
+    describe('keys', () => {
+        function key(target: Element, name: string): KeyboardEvent {
+            const event = new KeyboardEvent('keydown', {
+                key: name,
+                bubbles: true,
+                cancelable: true,
+            });
+            target.dispatchEvent(event);
+            return event;
+        }
+
+        it('End on the first row focuses the last row, drawing it', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 1)!.focus();
+            key(rowEl(wrapper, 1)!, 'End');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+            expect(box(wrapper).scrollTop).toBe(
+                scrollTopFor({
+                    index: 19999,
+                    rowHeight: 32,
+                    scrollTop: 0,
+                    viewportHeight: 640,
+                    offset: 40,
+                    stickyHeight: 0,
+                }),
+            );
+        });
+
+        it('ArrowDown from the last drawn row focuses the next one', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            const last = Number(drawnKeys(wrapper).at(-1)!.slice(5));
+            rowEl(wrapper, last)!.focus();
+            await settle();
+            key(rowEl(wrapper, last)!, 'ArrowDown');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe(
+                `part-${pad(last + 1)}`,
+            );
+        });
+
+        it('PageDown moves by the page and clamps', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            const page = pageRows(640, 0, 32);
+            rowEl(wrapper, 1)!.focus();
+            const event = key(rowEl(wrapper, 1)!, 'PageDown');
+            expect(event.defaultPrevented).toBe(true);
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe(
+                `part-${pad(1 + page)}`,
+            );
+            key(rowEl(wrapper, 1 + page)!, 'End');
+            await settle();
+            key(rowEl(wrapper, 20000)!, 'PageDown');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-20000');
+        });
+
+        it('PageUp from the top stays on the first', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 1)!.focus();
+            key(rowEl(wrapper, 1)!, 'PageUp');
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00001');
+        });
+
+        it('PageDown is not taken without virtual', async () => {
+            const wrapper = mountWindowed({
+                virtual: false,
+                rows: parts(5),
+                rowActivatable: true,
+            });
+            await settle();
+            rowEl(wrapper, 1)!.focus();
+            expect(key(rowEl(wrapper, 1)!, 'PageDown').defaultPrevented).toBe(false);
+        });
+
+        it('keeps the stop row drawn when it scrolls out', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 5)!.focus();
+            await settle();
+            await scrollTo(wrapper, 320000);
+            const row = rowEl(wrapper, 5)!;
+            expect(row).not.toBeNull();
+            expect(row.getAttribute('tabindex')).toBe('0');
+            expect(row.previousElementSibling?.getAttribute('data-slot')).toBe('data-table-spacer');
+            expect(row.nextElementSibling?.getAttribute('data-slot')).toBe('data-table-spacer');
+            expect(spacers(wrapper)).toHaveLength(3);
+        });
+
+        it('focus moves to the row at the same position when the focused row leaves the data', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true });
+            await settle();
+            rowEl(wrapper, 5)!.focus();
+            await settle();
+            await wrapper.setProps({ rows: ALL.filter((row) => row.id !== 'part-00005') } as never);
+            await settle();
+            await settle();
+            expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
+        });
+    });
+
+    it('keeps the row whose menu is open drawn', async () => {
+        const wrapper = mountWindowed({ rowActions: menuActions });
+        await settle();
+        const kebab = () =>
+            (wrapper.element as HTMLElement).querySelector<HTMLElement>(
+                '[data-testid="data-table-row-menu-part-00003"]',
+            );
+        kebab()!.focus();
+        kebab()!.click();
+        await settle();
+        expect(kebab()!.getAttribute('aria-expanded')).toBe('true');
+        // A window that moves while the menu is open keeps its row.
+        await wrapper.setProps({ rows: ALL.slice(0, 19999) } as never);
+        await scrollTo(wrapper, 320000);
+        expect(rowEl(wrapper, 3)).not.toBeNull();
+        expect(kebab()).not.toBeNull();
+        // The scroll closed the menu (as it does in every table) and focus went back to the
+        // kebab, which holds the row; the row leaves once focus does.
+        await settle();
+        expect(kebab()!.getAttribute('aria-expanded')).not.toBe('true');
+        expect(rowEl(wrapper, 3)).not.toBeNull();
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        outside.focus();
+        await scrollTo(wrapper, 320000 + 32 * 100);
+        expect(rowEl(wrapper, 3)).toBeNull();
+    });
+
+    describe('endReached', () => {
+        it('emits endReached once near the end, not again until rows change', async () => {
+            const wrapper = mountWindowed({ rows: ALL.slice(0, 1000) });
+            await settle();
+            expect(wrapper.emitted('endReached')).toBeUndefined();
+            await scrollTo(wrapper, 1000 * 32);
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+            await scrollTo(wrapper, 1000 * 32 - 64);
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+            await wrapper.setProps({ rows: ALL.slice(0, 2000) } as never);
+            await settle();
+            await scrollTo(wrapper, 2000 * 32);
+            expect(wrapper.emitted('endReached')).toHaveLength(2);
+        });
+
+        it('does not emit endReached while loadingMore or loading', async () => {
+            for (const flag of ['loadingMore', 'loading']) {
+                const wrapper = mountWindowed({ rows: ALL.slice(0, 1000), [flag]: true });
+                await settle();
+                await scrollTo(wrapper, 1000 * 32);
+                expect(wrapper.emitted('endReached')).toBeUndefined();
+                vi.restoreAllMocks();
+            }
+        });
+
+        it('re-arms endReached when the window leaves the end zone and comes back', async () => {
+            const wrapper = mountWindowed({ rows: ALL.slice(0, 1000) });
+            await settle();
+            await scrollTo(wrapper, 1000 * 32);
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+            await scrollTo(wrapper, 0);
+            await scrollTo(wrapper, 1000 * 32);
+            expect(wrapper.emitted('endReached')).toHaveLength(2);
+        });
+    });
+
+    it.each([true, false])(
+        'draws the loading row after the last row while loadingMore (virtual: %s)',
+        async (virtual) => {
+            const wrapper = mountWindowed({
+                virtual,
+                rows: virtual ? ALL : parts(5),
+                loadingMore: true,
+            });
+            await settle();
+            const loading = wrapper.get('tr[data-loading-more]');
+            expect(loading.element.parentElement!.lastElementChild).toBe(loading.element);
+            expect(loading.get('[role="status"]').text()).toBeTruthy();
+            expect(loading.attributes('aria-rowindex')).toBe(virtual ? '20002' : undefined);
+            expect(wrapper.get('table').attributes('aria-busy')).toBeUndefined();
+            if (virtual) {
+                expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20002');
+            }
+        },
+    );
+
+    it('draws no loading row without rows', async () => {
+        const wrapper = mountWindowed({ rows: [], loadingMore: true });
+        await settle();
+        expect(wrapper.find('tr[data-loading-more]').exists()).toBe(false);
+    });
+
+    describe('what it does not window', () => {
+        it('ignores virtual with groupKey and warns once', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mountWindowed({
+                rows: parts(40),
+                groupKey: (row: Part) => row.stock % 2,
+            });
+            await settle();
+            expect(spacers(wrapper)).toHaveLength(0);
+            expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(40);
+            await wrapper.setProps({ rows: parts(41) } as never);
+            expect(warn.mock.calls.filter(([m]) => String(m).includes('groupKey'))).toHaveLength(1);
+        });
+
+        it('ignores virtual with a tree and warns once', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mountWindowed({
+                rows: parts(40),
+                parentKey: () => null,
+            });
+            await settle();
+            expect(spacers(wrapper)).toHaveLength(0);
+            expect(wrapper.get('table').attributes('aria-rowcount')).toBeUndefined();
+            expect(
+                warn.mock.calls.filter(([m]) => String(m).includes('not windowed')),
+            ).toHaveLength(1);
+        });
+
+        it('ignores virtual with an expanded slot and warns once', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mountWindowed({ rows: parts(40) }, { expanded: () => 'Panel' });
+            await settle();
+            expect(spacers(wrapper)).toHaveLength(0);
+            expect(
+                warn.mock.calls.filter(([m]) => String(m).includes('`expanded` slot')),
+            ).toHaveLength(1);
+        });
+
+        it('draws the cards whole without a warning', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.stubGlobal('matchMedia', (media: string) => ({
+                matches: true,
+                media,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }));
+            const wrapper = mountWindowed({ rows: parts(40), cardsBelow: 'md' }, {}, false);
+            await settle();
+            expect(wrapper.find('table').exists()).toBe(false);
+            expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(40);
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('treeFlat rows are windowed', async () => {
+            const wrapper = mountWindowed({ parentKey: () => null, treeFlat: true });
+            await settle();
+            expect(spacers(wrapper).length).toBeGreaterThan(0);
+            expect(drawnKeys(wrapper).length).toBeLessThan(100);
+        });
+    });
+
+    it('a flush windowed header is sticky with the opaque wash', async () => {
+        const wrapper = mountWindowed({ flush: true, selectedKeys: [], rowActions: menuActions });
+        await settle();
+        const heads = wrapper.findAll('thead th');
+        expect(heads.length).toBe(5);
+        for (const head of heads) {
+            for (const name of ['sticky', 'top-0', 'z-10', ...PINNED_CELL_WASH.split(' ')]) {
+                expect(head.classes()).toContain(name);
+            }
+            expect(head.classes()).toContain('shadow-[inset_0_-1px_0_var(--border)]');
+        }
+        expect(wrapper.get('[data-testid="data-table-actions-head"]').classes()).toContain(
+            'right-0',
+        );
+    });
+
+    it('a non-flush windowed header is as today', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        for (const head of wrapper.findAll('thead th')) {
+            expect(head.classes()).not.toContain('sticky');
+        }
+    });
+
+    it('freezes the column widths it measured', async () => {
+        geometry.widths = [120, 80, 200];
+        const wrapper = mountWindowed({ visibleKeys: ['name', 'shelf', 'stock'] });
+        await settle();
+        expect(wrapper.get('table').classes()).toContain('table-fixed');
+        expect(
+            wrapper.findAll('thead th').map((th) => (th.element as HTMLElement).style.width),
+        ).toEqual(['120px', '80px', '200px']);
+        geometry.widths = [150, 250];
+        await wrapper.setProps({ visibleKeys: ['name', 'stock'] } as never);
+        await settle();
+        expect(
+            wrapper.findAll('thead th').map((th) => (th.element as HTMLElement).style.width),
+        ).toEqual(['150px', '250px']);
+    });
+
+    it('a table without virtual renders exactly as before', async () => {
+        const props = { rows: parts(5), selectedKeys: [], flush: true, rowActivatable: true };
+        const off = mountWindowed({ ...props, virtual: false }, {}, false);
+        const html = off.html();
+        const absent = mountWindowed({ ...props, virtual: undefined }, {}, false);
+        await settle();
+        expect(absent.html()).toBe(html);
+        expect(html).not.toContain('aria-rowcount');
+        expect(html).not.toContain('data-table-spacer');
+        expect(html).not.toContain('table-fixed');
+        expect(html).not.toContain('max-height');
+    });
+
+    it('a windowed table hydrates without a warning', async () => {
+        const app = () =>
+            createSSRApp({
+                render: () =>
+                    h(
+                        DataTable as never,
+                        {
+                            'aria-label': 'Parts',
+                            columns,
+                            rows: ALL,
+                            rowKey: (row: Part) => row.id,
+                            sort: null,
+                            columnMenu: false,
+                            virtual: true,
+                            selectedKeys: [],
+                        } as never,
+                        cells as never,
+                    ),
+            });
+        const html = await renderToString(app());
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        document.body.append(host);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const instance = app();
+        instance.mount(host);
+        await settle();
+        const said = [...warn.mock.calls, ...error.mock.calls].map(([m]) => String(m));
+        expect(said.filter((m) => /hydrat/i.test(m))).toEqual([]);
+        expect(host.querySelectorAll('[data-testid="data-table-row"]')).toHaveLength(30);
+        instance.unmount();
+    });
+});

@@ -403,6 +403,42 @@
             "description": "The column whose cell is drawn at a card's top end. Unset: no status.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "virtual",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws only the rows in view, for tables of thousands of rows. A flat table only; see the docblock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtualHeight",
+            "type": "string",
+            "required": false,
+            "default": "'min(70vh, 40rem)'",
+            "description": "The most the windowed table's box is tall, a CSS length; it scrolls inside.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowCount",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The number of rows the whole list holds, when the caller knows it; announced as the row count of a windowed table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The next page is on its way: the loading row is drawn after the last row.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [
@@ -454,6 +490,12 @@
             "name": "update:openKeys",
             "payload": "keys: (string | number)[]",
             "description": "Asked for with the new keys, after a tree row's caret or a side arrow opens or closes it.",
+            "source": "brix"
+          },
+          {
+            "name": "endReached",
+            "payload": "",
+            "description": "The windowed rows reached near the last row.",
             "source": "brix"
           }
         ],
@@ -1418,6 +1460,51 @@
             "default": null,
             "description": "The column whose cell is drawn at a card's top end. Unset: no status.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtual",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws only the rows in view, for tables of thousands of rows. A flat table only; see the docblock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtualHeight",
+            "type": "string",
+            "required": false,
+            "default": "'min(70vh, 40rem)'",
+            "description": "The most the windowed table's box is tall, a CSS length; it scrolls inside.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowCount",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The number of rows the whole list holds, when the caller knows it; announced as the row count of a windowed table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The next page is on its way: the loading row is drawn after the last row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEndReached",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the windowed rows reach near the last row.",
+            "kind": "callback",
             "source": "brix"
           },
           {

@@ -57,9 +57,19 @@ import {
     sortEntryLabel,
     treeKeyAction,
     treeRows,
+    VIRTUAL_ESTIMATED_ROW_HEIGHT,
+    VIRTUAL_INITIAL_ROWS,
+    frozenWidthsReady,
+    pageRows,
+    reachesEnd,
+    scrollTopFor,
+    virtualRowCount,
+    virtualWindow,
     withPageSelected,
+    withRangeSelected,
     withRowSelected,
     type BreakpointName,
+    type VirtualWindow,
     type DataTableColumn,
     type RowActivatable,
     type SelectionKey,
@@ -303,6 +313,22 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     cardTitleColumn?: string;
     /** The column whose cell is drawn at a card's top end. Unset: no status. */
     cardStatusColumn?: string;
+    /**
+     * Draws only the rows in view, for tables of thousands of rows. A flat table only; see the
+     * docblock.
+     */
+    virtual?: boolean;
+    /** The most the windowed table's box is tall, a CSS length; it scrolls inside. */
+    virtualHeight?: string;
+    /**
+     * The number of rows the whole list holds, when the caller knows it; announced as the row
+     * count of a windowed table.
+     */
+    rowCount?: number;
+    /** The next page is on its way: the loading row is drawn after the last row. */
+    loadingMore?: boolean;
+    /** Called when the windowed rows reach near the last row. */
+    onEndReached?: () => void;
     /**
      * Called for a plain press on a row link or a menu's link row whose destination is an in-app
      * path; the consumer cancels the event and routes. It overrides the application's link door
@@ -747,6 +773,37 @@ class RowTargets<T> {
     }
 }
 
+// The windowed box scrolls on both axes inside a bounded height; the browser's scroll anchoring would
+// fight the spacers as they change, so it is off. A flush table's head cells stick to the box's top
+// on the pinned actions head's opaque wash, and draw the header's rule themselves, as an inset
+// shadow that travels with them (a row's collapsed border stays with the table).
+const VIRTUAL_BOX = 'overflow-y-auto [overflow-anchor:none]';
+const STICKY_HEAD = 'sticky top-0 z-10';
+const STICKY_HEAD_RULE = 'shadow-[inset_0_-1px_0_var(--border)]';
+const STICKY_HEADER = '[&_tr]:border-b-0';
+// The spacer rows: no border, no padding, no hover, no density rule (they are not table cells).
+const SPACER_ROW = 'border-0';
+const SPACER_CELL = 'p-0';
+
+/** A head cell's sticky classes, while a flush table is windowed. */
+function stickyHeadClass(on: boolean): string[] | undefined {
+    return on ? [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE] : undefined;
+}
+
+/** The sizes a windowed table's drawn window was computed from. */
+interface WindowGeometry {
+    rowHeight: number;
+    offset: number;
+    viewport: number;
+    scrollTop: number;
+}
+
+/** A windowed body's entries: a row with its actions, a gap, or the loading row. */
+type BodyEntry<T> =
+    | { kind: 'row'; row: T; items: RowMenuAction[]; index: number }
+    | { kind: 'gap'; id: string; height: number }
+    | { kind: 'loading' };
+
 /**
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
  * a row, folds rows under group headers, and pins a trailing actions cell against the right edge
@@ -954,6 +1011,28 @@ class RowTargets<T> {
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret,
  * the select-all row, the sort control and the column menu's trigger are 48px targets.
  *
+ * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
+ * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
+ * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
+ * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
+ * through every density and the touch size, so a windowed table draws one line per row. The
+ * first render draws the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header sticks to the
+ * top of the box on the opaque wash its pinned actions head draws. The column widths the first
+ * window draws are measured and held (`table-fixed`), and measured again when the visible
+ * columns, the box's width or the row height change. The tab stop, the row whose menu is open and
+ * the row that holds focus stay drawn wherever the scroll is. The keys reach rows that are not
+ * drawn: the arrows, `Home`, `End`, and `PageUp` and `PageDown`, which move by the rows that fit
+ * under the header and are taken only here. The header box picks every row, drawn or not; a
+ * Shift-press on a row's box sets the range from the last box pressed without Shift, and Ctrl+A
+ * or Cmd+A on a row or a box picks every row, both only here. The table carries `aria-rowcount`
+ * (the header, the rows or `rowCount`, the loading row and the footer) and every drawn row its
+ * `aria-rowindex`. Near the end (within a page of rows) it calls `onEndReached`, once until the
+ * number of rows changes or the window leaves the end, and never while `loading` or
+ * `loadingMore`. `loadingMore`, in any table with rows, draws the loading row after the last row.
+ * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
+ * (`parentKey` without `treeFlat`) and with an `expanded` render prop, and silently while the
+ * cards are drawn: the table is then drawn exactly as without it.
+ *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
  * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
  * list's sort control. Anything that draws nothing falls back to the package's own glyph.
@@ -1017,6 +1096,11 @@ export function DataTable<T>({
     cardsBelow,
     cardTitleColumn,
     cardStatusColumn,
+    virtual = false,
+    virtualHeight = 'min(70vh, 40rem)',
+    rowCount,
+    loadingMore = false,
+    onEndReached,
     sortIcon,
     className,
     onKeyDown,
@@ -1474,10 +1558,23 @@ export function DataTable<T>({
     const head = headSelection(pageKeys, selectedKeys ?? []);
 
     function selectRow(row: T, on: boolean): void {
-        onSelectedKeysChange?.(withRowSelected(selectedKeys ?? [], rowKey(row), on));
+        const key = rowKey(row);
+        const selected = selectedKeys ?? [];
+        if (windowed && shiftPress.current) {
+            onSelectedKeysChange?.(
+                withRangeSelected(selected, pageKeys, rangeAnchor.current, key, on),
+            );
+        } else {
+            onSelectedKeysChange?.(withRowSelected(selected, key, on));
+            if (windowed) {
+                rangeAnchor.current = key;
+            }
+        }
+        shiftPress.current = false;
     }
 
     function selectPage(on: boolean): void {
+        rangeAnchor.current = null;
         onSelectedKeysChange?.(withPageSelected(selectedKeys ?? [], pageKeys, on));
     }
 
@@ -1751,11 +1848,509 @@ export function DataTable<T>({
     }, [pending]);
     const stopKey = rowStopKey(stopKeys, lastFocusedKey);
 
+    // WINDOWED ROWS (`virtual`). The switch: a flat table, drawn as a table. Every attribute,
+    // class, listener and observer below is written only while it holds, so a table without it
+    // renders, listens and measures exactly as before.
+    const windowed = virtual && groupKey === undefined && !isTree && !hasExpansion && !cardsOn;
+
+    // What `virtual` cannot window: said once each, in development, while it is ignored for that.
+    const warnedVirtual = useRef({ group: false, tree: false, panel: false });
+    const virtualGroup = virtual && groupKey !== undefined;
+    const virtualTree = virtual && isTree;
+    const virtualPanel = virtual && hasExpansion;
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') {
+            return;
+        }
+        const warned = warnedVirtual.current;
+        if (virtualGroup && !warned.group) {
+            warned.group = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` and `groupKey` draws every row: grouped rows are not windowed.\n\nDrop `virtual`, or the grouping.',
+            );
+        }
+        if (virtualTree && !warned.tree) {
+            warned.tree = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` and `parentKey` draws a tree, which is not windowed.\n\nGive it `treeFlat` to window its rows.',
+            );
+        }
+        if (virtualPanel && !warned.panel) {
+            warned.panel = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` and an `expanded` render prop draws every row: a panel row has a height of its own.\n\nDrop `virtual`, or the panels.',
+            );
+        }
+    }, [virtualGroup, virtualTree, virtualPanel]);
+
+    const sticky = windowed && flush;
+    const windowCount = windowed && showsRows ? rows.length : 0;
+    const loadingMoreDrawn = loadingMore && showsRows;
+    const rowCountValue = virtualRowCount({
+        rows: rows.length,
+        rowCount,
+        loadingMore: loadingMoreDrawn,
+        footer: hasContent(footer),
+    });
+
+    // Each row's index in the data, for the rows the window keeps wherever they are.
+    const keyIndex = new Map<string | number, number>(
+        windowed ? rows.map((row, i) => [rowKey(row), i] as const) : [],
+    );
+    // A row a key is moving focus to, and the row that holds focus: both stay drawn.
+    const [pendingFocusKey, setPendingFocusKey] = useState<string | number | null>(null);
+    const [heldKey, setHeldKey] = useState<string | number | null>(null);
+    const keep: number[] = [];
+    if (windowed) {
+        const menu = rowMenu?.open ? rowMenu.key : null;
+        for (const key of [stopKey, menu, pendingFocusKey, heldKey]) {
+            const index = key === null ? undefined : keyIndex.get(key);
+            if (index !== undefined && !keep.includes(index)) {
+                keep.push(index);
+            }
+        }
+        keep.sort((a, b) => a - b);
+    }
+
+    // The measured sizes the drawn window was computed from; `null` until measured. The live
+    // sizes are a ref the handlers read, and the state moves only when the drawn rows would.
+    const [geometry, setGeometry] = useState<WindowGeometry | null>(null);
+    const sizes = useRef({
+        rowHeight: 0,
+        offset: 0,
+        stickyHeight: 0,
+        viewport: 0,
+        scrollTop: 0,
+        width: 0,
+    });
+    // Before anything is measured (the server, the first render, jsdom) the first rows are drawn
+    // at the estimated height.
+    const view: VirtualWindow | null = windowed
+        ? geometry === null
+            ? virtualWindow({
+                  count: windowCount,
+                  rowHeight: VIRTUAL_ESTIMATED_ROW_HEIGHT,
+                  scrollTop: 0,
+                  viewportHeight: VIRTUAL_INITIAL_ROWS * VIRTUAL_ESTIMATED_ROW_HEIGHT,
+                  offset: 0,
+                  overscan: 0,
+                  keep,
+              })
+            : virtualWindow({
+                  count: windowCount,
+                  rowHeight: geometry.rowHeight,
+                  scrollTop: geometry.scrollTop,
+                  viewportHeight: geometry.viewport,
+                  offset: geometry.offset,
+                  keep,
+              })
+        : null;
+    // What the handlers compare against: the run the last render drew.
+    const drawnRun = useRef({ start: 0, end: 0, count: 0 });
+    useLayoutEffect(() => {
+        drawnRun.current =
+            view === null
+                ? { start: 0, end: 0, count: 0 }
+                : { start: view.start, end: view.end, count: windowCount };
+    });
+
+    const measured = (): boolean => sizes.current.rowHeight > 0 && sizes.current.viewport > 0;
+
+    // Called from the scroll and the size handlers: a new geometry is set only when the rows in
+    // view leave the drawn run, or the row height or offset moved.
+    function refreshWindow(): void {
+        if (!measured()) {
+            return;
+        }
+        const now = sizes.current;
+        const run = drawnRun.current;
+        const inView = virtualWindow({
+            count: run.count,
+            rowHeight: now.rowHeight,
+            scrollTop: now.scrollTop,
+            viewportHeight: now.viewport,
+            offset: now.offset,
+            overscan: 0,
+        });
+        setGeometry((prev) => {
+            const holds =
+                prev !== null &&
+                prev.rowHeight === now.rowHeight &&
+                prev.offset === now.offset &&
+                inView.start >= run.start &&
+                inView.end <= run.end;
+            return holds
+                ? prev
+                : {
+                      rowHeight: now.rowHeight,
+                      offset: now.offset,
+                      viewport: now.viewport,
+                      scrollTop: now.scrollTop,
+                  };
+        });
+    }
+
+    // `onEndReached` is read through the latest props, so a new function does not re-run anything.
+    const latest = useRef({ onEndReached, loading, loadingMore });
+    useLayoutEffect(() => {
+        latest.current = { onEndReached, loading, loadingMore };
+    });
+    // Armed until it is called, and again when the rows change or the window leaves the end.
+    const endArmed = useRef(true);
+    const seenLength = useRef(rows.length);
+    const viewEnd = view?.end ?? 0;
+    useEffect(() => {
+        if (seenLength.current !== rows.length) {
+            seenLength.current = rows.length;
+            endArmed.current = true;
+        }
+        if (!windowed) {
+            return;
+        }
+        const now = sizes.current;
+        const threshold = pageRows(
+            now.viewport,
+            now.stickyHeight,
+            now.rowHeight || VIRTUAL_ESTIMATED_ROW_HEIGHT,
+        );
+        const props = latest.current;
+        if (!reachesEnd(viewEnd, rows.length, threshold)) {
+            endArmed.current = true;
+        } else if (endArmed.current && rows.length > 0 && !props.loadingMore && !props.loading) {
+            endArmed.current = false;
+            props.onEndReached?.();
+        }
+    }, [windowed, viewEnd, rows.length, geometry]);
+
+    // FROZEN COLUMN WIDTHS. The automatic layout sizes columns from the rows that are drawn, so
+    // they would reflow while scrolling: the widths the first measured window draws are held
+    // instead (`table-fixed`), and measured again when the visible columns, the box's width or the
+    // row height change. Freezing may itself change the row height (a cell that wrapped no longer
+    // does), which is taken as it is rather than measured again, so one change asks for one freeze.
+    const [frozen, setFrozen] = useState<Record<string, number> | null>(null);
+    const justFroze = useRef(false);
+    const headKeys = [
+        ...(hasSelection ? ['select'] : []),
+        ...visibleColumns.map((column) => column.key),
+        ...(hasActions ? ['actions'] : []),
+    ];
+    const headKeysText = headKeys.join('\u0000');
+    const [frozenFor, setFrozenFor] = useState(headKeysText);
+    // Read only while windowed, so a table without `virtual` renders once per change, as before.
+    if (windowed && frozenFor !== headKeysText) {
+        setFrozenFor(headKeysText);
+        justFroze.current = false;
+        setFrozen(null);
+    }
+
+    /** A head's held width, or nothing. */
+    function frozenStyle(key: string): { width: string } | undefined {
+        const width = frozen?.[key];
+        return width === undefined ? undefined : { width: `${width}px` };
+    }
+    /** A column as its head draws it: with its held width while the widths are held. */
+    function frozenColumn(column: DataTableColumn): DataTableColumn {
+        const width = frozen?.[column.key];
+        return width === undefined ? column : { ...column, width: `${width}px` };
+    }
+
+    // THE BOX'S MEASURES, read once mounted and on every resize of the box or the measured row.
+    const boxRef = useRef<HTMLElement | null>(null);
+    const measuredRow = useRef<Element | null>(null);
+    const sizeObserver = useRef<ResizeObserver | null>(null);
+    const warnedUnbounded = useRef(false);
+
+    function measureWindow(): void {
+        const box = boxRef.current;
+        if (box === null) {
+            return;
+        }
+        const now = sizes.current;
+        now.viewport = box.clientHeight;
+        now.scrollTop = box.scrollTop;
+        const first =
+            box.querySelector('tbody > [data-body-row]') ??
+            box.querySelector('tbody > [data-testid="data-table-row"]');
+        const before = now.rowHeight;
+        if (first instanceof HTMLElement) {
+            const rect = first.getBoundingClientRect();
+            const text = first.getAttribute('data-row-key');
+            let index = 0;
+            for (const [key, at] of keyIndex) {
+                if (String(key) === text) {
+                    index = at;
+                    break;
+                }
+            }
+            if (rect.height > 0) {
+                now.rowHeight = rect.height;
+                const top = rect.top - box.getBoundingClientRect().top + box.scrollTop;
+                now.offset = top - index * rect.height;
+            }
+            if (first !== measuredRow.current) {
+                if (measuredRow.current !== null) {
+                    sizeObserver.current?.unobserve(measuredRow.current);
+                }
+                sizeObserver.current?.observe(first);
+                measuredRow.current = first;
+            }
+        }
+        const thead = box.querySelector('thead');
+        now.stickyHeight = sticky && thead !== null ? thead.getBoundingClientRect().height : 0;
+        if (before > 0 && now.rowHeight !== before) {
+            if (justFroze.current) {
+                justFroze.current = false;
+            } else {
+                setFrozen(null);
+            }
+        }
+        if (
+            measured() &&
+            !warnedUnbounded.current &&
+            process.env.NODE_ENV !== 'production' &&
+            box.scrollHeight <= box.clientHeight &&
+            rows.length * now.rowHeight > window.innerHeight
+        ) {
+            warnedUnbounded.current = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` needs a bounded height.\n\nLeave `virtualHeight` to the table, or bound its box.',
+            );
+        }
+    }
+
+    // The handlers the listeners call are the latest render's.
+    const handlers = useRef({ measureWindow, refreshWindow, afterWindowRender });
+    useLayoutEffect(() => {
+        handlers.current = { measureWindow, refreshWindow, afterWindowRender };
+    });
+
+    // The scroll listener and the observers, attached while windowed; StrictMode leaves one of each.
+    useLayoutEffect(() => {
+        const box = windowed
+            ? rootEl.current?.querySelector(':scope > [data-slot="table-container"]')
+            : null;
+        if (!(box instanceof HTMLElement)) {
+            return;
+        }
+        boxRef.current = box;
+        const onScroll = (): void => {
+            sizes.current.scrollTop = box.scrollTop;
+            sizes.current.viewport = box.clientHeight;
+            handlers.current.refreshWindow();
+        };
+        const onSizes = (): void => {
+            handlers.current.measureWindow();
+            if (box.clientWidth !== sizes.current.width) {
+                sizes.current.width = box.clientWidth;
+                justFroze.current = false;
+                setFrozen(null);
+            }
+            handlers.current.refreshWindow();
+        };
+        box.addEventListener('scroll', onScroll, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') {
+            sizeObserver.current = new ResizeObserver(onSizes);
+            sizeObserver.current.observe(box);
+        }
+        sizes.current.width = box.clientWidth;
+        handlers.current.measureWindow();
+        handlers.current.refreshWindow();
+        return () => {
+            box.removeEventListener('scroll', onScroll);
+            sizeObserver.current?.disconnect();
+            sizeObserver.current = null;
+            boxRef.current = null;
+            measuredRow.current = null;
+            setFrozen(null);
+        };
+    }, [windowed]);
+
+    // After every render that drew rows: measure again when the measured row left or the widths
+    // were just held, and hold the widths once there is a window to read them from.
+    function afterWindowRender(): void {
+        const box = boxRef.current;
+        if (!windowed || box === null) {
+            return;
+        }
+        const row = measuredRow.current;
+        if (row === null || !row.isConnected || justFroze.current) {
+            measureWindow();
+            justFroze.current = false;
+            refreshWindow();
+        }
+        if (frozen !== null || !measured()) {
+            return;
+        }
+        const cells = Array.from(box.querySelectorAll('thead > tr:first-child > th'));
+        const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+        if (widths.length === headKeys.length && frozenWidthsReady(widths)) {
+            justFroze.current = true;
+            setFrozen(Object.fromEntries(headKeys.map((key, i) => [key, widths[i]!])));
+        }
+    }
+    // Declared after the effect that keeps `handlers` current, so it calls this render's.
+    useLayoutEffect(() => {
+        handlers.current.afterWindowRender();
+    });
+
+    // KEYS INTO ROWS THAT ARE NOT DRAWN. A windowed row moves by its position among the stops,
+    // not among the rows drawn beside it; the target is scrolled clear of the sticky header,
+    // drawn, and focused once it is in the document.
+    function revealRow(key: string | number): void {
+        setPendingFocusKey(key);
+        const index = keyIndex.get(key);
+        const box = boxRef.current;
+        const now = sizes.current;
+        if (box !== null && index !== undefined && measured()) {
+            const top = scrollTopFor({
+                index,
+                rowHeight: now.rowHeight,
+                scrollTop: now.scrollTop,
+                viewportHeight: now.viewport,
+                offset: now.offset,
+                stickyHeight: now.stickyHeight,
+            });
+            if (top !== now.scrollTop) {
+                box.scrollTop = top;
+                now.scrollTop = top;
+            }
+        }
+        refreshWindow();
+    }
+    useLayoutEffect(() => {
+        if (pendingFocusKey === null) {
+            return;
+        }
+        const target = Array.from(
+            rootEl.current?.querySelectorAll('tbody > [data-body-row]') ?? [],
+        ).find((el) => el.getAttribute('data-row-key') === String(pendingFocusKey));
+        // The row's focus handler clears the request once the row has it.
+        if (target instanceof HTMLElement) {
+            target.focus();
+        }
+    }, [pendingFocusKey]);
+
+    function onWindowedRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
+        const element = event.currentTarget;
+        const now = sizes.current;
+        const page = pageRows(
+            now.viewport,
+            now.stickyHeight,
+            now.rowHeight || VIRTUAL_ESTIMATED_ROW_HEIGHT,
+        );
+        const action = rowKeyAction(event, stopKeys.indexOf(rowKey(row)), stopKeys.length, page);
+        if (action === null || (action.type === 'activate' && !activates(row))) {
+            return;
+        }
+        event.preventDefault();
+        if (action.type === 'activate') {
+            if (linkOf(row) !== undefined) {
+                followLink(element);
+            } else {
+                onRowActivate?.(row);
+            }
+            return;
+        }
+        const target = stopKeys[action.index];
+        if (target !== undefined) {
+            revealRow(target);
+        }
+    }
+
+    // SELECTION ACROSS ROWS THAT ARE NOT DRAWN. The anchor is the last row box pressed without
+    // Shift; a press records whether Shift was held before the box answers it.
+    const rangeAnchor = useRef<SelectionKey | null>(null);
+    const shiftPress = useRef(false);
+
+    function isSelectAllKey(event: KeyboardEvent<HTMLElement>): boolean {
+        return (
+            (event.key === 'a' || event.key === 'A') &&
+            (event.ctrlKey || event.metaKey) &&
+            !event.altKey &&
+            !event.shiftKey &&
+            hasSelection
+        );
+    }
+
+    function selectEveryRow(event: KeyboardEvent<HTMLElement>): void {
+        event.preventDefault();
+        rangeAnchor.current = null;
+        const selected = selectedKeys ?? [];
+        const next = withPageSelected(selected, pageKeys, true);
+        if (next.length !== selected.length) {
+            onSelectedKeysChange?.(next);
+        }
+    }
+
+    function onWindowedRowFocus(row: T): void {
+        const key = rowKey(row);
+        setHeldKey(key);
+        setPendingFocusKey((pending) => (pending === key ? null : pending));
+    }
+
+    // Focus that moves into the row's own menu, which is portalled out of the row, still holds it:
+    // the menu gives focus back to its kebab when it closes, and a scroll closes it.
+    function onWindowedRowBlur(row: HTMLElement, to: EventTarget | null): void {
+        const kept =
+            to instanceof Element &&
+            (row.contains(to) || to.closest('[data-slot="menu-content"]') !== null);
+        if (!kept) {
+            setHeldKey(null);
+        }
+    }
+
+    // The windowed body: rows (each with its actions, asked once per row per render), the
+    // window's gaps, and the loading row after the last drawn section's rows.
+    let lastDrawnSection = -1;
+    sections.forEach((section, at) => {
+        if (section.key === null || !collapsed.has(section.key)) {
+            lastDrawnSection = at;
+        }
+    });
+    function entriesOf(
+        section: { key: string | number | null; rows: T[] },
+        at: number,
+    ): BodyEntry<T>[] {
+        const out: BodyEntry<T>[] = [];
+        if (view !== null) {
+            let gaps = 0;
+            for (const segment of view.segments) {
+                if (segment.type === 'gap') {
+                    out.push({ kind: 'gap', id: `gap-${gaps++}`, height: segment.height });
+                    continue;
+                }
+                for (let i = segment.start; i < segment.end; i++) {
+                    const row = rows[i]!;
+                    out.push({ kind: 'row', row, items: menuActions(row), index: i });
+                }
+            }
+        } else {
+            for (const row of section.rows) {
+                out.push({ kind: 'row', row, items: menuActions(row), index: -1 });
+            }
+        }
+        if (loadingMoreDrawn && at === lastDrawnSection) {
+            out.push({ kind: 'loading' });
+        }
+        return out;
+    }
+
     // The arrows walk the body rows the table has drawn, which are the `data-body-row` children
     // of the row's own `tbody`: a group heading, a panel and a progress row are other kinds of
     // row and are not among them, and a row of a folded group is not in the document.
     function onRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
         const element = event.currentTarget;
+        // Ctrl+A or Cmd+A on a windowed row, or on its box, picks every row; in a field it is
+        // the field's.
+        if (
+            windowed &&
+            isSelectAllKey(event) &&
+            event.target instanceof Element &&
+            (event.target === element || event.target.closest('[data-selection-cell]') !== null)
+        ) {
+            selectEveryRow(event);
+            return;
+        }
         if (!isStop(row)) {
             return;
         }
@@ -1773,6 +2368,10 @@ export function DataTable<T>({
             event.preventDefault();
             holdKeyContextmenu(element.ownerDocument);
             openRowMenu(row, null, element);
+            return;
+        }
+        if (windowed) {
+            onWindowedRowKeyDown(event, row);
             return;
         }
         const siblings = bodyRowsOf(rowsBox(element) ?? element);
@@ -2289,18 +2888,43 @@ export function DataTable<T>({
                 <Table
                     aria-label={gridNames[0]}
                     aria-labelledby={gridNames[1]}
+                    aria-rowcount={windowed ? rowCountValue : undefined}
                     loading={loading}
-                    containerClass={flush ? 'border-t border-border' : undefined}
+                    containerClass={
+                        windowed
+                            ? cn(flush && 'border-t border-border', VIRTUAL_BOX)
+                            : flush
+                              ? 'border-t border-border'
+                              : undefined
+                    }
+                    style={windowed ? { maxHeight: virtualHeight } : undefined}
                     className={
-                        flush
-                            ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
-                            : undefined
+                        cn(
+                            flush &&
+                                '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4',
+                            frozen !== null && 'table-fixed',
+                        ) || undefined
                     }
                 >
-                    <TableHeader>
-                        <TableRow className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}>
+                    <TableHeader className={sticky ? STICKY_HEADER : undefined}>
+                        <TableRow
+                            className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}
+                            aria-rowindex={windowed ? 1 : undefined}
+                        >
                             {hasSelection ? (
-                                <TableHead className="w-px">
+                                <TableHead
+                                    className={cn('w-px', stickyHeadClass(sticky))}
+                                    style={frozenStyle('select')}
+                                    onKeyDown={
+                                        windowed
+                                            ? (event) => {
+                                                  if (isSelectAllKey(event)) {
+                                                      selectEveryRow(event);
+                                                  }
+                                              }
+                                            : undefined
+                                    }
+                                >
                                     <Checkbox
                                         data-testid="data-table-select-all"
                                         aria-label={labels.tableSelectAllRows}
@@ -2318,7 +2942,8 @@ export function DataTable<T>({
                             {visibleColumns.map((column) => (
                                 <SortableHead
                                     key={column.key}
-                                    column={column}
+                                    column={frozenColumn(column)}
+                                    className={cn(stickyHeadClass(sticky))}
                                     sort={sort}
                                     clearable={sortCycle !== 'asc-desc'}
                                     onCycle={cycleSort}
@@ -2328,7 +2953,12 @@ export function DataTable<T>({
                             {hasActions ? (
                                 <TableHead
                                     data-testid="data-table-actions-head"
-                                    className={cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])}
+                                    className={cn(
+                                        'w-px',
+                                        flush && [PINNED_CELL, PINNED_CELL_WASH],
+                                        stickyHeadClass(sticky),
+                                    )}
+                                    style={frozenStyle('actions')}
                                 >
                                     <span className="sr-only">{labels.tableActions}</span>
                                 </TableHead>
@@ -2356,7 +2986,7 @@ export function DataTable<T>({
                             </TableEmpty>
                         ) : null}
                         {showsRows
-                            ? sections.map((section) => {
+                            ? sections.map((section, at) => {
                                   const sectionKey = section.key;
                                   const folded = sectionKey !== null && collapsed.has(sectionKey);
 
@@ -2397,9 +3027,42 @@ export function DataTable<T>({
                                           ) : null}
                                           {folded
                                               ? null
-                                              : section.rows.map((row) => {
+                                              : entriesOf(section, at).map((entry) => {
+                                                    if (entry.kind === 'loading') {
+                                                        return (
+                                                            <TableLoadingRow
+                                                                key="__loading-more__"
+                                                                colspan={colspan}
+                                                                label={loadingLabel}
+                                                                data-loading-more=""
+                                                                aria-rowindex={
+                                                                    windowed
+                                                                        ? rows.length + 2
+                                                                        : undefined
+                                                                }
+                                                            />
+                                                        );
+                                                    }
+                                                    if (entry.kind === 'gap') {
+                                                        return (
+                                                            <tr
+                                                                key={entry.id}
+                                                                aria-hidden="true"
+                                                                data-slot="data-table-spacer"
+                                                                className={SPACER_ROW}
+                                                            >
+                                                                <td
+                                                                    colSpan={colspan}
+                                                                    className={SPACER_CELL}
+                                                                    style={{
+                                                                        height: `${entry.height}px`,
+                                                                    }}
+                                                                />
+                                                            </tr>
+                                                        );
+                                                    }
                                                     // Asked once per row per render; every place below reads it.
-                                                    const items = menuActions(row);
+                                                    const { row, items, index } = entry;
                                                     return (
                                                         <Fragment key={reactKey(rowKey(row))}>
                                                             <TableRow
@@ -2421,6 +3084,9 @@ export function DataTable<T>({
                                                                         : undefined
                                                                 }
                                                                 {...treeRowProps(row)}
+                                                                aria-rowindex={
+                                                                    windowed ? index + 2 : undefined
+                                                                }
                                                                 data-menu-open={
                                                                     isMenuOf(row) && rowMenu!.open
                                                                         ? ''
@@ -2460,17 +3126,48 @@ export function DataTable<T>({
                                                                 onKeyDown={(event) =>
                                                                     onRowKeyDown(event, row)
                                                                 }
-                                                                onFocus={(event) =>
+                                                                onFocus={(event) => {
                                                                     onRowFocus(
                                                                         event.currentTarget,
                                                                         row,
-                                                                    )
+                                                                    );
+                                                                    if (windowed) {
+                                                                        onWindowedRowFocus(row);
+                                                                    }
+                                                                }}
+                                                                onBlur={
+                                                                    windowed
+                                                                        ? (event) =>
+                                                                              onWindowedRowBlur(
+                                                                                  event.currentTarget,
+                                                                                  event.relatedTarget,
+                                                                              )
+                                                                        : undefined
                                                                 }
                                                             >
                                                                 {hasSelection ? (
                                                                     <TableCell
                                                                         className="w-px"
                                                                         data-selection-cell=""
+                                                                        onClickCapture={
+                                                                            windowed
+                                                                                ? (event) => {
+                                                                                      shiftPress.current =
+                                                                                          event.shiftKey;
+                                                                                  }
+                                                                                : undefined
+                                                                        }
+                                                                        onMouseDown={
+                                                                            windowed
+                                                                                ? (event) => {
+                                                                                      if (
+                                                                                          event.shiftKey
+                                                                                      ) {
+                                                                                          event.preventDefault();
+                                                                                      }
+                                                                                  }
+                                                                                : undefined
+                                                                        }
                                                                     >
                                                                         <Checkbox
                                                                             data-testid={`data-table-select-${rowKey(row)}`}
@@ -2708,7 +3405,10 @@ export function DataTable<T>({
                     </TableBody>
                     {hasContent(footer) ? (
                         <TableFooter className={FOOTER}>
-                            <TableRow className="hover:bg-transparent">
+                            <TableRow
+                                className="hover:bg-transparent"
+                                aria-rowindex={windowed ? rowCountValue : undefined}
+                            >
                                 <TableCell colSpan={colspan} className="px-2.5 py-2">
                                     <div data-slot="data-table-footer">{footer}</div>
                                 </TableCell>

@@ -83,7 +83,16 @@ import {
     sortEntryLabel,
     treeKeyAction,
     treeRows,
+    VIRTUAL_ESTIMATED_ROW_HEIGHT,
+    VIRTUAL_INITIAL_ROWS,
+    frozenWidthsReady,
+    pageRows,
+    reachesEnd,
+    scrollTopFor,
+    virtualRowCount,
+    virtualWindow,
     withPageSelected,
+    withRangeSelected,
     withRowSelected,
     type BreakpointName,
     type DataTableColumn,
@@ -92,6 +101,7 @@ import {
     type SortCycle,
     type TableSort,
     type TreeRow,
+    type VirtualWindow,
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
@@ -323,6 +333,28 @@ defineOptions({ inheritAttrs: false });
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the
  * select-all row, the sort control and the column menu's trigger are 48px targets.
  *
+ * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
+ * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
+ * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
+ * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
+ * through every density and the touch size, so a windowed table draws one line per row. The
+ * server and the first client render draw the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's
+ * header sticks to the top of the box on the opaque wash its pinned actions head draws. The column
+ * widths the first window draws are measured and held (`table-fixed`), and measured again when
+ * the visible columns, the box's width or the row height change. The tab stop, the row whose menu
+ * is open and the row that holds focus stay drawn wherever the scroll is. The keys reach rows that
+ * are not drawn: the arrows, `Home`, `End`, and `PageUp` and `PageDown`, which move by the rows
+ * that fit under the header and are taken only here. The header box picks every row, drawn or
+ * not; a Shift-press on a row's box sets the range from the last box pressed without Shift, and
+ * Ctrl+A or Cmd+A on a row or a box picks every row, both only here. The table carries
+ * `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the footer) and every
+ * drawn row its `aria-rowindex`. Near the end (within a page of rows) it emits `endReached`, once
+ * until the number of rows changes or the window leaves the end, and never while `loading` or
+ * `loadingMore`. `loadingMore`, in any table with rows, draws the loading row after the last row.
+ * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
+ * (`parentKey` without `treeFlat`) and with an `expanded` slot, and silently while the cards are
+ * drawn: the table is then drawn exactly as without it.
+ *
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
  * draws an empty cell, and an empty field on a card.
@@ -462,6 +494,20 @@ const props = withDefaults(
             cardTitleColumn?: string;
             /** The column whose cell is drawn at a card's top end. Unset: no status. */
             cardStatusColumn?: string;
+            /**
+             * Draws only the rows in view, for tables of thousands of rows. A flat table only; see
+             * the docblock.
+             */
+            virtual?: boolean;
+            /** The most the windowed table's box is tall, a CSS length; it scrolls inside. */
+            virtualHeight?: string;
+            /**
+             * The number of rows the whole list holds, when the caller knows it; announced as the
+             * row count of a windowed table.
+             */
+            rowCount?: number;
+            /** The next page is on its way: the loading row is drawn after the last row. */
+            loadingMore?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -497,6 +543,10 @@ const props = withDefaults(
         cardsBelow: undefined,
         cardTitleColumn: undefined,
         cardStatusColumn: undefined,
+        virtual: false,
+        virtualHeight: 'min(70vh, 40rem)',
+        rowCount: undefined,
+        loadingMore: false,
     },
 );
 
@@ -518,6 +568,8 @@ const emit = defineEmits<{
     (e: 'update:selectedKeys', keys: (string | number)[]): void;
     /** Asked for with the new keys, after a tree row's caret or a side arrow opens or closes it. */
     (e: 'update:openKeys', keys: (string | number)[]): void;
+    /** The windowed rows reached near the last row. */
+    (e: 'endReached'): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -1058,10 +1110,25 @@ const ROW_FOCUS_RING =
 const head = computed(() => headSelection(pageKeys.value, props.selectedKeys ?? []));
 
 function selectRow(row: T, on: boolean): void {
-    emit('update:selectedKeys', withRowSelected(props.selectedKeys ?? [], props.rowKey(row), on));
+    const key = props.rowKey(row);
+    const selected = props.selectedKeys ?? [];
+    // A windowed table's Shift-press sets the range from the anchor; a plain press moves the anchor.
+    if (windowed.value && shiftPress) {
+        emit(
+            'update:selectedKeys',
+            withRangeSelected(selected, pageKeys.value, rangeAnchor, key, on),
+        );
+    } else {
+        emit('update:selectedKeys', withRowSelected(selected, key, on));
+        if (windowed.value) {
+            rangeAnchor = key;
+        }
+    }
+    shiftPress = false;
 }
 
 function selectPage(on: boolean): void {
+    rangeAnchor = null;
     emit('update:selectedKeys', withPageSelected(props.selectedKeys ?? [], pageKeys.value, on));
 }
 
@@ -1584,13 +1651,25 @@ const drawnKeys = computed<(string | number)[]>(() =>
 // takes it. If the row only MOVED (a sort), the keyed diff re-inserts its
 // element and the browser drops focus, so focus is put back. The watcher runs before the render,
 // so the DOM is still the old one when it looks.
-watch([stopKeys, drawnKeys], async ([keys, drawn]) => {
+watch([stopKeys, drawnKeys], async ([keys, drawn], previous) => {
     const last = lastFocusedKey.value;
     const left = last !== null && !keys.includes(last);
     if (left) {
         lastFocusedKey.value = null;
     }
     const row = heldRow();
+    // A windowed table's rows are not all drawn, so the position is the one in the old stops.
+    if (windowed.value && left && row !== null) {
+        const old = (previous?.[0] as (string | number)[] | undefined) ?? [];
+        const at = old.indexOf(last);
+        const target = keys[Math.min(at < 0 ? keys.length - 1 : at, keys.length - 1)];
+        const inside = document.activeElement !== null && row.contains(document.activeElement);
+        await nextTick();
+        if (target !== undefined && (atBody() || inside)) {
+            revealRow(target);
+        }
+        return;
+    }
     const active = document.activeElement;
     const tbody = row ? rowsBox(row) : null;
     if (!row || !tbody) {
@@ -1640,7 +1719,21 @@ function onRowFocusin(row: T): void {
 // are not among them, and a row of a folded group is not in the document.
 function onRowKeydown(event: KeyboardEvent, row: T): void {
     const element = event.currentTarget;
-    if (!isStop(row) || !(element instanceof HTMLElement)) {
+    if (!(element instanceof HTMLElement)) {
+        return;
+    }
+    // Ctrl+A or Cmd+A on a windowed row itself, or on a box in it, picks every row.
+    if (
+        windowed.value &&
+        isSelectAllKey(event) &&
+        (event.target === element ||
+            (event.target instanceof Element &&
+                event.target.closest('[data-selection-cell]') !== null))
+    ) {
+        selectEveryRow(event);
+        return;
+    }
+    if (!isStop(row)) {
         return;
     }
     // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab, and hold
@@ -1656,6 +1749,10 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         event.preventDefault();
         holdKeyContextmenu(element.ownerDocument);
         openRowMenu(row, null, element);
+        return;
+    }
+    if (windowed.value) {
+        onWindowedRowKeydown(event, row, element);
         return;
     }
     const siblings = bodyRowsOf(element.parentElement ?? element);
@@ -1803,6 +1900,635 @@ watch(
     },
     { immediate: true },
 );
+
+// WINDOWED ROWS (`virtual`). The switch: a flat table, drawn as a table. Every attribute, class,
+// listener and observer below is written only while it holds, so a table without it renders,
+// listens and measures exactly as before.
+const windowed = computed(
+    () =>
+        props.virtual &&
+        props.groupKey === undefined &&
+        !isTree.value &&
+        !hasExpansion.value &&
+        !cardsOn.value,
+);
+
+// What `virtual` cannot window: said once each, in development, while it is ignored for that.
+function warnOnce(condition: () => boolean, message: string): void {
+    let warned = false;
+    watch(
+        condition,
+        (ignored) => {
+            if (ignored && !warned && process.env.NODE_ENV !== 'production') {
+                warned = true;
+                console.warn(message);
+            }
+        },
+        { immediate: true },
+    );
+}
+warnOnce(
+    () => props.virtual && props.groupKey !== undefined,
+    'Warning: `DataTable` with `virtual` and `groupKey` draws every row: grouped rows are not windowed.\n\nDrop `virtual`, or the grouping.',
+);
+warnOnce(
+    () => props.virtual && isTree.value,
+    'Warning: `DataTable` with `virtual` and `parentKey` draws a tree, which is not windowed.\n\nGive it `treeFlat` to window its rows.',
+);
+warnOnce(
+    () => props.virtual && hasExpansion.value,
+    'Warning: `DataTable` with `virtual` and an `expanded` slot draws every row: a panel row has a height of its own.\n\nDrop `virtual`, or the panels.',
+);
+
+// The box scrolls on both axes inside a bounded height; the browser's scroll anchoring would fight
+// the spacers as they change, so it is off. A flush table's head cells stick to the box's top on
+// the pinned actions head's opaque wash, and draw the header's rule themselves, as an inset shadow
+// that travels with them (a row's collapsed border stays with the table).
+const VIRTUAL_BOX = 'overflow-y-auto [overflow-anchor:none]';
+const STICKY_HEAD = 'sticky top-0 z-10';
+const STICKY_HEAD_RULE = 'shadow-[inset_0_-1px_0_var(--border)]';
+const STICKY_HEADER = '[&_tr]:border-b-0';
+// The spacer rows: no border, no padding, no hover, no density rule (they are not table cells).
+const SPACER_ROW = 'border-0';
+const SPACER_CELL = 'p-0';
+
+const sticky = computed(() => windowed.value && props.flush);
+const stickyHead = computed(() =>
+    sticky.value ? [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE] : undefined,
+);
+const containerClass = computed(() =>
+    windowed.value
+        ? cn(props.flush && 'border-t border-border', VIRTUAL_BOX)
+        : props.flush
+          ? 'border-t border-border'
+          : undefined,
+);
+// Bound as an attribute object, so a table without `virtual` writes no `style` at all.
+const containerStyle = computed(() =>
+    windowed.value ? { style: { maxHeight: props.virtualHeight } } : {},
+);
+
+const windowCount = computed(() => (windowed.value && showsRows.value ? props.rows.length : 0));
+const loadingMoreDrawn = computed(() => props.loadingMore && showsRows.value);
+const rowCountValue = computed(() =>
+    virtualRowCount({
+        rows: props.rows.length,
+        rowCount: props.rowCount,
+        loadingMore: loadingMoreDrawn.value,
+        footer: slots.footer !== undefined,
+    }),
+);
+
+// Each row's index in the data, for the rows the window keeps wherever they are.
+const keyIndex = computed(
+    () =>
+        new Map<string | number, number>(
+            windowed.value ? props.rows.map((row, i) => [props.rowKey(row), i] as const) : [],
+        ),
+);
+// A row a key is moving focus to, and the row that holds focus: both stay drawn.
+const pendingFocusKey = ref<string | number | null>(null);
+const heldKey = ref<string | number | null>(null);
+const keepIndices = computed<number[]>(() => {
+    if (!windowed.value) {
+        return [];
+    }
+    const menu = rowMenu.value?.open ? rowMenu.value.key : null;
+    const out: number[] = [];
+    for (const key of [stopKey.value, menu, pendingFocusKey.value, heldKey.value]) {
+        const index = key === null ? undefined : keyIndex.value.get(key);
+        if (index !== undefined && !out.includes(index)) {
+            out.push(index);
+        }
+    }
+    return out.sort((a, b) => a - b);
+});
+
+// The measured sizes, 0 until measured. They are read by the handlers, not by the render, which
+// reads the window they produce.
+const sizes = { rowHeight: 0, offset: 0, stickyHeight: 0, viewport: 0, scrollTop: 0, width: 0 };
+const measured = (): boolean => sizes.rowHeight > 0 && sizes.viewport > 0;
+
+// Before anything is measured (the server, the first client render, jsdom) the first rows are drawn
+// at the estimated height, so the server's markup and the hydrating render agree.
+function computeWindow(): VirtualWindow {
+    const count = windowCount.value;
+    const keep = keepIndices.value;
+    if (!measured()) {
+        return virtualWindow({
+            count,
+            rowHeight: VIRTUAL_ESTIMATED_ROW_HEIGHT,
+            scrollTop: 0,
+            viewportHeight: VIRTUAL_INITIAL_ROWS * VIRTUAL_ESTIMATED_ROW_HEIGHT,
+            offset: 0,
+            overscan: 0,
+            keep,
+        });
+    }
+    return virtualWindow({
+        count,
+        rowHeight: sizes.rowHeight,
+        scrollTop: sizes.scrollTop,
+        viewportHeight: sizes.viewport,
+        offset: sizes.offset,
+        keep,
+    });
+}
+
+function sameWindow(a: VirtualWindow, b: VirtualWindow): boolean {
+    return (
+        a.segments.length === b.segments.length &&
+        a.segments.every((segment, i) => {
+            const other = b.segments[i]!;
+            return segment.type === 'gap'
+                ? other.type === 'gap' && other.height === segment.height
+                : other.type === 'rows' &&
+                      other.start === segment.start &&
+                      other.end === segment.end;
+        })
+    );
+}
+
+const view = shallowRef<VirtualWindow>(computeWindow());
+let mounted = false;
+// `endReached` is armed until it is emitted, and again when the rows change or a window leaves
+// the end.
+let armed = true;
+
+function threshold(): number {
+    return pageRows(
+        sizes.viewport,
+        sizes.stickyHeight,
+        sizes.rowHeight || VIRTUAL_ESTIMATED_ROW_HEIGHT,
+    );
+}
+
+// What the drawn window was computed from, besides the scroll position: while it holds and the
+// rows in view are still inside the drawn run, a scroll draws nothing new.
+let viewBasis = '';
+
+function refreshWindow(): void {
+    if (!windowed.value) {
+        return;
+    }
+    const basis = measured()
+        ? [windowCount.value, sizes.rowHeight, sizes.offset, keepIndices.value.join(',')].join('|')
+        : '';
+    const inView =
+        basis === ''
+            ? null
+            : virtualWindow({
+                  count: windowCount.value,
+                  rowHeight: sizes.rowHeight,
+                  scrollTop: sizes.scrollTop,
+                  viewportHeight: sizes.viewport,
+                  offset: sizes.offset,
+                  overscan: 0,
+              });
+    const holds =
+        inView !== null &&
+        basis === viewBasis &&
+        inView.start >= view.value.start &&
+        inView.end <= view.value.end;
+    if (!holds) {
+        const next = computeWindow();
+        viewBasis = basis;
+        if (!sameWindow(view.value, next)) {
+            view.value = next;
+        }
+    }
+    if (!mounted) {
+        return;
+    }
+    const count = props.rows.length;
+    if (!reachesEnd(view.value.end, count, threshold())) {
+        armed = true;
+    } else if (armed && count > 0 && !props.loadingMore && !props.loading) {
+        armed = false;
+        emit('endReached');
+    }
+}
+
+watch(
+    () => props.rows.length,
+    () => {
+        armed = true;
+    },
+);
+watch([windowed, windowCount, keepIndices], refreshWindow);
+
+/** The windowed body's entries: rows with their actions, the gaps, and the loading row. */
+type BodyEntry = {
+    kind: 'row' | 'gap' | 'loading';
+    id: string | number | symbol;
+    // A gap's and the loading row's `row` is never read: the template reads it on a row only.
+    row: T;
+    items: RowMenuAction[];
+    index: number;
+    height: number;
+};
+const NO_ROW = undefined as unknown as T;
+const LOADING_ID = Symbol('loading-more');
+const gapIds: symbol[] = [];
+function gapId(n: number): symbol {
+    gapIds[n] ??= Symbol(`gap-${n}`);
+    return gapIds[n]!;
+}
+
+/**
+ * The entries a section draws: its rows (each with its actions, asked in the render that draws
+ * it, as `withMenus` does), the window's gaps under `virtual`, and the loading row after the last
+ * drawn section's rows while `loadingMore`.
+ */
+function entriesOf(section: { key: string | number | null; rows: T[] }, at: number): BodyEntry[] {
+    const out: BodyEntry[] = [];
+    if (windowed.value) {
+        let gaps = 0;
+        for (const segment of view.value.segments) {
+            if (segment.type === 'gap') {
+                out.push({
+                    kind: 'gap',
+                    id: gapId(gaps++),
+                    row: NO_ROW,
+                    items: [],
+                    index: -1,
+                    height: segment.height,
+                });
+                continue;
+            }
+            for (let i = segment.start; i < segment.end; i++) {
+                const row = props.rows[i]!;
+                out.push({
+                    kind: 'row',
+                    id: props.rowKey(row),
+                    row,
+                    items: menuActions(row),
+                    index: i,
+                    height: 0,
+                });
+            }
+        }
+    } else {
+        for (const { row, items } of withMenus(section.rows)) {
+            out.push({ kind: 'row', id: props.rowKey(row), row, items, index: -1, height: 0 });
+        }
+    }
+    if (loadingMoreDrawn.value && at === lastDrawnSection.value) {
+        out.push({ kind: 'loading', id: LOADING_ID, row: NO_ROW, items: [], index: -1, height: 0 });
+    }
+    return out;
+}
+
+// The last section whose rows are drawn, which the loading row follows.
+const lastDrawnSection = computed(() => {
+    for (let i = sections.value.length - 1; i >= 0; i--) {
+        const key = sections.value[i]!.key;
+        if (key === null || !collapsed.value.has(key)) {
+            return i;
+        }
+    }
+    return -1;
+});
+
+// The windowed attributes of a body row: its index and the hold on the row that has focus.
+function windowedRowAttrs(index: number, row: T): Record<string, unknown> {
+    if (!windowed.value) {
+        return {};
+    }
+    return {
+        'aria-rowindex': index + 2,
+        onFocusin: () => {
+            heldKey.value = props.rowKey(row);
+        },
+        // Focus that moves into the row's own menu, which is portalled out of the row, still holds
+        // it: the menu gives focus back to its kebab when it closes, and a scroll closes it.
+        onFocusout: (event: FocusEvent) => {
+            const to = event.relatedTarget;
+            const from = event.currentTarget;
+            const kept =
+                to instanceof Element &&
+                ((from instanceof Node && from.contains(to)) ||
+                    to.closest('[data-slot="menu-content"]') !== null);
+            if (!kept) {
+                heldKey.value = null;
+            }
+        },
+    };
+}
+
+// THE BOX'S MEASURES, read after mount and on every resize of the box or the measured row.
+let boxEl: HTMLElement | null = null;
+let measuredRow: Element | null = null;
+let sizeObserver: ResizeObserver | undefined;
+let warnedUnbounded = false;
+
+function firstDrawnRow(box: HTMLElement): HTMLElement | null {
+    const row =
+        box.querySelector('tbody > [data-body-row]') ??
+        box.querySelector('tbody > [data-testid="data-table-row"]');
+    return row instanceof HTMLElement ? row : null;
+}
+
+function measureWindow(): void {
+    const box = boxEl;
+    if (box === null) {
+        return;
+    }
+    sizes.viewport = box.clientHeight;
+    sizes.scrollTop = box.scrollTop;
+    const row = firstDrawnRow(box);
+    const before = sizes.rowHeight;
+    if (row !== null) {
+        const rect = row.getBoundingClientRect();
+        const index = keyIndex.value.get(keyOfRow(row) ?? '') ?? 0;
+        if (rect.height > 0) {
+            sizes.rowHeight = rect.height;
+            const top = rect.top - box.getBoundingClientRect().top + box.scrollTop;
+            sizes.offset = top - index * rect.height;
+        }
+        if (row !== measuredRow) {
+            if (measuredRow !== null) {
+                sizeObserver?.unobserve(measuredRow);
+            }
+            sizeObserver?.observe(row);
+            measuredRow = row;
+        }
+    }
+    const thead = box.querySelector('thead');
+    sizes.stickyHeight = sticky.value && thead !== null ? thead.getBoundingClientRect().height : 0;
+    if (before > 0 && sizes.rowHeight !== before) {
+        onRowHeightChange();
+    }
+    if (
+        measured() &&
+        !warnedUnbounded &&
+        process.env.NODE_ENV !== 'production' &&
+        box.scrollHeight <= box.clientHeight &&
+        props.rows.length * sizes.rowHeight > window.innerHeight
+    ) {
+        warnedUnbounded = true;
+        console.warn(
+            'Warning: `DataTable` with `virtual` needs a bounded height.\n\nLeave `virtualHeight` to the table, or bound its box.',
+        );
+    }
+}
+
+// A drawn row's key, as the data gives it: the attribute is text, the key may be a number.
+function keyOfRow(row: Element): string | number | undefined {
+    const text = row.getAttribute('data-row-key');
+    if (text === null) {
+        return undefined;
+    }
+    for (const key of keyIndex.value.keys()) {
+        if (String(key) === text) {
+            return key;
+        }
+    }
+    return undefined;
+}
+
+function onBoxScroll(): void {
+    if (boxEl === null) {
+        return;
+    }
+    sizes.scrollTop = boxEl.scrollTop;
+    sizes.viewport = boxEl.clientHeight;
+    refreshWindow();
+}
+
+function onSizes(): void {
+    if (boxEl === null) {
+        return;
+    }
+    measureWindow();
+    if (boxEl.clientWidth !== sizes.width) {
+        sizes.width = boxEl.clientWidth;
+        unfreeze(true);
+    }
+    refreshWindow();
+}
+
+function startWindowing(): void {
+    const box = windowed.value ? scrollBox() : null;
+    if (box === boxEl) {
+        return;
+    }
+    stopWindowing();
+    if (box === null) {
+        return;
+    }
+    boxEl = box;
+    box.addEventListener('scroll', onBoxScroll, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+        sizeObserver = new ResizeObserver(onSizes);
+        sizeObserver.observe(box);
+    }
+    sizes.width = box.clientWidth;
+    measureWindow();
+    refreshWindow();
+}
+
+function stopWindowing(): void {
+    boxEl?.removeEventListener('scroll', onBoxScroll);
+    sizeObserver?.disconnect();
+    sizeObserver = undefined;
+    boxEl = null;
+    measuredRow = null;
+    frozen.value = null;
+}
+
+onMounted(() => {
+    mounted = true;
+    startWindowing();
+});
+watch(windowed, () => startWindowing(), { flush: 'post' });
+onBeforeUnmount(stopWindowing);
+
+// FROZEN COLUMN WIDTHS. The automatic layout sizes columns from the rows that are drawn, so they
+// would reflow while scrolling: the widths the first measured window draws are held instead
+// (`table-fixed`), and measured again when the visible columns, the box's width or the row height
+// change. Freezing may itself change the row height (a cell that wrapped no longer does), which is
+// taken as it is rather than measured again, so one change asks for one freeze.
+const frozen = shallowRef<Record<string, number> | null>(null);
+let justFroze = false;
+
+const headKeys = computed(() => [
+    ...(hasSelection.value ? ['select'] : []),
+    ...visibleColumns.value.map((column) => column.key),
+    ...(hasActions.value ? ['actions'] : []),
+]);
+
+function freezeWidths(): void {
+    const box = boxEl;
+    if (box === null || !windowed.value || frozen.value !== null || !measured()) {
+        return;
+    }
+    const cells = Array.from(box.querySelectorAll('thead > tr:first-child > th'));
+    const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+    const keys = headKeys.value;
+    if (widths.length !== keys.length || !frozenWidthsReady(widths)) {
+        return;
+    }
+    frozen.value = Object.fromEntries(keys.map((key, i) => [key, widths[i]!]));
+    justFroze = true;
+}
+
+function unfreeze(external: boolean): void {
+    if (external) {
+        justFroze = false;
+    }
+    frozen.value = null;
+}
+
+function onRowHeightChange(): void {
+    if (justFroze) {
+        justFroze = false;
+        return;
+    }
+    unfreeze(false);
+}
+
+watch(
+    () => headKeys.value.join('\u0000'),
+    () => unfreeze(true),
+);
+
+// After a render that drew rows, held widths or columns: the rows are drawn inside the table's
+// slots, so it is those renders, not this component's, that a post-flush watch waits for.
+function afterWindowRender(): void {
+    if (!windowed.value || boxEl === null) {
+        return;
+    }
+    if (measuredRow === null || !measuredRow.isConnected || justFroze) {
+        measureWindow();
+        justFroze = false;
+        refreshWindow();
+    }
+    freezeWidths();
+}
+watch([view, frozen, headKeys], afterWindowRender, { flush: 'post' });
+onUpdated(afterWindowRender);
+
+/** A head's held width as an attribute object, else nothing: no `style` is written without it. */
+function frozenHead(key: string): Record<string, unknown> {
+    const width = frozen.value?.[key];
+    return width === undefined ? {} : { style: { width: `${width}px` } };
+}
+/** A column as its head draws it: with its held width while the widths are held. */
+function frozenColumn(column: DataTableColumn): DataTableColumn {
+    const width = frozen.value?.[column.key];
+    return width === undefined ? column : { ...column, width: `${width}px` };
+}
+
+// KEYS INTO ROWS THAT ARE NOT DRAWN. A windowed row moves by its position among the stops, not
+// among the rows drawn beside it; the target is scrolled clear of the sticky header, drawn, and
+// focused once it is in the document.
+function revealRow(key: string | number): void {
+    pendingFocusKey.value = key;
+    lastFocusedKey.value = key;
+    const index = keyIndex.value.get(key);
+    const box = boxEl;
+    if (box !== null && index !== undefined && measured()) {
+        const top = scrollTopFor({
+            index,
+            rowHeight: sizes.rowHeight,
+            scrollTop: sizes.scrollTop,
+            viewportHeight: sizes.viewport,
+            offset: sizes.offset,
+            stickyHeight: sizes.stickyHeight,
+        });
+        if (top !== sizes.scrollTop) {
+            box.scrollTop = top;
+            sizes.scrollTop = top;
+        }
+    }
+    refreshWindow();
+    void nextTick(() => {
+        const target = Array.from(
+            rootEl.value?.querySelectorAll('tbody > [data-body-row]') ?? [],
+        ).find((el) => el.getAttribute('data-row-key') === String(key));
+        if (target instanceof HTMLElement) {
+            target.focus();
+        }
+        pendingFocusKey.value = null;
+    });
+}
+
+function onWindowedRowKeydown(event: KeyboardEvent, row: T, element: HTMLElement): void {
+    const keys = stopKeys.value;
+    const action = rowKeyAction(event, keys.indexOf(props.rowKey(row)), keys.length, threshold());
+    if (action === null || (action.type === 'activate' && !activates(row))) {
+        return;
+    }
+    event.preventDefault();
+    if (action.type === 'activate') {
+        if (linkOf(row) !== undefined) {
+            followLink(element);
+        } else {
+            emit('rowActivate', row);
+        }
+        return;
+    }
+    const target = keys[action.index];
+    if (target !== undefined) {
+        revealRow(target);
+    }
+}
+
+// SELECTION ACROSS ROWS THAT ARE NOT DRAWN. The anchor is the last row box pressed without Shift;
+// a press records whether Shift was held before the box answers it.
+let rangeAnchor: SelectionKey | null = null;
+let shiftPress = false;
+
+function isSelectAllKey(event: KeyboardEvent): boolean {
+    return (
+        (event.key === 'a' || event.key === 'A') &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        hasSelection.value
+    );
+}
+
+function selectEveryRow(event: KeyboardEvent): void {
+    event.preventDefault();
+    rangeAnchor = null;
+    const selected = props.selectedKeys ?? [];
+    const next = withPageSelected(selected, pageKeys.value, true);
+    if (next.length !== selected.length) {
+        emit('update:selectedKeys', next);
+    }
+}
+
+// The listeners a windowed table's selection cells take; none without `virtual`.
+function selectionCellListeners(): Record<string, unknown> {
+    if (!windowed.value) {
+        return {};
+    }
+    return {
+        onClickCapture: (event: MouseEvent) => {
+            shiftPress = event.shiftKey;
+        },
+        onMousedown: (event: MouseEvent) => {
+            if (event.shiftKey) {
+                event.preventDefault();
+            }
+        },
+    };
+}
+
+function headCellListeners(): Record<string, unknown> {
+    if (!windowed.value) {
+        return {};
+    }
+    return {
+        onKeydown: (event: KeyboardEvent) => {
+            if (isSelectAllKey(event)) {
+                selectEveryRow(event);
+            }
+        },
+    };
+}
 
 // What a card draws of the drawn columns: its title, its status and its fields. A column with no
 // label is drawn under the fields, with no term to name it by.
@@ -2343,17 +3069,28 @@ const BoundColumnMenu: FunctionalComponent = () =>
             v-if="!cardsOn"
             :aria-label="gridName('aria-label')"
             :aria-labelledby="gridName('aria-labelledby')"
+            :aria-rowcount="windowed ? rowCountValue : undefined"
             :loading="loading"
-            :container-class="flush ? 'border-t border-border' : undefined"
+            :container-class="containerClass"
+            v-bind="containerStyle"
             :class="
-                flush
-                    ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
-                    : undefined
+                cn(
+                    flush &&
+                        '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4',
+                    frozen !== null && 'table-fixed',
+                ) || undefined
             "
         >
-            <TableHeader>
-                <TableRow :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')">
-                    <TableHead v-if="hasSelection" class="w-px">
+            <TableHeader :class="sticky ? STICKY_HEADER : undefined">
+                <TableRow
+                    :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')"
+                    :aria-rowindex="windowed ? 1 : undefined"
+                >
+                    <TableHead
+                        v-if="hasSelection"
+                        :class="cn('w-px', stickyHead)"
+                        v-bind="{ ...frozenHead('select'), ...headCellListeners() }"
+                    >
                         <Checkbox
                             data-testid="data-table-select-all"
                             :aria-label="labels.tableSelectAllRows"
@@ -2368,7 +3105,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <SortableHead
                         v-for="column in visibleColumns"
                         :key="column.key"
-                        :column="column"
+                        :column="frozenColumn(column)"
+                        :class="stickyHead"
                         :sort="sort"
                         :clearable="sortCycle !== 'asc-desc'"
                         @cycle="cycleSort"
@@ -2377,7 +3115,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <TableHead
                         v-if="hasActions"
                         data-testid="data-table-actions-head"
-                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])"
+                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH], stickyHead)"
+                        v-bind="frozenHead('actions')"
                     >
                         <span class="sr-only">{{ labels.tableActions }}</span>
                     </TableHead>
@@ -2405,7 +3144,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <span v-else class="text-muted-foreground">{{ emptyLabel }}</span>
                 </TableEmpty>
                 <template v-if="showsRows">
-                    <template v-for="section in sections" :key="section.key ?? '__all__'">
+                    <template v-for="(section, at) in sections" :key="section.key ?? '__all__'">
                         <TableRow
                             v-if="section.key !== null"
                             data-testid="data-table-group"
@@ -2440,10 +3179,33 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         </TableRow>
                         <template v-if="section.key === null || !collapsed.has(section.key)">
                             <template
-                                v-for="{ row, items } in withMenus(section.rows)"
-                                :key="rowKey(row)"
+                                v-for="{ kind, id, row, items, index, height } in entriesOf(
+                                    section,
+                                    at,
+                                )"
+                                :key="id"
                             >
+                                <TableLoadingRow
+                                    v-if="kind === 'loading'"
+                                    :colspan="colspan"
+                                    :label="loadingLabel"
+                                    data-loading-more=""
+                                    :aria-rowindex="windowed ? rows.length + 2 : undefined"
+                                />
+                                <tr
+                                    v-else-if="kind === 'gap'"
+                                    aria-hidden="true"
+                                    data-slot="data-table-spacer"
+                                    :class="SPACER_ROW"
+                                >
+                                    <td
+                                        :colspan="colspan"
+                                        :class="SPACER_CELL"
+                                        :style="{ height: `${height}px` }"
+                                    />
+                                </tr>
                                 <TableRow
+                                    v-else
                                     :ref="(el) => menuTarget(el, row, items)"
                                     data-testid="data-table-row"
                                     :data-body-row="isStop(row) ? '' : undefined"
@@ -2452,7 +3214,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                         hasSelection && isChosen(row) ? 'selected' : undefined
                                     "
                                     :tabindex="rowTabindex(row)"
-                                    v-bind="treeRowAttrs(row)"
+                                    v-bind="{
+                                        ...treeRowAttrs(row),
+                                        ...windowedRowAttrs(index, row),
+                                    }"
                                     :data-menu-open="menuOpen(row) ? '' : undefined"
                                     :aria-haspopup="
                                         isStop(row) && items.length > 0 ? 'menu' : undefined
@@ -2471,7 +3236,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     @keydown="onRowKeydown($event, row)"
                                     @focusin="onRowFocusin(row)"
                                 >
-                                    <TableCell v-if="hasSelection" class="w-px" data-selection-cell>
+                                    <TableCell
+                                        v-if="hasSelection"
+                                        class="w-px"
+                                        data-selection-cell
+                                        v-bind="selectionCellListeners()"
+                                    >
                                         <Checkbox
                                             :data-testid="`data-table-select-${rowKey(row)}`"
                                             :aria-label="selectName(row)"
@@ -2632,7 +3402,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     </TableCell>
                                 </TableRow>
                                 <TableRow
-                                    v-if="hasExpansion && isExpanded(row)"
+                                    v-if="kind === 'row' && hasExpansion && isExpanded(row)"
                                     :id="panelId(row)"
                                     data-testid="data-table-expanded"
                                     :data-row-key="rowKey(row)"
@@ -2653,7 +3423,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 </template>
             </TableBody>
             <TableFooter v-if="$slots.footer" :class="FOOTER">
-                <TableRow class="hover:bg-transparent">
+                <TableRow
+                    class="hover:bg-transparent"
+                    :aria-rowindex="windowed ? rowCountValue : undefined"
+                >
                     <TableCell :colspan="colspan" class="px-2.5 py-2">
                         <div data-slot="data-table-footer"><slot name="footer" /></div>
                     </TableCell>

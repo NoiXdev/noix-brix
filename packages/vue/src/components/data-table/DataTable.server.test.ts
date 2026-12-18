@@ -39,4 +39,38 @@ describe('DataTable on the server', () => {
         expect(outer).not.toContain('aria-label');
         expect(html.match(/aria-label="Jobs on the bench"/g)).toHaveLength(1);
     });
+
+    const render = (props: Record<string, unknown>) =>
+        renderToString(
+            createSSRApp({
+                render: () =>
+                    h(DataTable, {
+                        'aria-label': 'Jobs on the bench',
+                        columns,
+                        rows,
+                        rowKey: (row: unknown) => (row as Job).id,
+                        visibleKeys: ['service'],
+                        sort: null,
+                        columnMenu: false,
+                        ...props,
+                    } as never),
+            }),
+        );
+
+    // Fails if: `virtual: false` writes anything a table without the prop does not.
+    it('a table without virtual writes the same server markup', async () => {
+        expect(await render({ virtual: false })).toBe(await render({}));
+    });
+
+    // Fails if: the server draws every row, or the row count lands on the box.
+    it('a windowed table renders its first rows and its row count on the server', async () => {
+        const many = Array.from({ length: 20000 }, (_, i) => ({
+            id: i + 1,
+            service: `Brake bleed ${i + 1}`,
+        }));
+        const html = await render({ rows: many, virtual: true });
+        expect(html.match(/data-testid="data-table-row"/g)).toHaveLength(30);
+        expect(html.match(/data-slot="data-table-spacer"/g)).toHaveLength(1);
+        expect(html).toMatch(/<table[^>]*aria-rowcount="20001"/);
+    });
 });
