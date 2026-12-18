@@ -16,10 +16,12 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, L
 </script>
 
 <script setup lang="ts">
+import { CHART_LABELS } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import { Bar } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
@@ -38,6 +40,13 @@ interface StackDataset {
 /**
  * A column chart of several series stacked on each other, one column per label, each series in
  * a colour role of the theme.
+ *
+ * `label` names the canvas and `summary` describes it, through a visually hidden element the
+ * canvas points at. Left out, the description is computed from the data once the chart has a
+ * `label`: each column with every series and its total, `"Week 1: Brakes 3, Tyres 5, Total 8"`,
+ * the columns joined by semicolons. It describes the data, so it names every series, also one
+ * whose legend entry is switched off. With neither, the canvas is an image with no name, as it
+ * always was. An `aria-label` given as an attribute lands on the root.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -62,16 +71,72 @@ const props = withDefaults(
              * runtime's own locale, as in the other numeric families.
              */
             locale?: string;
+            /** The chart's name, written on the canvas. */
+            label?: string;
+            /** Replaces the computed description, which lists each column's series and total. */
+            summary?: string;
+            /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+            formatValue?: (value: number) => string;
             class?: string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
-    { ground: '--card', valueSuffix: undefined, locale: undefined, class: undefined },
+    {
+        ground: '--card',
+        valueSuffix: undefined,
+        locale: undefined,
+        label: undefined,
+        summary: undefined,
+        formatValue: undefined,
+        class: undefined,
+    },
 );
 
+const words = useFamilyLabels(CHART_LABELS);
+
 const numberFormatter = computed(() => new Intl.NumberFormat(props.locale));
-function formatValue(value: number | null): string {
-    return numberFormatter.value.format(value ?? 0);
+/** A value as the chart writes it, with the suffix; a missing value is a dash, with none. */
+function valueText(value: number | null | undefined): string {
+    if (value === null || value === undefined || !Number.isFinite(value)) return '–';
+    const text = props.formatValue ? props.formatValue(value) : numberFormatter.value.format(value);
+    return text + (props.valueSuffix ?? '');
 }
+
+/**
+ * The value axis' ticks. A tick takes the caller's formatter and no suffix, as the line chart's
+ * do; with no formatter there is no callback, and chart.js writes its own tick text.
+ */
+function valueTicks(tick: string) {
+    const format = props.formatValue;
+    return format
+        ? {
+              color: tick,
+              precision: 0,
+              callback: (value: number | string) => format(Number(value)),
+          }
+        : { color: tick, precision: 0 };
+}
+
+const summaryId = useId();
+/**
+ * The canvas's description: `summary`, or once the chart has a name each column with every
+ * series and the column's total, which adds the finite values.
+ */
+const description = computed(() => {
+    if (props.summary !== undefined) return props.summary;
+    if (props.label === undefined) return undefined;
+    return props.labels
+        .map((column, index) => {
+            let total = 0;
+            const values = props.datasets.map((dataset) => {
+                const value = dataset.values[index];
+                if (value !== undefined && Number.isFinite(value)) total += value;
+                return `${dataset.label} ${valueText(value)}`;
+            });
+            values.push(`${words.value.stackedBarChartTotal} ${valueText(total)}`);
+            return `${column}: ${values.join(', ')}`;
+        })
+        .join('; ');
+});
 
 /**
  * The role a series paints with. A series past the palette's last role has no default, and
@@ -134,7 +199,8 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
         tooltip: {
             callbacks: {
                 label: (ctx: TooltipItem<'bar'>) =>
-                    `${ctx.dataset.label}: ${formatValue(ctx.parsed.y)}${props.valueSuffix ?? ''}`,
+                    // A missing value is still written 0 here, as it always was.
+                    `${ctx.dataset.label}: ${valueText(ctx.parsed.y ?? 0)}`,
             },
         },
     },
@@ -148,7 +214,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
             stacked: true,
             beginAtZero: true,
             grid: { color: colours.value.grid },
-            ticks: { color: colours.value.tick, precision: 0 },
+            ticks: valueTicks(colours.value.tick),
         },
     },
 }));
@@ -156,6 +222,15 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
 
 <template>
     <div :class="cn('h-64 w-full', props.class)">
-        <Bar v-if="hasDocument" :data="chartData" :options="chartOptions" />
+        <Bar
+            v-if="hasDocument"
+            :data="chartData"
+            :options="chartOptions"
+            :aria-label="props.label"
+            :aria-describedby="description === undefined ? undefined : summaryId"
+        />
+        <span v-if="description !== undefined" :id="summaryId" class="sr-only">{{
+            description
+        }}</span>
     </div>
 </template>

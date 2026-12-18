@@ -1,3 +1,4 @@
+import { CHART_LABELS } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import {
     BarController,
@@ -8,8 +9,9 @@ import {
     LinearScale,
     Tooltip,
 } from 'chart.js';
-import { type ComponentProps, useMemo } from 'react';
+import { type ComponentProps, useId, useMemo } from 'react';
 import { cn } from '../../lib/cn';
+import { useFamilyLabels } from '../../lib/familyLabels';
 import { useAppearanceRevision } from './appearanceRevision';
 import { useChartInstance } from './useChartInstance';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
@@ -45,6 +47,12 @@ type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
      * runtime's own locale, as in the other numeric families.
      */
     locale?: string;
+    /** The chart's name, written on the canvas. */
+    label?: string;
+    /** Replaces the computed description, which lists each column's series and total. */
+    summary?: string;
+    /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+    formatValue?: (value: number) => string;
 };
 
 /**
@@ -67,6 +75,16 @@ function seriesRole(dataset: StackDataset, index: number): string {
  * A column chart of several series stacked on each other, one column per label, each series in
  * a colour role of the theme.
  *
+ * `label` names the canvas and `summary` describes it, through a visually hidden element the
+ * canvas points at. Left out, the description is computed from the data once the chart has a
+ * `label`: each column with every series and its total, `"Week 1: Brakes 3, Tyres 5, Total 8"`,
+ * the columns joined by semicolons. It describes the data, so it names every series, also one
+ * whose legend entry is switched off. With neither, the canvas is an image with no name, as it
+ * always was. An `aria-label` given as an attribute lands on the root.
+ *
+ * A new `formatValue` function redraws the chart, as new `labels` do: pass the same one while it
+ * does not change.
+ *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
@@ -77,6 +95,9 @@ export function StackedBarChart({
     ground = '--card',
     valueSuffix,
     locale,
+    label,
+    summary,
+    formatValue,
     className,
     ...rest
 }: StackedBarChartProps) {
@@ -104,7 +125,38 @@ export function StackedBarChart({
         };
     }, [hasDocument, revision, datasets, ground]);
 
+    const words = useFamilyLabels(CHART_LABELS);
     const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+    /** A value as the chart writes it, with the suffix; a missing value is a dash, with none. */
+    const valueText = useMemo(
+        () =>
+            (value: number | null | undefined): string => {
+                if (value === null || value === undefined || !Number.isFinite(value)) return '–';
+                const text = formatValue ? formatValue(value) : numberFormatter.format(value);
+                return text + (valueSuffix ?? '');
+            },
+        [formatValue, numberFormatter, valueSuffix],
+    );
+
+    const summaryId = useId();
+    // The canvas's description: `summary`, or once the chart has a name each column with every
+    // series and the column's total, which adds the finite values.
+    const description =
+        summary ??
+        (label === undefined
+            ? undefined
+            : labels
+                  .map((column, index) => {
+                      let total = 0;
+                      const values = datasets.map((dataset) => {
+                          const value = dataset.values[index];
+                          if (value !== undefined && Number.isFinite(value)) total += value;
+                          return `${dataset.label} ${valueText(value)}`;
+                      });
+                      values.push(`${words.stackedBarChartTotal} ${valueText(total)}`);
+                      return `${column}: ${values.join(', ')}`;
+                  })
+                  .join('; '));
 
     const chartData = useMemo<ChartData<'bar'>>(
         () => ({
@@ -134,8 +186,9 @@ export function StackedBarChart({
                 },
                 tooltip: {
                     callbacks: {
+                        // A missing value is still written 0 here, as it always was.
                         label: (ctx: TooltipItem<'bar'>) =>
-                            `${ctx.dataset.label}: ${numberFormatter.format(ctx.parsed.y ?? 0)}${valueSuffix ?? ''}`,
+                            `${ctx.dataset.label}: ${valueText(ctx.parsed.y ?? 0)}`,
                     },
                 },
             },
@@ -149,23 +202,41 @@ export function StackedBarChart({
                     stacked: true,
                     beginAtZero: true,
                     grid: { color: colours?.grid },
-                    ticks: { color: colours?.tick, precision: 0 },
+                    // A tick takes the caller's formatter and no suffix, as the line chart's do;
+                    // with no formatter there is no callback, and chart.js writes its own text.
+                    ticks: formatValue
+                        ? {
+                              color: colours?.tick,
+                              precision: 0,
+                              callback: (value: number | string) => formatValue(Number(value)),
+                          }
+                        : { color: colours?.tick, precision: 0 },
                 },
             },
         }),
-        [numberFormatter, valueSuffix, colours],
+        [formatValue, valueText, colours],
     );
 
     const canvasRef = useChartInstance(chartData, chartOptions);
 
     return (
         <div {...rest} className={cn('h-64 w-full', className)}>
-            {/* The canvas the Vue wrapper renders (probed): an image role with no name, and an
-                empty fallback paragraph. */}
+            {/* The canvas the Vue wrapper renders (probed): an image role, named and described
+                when the chart is given a label or a summary, and an empty fallback paragraph. */}
             {hasDocument ? (
-                <canvas ref={canvasRef} role="img">
+                <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label={label}
+                    aria-describedby={description === undefined ? undefined : summaryId}
+                >
                     <p />
                 </canvas>
+            ) : null}
+            {description !== undefined ? (
+                <span id={summaryId} className="sr-only">
+                    {description}
+                </span>
             ) : null}
         </div>
     );

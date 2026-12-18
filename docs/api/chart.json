@@ -176,6 +176,33 @@
             "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The chart's name, written on the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the computed description, which lists each column's series and total.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -514,6 +541,33 @@
             "required": false,
             "default": null,
             "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chart's name, written on the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed description, which lists each column's series and total.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
             "kind": "prop",
             "source": "brix"
           }

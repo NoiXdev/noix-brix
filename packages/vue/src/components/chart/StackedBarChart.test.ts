@@ -3,9 +3,10 @@ import { Chart } from 'chart.js';
 import { applyTheme } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h, nextTick } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Bar as BarStub } from 'vue-chartjs';
+import { provideUiLabels } from '../../labels';
 import StackedBarChart from './StackedBarChart.vue';
 
 // See BarChart.test.ts: `Bar` is replaced and the colour strings handed to chart.js are asserted.
@@ -242,6 +243,130 @@ describe('StackedBarChart', () => {
             expect(tooltip(wrapper)).toBe('Placed: 1.234');
             expect(asked.length).toBeGreaterThan(0);
             expect(asked.every((locale) => locale === undefined)).toBe(true);
+        });
+    });
+
+    describe('name and description', () => {
+        const WEEKS = {
+            labels: ['Week 1', 'Week 2'],
+            datasets: [
+                { label: 'Brakes', values: [3, 2] },
+                { label: 'Tyres', values: [5, 1] },
+            ],
+            locale: 'en-US',
+        };
+        function canvas(wrapper: ReturnType<typeof mount>): Element {
+            return wrapper.findComponent(BarStub).element as Element;
+        }
+        function described(wrapper: ReturnType<typeof mount>): string | undefined {
+            const id = canvas(wrapper).getAttribute('aria-describedby');
+            if (id === null) return undefined;
+            const target = wrapper.element.querySelector(`[id="${id}"]`);
+            expect(target?.classList.contains('sr-only')).toBe(true);
+            return target?.textContent ?? undefined;
+        }
+
+        it('names the canvas by its label and describes each column with its total', () => {
+            const wrapper = mountChart({ ...WEEKS, label: 'Jobs by week' });
+
+            expect(canvas(wrapper).getAttribute('aria-label')).toBe('Jobs by week');
+            expect(described(wrapper)).toBe(
+                'Week 1: Brakes 3, Tyres 5, Total 8; Week 2: Brakes 2, Tyres 1, Total 3',
+            );
+        });
+
+        it('lets a summary replace the computed description', () => {
+            const named = mountChart({ ...WEEKS, label: 'Jobs by week', summary: 'Two weeks' });
+            expect(described(named)).toBe('Two weeks');
+
+            const unnamed = mountChart({ ...WEEKS, summary: 'Two weeks' });
+            expect(described(unnamed)).toBe('Two weeks');
+            expect(canvas(unnamed).hasAttribute('aria-label')).toBe(false);
+        });
+
+        it('draws no name and no description element when given neither', () => {
+            const wrapper = mountChart(WEEKS);
+
+            expect(wrapper.find('.sr-only').exists()).toBe(false);
+            expect(canvas(wrapper).hasAttribute('aria-label')).toBe(false);
+            expect(canvas(wrapper).hasAttribute('aria-describedby')).toBe(false);
+            // Today's markup, element for element: the one comment is Vue's anchor for the
+            // description it does not draw, and holds nothing a reader or a style can reach.
+            expect(wrapper.element.outerHTML.replace('<!--v-if-->', '')).toBe(
+                '<div class="h-64 w-full"><canvas></canvas></div>',
+            );
+        });
+
+        it('writes a dash for a missing value and leaves it out of the total', () => {
+            const wrapper = mountChart({
+                labels: ['Week 1'],
+                datasets: [
+                    { label: 'Brakes', values: [3] },
+                    { label: 'Tyres', values: [] },
+                ],
+                locale: 'en-US',
+                valueSuffix: ' h',
+                label: 'Hours by week',
+            });
+
+            expect(described(wrapper)).toBe('Week 1: Brakes 3 h, Tyres –, Total 3 h');
+        });
+
+        it("takes the total's word from the label contract", () => {
+            const host = defineComponent({
+                setup() {
+                    provideUiLabels({ stackedBarChartTotal: 'Sum' });
+                    return () => h(StackedBarChart, { ...WEEKS, label: 'Jobs by week' });
+                },
+            });
+            const wrapper = mount(host);
+            mounted.push(wrapper);
+
+            expect(described(wrapper)).toBe(
+                'Week 1: Brakes 3, Tyres 5, Sum 8; Week 2: Brakes 2, Tyres 1, Sum 3',
+            );
+        });
+    });
+
+    describe('formatValue', () => {
+        const euros = (value: number): string => `€${value.toFixed(2)}`;
+        type Ticks = {
+            ticks: { precision?: number; callback?: (value: number | string) => string };
+        };
+
+        it("keeps today's one-segment tooltip by default", () => {
+            const options = chartOptions(mountChart({ labels: ['Week 1'], datasets: series(2) }));
+
+            expect(options).not.toHaveProperty('interaction');
+            expect(options.plugins?.tooltip?.callbacks).not.toHaveProperty('footer');
+        });
+
+        it('writes a value with formatValue on the y ticks and in a segment tooltip', () => {
+            const options = chartOptions(
+                mountChart({
+                    labels: ['Week 1'],
+                    datasets: series(1),
+                    formatValue: euros,
+                    valueSuffix: ' net',
+                }),
+            );
+            const label = options.plugins?.tooltip?.callbacks?.label;
+
+            expect(
+                label?.call(
+                    {} as never,
+                    { dataset: { label: 'Brakes' }, parsed: { y: 8 } } as never,
+                ),
+            ).toBe('Brakes: €8.00 net');
+            expect((options.scales?.y as Ticks).ticks.callback?.(8)).toBe('€8.00');
+            expect((options.scales?.y as Ticks).ticks.precision).toBe(0);
+        });
+
+        it("keeps chart.js's own tick text and precision when no formatValue is given", () => {
+            const options = chartOptions(mountChart({ labels: ['Week 1'], datasets: series(1) }));
+
+            expect((options.scales?.y as Ticks).ticks).toEqual({ color: '#666666', precision: 0 });
+            expect((options.scales?.x as Ticks).ticks).not.toHaveProperty('callback');
         });
     });
 
