@@ -4724,8 +4724,10 @@ string is new, `CALENDAR_DAY_ALL` (`auto-rows-[20px]`), and the touch rule gains
   one line, cut with an ellipsis, as before. A bar piece that draws no title draws no slot. The
   scope is `{ event, view, day, kind }` (`CalendarEventScope`, `CalendarEventKind`), `kind` being
   the element's `data-kind`. The Vue calendar hands the slot to every event as one function for
-  its life, so a change to one event does not draw the others again; the React calendar hands
-  `eventContent` on as given, and an inline function draws every event again.
+  its life, so a change to one event does not draw the others again under a compiled template's
+  stable slot; when the slot's function is replaced (a `v-if` between two templates, a render
+  function's closure) every event draws it again. The React calendar hands `eventContent` on as
+  given, and an inline function or element draws every event again.
 - **`eventLabel`** is given the event, the day its piece is drawn on and the name the calendar
   builds, and returns that element's name in every view and in the "+n more" list. An empty or
   non-string result keeps the built name; the day's own name is unchanged.

@@ -5364,8 +5364,8 @@ never read as saying anything about the scripts.
   anchor or as the door's component, and a month day with `showAllEvents`, are read from the class
   strings and the suites in jsdom; the bars' pieces lining up across a day that grew, and the
   touch size's 2.125rem implicit rows, are unseen.
-- **Space does not follow a linked event**, as it does not follow any link; Enter does. A linked
-  event's Space was a press while it was a button.
+- **Space on a linked event scrolls the page** (or the week's hours), as it does on any link; it
+  does not follow it, Enter does. A linked event's Space was a press while it was a button.
 - **What `event-content` draws is not read.** The name stays the one the calendar builds, unless
   `eventLabel` extends it; a caller who shows words in the slot and does not give them to
   `eventLabel` fails WCAG 2.5.3, and nothing can check it.
@@ -5375,13 +5375,27 @@ never read as saying anything about the scripts.
   of a day is in its cell, so a month of crowded days can be taller than a screen.
 - **An empty `event-content` differs between the packages.** A Vue slot that renders nothing draws
   an empty title; a React `eventContent` that returns `null` or `undefined` draws the title.
-- **The Vue `event-content` is handed on as one function for the calendar's life**, so an event
-  that did not change is drawn again only when the slot reads reactive state that changes. A slot
-  that reads plain, non-reactive data the caller changed shows the old content on an unchanged
-  event until the event itself, or reactive state it reads, changes.
+- **The Vue `event-content` is handed on as one function for the calendar's life**, so a change to
+  one event draws no other again. The cases where the slot's function is replaced while an event is
+  unchanged (two `#event-content` templates switched with `v-if` / `v-else`, a render function or
+  JSX caller whose slot closes over a value read in its own render, a slot that reads a `v-for`
+  item or an outer scoped slot's value when that object is replaced) would keep the old content on
+  every unchanged month row, bar piece and week block; the calendar notes the slot's function in
+  `onBeforeUpdate` and draws every event's content again when it changed (a case in the Vue
+  suite). What stays: a plain, non-reactive value the slot reads, changed in place with no new
+  slot function and no reactive change, shows only where an event is drawn again. A slot that is
+  not compiled stable (a render function's, the mounting library's) is a new function on every
+  render of its parent, so there every event's content, not its button, is drawn again each time.
 - **An inline React `eventContent` draws every event again** on each render of the calendar,
-  because it is a new prop for every memoised event; `useCallback` or a module function keeps
-  them. Both the prop's docblock and the family's render suite say so.
+  function or element alike, because it is a new prop for every memoised event; `useCallback`,
+  `useMemo` or a module value keeps them. Both the prop's docblock and the family's render suite
+  say so.
+- **`eventHref` writes the address as given** (inherited from the link door, ADR 0029): an address
+  with an unsafe scheme is not refused. React 19 blocks a `javascript:` address itself and Vue
+  does not; refusing them belongs in the door, for every link family at once.
+- **Under a real `RouterLink` the anchor's classes are the button's plus the router's**
+  (`router-link-active`, `router-link-exact-active`, and `aria-current="page"` on the current
+  route), as on every link family's rows.
 - **The React door is regression-proven** (fix wave, 2026-12-10): with `CalendarView` exported
   from the React barrel only, a whole `pnpm proof` run passed every Vue step, the React application
   and the core-only build, and failed at the React bare application's graph check, which named
