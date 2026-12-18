@@ -505,6 +505,9 @@ export function RichEditor({
     // Set when they failed over a value the plain schema would flatten: nothing edits it.
     const [locked, setLocked] = useState(false);
     const tablesOn = tables && runtime !== undefined;
+    // The toolbar's "Field" menu, once the run time has arrived.
+    const fieldsMenuOn =
+        mergeFields !== undefined && mergeFields.menu !== false && runtime !== undefined;
     // Nothing edits the text: the presets' failure locked it, or the caller made it read-only.
     const held = locked || readonly;
     // The placeholder, or nothing for none and for an empty string.
@@ -910,14 +913,14 @@ export function RichEditor({
             {/* The hairline and the separators stay on `--input`, as the mockup draws them: they
                 divide two areas inside one box, which is decoration, while the box's own edge is
                 an indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. */}
-            {groups.length > 0 || actions.length > 0 || tablesOn ? (
+            {groups.length > 0 || actions.length > 0 || tablesOn || fieldsMenuOn ? (
                 <div
                     role="group"
                     aria-label={labels.editorToolbar}
                     data-testid="rich-editor-toolbar"
                     className={cn(
                         'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
-                        (wraps || tablesOn) && 'flex-wrap',
+                        (wraps || tablesOn || fieldsMenuOn) && 'flex-wrap',
                     )}
                 >
                     {groups.map((group, index) => (
@@ -996,7 +999,20 @@ export function RichEditor({
                             />
                         </>
                     ) : null}
-                    {(groups.length > 0 || tablesOn) && actions.length > 0 ? (
+                    {fieldsMenuOn && runtime !== undefined ? (
+                        <>
+                            {groups.length > 0 || tablesOn ? (
+                                <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
+                            ) : null}
+                            <runtime.RichEditorFieldMenu
+                                editor={held ? null : editor}
+                                fields={usable(mergeFieldsProp?.fields ?? [])}
+                                toolClass={TOOL_CLASS}
+                                onInserted={(field) => announceField(field.token, true)}
+                            />
+                        </>
+                    ) : null}
+                    {(groups.length > 0 || tablesOn || fieldsMenuOn) && actions.length > 0 ? (
                         <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
                     ) : null}
                     {actions.map((action) => {

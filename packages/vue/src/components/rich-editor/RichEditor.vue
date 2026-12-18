@@ -496,6 +496,10 @@ let refreshFields: (() => void) | undefined;
 const runtime = shallowRef<PresetRuntime | undefined>();
 /** Whether the table menu is drawn: given, and its run time has arrived. */
 const tablesOn = computed(() => tables && runtime.value !== undefined);
+// The toolbar's "Field" menu, once the run time has arrived.
+const fieldsMenuOn = computed(
+    () => mergeFields !== undefined && mergeFields.menu !== false && runtime.value !== undefined,
+);
 
 /** What the polite region says: a mention count, an upload's start, failure and success. */
 const announcement = ref('');
@@ -915,14 +919,14 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
              divide two areas inside one box, which is decoration, while the box's own edge is an
              indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. -->
         <div
-            v-if="groups.length > 0 || actions.length > 0 || tablesOn"
+            v-if="groups.length > 0 || actions.length > 0 || tablesOn || fieldsMenuOn"
             role="group"
             :aria-label="labels.editorToolbar"
             data-testid="rich-editor-toolbar"
             :class="
                 cn(
                     'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
-                    (wraps || tablesOn) && 'flex-wrap',
+                    (wraps || tablesOn || fieldsMenuOn) && 'flex-wrap',
                 )
             "
         >
@@ -979,8 +983,22 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                     :tool-class="TOOL_CLASS"
                 />
             </template>
+            <template v-if="fieldsMenuOn && runtime">
+                <span
+                    v-if="groups.length > 0 || tablesOn"
+                    aria-hidden="true"
+                    class="bg-input mx-1 h-4 w-px"
+                />
+                <component
+                    :is="runtime.RichEditorFieldMenu"
+                    :editor="held ? undefined : editor"
+                    :fields="fieldList()"
+                    :tool-class="TOOL_CLASS"
+                    @inserted="(field: MergeField) => announceField(field.token, true)"
+                />
+            </template>
             <span
-                v-if="(groups.length > 0 || tablesOn) && actions.length > 0"
+                v-if="(groups.length > 0 || tablesOn || fieldsMenuOn) && actions.length > 0"
                 aria-hidden="true"
                 class="bg-input mx-1 h-4 w-px"
             />

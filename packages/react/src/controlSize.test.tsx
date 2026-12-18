@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { RichEditorFieldMenu } from './components/rich-editor/RichEditorFieldMenu';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
 import { CalendarView, type CalendarEvent } from './components/calendar-view';
@@ -2318,5 +2319,37 @@ describe('the touch size reaches the task list', () => {
     });
     it("the tray's trigger, and none of its parts", () => {
         expectTaskTrayTrigger(touch(<TaskTray items={TASKS} />));
+    });
+});
+
+describe('the touch size reaches the rich editor', () => {
+    it("the Field menu's trigger and its rows, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            // A stand-in for the running editor: closing the menu hands it the focus, and nothing else.
+            const editor = { isDestroyed: false, commands: { focus: () => true } } as unknown;
+            const { container } = render(
+                <RichEditorFieldMenu
+                    editor={editor as never}
+                    fields={[{ token: 'bike', label: 'Bike', group: 'Job' }]}
+                    toolClass=""
+                    onInserted={() => undefined}
+                />,
+            );
+            const button = one(container, '[data-testid="rich-editor-fields"]');
+            expect(button.getAttribute('data-slot')).toBe('button');
+            expect(declared(button)).toEqual(
+                new Set(['min-height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
+            );
+            fireEvent.pointerDown(button, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+            await waitFor(() =>
+                expect(
+                    document.body.querySelector('[data-testid="rich-editor-fields-menu"]'),
+                ).not.toBeNull(),
+            );
+            const menu = one(document.body, '[data-testid="rich-editor-fields-menu"]');
+            expect(declared(one(menu, '[data-slot="menu-item"]'))).toEqual(
+                new Set(['min-height', 'font-size']),
+            );
+        });
     });
 });

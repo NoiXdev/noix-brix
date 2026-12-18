@@ -49,6 +49,7 @@ export { createUploadController } from './richEditorUpload';
 export { prepareMergeFields } from './mergeFieldRuntime';
 export { default as RichEditorMentionList } from './RichEditorMentionList.vue';
 export { default as RichEditorTableMenu } from './RichEditorTableMenu.vue';
+export { default as RichEditorFieldMenu } from './RichEditorFieldMenu.vue';
 
 /** What `loadPresets` builds from. */
 export interface PresetInputs {

@@ -49,6 +49,7 @@ export { createUploadController } from './richEditorUpload';
 export { prepareMergeFields } from './mergeFieldRuntime';
 export { RichEditorMentionList } from './RichEditorMentionList';
 export { RichEditorTableMenu } from './RichEditorTableMenu';
+export { RichEditorFieldMenu } from './RichEditorFieldMenu';
 
 /** What `loadPresets` builds from. */
 export interface PresetInputs {
