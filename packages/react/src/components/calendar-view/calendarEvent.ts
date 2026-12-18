@@ -29,11 +29,22 @@ export interface CalendarEvent {
 /** The three views. */
 export type CalendarViewName = 'month' | 'week' | 'agenda';
 
-/** What `range-change` reports: the view and its first and last day. */
+/** How the view is drawn: by itself (`auto`), always as month, week or agenda, or always compact. */
+export type CalendarLayout = 'auto' | 'full' | 'compact';
+
+/** The layout drawn, as `range-change` reports it. */
+export type CalendarLayoutName = 'full' | 'compact';
+
+/** What `range-change` reports: the view, its first and last day, and the layout drawn. */
 export interface CalendarRange {
     view: CalendarViewName;
     start: string;
     end: string;
+    /**
+     * The layout drawn; the component always sets it. `compact`: `start` and `end` are the
+     * strip's week. Optional in the type only, so a value a caller builds without it still checks.
+     */
+    layout?: CalendarLayoutName;
 }
 
 /**

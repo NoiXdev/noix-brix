@@ -18,6 +18,7 @@ import {
     isoWeek,
     zonedDay,
     zonedMinutes,
+    type BreakpointName,
     type CalendarDayPiece,
     type CalendarText,
     type WeekStart,
@@ -26,12 +27,14 @@ import {
     memo,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
     type ComponentPropsWithRef,
     type CSSProperties,
     type ElementType,
+    type FocusEvent,
     type KeyboardEvent,
     type MouseEvent,
     type ReactNode,
@@ -41,6 +44,7 @@ import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -50,10 +54,15 @@ import { EmptyState } from '../empty-state';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
+import { CalendarDayList } from './CalendarDayList';
+import { CalendarStrip } from './CalendarStrip';
 import type {
+    CalendarDayListRow,
     CalendarEvent,
     CalendarEventScope,
+    CalendarLayout,
     CalendarRange,
+    CalendarStripDay,
     CalendarViewName,
 } from './calendarEvent';
 import {
@@ -166,7 +175,7 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     titleAs?: Heading;
     /** Called when the reader presses an event, or Enter or Space on it, with the caller's own object. */
     onEventOpen?: (event: CalendarEvent) => void;
-    /** Called with a day on Enter; the day takes Enter only when this is given. */
+    /** Called with a day on Enter; the day takes Enter only when this is given. Never in the compact presentation. */
     onDayOpen?: (day: string) => void;
     /**
      * The end of an agenda row, inside its button: a node, or a function of the event. The row's
@@ -207,6 +216,19 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * the link door; the consumer cancels the event and routes. A modified press is the browser's.
      */
     onNavigate?: LinkNavigate;
+    /**
+     * How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full`
+     * is always the month, the week or the agenda, and `compact` is always the week strip over the
+     * chosen day's list. Under `auto` a render reads the viewport at once; a server, where there
+     * is none, and the hydration of its markup draw full, and the view turns compact after that.
+     */
+    layout?: CalendarLayout;
+    /**
+     * Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it,
+     * or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'`
+     * is compact under 500px). A name that is not a breakpoint throws.
+     */
+    compactBelow?: BreakpointName | string;
 };
 
 type EventContent = CalendarViewProps['eventContent'];
@@ -532,6 +554,23 @@ function ListRow({
  * middle of a longer event reads as all day; an end at the next midnight is written 24:00. A
  * consumer's `ref` and props land on the root.
  *
+ * The compact presentation is for a phone: the toolbar without the view switch, titled by the
+ * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
+ * draws it below `compactBelow` (narrower than 640px by default), `"compact"` always and `"full"`
+ * never. `date` is the chosen day; Previous and Next move it a week, onto the same weekday, and the
+ * status line says the week. The strip is seven buttons in one tab stop: the arrows move in the
+ * reading direction and stop at the week's ends, Home and End go to them, Enter or Space (or a
+ * press) chooses the day, and PageUp and PageDown turn the week. A day shows a dot for each of its
+ * first three events and its name counts them all. The list prints each event's part of the day as
+ * the agenda does, in two-line rows with `eventStatus` at the end; Escape on a row returns to the
+ * chosen day. `onViewChange` and `onDayOpen` are never called in it, and `onRangeChange` reports
+ * the strip's week with `layout: 'compact'`. With `auto` a client render reads the viewport at
+ * once, while a hydrated page draws full until it has hydrated, so such a phone hears
+ * `onRangeChange` twice (a caller who knows the device passes `layout="compact"` and hears it
+ * once). Crossing between the two keeps the
+ * reader's place: focus inside the view goes to the same event if it is drawn, else to the chosen
+ * day.
+ *
  * `eventContent` takes the place of an event's title wherever it is drawn, inside the title's own
  * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
  * `status`), so what it draws is not read: give `eventLabel` the words it adds, and put nothing
@@ -562,6 +601,8 @@ export function CalendarView({
     eventLabel,
     eventHref,
     onNavigate,
+    layout = 'auto',
+    compactBelow = 'sm',
     className,
     ...rest
 }: CalendarViewProps) {
@@ -662,40 +703,61 @@ export function CalendarView({
                 "It draws today instead. Give a day as 'YYYY-MM-DD'.",
         );
     });
+    // --- the layout -----------------------------------------------------------------------------
+    // Whether the viewport is at `compactBelow` or wider; true in the first client render.
+    const wide = useBreakpoint(compactBelow, { initial: true });
+    const compact = layout === 'compact' || (layout !== 'full' && !wide);
+
+    /** What the status line says of a range: the week in the compact presentation, else the title. */
+    const announcedFor = (nextView: CalendarViewName, nextDate: string) =>
+        text.title(compact ? 'week' : nextView, nextDate, weekStartDay);
+
     const [sayAgain, setSayAgain] = useState(0);
     const askView = (next: string) => {
-        awaited.current = text.title(next as CalendarViewName, date, weekStartDay);
+        awaited.current = announcedFor(next as CalendarViewName, date);
         setSayAgain((n) => n + 1);
         setView(next as CalendarViewName);
     };
     const askDate = (next: string) => {
-        awaited.current = text.title(view, next, weekStartDay);
+        awaited.current = announcedFor(view, next);
         setSayAgain((n) => n + 1);
         setDate(next);
     };
+    /** A day chosen in the strip: the date model and nothing said, since the pressed day says it. */
+    const chooseDay = (next: string) => setDate(next);
 
     const range = calendarRange(view, date, weekStartDay);
-    const title = text.title(view, date, weekStartDay);
+    /** The strip's week in the compact presentation. */
+    const stripRange = calendarRange('week', date, weekStartDay);
+    /** The range drawn: the strip's week in the compact presentation, the view's otherwise. */
+    const shownRange = compact ? stripRange : range;
+    const title = text.title(compact ? 'month' : view, date, weekStartDay);
+    const announced = announcedFor(view, date);
 
     const latestRange = useRef(onRangeChange);
     useEffect(() => {
         latestRange.current = onRangeChange;
     });
     useEffect(() => {
-        latestRange.current?.({ view, start: range.start, end: range.end });
-    }, [view, range.start, range.end]);
+        latestRange.current?.({
+            view,
+            start: shownRange.start,
+            end: shownRange.end,
+            layout: compact ? 'compact' : 'full',
+        });
+    }, [view, compact, shownRange.start, shownRange.end]);
 
     const shownTitle = useRef<string | null>(null);
     useEffect(() => {
         const first = shownTitle.current === null;
-        const changed = shownTitle.current !== title;
-        shownTitle.current = title;
+        const changed = shownTitle.current !== announced;
+        shownTitle.current = announced;
         // A request is said once the title it asks for is drawn, however late the parent answers.
-        if ((!first && changed) || (awaited.current !== null && title === awaited.current)) {
+        if ((!first && changed) || (awaited.current !== null && announced === awaited.current)) {
             awaited.current = null;
-            say(title);
+            say(announced);
         }
-    }, [title, sayAgain, say]);
+    }, [announced, sayAgain, say]);
 
     // --- the active day --------------------------------------------------------------------------
     const inRange = (day: string) => day >= range.start && day <= range.end;
@@ -704,6 +766,13 @@ export function CalendarView({
         return view === 'month' ? `${date.slice(0, 7)}-01` : range.start;
     };
     const [activeOwn, setActive] = useState<string>(startDay);
+    // Crossing from compact to full makes the chosen day the active one, while rendering (React's
+    // pattern for state that follows a prop).
+    const [activeFor, setActiveFor] = useState(compact);
+    if (activeFor !== compact) {
+        setActiveFor(compact);
+        if (!compact) setActive(date);
+    }
     const activeDay = inRange(activeOwn) ? activeOwn : startDay();
 
     const gridRef = useRef<HTMLDivElement>(null);
@@ -778,19 +847,22 @@ export function CalendarView({
         setActive(today);
         if (date === today) {
             // Nothing to move: the range is drawn already, and the reader still hears where it is.
-            say(title);
+            say(announced);
             return;
         }
         askDate(today);
     };
     const goBy = (n: number) => {
         focusWanted.current = null;
-        askDate(calendarStep(view, date, n));
+        askDate(calendarStep(compact ? 'week' : view, date, n));
     };
 
     const previousLabel =
-        view === 'month' ? labels.calendarViewPreviousMonth : labels.calendarViewPreviousWeek;
-    const nextLabel = view === 'month' ? labels.calendarViewNextMonth : labels.calendarViewNextWeek;
+        view === 'month' && !compact
+            ? labels.calendarViewPreviousMonth
+            : labels.calendarViewPreviousWeek;
+    const nextLabel =
+        view === 'month' && !compact ? labels.calendarViewNextMonth : labels.calendarViewNextWeek;
     const viewOptions = [
         { value: 'month', label: labels.calendarViewMonth },
         { value: 'week', label: labels.calendarViewWeek },
@@ -908,7 +980,7 @@ export function CalendarView({
         if (minutes >= firstHour * 60 && minutes <= lastHour * 60) nowTop = hourPx(minutes);
     }
     const Title = titleAs;
-    const SubHeading = `h${Math.min(6, Number(titleAs.slice(1)) + 1)}` as Heading;
+    const SubHeading = `h${Math.min(6, Number(titleAs.slice(1)) + 1)}` as Exclude<Heading, 'h1'>;
 
     // --- the "+n more" panels ---------------------------------------------------------------------------
     const [openMore, setOpenMore] = useState<string | null>(null);
@@ -926,11 +998,124 @@ export function CalendarView({
     const statusOf = (event: CalendarEvent): ReactNode =>
         typeof eventStatus === 'function' ? eventStatus({ event }) : eventStatus;
 
+    // --- the compact presentation --------------------------------------------------------------
+    const stripStart = stripRange.start;
+    // The strip's days, each with its part of every event that touches it; read once per week.
+    const stripPieces = useMemo(
+        () =>
+            compact
+                ? Array.from({ length: 7 }, (_, i) => addDays(stripStart, i)).map((day) => ({
+                      day,
+                      pieces: calendarDayPieces(day, events, zone),
+                  }))
+                : [],
+        [compact, stripStart, events, zone],
+    );
+    /** A tone's name, its dot class and, for a tone that owns one, its style. */
+    const dotOf = (event: CalendarEvent) => {
+        const tone = toneParts(event.tone);
+        return {
+            name: tone.name,
+            dot: tone.dot,
+            style: ownsStyle(tone.name) ? (tone.style as Record<string, string>) : undefined,
+        };
+    };
+    const stripDays: CalendarStripDay[] = stripPieces.map(({ day, pieces }) => ({
+        day,
+        weekday: text.weekday(day),
+        number: text.dayNumber(day),
+        name: dayName(day, pieces.length),
+        today: day === today,
+        chosen: day === date,
+        dots: pieces.slice(0, 3).map((piece) => {
+            const { dot, style } = dotOf(piece.event);
+            return { key: String(piece.event.id), dot, style };
+        }),
+    }));
+    const dayRows: CalendarDayListRow[] = (
+        stripPieces.find((entry) => entry.day === date)?.pieces ?? []
+    ).map((piece) => {
+        const { name, dot, style } = dotOf(piece.event);
+        return {
+            key: String(piece.event.id),
+            event: piece.event,
+            name: eventName(piece.event, date, piece),
+            time: calendarPieceTime(piece, text, allDay),
+            tone: name,
+            dot,
+            style,
+        };
+    });
+    const EmptyTitleAs = `h${Math.min(6, Number(SubHeading.slice(1)) + 1)}` as Exclude<
+        Heading,
+        'h1'
+    >;
+
+    // Crossing between compact and full keeps the reader's place. Focus is tracked on the inner
+    // containers (never the root, where a consumer's handlers land): whether it is inside the
+    // view, and on which event. Focus that was inside and is no longer on the page goes to the
+    // same event, when the new presentation draws it, or to the active day.
+    const place = useRef<{ inside: boolean; event: string | null; root: HTMLElement | null }>({
+        inside: false,
+        event: null,
+        root: null,
+    });
+    const trackFocus = (event: FocusEvent<HTMLElement>) => {
+        const target = event.target as HTMLElement;
+        place.current = {
+            inside: true,
+            event:
+                target.closest('[data-slot="calendar-view-event"]')?.getAttribute('data-event') ??
+                null,
+            root: event.currentTarget.closest<HTMLElement>('[data-slot="calendar-view"]'),
+        };
+    };
+    const trackBlur = (event: FocusEvent<HTMLElement>) => {
+        const root = place.current.root;
+        const next = event.relatedTarget as Node | null;
+        if (next !== null) {
+            if (!root?.contains(next)) place.current.inside = false;
+            return;
+        }
+        // No next element: the reader left the page's controls, or the element was taken out of
+        // the page by a crossing, which refocuses before this check runs.
+        setTimeout(() => {
+            const holder = document.activeElement;
+            if (!holder || !root?.contains(holder)) place.current.inside = false;
+        }, 0);
+    };
+    const drawnCompact = useRef(compact);
+    useLayoutEffect(() => {
+        if (drawnCompact.current === compact) return;
+        drawnCompact.current = compact;
+        const { inside, event, root } = place.current;
+        if (!inside || !root?.isConnected) return;
+        const holder = document.activeElement;
+        if (holder && holder !== document.body && root.contains(holder)) return;
+        const same =
+            event === null
+                ? undefined
+                : [...root.querySelectorAll<HTMLElement>('[data-slot="calendar-view-event"]')].find(
+                      (element) => element.getAttribute('data-event') === event,
+                  );
+        const day = compact
+            ? root.querySelector<HTMLElement>(
+                  '[data-slot="calendar-view-strip-day"][aria-pressed="true"]',
+              )
+            : view === 'agenda'
+              ? root.querySelector<HTMLElement>('[data-slot="calendar-view-event"]')
+              : root.querySelector<HTMLElement>(
+                    `[data-slot="calendar-view-day"][data-day="${date}"]`,
+                );
+        (same ?? day)?.focus();
+    }, [compact, date, view]);
+
     return (
         <div
             {...rest}
             data-slot="calendar-view"
             data-view={view}
+            data-layout={compact ? 'compact' : 'full'}
             className={cn(CALENDAR_ROOT, className)}
         >
             <div data-slot="calendar-view-toolbar" className={CALENDAR_TOOLBAR}>
@@ -958,24 +1143,50 @@ export function CalendarView({
                 <Title data-slot="calendar-view-title" className={CALENDAR_TITLE}>
                     {title}
                 </Title>
-                {weekNumbers && view !== 'month' ? (
+                {weekNumbers && (compact || view !== 'month') ? (
                     <span className={CALENDAR_TITLE_WEEK}>
                         {formatLabel(labels.calendarViewWeekNumber, {
-                            n: isoWeek(addDays(range.start, 3)),
+                            n: isoWeek(addDays(shownRange.start, 3)),
                         })}
                     </span>
                 ) : null}
-                <SegmentedChoice
-                    className={CALENDAR_SWITCH}
-                    value={view}
-                    options={viewOptions}
-                    groupLabel={labels.calendarViewViews}
-                    testidPrefix="calendar-view-switch"
-                    onValueChange={askView}
-                />
+                {compact ? null : (
+                    <SegmentedChoice
+                        className={CALENDAR_SWITCH}
+                        value={view}
+                        options={viewOptions}
+                        groupLabel={labels.calendarViewViews}
+                        testidPrefix="calendar-view-switch"
+                        onValueChange={askView}
+                    />
+                )}
             </div>
 
-            {view === 'month' ? (
+            {compact ? (
+                <div className={CALENDAR_BOX} onFocus={trackFocus} onBlur={trackBlur}>
+                    <CalendarStrip
+                        label={text.title('week', date, weekStartDay)}
+                        days={stripDays}
+                        onChoose={chooseDay}
+                        onPage={(n) => askDate(calendarStep('week', date, n))}
+                    />
+                    <CalendarDayList
+                        day={date}
+                        heading={text.dayName(date)}
+                        today={date === today}
+                        todayLabel={labels.calendarViewTodayLabel}
+                        headingAs={SubHeading}
+                        emptyTitleAs={EmptyTitleAs}
+                        rows={dayRows}
+                        emptyTitle={labels.calendarViewEmptyTitle}
+                        emptyText={formatLabel(labels.calendarViewEmptyDay, {
+                            day: text.dayName(date),
+                        })}
+                        eventStatus={eventStatus}
+                        onOpen={openEvent}
+                    />
+                </div>
+            ) : view === 'month' ? (
                 <div
                     ref={gridRef}
                     role="grid"
@@ -983,6 +1194,8 @@ export function CalendarView({
                     aria-label={title}
                     className={CALENDAR_BOX}
                     onKeyDown={onGridKeyDown}
+                    onFocus={trackFocus}
+                    onBlur={trackBlur}
                 >
                     <div
                         role="row"
@@ -1152,7 +1365,7 @@ export function CalendarView({
                     ))}
                 </div>
             ) : view === 'week' && week ? (
-                <div className={CALENDAR_BOX}>
+                <div className={CALENDAR_BOX} onFocus={trackFocus} onBlur={trackBlur}>
                     <div className={CALENDAR_WEEK_SCROLL}>
                         <div aria-hidden="true" className={CALENDAR_HOURS}>
                             <div
@@ -1339,7 +1552,7 @@ export function CalendarView({
                     </div>
                 </div>
             ) : view === 'agenda' ? (
-                <div className={CALENDAR_AGENDA}>
+                <div className={CALENDAR_AGENDA} onFocus={trackFocus} onBlur={trackBlur}>
                     {agenda.length === 0 ? (
                         <EmptyState
                             title={labels.calendarViewEmptyTitle}

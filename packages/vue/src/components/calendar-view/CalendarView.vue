@@ -19,6 +19,7 @@ import {
     isoWeek,
     zonedDay,
     zonedMinutes,
+    type BreakpointName,
     type CalendarDayPiece,
     type WeekStart,
 } from '@noix-dev/brix-core';
@@ -43,6 +44,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { useAnchorDoor } from '../../lib/routerLink';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -52,11 +54,16 @@ import { EmptyState } from '../empty-state';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
+import CalendarDayList from './CalendarDayList.vue';
 import CalendarEventButton from './CalendarEventButton.vue';
+import CalendarStrip from './CalendarStrip.vue';
 import type {
+    CalendarDayListRow,
     CalendarEvent,
     CalendarEventScope,
+    CalendarLayout,
     CalendarRange,
+    CalendarStripDay,
     CalendarViewName,
 } from './calendarEvent';
 import {
@@ -180,6 +187,22 @@ declare const process: { env: { NODE_ENV?: string } };
  * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
  * in it.
  *
+ * The compact presentation is for a phone: the toolbar without the view switch, titled by the
+ * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
+ * draws it below `compactBelow` (narrower than 640px by default), `"compact"` always and `"full"`
+ * never. `date` is the chosen day; Previous and Next move it a week, onto the same weekday, and the
+ * status line says the week. The strip is seven buttons in one tab stop: the arrows move in the
+ * reading direction and stop at the week's ends, Home and End go to them, Enter or Space (or a
+ * press) chooses the day, and PageUp and PageDown turn the week. A day shows a dot for each of its
+ * first three events and its name counts them all. The list prints each event's part of the day as
+ * the agenda does, in two-line rows with the `event-status` slot at the end; Escape on a row
+ * returns to the chosen day. `update:view` and `day-open` are never emitted in it, and
+ * `range-change` reports the strip's week with `layout: 'compact'`. With `layout="compact"` a
+ * server renders it; with `auto` the server and the first client frame draw full and the view
+ * turns compact on mount, so a phone hears `range-change` twice (a caller who knows the device
+ * passes `layout="compact"` and hears it once). Crossing between the two keeps the reader's place:
+ * focus inside the view goes to the same event if it is drawn, else to the chosen day.
+ *
  * `event-content` takes the place of an event's title wherever it is drawn, inside the title's own
  * box: one line, cut with an ellipsis. The event's name is still built from the event (time, title,
  * `status`), so what the slot draws is not read: give `eventLabel` the words it adds, and put
@@ -226,6 +249,10 @@ const props = withDefaults(
             showAllEvents?: boolean;
             /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
             eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
+            /** How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks. */
+            layout?: CalendarLayout;
+            /** Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it, or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'` is compact under 500px). A name that is not a breakpoint throws. */
+            compactBelow?: BreakpointName | string;
             /** Makes an event a link: an in-app path (one leading `/`) goes to the application's link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's. Its look, its place in the Tab order and Escape are the button's. `''` and `undefined` are no link. */
             eventHref?: (event: CalendarEvent) => string | undefined;
         } & /* @vue-ignore */ ElementPassThrough
@@ -243,6 +270,8 @@ const props = withDefaults(
         showAllEvents: false,
         eventLabel: undefined,
         eventHref: undefined,
+        layout: 'auto',
+        compactBelow: 'sm',
     },
 );
 
@@ -251,7 +280,7 @@ const emit = defineEmits<{
     'update:view': [view: CalendarViewName];
     /** The day the reader asked for, any day of the range to show. */
     'update:date': [date: string];
-    /** The view's first and last day, on mount and whenever view or date changes. */
+    /** The view's first and last day and the layout drawn, on mount and whenever any of them changes; the strip's week in the compact presentation. */
     'range-change': [range: CalendarRange];
     /** The reader pressed an event, or Enter or Space on it; the caller's own event object. */
     'event-open': [event: CalendarEvent];
@@ -382,18 +411,46 @@ function askDate(next: string): void {
     emit('update:date', next);
     announceSoon(view.value, next);
 }
+/** A day chosen in the strip: the date model and nothing said, since the pressed day says it. */
+function chooseDay(next: string): void {
+    ownDate.value = next;
+    emit('update:date', next);
+}
 
 const range = computed(() => calendarRange(view.value, date.value, weekStartDay.value));
 
+// --- the layout ----------------------------------------------------------------------------------
+
+// Whether the viewport is at `compactBelow` or wider; true on the server and in the first client
+// frame, so that a server's markup and the hydrating client agree.
+const wide = useBreakpoint(() => props.compactBelow, { initial: true });
+const compact = computed(
+    () => props.layout === 'compact' || (props.layout !== 'full' && !wide.value),
+);
+/** The strip's week in the compact presentation. */
+const stripRange = computed(() => calendarRange('week', date.value, weekStartDay.value));
+/** The range drawn: the strip's week in the compact presentation, the view's otherwise. */
+const shownRange = computed(() => (compact.value ? stripRange.value : range.value));
+
 watch(
-    () => [view.value, range.value.start, range.value.end] as const,
-    ([v, start, end]) => emit('range-change', { view: v, start, end }),
+    () => [view.value, compact.value, shownRange.value.start, shownRange.value.end] as const,
+    ([v, isCompact, start, end]) =>
+        emit('range-change', { view: v, start, end, layout: isCompact ? 'compact' : 'full' }),
     { immediate: true },
 );
 
 // --- the status line ---------------------------------------------------------------------------
 
-const title = computed(() => text.value.title(view.value, date.value, weekStartDay.value));
+const title = computed(() =>
+    text.value.title(compact.value ? 'month' : view.value, date.value, weekStartDay.value),
+);
+/** What the status line says of a range: the week in the compact presentation, else the title. */
+function announcedFor(nextView: CalendarViewName, nextDate: string): string {
+    return compact.value
+        ? text.value.title('week', nextDate, weekStartDay.value)
+        : text.value.title(nextView, nextDate, weekStartDay.value);
+}
+const announced = computed(() => announcedFor(view.value, date.value));
 const status = ref('');
 /** The title the reader's last request will draw, until it is drawn and said. */
 let awaited: string | null = null;
@@ -408,16 +465,16 @@ function say(words: string): void {
  * else when the title changes to it, however late the parent answers.
  */
 function announceSoon(nextView: CalendarViewName, nextDate: string): void {
-    awaited = text.value.title(nextView, nextDate, weekStartDay.value);
+    awaited = announcedFor(nextView, nextDate);
     void nextTick(() => {
-        if (awaited !== null && title.value === awaited) {
+        if (awaited !== null && announced.value === awaited) {
             awaited = null;
-            say(title.value);
+            say(announced.value);
         }
     });
 }
 
-watch(title, (next) => {
+watch(announced, (next) => {
     awaited = null;
     say(next);
 });
@@ -532,7 +589,7 @@ function goToday(): void {
     ownActive.value = today.value;
     if (date.value === today.value) {
         // Nothing to move: the range is drawn already, and the reader still hears where it is.
-        say(title.value);
+        say(announced.value);
         return;
     }
     askDate(today.value);
@@ -540,16 +597,18 @@ function goToday(): void {
 
 function goBy(n: number): void {
     focusWanted = null;
-    askDate(calendarStep(view.value, date.value, n));
+    askDate(calendarStep(compact.value ? 'week' : view.value, date.value, n));
 }
 
 const previousLabel = computed(() =>
-    view.value === 'month'
+    view.value === 'month' && !compact.value
         ? labels.value.calendarViewPreviousMonth
         : labels.value.calendarViewPreviousWeek,
 );
 const nextLabel = computed(() =>
-    view.value === 'month' ? labels.value.calendarViewNextMonth : labels.value.calendarViewNextWeek,
+    view.value === 'month' && !compact.value
+        ? labels.value.calendarViewNextMonth
+        : labels.value.calendarViewNextWeek,
 );
 const viewOptions = computed(() => [
     { value: 'month', label: labels.value.calendarViewMonth },
@@ -558,7 +617,7 @@ const viewOptions = computed(() => [
 ]);
 const weekNumberLabel = computed(() =>
     formatLabel(labels.value.calendarViewWeekNumber, {
-        n: text.value.number(isoWeek(addDays(range.value.start, 3))),
+        n: text.value.number(isoWeek(addDays(shownRange.value.start, 3))),
     }),
 );
 const weekNumberOf = (day: string) => text.value.number(isoWeek(addDays(day, 3)));
@@ -739,6 +798,102 @@ function openFromList(event: CalendarEvent): void {
     emit('event-open', given(event));
 }
 
+// --- the compact presentation ---------------------------------------------------------------------
+
+const stripStart = computed(() => stripRange.value.start);
+/** The strip's days, each with its part of every event that touches it; read once per week. */
+const stripPieces = computed(() =>
+    compact.value
+        ? Array.from({ length: 7 }, (_, i) => addDays(stripStart.value, i)).map((day) => ({
+              day,
+              pieces: calendarDayPieces(day, eventList.value, zone.value),
+          }))
+        : [],
+);
+/** A tone's name, its dot class and, for a tone that owns one, its style. */
+function dotOf(event: CalendarEvent): {
+    name: string;
+    dot: string;
+    style?: Record<string, string>;
+} {
+    const tone = toneParts(event.tone);
+    return {
+        name: tone.name,
+        dot: tone.dot,
+        style: ownsStyle(tone.name) ? tone.style : undefined,
+    };
+}
+const stripDays = computed<CalendarStripDay[]>(() =>
+    stripPieces.value.map(({ day, pieces }) => ({
+        day,
+        weekday: text.value.weekday(day),
+        number: text.value.dayNumber(day),
+        name: dayName(day, pieces.length),
+        today: day === today.value,
+        chosen: day === date.value,
+        dots: pieces.slice(0, 3).map((piece) => {
+            const { dot, style } = dotOf(piece.event);
+            return { key: String(piece.event.id), dot, style };
+        }),
+    })),
+);
+const dayRows = computed<CalendarDayListRow[]>(() =>
+    (stripPieces.value.find((entry) => entry.day === date.value)?.pieces ?? []).map((piece) => {
+        const { name, dot, style } = dotOf(piece.event);
+        return {
+            key: String(piece.event.id),
+            event: piece.event,
+            name: eventName(piece.event, date.value, piece),
+            time: calendarPieceTime(piece, text.value, labels.value.calendarViewAllDay),
+            tone: name,
+            dot,
+            style,
+        };
+    }),
+);
+const emptyTitleAs = computed(
+    () => `h${Math.min(6, Number(subHeading.value.slice(1)) + 1)}` as 'h3' | 'h4' | 'h5' | 'h6',
+);
+
+const rootRef = useTemplateRef<HTMLElement>('root');
+/** The element that holds the active day, or the first event of the agenda, once drawn. */
+function activeElementOf(root: HTMLElement): HTMLElement | null {
+    if (compact.value) {
+        return root.querySelector<HTMLElement>(
+            '[data-slot="calendar-view-strip-day"][aria-pressed="true"]',
+        );
+    }
+    if (view.value === 'agenda') {
+        return root.querySelector<HTMLElement>('[data-slot="calendar-view-event"]');
+    }
+    return root.querySelector<HTMLElement>('[data-slot="calendar-view-day"][tabindex="0"]');
+}
+// Crossing between compact and full keeps the reader's place: focus that was inside the view and
+// is no longer on the page goes to the same event, when the new presentation draws it, or to the
+// active day. Focus outside the view is never taken.
+watch(
+    compact,
+    (isCompact) => {
+        if (!isCompact) ownActive.value = date.value;
+        const root = rootRef.value;
+        const holder = typeof document === 'undefined' ? null : document.activeElement;
+        if (!root || !holder || !root.contains(holder)) return;
+        const id = holder.closest('[data-slot="calendar-view-event"]')?.getAttribute('data-event');
+        void nextTick(() => {
+            const now = rootRef.value;
+            if (!now || (holder.isConnected && now.contains(holder))) return;
+            const same =
+                id === undefined || id === null
+                    ? undefined
+                    : [
+                          ...now.querySelectorAll<HTMLElement>('[data-slot="calendar-view-event"]'),
+                      ].find((element) => element.getAttribute('data-event') === id);
+            (same ?? activeElementOf(now))?.focus();
+        });
+    },
+    { flush: 'pre' },
+);
+
 const emptyText = computed(() =>
     formatLabel(labels.value.calendarViewEmptyText, {
         start: text.value.day(range.value.start),
@@ -748,7 +903,13 @@ const emptyText = computed(() =>
 </script>
 
 <template>
-    <div data-slot="calendar-view" :data-view="view" :class="CALENDAR_ROOT">
+    <div
+        ref="root"
+        data-slot="calendar-view"
+        :data-view="view"
+        :data-layout="compact ? 'compact' : 'full'"
+        :class="CALENDAR_ROOT"
+    >
         <div data-slot="calendar-view-toolbar" :class="CALENDAR_TOOLBAR">
             <Button type="button" variant="outline" size="sm" @click="goToday">
                 {{ labels.calendarViewTodayLabel }}
@@ -774,10 +935,13 @@ const emptyText = computed(() =>
             <component :is="titleAs" data-slot="calendar-view-title" :class="CALENDAR_TITLE">{{
                 title
             }}</component>
-            <span v-if="weekNumbers && view !== 'month'" :class="CALENDAR_TITLE_WEEK">{{
-                weekNumberLabel
-            }}</span>
+            <span
+                v-if="weekNumbers && (compact || view !== 'month')"
+                :class="CALENDAR_TITLE_WEEK"
+                >{{ weekNumberLabel }}</span
+            >
             <SegmentedChoice
+                v-if="!compact"
                 :class="CALENDAR_SWITCH"
                 :model-value="view"
                 :options="viewOptions"
@@ -787,8 +951,33 @@ const emptyText = computed(() =>
             />
         </div>
 
+        <div v-if="compact" :class="CALENDAR_BOX">
+            <CalendarStrip
+                :label="text.title('week', date, weekStartDay)"
+                :days="stripDays"
+                @choose="chooseDay"
+                @page="(n: -1 | 1) => askDate(calendarStep('week', date, n))"
+            />
+            <CalendarDayList
+                :day="date"
+                :heading="text.dayName(date)"
+                :today="date === today"
+                :today-label="labels.calendarViewTodayLabel"
+                :heading-as="subHeading"
+                :empty-title-as="emptyTitleAs"
+                :rows="dayRows"
+                :empty-title="labels.calendarViewEmptyTitle"
+                :empty-text="formatLabel(labels.calendarViewEmptyDay, { day: text.dayName(date) })"
+                @open="openEvent"
+            >
+                <template v-if="$slots['event-status']" #event-status="{ event }"
+                    ><slot name="event-status" :event="event"
+                /></template>
+            </CalendarDayList>
+        </div>
+
         <div
-            v-if="view === 'month'"
+            v-else-if="view === 'month'"
             ref="grid"
             role="grid"
             data-slot="calendar-view-grid"

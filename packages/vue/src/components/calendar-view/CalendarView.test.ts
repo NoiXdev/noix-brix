@@ -250,11 +250,11 @@ describe('CalendarView', () => {
         await key(w, '2026-12-09', 'PageDown');
         expect(w.emitted('update:date')?.at(-1)).toEqual(['2027-01-09']);
         expect(w.emitted('range-change')?.at(0)).toEqual([
-            { view: 'month', start: '2026-11-30', end: '2027-01-03' },
+            { view: 'month', start: '2026-11-30', end: '2027-01-03', layout: 'full' },
         ]);
         await w.setProps({ date: '2027-01-09' });
         expect(w.emitted('range-change')?.at(-1)).toEqual([
-            { view: 'month', start: '2026-12-28', end: '2027-01-31' },
+            { view: 'month', start: '2026-12-28', end: '2027-01-31', layout: 'full' },
         ]);
         await w.get('[aria-label="Next month"]').trigger('click');
         expect(w.emitted('update:date')?.at(-1)).toEqual(['2027-02-09']);

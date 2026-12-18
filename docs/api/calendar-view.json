@@ -129,6 +129,24 @@
             "source": "brix"
           },
           {
+            "name": "layout",
+            "type": "CalendarLayout",
+            "required": false,
+            "default": "'auto'",
+            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "'sm'",
+            "description": "Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it, or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'` is compact under 500px). A name that is not a breakpoint throws.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "eventHref",
             "type": "(event: CalendarEvent) => string | undefined",
             "required": false,
@@ -155,7 +173,7 @@
           {
             "name": "range-change",
             "payload": "range: CalendarRange",
-            "description": "The view's first and last day, on mount and whenever view or date changes.",
+            "description": "The view's first and last day and the layout drawn, on mount and whenever any of them changes; the strip's week in the compact presentation.",
             "source": "brix"
           },
           {
@@ -190,6 +208,8 @@
       "CalendarEvent",
       "CalendarEventKind",
       "CalendarEventScope",
+      "CalendarLayout",
+      "CalendarLayoutName",
       "CalendarRange",
       "CalendarViewName"
     ],
@@ -356,7 +376,7 @@
             "type": "(day: string) => void",
             "required": false,
             "default": null,
-            "description": "Called with a day on Enter; the day takes Enter only when this is given.",
+            "description": "Called with a day on Enter; the day takes Enter only when this is given. Never in the compact presentation.",
             "kind": "callback",
             "source": "brix"
           },
@@ -413,6 +433,24 @@
             "description": "Called for a plain primary press on a linked event whose address is an in-app path, over the link door; the consumer cancels the event and routes. A modified press is the browser's.",
             "kind": "callback",
             "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "CalendarLayout",
+            "required": false,
+            "default": "'auto'",
+            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` a render reads the viewport at once; a server, where there is none, and the hydration of its markup draw full, and the view turns compact after that.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "'sm'",
+            "description": "Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it, or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'` is compact under 500px). A name that is not a breakpoint throws.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -425,6 +463,8 @@
       "CalendarEvent",
       "CalendarEventKind",
       "CalendarEventScope",
+      "CalendarLayout",
+      "CalendarLayoutName",
       "CalendarRange",
       "CalendarViewName"
     ],

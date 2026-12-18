@@ -244,7 +244,12 @@ describe('CalendarView', () => {
         });
         key('2026-12-09', 'PageDown');
         expect(dates.at(-1)).toBe('2027-01-09');
-        expect(ranges[0]).toEqual({ view: 'month', start: '2026-11-30', end: '2027-01-03' });
+        expect(ranges[0]).toEqual({
+            view: 'month',
+            start: '2026-11-30',
+            end: '2027-01-03',
+            layout: 'full',
+        });
         view.rerender(
             <CalendarView
                 {...base}
@@ -253,7 +258,12 @@ describe('CalendarView', () => {
                 onRangeChange={(r) => ranges.push(r)}
             />,
         );
-        expect(ranges.at(-1)).toEqual({ view: 'month', start: '2026-12-28', end: '2027-01-31' });
+        expect(ranges.at(-1)).toEqual({
+            view: 'month',
+            start: '2026-12-28',
+            end: '2027-01-31',
+            layout: 'full',
+        });
         fireEvent.click(document.querySelector<HTMLElement>('[aria-label="Next month"]')!);
         expect(dates.at(-1)).toBe('2027-02-09');
         fireEvent.click(document.querySelector<HTMLElement>('[aria-label="Previous month"]')!);

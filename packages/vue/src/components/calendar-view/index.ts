@@ -3,6 +3,8 @@ export type {
     CalendarEvent,
     CalendarEventKind,
     CalendarEventScope,
+    CalendarLayout,
+    CalendarLayoutName,
     CalendarRange,
     CalendarViewName,
 } from './calendarEvent';
