@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { UiLabelsProvider } from '../../labels';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Chip } from './Chip';
-import { stateToneClasses, type StateTone } from '../badge';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
+import { Chip, type ChipProps } from './Chip';
+import { CHIP_DISABLED, CHIP_REMOVE } from './chipClasses';
+import { colourToneClasses, customToneClasses, stateToneClasses, type StateTone } from '../badge';
+import { resetToneColourForTests } from '../../lib/toneColour';
 
 afterEach(cleanup);
 
@@ -355,5 +358,120 @@ describe('Chip', () => {
         cleanup();
         const b = render(<Chip label="rush" kind="removable" busy={false} />).container.innerHTML;
         expect(b).toBe(a);
+    });
+});
+
+describe('Chip consumer and colour tones', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+        resetToneColourForTests();
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        warn.mockRestore();
+    });
+    const draw = (props: Partial<ChipProps>): HTMLElement =>
+        chip(render(<Chip label="Brake service" {...props} />).container);
+
+    it('draws a consumer pair', () => {
+        const root = draw({ tone: { wash: '--rental', ink: '--rental-on-wash' } });
+        expect(root.getAttribute('data-tone')).toBe('custom');
+        for (const cls of customToneClasses.tone.split(' ')) expect(root.classList).toContain(cls);
+        expect(root.style.getPropertyValue('--brix-tone-wash')).toBe('var(--rental)');
+        expect(root.style.getPropertyValue('--brix-tone-ink')).toBe('var(--rental-on-wash)');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('draws a colour tone', () => {
+        const root = draw({ kind: 'removable', tone: { colour: '#f97316' } });
+        expect(root.getAttribute('data-tone')).toBe('colour');
+        for (const cls of colourToneClasses.tone.split(' ')) expect(root.classList).toContain(cls);
+        const derived = toneFromColour('#f97316', { grounds: toneGrounds() });
+        expect(root.style.getPropertyValue('--brix-tone-wash')).toBe(derived.wash);
+        expect(root.style.getPropertyValue('--brix-tone-ink')).toBe(derived.light.ink);
+        expect(root.style.getPropertyValue('--brix-tone-ink-dark')).toBe(derived.dark.ink);
+        expect(root.style.getPropertyValue('--brix-tone-mark')).toBe(derived.light.mark);
+        expect(root.style.getPropertyValue('--brix-tone-mark-dark')).toBe(derived.dark.mark);
+        expect(root.querySelector('[data-slot="chip-remove"]')!.getAttribute('class')).toBe(
+            CHIP_REMOVE,
+        );
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('fades a disabled colour chip whole', () => {
+        const root = draw({ kind: 'removable', tone: { colour: '#f97316' }, disabled: true });
+        for (const cls of [...CHIP_DISABLED.split(' '), ...colourToneClasses.tone.split(' ')]) {
+            expect(root.classList).toContain(cls);
+        }
+    });
+
+    it('ignores any tone on a toggle, without a warning', () => {
+        for (const tone of [
+            { colour: '#f97316' },
+            { wash: '--rental', ink: '--rental-on-wash' },
+            { wash: 'rental', ink: '--x' },
+        ]) {
+            const root = draw({ kind: 'toggle', tone });
+            expect(root.getAttribute('data-tone')).toBeNull();
+            expect(root.getAttribute('style')).toBeNull();
+        }
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('draws neutral and warns once for a refused tone', () => {
+        const refused: [unknown, string][] = [
+            [
+                { colour: '#fde68a80' },
+                '[brix] Chip: the tone colour "#fde68a80" was not used: it is translucent, and a ' +
+                    'tone is derived from an opaque colour. The chip is drawn in the neutral tone.',
+            ],
+            [
+                { wash: 'rental', ink: '--x' },
+                '[brix] Chip: the tone { wash: "rental", ink: "--x" } was not used: a consumer pair ' +
+                    'names two custom properties starting with "--". The chip is drawn in the ' +
+                    'neutral tone.',
+            ],
+            [
+                'bogus',
+                '[brix] Chip: the tone "bogus" was not used: it names no tone. The chip is drawn ' +
+                    'in the neutral tone.',
+            ],
+        ];
+        for (const [tone, message] of refused) {
+            warn.mockClear();
+            const root = draw({ tone: tone as ChipProps['tone'] });
+            draw({ tone: tone as ChipProps['tone'] });
+            expect(root.getAttribute('data-tone')).toBe('neutral');
+            expect(root.getAttribute('style')).toBeNull();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn).toHaveBeenCalledWith(message);
+        }
+    });
+
+    it('merges a consumer style, the consumer winning a clash', () => {
+        const root = draw({
+            tone: { colour: '#f97316' },
+            style: { marginTop: '4px', ['--brix-tone-ink' as string]: '#000000' },
+        });
+        expect(root.style.marginTop).toBe('4px');
+        expect(root.style.getPropertyValue('--brix-tone-ink')).toBe('#000000');
+        expect(root.style.getPropertyValue('--brix-tone-wash')).toBe('#f97316');
+    });
+
+    it('keeps the touch rules: a removable colour chip grows, a static one does not', () => {
+        // The rule in the tokens package's control-size.css keys on the chip's kind, not its tone.
+        const grows =
+            "[data-brix-control-size='touch'] [data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])";
+        const { container } = render(
+            <div data-brix-control-size="touch">
+                <Chip label="Rental" kind="removable" tone={{ colour: '#f97316' }} />
+                <Chip label="Rental" tone={{ colour: '#f97316' }} />
+            </div>,
+        );
+        const [removable, fixed] = Array.from(
+            container.querySelectorAll<HTMLElement>('[data-slot="chip"]'),
+        );
+        expect(removable!.matches(grows)).toBe(true);
+        expect(fixed!.matches(grows)).toBe(false);
     });
 });

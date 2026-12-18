@@ -5,7 +5,6 @@ import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { stateToneClasses, type StateTone } from '../badge';
 import { LockIcon, XIcon } from '../icon';
 import { Spinner } from '../spinner';
 import {
@@ -22,6 +21,7 @@ import {
     CHIP_TOGGLE,
     CHIP_TOGGLE_PRESSED,
 } from './chipClasses';
+import { chipTone, type ChipTone } from '../../lib/chipTone';
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
 
 // The attributes are bound by hand: the toggle's own click goes behind a consumer's.
@@ -29,9 +29,9 @@ defineOptions({ inheritAttrs: false });
 
 /**
  * A small rounded label in one of three kinds. `static` is a value to read, `removable` adds a
- * remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`, one of the
- * badge's five semantic tones; a toggle has no tone, it is outlined at rest and filled when
- * pressed.
+ * remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`: one of the
+ * badge's five semantic tones, a consumer's pair, or a colour; a toggle has no tone, it is
+ * outlined at rest and filled when pressed.
  *
  * A removable chip never removes itself: the remove button (a press, Delete or Backspace) emits
  * `remove` and the parent drops the chip. When a chip goes while its remove button holds focus,
@@ -47,8 +47,22 @@ const props = withDefaults(
             label: string;
             /** `static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button). */
             kind?: 'static' | 'removable' | 'toggle';
-            /** One of the five semantic tones. Static and removable chips only: a toggle ignores it. */
-            tone?: StateTone;
+            /**
+             * Static and removable chips only: a toggle ignores any tone, without a word. One of the
+             * badge's five semantic tones; or a consumer's own pair,
+             * `{ wash: '--rental', ink: '--rental-on-wash' }`, the names of two custom properties
+             * starting with `--`, drawn as a 10% wash; or a colour, `{ colour: '#f97316' }` (hex,
+             * `rgb()`, `oklch()` or `oklab()`), drawn as its 10% wash under an ink derived from it:
+             * the colour moved in OKLCH lightness, hue kept, until it reads 4.5:1 on the wash in light
+             * and in dark (`@noix-dev/brix-tokens/tone`). The colour is never announced. A tone the
+             * chip cannot use (a name that is no tone, a pair that is not two such names, a colour the
+             * maths cannot read or a translucent one) draws the neutral tone and is said once in
+             * development; a colour outside sRGB is mapped into it, said once too. The derived ink is
+             * measured against the shipped themes' grounds; for a theme of your own pass a
+             * `DerivedTone` made with `toneFromColour(colour, { grounds })`, and hold its `readings`
+             * in your own test, as you add a pair to your own run of the exported theme check.
+             */
+            tone?: ChipTone;
             /** A number drawn after the label. */
             count?: number;
             /** Fades the chip and takes its button out of use. */
@@ -111,8 +125,8 @@ const reason = computed(() =>
         : labels.value.chipLocked,
 );
 
-const known = computed(() => Object.hasOwn(stateToneClasses, props.tone));
-const toneName = computed<StateTone>(() => (known.value ? props.tone : 'neutral'));
+// A toggle ignores its tone, so it is never resolved, and never said.
+const toneParts = computed(() => (isToggle.value ? undefined : chipTone(props.tone)));
 
 function toggle(): void {
     if (props.disabled) return;
@@ -175,10 +189,11 @@ onBeforeUnmount(() => {
     <component
         :is="isToggle ? 'button' : 'span'"
         ref="root"
+        :style="toneParts?.style"
         v-bind="rootAttrs()"
         data-slot="chip"
         :data-kind="props.kind"
-        :data-tone="isToggle ? undefined : toneName"
+        :data-tone="toneParts?.name"
         :data-disabled="props.disabled ? '' : undefined"
         :type="isToggle ? 'button' : undefined"
         :aria-pressed="isToggle ? isPressed : undefined"
@@ -188,7 +203,7 @@ onBeforeUnmount(() => {
                 CHIP_BASE,
                 isToggle
                     ? [CHIP_TOGGLE, isPressed && CHIP_TOGGLE_PRESSED]
-                    : [CHIP_FILLED, stateToneClasses[toneName], props.disabled && CHIP_DISABLED],
+                    : [CHIP_FILLED, toneParts?.classes, props.disabled && CHIP_DISABLED],
                 attrs.class as string | undefined,
             )
         "
