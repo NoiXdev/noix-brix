@@ -544,21 +544,21 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone"
     },
     {
       "text": "--muted-foreground",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page; recipient-field/ — the status line under the box (the duplicate's line and the count at max), on the page"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page; recipient-field/ — the status line under the box (the duplicate's line and the count at max), on the page; meter/ — the share; the list head's total, on the page"
     },
     {
       "text": "--muted-foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card; month-navigator/ — the weekday heads, a week number and a chevron at rest"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card; month-navigator/ — the weekday heads, a week number and a chevron at rest; meter/ — the share; the list head's total, on a card"
     },
     {
       "text": "--background",
@@ -572,14 +572,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light; meter/ — the label and the value, on the page"
     },
     {
       "text": "--foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card; meter/ — the label and the value, on a card"
     },
     {
       "text": "--destructive",
@@ -667,7 +667,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; the list head's total, on a popover"
     },
     {
       "text": "--accent-foreground",
@@ -1026,7 +1026,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; meter/ — the label and the value, on a popover"
     },
     {
       "text": "--foreground",
@@ -1414,43 +1414,43 @@
       "ink": "--success",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of a plain toast, read against the toast's own --popover panel; presence/ — an Avatar's available badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
+      "site": "toast/ToastHost.vue — the countdown bar of a plain toast, read against the toast's own --popover panel; presence/ — an Avatar's available badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--success",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band"
+      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"success\"`, read against its --muted track"
     },
     {
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track"
     },
     {
       "ink": "--destructive",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--destructive",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on; month-navigator/ — a mark's dot on the --muted band"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"danger\"`, read against its --muted track"
     },
     {
       "ink": "--muted",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel; month-navigator/ — the shown range's opaque --muted band in a popover",
+      "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel; month-navigator/ — the shown range's opaque --muted band in a popover; meter/ — the empty part of every bar, on a popover",
       "enforced": false,
       "why": "The unfilled track of a progress bar, read against the panel behind it. `--muted` is a deliberately faint tint of the surface in every theme, so the track reads 1.09 to 1.18 in all three themes and both modes, under 3:1 everywhere. The track is not what carries the progress: the filled part is the enforced entries above, and the bar's length against the track's carries the amount, so the track is measured to keep a theme that bound `--muted` to the panel's own value (1.00, a bar with no visible extent) from passing unnoticed.",
       "recorded": [1.09, 1.18]
@@ -1465,7 +1465,7 @@
       "ink": "--muted",
       "against": "--card",
       "min": 3,
-      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in; slider/ — the track (`bg-muted`), read against the card it lies on; month-navigator/ — the shown range's opaque --muted band on a card",
+      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in; slider/ — the track (`bg-muted`), read against the card it lies on; month-navigator/ — the shown range's opaque --muted band on a card; meter/ — the empty part of every bar, on a card",
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]
@@ -1474,49 +1474,49 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--success",
       "against": "--background",
       "min": 3,
-      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); presence/ — an Avatar's available badge, read through the cut-out round it on the page"
+      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); presence/ — an Avatar's available badge, read through the cut-out round it on the page; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against a card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against the page"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--destructive",
@@ -1528,7 +1528,7 @@
       "ink": "--destructive",
       "against": "--background",
       "min": 3,
-      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page"
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--muted-foreground",
@@ -1546,13 +1546,13 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill; meter/ — a bar's fill, in `tone=\"neutral\"`, read against its --muted track"
     },
     {
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--border",
@@ -1625,7 +1625,7 @@
       "ink": "--warning",
       "against": "--background",
       "min": 3,
-      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page"
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--success",
@@ -1676,19 +1676,19 @@
       "ink": "--info",
       "against": "--background",
       "min": 3,
-      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry"
+      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on the page"
     },
     {
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card"
     },
     {
       "ink": "--info",
       "against": "--popover",
       "min": 3,
-      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover"
+      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--info",
@@ -1711,19 +1711,19 @@
       "ink": "--warning",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover"
+      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a popover"
     },
     {
       "ink": "--warning",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band"
+      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"warning\"`, read against its --muted track"
     },
     {
       "ink": "--muted",
       "against": "--background",
       "min": 3,
-      "site": "slider/ — the track (`bg-muted`), read against the page it lies on",
+      "site": "slider/ — the track (`bg-muted`), read against the page it lies on; meter/ — the empty part of every bar, on the page",
       "enforced": false,
       "why": "A slider's track is a faint tint of the page by design, the shape of the toast's track against its panel and the skeleton's block against its card: --muted reads 1.09 to 1.31 against --background in all three themes and both modes, under 3:1 everywhere. The thumb and the filled part carry the value, and the end labels say how far the range goes; the entry is recorded so that a theme binding --muted to the page's own value (1.00, a track nobody can see) does not pass unnoticed.",
       "recorded": [1.09, 1.31]
@@ -1845,7 +1845,7 @@
       "ink": "--info",
       "against": "--muted",
       "min": 3,
-      "site": "month-navigator/ — an info mark's dot on a day inside the shown range's --muted band, 5.32 at worst (noix light), the reading of --primary against --muted while the info roles are unbound"
+      "site": "month-navigator/ — an info mark's dot on a day inside the shown range's --muted band, 5.32 at worst (noix light), the reading of --primary against --muted while the info roles are unbound; meter/ — a bar's fill, in `tone=\"info\"`, read against its --muted track"
     },
     {
       "ink": "--primary-foreground",
