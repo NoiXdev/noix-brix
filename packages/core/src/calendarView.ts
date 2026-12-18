@@ -532,6 +532,8 @@ function weekDays(start: string): string[] {
  * starts in the order given) and what fits `rows` rows: when the day holds more, the last row is
  * left for "+n more". A timed event of 24 hours or more across days is a bar; a shorter one that
  * crosses midnight is one item on its first day, or on the grid's first day when it began before.
+ * `rows` is `Infinity` for no limit: every event of a day gets a row and no day keeps one for
+ * '+n more'.
  */
 export function calendarMonth<E extends CalendarEventLike>(
     date: string,
@@ -542,7 +544,8 @@ export function calendarMonth<E extends CalendarEventLike>(
 ): MonthWeek<E>[] {
     const day = readDay(date);
     const zone = readZone(timeZone);
-    const capacity = Number.isInteger(rows) && rows >= 1 ? rows : 3;
+    const capacity =
+        rows === Number.POSITIVE_INFINITY || (Number.isInteger(rows) && rows >= 1) ? rows : 3;
     const { start, end } = calendarRange('month', day, weekStart);
     const { spanning, timedByDay, placedOf } = read(events, start, end, zone);
     const month = day.slice(0, 7);

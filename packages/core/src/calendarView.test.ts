@@ -310,6 +310,50 @@ describe('calendarMonth', () => {
         expect(last.bars.map((b) => [b.startCol, b.span])).toEqual([[6, 1]]);
         expect(calendarWeek('2027-01-04', 1, [edge], UTC).allDay).toEqual([]);
     });
+
+    const crowded = (): Ev[] =>
+        [10, 11, 12, 13, 14].map((h) =>
+            ev(`job-${h}`, `2026-12-09T${h}:00:00Z`, `2026-12-09T${h}:30:00Z`),
+        );
+
+    it('lists every event of a crowded day with no fold when rows is Infinity', () => {
+        const week = calendarMonth('2026-12-09', 1, crowded(), UTC, Number.POSITIVE_INFINITY)[1]!;
+        const day = week.days.find((d) => d.day === '2026-12-09')!;
+        expect(day.rows).toHaveLength(5);
+        expect(day.hidden).toBe(0);
+        expect(day.moreRow).toBeNull();
+        expect(day.rows.map((r) => [r.event.id, r.row])).toEqual([
+            ['job-10', 0],
+            ['job-11', 1],
+            ['job-12', 2],
+            ['job-13', 3],
+            ['job-14', 4],
+        ]);
+    });
+
+    it("keeps a bar's lane across the week with no limit", () => {
+        const events = [
+            ev('rack', '2026-12-09', '2026-12-10', true),
+            ...[10, 11, 12].map((h) =>
+                ev(`job-${h}`, `2026-12-09T${h}:00:00Z`, `2026-12-09T${h}:30:00Z`),
+            ),
+        ];
+        const week = calendarMonth('2026-12-09', 1, events, UTC, Number.POSITIVE_INFINITY)[1]!;
+        expect(week.bars.map((b) => [b.event.id, b.lane])).toEqual([['rack', 0]]);
+        const rowOn = (day: string) =>
+            week.days.find((d) => d.day === day)!.rows.find((r) => r.event.id === 'rack')!.row;
+        expect(rowOn('2026-12-10')).toBe(rowOn('2026-12-09'));
+        expect(week.days.find((d) => d.day === '2026-12-09')!.rows).toHaveLength(4);
+    });
+
+    it('still falls back to three rows for a value it cannot read', () => {
+        for (const rows of [Number.NaN, 0, 2.5, Number.NEGATIVE_INFINITY]) {
+            const week = calendarMonth('2026-12-09', 1, crowded(), UTC, rows)[1]!;
+            const day = week.days.find((d) => d.day === '2026-12-09')!;
+            expect(day.moreRow).toBe(2);
+            expect(day.hidden).toBe(3);
+        }
+    });
 });
 
 describe('calendarWeek', () => {
