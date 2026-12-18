@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "family": "tree-nav",
+  "title": "Tree navigation",
+  "group": "Structure & overlays",
+  "summary": "A folder tree for the navigation column: rows that open and shut, with counts, a shut folder's sum, a row menu and rows that take a drop, one tree per account under a section heading that can be shut.",
+  "playground": {
+    "vue": "/tree-nav",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TreeNav",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A folder tree for the navigation column: rows given flat, each naming its parent by `parentKey`, drawn as the column's rows (nav's own class strings) under `NavSidebar`, one tree per `TreeNavSection` or on its own.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "TreeNavRow[]",
+            "required": true,
+            "default": null,
+            "description": "The rows, flat: a row names its parent by `parentKey`; siblings keep this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The key of the current page's row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sumShut",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether a shut folder draws the sum of every count below it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(row: TreeNavRow) => RowMenuAction[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's menu. A row whose list is empty draws no kebab and opens no menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(row: TreeNavRow, event: DragEvent) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row takes what is dragged over it. Without it no row is a drop target.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Above it a count reads `cap+`. Unset, the column's `countCap`, else 99.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The keys of the open folders.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: string[]",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "select",
+            "payload": "key: string",
+            "description": "A row without a link was pressed, or Enter was pressed on it: its key.",
+            "source": "brix"
+          },
+          {
+            "name": "drop",
+            "payload": "payload: { key: string; event: DragEvent }",
+            "description": "Something was dropped on a row that takes it: the row's key and the drop event.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ row: TreeNavRow }",
+            "description": "The leading glyph of a row, in place of its `icon`."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TreeNavSection",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One tree under its heading, one per account: the navigation section's band, whose title names the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, the caller's model), says so with `aria-expanded`, and while the section is shut draws the sum of every count in its tree, which a screen reader hears with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still reach the heading and the column.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The heading, and the tree's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the heading shuts and opens the tree.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "shut",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a collapsible section is shut.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:shut"],
+        "events": [
+          {
+            "name": "update:shut",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `shut` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The section's `TreeNav`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["TreeNavRow"],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { NavSidebar, TreeNav, TreeNavSection, type TreeNavRow } from '@noix-dev/brix-vue';\n\nconst rows: TreeNavRow[] = [\n    { key: 'inbox', label: 'Inbox', to: '/mail/inbox', count: 3, strong: true },\n    { key: 'drafts', label: 'Drafts', to: '/mail/drafts' },\n    { key: 'sent', label: 'Sent', to: '/mail/sent' },\n    { key: 'suppliers', label: 'Suppliers', to: '/mail/suppliers' },\n    { key: 'tyres', parentKey: 'suppliers', label: 'Tyres', to: '/mail/tyres', count: 2 },\n    { key: 'bench', label: 'Bench notes', to: '/mail/bench' },\n];\nconst open = ref<string[]>([]);\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Mail\">\n        <TreeNavSection title=\"Front desk\">\n            <TreeNav v-model:open=\"open\" :rows=\"rows\" current=\"inbox\" />\n        </TreeNavSection>\n    </NavSidebar>\n</template>\n"
+  },
+  "react": null
+}

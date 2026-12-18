@@ -4230,9 +4230,9 @@
           {
             "name": "keepsBrowserMenu",
             "kind": "function",
-            "signature": "(event: Event, target: Element) => boolean",
+            "signature": "(event: Event, target: Element, options?: MenuTargetOptions) => boolean",
             "value": null,
-            "description": "Whether a right-click on `target` keeps the browser's own menu (\"Open link in new tab\", \"Copy\") rather than opening a row menu: true for an event inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside a text selection that existed before the press and reaches into `target`. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` that no secondary press preceded (the ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while any menu target is registered on the page (`registerMenuTarget`)."
+            "description": "Whether a right-click on `target` keeps the browser's own menu (\"Open link in new tab\", \"Copy\") rather than opening a row menu: true for an event inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside a text selection that existed before the press and reaches into `target`. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` that no secondary press preceded (the ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while any menu target is registered on the page (`registerMenuTarget`). With `ownLink` the target is itself a link and is not one of those: only a link, image or field inside it or round it is."
           },
           {
             "name": "pressSwitchesMenu",
@@ -4244,9 +4244,9 @@
           {
             "name": "registerMenuTarget",
             "kind": "function",
-            "signature": "(element: Element, open: (point: MenuTargetPoint) => boolean | void) => () => void",
+            "signature": "(element: Element, open: (point: MenuTargetPoint) => boolean | void, options?: MenuTargetOptions) => () => void",
             "value": null,
-            "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered, the secondary press is watched for `keepsBrowserMenu`."
+            "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered, the secondary press is watched for `keepsBrowserMenu`. With `ownLink` the target is itself a link and the second right-click reads it as `keepsBrowserMenu` does."
           },
           {
             "name": "rowMenuOpenElsewhere",
@@ -4256,7 +4256,7 @@
             "description": "Whether a row menu other than the one `close` belongs to holds the open slot: true while a menu closes because another took its place (a switch), when focus belongs to the new menu and the closing one must not take it back."
           }
         ],
-        "types": ["MenuTargetPoint"]
+        "types": ["MenuTargetOptions", "MenuTargetPoint"]
       },
       {
         "id": "save-text-file",

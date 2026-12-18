@@ -211,6 +211,12 @@ export const routes = [
         component: () => import('./views/NavView.vue'),
     },
     {
+        path: '/tree-nav',
+        name: 'tree-nav',
+        meta: { nav: 'Tree navigation' },
+        component: () => import('./views/TreeNavView.vue'),
+    },
+    {
         path: '/combobox',
         name: 'combobox',
         meta: { nav: 'Combobox' },

@@ -71,6 +71,7 @@ import SearchSelect from './components/search-select/SearchSelect.vue';
 import MultiSelect from './components/multi-select/MultiSelect.vue';
 import TagInput from './components/tag-input/TagInput.vue';
 import RecipientField from './components/recipient-field/RecipientField.vue';
+import TreeNav from './components/tree-nav/TreeNav.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -1546,6 +1547,43 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'tree-nav',
+        part: 'the root',
+        mount: () =>
+            h(TreeNav, {
+                rows: [
+                    { key: 'inbox', label: 'Inbox' },
+                    { key: 'drafts', label: 'Drafts' },
+                ],
+                'aria-label': 'Front desk',
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="tree-nav-row"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            document.activeElement === root.querySelectorAll('[data-slot="tree-nav-row"]')[1],
+        veto: 'none',
+    },
+    {
+        family: 'tree-nav',
+        part: 'the root',
+        mount: () =>
+            h(TreeNav, {
+                rows: [{ key: 'inbox', label: 'Inbox' }],
+                canDrop: () => true,
+                'aria-label': 'Front desk',
+                ...on('dragover'),
+            } as never),
+        target: (root) => $(root, '[data-slot="tree-nav-row"]'),
+        event: 'dragover',
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-slot="tree-nav-row"]').className.includes('outline-dashed'),
+        veto: 'none',
+    },
+    {
         family: 'context-menu',
         part: 'the target',
         mount: () =>
@@ -2141,6 +2179,8 @@ const DOCUMENT_LEVEL: Record<string, string> = {
         "The same two as row-actions: a target is registered with core's registry, and the open menu is the row actions' menu.",
     'data-table':
         "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu.",
+    'tree-nav':
+        "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
 
 /** No own handler on any element a consumer's listener reaches (measured below). */
@@ -2710,6 +2750,8 @@ describe('the families', () => {
             'chip: the toggle, click',
             'copy: the button, click',
             'data-table: the root, keydown',
+            'tree-nav: the root, keydown',
+            'tree-nav: the root, dragover',
             'context-menu: the target, contextmenu',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',
@@ -2817,6 +2859,7 @@ describe('the families', () => {
             'context-menu',
             'data-table',
             'row-actions',
+            'tree-nav',
         ]);
         // It holds no family on its own: each is in ROWS or in one of the four lists as well.
         const listed = new Set([...ROWS.map((row) => row.family), ...Object.keys(ANCESTOR)]);

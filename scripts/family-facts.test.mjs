@@ -145,6 +145,7 @@ describe('familyFacts, over the real tree', () => {
             'timer-chip',
             'toast',
             'tooltip',
+            'tree-nav',
             'update-notice',
             'user-menu',
         ]);

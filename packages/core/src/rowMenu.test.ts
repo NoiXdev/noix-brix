@@ -104,6 +104,27 @@ describe('keepsBrowserMenu', () => {
         expect(keepsBrowserMenu(event, target)).toBe(true);
     });
 
+    // Fails if: a target that is itself a link, as a navigation row is, can never open its menu
+    // by a right-click, or a link inside it stops keeping the browser's.
+    it('reads a target that is itself a link as no link with `ownLink`', () => {
+        document.body.innerHTML = '<a data-testid="row" href="/mail/inbox"><span>Inbox</span></a>';
+        const target = document.querySelector<HTMLElement>('[data-testid="row"]')!;
+        const event = new MouseEvent('contextmenu');
+        Object.defineProperty(event, 'target', { value: target.firstChild });
+        expect(keepsBrowserMenu(event, target)).toBe(true);
+        expect(keepsBrowserMenu(event, target, { ownLink: true })).toBe(false);
+        const wrapped = row('<a data-testid="own" href="/a"><span>A</span></a>');
+        const own = wrapped.querySelector<HTMLElement>('[data-testid="own"]')!;
+        const inside = new MouseEvent('contextmenu');
+        Object.defineProperty(inside, 'target', { value: own.firstChild });
+        expect(keepsBrowserMenu(inside, own, { ownLink: true })).toBe(false);
+        document.body.innerHTML = '<a href="/a"><b data-testid="t"><span>A</span></b></a>';
+        const round = document.querySelector<HTMLElement>('[data-testid="t"]')!;
+        const roundEvent = new MouseEvent('contextmenu');
+        Object.defineProperty(roundEvent, 'target', { value: round.firstChild });
+        expect(keepsBrowserMenu(roundEvent, round, { ownLink: true })).toBe(true);
+    });
+
     // Fails if: the word a right-click selects on macOS (made after the press went down) hands
     // the browser's menu to an ordinary right-click on text.
     it('opens ours for a selection the gesture made after its press', () => {
