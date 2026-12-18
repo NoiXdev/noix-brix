@@ -6574,6 +6574,10 @@ synthetic events. What follows is held by class names and by the suites, and has
 - **`role="meter"` with `aria-valuetext` has not been heard in VoiceOver or NVDA.** The approval
   made the semantics conditional on that. If a reader says nothing useful, the fallback is the
   segmented bar's legend model (the readout read as text, the track hidden), with no visual change.
+  The same pass should listen to an empty range: with a maximum of 0 (a `Meter` with `max` 0, or a
+  `MeterList` with nothing counted, the playground's "Pick-up slot next week") the track writes
+  `aria-valuemax="1"` and `aria-valuenow="0"`, never a range of 0 to 0, which a reader that works a
+  percent out of the range would divide by. `readMeter` gives it as `rangeMax`.
 - **Not seen in a browser at all, and not in Safari or Firefox:** the inline layout's subgrid
   columns lining up across rows, the container-query fallback under 26rem (checked at 360px on the
   playground page only in jsdom, where no layout runs), a long label wrapping without pushing the
@@ -6593,3 +6597,17 @@ synthetic events. What follows is held by class names and by the suites, and has
 - **A meter list on a chosen row's opaque `--muted` loses its track**: the track is `--muted` too.
   The family does not draw that ground; it is noted because the progress bar's page measured the
   same shape.
+
+## Meter: a `computed` over `useAttrs()` that tracks nothing
+
+The Vue meter's root attributes were a `computed` that spread `useAttrs()`. A spread reads no key,
+and the attributes object tracks a read only through a key, so a meter first mounted with no
+fallthrough attribute at all kept that empty object when attributes arrived later (probed: the
+meter's suites now hold that a `data-x` added after mounting reaches the root, and failed before the
+fix). The meter now builds the object in a function the render calls. Other Vue families compute
+from `useAttrs()` the same way and were not probed or changed here: a `computed(` with `...attrs`
+in the four lines after it is in `empty-state/SkeletonGroup.vue`, `presence/Avatar.vue`,
+`presence/AvatarGroup.vue`, `presence/PresenceChip.vue`, `relative-time/RelativeTime.vue` and
+`status-dot/StatusDot.vue`, and the meter's review named `SearchSelect`, `Chip`, `Table`, `Button`
+and `StatTile` as sharing the shape. Whether each one loses a late attribute depends on whether it
+also reads a key of `attrs` in that computed, so each needs its own probe.

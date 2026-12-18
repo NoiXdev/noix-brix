@@ -809,13 +809,14 @@ indicator path for the indicators, in all three themes and both dark preludes.
 **One more family, and no new entry, arrived with the meter.** A meter's track is `--muted`
 against the page, a card and a popover; its fill is `--primary` by default, or a state tone's dot
 fill (`--info`, `--success`, `--warning`, `--destructive`, `--muted-foreground`), against that
-`--muted` track and against the page, a card and a popover; its label and value are `--foreground`
-and its share and the list's total `--muted-foreground`, on the page, a card and a popover; and the
+`--muted` track and against the page, a card and a popover; its label and value take the host's ink,
+`--foreground` on the page, `--card-foreground` on a card and `--popover-foreground` on a popover,
+and its share and the list's total are `--muted-foreground` on all three; and the
 leading mark is the neutral badge, `--foreground` on `--muted`. Every one of those was an entry
 already, and each names the meter as a site. A fill in a role the caller names is the caller's to
 measure, as the sparkline's is: the series roles are reachable only through `role`, and against the
-track `--series-1` reads 2.92 at worst (graphite dark; 3.05 kingfisher dark, 2.99 noix dark) and
-`--series-5` 2.77 in every light mode, both under 3:1 (`docs/residuals.md`, "Meter"). Figures are
+track `--series-1` is under 3:1 in graphite dark (2.92) and noix dark (2.99), while kingfisher dark
+clears it at 3.05, and `--series-5` reads 2.77 in every light mode (`docs/residuals.md`, "Meter"). Figures are
 the gate's own maths, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures

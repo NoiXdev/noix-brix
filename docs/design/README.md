@@ -7022,6 +7022,15 @@ default or by tone is an entry already, and each names the meter as a site.
 - **The width is the share**, `min(share, 1000) / 10` percent, in `Meter` too, where the page
   computes a single meter's width from `value / max`. The two differ by under 0.05 points, and the
   share keeps the drawn length and the written percent in agreement everywhere.
+- **Without `label` the head is still drawn whenever `readout` is not `none`**: the readout alone,
+  on the end side, where the page's E8 draws no head without a label. This is the plan's choice,
+  kept because otherwise an unlabelled meter would show its value only as the bar's length; the
+  owner may change it.
+- **An empty range is 0 to 1 for a reader**: with a maximum of 0 the track writes
+  `aria-valuemax="1"` and `aria-valuenow="0"`, never 0 to 0.
+- **The label and the value take the host's ink**, as the page draws them: no colour class, so
+  `--foreground` on the page, `--card-foreground` on a card and `--popover-foreground` on a popover,
+  and the contract's entries for those three pairings name the meter.
 - **The value text without a share is the value text alone**, not passed through `meterValueText`.
 - **`role` takes the place of the HTML attribute.** The Vue pass-through type is
   `Omit<ElementPassThrough, 'role'>`, and the React props omit `role` and `children` from the
