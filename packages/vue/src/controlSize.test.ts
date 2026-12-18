@@ -17,6 +17,7 @@ vi.mock('vue-chartjs', async () => {
     };
 });
 import { CalendarView } from './components/calendar-view';
+import { DashboardGrid } from './components/dashboard-grid';
 import { MonthNavigator } from './components/month-navigator';
 import { NumericKeypad } from './components/numeric-keypad';
 import { TreeNav, TreeNavSection } from './components/tree-nav';
@@ -865,6 +866,29 @@ const NOTIFICATION_FILTERS = [
     { key: 'all', label: 'All' },
     { key: 'unread', label: 'Unread', count: 1 },
 ];
+
+/** A dashboard grid in edit mode: the widget's strip row, the strip, both handles and a control. */
+function expectDashboardGrid(root: HTMLElement): void {
+    expect(declared(one(root, '[data-slot="dashboard-grid-item"]'))).toEqual(
+        new Set(['grid-template-rows']),
+    );
+    expect(declared(one(root, '[data-slot="dashboard-grid-strip"]'))).toEqual(
+        new Set(['border-radius']),
+    );
+    const box = new Set(['min-width', 'min-height', 'border-radius']);
+    expect(declared(one(root, '[data-slot="dashboard-grid-move"]'))).toEqual(box);
+    expect(declared(one(root, '[data-slot="dashboard-grid-chrome"] > button'))).toEqual(box);
+    expect(declared(one(root, '[data-slot="dashboard-grid-resize"]'))).toEqual(
+        new Set([...box, 'inset-inline-end', 'bottom']),
+    );
+    for (const glyph of [
+        '[data-slot="dashboard-grid-move"] svg',
+        '[data-slot="dashboard-grid-chrome"] svg',
+        '[data-slot="dashboard-grid-resize"] svg',
+    ])
+        expect(declared(one(root, glyph)), glyph).toEqual(new Set(['width', 'height']));
+    expect(declared(one(root, '[data-slot="dashboard-grid-content"]')).size).toBe(0);
+}
 
 describe('the touch size reaches', () => {
     it('nothing without the attribute', () => {
@@ -1742,6 +1766,24 @@ describe('the touch size reaches', () => {
         expect(declared(one(root, '[data-slot="month-navigator-number"]'))).toEqual(
             new Set(['top']),
         );
+    });
+
+    it("a dashboard grid's edit strip, its two handles, a control in the strip and their glyphs", () => {
+        const root = touch(() =>
+            h(
+                DashboardGrid,
+                {
+                    modelValue: [{ id: 'bench', label: 'On the bench', x: 0, y: 0, w: 3, h: 2 }],
+                    label: 'Workshop overview',
+                    editing: true,
+                },
+                {
+                    chrome: () =>
+                        h('button', { type: 'button', 'aria-label': 'Remove' }, [h('svg')]),
+                },
+            ),
+        );
+        expectDashboardGrid(root);
     });
 
     it("the numeric keypad's grid, its keys, OK's word, the backspace glyph and an action", () => {

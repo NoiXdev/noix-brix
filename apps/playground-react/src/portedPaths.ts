@@ -65,6 +65,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/filter-menu', family: 'filter-check-menu' },
     { path: '/sortable-list', family: 'sortable-list' },
     { path: '/board', family: 'board' },
+    { path: '/dashboard-grid', family: 'dashboard-grid' },
     { path: '/repeatable-rows', family: 'repeatable-rows' },
     { path: '/form-field', family: 'form-field' },
     { path: '/settings', family: 'settings' },

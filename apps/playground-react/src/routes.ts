@@ -47,6 +47,7 @@ import { FileUploadView } from './views/FileUploadView';
 import { FilterMenuView } from './views/FilterMenuView';
 import { SortableListView } from './views/SortableListView';
 import { BoardView } from './views/BoardView';
+import { DashboardGridView } from './views/DashboardGridView';
 import { RepeatableRowsView } from './views/RepeatableRowsView';
 import { FormFieldView } from './views/FormFieldView';
 import { FrameCentredView } from './views/FrameCentredView';
@@ -192,6 +193,7 @@ export const routes: FamilyRoute[] = [
     { path: '/filter-menu', family: 'filter-check-menu', view: FilterMenuView },
     { path: '/sortable-list', family: 'sortable-list', view: SortableListView },
     { path: '/board', family: 'board', view: BoardView },
+    { path: '/dashboard-grid', family: 'dashboard-grid', view: DashboardGridView },
     { path: '/repeatable-rows', family: 'repeatable-rows', view: RepeatableRowsView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/settings', family: 'settings', view: SettingsView },

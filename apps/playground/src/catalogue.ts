@@ -163,6 +163,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Filter menu', 'filter-check-menu'),
             shipped('Sortable list', 'sortable-list'),
             shipped('Board', 'board'),
+            shipped('Dashboard grid', 'dashboard-grid'),
             shipped('Filter bar', 'filter-bar'),
             shipped('Message list', 'message-list'),
         ],

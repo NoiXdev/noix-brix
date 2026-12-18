@@ -287,6 +287,18 @@
     "source": "brix",
     "tests": 1
   },
+  "dashboard-grid": {
+    "composes": {
+      "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2392, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 755,
+    "roles": 18,
+    "source": "brix",
+    "tests": 1
+  },
   "data-table": {
     "composes": {
       "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2392, "roles": 0, "tests": 1 }

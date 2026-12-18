@@ -39,6 +39,7 @@ import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import SortableList from './components/sortable-list/SortableList.vue';
 import Board from './components/board/Board.vue';
+import DashboardGrid from './components/dashboard-grid/DashboardGrid.vue';
 import KeyValueRows from './components/repeatable-rows/KeyValueRows.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
@@ -1878,6 +1879,22 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'dashboard-grid',
+        part: 'a move handle',
+        mount: () =>
+            h(DashboardGrid, {
+                modelValue: [
+                    { id: 'bench', label: 'On the bench', x: 0, y: 0, w: 3, h: 2 },
+                    { id: 'ready', label: 'Ready for pick-up', x: 3, y: 0, w: 3, h: 2 },
+                ],
+                label: 'Workshop overview',
+                editing: true,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="dashboard-grid-move"]'),
+        event: 'click',
+    },
+    {
         family: 'change-diff',
         part: 'the show more button',
         mount: () =>
@@ -2206,6 +2223,8 @@ const ANCESTOR: Record<string, string> = {
         "The add, remove and reorder buttons and the caller's controls act, a reorder button also by a pointer drag, whose engine listens on the window and, on the group, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the group around the rows.",
     'sortable-list':
         "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list.",
+    'dashboard-grid':
+        "A move handle and a resize handle act, each also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the grid.",
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
@@ -2930,6 +2949,7 @@ describe('the families', () => {
             'code-editor',
             'comments',
             'copy',
+            'dashboard-grid',
             'data-table',
             'diff-view',
             'disclosure',

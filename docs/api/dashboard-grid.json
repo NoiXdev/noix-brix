@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "family": "dashboard-grid",
+  "title": "Dashboard grid",
+  "group": "Data",
+  "summary": "A grid of widgets a person arranges: each placed on columns and rows, moved and resized in edit mode.",
+  "playground": {
+    "vue": "/dashboard-grid",
+    "react": "/dashboard-grid"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DashboardGrid",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A grid of widgets a person arranges: each widget placed on columns and rows with a fixed row height (`{ id, x, y, w, h }` in cells, core's `DashboardItem`), the layout the caller's.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "The widgets and their places. The caller owns it and takes the new layout back.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "number",
+            "required": false,
+            "default": "12",
+            "description": "The number of columns.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHeight",
+            "type": "number",
+            "required": false,
+            "default": "56",
+            "description": "A row's height, in px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editing",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Edit mode: the guides, the strips and the handles.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the grid for a screen reader in edit mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseBelow",
+            "type": "'sm' | 'md' | 'lg' | false",
+            "required": false,
+            "default": "'md'",
+            "description": "The width of the grid below which it is drawn in one column; `false` never.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<DashboardGridLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Wording laid over the family's labels key by key.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: T[]",
+            "description": "The whole layout, in the model's order, after a drop or a resize that changed it.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "item",
+            "props": "{ item: T; editing: boolean; narrow: boolean }",
+            "description": "A widget's content; the widget's label when not given."
+          },
+          {
+            "name": "chrome",
+            "props": "{ item: T }",
+            "description": "The caller's controls at the end of a widget's edit strip."
+          },
+          {
+            "name": "empty",
+            "props": "{ editing: boolean }",
+            "description": "What an empty grid says, inside its box."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport type { DashboardItem } from '@noix-dev/brix-core';\nimport { Button, DashboardGrid, StatTile, SwitchField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\ntype Widget = DashboardItem & { value: number };\n\nconst editing = ref(false);\nconst layout = ref<Widget[]>([\n    { id: 'bench', label: 'On the bench', value: 12, x: 0, y: 0, w: 4, h: 2 },\n    { id: 'ready', label: 'Ready for pick-up', value: 5, x: 4, y: 0, w: 4, h: 2 },\n    { id: 'turnaround', label: 'Average turnaround', value: 3, x: 8, y: 0, w: 4, h: 2 },\n]);\n\nfunction remove(id: string) {\n    layout.value = layout.value.filter((widget) => widget.id !== id);\n}\n</script>\n\n<template>\n    <SwitchField v-model=\"editing\" label=\"Arrange widgets\" />\n    <DashboardGrid v-model=\"layout\" :editing=\"editing\" label=\"Workshop overview\">\n        <template #item=\"{ item }\">\n            <StatTile :label=\"item.label\" :value=\"item.value\" />\n        </template>\n        <template #chrome=\"{ item }\">\n            <Button variant=\"ghost\" size=\"xs\" @click=\"remove(item.id)\">\n                Remove {{ item.label }}\n            </Button>\n        </template>\n    </DashboardGrid>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DashboardGrid",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A grid of widgets a person arranges: each widget placed on columns and rows with a fixed row height (`{ id, x, y, w, h }` in cells, core's `DashboardItem`), the layout the caller's or the grid's own (`value`, `defaultValue`, `onValueChange`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The widgets and their places, when the caller owns the layout.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The first layout, when the grid owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: T[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The whole layout, in the model's order, after a drop or a resize that changed it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: { id: string; from: DashboardCell; to: DashboardCell }) => void",
+            "required": false,
+            "default": null,
+            "description": "A widget moved: its id, the cell it left and the cell it was put down on.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onResize",
+            "type": "(resize: { id: string; from: DashboardSize; to: DashboardSize }) => void",
+            "required": false,
+            "default": null,
+            "description": "A widget resized: its id, its size before and after.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "number",
+            "required": false,
+            "default": "12",
+            "description": "The number of columns.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHeight",
+            "type": "number",
+            "required": false,
+            "default": "56",
+            "description": "A row's height, in px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editing",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Edit mode: the guides, the strips and the handles.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the grid for a screen reader in edit mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseBelow",
+            "type": "'sm' | 'md' | 'lg' | false",
+            "required": false,
+            "default": "'md'",
+            "description": "The width of the grid below which it is drawn in one column; `false` never.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<DashboardGridLabels>",
+            "required": false,
+            "default": null,
+            "description": "Wording laid over the family's labels key by key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "item",
+            "type": "(item: T, state: { editing: boolean; narrow: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A widget's content; the widget's label when not given.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "chrome",
+            "type": "(item: T) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's controls at the end of a widget's edit strip.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "(state: { editing: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What an empty grid says, inside its box.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import type { DashboardItem } from '@noix-dev/brix-core';\nimport { Button, DashboardGrid, StatTile, SwitchField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\ntype Widget = DashboardItem & { value: number };\n\nexport function Example() {\n    const [editing, setEditing] = useState(false);\n    const [layout, setLayout] = useState<Widget[]>([\n        { id: 'bench', label: 'On the bench', value: 12, x: 0, y: 0, w: 4, h: 2 },\n        { id: 'ready', label: 'Ready for pick-up', value: 5, x: 4, y: 0, w: 4, h: 2 },\n        { id: 'turnaround', label: 'Average turnaround', value: 3, x: 8, y: 0, w: 4, h: 2 },\n    ]);\n    const remove = (id: string) => setLayout(layout.filter((widget) => widget.id !== id));\n\n    return (\n        <>\n            <SwitchField value={editing} onValueChange={setEditing} label=\"Arrange widgets\" />\n            <DashboardGrid\n                value={layout}\n                onValueChange={setLayout}\n                editing={editing}\n                label=\"Workshop overview\"\n                item={(item) => <StatTile label={item.label} value={item.value} />}\n                chrome={(item) => (\n                    <Button variant=\"ghost\" size=\"xs\" onClick={() => remove(item.id)}>\n                        Remove {item.label}\n                    </Button>\n                )}\n            />\n        </>\n    );\n}\n"
+  }
+}

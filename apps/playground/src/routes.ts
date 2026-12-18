@@ -535,6 +535,12 @@ export const routes = [
         component: () => import('./views/BoardView.vue'),
     },
     {
+        path: '/dashboard-grid',
+        name: 'dashboard-grid',
+        meta: { nav: 'Dashboard grid' },
+        component: () => import('./views/DashboardGridView.vue'),
+    },
+    {
         path: '/pagination',
         name: 'pagination',
         meta: { nav: 'Pagination' },

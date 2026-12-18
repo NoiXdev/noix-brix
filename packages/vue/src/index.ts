@@ -30,6 +30,7 @@ export {
     type BoardMove,
     type BoardMoveAnswer,
 } from './components/board';
+export { DashboardGrid } from './components/dashboard-grid';
 export { BlockingScreen } from './components/blocking-screen';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';

@@ -47,6 +47,7 @@ import {
     CopyButton,
     CopyField,
     CronField,
+    DashboardGrid,
     DataTable,
     DescriptionList,
     DetailLayout,
@@ -416,6 +417,10 @@ function noop(): void {}
     <CronField v-bind="need(CronField)" @click="noop" />
     <CronField v-bind="need(CronField)" @focus="noop" />
     <CronField v-bind="need(CronField)" name="x" />
+    <DashboardGrid v-bind="need(DashboardGrid)" id="x" />
+    <DashboardGrid v-bind="need(DashboardGrid)" title="x" />
+    <DashboardGrid v-bind="need(DashboardGrid)" @click="noop" />
+    <DashboardGrid v-bind="need(DashboardGrid)" @focus="noop" />
     <ColumnMenu v-bind="need(ColumnMenu)" id="x" />
     <ColumnMenu v-bind="need(ColumnMenu)" title="x" />
     <ColumnMenu v-bind="need(ColumnMenu)" @click="noop" />

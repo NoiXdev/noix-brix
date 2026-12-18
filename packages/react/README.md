@@ -403,6 +403,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   folds a column to a strip (`collapsed`, `defaultCollapsed`, `onCollapsedChange`). Space picks a
   card up, the arrow keys carry it, Space or Enter drops it and Escape puts it back. A pointer
   drags a card by any part of it but a control inside it.
+- `DashboardGrid`: widgets a person arranges on a column grid with a fixed row height, each
+  placed in cells (core's `DashboardItem`: `id`, `label`, `x`, `y`, `w`, `h` and optional size
+  limits). `value`, `defaultValue` and `onValueChange` hold the layout; `item` draws a widget's
+  content, `chrome` the caller's controls in a widget's edit strip and `empty` an empty grid.
+  `editing` draws the guides, the strips and a move and a resize handle per widget. Below
+  `collapseBelow` of its own width the grid is one column, and the handles are not drawn.
 - `RepeatableRows` and `KeyValueRows`, with the types `RepeatableRowsColumn`, `RepeatableRowsField`,
   `RepeatableRowsParse`, `RowErrors` and `KeyValueRow`: rows a person adds and removes.
   `RepeatableRows` draws the caller's controls through `renderRow(row, { index, update, field })`,

@@ -26,6 +26,7 @@ describe('the catalogue', () => {
             { name: 'Filter menu', status: 'shipped', route: 'filter-check-menu' },
             { name: 'Sortable list', status: 'shipped', route: 'sortable-list' },
             { name: 'Board', status: 'shipped', route: 'board' },
+            { name: 'Dashboard grid', status: 'shipped', route: 'dashboard-grid' },
             { name: 'Filter bar', status: 'shipped', route: 'filter-bar' },
             { name: 'Message list', status: 'shipped', route: 'message-list' },
         ]);
