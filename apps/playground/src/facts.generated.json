@@ -104,12 +104,12 @@
       "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2575, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 3653,
+    "lines": 3708,
     "roles": 40,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "callout": {
     "composes": {
@@ -172,12 +172,12 @@
       "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2575, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 947,
+    "lines": 989,
     "roles": 11,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "code-editor": {
     "composes": {},
