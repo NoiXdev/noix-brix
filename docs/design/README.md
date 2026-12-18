@@ -3035,6 +3035,51 @@ was (`PinField.base.test.*`, taken from the component before the change).
 - **Inside a `FormField`** the field's wiring and its error are the first row's; the second keeps
   its own label and its own invalid state, and the field's `disabled` disables both.
 
+## PinField: letters as well as digits (2026-12-18)
+
+No new look. A letter is drawn in the same box, in the same classes, ink and ground as a digit
+(`BOX_INPUT`, `BOX_SINGLE`, `BOX_READOUT`), so no class string changed and no pairing is drawn on a
+new ground. `charset` (`'digits'` by default, or `'alphanumeric'`) and `uppercase` (off by default)
+are plain props, under the same names in both packages; a field without them draws and behaves as
+it did (`PinField.base.test.*`, `PinField.field.test.*`, `PinField.test.*`,
+`PinField.confirm.test.*` and `PinField.form.test.*` pass unedited in both packages). Core holds the
+rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacterPattern`,
+`packages/core/src/pinCode.ts`). As built:
+
+1. **The alphabet is ASCII**: `A`-`Z`, `a`-`z`, `0`-`9`. A non-ASCII letter, a digit of another
+   script, a space, a dash and every other character are refused, as a non-digit is refused for
+   digits; the digits charset keeps exactly `[0-9]`.
+2. **`uppercase` defaults to `false`**, so a case-sensitive code keeps its case; with it, the kept
+   letters are upper-cased, and with `charset="digits"` it has no effect.
+3. **What the boxes draw is the filter of the stored value**, upper-cased with `uppercase`: a
+   stored `k7-rx` draws `K7RX`, the model is not rewritten on mount, and the first edit (or
+   Backspace or Delete in an empty box) reports what the boxes show. `complete` never fires for a
+   value set from outside.
+4. **The match of `confirm` is exact**: without `uppercase`, `b1k3` and `B1K3` are a mismatch; with
+   it, both rows are upper-cased before they are compared.
+5. **A box writes back the kept character** (`a` kept as `A`) whenever its value differs from it,
+   since a box that already held `A` changes no model and nothing would re-render it.
+6. **`inputmode` is `text` with letters** (it stays `numeric` for digits), and every input then
+   takes `autocapitalize` (`characters` with `uppercase`, `off` without), `autocorrect="off"` and
+   `spellcheck="false"`; both rows take the same, and with digits none of those is written.
+7. **The boxes' names change with the charset**, through two new labels: `pinFieldCharacter`
+   ("Character {position} of {total}") in place of `pinFieldDigit`, and
+   `pinFieldCharactersFilled` ("Characters entered: {filled} of {total}") in place of
+   `pinFieldFilled`, only with `charset="alphanumeric"`.
+
+**Rulings on the open questions** (controller's ruling, the owner may change it):
+
+- **O1.** The three labels that say "PIN" (`pinFieldRepeat`, `pinFieldMatch`, `pinFieldMismatch`)
+  keep their wording; a caller whose code is not a PIN overrides them through `labels`.
+- **O2.** `uppercase` defaults to `false` with the alphanumeric charset too.
+- **O3.** Look-alike characters (`0` and `O`, `1`, `I` and `l`) are accepted as typed; nothing
+  folds them.
+
+**Deviations.** In the React package the write-back of decision 5 is written as in Vue, but its
+case in `PinField.charset.test.tsx` passes without it too: React's controlled input puts the
+rendered value back after the event in jsdom, so that case does not prove the write-back there;
+the Vue case does. Not built: a visible separator between runs of boxes (a new look, not asked).
+
 ## SwitchField: the radio option row with a switch (stage 3, 2026-12-09)
 
 No new look. The row is the radio option row's shape (`RadioGroup`'s option: the same gaps, the

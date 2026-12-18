@@ -686,6 +686,24 @@ handle (`focus()` exposed in Vue, `focusRef` in React) and takes `required` and 
   pickers above, which follow the field's opt-in `attrs`: it is the PIN field's own prop, and the
   field's `aria-required` is drawn as before beside it.
 
+### `PinField` with letters: what no test here can show
+
+`charset="alphanumeric"` and `uppercase` are pinned in jsdom (`PinField.charset.test.*` in both
+packages). What a phone, a browser and a screen reader then do with them is not.
+
+- **A phone keyboard's composition of a letter into a one-character box is not verified.** Android
+  keyboards compose in a text input, and the write-back of a kept letter (`a` written back as `A`)
+  during a composition has not been seen in a real browser.
+- **Whether a phone honours `autocapitalize="characters"` and `inputmode="text"` on a password
+  input** (a masked field) is not verified.
+- **How a screen reader speaks an unmasked readout such as `K7RX2M4Q`**, as a word or letter by
+  letter, is not verified.
+- **Three labels still say "PIN" on a code that is not one** (`pinFieldRepeat`, `pinFieldMatch`
+  and `pinFieldMismatch`; `pinFieldGroup`, "Security code", reads well for any code) unless the
+  caller overrides them through `labels`. **Repair:** charset-neutral twins, more keys and a
+  wording decision, which is the owner's (O1 in `docs/design/README.md`, "PinField: letters as
+  well as digits").
+
 ### A settings list item with actions and a menu reads in another order below `sm`
 
 `SettingsListItem` (`packages/vue/src/components/settings/SettingsListItem.vue`,
