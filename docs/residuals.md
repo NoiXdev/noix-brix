@@ -259,6 +259,11 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   cover is positioned against (by the current containment rules a size container applies no layout
   containment, so it should). The built CSS was checked to carry the `:has(…:focus-visible)` rule,
   the `color-mix()` ground and the `after:` cover.
+- **The Vue `SettingsCard` passes a consumer's `to` or `href` on to its `Card`**, as a fallthrough
+  attribute that is now a `Card` prop: the card then takes the linked root classes and draws no
+  link, as it draws no `CardTitle`. The React `SettingsCard` omits the three props from its type;
+  the Vue one is not guarded. **Repair:** declare and drop them in the Vue `SettingsCard`, or stop
+  its attributes falling through to the card.
 - **No `target`, no `download`, no new-tab wording** (controller's ruling O2). A later request adds
   a prop and a label.
 
