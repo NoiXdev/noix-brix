@@ -238,6 +238,7 @@ export { Sparkline } from './components/sparkline';
 export { SegmentedBar, type BarSegment } from './components/segmented-bar';
 export { Meter, MeterList, type MeterItem } from './components/meter';
 export { ProgressBar } from './components/progress-bar';
+export { TaskList, type TaskItem } from './components/task-list';
 export { Spinner } from './components/spinner';
 export { SearchField } from './components/search-field';
 export { ActiveFilters, FilterBar, ResultCount, type ActiveFilter } from './components/filter-bar';

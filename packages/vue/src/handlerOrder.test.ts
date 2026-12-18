@@ -109,6 +109,7 @@ import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
+import TaskList from './components/task-list/TaskList.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -2219,6 +2220,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     meter: 'A div with a head and a track, or a list of them, and no listener of its own; a consumer listener lands on the root.',
     'progress-bar':
         'A bar, a head and a status line with no listener of its own; a consumer listener lands on the root.',
+    'task-list':
+        "A list root with no listener of its own for a consumer's events; the actions' handlers are on their buttons inside it. The root's pointerenter, pointerleave, focusin and focusout only hold the clearing timers and note the focused action, and act on nothing a consumer could veto.",
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
@@ -2498,6 +2501,14 @@ describe('where a part has no own handler', () => {
         'progress-bar': {
             'progress-bar': () =>
                 h(ProgressBar, { value: 31, label: 'Photos', ...onAll(NO_OWN_EVENTS) }),
+        },
+        'task-list': {
+            'task-list': () =>
+                h(TaskList, {
+                    items: [{ id: 'photos', name: 'Uploading photos', state: 'running' }],
+                    onCancel: () => undefined,
+                    ...onAll(NO_OWN_EVENTS),
+                }),
         },
         meter: {
             meter: () =>
@@ -2947,6 +2958,7 @@ describe('the families', () => {
             'sparkline',
             'spinner',
             'table',
+            'task-list',
         ]);
     });
 });

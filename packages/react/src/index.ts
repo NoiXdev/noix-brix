@@ -83,6 +83,7 @@ export type { BarSegment } from './components/segmented-bar';
 export { Meter, MeterList } from './components/meter';
 export type { MeterItem } from './components/meter';
 export { ProgressBar } from './components/progress-bar';
+export { TaskList, type TaskItem } from './components/task-list';
 export { Spinner } from './components/spinner';
 export { SearchField } from './components/search-field';
 export { ActiveFilters, FilterBar, ResultCount } from './components/filter-bar';

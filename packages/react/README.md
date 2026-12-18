@@ -296,6 +296,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   percent as `aria-valuenow` and the caller's `readout` and `share` as its value text. The readout
   sits after the label, after the bar (`readoutPosition="end"`) or nowhere; `detail` is a second
   line, `tone` a state fill, `size` is `md` or `sm`, and `announce` speaks each quarter and the end.
+- `TaskList`, with the type `TaskItem`: the background work an application runs, a row per task
+  with its name, its state word and the caller's `readout`, a `ProgressBar` and the current item or
+  its error. A row's actions follow its state (Cancel, Pause, Resume, Try again, Open, Remove) and
+  are drawn only for their callback; the head offers Cancel all and Clear finished the same way.
+  `grouped` draws the rows by state, failed first, each group capped at `groupLimit` with a Show all
+  button (`expanded`); the status line says outcomes only, and `clearDoneAfter` removes a done task.
 - `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
   `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
   named `intent`. The polite status line is always mounted.

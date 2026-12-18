@@ -69,6 +69,7 @@ import {
     SwitchField,
     Tabs,
     TagInput,
+    TaskList,
     RecipientField,
     Textarea,
     TimePicker,
@@ -2125,5 +2126,84 @@ describe('the touch size reaches the notification list', () => {
             expect(trigger.contains(panel)).toBe(false);
             expectNotificationList(trigger, panel);
         });
+    });
+});
+
+/**
+ * The task list's parts and the exact rules each takes: the root's type, a row's padding, the
+ * name, the readout, the bar's second line and the error, a row action and its glyph, the head's
+ * actions and a group's Show all. The head, a row's bar and the group heading take none.
+ */
+function expectTaskList(root: Element): void {
+    const list = one(root, '[data-slot="task-list"]');
+    expect(declared(list)).toEqual(new Set(['font-size']));
+    expect(declared(one(list, '[data-slot="task-list-head"]')).size).toBe(0);
+    const heads = list.querySelectorAll('[data-slot="task-list-head-action"]');
+    expect(heads).toHaveLength(2);
+    for (const head of heads)
+        expect(declared(head)).toEqual(
+            new Set(['display', 'align-items', 'min-height', 'padding-inline', 'font-size']),
+        );
+    expect(declared(one(list, '[data-slot="task-list-group-heading"]')).size).toBe(0);
+    expect(declared(one(list, '[data-slot="task-list-group-more"]'))).toEqual(
+        new Set(['display', 'align-items', 'min-height', 'padding-inline', 'font-size']),
+    );
+    for (const item of list.querySelectorAll('[data-slot="task-list-item"]'))
+        expect(declared(item)).toEqual(new Set(['padding-block']));
+    expect(declared(one(list, '[data-slot="task-list-name"]'))).toEqual(new Set(['font-size']));
+    for (const read of ['task-list-readout', 'progress-bar-detail', 'task-list-error'])
+        expect(declared(one(list, `[data-slot="${read}"]`)), read).toEqual(new Set(['font-size']));
+    expect(declared(one(list, '[data-slot="progress-bar"]')).size).toBe(0);
+    const actions = list.querySelectorAll('[data-slot="task-list-action"]');
+    expect(actions.length).toBeGreaterThan(0);
+    for (const action of actions) {
+        expect(declared(action)).toEqual(new Set(['min-width', 'min-height', 'border-radius']));
+        expect(declared(one(action, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    }
+}
+
+const TASKS = [
+    {
+        id: 'photos',
+        name: 'Uploading photos for job 1042',
+        state: 'running' as const,
+        value: 9.6,
+        max: 31,
+        readout: '9.6 MB of 31 MB',
+        detail: 'rear-hub-close-up.jpg',
+        pausable: true,
+    },
+    {
+        id: 'invoices',
+        name: 'Exporting the March invoices',
+        state: 'failed' as const,
+        error: 'The archive refused the file.',
+    },
+    ...Array.from({ length: 6 }, (_, at) => ({
+        id: `backup${at}`,
+        name: `Backing up archive ${at}`,
+        state: 'done' as const,
+        value: 100,
+    })),
+];
+
+describe('the touch size reaches the task list', () => {
+    it('its rows, actions, head actions and Show all', () => {
+        const noop = () => undefined;
+        expectTaskList(
+            touch(() =>
+                h(TaskList, {
+                    items: TASKS,
+                    grouped: true,
+                    onCancel: noop,
+                    onPause: noop,
+                    onRetry: noop,
+                    onOpen: noop,
+                    onRemove: noop,
+                    onCancelAll: noop,
+                    onClearFinished: noop,
+                }),
+            ),
+        );
     });
 });

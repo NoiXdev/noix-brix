@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "family": "task-list",
+  "title": "TaskList",
+  "group": "Other",
+  "summary": "A list of the background work an application runs: each task with a progress bar, a state and its actions, and the list's own actions.",
+  "playground": {
+    "vue": null,
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TaskList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A list of the background work an application runs: each task with a progress bar, a state and its actions, and the list's own actions.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TaskItem[]",
+            "required": true,
+            "default": null,
+            "description": "The tasks, in the order they are drawn (within their group, with `grouped`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The list's name and the head's title; \"Background tasks\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the rows by state, failed first, each group capped at `groupLimit`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLimit",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "The rows a group shows before its Show all button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearDoneAfter",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Removes a done task this many ms after it is first seen done.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": "[]",
+            "description": "The groups shown in full; the others show their first `groupLimit` rows.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:expanded"],
+        "events": [
+          {
+            "name": "cancel",
+            "payload": "id: string",
+            "description": "A task's Cancel was pressed: emitted with its id.",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "payload": "id: string",
+            "description": "A done task's Open was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "remove",
+            "payload": "id: string",
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "id: string",
+            "description": "A failed or cancelled task's Try again was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:expanded",
+            "payload": "value: TaskGroup[]",
+            "description": "Emitted with the new value when `expanded` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "pause",
+            "payload": "id: string",
+            "description": "A running task's Pause was pressed (with `pausable`).",
+            "source": "brix"
+          },
+          {
+            "name": "resume",
+            "payload": "id: string",
+            "description": "A paused task's Resume was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "cancel-all",
+            "payload": "",
+            "description": "The head's Cancel all was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "clear-finished",
+            "payload": "",
+            "description": "The head's Clear finished was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ item: TaskItem }",
+            "description": "The glyph before a task's name, over the `kind` glyph."
+          },
+          {
+            "name": "head-action",
+            "props": "",
+            "description": "More controls at the end of the head, after the list's own actions."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["TaskItem"],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { TaskList, type TaskItem } from '@noix-dev/brix-vue';\n\nconst tasks = ref<TaskItem[]>([\n    {\n        id: 'photos',\n        name: 'Uploading photos for job 1042',\n        state: 'running',\n        value: 9.6,\n        max: 31,\n        readout: '9.6 MB of 31 MB',\n        pausable: true,\n    },\n    { id: 'catalogue', name: 'Importing the parts catalogue', state: 'running' },\n    {\n        id: 'invoices',\n        name: 'Exporting the March invoices',\n        state: 'failed',\n        error: 'The archive refused the file.',\n    },\n]);\n\nconst set = (id: string, state: TaskItem['state']) =>\n    (tasks.value = tasks.value.map((task) => (task.id === id ? { ...task, state } : task)));\n</script>\n\n<template>\n    <TaskList\n        :items=\"tasks\"\n        @cancel=\"(id) => set(id, 'cancelled')\"\n        @pause=\"(id) => set(id, 'paused')\"\n        @resume=\"(id) => set(id, 'running')\"\n        @retry=\"(id) => set(id, 'queued')\"\n        @remove=\"(id) => (tasks = tasks.filter((task) => task.id !== id))\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TaskList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A list of the background work an application runs: each task with a progress bar, a state and its actions, and the list's own actions.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TaskItem[]",
+            "required": true,
+            "default": null,
+            "description": "The tasks, in the order they are drawn (within their group, with `grouped`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's name and the head's title; \"Background tasks\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the rows by state, failed first, each group capped at `groupLimit`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLimit",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "The rows a group shows before its Show all button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearDoneAfter",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Removes a done task this many ms after it is first seen done.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": null,
+            "description": "The groups shown in full; the others show their first `groupLimit` rows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultExpanded",
+            "type": "TaskGroup[]",
+            "required": false,
+            "default": "[]",
+            "description": "The groups shown in full at first, while `expanded` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExpandedChange",
+            "type": "(expanded: TaskGroup[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the groups shown in full when a Show all or Show fewer button is pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCancel",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A task's Cancel was pressed: called with its id.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onPause",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A running task's Pause was pressed (with `pausable`).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onResume",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A paused task's Resume was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A failed or cancelled task's Try again was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onOpen",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A done task's Open was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCancelAll",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The head's Cancel all was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onClearFinished",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The head's Clear finished was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "(props: { item: TaskItem }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph before a task's name, over the `kind` glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "headAction",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "More controls at the end of the head, after the list's own actions.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TaskItem"],
+    "example": "import { useState } from 'react';\nimport { TaskList, type TaskItem } from '@noix-dev/brix-react';\n\nconst START: TaskItem[] = [\n    {\n        id: 'photos',\n        name: 'Uploading photos for job 1042',\n        state: 'running',\n        value: 9.6,\n        max: 31,\n        readout: '9.6 MB of 31 MB',\n        pausable: true,\n    },\n    { id: 'catalogue', name: 'Importing the parts catalogue', state: 'running' },\n    {\n        id: 'invoices',\n        name: 'Exporting the March invoices',\n        state: 'failed',\n        error: 'The archive refused the file.',\n    },\n];\n\nexport function Example() {\n    const [tasks, setTasks] = useState(START);\n    const set = (id: string, state: TaskItem['state']) =>\n        setTasks((all) => all.map((task) => (task.id === id ? { ...task, state } : task)));\n    return (\n        <TaskList\n            items={tasks}\n            onCancel={(id) => set(id, 'cancelled')}\n            onPause={(id) => set(id, 'paused')}\n            onResume={(id) => set(id, 'running')}\n            onRetry={(id) => set(id, 'queued')}\n            onRemove={(id) => setTasks((all) => all.filter((task) => task.id !== id))}\n        />\n    );\n}\n"
+  }
+}
