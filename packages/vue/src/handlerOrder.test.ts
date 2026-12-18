@@ -24,6 +24,7 @@ import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
+import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import MoneyField from './components/money-field/MoneyField.vue';
@@ -1802,6 +1803,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'numeric-keypad',
+        part: 'a key',
+        mount: () => h(NumericKeypad, { modelValue: '', ...on('click') }),
+        acting: (root) => $(root, '[data-key="7"]'),
+        event: 'click',
+    },
+    {
         family: 'radio-group',
         part: 'an option',
         mount: () =>
@@ -2129,6 +2137,7 @@ const ANCESTOR: Record<string, string> = {
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
     pagination: 'The page buttons act; a consumer listener lands on the root around them.',
+    'numeric-keypad': 'Each key acts; a consumer listener lands on the group around the keys.',
     'pin-field':
         'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above. With confirm the second row takes none.',
     rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
@@ -2849,6 +2858,7 @@ describe('the families', () => {
             'image-upload',
             'log-viewer',
             'nav',
+            'numeric-keypad',
             'pagination',
             'pin-field',
             'radio-group',

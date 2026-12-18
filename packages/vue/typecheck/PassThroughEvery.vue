@@ -98,6 +98,7 @@ import {
     NavSection,
     NavSidebar,
     NotificationList,
+    NumericKeypad,
     PageHeader,
     Pagination,
     PinField,
@@ -687,6 +688,10 @@ function noop(): void {}
     <NotificationList v-bind="need(NotificationList)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" type="button" />
     <NotificationList v-bind="need(NotificationList)" :disabled="true" />
+    <NumericKeypad v-bind="need(NumericKeypad)" id="x" />
+    <NumericKeypad v-bind="need(NumericKeypad)" title="x" />
+    <NumericKeypad v-bind="need(NumericKeypad)" @click="noop" />
+    <NumericKeypad v-bind="need(NumericKeypad)" @focus="noop" />
     <PageHeader v-bind="need(PageHeader)" id="x" />
     <PageHeader v-bind="need(PageHeader)" title="x" />
     <PageHeader v-bind="need(PageHeader)" @click="noop" />

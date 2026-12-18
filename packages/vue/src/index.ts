@@ -162,6 +162,7 @@ export { TreeNav, TreeNavSection, type TreeNavRow } from './components/tree-nav'
 export { Pagination } from './components/pagination';
 export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';
+export { NumericKeypad } from './components/numeric-keypad';
 export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
 export { CronField } from './components/cron-field';

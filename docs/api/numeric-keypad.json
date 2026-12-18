@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "family": "numeric-keypad",
+  "title": "NumericKeypad",
+  "group": "Other",
+  "summary": "An on-screen number pad: twelve keys that type a string of digits, for a touch screen with no keyboard.",
+  "playground": {
+    "vue": null,
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "NumericKeypad",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "An on-screen number pad: twelve keys in a 3 x 4 grid, 1 to 9, then backspace, 0 and OK, that type a string of digits, for a touch screen with no keyboard. It has no display of its own: pair it with an `Input` (with `inputmode=\"none\"`) or a `PinField` with `interactive` off on the same model.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The digits typed so far. `''` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLength",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Digits that would make the value longer than this are refused. No limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minLength",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "OK stays unavailable while the value is shorter than this. 1 by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every key: faded, out of the tab order, taking nothing. Wins over `busy`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller is working: every press refused, keys at full strength, OK a spinner.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<NumericKeypadLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the five phrases member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the value after a digit key or backspace changed it.",
+            "source": "brix"
+          },
+          {
+            "name": "submit",
+            "payload": "value: string",
+            "description": "OK was pressed at `minLength` digits or more: called with the value.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "action",
+            "props": "{ value: string; ready: boolean }",
+            "description": "Drawn in OK's cell instead of OK: the caller's own control, which then owns the submit."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "focus",
+            "type": "() => void",
+            "description": "Focuses the pad's tab stop. Does nothing while the pad is disabled."
+          }
+        ]
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { NumericKeypad, PinField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst pin = ref('');\nconst wrong = ref(false);\n\nfunction signIn(value: string) {\n    wrong.value = value !== '2468';\n    pin.value = '';\n}\n</script>\n\n<template>\n    <PinField :model-value=\"pin\" label=\"Mechanic PIN\" :length=\"4\" :interactive=\"false\" />\n    <p v-if=\"wrong\" role=\"alert\">Wrong PIN. Try again.</p>\n    <NumericKeypad v-model=\"pin\" :max-length=\"4\" :min-length=\"4\" @submit=\"signIn\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "NumericKeypad",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "An on-screen number pad: twelve keys in a 3 x 4 grid, 1 to 9, then backspace, 0 and OK, that type a string of digits, for a touch screen with no keyboard. It has no display of its own: pair it with an `Input` (with `inputMode=\"none\"`) or a `PinField` with `interactive` off on the same value.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The digits typed so far. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The starting value while the pad keeps its own. `''` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value after a digit key or backspace changed it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "maxLength",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Digits that would make the value longer than this are refused. No limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minLength",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "OK stays unavailable while the value is shorter than this. 1 by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every key: faded, out of the tab order, taking nothing. Wins over `busy`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller is working: every press refused, keys at full strength, OK a spinner.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<NumericKeypadLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the five phrases member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSubmit",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "OK was pressed at `minLength` digits or more: called with the value.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "action",
+            "type": "ReactNode | ((scope: { value: string; ready: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "Drawn in OK's cell instead of OK: the caller's own control, which then owns the submit. A node, or a function given `{ value, ready }` (`ready` once the value reaches `minLength`).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<NumericKeypadHandle>",
+            "required": false,
+            "default": null,
+            "description": "The pad's handle: `focus()`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "focus",
+            "type": "void",
+            "description": "Focuses the pad's tab stop. Does nothing while the pad is disabled."
+          }
+        ]
+      }
+    ],
+    "types": [],
+    "example": "import { NumericKeypad, PinField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pin, setPin] = useState('');\n    const [wrong, setWrong] = useState(false);\n\n    function signIn(value: string) {\n        setWrong(value !== '2468');\n        setPin('');\n    }\n\n    return (\n        <>\n            <PinField value={pin} label=\"Mechanic PIN\" length={4} interactive={false} />\n            {wrong && <p role=\"alert\">Wrong PIN. Try again.</p>}\n            <NumericKeypad\n                value={pin}\n                onValueChange={setPin}\n                maxLength={4}\n                minLength={4}\n                onSubmit={signIn}\n            />\n        </>\n    );\n}\n"
+  }
+}

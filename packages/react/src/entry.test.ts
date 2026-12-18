@@ -107,6 +107,7 @@ describe('the root barrel', () => {
             'NavSection',
             'NavSidebar',
             'NotificationList',
+            'NumericKeypad',
             'PINNED_CELL',
             'PINNED_CELL_HOVER_WASH',
             'PINNED_CELL_SELECTED_WASH',

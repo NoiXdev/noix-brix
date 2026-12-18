@@ -18,6 +18,7 @@ vi.mock('vue-chartjs', async () => {
 });
 import { CalendarView } from './components/calendar-view';
 import { MonthNavigator } from './components/month-navigator';
+import { NumericKeypad } from './components/numeric-keypad';
 import { TreeNav, TreeNavSection } from './components/tree-nav';
 import { LineChart } from './components/chart';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
@@ -1695,6 +1696,28 @@ describe('the touch size reaches', () => {
         expect(declared(one(root, '[data-slot="month-navigator-number"]'))).toEqual(
             new Set(['top']),
         );
+    });
+
+    it("the numeric keypad's grid, its keys, OK's word, the backspace glyph and an action", () => {
+        const root = touch(() => h(NumericKeypad, { modelValue: '24' }));
+        expect(declared(one(root, '[data-slot="numeric-keypad"]'))).toEqual(
+            new Set(['grid-template-columns', 'gap']),
+        );
+        const keys = root.querySelectorAll('[data-slot="numeric-keypad-key"]');
+        expect(keys).toHaveLength(12);
+        for (const key of keys)
+            expect(declared(key)).toEqual(
+                new Set(['min-width', 'min-height', 'border-radius', 'font-size']),
+            );
+        expect(declared(one(root, '[data-key="backspace"] > svg'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        const action = touch(() =>
+            h(NumericKeypad, { modelValue: '24' }, { action: () => h(Button, () => 'Start') }),
+        );
+        const start = one(action, '[data-slot="numeric-keypad-action"] > [data-slot="button"]');
+        expect(declared(start)).toContain('min-height');
+        expect(declared(start)).toContain('font-size');
     });
 
     it('the rows of a crowded day\'s "+n more" panel, portalled, through a touch root', async () => {

@@ -209,6 +209,7 @@ export {
     menuLabelClass,
 } from './components/menu';
 export { PinField } from './components/pin-field';
+export { NumericKeypad } from './components/numeric-keypad';
 export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
 export { CronField } from './components/cron-field';
