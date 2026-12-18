@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, meter</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — a meter (working name `Meter`, with `MeterList`): one
+   horizontal bar for a value out of a maximum, drawn in HTML with no canvas,
+   with a label and a readout of the value and its share; and a list of such
+   bars for results counted option by option, the bars and readouts aligned and
+   the leading option optionally marked. Approved by the owner on 2026-12-18,
+   with every recommendation; not built yet.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings: `segmented-bar/segmentedBarClasses.ts` (SEGMENTED_BAR_HEAD, _LABEL,
+   _TOTAL, _VALUE, _SHARE, _PART's `min-w-1`), the progress bars of
+   `toast/ToastHost.vue` and `confirm-dialog/ConfirmDialog.vue` (`bg-muted
+   relative h-1 overflow-hidden rounded-full` under `bg-primary block h-full
+   rounded-full`), `slider/sliderClasses.ts` (SLIDER_TRACK, SLIDER_RANGE),
+   `badge/index.ts` (BADGE_SHAPE, stateToneClasses.neutral and
+   stateToneDotClasses, which name the fills), `card/Card.vue`.
+
+   No webfont is loaded: the page makes no network request, so the text falls
+   back from Figtree to the system sans. Each pane is drawn twice: once in
+   light, and once in a pane that carries the theme and the `dark` class
+   itself, filled from the light pane by the script. Parts that are NEW carry
+   `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch.scroll{display:block;overflow-x:auto}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:16px 18px}
+.cd>h3{margin:0 0 12px;font-size:15px;font-weight:700}
+.g-pop{border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);padding:12px 14px;box-shadow:0 0 0 1px var(--border),0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.stack{display:grid;gap:18px}
+
+/* ======================= METER ============================================== */
+/* NEW. The head is SEGMENTED_BAR_HEAD with a tighter foot (mb-1.5): the caller's
+   label on the start side, the readout on the end side. */
+.mt{display:grid;min-width:0}
+.mt-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:13px}
+.mt-l{font-weight:600;min-width:0}
+/* the readout: SEGMENTED_BAR_VALUE, then SEGMENTED_BAR_SHARE */
+.mt-r{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt-r .sh{margin-inline-start:4px;font-weight:400;color:var(--muted-foreground)}
+/* the track: the progress bars' track, 8px; `sm` is their 4px */
+.mt-t{position:relative;display:block;height:8px;overflow:hidden;border-radius:999px;background:var(--muted)}
+.mt.sm .mt-t{height:4px}
+/* the fill: the progress bars' fill, never under 4px above 0 (SEGMENTED_BAR_PART's min-w-1) */
+.mt-f{display:block;height:100%;min-width:4px;border-radius:999px;background:var(--primary)}
+.mt-f.zero{display:none}
+.f-info{background:var(--info,var(--primary))}
+.f-success{background:var(--success)}
+.f-warning{background:var(--warning)}
+.f-danger{background:var(--destructive)}
+.f-neutral{background:var(--muted-foreground)}
+.f-s1{background:var(--series-1)}.f-s2{background:var(--series-2)}.f-s3{background:var(--series-3)}.f-s4{background:var(--series-4)}.f-s5{background:var(--series-5)}
+.f-faded{background:color-mix(in oklab,var(--primary) 50%,var(--card))}
+
+/* ======================= METER LIST ========================================= */
+/* the list head: SEGMENTED_BAR_HEAD as it ships (label, total) */
+.ml-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px}
+.ml-h b{font-weight:600}
+.ml-h span{font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.mlw{container-type:inline-size}
+.ml{list-style:none;margin:0;padding:0}
+/* A · stacked: each item is a meter, label and readout above the bar */
+.ml.stacked{display:grid;gap:12px}
+.ml.stacked .mt-l{font-weight:400}
+/* B · inline: one grid, four columns, every row on subgrid so the bars and
+   readouts align. Under 26rem of container it falls back to A. */
+.ml.inline{display:grid;grid-template-columns:minmax(0,13rem) minmax(6rem,1fr) auto 4rem;column-gap:12px;row-gap:10px;align-items:center}
+.ml.inline .row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;font-size:13px}
+.ml.inline .row .mt-l{font-weight:400;overflow-wrap:anywhere}
+.ml.inline .row .v{font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+.ml.inline .row .s{text-align:end;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+@container (max-width:26rem){
+  .ml.inline{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px}
+  .ml.inline .row .mt-l{grid-column:1}
+  .ml.inline .row .mt-t{grid-column:1/-1;grid-row:2;margin-bottom:8px}
+}
+/* the leading mark. A: the neutral badge, BADGE_SHAPE + stateToneClasses.neutral */
+.bdg{display:inline-flex;align-items:center;gap:6px;margin-inline-start:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;background:var(--muted);color:var(--foreground);vertical-align:1px}
+/* B: the label at 600 and a 14px glyph in --primary */
+.mt-l.lb{font-weight:600!important}
+.gl{display:inline-block;width:14px;height:14px;margin-inline-end:5px;vertical-align:-2px;fill:none;stroke:var(--primary);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* phone width */
+.phone{width:360px;max-width:100%;padding:14px;border-radius:18px;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.phone .cd{padding:14px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — meter</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a new family, <code>meter</code>, with <code>Meter</code> and <code>MeterList</code>; a <code>div</code> track with <code>role="meter"</code> and the readout as <code>aria-valuetext</code>, to be heard in VoiceOver and NVDA before the slice lands; <code>tone</code> with a <code>role</code> escape hatch; the leading option marked by a neutral "Leading" badge, off by default; a stacked and an aligned layout; shares of the sum or of <code>outOf</code>; a value over the maximum clamped and written true; the progress bar in a family of its own. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: A <code>Meter</code>: one horizontal bar for a value out of a maximum, with a label and a readout of the value and its share, in a state role or a role the caller names, exposed as <code>role="meter"</code> with its <code>aria-value*</code>. And a <code>MeterList</code>: the same bar option by option, for results counted per option (answers to a question, votes, a count per kind), with the bars and readouts aligned and the leading option optionally marked. Drawn in HTML and CSS only, with the width as an inline percentage, so it renders on a server and needs no canvas and no client-only wrapper.</p>
+<p class="lede">What it is for, against what ships: <code>BarChart</code> is a canvas behind a door, heavy for three options; <code>SegmentedBar</code> is one stacked bar, a whole split into parts. The meter is the third shape: one bar per quantity, each against its own maximum or against a shared total. It reuses the segmented bar's head, value and share strings and core's <code>segmentShares</code> and <code>formatShare</code>, and the progress bars' track and fill. Names and figures come from the bicycle workshop: a customer survey about Saturday opening hours, the bench's hours, the parts on the shelf.</p>
+<p class="toc"><a class="lk" href="#e1">E1 One meter, every state</a><a class="lk" href="#e2">E2 The list</a><a class="lk" href="#e3">E3 The leading option</a><a class="lk" href="#e4">E4 Colour</a><a class="lk" href="#e5">E5 Phone width</a><a class="lk" href="#e6">E6 Keyboard and assistive technology</a><a class="lk" href="#e7">E7 Contrast</a><a class="lk" href="#e8">E8 API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= E1. ONE METER ======================= -->
+<section class="sec" id="e1">
+  <header>
+    <p class="n">Stage 12 · Meter · E1</p>
+    <h2>E1 — One meter, and every state it can be in <span class="prop">approved</span></h2>
+    <p>A label, a readout, an 8px track. The track is the progress bars' <code>--muted</code> track, the fill their <code>--primary</code> fill unless a tone is given. A meter is output: it takes no focus and has no hover, disabled or invalid state, and so nothing for the touch control size to enlarge.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd"><h3>On a card</h3><div class="stack">
+        <div data-meter='{"label":"Inner tubes on the shelf","value":14,"max":40}'></div>
+        <div data-meter='{"label":"Jobs finished on the promised day","value":46,"max":50,"tone":"success"}'></div>
+        <div data-meter='{"label":"Bench hours booked this week","value":31,"max":40,"unit":"h","tone":"warning"}'></div>
+        <div data-meter='{"label":"Bench hours booked, next week","value":44,"max":40,"unit":"h","tone":"danger"}'></div>
+        <div data-meter='{"label":"Parts on back order","value":3,"max":10,"tone":"neutral"}'></div>
+      </div></div>
+      <div class="vr"><p class="colh" style="margin:0">Edges of the range, on the page</p><div class="stack">
+        <div data-meter='{"label":"Brake pads reserved","value":0,"max":12}'></div>
+        <div data-meter='{"label":"Repair jobs waiting for a part","value":1,"max":400}'></div>
+        <div data-meter='{"label":"Saddle bags sold out","value":20,"max":20,"tone":"success"}'></div>
+      </div>
+      <p class="lab">0 draws the empty track and "0 0%". A value above 0 never draws under 4px (1 of 400 reads 0.3% and draws a 4px fill), as the segmented bar's parts. At the maximum the fill is the whole track.</p></div>
+      <div class="vr"><p class="colh" style="margin:0">The readout, and the <code>sm</code> size</p><div class="stack">
+        <div data-meter='{"label":"value and share (default)","value":14,"max":40}'></div>
+        <div data-meter='{"label":"value only","value":14,"max":40,"readout":"value"}'></div>
+        <div data-meter='{"label":"share only","value":14,"max":40,"readout":"share"}'></div>
+        <div data-meter='{"label":"a caller’s format: 14 of 40","value":14,"max":40,"fmt":"of"}'></div>
+        <div data-meter='{"label":"size sm, 4px: the progress bars’ height","value":14,"max":40,"size":"sm"}'></div>
+      </div></div>
+    </div>
+    <div class="cols" style="margin-top:22px">
+      <div class="vr"><p class="colh" style="margin:0">In a popover</p><div class="g-pop"><div class="stack">
+        <div data-meter='{"label":"Storage used by photos of jobs","value":3.2,"max":5,"unit":"GB","dec":1}'></div>
+      </div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The parts</b>: the head (<code>meter-head</code>) holds the label (<code>meter-label</code>, 13px at 600, the segmented bar's label) and the readout (<code>meter-readout</code>: the value at 600, tabular, then the share in <code>--muted-foreground</code> at 400, the segmented bar's value and share strings). The track (<code>meter-track</code>) is <code>relative block h-2 overflow-hidden rounded-full bg-muted</code>; <code>size="sm"</code> is <code>h-1</code>, the toast's and the confirm dialog's bar. The fill (<code>meter-fill</code>) is <code>block h-full min-w-1 rounded-full</code> with its width as an inline percentage, starting at the inline start, so it follows the reading direction.</li>
+    <li><b>The share</b> is the value over the maximum in tenths of a percent, written by core's <code>formatShare</code> (at most one decimal, the locale's percent). The value is the number in the locale, or the caller's <code>format</code>, with <code>unit</code> after a no-break space, as the segmented bar writes it.</li>
+    <li><b>Above the maximum</b> (44 of 40 h): the fill stops at the whole track, the readout writes the true value and share ("44 h 110%"), and the tone is the caller's to choose. The meter does not change colour by itself (question 7).</li>
+    <li><b>Below 0, or not a number</b>: read as 0, as the segmented bar reads it. A maximum of 0 or below draws the empty track and writes no share (the readout shows the value only).</li>
+    <li><b>No motion</b>: the width is set, not animated, so a server-rendered meter and a hydrated one draw the same frame. A caller who wants a transition puts one on the fill through a class.</li>
+    <li><b>No loading or error state</b>: a meter shows a number the caller has. While the number is fetched the caller draws a <code>Skeleton</code> of the meter's size; an error is the surrounding card's.</li>
+  </ul>
+</section>
+
+<!-- ======================= E2. THE LIST ======================= -->
+<section class="sec" id="e2">
+  <header>
+    <p class="n">Stage 12 · MeterList · E2</p>
+    <h2>E2 — The list: results option by option <span class="prop">approved</span></h2>
+    <p>Two layouts of the same items. A stacks a meter per option, the label and readout above the bar. B puts every option on one row of a shared grid, so the bars start and end in one place and the counts and shares are columns.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh" style="margin:0">A · stacked <span>· chosen default</span></p>
+        <div class="cd"><div data-list='{"set":"hours","layout":"stacked","lead":"A"}'></div></div>
+        <p class="lab">Long option texts wrap above their bar without pushing the bar. This is the default because it works at any width and with any label length.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · inline, aligned columns <span>· <code>layout="inline"</code></span></p>
+        <div class="cd"><div data-list='{"set":"hours","layout":"inline","lead":"A"}'></div></div>
+        <p class="lab">The label column is at most 13rem and wraps; the bar takes the rest; the count and the share are end-aligned columns. Under 26rem of container the rows fall back to A's shape by a container query, so the same list works in a narrow column (E5).</p>
+      </div>
+    </div>
+    <div class="cols wide" style="margin-top:22px">
+      <div class="vr"><p class="colh" style="margin:0">Several answers allowed: shares of the people who answered</p>
+        <div class="cd"><div data-list='{"set":"services","layout":"inline","lead":"A"}'></div></div>
+        <p class="lab"><code>outOf="64"</code>: each share is the count over 64, so the shares add up to more than 100%, and each bar is as long as its share. Without <code>outOf</code> the shares are of the sum and add up to exactly 100% (core's <code>segmentShares</code>, by the largest remainder).</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A tie, and nothing counted yet</p>
+        <div class="cd"><div data-list='{"set":"tie","layout":"inline","lead":"A"}'></div></div>
+        <div class="cd"><div data-list='{"set":"none","layout":"inline","lead":"A"}'></div></div>
+        <p class="lab">Every option with the highest count is marked. With nothing counted, every bar is the empty track, every share 0%, and nothing is marked; the head's total is the caller's text.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The list</b> is a <code>ul</code> (<code>meter-list</code>) named by its head's label; each option an <code>li</code> (<code>meter-item</code>) holding one meter. The head is the segmented bar's: <code>label</code> on the start side, <code>total</code> (the caller's own text, such as "87 answers") on the end side.</li>
+    <li><b>Shares</b>: of the sum by default, by the largest remainder so they add up to 100% and a drawn bar never reads 0%; of <code>outOf</code> when given, each on its own (question 6). <b>A bar's length is its share</b>, so the bar and the percent beside it always agree.</li>
+    <li><b>Order</b> is the caller's. The list does not sort: an answer list in its asked order is as common as one sorted by count.</li>
+    <li><b>Colour</b>: one fill for the whole list (<code>tone</code> or <code>role</code> on the list), or per item; by default <code>--primary</code>. The leading option is marked by a word, not by colour (E3).</li>
+  </ul>
+</section>
+
+<!-- ======================= E3. THE LEADING OPTION ======================= -->
+<section class="sec" id="e3">
+  <header>
+    <p class="n">Stage 12 · MeterList · E3</p>
+    <h2>E3 — Marking the leading option <span class="prop">approved</span></h2>
+    <p>With <code>markLeading</code>, the option or options with the highest count above 0 are marked. Three ways to draw it, the same results.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a neutral badge with a word <span>· chosen</span></p>
+        <div class="cd"><div data-list='{"set":"hours","layout":"stacked","lead":"A"}'></div></div>
+        <p class="lab">The badge's <code>tone="neutral"</code>: <code>--foreground</code> on opaque <code>--muted</code>, the same on every ground. The word is in the option's accessible name too.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the label at 600 and a tick in <code>--primary</code></p>
+        <div class="cd"><div data-list='{"set":"hours","layout":"stacked","lead":"B"}'></div></div>
+        <p class="lab">Quieter, but a tick has to be learnt, and next to a ballot it reads as "your answer". The word goes to the name only.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · the others faded to 50% <span>· not chosen</span></p>
+        <div class="cd"><div data-list='{"set":"hours","layout":"stacked","lead":"C"}'></div></div>
+        <p class="lab">The segmented bar's <code>steps</code> shape. A faded fill reads <b class="under">2.02 to 3.30</b> against the track, under 3:1 in five of six theme/mode pairs (E7), and colour alone carries the mark.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E4. COLOUR ======================= -->
+<section class="sec" id="e4">
+  <header>
+    <p class="n">Stage 12 · Meter · E4</p>
+    <h2>E4 — Which colours a fill can take <span class="prop">approved</span></h2>
+    <p>The state tones are the badge's dot fills (<code>stateToneDotClasses</code>), every one already held at 3:1 against the <code>--muted</code> track and against the page, a card and a popover. The series roles are what the request also names; two of them do not clear the track.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd"><h3>Default and <code>tone</code></h3><div class="stack" data-tones></div></div>
+      <div class="cd"><h3>A role the caller names: the five series roles</h3><div class="stack" data-series></div>
+        <p class="lab"><code>--series-1</code> reads 2.92 to 3.05 against the track in dark, <code>--series-5</code> 2.77 in every light mode (E7).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b><code>tone</code></b>: <code>neutral</code>, <code>info</code>, <code>success</code>, <code>warning</code>, <code>danger</code>, the badge's <code>StateTone</code> names, drawing <code>bg-muted-foreground</code>, <code>bg-info</code>, <code>bg-success</code>, <code>bg-warning</code>, <code>bg-destructive</code>. Without it, <code>bg-primary</code>, the progress bars' and the slider's fill.</li>
+    <li><b><code>role</code></b>: a custom property's name (<code>--series-2</code>), as the segmented bar's segment <code>role</code> and the sparkline's <code>color</code>; anything that is not <code>--</code> and word characters is ignored. A role the caller names is theirs to measure, as the sparkline's docblock says; the docblock would print the two series figures under 3:1 so nobody has to find them.</li>
+    <li><b>The fill is never the only cue</b>: the readout writes every value. That is why a series role under 3:1 against the track is a caveat rather than a refusal (question 3).</li>
+  </ul>
+</section>
+
+<!-- ======================= E5. PHONE WIDTH ======================= -->
+<section class="sec" id="e5">
+  <header>
+    <p class="n">Stage 12 · MeterList · E5</p>
+    <h2>E5 — At phone width <span class="prop">approved</span></h2>
+    <p>360px. The stacked list is unchanged; the inline list falls back to its stacked shape under 26rem of container, by a container query on the list, not a viewport query, so a list in a narrow column does the same on a wide screen.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · stacked, 360px</p><div class="phone"><div class="cd"><div data-list='{"set":"hours","layout":"stacked","lead":"A"}'></div></div></div></div>
+      <div class="vr"><p class="colh" style="margin:0"><code>layout="inline"</code>, 360px: the fallback</p><div class="phone"><div class="cd"><div data-list='{"set":"hours","layout":"inline","lead":"A"}'></div></div></div>
+        <p class="lab">The count and the share stay on the label's line and the bar takes the full width under it, which is A's shape with the readout split into its two columns.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E6. KEYBOARD AND AT ======================= -->
+<section class="sec" id="e6">
+  <header>
+    <p class="n">Stage 12 · E6</p>
+    <h2>E6 — Keyboard and assistive technology <span class="prop">approved</span></h2>
+    <p>Nothing takes focus. What a screen reader meets is the label as the name and the readout as the value text; the visible readout is hidden from it so nothing is read twice.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and attributes</th><th>Name</th><th>What is read</th></tr></thead>
+    <tbody>
+      <tr><td><code>Meter</code></td><td>none; not a tab stop</td><td>the track is <code>role="meter"</code> with <code>aria-valuemin="0"</code>, <code>aria-valuemax</code> = <code>max</code>, <code>aria-valuenow</code> = the value <b>clamped to the range</b> (ARIA requires it inside), <code>aria-valuetext</code> = the readout's words</td><td>the label, by <code>aria-labelledby</code>; without <code>label</code>, the caller's <code>aria-label</code> on the root is moved to the track</td><td>"Inner tubes on the shelf, meter, 14, 35%". Above the maximum: valuenow 40, valuetext "44 h, 110%", so the true value is what is said.</td></tr>
+      <tr><td>the visible readout</td><td>—</td><td><code>aria-hidden="true"</code></td><td>—</td><td>nothing: it is the value text, said once</td></tr>
+      <tr><td>the fill</td><td>—</td><td>a presentational <code>span</code> inside the track</td><td>—</td><td>nothing</td></tr>
+      <tr><td><code>MeterList</code></td><td>none</td><td><code>ul</code> named by the head's label (<code>aria-labelledby</code>); the head's <code>total</code> is ordinary text after it</td><td>"Saturday opening hours"</td><td>"list, 4 items", then each item's meter</td></tr>
+      <tr><td>an item</td><td>none</td><td><code>li</code> holding one meter</td><td>its label, and with the leading mark the badge's word, by <code>aria-labelledby="label badge"</code></td><td>"08:00 to 12:00 Leading, meter, 41, 47.1%"</td></tr>
+      <tr><td>the leading badge (A)</td><td>—</td><td>plain text, part of the item's name</td><td>—</td><td>"Leading" (B: a visually hidden word in the label, the tick <code>aria-hidden</code>)</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>The value text</b> is a label of the family, <code>meterValueText</code> = <code>{value}, {share}</code>, the segmented bar's part label without its <code>{label}</code>, because the label is already the name. With <code>readout="value"</code> or <code>"share"</code> the text still carries both, so hiding a number from sight never hides it from a screen reader; with <code>readout="none"</code> the head draws only the label.</li>
+    <li><b>Announcements</b>: none. A meter is not live; a caller whose numbers change while someone reads (results arriving) announces that themselves, as a polite status line.</li>
+    <li><b>Support for <code>role="meter"</code></b> (ARIA 1.2) differs between screen readers; where it is not known the reader falls back to the name and, in most, the value text. Not checked for this page: it should be heard in VoiceOver and NVDA before approval of the semantics (question 2).</li>
+  </ul>
+</section>
+
+<!-- ======================= E7. CONTRAST ======================= -->
+<section class="sec" id="e7">
+  <header>
+    <p class="n">Stage 12 · E7</p>
+    <h2>E7 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground, on the gate's pair path for text and its indicator path for fills, reading every theme's light block and both dark preludes (the lower of the two). "P" and "I" are ordinals in <code>contract.json</code>'s <code>pairs</code> and <code>indicators</code>. Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page / a card / a popover</td><td>the label and the value</td><td>existing, P30, P31, P89</td><td class="fig">19.79 · 18.96 (page)</td><td class="fig">17.80 · 15.29 (page)</td><td class="fig">17.39 · 15.95 (page)</td><td class="fig">14.11 graphite dark (card, popover), 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page / a card / a popover</td><td>the share; the list head's total</td><td>existing, P27, P28, P43</td><td class="fig">4.73 · 6.91 (card)</td><td class="fig">5.60 · 7.20 (card)</td><td class="fig">5.54 · 7.61 (card)</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the leading badge (A)</td><td>existing, P26</td><td class="fig">18.16 · 14.49</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted</code> track against the page / a card / a popover</td><td>the empty part of every bar</td><td>existing, recorded, not enforced: I68, I32, I30</td><td class="fig">1.09 · 1.31 / 1.18</td><td class="fig">1.09 · 1.26 / 1.16</td><td class="fig">1.09 · 1.27 / 1.16</td><td class="fig"><b class="under">1.09</b>, recorded by design: a track is a faint tint of its ground, the readout carries the value</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the default fill against its track</td><td>existing, I27</td><td class="fig">8.56 · 10.22</td><td class="fig">8.84 · 5.58</td><td class="fig">5.32 · 6.47</td><td class="fig">5.32 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against the page / a card / a popover</td><td>the fill's top and bottom edge, where the track is as thick as the fill</td><td>existing, I34, I33, I25</td><td class="fig">9.34 · 12.11 (card)</td><td class="fig">9.65 · 6.46 (card)</td><td class="fig">5.79 · 7.51 (card)</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--info</code> against <code>--muted</code> / the page / a card / a popover</td><td><code>tone="info"</code> (its primary while unbound)</td><td>existing, I81, I61, I62, I63</td><td class="fig">8.56 · 10.22</td><td class="fig">8.84 · 5.58</td><td class="fig">5.32 · 6.47</td><td class="fig">5.32 noix light (track), 3</td></tr>
+      <tr><td><code>--success</code> against <code>--muted</code> / the page / a card / a popover</td><td><code>tone="success"</code></td><td>existing, I26, I37, I38, I24</td><td class="fig">5.03 · 7.86</td><td class="fig">5.02 · 7.52</td><td class="fig">5.03 · 7.70</td><td class="fig">5.02 graphite light (track), 3</td></tr>
+      <tr><td><code>--warning</code> against <code>--muted</code> / the page / a card / a popover</td><td><code>tone="warning"</code></td><td>existing, I67, I55, I35, I66</td><td class="fig">4.60 · 8.11</td><td class="fig">4.60 · 7.75</td><td class="fig">4.61 · 7.94</td><td class="fig">4.60 light (track), 3</td></tr>
+      <tr><td><code>--destructive</code> against <code>--muted</code> / the page / a card / a popover</td><td><code>tone="danger"</code></td><td>existing, I29, I42, I36, I28</td><td class="fig">4.50 · 5.26</td><td class="fig">6.02 · 5.04</td><td class="fig">5.22 · 5.91</td><td class="fig">4.50 kingfisher light (track), 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code> / the page / a card / a popover</td><td><code>tone="neutral"</code></td><td>existing, I45, I40, I39, I46</td><td class="fig">4.35 · 5.85</td><td class="fig">5.13 · 6.21</td><td class="fig">5.09 · 6.56</td><td class="fig">4.35 kingfisher light (track), 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--card</code></td><td>the tick of leading mark B</td><td>existing, I33</td><td class="fig">9.34 · 12.11</td><td class="fig">9.65 · 6.46</td><td class="fig">5.79 · 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--series-1</code> against <code>--muted</code></td><td><code>role="--series-1"</code></td><td><b>NEW</b>, not proposed as an entry (question 3)</td><td class="fig">15.18 · 3.05</td><td class="fig">15.17 · <b class="under">2.92</b></td><td class="fig">15.19 · <b class="under">2.99</b></td><td class="fig"><b class="under">2.92</b> graphite dark, 3: under in graphite and noix dark, 0.05 over in kingfisher dark</td></tr>
+      <tr><td><code>--series-2</code> against <code>--muted</code></td><td><code>role="--series-2"</code></td><td><b>NEW</b>, as above</td><td class="fig">10.01 · 4.79</td><td class="fig">10.00 · 4.58</td><td class="fig">10.02 · 4.69</td><td class="fig">4.58 graphite dark, 3</td></tr>
+      <tr><td><code>--series-3</code> against <code>--muted</code></td><td><code>role="--series-3"</code></td><td><b>NEW</b>, as above</td><td class="fig">5.94 · 7.01</td><td class="fig">5.93 · 6.70</td><td class="fig">5.94 · 6.86</td><td class="fig">5.93 graphite light, 3</td></tr>
+      <tr><td><code>--series-4</code> against <code>--muted</code></td><td><code>role="--series-4"</code></td><td><b>NEW</b>, as above</td><td class="fig">3.84 · 9.46</td><td class="fig">3.84 · 9.04</td><td class="fig">3.85 · 9.26</td><td class="fig">3.84 light, 3</td></tr>
+      <tr><td><code>--series-5</code> against <code>--muted</code></td><td><code>role="--series-5"</code></td><td><b>NEW</b>, as above</td><td class="fig"><b class="under">2.77</b> · 12.91</td><td class="fig"><b class="under">2.77</b> · 12.35</td><td class="fig"><b class="under">2.77</b> · 12.64</td><td class="fig"><b class="under">2.77</b> every light mode, 3</td></tr>
+      <tr><td><code>--series-1</code> to <code>-5</code> against a card</td><td>the fill's edges on a card</td><td>existing, the <code>series</code> entry</td><td colspan="3" class="fig">worst per role: 3.38 · 5.30 · 6.48 · 4.19 · 3.02</td><td class="fig">3.02 every light mode (<code>--series-5</code>), 3</td></tr>
+      <tr><td><code>--series-1</code> to <code>-5</code> against the page / a popover</td><td>the fill's edges there</td><td><b>NEW</b>, not proposed</td><td colspan="3" class="fig">page worst: 3.66 · 5.74 · 6.48 · 4.19 · 3.02; popover as a card</td><td class="fig">3.02 every light mode (<code>--series-5</code>), 3</td></tr>
+      <tr><td><code>--primary</code> at 50% over a card, against <code>--muted</code></td><td>leading mark C's faded fill</td><td><b>NEW</b>, not proposed</td><td class="fig"><b class="under">2.38</b> · 3.30</td><td class="fig"><b class="under">2.35</b> · <b class="under">2.27</b></td><td class="fig"><b class="under">2.02</b> · <b class="under">2.46</b></td><td class="fig"><b class="under">2.02</b> noix light, 3</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The recommended design adds no contract entry and nothing under its floor that is not already recorded.</b> Every fill it draws by default or by <code>tone</code> is an enforced indicator already, against the track and against the page, a card and a popover; every ink is an enforced pair. The track's 1.09 is the recorded, by-design reading the toast, the skeleton and the slider share. <b>Under the floor, and named</b>: <code>--series-1</code> against the track in dark (2.92 graphite, 2.99 noix; kingfisher clears by 0.05), <code>--series-5</code> against the track in every light mode (2.77), both reachable only through <code>role</code>; and the faded fill of leading mark C (2.02 to 2.46 in five pairs). <b>Not measured</b>: a fill drawn in a role the caller names other than the series roles; the faded ink of a hidden-from-sight readout (there is none: <code>readout</code> removes, it does not fade).</p>
+</section>
+
+<!-- ======================= E8. API ======================= -->
+<section class="sec" id="e8">
+  <header>
+    <p class="n">Stage 12 · E8</p>
+    <h2>E8 — The API <span class="prop">approved</span></h2>
+    <p>One family, <code>meter</code>, in the barrel of both packages: it carries no library, and nothing in it reads the document while rendering, so it joins the server and hydration suites with the barrel. React takes the same names; neither component has a model, so <code>value</code> is a plain prop in both.</p>
+  </header>
+  <h3 class="dh"><code>Meter</code> (<code>data-slot="meter"</code>; <code>meter-head</code>, <code>meter-label</code>, <code>meter-readout</code>, <code>meter-track</code>, <code>meter-fill</code>)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>value</code></td><td><code>number</code></td><td>—</td><td>Required. Below 0 or not finite reads as 0; above <code>max</code> fills the track and is written as it is.</td></tr>
+      <tr><td><code>max</code></td><td><code>number</code></td><td><code>100</code></td><td>The maximum; 0 or below draws the empty track and writes no share.</td></tr>
+      <tr><td><code>label</code></td><td><code>string</code></td><td>—</td><td>The name and the head's start. Without it the head is not drawn and the caller names the meter with <code>aria-label</code>.</td></tr>
+      <tr><td><code>readout</code></td><td><code>'both' | 'value' | 'share' | 'none'</code></td><td><code>'both'</code></td><td>What the head's end shows. The value text always carries both.</td></tr>
+      <tr><td><code>unit</code>, <code>format</code>, <code>locale</code></td><td><code>string</code>, <code>(value: number) =&gt; string</code>, <code>string</code></td><td>—</td><td>As the segmented bar: the unit after a no-break space, a caller's formatting of the value, the locale numbers and shares are written in (the provided language when not given).</td></tr>
+      <tr><td><code>tone</code></td><td><code>StateTone</code></td><td>— (<code>--primary</code>)</td><td>The fill: the badge's state tones.</td></tr>
+      <tr><td><code>role</code></td><td><code>string</code></td><td>—</td><td>A custom property's name for the fill (<code>--series-2</code>); wins over <code>tone</code>; anything else is ignored.</td></tr>
+      <tr><td><code>size</code></td><td><code>'sm' | 'md'</code></td><td><code>'md'</code></td><td>8px, or the progress bars' 4px.</td></tr>
+      <tr><td><code>class</code></td><td>—</td><td>—</td><td>Merged over the root's classes; other attributes land on the root (<code>ElementPassThrough</code>), except <code>aria-label</code>, which names the track.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh"><code>MeterList</code> (<code>data-slot="meter-list"</code>; <code>meter-list-head</code>, <code>meter-list-total</code>, <code>meter-item</code>, <code>meter-leading</code>, and each item's meter slots)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>items</code></td><td><code>MeterItem[]</code></td><td>—</td><td><code>{ id: string; label: string; value: number; tone?: StateTone; role?: string }</code>, drawn in the order given.</td></tr>
+      <tr><td><code>label</code>, <code>total</code></td><td><code>string</code></td><td>—</td><td>The head, as the segmented bar's: the list's name, and the caller's text on the end side ("87 answers").</td></tr>
+      <tr><td><code>outOf</code></td><td><code>number</code></td><td>the sum</td><td>What every share is taken of. Given, each share is its own and they need not add up to 100%; not given, the shares of the sum add up to exactly 100%.</td></tr>
+      <tr><td><code>markLeading</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Marks every option with the highest count above 0.</td></tr>
+      <tr><td><code>layout</code></td><td><code>'stacked' | 'inline'</code></td><td><code>'stacked'</code></td><td>E2. <code>inline</code> falls back to the stacked shape under 26rem of container.</td></tr>
+      <tr><td><code>readout</code>, <code>unit</code>, <code>format</code>, <code>locale</code>, <code>tone</code>, <code>role</code>, <code>size</code></td><td>as <code>Meter</code></td><td></td><td>For every item; an item's own <code>tone</code> or <code>role</code> wins.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">No events, no slots in either: the label and the readout are text, so their names can be read and the value text built from them. Core gains <code>meterShares(values, outOf?)</code> (the shares in tenths: <code>segmentShares</code> without <code>outOf</code>, each value over <code>outOf</code> rounded on its own with it) and <code>leadingIndexes(values)</code>, both framework-free, so the two packages agree on every figure.</p>
+  <h3 class="dh">Labels (<code>packages/core/src/labels/meter.ts</code>, <code>METER_LABELS</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td><code>meterValueText</code></td><td><code>{value}, {share}</code></td><td>every meter's <code>aria-valuetext</code></td></tr>
+      <tr><td><code>meterLeading</code></td><td>Leading</td><td>the badge of a leading option, and its name</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>A new family, or the segmented bar grows a list mode?</b> <i>Decided:</i> (a), a <code>meter</code> family with <code>Meter</code> and <code>MeterList</code>, restating the segmented bar's head, value and share strings and calling core's share helpers, at the cost of a family's usual surface (labels module, examples, API data, parity, docs page). A meter is a value against its own maximum, which a segmented bar never draws. <i>Not chosen:</i> (b) <code>SegmentedBar</code> with <code>stacked={false}</code>, because its one premise (the parts make one whole) would become optional and its legend would turn into rows.</li>
+    <li><b>The semantics.</b> <i>Decided:</i> (a), a <code>div</code> track with <code>role="meter"</code>, named by the label, the readout as <code>aria-valuetext</code>, the visible readout hidden from assistive technology. <b>Open for the slice:</b> it is heard in VoiceOver and NVDA before the slice lands; if a reader says nothing useful, (c) the segmented bar's legend model (text read as text, the bar hidden) replaces it with no visual change. <i>Not chosen:</i> (b) the native <code>&lt;meter&gt;</code>, because each engine draws and recolours it by <code>low</code>, <code>high</code> and <code>optimum</code>, so the role colours cannot be held to.</li>
+    <li><b>Which colours.</b> <i>Decided:</i> (a), <code>tone</code> plus a <code>role</code> escape hatch; the series roles are reachable through <code>role</code> and documented with their figures (<code>--series-1</code> in dark 2.92, <code>--series-5</code> in light 2.77, against the track). Every tone is enforced already and the readout carries the value. <i>Not chosen:</i> (b) a <code>series</code> prop with ten new contract entries, because two of them would be recorded under 3:1, a promise this family should not make for the palette's owner; (c) tones only, because <code>role</code> gives the series to a caller who measures it at no cost to the family.</li>
+    <li><b>How the leading option is marked.</b> <i>Decided:</i> A, a neutral badge with the word "Leading", off by default; it costs a label key and some width. <i>Not chosen:</i> B (the label at 600 and a <code>--primary</code> tick), because the glyph has to be learned and reads as "your answer"; C (the others faded), because a faded fill reads 2.02 at worst against the track and the mark is colour alone.</li>
+    <li><b>The list's layouts.</b> <i>Decided:</i> both, stacked by default, which suits any label length; <code>inline</code> draws the aligned columns the request asks for where labels are short, and falls back to stacked under 26rem of container. <i>Not chosen:</i> stacked only, because it drops the aligned bars and readouts; inline by default, because long labels do not fit it.</li>
+    <li><b>What a share is taken of.</b> <i>Decided:</i> the sum by default, <code>outOf</code> for questions that allow several answers, and a bar as long as its share. <i>Not chosen:</i> a bar scaled to the leading option, because the drawn length and the written percent would then disagree.</li>
+    <li><b>Above the maximum.</b> <i>Decided:</i> the fill is clamped (<code>aria-valuenow</code> clamped) and the true value is written (the value text true); the tone stays the caller's. <i>Not chosen:</i> switching to <code>danger</code> by itself, because over a target can be good news; refusing the value, because it is real.</li>
+    <li><b>A determinate progress bar in the same family?</b> <i>Decided:</i> no. <code>ProgressBar</code> (<code>role="progressbar"</code>) is a family of its own, approved on <a class="lk" href="stage-12-progress-and-transfers.html">stage 12 — progress bar and task list</a>, and takes this family's track, fill, sizes and readout strings from one shared module (that page's decision 1). <i>Not chosen:</i> one family for both, because a meter is a reading and a progress bar is work that moves, and they are announced differently.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> Animation of the fill on change. Thresholds drawn on the track (the line chart's thresholds are their own family). <code>low</code>, <code>high</code> and <code>optimum</code> regions that recolour the bar by themselves. Sorting the list, or a "show more" past a count. Marking the reader's own answer in a list. A vertical meter. A meter with a pressable item: every part is output, so nothing here has a hover, focus, disabled or invalid state, and the touch control size has nothing to enlarge. A loading state of its own (the caller's <code>Skeleton</code>). <b>Could not determine:</b> how VoiceOver and NVDA read <code>role="meter"</code> with <code>aria-valuetext</code> today; the page was not seen rendered, so the subgrid alignment, the container-query fallback at 360px and the badge's baseline need a look in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  var NUM=new Intl.NumberFormat('en-GB');
+  var NUM1=new Intl.NumberFormat('en-GB',{maximumFractionDigits:1});
+  var PCT=new Intl.NumberFormat('en-GB',{style:'percent',maximumFractionDigits:1});
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  // core's segmentShares: tenths of a percent, largest remainder, a drawn part never 0
+  function shares(values){
+    var w=values.map(function(v){return v>0?v:0}),t=w.reduce(function(a,b){return a+b},0);
+    if(t<=0)return w.map(function(){return 0});
+    var ex=w.map(function(v){return v/t*1000}),sh=ex.map(Math.floor);
+    var miss=1000-sh.reduce(function(a,b){return a+b},0);
+    ex.map(function(s,i){return{i:i,r:s-Math.floor(s)}}).filter(function(p){return w[p.i]>0})
+      .sort(function(a,b){return b.r-a.r||a.i-b.i}).forEach(function(p){if(miss>0){sh[p.i]++;miss--}});
+    return sh;
+  }
+  var uid=0;
+  function meter(c){
+    var id='m'+(++uid), v=c.value>0?c.value:0, max=c.max==null?100:c.max;
+    var tenths=max>0?Math.round(v/max*1000):null;
+    if(c.tenths!=null)tenths=c.tenths;
+    var width=c.width!=null?c.width:(max>0?Math.min(100,v/max*100):0);
+    var vt=(c.fmt==='of')?NUM.format(v)+' of '+NUM.format(max):(c.dec?NUM1.format(v):NUM.format(v))+(c.unit?' '+c.unit:'');
+    var st=tenths==null?'':PCT.format(tenths/1000);
+    var ro=c.readout||'both';
+    var fill='mt-f'+(c.tone?' f-'+c.tone:'')+(c.cls?' '+c.cls:'')+(v<=0?' zero':'');
+    var lead=c.lead?(c.lead==='A'?'<span class="bdg" id="'+id+'-ld">Leading</span>':(c.lead==='B'?'<span class="sr" id="'+id+'-ld">, leading</span>':'')):'';
+    var glyph=c.lead==='B'?'<svg class="gl" aria-hidden="true"><use href="#i-check"/></svg>':'';
+    var name=id+'-l'+(c.lead==='A'||c.lead==='B'?' '+id+'-ld':'');
+    var readout=ro==='none'?'':'<span class="mt-r" aria-hidden="true">'+(ro!=='share'?esc(vt):'')+(ro!=='value'&&st?(ro==='share'?'<span class="sh" style="margin:0">':'<span class="sh">')+st+'</span>':'')+'</span>';
+    var track='<span class="mt-t" role="meter" aria-labelledby="'+name+'" aria-valuemin="0" aria-valuemax="'+max+'" aria-valuenow="'+Math.min(v,max)+'" aria-valuetext="'+esc(vt+(st?', '+st:''))+'"><span class="'+fill+'" style="width:'+width+'%"></span></span>';
+    if(c.row){
+      return '<li class="row" data-new><span class="mt-l'+(c.lead==='B'?' lb':'')+'">'+glyph+'<span id="'+id+'-l">'+esc(c.label)+'</span>'+lead+'</span>'+track
+        +'<span class="v" aria-hidden="true">'+esc(vt)+'</span><span class="s" aria-hidden="true">'+st+'</span></li>';
+    }
+    return '<div class="mt'+(c.size==='sm'?' sm':'')+'" data-new><div class="mt-h"><span class="mt-l'+(c.lead==='B'?' lb':'')+'">'+glyph+'<span id="'+id+'-l">'+esc(c.label)+'</span>'+lead+'</span>'+readout+'</div>'+track+'</div>';
+  }
+
+  var SETS={
+    hours:{label:'Saturday opening hours',total:'87 answers',items:[['08:00 to 12:00',41],['09:00 to 14:00',27],['10:00 to 16:00, with a late pick-up window for jobs left over the week',15],['Closed on Saturdays',4]]},
+    services:{label:'Services booked this year',total:'64 customers, several answers allowed',outOf:64,items:[['Service',52],['Tyre change',38],['Brake bleed',17],['Wheel build',6]]},
+    tie:{label:'Evening workshop day',total:'29 answers',items:[['Tuesday',12],['Thursday',12],['Friday',5]]},
+    none:{label:'Pick-up slot next week',total:'No answers yet',items:[['Morning',0],['Midday',0],['Evening',0]]}
+  };
+  function list(c){
+    var s=SETS[c.set], vals=s.items.map(function(it){return it[1]});
+    var sh=s.outOf?vals.map(function(v){return Math.round(v/s.outOf*1000)}):shares(vals);
+    var top=Math.max.apply(null,vals), sum=vals.reduce(function(a,b){return a+b},0);
+    var hid='h'+(++uid);
+    var h='<div data-new><div class="ml-h"><b id="'+hid+'">'+esc(s.label)+'</b><span>'+esc(s.total)+'</span></div>';
+    var items=s.items.map(function(it,i){
+      var isLead=top>0&&it[1]===top;
+      var cfg={label:it[0],value:it[1],max:s.outOf||sum,tenths:sh[i],width:sh[i]/10,lead:isLead&&c.lead!=='C'?c.lead:null,row:c.layout==='inline'};
+      if(c.lead==='C'&&!isLead&&top>0)cfg.cls='f-faded';
+      var m=meter(cfg);
+      return c.layout==='inline'?m:'<li>'+m+'</li>';
+    }).join('');
+    h+='<div class="mlw"><ul class="ml '+(c.layout==='inline'?'inline':'stacked')+'" aria-labelledby="'+hid+'">'+items+'</ul></div>';
+    return h+'</div>';
+  }
+
+  document.querySelectorAll('[data-meter]').forEach(function(el){el.outerHTML=meter(JSON.parse(el.getAttribute('data-meter')))});
+  document.querySelectorAll('[data-list]').forEach(function(el){el.innerHTML=list(JSON.parse(el.getAttribute('data-list')))});
+  document.querySelectorAll('[data-tones]').forEach(function(el){
+    el.innerHTML=[['default: --primary',null],['tone="info"','info'],['tone="success"','success'],['tone="warning"','warning'],['tone="danger"','danger'],['tone="neutral"','neutral']]
+      .map(function(t,i){return meter({label:t[0],value:[14,22,30,18,26,9][i],max:40,tone:t[1]})}).join('');
+  });
+  document.querySelectorAll('[data-series]').forEach(function(el){
+    el.innerHTML=[1,2,3,4,5].map(function(n){return meter({label:'role="--series-'+n+'"',value:[34,27,20,13,6][n-1],max:40,cls:'f-s'+n})}).join('');
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/\b(id|aria-labelledby)="([^"]*)"/g,function(_,a,v){return a+'="'+v.split(' ').map(function(x){return x+'-d'}).join(' ')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

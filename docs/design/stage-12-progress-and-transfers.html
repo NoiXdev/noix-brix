@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, progress bar and task list</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — a progress bar (working name `ProgressBar`): one bar for
+   work that moves, determinate or indeterminate, with a label, a readout the
+   caller formats and an optional second line; and a list of running background
+   tasks (working name `TaskList`, with `TaskTray`, the status-bar button that
+   opens it), each task with a progress bar, a state, and per-task and list
+   actions. Approved by the owner on 2026-12-18, with every recommendation;
+   not built yet.
+
+   The sibling page `stage-12-meter.html` proposes `Meter` (`role="meter"`). The
+   progress bar takes that page's head, track, fill, sizes and readout strings
+   unchanged (the `.mt-*` rules below are restated from it as `.pb-*`), so the
+   two read as one system and differ only where a reading and moving work
+   differ.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings: the progress bars of `toast/ToastHost.vue` and
+   `confirm-dialog/ConfirmDialog.vue` (`bg-muted relative h-1 overflow-hidden
+   rounded-full`, the determinate `bg-primary block h-full rounded-full`, the
+   indeterminate `bg-primary animate-table-progress absolute inset-y-0 left-0
+   w-1/3 rounded-full motion-reduce:translate-x-full motion-reduce:animate-none`,
+   the inline percentage `text-muted-foreground text-xs font-semibold
+   tabular-nums`); `data-table/TableProgressRow.vue` (the `table-progress`
+   keyframes, `translateX(-100%)` to `translateX(300%)` over 1.1s, and its
+   reduced-motion `w-full opacity-60`); `notification-list/NotificationList.vue`
+   (the bell's outset recipe ring, the panel `w-96 p-0`, the head `border-b
+   p-2`, READ_ALL_CLASS, ROW_ACTION_CLASS, the status line, the row's
+   `border-b`, the phone width `calc(100vw - 16px)`);
+   `popover-panel/PopoverPanel.vue` (PANEL); `badge/index.ts`
+   (stateToneDotClasses for the fills, stateToneClasses.danger for the
+   summary's failure count); `spinner/Spinner.vue` (its status region and
+   reduced motion); `table/` (cells, the chosen row's `bg-muted`).
+
+   No webfont is loaded: the page makes no network request, so the text falls
+   back from Figtree to the system sans. Each pane is drawn twice: once in
+   light, and once in a pane that carries the theme and the `dark` class
+   itself, filled from the light pane by the script. Parts that are NEW carry
+   `data-new`, outlined by the review bar. Hover and focus are drawn statically.
+   The review bar's Motion switch stands in for `prefers-reduced-motion`.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch.scroll{display:block;overflow-x:auto}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.stack{display:grid;gap:18px}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:16px 18px}
+.cd>h3{margin:0 0 12px;font-size:15px;font-weight:700}
+/* PopoverPanel's PANEL */
+.g-pop{border-radius:var(--radius);border:1px solid var(--border);background:var(--popover);color:var(--popover-foreground);padding:8px;box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+
+/* ======================= PROGRESS BAR ======================================= */
+/* The meter's strings, unchanged: head (label, readout), track, fill. NEW only in
+   the indeterminate fill, the readout at the end, the second line. */
+.pb{display:grid;min-width:0}
+.pb-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:13px}
+.pb-l{font-weight:600;min-width:0}
+.pb-r{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pb-r .sh{margin-inline-start:4px;font-weight:400;color:var(--muted-foreground)}
+.pb-t{position:relative;display:block;height:8px;overflow:hidden;border-radius:999px;background:var(--muted)}
+.pb.sm .pb-t{height:4px}
+.pb-f{display:block;height:100%;min-width:4px;border-radius:999px;background:var(--primary)}
+.pb-f.zero{display:none}
+.f-success{background:var(--success)}
+.f-warning{background:var(--warning)}
+.f-danger{background:var(--destructive)}
+.f-neutral{background:var(--muted-foreground)}
+/* indeterminate: the toast's and the confirm dialog's sweep, `table-progress` */
+@keyframes table-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.pb-f.ind{position:absolute;inset-block:0;inset-inline-start:0;width:33.3333%;animation:table-progress 1.1s ease-in-out infinite}
+/* reduced motion A (the toast, the confirm dialog): a third, still, in the middle */
+body.rm .pb-f.ind,.pb-f.ind.still-a{animation:none;transform:translateX(100%)}
+@media (prefers-reduced-motion:reduce){.pb-f.ind{animation:none;transform:translateX(100%)}}
+/* reduced motion B (the table's reload row): the whole track at 60% */
+.pb-f.ind.still-b{animation:none;transform:none;width:100%;opacity:.6}
+/* the readout at the END of the bar: the toast's inline percentage */
+.pb-e{display:flex;align-items:center;gap:8px}
+.pb-e .pb-t{flex:1}
+.pb-e .pb-r{font-size:12px;color:var(--muted-foreground)}
+/* the second line: 12.5px secondary ink, one line, truncated */
+.pb-d{margin-top:5px;font-size:12.5px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- a table and a list row, for the inline size --------------------------- */
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{height:36px;padding:0 12px;text-align:start;font-size:12px;font-weight:600;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.tb td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.tb tr.chosen td{background:var(--muted)}
+.tb tr.hov td{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.tb .pcell{width:12rem}
+.tb .sub{display:block;font-size:12.5px;color:var(--muted-foreground)}
+.lr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.lr:last-child{border-bottom:0}
+.lr .n{flex:1;min-width:0}
+.lr .pb{width:10rem;flex:none}
+
+/* ======================= TASK LIST ========================================== */
+/* NotificationList's panel shape: head, status line, rows with a bottom rule. */
+.tl{font-size:14px}
+.tl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--border)}
+.tl-h b{padding-inline-start:4px;font-size:13px;font-weight:600}
+.tl-h .cnt{margin-inline-start:6px;font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.tl-ha{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+/* READ_ALL_CLASS */
+.ra{border:0;background:transparent;color:var(--primary);border-radius:calc(var(--radius) - 2px);padding:4px 8px;font-size:12px;font-weight:500;cursor:pointer}
+.ra:hover,.ra.hov{background:var(--accent)}
+.ra:focus-visible,.ra.fv{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.tl-sc{max-height:none}
+.tl-sc.cap{display:block;max-height:26rem;overflow-y:auto}
+.tl ul{list-style:none;margin:0;padding:0}
+/* A group (T3): its heading is a line ABOVE its rows, full width, the count after
+   the name; inside the capped scrolling region the heading sticks to the region's
+   top on an opaque --popover until its group has scrolled past. */
+.tl-grp{display:block}
+.tl-g{display:block;margin:0;padding:8px 12px 4px;font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--popover);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-g .cnt{margin-inline-start:6px;font-weight:400;font-variant-numeric:tabular-nums}
+.tl-sc.cap .tl-g{position:sticky;top:0;z-index:1;border-bottom:1px solid var(--border)}
+.tl-sc.cap{scroll-padding-top:2rem}
+.tk{display:flex;align-items:flex-start;gap:10px;padding:9px 6px 10px 12px;border-bottom:1px solid var(--border)}
+.tl ul>li:last-child .tk,.tl ul>li.tk:last-child{border-bottom:0}
+.tk-ic{margin-top:2px;color:var(--muted-foreground);display:inline-flex}
+.tk-ic .ic{width:16px;height:16px}
+.tk-m{flex:1;min-width:0}
+/* A task's lines, always in this order and at every width (owner decision 11):
+   1 the name, alone, one line, truncated, the whole name in `title`;
+   2 the readout: the state word, then the caller's amounts, speed, time left;
+     it wraps between its parts, never inside one, and is never truncated;
+   3 the 4px bar;
+   4 the current item (one line, truncated) or the error (wraps). */
+.tk-n{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-r{display:block;margin:2px 0 6px;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.tk-r .sg{white-space:nowrap}
+.tk-r .w{font-weight:600;color:var(--foreground)}
+.tk-r .w.danger{color:var(--destructive)}
+.tk .pb-d{margin-top:5px}
+.tk .err{margin-top:5px;font-size:12.5px;color:var(--destructive);white-space:normal}
+.tk-a{display:flex;gap:2px;flex:none;align-self:center}
+/* ROW_ACTION_CLASS's ink, hover and inset ring, on a 32px square */
+.ab{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);cursor:pointer}
+.ab:hover,.ab.hov{background:var(--accent);color:var(--foreground)}
+.ab:focus-visible,.ab.fv{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.ab .ic{width:14px;height:14px}
+.tl-more{display:block;width:100%;padding:8px 12px;text-align:start;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--primary);font-size:12px;font-weight:500;cursor:pointer}
+.tl-more:hover{background:var(--accent)}
+.tl-st{padding:20px 12px;text-align:center;font-size:14px;color:var(--muted-foreground)}
+
+/* the touch control size: 48px rows' controls, 18px type, as control-size.css does */
+.touch .tl{font-size:18px}
+.touch .tk{padding-block:12px}
+.touch .tk-n{font-size:18px}
+.touch .tk-r,.touch .pb-d,.touch .err{font-size:14px}
+.touch .ab{width:48px;height:48px;border-radius:12px}
+.touch .ab .ic{width:18px;height:18px}
+.touch .ra{min-height:48px;padding-inline:14px;font-size:16px}
+
+/* ======================= TRAY: status bar, trigger, docked panel ============= */
+.app{position:relative;border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent);display:grid;grid-template-rows:1fr auto;min-height:560px}
+.app-main{padding:16px 18px;display:grid;gap:8px;align-content:start}
+.app-main .ph{height:12px;border-radius:6px;background:var(--muted)}
+.app-main .ph.w2{width:60%}.app-main .ph.w3{width:80%}
+.sbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 10px;border-top:1px solid var(--border);background:var(--background);font-size:12px;color:var(--muted-foreground)}
+.sbar .grow{flex:1}
+/* the trigger: a ghost button, the bell's outset recipe ring */
+.trg{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--foreground);font-size:13px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+.trg:hover,.trg.hov,.trg[aria-expanded=true]{background:var(--accent)}
+.trg:focus-visible,.trg.fv{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.trg .pb{width:48px}
+.trg .ic{color:var(--muted-foreground)}
+/* the failure count. (a) BADGE_SHAPE + stateToneClasses.danger; (c), recommended:
+   BADGE_SHAPE on a solid --destructive under --background, the navigation's urgent count */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;background:var(--destructive);color:var(--background)}
+.bdg.tone{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.touch .trg{min-height:48px;padding-inline:14px;font-size:18px;border-radius:12px}
+/* the popover, opened above the trigger at the end: w-96 p-0 */
+.trayp{position:absolute;inset-inline-end:10px;bottom:46px;width:24rem;max-width:calc(100% - 16px);padding:0;overflow:hidden}
+/* the docked panel: the same list on --popover, fixed at the end corner */
+.dock{position:absolute;inset-inline-end:12px;bottom:48px;width:22.5rem;max-width:calc(100% - 24px);border-radius:var(--radius);border:1px solid var(--border);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent);overflow:hidden}
+.dock-h{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--border);font-size:13px}
+.dock-h .t{flex:1;min-width:0;font-weight:600}
+.dock-h .t .pb{margin-top:5px}
+.dock.min .dock-h{border-bottom:0}
+
+/* phone width */
+.phone{position:relative;width:360px;max-width:100%;border-radius:18px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent);min-height:640px;display:grid;grid-template-rows:1fr auto}
+.phone .trayp{inset-inline:8px;width:auto;max-width:none}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12"/><path d="M15 6v12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Motion</span><div class="opts"><button type="button" data-motion="on" aria-pressed="true">Moving</button><button type="button" data-motion="off" aria-pressed="false">Reduced</button></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — progress bar and task list</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: <code>ProgressBar</code> in a family of its own, sharing the meter's strings through one class module; <code>TaskList</code> and <code>TaskTray</code>; reduced motion as a third standing in the middle; an opt-in <code>announce</code>, to be heard in VoiceOver and NVDA first; the meter's <code>StateTone</code>; the tray a popover from a status-bar button; up to two action buttons per task; <code>clearDoneAfter</code>; groups by state with a limit; the failure count as a solid badge; a task row's name on its own line; sticky group headings above their rows. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: Two requests drawn on one page, because the second is built from the first. A <code>ProgressBar</code>: one bar for work that is under way, <code>role="progressbar"</code>, determinate (a value out of a maximum) or indeterminate (no value yet), with a required name, a readout the caller formats ("9.6 MB of 31 MB", "18 of 52 photos"), an optional second line (the item being worked on now), the state tones and two sizes, one for a table cell or a list row and one for a panel. And a <code>TaskList</code>: the background work an application runs while the person keeps working (photos of a repair being uploaded to a job, a parts catalogue being imported, a backup of the job archive), each task with a progress bar, a state (queued, running, paused, done, failed, cancelled), its own actions and the list's, opened from a collapsed summary in a status bar.</p>
+<p class="lede"><b>How the progress bar differs from the meter</b> (<a class="lk" href="stage-12-meter.html">stage 12 — meter</a>): a meter is a <i>reading</i>, a quantity the caller already has (inner tubes on the shelf, 14 of 40); it is static, says nothing on its own, and is <code>role="meter"</code>. A progress bar is <i>work that moves</i>: its value changes while someone watches, it may not know its total yet, it ends in an outcome (done, failed, cancelled), and it is <code>role="progressbar"</code>, whose value a screen reader can be asked for while it runs. They share their look on purpose: the same head, the same 8px and 4px <code>--muted</code> track, the same fill, the same tones, the same readout strings. What the progress bar adds is the indeterminate sweep, the readout at the bar's end, the second line, and the rules for frequent updates.</p>
+<p class="toc"><a class="lk" href="#p1">P1 Progress bar, every state</a><a class="lk" href="#p2">P2 Inline: a table cell, a list row</a><a class="lk" href="#p3">P3 Indeterminate and reduced motion</a><a class="lk" href="#t1">T1 A task, every state</a><a class="lk" href="#t2">T2 Summary and how it opens</a><a class="lk" href="#t3">T3 A long list</a><a class="lk" href="#t4">T4 Phone width and touch</a><a class="lk" href="#k">K Keyboard and assistive technology</a><a class="lk" href="#c">C Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= P1. PROGRESS BAR ======================= -->
+<section class="sec" id="p1">
+  <header>
+    <p class="n">Stage 12 · ProgressBar · P1</p>
+    <h2>P1 — The progress bar, and every state it can be in <span class="prop">approved</span></h2>
+    <p>The panel size (<code>size="md"</code>, 8px): the label and the readout above the bar, the second line under it. Like the meter it takes no focus and has no hover, disabled or invalid state; unlike the meter it moves, and it can be indeterminate.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd"><h3>Running, on a card</h3><div class="stack">
+        <div data-pb='{"label":"Uploading photos for job 1042","value":31,"max":100,"readout":"9.6 MB of 31 MB","share":"31%","detail":"rear-hub-close-up-after-cleaning-and-new-bearings.jpg"}'></div>
+        <div data-pb='{"label":"Importing the parts catalogue","readout":"Reading the file…","detail":"spring-catalogue.csv"}'></div>
+        <div data-pb='{"label":"Backing up the job archive","value":0,"max":100,"readout":"Starting","share":"0%"}'></div>
+      </div>
+      <p class="lab">The second line is one line, truncated with an ellipsis; its full text is in the element's <code>title</code>. Indeterminate: no value, the sweep runs (switch Motion in the review bar for the reduced form, P3).</p></div>
+      <div class="cd"><h3>The tones, and an outcome keeps its bar</h3><div class="stack">
+        <div data-pb='{"label":"default: running (--primary)","value":58,"max":100,"readout":"30 of 52 photos","share":"58%"}'></div>
+        <div data-pb='{"label":"tone=\"success\": done","value":100,"max":100,"readout":"52 of 52 photos","share":"100%","tone":"success"}'></div>
+        <div data-pb='{"label":"tone=\"warning\": done, 3 skipped","value":100,"max":100,"readout":"49 of 52 photos","share":"100%","tone":"warning","detail":"3 photos were larger than 20 MB and were skipped."}'></div>
+        <div data-pb='{"label":"tone=\"danger\": failed at 64%","value":64,"max":100,"readout":"19.8 MB of 31 MB","share":"64%","tone":"danger"}'></div>
+        <div data-pb='{"label":"tone=\"neutral\": paused or cancelled","value":40,"max":100,"readout":"12.4 MB of 31 MB","share":"40%","tone":"neutral"}'></div>
+      </div>
+      <p class="lab">A failed or cancelled run keeps its bar at the value it reached, in its tone; the bar stops moving. The fill is never the only cue: the readout and, in the task list, a state word say the same.</p></div>
+      <div class="vr"><p class="colh">Where the readout goes, and the inline size, on the page</p><div class="stack">
+        <div data-pb='{"label":"readout in the head (default)","value":18,"max":52,"readout":"18 of 52 photos","share":"35%"}'></div>
+        <div data-pb='{"label":"no readout: the label alone","value":18,"max":52,"noreadout":true}'></div>
+        <div data-pb='{"label":"readoutPosition=\"end\", size sm","value":18,"max":52,"readout":"35%","end":true,"size":"sm"}'></div>
+        <div data-pb='{"label":"size sm, readout in the head","value":18,"max":52,"readout":"18 of 52","share":"35%","size":"sm"}'></div>
+        <div data-pb='{"label":"size sm, indeterminate, end","end":true,"size":"sm","readout":"Counting the photos…"}'></div>
+      </div>
+      <p class="lab"><code>sm</code> is 4px, the toast's and the confirm dialog's bar; <code>md</code> is the meter's 8px. <code>readoutPosition="end"</code> puts the readout after the bar on its line (the toast's inline percentage, 12px, <code>--muted-foreground</code>), for a cell or a row with no room for a head.</p></div>
+    </div>
+    <div class="cols" style="margin-top:22px">
+      <div class="vr"><p class="colh">In a popover</p><div class="g-pop" style="padding:12px 14px">
+        <div data-pb='{"label":"Exporting March invoices","value":12,"max":38,"readout":"12 of 38","share":"32%","detail":"Invoice 2027-0311, Alder"}'></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Shared with the meter, string for string</b>: the head (<code>progress-bar-head</code>, label 13px at 600, readout at 600 tabular with the share in <code>--muted-foreground</code>), the track (<code>relative block h-2 overflow-hidden rounded-full bg-muted</code>, <code>h-1</code> at <code>sm</code>), the fill (<code>block h-full min-w-1 rounded-full</code>, width as an inline percentage from the inline start), the tones (the badge's <code>stateToneDotClasses</code>). Both families take these from one module so they cannot drift (question 1).</li>
+    <li><b>The readout is the caller's text</b>, never formatted by the family: <code>readout</code> ("9.6 MB of 31 MB") and, optionally, <code>share</code> ("31%"), so a caller can show bytes, files or nothing. Without <code>readout</code>, a determinate bar writes the percentage in the locale (core's <code>formatShare</code>), an indeterminate one writes nothing.</li>
+    <li><b>The second line</b> (<code>detail</code>) is 12.5px <code>--muted-foreground</code>, <code>truncate</code>, with the whole text in <code>title</code>. It is ordinary text, not part of the name or the value text, so a file name changing ten times a second is never read out.</li>
+    <li><b>0</b> draws the empty track; a value above 0 never draws under 4px; at the maximum the fill is the whole track; above it the fill stops at the track and <code>aria-valuenow</code> stays at 100.</li>
+    <li><b>Motion</b>: the determinate width is set, not animated (a 150ms width transition is the one exception worth a decision: it smooths a bar that jumps, and costs nothing under reduced motion, where it is off). The sweep is the shipped <code>animate-table-progress</code>.</li>
+  </ul>
+</section>
+
+<!-- ======================= P2. INLINE ======================= -->
+<section class="sec" id="p2">
+  <header>
+    <p class="n">Stage 12 · ProgressBar · P2</p>
+    <h2>P2 — Inline: in a table cell and in a list row <span class="prop">approved</span></h2>
+    <p><code>size="sm"</code> with <code>readoutPosition="end"</code>. The bar is named by the row's own text (<code>aria-labelledby</code> pointing at the job's cell), so the cell shows no label.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">In a table cell <span>· resting, hovered, chosen</span></p>
+        <div class="cd" style="padding:6px 6px">
+          <table class="tb">
+            <thead><tr><th>Job</th><th>Photos</th></tr></thead>
+            <tbody>
+              <tr><td><span id="j1">Job 1042 · Alder</span><span class="sub">Rear wheel, new bearings</span></td><td class="pcell"><div data-pb='{"labelledby":"j1","value":18,"max":52,"readout":"18 of 52","end":true,"size":"sm"}'></div></td></tr>
+              <tr class="hov"><td><span id="j2">Job 1043 · Birch</span><span class="sub">Brake bleed, hovered row</span></td><td class="pcell"><div data-pb='{"labelledby":"j2","end":true,"size":"sm","readout":"Waiting"}'></div></td></tr>
+              <tr class="chosen"><td><span id="j3">Job 1044 · Cedar</span><span class="sub">Wheel build, chosen row</span></td><td class="pcell"><div data-pb='{"labelledby":"j3","value":44,"max":52,"readout":"44 of 52","end":true,"size":"sm"}'></div></td></tr>
+              <tr><td><span id="j4">Job 1045 · Dunn</span><span class="sub">Service</span></td><td class="pcell"><div data-pb='{"labelledby":"j4","value":6,"max":52,"readout":"Failed","end":true,"size":"sm","tone":"danger"}'></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lab">On a chosen row (<code>bg-muted</code>) the track is the row's own colour and disappears (1.00, C); the fill still reads against it at the track's figures (5.32 and up), so the amount stays legible and only the empty part is lost. Under a hovered row's 50% wash it reads 1.04 to 1.17. Both are recorded in C, not proposed as entries.</p>
+      </div>
+      <div class="vr"><p class="colh">In a list row</p>
+        <div class="cd">
+          <div class="lr"><span class="n"><b id="r1">Parts catalogue, spring</b><span class="pb-d" style="margin:0">3,800 parts</span></span><div data-pb='{"labelledby":"r1","value":1240,"max":3800,"readout":"33%","end":true,"size":"sm"}'></div></div>
+          <div class="lr"><span class="n"><b id="r2">Price list, tyres</b><span class="pb-d" style="margin:0">Reading the file</span></span><div data-pb='{"labelledby":"r2","end":true,"size":"sm"}'></div></div>
+          <div class="lr"><span class="n"><b id="r3">Price list, chains</b><span class="pb-d" style="margin:0">412 parts</span></span><div data-pb='{"labelledby":"r3","value":412,"max":412,"readout":"Done","end":true,"size":"sm","tone":"success"}'></div></div>
+        </div>
+        <p class="lab">A list row gives the bar a fixed 10rem so the bars line up; the readout after it is short ("33%", "Done").</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b><code>TableProgressRow</code> stays as it is.</b> It is a 2px reload line under a table's header on a <code>bg-primary/20</code> track, tied to the table, and is not replaced by this component; the proposal only names it for the reduced-motion question in P3.</p>
+</section>
+
+<!-- ======================= P3. INDETERMINATE ======================= -->
+<section class="sec" id="p3">
+  <header>
+    <p class="n">Stage 12 · ProgressBar · P3</p>
+    <h2>P3 — Indeterminate, and what it does under reduced motion <span class="prop">approved</span></h2>
+    <p>The sweep is a third of the track crossing it every 1.1s. Under <code>prefers-reduced-motion</code> the shipped parts already disagree: the toast and the confirm dialog stop the third in the middle; the table's reload row draws the whole track at 60%. The progress bar has to pick one.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Moving <span>· the sweep, as shipped</span></p><div class="cd"><div class="stack">
+        <div data-pb='{"label":"Importing the parts catalogue","readout":"Reading the file…","anim":true}'></div>
+        <div data-pb='{"label":"size sm","readout":"Counting the photos…","size":"sm","end":true,"anim":true}'></div>
+      </div></div><p class="lab">Follows the review bar's Motion switch and the system setting.</p></div>
+      <div class="vr"><p class="colh">A · a third, still, in the middle <span>· chosen</span></p><div class="cd"><div class="stack">
+        <div data-pb='{"label":"Importing the parts catalogue","readout":"Reading the file…","still":"a"}'></div>
+        <div data-pb='{"label":"size sm","readout":"Counting the photos…","size":"sm","end":true,"still":"a"}'></div>
+      </div></div><p class="lab">The toast's and the confirm dialog's <code>motion-reduce:translate-x-full motion-reduce:animate-none</code>. A middle third does not look like any amount a determinate bar would draw at rest beside a readout that says "Reading the file…", and its fill reads at the full fill's figures.</p></div>
+      <div class="vr"><p class="colh">B · the whole track at 60% <span>· not chosen</span></p><div class="cd"><div class="stack">
+        <div data-pb='{"label":"Importing the parts catalogue","readout":"Reading the file…","still":"b"}'></div>
+        <div data-pb='{"label":"size sm","readout":"Counting the photos…","size":"sm","end":true,"still":"b"}'></div>
+      </div></div><p class="lab">The table row's <code>motion-reduce:w-full motion-reduce:opacity-60</code>, here on the <code>--muted</code> track. A full bar reads as "done", and at 60% it is <b class="under">2.54 to 3.27</b> against the track, under 3:1 in three of six theme/mode pairs (C).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= T1. A TASK ======================= -->
+<section class="sec" id="t1">
+  <header>
+    <p class="n">Stage 12 · TaskList · T1</p>
+    <h2>T1 — A task, in every state, and its actions <span class="prop">approved</span></h2>
+    <p>The list drawn on its own (in the tray's popover, T2, it is the same markup). A row: a kind glyph, then four lines (the name alone on the first; the state word and the readout on the second; the 4px progress bar; the current item or the error), and up to two actions at the end. The readout never shares the name's line, at any width (decision 11). Every state carries a word; the bar's tone is the second cue.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Every state <span>· on <code>--popover</code></span></p>
+        <div class="g-pop" style="padding:0"><div data-tl='{"set":"states"}'></div></div>
+        <p class="lab">Queued: an empty track. Running: the readout, the bar, the current item. Paused and cancelled keep their bar in <code>neutral</code>; failed keeps it in <code>danger</code> and shows its error under it in <code>--destructive</code>; done is <code>success</code>, or <code>warning</code> when the caller says it finished with problems. A failed task stays until it is removed.</p>
+      </div>
+      <div class="vr"><p class="colh">The actions, hovered and focused <span>· drawn statically</span></p>
+        <div class="g-pop" style="padding:0"><div data-tl='{"set":"actions"}'></div></div>
+        <p class="lab">The actions are the notification list's row actions (ROW_ACTION_CLASS: <code>--muted-foreground</code>, <code>hover:bg-accent hover:text-foreground</code>, an inset <code>--ring</code>) on a 32px square, two at most, chosen by the state: queued → cancel; running → pause (when the task can pause) and cancel; paused → resume and cancel; done → open and remove; failed and cancelled → retry and remove. A button is drawn only when its event is listened for. The head's "Cancel all" and "Clear finished" are the mark-all button's look, each drawn only while it has something to act on.</p>
+        <p class="lab"><b class="under">Hovered and focused at once in noix light</b>, the inset ring is <code>--ring</code> on <code>--accent</code>: 2.90, under 3:1. It is the recorded entry the command palette's chosen row and every inset ring on <code>--accent</code> already carry (I49), and travels with that decision.</p>
+      </div>
+    </div>
+    <div class="cols wide" style="margin-top:22px">
+      <div class="vr"><p class="colh">Empty, and loading</p>
+        <div class="g-pop" style="padding:0"><div class="tl" data-new><div class="tl-h"><b>Background tasks</b></div><p class="tl-st" role="status">Nothing running.</p></div></div>
+        <p class="lab">The list draws the empty label in its status line (<code>taskListEmpty</code>), as the notification list does. There is no loading state: the tasks are the caller's own, already in memory.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A row is not a button.</b> Unlike a notification row it opens nothing; its controls are its actions. The name is the row's text and names its progress bar (<code>aria-labelledby</code>) and describes its action buttons (<code>aria-describedby</code>), so "Cancel" is heard as "Cancel, Photos for job 1042".</li>
+    <li><b>The kind glyph</b> is the caller's (<code>icon</code> slot), with two drawn defaults for <code>kind: 'upload' | 'download'</code>; it is <code>aria-hidden</code> and the name carries what the task is.</li>
+    <li><b>The row's lines, at every width</b> (decision 11, settled by the owner): (1) the name, alone on its line, one line, truncated with an ellipsis, the whole name in <code>title</code>; (2) the readout, the state word first and then the caller's amounts, speed and time left, wrapping between those parts and never inside one, never truncated; (3) the 4px bar; (4) the current item (one line, truncated, the whole text in <code>title</code>) or, for a failed task, the error, which wraps. The actions stay at the row's end, centred on its height. It is always two text lines above the bar, not a container-width rule: no width the list is drawn at (the popover's 24rem, a phone's viewport less 16px, a docked 22.5rem) leaves room for a name and a running readout on one line, and a readout whose speed and time left change every second would otherwise move the name's ellipsis while the person reads it.</li>
+    <li><b>The state word</b> (Queued, Paused, Done, Failed, Cancelled) is printed at weight 600 at the start of the readout line; a running task prints the readout alone. Failed prints its word in <code>--destructive</code>.</li>
+    <li><b>Finished tasks may clear themselves</b>: with <code>clearDoneAfter</code> (milliseconds) the list emits <code>remove</code> for a done task after that delay, never for a failed or cancelled one, and holds the timer while the pointer or focus is inside the list, so a row never leaves under a press (question 8). The list never changes <code>items</code> itself.</li>
+  </ul>
+</section>
+
+<!-- ======================= T2. SUMMARY AND HOW IT OPENS ======================= -->
+<section class="sec" id="t2">
+  <header>
+    <p class="n">Stage 12 · TaskTray · T2</p>
+    <h2>T2 — The collapsed summary, and how it opens: a popover or a docked panel <span class="prop">approved</span></h2>
+    <p>The summary is one line: a kind glyph, the caller's text ("photos for 3 jobs uploading · 38%", in the caller's own words), a 48px bar for the whole, and a danger badge when something failed. Two ways to open the list from it, drawn in the same application frame with a status bar at its foot.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">B · a popover from a status-bar button <span>· chosen</span></p>
+        <div class="app" data-new>
+          <div class="app-main"><div class="ph"></div><div class="ph w3"></div><div class="ph w2"></div><div class="ph"></div><div class="ph w3"></div></div>
+          <div class="g-pop trayp" role="dialog" aria-labelledby="tp1"><div data-tl='{"set":"tray","head":"tp1"}'></div></div>
+          <div class="sbar"><span class="grow">Saved 2 minutes ago</span><span data-trg='{"open":true}'></span></div>
+        </div>
+        <p class="lab">The tray is <code>PopoverPanel</code> with the notification list's panel shape (<code>w-96 p-0</code>), opening above the trigger, aligned to its end. It closes on Escape and on a press outside, and returns focus to the trigger. The work goes on while it is shut; the summary keeps reporting.</p>
+      </div>
+      <div class="vr"><p class="colh">A · a docked panel in the end corner</p>
+        <div class="app" data-new>
+          <div class="app-main"><div class="ph"></div><div class="ph w3"></div><div class="ph w2"></div><div class="ph"></div><div class="ph w3"></div></div>
+          <div class="dock" role="region" aria-labelledby="dk1">
+            <div class="dock-h"><span class="t" id="dk1">3 running · 38%<span data-pb='{"labelledby":"dk1","value":38,"max":100,"size":"sm","noreadout":true}'></span></span><button class="ab" type="button" aria-label="Collapse" aria-expanded="true"><svg class="ic"><use href="#i-chevd"/></svg></button><button class="ab" type="button" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div data-tl='{"set":"tray","nohead":true}'></div>
+          </div>
+          <div class="sbar"><span class="grow">Saved 2 minutes ago</span></div>
+        </div>
+        <p class="lab">A non-modal region fixed above the status bar. It stays open while the person works and does not close on a press outside, which is what the request describes; it covers the content in that corner, needs a layer of its own on ADR 0018's scale and a focus route into and out of a region that is not a dialog, and has to stay clear of whatever else an application docks there.</p>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:22px">
+      <div class="vr"><p class="colh">The trigger: resting, hovered, focused</p>
+        <div class="stack" style="gap:8px"><span data-trg='{}'></span><span data-trg='{"cls":"hov"}'></span><span data-trg='{"cls":"fv"}'></span></div>
+        <p class="lab">A ghost button with the bell's outset recipe ring (2px <code>--ring</code> beyond a 2px <code>--background</code> gap). Hovered and open, its fill is <code>--accent</code>, on which the 48px track disappears (1.00 to 1.09) and the fill reads 5.11 and up (C).</p></div>
+      <div class="vr"><p class="colh">With a failure, all done, and the docked panel collapsed</p>
+        <div class="stack" style="gap:8px"><span data-trg='{"failed":1}'></span><span data-trg='{"failed":1,"open":true}'></span><span data-trg='{"failed":1,"open":true,"tone":true}'></span><span data-trg='{"done":true}'></span></div>
+        <div class="dock" style="position:static;width:100%" data-new><div class="dock-h"><span class="t" id="dk2">3 running · 38%<span data-pb='{"labelledby":"dk2","value":38,"max":100,"size":"sm","noreadout":true}'></span></span><button class="ab" type="button" aria-label="Expand" aria-expanded="false"><svg class="ic"><use href="#i-chev"/></svg></button><button class="ab" type="button" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div></div>
+        <p class="lab">A failure adds a count ("1 failed"), and it stays until the failed task is removed. Drawn: the solid count (question 10's (c), recommended) at rest and open, then the badge's danger tone on the open trigger (option (a)), which reads under 4.5 there in three pairs. When the last task finishes the bar turns <code>success</code> and the text says so; with nothing left the trigger is not drawn unless the caller keeps it (<code>persistent</code>).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>The summary text is the caller's</b> (<code>summary</code>): "photos for 3 jobs uploading" is wording only the application has. Without it the tray writes <code>taskListSummary</code>, "{count} running", from the items. The whole bar is the caller's too (<code>summaryValue</code>, 0 to 1): bytes and files cannot be added across tasks by the family. Without it the bar is indeterminate while anything runs.</li>
+    <li><b>Why B</b>: it is a composition of shipped parts (<code>PopoverPanel</code>, the notification panel's shape, its phone width) with every keyboard and focus rule already settled; A needs a new kind of surface. A caller who wants A puts <code>TaskList</code> in a region of their own, as drawn; the family can grow a docked panel of its own later if more than one application asks (question 6).</li>
+  </ul>
+</section>
+
+<!-- ======================= T3. A LONG LIST ======================= -->
+<section class="sec" id="t3">
+  <header>
+    <p class="n">Stage 12 · TaskList · T3</p>
+    <h2>T3 — A long list: grouped by state, each group capped, the list scrolls <span class="prop">approved</span></h2>
+    <p>A folder of photos can put hundreds of tasks in the queue. With <code>grouped</code> the list draws four groups in a fixed order, each with its count: Needs attention (failed), Running, Waiting (queued and paused), Finished (done and cancelled). A group shows its first five tasks and a "Show all" button; the list scrolls inside a 26rem region. Each group's heading is a line of its own above its rows, the count after the name, so a row has the list's full width (decision 12).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh"><code>grouped</code>, 2 failed, 2 running, 214 waiting, 38 finished</p>
+        <div class="g-pop" style="padding:0"><div data-tl='{"set":"long"}'></div></div>
+        <p class="lab">Failed first, because it is the only group that wants the person. "Show all 214" lists the rest of that group in place, and the button then reads "Show fewer". The controls in the scrolling region take the inset ring (the third kind: a control inside a popover panel), so nothing clips at its edges. The heading is sticky: inside the scrolling region it stays at the top, on an opaque <code>--popover</code> with a <code>--border</code> rule under it, until its group has scrolled past and the next heading takes its place; the region keeps a 2rem <code>scroll-padding-top</code> so a row reached by Tab is never under it. Nothing scrolls sideways: a row's width is the list's, less its glyph and its actions.</p>
+      </div>
+      <div class="vr"><p class="colh">The alternative the caller has: one task per batch</p>
+        <div class="g-pop" style="padding:0"><div data-tl='{"set":"batch"}'></div></div>
+        <p class="lab">A caller that uploads a folder as one task draws its count in the readout and the file under way in the second line. That is the progress bar's own example from the request, and it keeps a 214-photo upload to one row. The family does not batch: what belongs together is the caller's knowledge.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= T4. PHONE AND TOUCH ======================= -->
+<section class="sec" id="t4">
+  <header>
+    <p class="n">Stage 12 · TaskTray · T4</p>
+    <h2>T4 — At phone width, and at the touch control size <span class="prop">approved</span></h2>
+    <p>360px. Below the <code>sm</code> breakpoint the tray is the viewport less 8px a side, the notification panel's rule (owner decision O15). At <code>data-brix-control-size="touch"</code> the actions are 48px squares, the head's buttons 48px high, the type 18px.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Phone, normal size</p>
+        <div class="phone"><div class="app-main"><div class="ph"></div><div class="ph w3"></div></div>
+          <div class="g-pop trayp" role="dialog" aria-labelledby="tp2"><div data-tl='{"set":"phone","head":"tp2"}'></div></div>
+          <div class="sbar"><span data-trg='{"open":true}'></span></div></div></div>
+      <div class="vr touch"><p class="colh">Phone, <code>touch</code></p>
+        <div class="phone"><div class="app-main"><div class="ph"></div></div>
+          <div class="g-pop trayp" role="dialog" aria-labelledby="tp3"><div data-tl='{"set":"phone","head":"tp3"}'></div></div>
+          <div class="sbar"><span data-trg='{"open":true}'></span></div></div>
+        <p class="lab">NEW rules in <code>control-size.css</code> for <code>task-list-action</code>, <code>task-list-head-action</code> and <code>task-tray-trigger</code>, by slot, as the notification list's row actions are reached today. The bar itself has nothing to enlarge.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= K. KEYBOARD AND AT ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 12 · K</p>
+    <h2>K — Keyboard and assistive technology <span class="prop">approved</span></h2>
+    <p>The progress bar takes no focus. The value is there for whoever moves to the bar; what is <i>said</i> without asking is kept to the start and the outcome, never every update.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and attributes</th><th>Name</th><th>What is read</th></tr></thead>
+    <tbody>
+      <tr><td><code>ProgressBar</code>, determinate</td><td>none; not a tab stop</td><td>the track is <code>role="progressbar"</code>, <code>aria-valuemin="0"</code>, <code>aria-valuemax="100"</code>, <code>aria-valuenow</code> = the value as a whole percent of <code>max</code>, <b>written only when that whole percent changes</b>, <code>aria-valuetext</code> = the caller's readout (with the share). The toast's and the confirm dialog's bars write 0 to 100 the same way; the caller's units live only in the value text</td><td>the label (<code>aria-labelledby</code>), or the caller's <code>aria-labelledby</code> / <code>aria-label</code>; one is required (a development warning without)</td><td>on reaching it: "Uploading photos for job 1042, progress bar, 9.6 MB of 31 MB, 31%"</td></tr>
+      <tr><td><code>ProgressBar</code>, indeterminate</td><td>none</td><td>no <code>aria-valuenow</code> (ARIA's indeterminate form); <code>aria-valuetext</code> = the readout when there is one</td><td>as above</td><td>"Importing the parts catalogue, progress bar, Reading the file…"</td></tr>
+      <tr><td>visible readout, second line</td><td>—</td><td>readout <code>aria-hidden</code> (it is the value text); second line plain text, outside the name and the value text</td><td>—</td><td>the second line only when read through; never announced</td></tr>
+      <tr><td><code>announce</code> (opt-in)</td><td>—</td><td>a visually hidden polite <code>role="status"</code> beside the bar (<code>progress-bar-status</code>), mounted with the bar and empty, as the spinner's region</td><td>—</td><td>"{label}: {readout}" at 25, 50 and 75% and never more often than every 10 s; "{label}: done" at the maximum. Off by default (question 4)</td></tr>
+      <tr><td><code>TaskTray</code> trigger</td><td>Tab; Enter or Space opens; Escape (in the panel) closes and returns focus</td><td><code>button</code>, <code>aria-expanded</code>, <code>aria-controls</code> (the popover shell's)</td><td>the summary text, then "1 failed" when there is a failure (<code>taskTrayName</code>, <code>{summary}, {failed}</code>)</td><td>"3 running, 38%, 1 failed, button, collapsed". The name is not live: it is heard on focus</td></tr>
+      <tr><td><code>TaskTray</code> panel</td><td>Tab and Shift+Tab through the head's actions and every row's actions, looping inside the panel; ArrowDown and ArrowUp move between the same controls (core's <code>movePanelFocus</code>, as the filter menu does)</td><td><code>PopoverPanel</code>, named by the head</td><td>"Background tasks" (<code>taskListName</code>)</td><td>—</td></tr>
+      <tr><td><code>TaskList</code></td><td>—</td><td>a <code>ul</code> named by the head; with <code>grouped</code>, one <code>ul</code> per group named by its heading</td><td>the head; a group by its heading, a heading element (<code>task-list-group-heading</code>) above its rows: "Needs attention, 2"</td><td>"list, 2 items"</td></tr>
+      <tr><td>a task</td><td>—</td><td><code>li</code>; the name (<code>task-list-name</code>, its own line, <code>title</code> = the whole name) names the row's progress bar; the readout line (<code>task-list-readout</code>) is <code>aria-hidden</code>, because the bar's value text carries it</td><td>the task's name</td><td>the bar, as above, its value text led by the state word: "Failed, 19.8 MB of 31 MB"</td></tr>
+      <tr><td>an action</td><td>Tab, Enter or Space</td><td><code>button</code>, <code>aria-describedby</code> = the task's name, <code>title</code> = the label</td><td>"Cancel", "Pause", "Resume", "Try again", "Open", "Remove from list"</td><td>"Cancel, button, Photos for job 1042". When the row leaves (removed, cleared), focus moves to the next row's first action, else the previous one's, else the panel, as the notification list's focus does</td></tr>
+      <tr><td>the list's status line</td><td>—</td><td>one polite <code>role="status"</code> in the list, kept mounted; visually hidden unless the list is empty</td><td>—</td><td>outcomes only, one at a time: "Photos for job 1042 finished", "Invoice export failed", "All tasks finished". Never progress</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Why frequent updates do not flood</b>: a <code>progressbar</code> is not a live region, so changing its value announces nothing by itself; the readout and the second line are outside any live region (the toast's <code>aria-live="off"</code> rule for a task's changing text); <code>aria-valuenow</code> moves in whole percents, so a reader that does report value changes of a focused or watched bar hears at most a hundred. What is spoken unasked is opt-in on the bar and outcomes only in the list.</li>
+    <li><b>Not checked with a screen reader</b>: whether VoiceOver or NVDA report <code>aria-valuenow</code> changes of a progress bar the person is not on, and how each reads an indeterminate bar. This follows the ARIA definitions, as the toast's docblock says of its own bar; it should be heard before approval of question 4.</li>
+  </ul>
+</section>
+
+<!-- ======================= C. CONTRAST ======================= -->
+<section class="sec" id="c">
+  <header>
+    <p class="n">Stage 12 · C</p>
+    <h2>C — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground, on the gate's pair path for text and its indicator path for fills, edges and glyphs, reading each theme's light block and both dark preludes (the lower of the two). "P" and "I" are ordinals in <code>contract.json</code>'s <code>pairs</code> and <code>indicators</code>. Order: kingfisher light · dark, graphite light · dark, noix light · dark.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page / a card / a popover</td><td>label, readout value, task name, trigger text</td><td>existing, P30, P31, P89</td><td class="fig">19.79 · 18.96 (page)</td><td class="fig">17.80 · 15.29 (page)</td><td class="fig">17.39 · 15.95 (page)</td><td class="fig">14.11 graphite dark (card, popover), 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page / a card / a popover</td><td>share, end readout, second line, task readout line, group heading (sticky, on opaque <code>--popover</code>)</td><td>existing, P27, P28, P43</td><td class="fig">4.73 · 6.91 (popover)</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 50% <code>--muted</code> wash over the page</td><td>the end readout in a hovered table row</td><td>existing, P48</td><td class="fig">4.53 · 6.85</td><td class="fig">5.37 · 7.03</td><td class="fig">5.33 · 7.52</td><td class="fig">4.53 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on the page / a card / a popover</td><td>a failed task's word and error line</td><td>existing, P32, P33, P50</td><td class="fig">4.90 · 6.24 (popover)</td><td class="fig">6.57 · 5.83</td><td class="fig">5.69 · 6.86</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--primary</code> on a popover</td><td>"Cancel all", "Clear finished", "Show all" at rest</td><td>existing, P66</td><td class="fig">9.34 · 12.12</td><td class="fig">9.65 · 6.46</td><td class="fig">5.79 · 7.51</td><td class="fig">5.79 noix light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--accent</code></td><td>the trigger hovered or open; an action's glyph hovered</td><td>existing, P40 (as a glyph: NEW indicator, same figures)</td><td class="fig">18.16 · 14.49</td><td class="fig">15.58 · 11.22</td><td class="fig">15.35 · 11.50</td><td class="fig">11.22 graphite dark, 4.5 / 3</td></tr>
+      <tr><td>the danger badge, <code>--destructive-on-wash</code> on a 10% <code>--destructive</code> wash over the page</td><td>"1 failed" on the trigger at rest</td><td>existing, P8</td><td class="fig">4.63 · 6.23</td><td class="fig">5.58 · 5.56</td><td class="fig">4.87 · 6.53</td><td class="fig">4.63 kingfisher light, 4.5</td></tr>
+      <tr><td>the same badge on a 10% wash over <code>--accent</code></td><td>"1 failed" on the trigger hovered <b>or open</b>, which is when the tray is showing</td><td><b>NEW</b>, not proposed</td><td class="fig"><b class="under">4.26</b> · 4.60</td><td class="fig">4.88 · <b class="under">4.02</b></td><td class="fig"><b class="under">4.31</b> · 4.61</td><td class="fig"><b class="under">4.02</b> graphite dark, 4.5: under in three pairs. The same reading as the badge over a chosen row's <code>--muted</code> (P100, recorded 4.26-5.13), because <code>--accent</code> is <code>--muted</code> or near it (question 10)</td></tr>
+      <tr><td><code>--background</code> on a solid <code>--destructive</code></td><td>question 10's alternative: the failure count as a solid badge</td><td>existing, P45 (the urgent navigation count)</td><td class="fig">4.90 · 6.89</td><td class="fig">6.57 · 6.32</td><td class="fig">5.69 · 7.50</td><td class="fig">4.90 kingfisher light, 4.5, on any ground</td></tr>
+      <tr><td><code>--muted</code> track against the page / a card / a popover</td><td>the empty part of every bar</td><td>existing, recorded, not enforced: I68, I32, I30</td><td class="fig">1.09 · 1.31 / 1.18</td><td class="fig">1.09 · 1.26 / 1.16</td><td class="fig">1.09 · 1.27 / 1.16</td><td class="fig"><b class="under">1.09</b>, recorded by design: a track is a faint tint; the readout carries the amount</td></tr>
+      <tr><td><code>--muted</code> track against <code>--muted</code></td><td>a bar in a chosen table row</td><td><b>NEW</b>, not proposed</td><td class="fig">1.00 · 1.00</td><td class="fig">1.00 · 1.00</td><td class="fig">1.00 · 1.00</td><td class="fig"><b class="under">1.00</b>: the track vanishes; the fill reads at the track figures below</td></tr>
+      <tr><td><code>--muted</code> track against a 50% <code>--muted</code> wash over the page</td><td>a bar in a hovered table row</td><td><b>NEW</b>, not proposed (computed by hand with the gate's maths: the gate cannot spell a ground that is a wash)</td><td class="fig">1.04 · 1.17</td><td class="fig">1.05 · 1.13</td><td class="fig">1.05 · 1.15</td><td class="fig"><b class="under">1.04</b>: as above</td></tr>
+      <tr><td><code>--muted</code> track against <code>--accent</code></td><td>the trigger's 48px bar, hovered or open</td><td><b>NEW</b>, not proposed</td><td class="fig">1.00 · 1.00</td><td class="fig">1.05 · 1.09</td><td class="fig">1.04 · 1.09</td><td class="fig"><b class="under">1.00</b>: as above; the text beside it carries the amount</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code> / the page / a card / a popover</td><td>a running fill, the indeterminate third</td><td>existing, I27, I34, I33, I25</td><td class="fig">8.56 · 10.22 (track)</td><td class="fig">8.84 · 5.58</td><td class="fig">5.32 · 6.47</td><td class="fig">5.32 noix light (track), 3</td></tr>
+      <tr><td><code>--success</code> against <code>--muted</code> / page / card / popover</td><td>done</td><td>existing, I26, I37, I38, I24</td><td class="fig">5.03 · 7.86 (track)</td><td class="fig">5.02 · 7.52</td><td class="fig">5.03 · 7.70</td><td class="fig">5.02 graphite light (track), 3</td></tr>
+      <tr><td><code>--warning</code> against <code>--muted</code> / page / card / popover</td><td>done with problems</td><td>existing, I67, I55, I35, I66</td><td class="fig">4.60 · 8.11 (track)</td><td class="fig">4.60 · 7.75</td><td class="fig">4.61 · 7.94</td><td class="fig">4.60 light (track), 3</td></tr>
+      <tr><td><code>--destructive</code> against <code>--muted</code> / page / card / popover</td><td>failed</td><td>existing, I29, I42, I36, I28</td><td class="fig">4.50 · 5.26 (track)</td><td class="fig">6.02 · 5.04</td><td class="fig">5.22 · 5.91</td><td class="fig">4.50 kingfisher light (track), 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code> / page / card / popover</td><td>paused, cancelled (<code>neutral</code>); the kind glyph and an action's glyph at rest (popover)</td><td>existing, I45, I40, I39, I46</td><td class="fig">4.35 · 5.85 (track)</td><td class="fig">5.13 · 6.21</td><td class="fig">5.09 · 6.56</td><td class="fig">4.35 kingfisher light (track), 3</td></tr>
+      <tr><td><code>--primary</code> / <code>--success</code> / <code>--warning</code> / <code>--destructive</code> against <code>--accent</code></td><td>the trigger's fill, hovered or open</td><td><code>--primary</code> existing, I54; the other three <b>NEW</b></td><td class="fig">8.56 / 5.03 / 4.60 / 4.50 (L)</td><td class="fig">8.44 / 4.80 / 4.40 / 5.75 (L)</td><td class="fig">5.11 / 4.84 / 4.43 / 5.02 (L)</td><td class="fig">4.40 graphite light (<code>--warning</code>), 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--accent</code></td><td>an action's glyph focused-and-hovered before its ink turns</td><td>existing, I53</td><td class="fig">4.35 · 5.85</td><td class="fig">4.90 · 5.72</td><td class="fig">4.89 · 6.00</td><td class="fig">4.35 kingfisher light, 3</td></tr>
+      <tr><td><code>--ring</code> against the page</td><td>the trigger's outset ring, beyond its gap</td><td>existing, I86</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">3.28 · 8.21</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against a popover</td><td>an action's and a head button's inset ring at rest</td><td>existing, I84</td><td class="fig">9.34 · 12.11</td><td class="fig">9.65 · 6.46</td><td class="fig">3.28 · 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the same ring on a hovered action</td><td>existing, recorded, not enforced: I49 (2.90-10.22)</td><td class="fig">8.56 · 10.22</td><td class="fig">8.44 · 5.14</td><td class="fig"><b class="under">2.90</b> · 5.92</td><td class="fig"><b class="under">2.90</b> noix light, 3: the navigation-ring bundle</td></tr>
+      <tr><td><code>--primary</code> at 60% over <code>--muted</code>, against <code>--muted</code></td><td>reduced motion B (not recommended)</td><td><b>NEW</b>, not proposed</td><td class="fig">3.17 · 4.62</td><td class="fig">3.11 · <b class="under">2.96</b></td><td class="fig"><b class="under">2.54</b> · 3.27</td><td class="fig"><b class="under">2.54</b> noix light, 3</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The recommended design adds four indicator sites and no new text pairing.</b> Every ink is an enforced pair already; every fill by default and by <code>tone</code> is enforced against the track and against the page, a card and a popover (the meter's E7 reads the same rows). <b>New, all over 3:1</b>: <code>--success</code>, <code>--warning</code>, <code>--destructive</code> against <code>--accent</code> (the hovered trigger's fill, 4.40 at worst) and <code>--foreground</code> as a glyph against <code>--accent</code> (11.22); they would be added with the slice, naming the tray. <b>Under the floor, and named</b>: the track against a chosen row's <code>--muted</code> and against the hovered trigger's <code>--accent</code> (1.00 to 1.09: the empty part vanishes, the fill and the text still read); the existing recorded <code>--ring</code> on <code>--accent</code> at 2.90 in noix light, on a hovered and focused action; reduced-motion B at 2.54 to 2.96 in three pairs, which is why it is not recommended; the track under a hovered table row's wash (1.04 to 1.17); and <b>the danger badge on the trigger while it is hovered or open, 4.02 to 4.88, under 4.5 in kingfisher light, graphite dark and noix light</b>, which question 10 answers. <b>Not measured</b>: the danger badge on a hovered trigger in a theme whose <code>--accent</code> is far from <code>--muted</code> (none ships).</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 12 · API</p>
+    <h2>API — the approved surface, both packages <span class="prop">approved</span></h2>
+    <p>Two families in the barrel of both packages, <code>progress-bar</code> and <code>task-list</code>; neither carries a library, and nothing reads the document while rendering (the tray's popover is the shell's), so both join the server and hydration suites. React takes the fixed translation: an event <code>cancel</code> is <code>onCancel</code>, <code>v-model:open</code> is <code>open</code>, <code>onOpenChange</code>, <code>defaultOpen</code>.</p>
+  </header>
+  <h3 class="dh"><code>ProgressBar</code> (<code>data-slot="progress-bar"</code>; <code>progress-bar-head</code>, <code>-label</code>, <code>-readout</code>, <code>-track</code>, <code>-fill</code>, <code>-detail</code>, <code>-status</code>)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>value</code></td><td><code>number | null</code></td><td><code>null</code></td><td>Not given or <code>null</code>: indeterminate. Below 0 reads as 0; above <code>max</code> fills the track.</td></tr>
+      <tr><td><code>max</code></td><td><code>number</code></td><td><code>100</code></td><td>The total, in the caller's units; 0 or below draws an empty, determinate track. The bar exposes 0 to 100 (<code>aria-valuenow</code> is the whole percent of <code>max</code>), never <code>max</code> itself, so a value that moves in bytes still changes its attribute at most a hundred times.</td></tr>
+      <tr><td><code>label</code></td><td><code>string</code></td><td>—</td><td>The name and the head's start. Without it the caller names the bar with <code>aria-labelledby</code> (a row's cell, P2) or <code>aria-label</code>, which the root hands to the track; with neither, a development warning.</td></tr>
+      <tr><td><code>readout</code>, <code>share</code></td><td><code>string</code>, <code>string</code></td><td>—</td><td>The caller's text, drawn as it is and used as <code>aria-valuetext</code>. Without <code>readout</code>, a determinate bar writes the percentage in the provided language.</td></tr>
+      <tr><td><code>readoutPosition</code></td><td><code>'head' | 'end' | 'none'</code></td><td><code>'head'</code></td><td>Above the bar beside the label, after the bar on its line (P2), or not drawn (the value text keeps it).</td></tr>
+      <tr><td><code>detail</code></td><td><code>string</code></td><td>—</td><td>The second line, one line, truncated, the whole text in <code>title</code>.</td></tr>
+      <tr><td><code>tone</code></td><td><code>StateTone</code></td><td>— (<code>--primary</code>: running)</td><td>The meter's tones: <code>neutral</code>, <code>info</code>, <code>success</code>, <code>warning</code>, <code>danger</code>. A tone changes the colour only. An outcome keeps the value the run reached; a run that ended before it knew a total is given <code>value</code> 0 and its tone, and draws the empty track beside its word.</td></tr>
+      <tr><td><code>size</code></td><td><code>'sm' | 'md'</code></td><td><code>'md'</code></td><td>4px (inline) or 8px (panel), the meter's two.</td></tr>
+      <tr><td><code>announce</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Speaks the readout at each quarter, at most every 10 s, and once at the maximum, in a polite status region (K).</td></tr>
+      <tr><td><code>class</code></td><td>—</td><td>—</td><td>Merged over the root; other attributes land on the root (<code>ElementPassThrough</code>), except <code>aria-label</code> and <code>aria-labelledby</code>, which name the track.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">No events, no slots: the readout and the second line are text so they can be the value text. Core gains <code>progressPercent(value, max)</code> (the whole percent <code>aria-valuenow</code> carries, <code>null</code> when indeterminate) and <code>announceDue(previous, next, lastAt, now)</code> (the quarter and interval rule), so the two packages agree on when to write and when to speak.</p>
+
+  <h3 class="dh"><code>TaskList</code> (<code>data-slot="task-list"</code>; <code>task-list-head</code>, <code>-head-action</code>, <code>-group</code>, <code>-group-heading</code>, <code>-group-more</code>, <code>-item</code>, <code>-icon</code>, <code>-name</code>, <code>-readout</code>, <code>-state</code>, <code>-error</code>, <code>-action</code>, <code>-status</code>, and each item's progress bar slots)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop / event</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>items</code></td><td><code>TaskItem[]</code></td><td>—</td><td><code>{ id: string; name: string; state: TaskState; value?: number | null; max?: number; readout?: string; detail?: string; error?: string; tone?: StateTone; kind?: 'upload' | 'download'; pausable?: boolean }</code>, <code>TaskState</code> = <code>'queued' | 'running' | 'paused' | 'done' | 'failed' | 'cancelled'</code>. Drawn in the order given (within a group when grouped). <code>tone</code> overrides the state's (a done task with problems: <code>warning</code>). A row draws its lines in one order at every width: <code>name</code> alone (truncated, whole in <code>title</code>); the state word and <code>readout</code> (wraps between the parts the caller separates with " · ", never truncated); the bar; <code>detail</code> (truncated) or <code>error</code> (wraps).</td></tr>
+      <tr><td><code>label</code></td><td><code>string</code></td><td><code>taskListName</code></td><td>The head and the list's name.</td></tr>
+      <tr><td><code>grouped</code>, <code>groupLimit</code></td><td><code>boolean</code>, <code>number</code></td><td><code>false</code>, <code>5</code></td><td>T3. Each group's heading is a line above its rows, sticky inside the scrolling region. <code>v-model:expanded</code> holds the groups shown in full.</td></tr>
+      <tr><td><code>clearDoneAfter</code></td><td><code>number</code> (ms)</td><td>—</td><td>Emits <code>remove</code> for a done task after the delay, held while the pointer or focus is inside.</td></tr>
+      <tr><td><code>cancel</code>, <code>pause</code>, <code>resume</code>, <code>retry</code>, <code>open</code>, <code>remove</code></td><td>events, <code>(id: string)</code></td><td>—</td><td>Each action button is drawn only while its event is listened for, and only in the states T1 names.</td></tr>
+      <tr><td><code>cancel-all</code>, <code>clear-finished</code></td><td>events</td><td>—</td><td>The head's actions, drawn while listened for and while there is something to act on. Confirming "Cancel all" is the caller's (a <code>ConfirmDialog</code>).</td></tr>
+      <tr><td>slots <code>icon</code> (<code>{ item }</code>), <code>head-action</code></td><td>—</td><td>—</td><td>The kind glyph; the caller's own action in the head, as the notification list's.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh"><code>TaskTray</code> (<code>data-slot="task-tray"</code>; <code>task-tray-trigger</code>, <code>task-tray-summary</code>, <code>task-tray-failed</code>, and the list's)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>every <code>TaskList</code> prop and event</td><td></td><td></td><td>Passed to the list in the panel.</td></tr>
+      <tr><td><code>summary</code></td><td><code>string</code></td><td><code>taskListSummary</code></td><td>The trigger's text and the start of its name.</td></tr>
+      <tr><td><code>summaryValue</code></td><td><code>number | null</code> (0 to 1)</td><td>—</td><td>The trigger's bar; without it, indeterminate while anything runs, full <code>success</code> when all is done.</td></tr>
+      <tr><td><code>persistent</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Keeps the trigger drawn with no tasks (it then reads "Nothing running").</td></tr>
+      <tr><td><code>v-model:open</code></td><td><code>boolean</code></td><td><code>false</code></td><td>The panel; the shell's focus, Escape and outside-press rules.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Labels (<code>packages/core/src/labels/progress-bar.ts</code> and <code>task-list.ts</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td><code>progressBarAnnounce</code>, <code>progressBarDone</code></td><td><code>{label}: {readout}</code>, <code>{label}: done</code></td><td>the opt-in announcement</td></tr>
+      <tr><td><code>taskListName</code>, <code>taskListEmpty</code></td><td>Background tasks, Nothing running.</td><td>the head, the empty status line</td></tr>
+      <tr><td><code>taskListQueued</code>, <code>taskListPaused</code>, <code>taskListDone</code>, <code>taskListFailed</code>, <code>taskListCancelled</code></td><td>Queued, Paused, Done, Failed, Cancelled</td><td>the state word</td></tr>
+      <tr><td><code>taskListCancel</code>, <code>taskListPause</code>, <code>taskListResume</code>, <code>taskListRetry</code>, <code>taskListOpen</code>, <code>taskListRemove</code></td><td>Cancel, Pause, Resume, Try again, Open, Remove from list</td><td>the actions' names and titles</td></tr>
+      <tr><td><code>taskListCancelAll</code>, <code>taskListClearFinished</code></td><td>Cancel all, Clear finished</td><td>the head</td></tr>
+      <tr><td><code>taskListGroupFailed</code>, <code>taskListGroupRunning</code>, <code>taskListGroupWaiting</code>, <code>taskListGroupFinished</code>, <code>taskListShowAll</code>, <code>taskListShowFewer</code></td><td>Needs attention, Running, Waiting, Finished, Show all {count}, Show fewer</td><td>T3</td></tr>
+      <tr><td><code>taskListSummary</code>, <code>taskListSummaryFailed</code>, <code>taskListAllDone</code></td><td>{count} running, {count} failed, All tasks finished</td><td>the trigger, its badge, the status line</td></tr>
+      <tr><td><code>taskTrayName</code></td><td><code>{summary}, {failed}</code></td><td>the trigger's name when something failed</td></tr>
+      <tr><td><code>taskListAnnounceDone</code>, <code>taskListAnnounceFailed</code></td><td>{name} finished, {name} failed</td><td>the list's status line</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Where the progress bar lives, and how it shares the meter's look.</b> <i>Decided:</i> (a), its own family, <code>progress-bar</code>, taking the track, fill, head and readout strings from one class module both families import, the module's strings pinned by its own suite in both packages, because <code>pnpm parity:check</code> does not follow a constant from another family's directory. The meter page's decision 8 points here. <i>Not chosen:</i> (b) a <code>progress</code> mode of <code>Meter</code>, because it mixes a reading and moving work under one name and one announcement model; (c) restating the strings, because the two would drift apart in the source.</li>
+    <li><b>The list's name.</b> <i>Decided:</i> <code>TaskList</code> and <code>TaskTray</code>, the word the toast already uses for background work (its <code>task</code> kind). <i>Not chosen:</i> <code>TransferList</code>, because "transfer" does not fit an import or a backup; <code>JobList</code>, because "job" is the demo world's repair job and would read as one in every fixture.</li>
+    <li><b>Reduced motion for the indeterminate bar.</b> <i>Decided:</i> A, a third standing in the middle, as the toast and the confirm dialog draw it. Moving <code>TableProgressRow</code> to A is a separate, later change. <i>Not chosen:</i> B, the whole track at 60%, because it reads like a finished bar and is 2.54 to 2.96 against the track in three pairs.</li>
+    <li><b>Announcements.</b> <i>Decided:</i> (b), <code>announce</code>, opt-in: quarters, at most every 10 s, and the end; the task list announces outcomes only. <b>Open for the slice:</b> the bar is heard in VoiceOver and NVDA before the slice lands. <i>Not chosen:</i> (a) a bar that never speaks, because every caller would write the same status line; (c) on by default, because several bars on one page would talk over each other.</li>
+    <li><b>The tone names.</b> <i>Decided:</i> the meter's <code>StateTone</code> (<code>neutral</code>, <code>info</code>, <code>success</code>, <code>warning</code>, <code>danger</code>), the default fill standing for running, so a meter and a progress bar take one prop the same way; paused and cancelled use <code>neutral</code>. <i>Not chosen:</i> the request's <code>running</code>, <code>success</code>, <code>warning</code>, <code>danger</code>, because it is a second vocabulary and has no word for paused or cancelled.</li>
+    <li><b>How the list opens.</b> <i>Decided:</i> B, a popover from a status-bar button (<code>TaskTray</code>), shipped parts only, and <code>TaskList</code> usable on its own so a caller can dock it; a family-owned docked panel later, if asked for twice. <i>Not chosen:</i> A, a docked non-modal panel in a corner, because it is a new surface (a layer, a focus route, a corner shared with other docked parts).</li>
+    <li><b>Per-task actions.</b> <i>Decided:</i> (a), up to two visible icon buttons chosen by state, the notification list's row-action look; Open stays an action button rather than the row itself, so a row has one kind of control. <i>Not chosen:</i> (b) a <code>RowActions</code> kebab per row and (c) both, because a menu in a popover is a second layer and a second Escape, and every action a state has fits in two.</li>
+    <li><b>Finished tasks clearing themselves.</b> <i>Decided:</i> <code>clearDoneAfter</code>: the list emits <code>remove</code> after the delay, held while the pointer or focus is inside, never for failed or cancelled tasks; the data stays the caller's. <i>Not chosen:</i> the caller's own timer, because the hold is easy to get wrong in every application.</li>
+    <li><b>A long list.</b> <i>Decided:</i> groups by state, failed first, the limit 5 with "Show all", inside a scrolling region; batching left to the caller (one task per folder); no virtualisation in this slice. <i>Not chosen:</i> a flat list that scrolls, because a failure would be lost among hundreds of waiting rows; a virtualised list, because it is not needed at these sizes.</li>
+    <li><b>The failure count on the trigger while the tray is open.</b> <i>Decided:</i> (c), the count drawn as a solid badge, <code>--background</code> on <code>--destructive</code>, the navigation's urgent count, enforced at 4.90 or better on any ground: a failure that waits for the person is the one thing in the summary that should be loud. <i>Not chosen:</i> (a) the tone badge as it is, because its wash on the <code>--accent</code> trigger reads 4.02 to 4.88, under 4.5 in three pairs; (b) no fill on the open trigger, because only <code>aria-expanded</code> would then say it is open.</li>
+    <li><b>A task row's name is never squeezed by its readout.</b> <i>Decided, by the owner:</i> the name has its own line; the state word and the readout (amounts, speed, time left) are the second line, under it; then the bar; then the current item or the error. Always, not by a container-width rule: none of the list's widths fits both on one line, and a moving readout would move the name's ellipsis. The name truncates with an ellipsis and its whole text in <code>title</code>; the readout wraps between its parts and is never cut. Drawn this way in T1 to T4, light and dark. <i>Not chosen:</i> the readout beside the name, because it squeezes the name.</li>
+    <li><b>A group's heading is above its rows.</b> <i>Decided, by the owner:</i> in a grouped list the heading is a full-width line, the group's name and its count, above the group's rows, so every row has the list's full width and nothing scrolls sideways at a list about 350px wide. It is sticky inside the scrolling region, on opaque <code>--popover</code>, so the count and the group's name stay in sight while hundreds of rows scroll. Its ink is <code>--muted-foreground</code> on <code>--popover</code>, an existing pair (C). <i>Not chosen:</i> a heading that scrolls away, because the person would be left in the middle of 214 waiting tasks with nothing saying which group they are in.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> A circular progress indicator (the spinner covers the small turning case). Segmented or stepped progress (the stepper). A progress bar with a buffer (a second, lighter fill). Speeds, time left and byte formatting: the caller's text. Drag to reorder the queue, priorities, or a per-task menu. A family-owned docked panel. Notifications or toasts when a task ends (a caller can raise a toast from <code>TaskList</code>'s outcome). Persisting the list across reloads. Changing <code>TableProgressRow</code>. <b>Could not determine:</b> how VoiceOver and NVDA treat value changes of a <code>progressbar</code> and an indeterminate one; the page was not seen rendered, so the sweep, the reduced-motion switch, the truncated second line, the popover's position above the status bar at 360px, and the touch rows need a look in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var uid=0;
+
+  // ---- ProgressBar ---------------------------------------------------------
+  function pb(c){
+    var id='p'+(++uid), det=c.value!=null, max=c.max==null?100:c.max;
+    var pct=det&&max>0?Math.min(100,Math.max(0,c.value/max*100)):0;
+    var tone=c.tone?' f-'+c.tone:'';
+    var fill;
+    if(det)fill='<span class="pb-f'+tone+(c.value<=0?' zero':'')+'" style="width:'+pct+'%"></span>';
+    else fill='<span class="pb-f ind'+tone+(c.still?' still-'+c.still:'')+'"></span>';
+    var name=c.labelledby||(id+'-l');
+    var vt=(c.readout||'')+(c.share?', '+c.share:'');
+    if(!vt&&det)vt=Math.round(pct)+'%';
+    var track='<span class="pb-t" role="progressbar" aria-labelledby="'+name+'" aria-valuemin="0" aria-valuemax="100"'
+      +(det?' aria-valuenow="'+Math.round(pct)+'"':'')+(vt?' aria-valuetext="'+esc(vt)+'"':'')+'>'+fill+'</span>';
+    var ro=c.noreadout?'':(c.readout?'<span class="pb-r" aria-hidden="true">'+esc(c.readout)+(c.share?'<span class="sh">'+esc(c.share)+'</span>':'')+'</span>':'');
+    var head=c.label?'<div class="pb-h"><span class="pb-l" id="'+id+'-l">'+esc(c.label)+'</span>'+(c.end?'':ro)+'</div>':'';
+    var body=c.end?'<div class="pb-e">'+track+ro+'</div>':track;
+    var detail=c.detail?'<p class="pb-d" title="'+esc(c.detail)+'">'+esc(c.detail)+'</p>':'';
+    return '<div class="pb'+(c.size==='sm'?' sm':'')+'" data-new>'+head+body+detail+'</div>';
+  }
+
+  // ---- TaskList ------------------------------------------------------------
+  var WORD={queued:'Queued',paused:'Paused',done:'Done',failed:'Failed',cancelled:'Cancelled'};
+  var TONE={paused:'neutral',cancelled:'neutral',done:'success',failed:'danger'};
+  var ACT={queued:[['stop','Cancel']],running:[['pause','Pause'],['stop','Cancel']],paused:[['play','Resume'],['stop','Cancel']],done:[['open','Open'],['x','Remove from list']],failed:[['retry','Try again'],['x','Remove from list']],cancelled:[['retry','Try again'],['x','Remove from list']]};
+  function task(t){
+    var id='t'+(++uid);
+    var det=t.state==='queued'?true:t.value!=null;
+    var value=t.state==='queued'?0:t.value;
+    var segs=(WORD[t.state]?['<span class="w'+(t.state==='failed'?' danger':'')+'">'+WORD[t.state]+'</span>']:[])
+      .concat((t.readout||'').split(' · ').filter(Boolean).map(esc));
+    var ro=segs.length?'<span class="tk-r" aria-hidden="true">'+segs.map(function(x){return '<span class="sg">'+x+'</span>'}).join(' · ')+'</span>':'';
+    var tone=t.tone||TONE[t.state];
+    var acts=(ACT[t.state]||[]).filter(function(a){return !(a[0]==='pause'&&!t.pausable)}).map(function(a,i){
+      var cls='ab'+((t.hov===i)?' hov':'')+((t.fv===i)?' fv':'');
+      return '<button type="button" class="'+cls+'" aria-label="'+a[1]+'" title="'+a[1]+'" aria-describedby="'+id+'-n"><svg class="ic" aria-hidden="true"><use href="#i-'+a[0]+'"/></svg></button>';
+    }).join('');
+    var bar=pb({labelledby:id+'-n',value:det?value:null,max:t.max||100,size:'sm',tone:tone,noreadout:true,readout:(WORD[t.state]?WORD[t.state]+(t.readout?', ':''):'')+(t.readout||'')});
+    return '<li class="tk" data-new><span class="tk-ic" aria-hidden="true"><svg class="ic"><use href="#i-'+(t.kind||'up')+'"/></svg></span>'
+      +'<div class="tk-m"><span class="tk-n" id="'+id+'-n" title="'+esc(t.name)+'">'+esc(t.name)+'</span>'+ro
+      +bar+(t.error?'<p class="err">'+esc(t.error)+'</p>':'')+(t.detail?'<p class="pb-d" title="'+esc(t.detail)+'">'+esc(t.detail)+'</p>':'')+'</div>'
+      +'<div class="tk-a">'+acts+'</div></li>';
+  }
+  var T={
+    up1:{name:'Photos for job 1042',kind:'up',state:'running',value:31,readout:'9.6 MB of 31 MB · 2.4 MB/s · 9 s left',detail:'rear-hub-close-up-after-cleaning.jpg',pausable:true},
+    imp:{name:'Parts catalogue, spring',kind:'import',state:'running',value:null,readout:'Reading the file…'},
+    q1:{name:'Photos for job 1043',kind:'up',state:'queued',readout:'24 photos'},
+    pa:{name:'Service manual, hub gears',kind:'down',state:'paused',value:48,readout:'9.6 MB of 20 MB'},
+    dn:{name:'Job archive backup',kind:'archive',state:'done',value:100,readout:'312 MB'},
+    dw:{name:'Photos for job 1039',kind:'up',state:'done',value:100,readout:'49 of 52 photos',tone:'warning',detail:'3 photos were larger than 20 MB and were skipped.'},
+    fl:{name:'March invoices, export',kind:'down',state:'failed',value:64,readout:'19.8 MB of 31 MB',error:'The connection was lost. Nothing was saved; try again.'},
+    cn:{name:'Photos for job 0987',kind:'up',state:'cancelled',value:22,readout:'8 of 36 photos'}
+  };
+  function clone(o,x){var r={};for(var k in o)r[k]=o[k];for(var k2 in (x||{}))r[k2]=x[k2];return r}
+  var SETS={
+    states:{title:'Background tasks',cnt:'8',acts:['Cancel all','Clear finished'],items:[T.up1,T.imp,T.q1,T.pa,T.dn,T.dw,T.fl,T.cn]},
+    actions:{title:'Background tasks',cnt:'3',acts:['Cancel all','Clear finished'],hovAct:0,items:[clone(T.up1,{hov:1}),clone(T.fl,{fv:0}),clone(T.dn,{hov:0,fv:0})]},
+    tray:{title:'Background tasks',cnt:'3 running',acts:['Cancel all','Clear finished'],items:[T.fl,T.up1,T.imp,clone(T.up1,{name:'Photos for job 1044',value:72,readout:'29 of 40 photos · 1 s left',detail:'front-wheel-true.jpg'}),T.dn]},
+    phone:{title:'Background tasks',cnt:'2 running',acts:['Clear finished'],items:[T.fl,T.up1,T.dn]},
+    long:{title:'Background tasks',cnt:'256',acts:['Cancel all','Clear finished'],cap:true,groups:[
+      ['Needs attention',2,[T.fl,clone(T.fl,{name:'Photos for job 1031',kind:'up',value:12,readout:'5 of 40 photos',error:'The file is not a photo the job can hold.'})]],
+      ['Running',2,[T.up1,T.imp]],
+      ['Waiting',214,[T.q1,clone(T.q1,{name:'Photos for job 1046'}),clone(T.pa),clone(T.q1,{name:'Photos for job 1047'}),clone(T.q1,{name:'Photos for job 1048'})],'Show all 214'],
+      ['Finished',38,[T.dn,T.dw,T.cn,clone(T.dn,{name:'Price list, chains',kind:'import',readout:'412 parts'}),clone(T.dn,{name:'Photos for job 1040',kind:'up',readout:'18 photos'})],'Show all 38']
+    ]},
+    batch:{title:'Background tasks',cnt:'2',acts:['Cancel all'],items:[clone(T.up1,{name:'Photos for jobs 1046 to 1060',readout:'41 of 214 photos · 4 min left',value:17,detail:'job-1049-frame-crack-close-up.jpg'}),clone(T.dn,{name:'Job archive backup'})]}
+  };
+  function head(s,hid){
+    return '<div class="tl-h"><b id="'+hid+'">'+esc(s.title)+'<span class="cnt">'+esc(s.cnt)+'</span></b><div class="tl-ha">'
+      +s.acts.map(function(a,i){return '<button type="button" class="ra'+(s.hovAct===i?' hov':'')+'">'+a+'</button>'}).join('')+'</div></div>';
+  }
+  function tl(c){
+    var s=SETS[c.set], hid=c.head||('h'+(++uid));
+    var h='<div class="tl" data-new>'+(c.nohead?'':head(s,hid));
+    h+='<p class="sr" role="status"></p><div class="tl-sc'+(s.cap?' cap':'')+'">';
+    if(s.groups){
+      s.groups.forEach(function(g){
+        var gid='g'+(++uid);
+        h+='<div class="tl-grp"><h4 class="tl-g" id="'+gid+'">'+esc(g[0])+'<span class="cnt">'+g[1]+'</span></h4><ul aria-labelledby="'+gid+'">'+g[2].map(task).join('')+'</ul>';
+        if(g[3])h+='<button type="button" class="tl-more">'+esc(g[3])+'</button>';
+        h+='</div>';
+      });
+    } else {
+      h+='<ul'+(c.nohead?'':' aria-labelledby="'+hid+'"')+'>'+s.items.map(task).join('')+'</ul>';
+    }
+    return h+'</div></div>';
+  }
+  // ---- TaskTray trigger ----------------------------------------------------
+  function trg(c){
+    var txt=c.done?'All tasks finished':'3 running · 38%';
+    var bar=pb({value:c.done?100:38,max:100,size:'sm',noreadout:true,tone:c.done?'success':null,labelledby:'x'});
+    bar=bar.replace(/ role="progressbar"[^>]*>/,' aria-hidden="true">');
+    return '<button type="button" class="trg'+(c.cls?' '+c.cls:'')+'" data-new aria-expanded="'+(c.open?'true':'false')+'"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>'+txt+'</span>'+bar
+      +(c.failed?'<span class="bdg'+(c.tone?' tone':'')+'">'+c.failed+' failed</span>':'')+'</button>';
+  }
+
+  document.querySelectorAll('[data-pb]').forEach(function(el){el.outerHTML=pb(JSON.parse(el.getAttribute('data-pb')))});
+  document.querySelectorAll('[data-tl]').forEach(function(el){el.outerHTML=tl(JSON.parse(el.getAttribute('data-tl')))});
+  document.querySelectorAll('[data-trg]').forEach(function(el){el.outerHTML=trg(JSON.parse(el.getAttribute('data-trg')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/\b(id|aria-labelledby|aria-describedby)="([^"]*)"/g,function(_,a,v){return a+'="'+v.split(' ').map(function(x){return x+'-d'}).join(' ')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var mo=e.target.closest('[data-motion]');
+    if(mo){
+      var moving=mo.dataset.motion==='on';
+      document.body.classList.toggle('rm',!moving);
+      document.querySelectorAll('[data-motion]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.motion==='on')===moving))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

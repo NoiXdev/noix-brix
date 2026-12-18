@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, dashboard grid</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — a dashboard grid (working name `DashboardGrid`): widgets
+   placed on a column grid with a fixed row height, a plain view, and an edit
+   mode in which each widget moves and resizes by pointer and by keyboard, with
+   a minimum and a maximum size per widget, and widgets in the way pushed down.
+   One column below a width. Approved by the owner on 2026-12-18; the edit
+   controls are a strip above the content, not the panel drawn here.
+
+   No web font is linked: the page makes no network request, so the text falls
+   back to the theme's `system-ui` arm. The approved pages link the theme's face.
+
+   Every colour here is a role; no ramp rung is named. The shipped parts are
+   restated from their class strings at the theme's own radius:
+   `stat-tile/StatTile.vue` (TILE_ROOT, LABEL, VALUE, UNIT, DETAIL);
+   `card/Card.vue`, `CardHeader.vue`, `CardTitle.vue`, `CardContent.vue`;
+   `sortable-list/sortableListClasses.ts` (SORTABLE_HANDLE, SORTABLE_ROW_LIFTED,
+   SORTABLE_HINT, SORTABLE_HINT_GROUP); `board/boardClasses.ts` (BOARD_TRAY's
+   40% `--muted` wash, BOARD_SLOT, BOARD_CARD_GHOST, BOARD_CARD_LIFTED's
+   shadow, BOARD_EMPTY); `button/index.ts` (ghost, `icon-xs`); `keycap/Keycap.vue`;
+   `tooltip/Tooltip.vue` (TIP, for the size readout).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   The grids are written by the script before that copy. Parts that are NEW
+   carry `data-new`, outlined by the review bar. Hover, focus, a carry and a
+   drag are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre.api{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:84ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.flag{color:var(--destructive);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.api{margin:var(--s3) 0 0;padding:12px 14px;border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.55;overflow-x:auto;white-space:pre}
+.apis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:16px;align-items:start}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start;min-width:0}
+.vr>.lab{margin:0}
+.live{font-size:12px;color:var(--muted-foreground);font-style:italic}
+.blk+.blk{margin-top:30px}
+
+/* ======================= THE GRID =========================================== */
+/* NEW. `grid gap-3` with `grid-template-columns: repeat(columns, minmax(0,1fr))` and
+   `grid-auto-rows: rowHeight`; a widget is placed by `grid-column: x+1 / span w` and
+   `grid-row: y+1 / span h`, written as two custom properties so a container rule can
+   override them below the collapse width. */
+.dg{--gap:12px;position:relative;display:grid;gap:var(--gap);min-width:0}
+.dg-i{position:relative;min-width:0;min-height:0;display:grid;border-radius:calc(var(--radius) + 4px)}
+.dg-i>.w{min-width:0;min-height:0}
+/* Edit mode: one guide per column, the board tray's `bg-muted/40`, `rounded-lg`, under
+   everything. Decoration: it reads 1.03-1.08 against the page (R7). */
+.dg-g{background:color-mix(in oklab,var(--muted) 40%,transparent);border-radius:var(--radius);pointer-events:none}
+/* Edit mode: a widget's content is inert, and the cursor says so. */
+.dg.edit .dg-i>.w{cursor:default}
+/* The keyboard carry and a pointer resize: SORTABLE_ROW_LIFTED's `ring-2 ring-primary` and
+   BOARD_CARD_LIFTED's shadow, on the widget's own radius. No wash (the tile's muted text
+   would lose its 4.5 under one). */
+.dg-i.lift{z-index:2;box-shadow:0 0 0 2px var(--primary),0 10px 24px color-mix(in oklab,var(--foreground) 20%,transparent)}
+/* A pointer drag: BOARD_CARD_GHOST at the widget's place, the copy lifted and following
+   the pointer (drawn offset from the slot), and BOARD_SLOT where it would land. */
+.dg-i.ghost{opacity:.4}
+.dg-i.copy{z-index:3;pointer-events:none;box-shadow:0 0 0 2px var(--primary),0 10px 24px color-mix(in oklab,var(--foreground) 20%,transparent)}
+.dg-slot{border:2px dashed var(--primary);border-radius:calc(var(--radius) + 4px);z-index:1}
+/* A widget the carry pushed down: no look of its own; it is drawn where it went. */
+
+/* ---- the chrome: the grid's own move handle, then the caller's `chrome` slot ------- */
+/* NEW. `absolute top-2 end-2 z-10 inline-flex items-center gap-0.5 rounded-lg bg-popover p-0.5
+   ring-1 ring-foreground/10 shadow-sm`. */
+.dg-c{position:absolute;top:8px;inset-inline-end:8px;z-index:2;display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:var(--radius);background:var(--popover);color:var(--muted-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 2px color-mix(in oklab,var(--foreground) 8%,transparent)}
+/* The move handle: SORTABLE_HANDLE `grid h-7 w-6 cursor-grab place-items-center rounded-[5px]
+   text-muted-foreground` + the recipe's outset ring, at h-6 to sit in the pill. */
+.dg-h{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:none;color:var(--muted-foreground);cursor:grab}
+.dg-h svg{width:14px;height:14px}
+.dg-sep{width:1px;height:14px;margin:0 2px;background:color-mix(in oklab,var(--foreground) 10%,transparent)}
+/* The caller's chrome, here the ghost `icon-xs` Button: `size-6 rounded-[min(var(--radius-md),10px)]`,
+   glyph 12px, `hover:bg-muted hover:text-foreground`. */
+.gh{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:min(calc(var(--radius) - 2px),10px);background:none;color:var(--muted-foreground)}
+.gh svg{width:12px;height:12px}
+.gh.hov{background:var(--muted);color:var(--foreground)}
+.dark .gh.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* The focus ring: the recipe, outset, on its `--background` gap. */
+.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);position:relative;z-index:3}
+/* NEW. The resize handle: `absolute bottom-0.5 end-0.5 grid size-5 cursor-nwse-resize
+   place-items-center rounded-[5px] text-muted-foreground` + the outset ring; its glyph is
+   two diagonal strokes in the corner, mirrored in right-to-left. */
+.dg-r{position:absolute;bottom:2px;inset-inline-end:2px;z-index:2;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:none;color:var(--muted-foreground);cursor:nwse-resize}
+.dg-r svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* NEW. The size readout while resizing: TIP `rounded-md bg-foreground px-[9px] py-[5px] text-xs
+   font-medium text-background`, tabular, above the resize handle. */
+.dg-ro{position:absolute;bottom:28px;inset-inline-end:6px;z-index:4;padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font-size:12px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* NEW. SORTABLE_HINT under the grid while a widget is carried by keyboard. */
+.hint{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--muted-foreground)}
+.hint>span{display:inline-flex;align-items:center;gap:6px}
+kbd{display:inline-flex;min-width:1.5em;align-items:center;justify-content:center;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--foreground);font:600 10.5px/16px var(--font-sans)}
+/* NEW. Edit mode below the collapse width: one line above the column, `text-xs text-muted-foreground`. */
+.dg-note{font-size:12px;color:var(--muted-foreground)}
+/* The empty state, BOARD_EMPTY's look: `grid place-items-center rounded-[10px] border
+   border-dashed border-border p-3 text-center text-[12.5px] text-muted-foreground`. */
+.dg-empty{display:grid;place-items:center;gap:8px;border:1px dashed var(--border);border-radius:10px;padding:12px;text-align:center;font-size:12.5px;color:var(--muted-foreground);z-index:1}
+.dg.edit .dg-empty{border-color:transparent}
+
+/* ---- the touch control size: 48px handles and chrome, a 48px resize target ---- */
+.touch .dg-c{top:6px;inset-inline-end:6px;padding:2px;border-radius:12px}
+.touch .dg-h,.touch .gh{width:44px;height:44px;border-radius:10px}
+.touch .dg-h svg{width:20px;height:20px}
+.touch .gh svg{width:18px;height:18px}
+.touch .dg-r{width:44px;height:44px;bottom:0;inset-inline-end:0;border-radius:10px}
+.touch .dg-r svg{width:16px;height:16px}
+
+/* ======================= THE WIDGETS (the caller's content) ================= */
+/* StatTile TILE_ROOT `grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5
+   text-card-foreground ring-1 ring-foreground/10`. */
+.st{display:grid;height:100%;min-width:0;align-content:start;gap:4px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);padding:14px 16px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden}
+.st-l{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-v{font-family:var(--font-heading);font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--card-foreground)}
+.st-v small{margin-left:4px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted-foreground)}
+.st-d{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Card `ring-foreground/10 bg-card gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1`. */
+.cd{display:flex;flex-direction:column;gap:14px;height:100%;min-width:0;overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:16px 0}
+.cd-t{padding:0 16px;font-family:var(--font-heading);font-size:16px;font-weight:600;line-height:1.3}
+.cd-b{padding:0 16px;flex:1;min-height:0}
+.chart{width:100%;height:100%;display:block}
+.chart .ax{stroke:var(--border);stroke-width:1}
+.chart .ln{fill:none;stroke:var(--series-1);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.rows{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.rows li{display:grid;gap:1px;padding:8px 0;border-top:1px solid var(--border)}
+.rows li:first-child{border-top:0;padding-top:0}
+.rows b{font-weight:600;font-size:13px}
+.rows span{font-size:12px;color:var(--muted-foreground)}
+
+/* ======================= PHONE ============================================== */
+.phone{width:390px;max-width:100%;padding:14px 12px 18px;border:6px solid var(--foreground);border-radius:34px;background:var(--background)}
+.phone .ph-h{margin:2px 4px 12px;font-family:var(--font-heading);font-size:18px;font-weight:700}
+.dg.one{grid-template-columns:minmax(0,1fr) !important}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-rs" viewBox="0 0 12 12"><path d="M11 4L4 11M11 8L8 11"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — dashboard grid</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation but one, and not built yet</b>: a <code>DashboardGrid</code> family in both packages, in the barrel, on core's pointer engine and a new pure layout module in core (no library); collisions push down and gaps are kept; <b>the edit controls are a 32px strip above the widget's content, inside its cells</b>, which is the one decision taken against the page's recommendation and is <b>not</b> what D2 to D6 draw (marked there); a second handle for keyboard resizing; no moving or resizing below the collapse width; "narrow" measured on the grid's own width by a container query; the content inert in edit mode. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: A <code>DashboardGrid</code> family in both packages: widgets laid out on a column grid with a fixed row height, each with a place and a size in cells (<code>{ id, x, y, w, h }</code>). In the plain view the grid draws nothing of its own: the widgets are the caller's (stat tiles, cards, charts) and sit in their cells. In edit mode each widget can be moved and resized, by pointer and by keyboard, within a minimum and maximum size of its own, and a widget in the way is pushed down. Below a width the grid becomes one column, in reading order.</p>
+<p class="lede">Nothing here is a new look for the widgets themselves. What is new is the grid's edit layer: the column guides, the move handle and the caller's chrome in a small panel on each widget, the resize handle in its corner, the lifted widget, the drop slot, the size readout and the hint bar. The lift, the ghost, the slot and the hint bar are the sortable list's and the board's, string for string; the keyboard is their carry, with a second axis.</p>
+<p class="lede">The dashboard is the bicycle workshop's overview: jobs on the bench, bikes ready for pick-up, parts below their reorder level, the average turnaround, jobs in over eight weeks, and what is due today. Each pane is drawn once in light and once in dark; the review bar switches the theme and turns the dashed outline of the new parts off. Figures were computed for this page with <code>packages/tokens/src/contrast.ts</code>, on the gate's pair path for text and its indicator path for edges, in all three themes and both dark preludes (the two preludes agree to the second decimal in every row).</p>
+<p class="toc"><a class="lk" href="#d1">D1 The plain view</a><a class="lk" href="#d2">D2 Edit mode</a><a class="lk" href="#d3">D3 Moving by pointer</a><a class="lk" href="#d4">D4 Moving and resizing by keyboard</a><a class="lk" href="#d5">D5 Resizing by pointer</a><a class="lk" href="#d6">D6 Empty, and the touch size</a><a class="lk" href="#d7">D7 Phone width</a><a class="lk" href="#d8">D8 Keyboard and screen readers</a><a class="lk" href="#d9">D9 Contrast</a><a class="lk" href="#d10">D10 API</a><a class="lk" href="#decisions">Decisions for the owner</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= D1. PLAIN VIEW ======================= -->
+<section class="sec" id="d1">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D1</p>
+    <h2>D1 — The plain view <span class="prop">approved</span></h2>
+    <p>Twelve columns, 56px rows, a 12px gap (<code>gap-3</code>). The grid draws no surface, no edge and no tab stop: each cell holds the caller's widget, and the widget stretches to its cells.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div data-dg='{"items":"base"}'></div>
+    <p class="lab">Four stat tiles 3 wide and 2 tall, a chart card 8 by 4, a list card 4 by 4. Read in the order of the source, which is the order of the model; the grid never reorders the DOM, so a screen reader reads the widgets in the order the caller gave them (decision 6 says what that order is).</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The grid is layout only.</b> CSS grid, <code>repeat(columns, minmax(0, 1fr))</code> by <code>rowHeight</code>; a widget is placed with <code>grid-column</code> and <code>grid-row</code> from its <code>x</code>, <code>y</code>, <code>w</code> and <code>h</code>. No script measures anything in the plain view, so it renders on a server exactly as in the browser.</li>
+    <li><b>The widget is the caller's</b>, through the <code>item</code> slot. The grid gives it the cell's height (<code>h-full</code> on its wrapper); a <code>StatTile</code> already draws <code>h-full</code>, a <code>Card</code> takes it from a class.</li>
+    <li><b>Gaps are kept.</b> A widget sits where its <code>y</code> says, even with an empty row above it (decision 2).</li>
+  </ul>
+</section>
+
+<!-- ======================= D2. EDIT MODE ======================= -->
+<section class="sec" id="d2">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D2</p>
+    <h2>D2 — Edit mode at rest <span class="prop">approved</span></h2>
+    <p>With <code>editing</code>, each column shows as a faint guide, two free rows are added under the lowest widget so there is somewhere to move to, and every widget gets a small panel at its top end (the grid's move handle, then the caller's <code>chrome</code> slot) and a resize handle in its bottom end corner. The widget's own content is inert.</p>
+  </header>
+  <p class="ns" style="border-inline-start:3px solid var(--warning);padding-inline-start:10px"><b>Approved differently from this drawing (2026-12-18).</b> The owner approved the edit controls as a <b>32px strip above the widget's content</b>, inside the widget's cells (decision 3, option (b)), not the panel over the content drawn here: at 1024px the panel covered narrow tiles' titles. What the strip holds is unchanged (the grid's move handle, then the caller's <code>chrome</code> slot); the resize handle stays in the bottom end corner. The drawing is kept as it was reviewed and is not redrawn; the implementing slice draws the strip and records it.</p>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="blk">
+      <p class="colh">At rest <span>· the move handle of “Ready for pick-up” has keyboard focus; the pointer is on the remove button of “Due today”</span></p>
+      <div data-dg='{"items":"base","edit":true,"fx":{"B":"grip"},"hov":{"F":"remove"}}'></div>
+      <p class="lab">The guides are the board tray's 40% <code>--muted</code> wash, one per column. They are decoration (1.03 to 1.08 against the page, D9): the handles, the slot and the lifted edge carry every cue. The panel is <code>bg-popover</code> with the card's 10% ring and a small shadow, so it reads as lying on the widget; its buttons are the ghost <code>icon-xs</code> button. The handle's ring is the recipe's outset ring with its gap.</p>
+    </div>
+    <div class="blk">
+      <p class="colh">Focus on a resize handle <span>· “Due today”</span></p>
+      <div data-dg='{"items":"base","edit":true,"fx":{"F":"resize"},"only":["E","F"],"rowsOff":2}'></div>
+      <p class="lab">The handle sits 2px inside the corner, so its outset ring reaches past the widget onto the guide and the gap. Against the guide wash <code>--ring</code> reads 3.16 at worst (noix light), a NEW indicator (D9).</p>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The content is inert in edit mode</b> (<code>inert</code> on the slot's wrapper): a stat tile's link, a chart's tooltip and a list's rows take no press and no focus, so a press on a widget never navigates away while the person arranges, and the tab order is only the edit controls (decision 7).</li>
+    <li><b>The move handle is the grid's</b>, named "Move {label}, column {column} of {columns}, row {row}". The <code>chrome</code> slot follows it in the same panel, for the caller's settings and remove buttons; the grid draws neither, because what "settings" opens and whether a widget may be removed are the caller's.</li>
+    <li><b>The resize handle is the grid's</b>, named "Resize {label}, {width} wide, {height} tall". A widget whose minimum and maximum are equal in both axes has none.</li>
+    <li><b>Superseded:</b> the panel overlaying the content was the page's recommendation for decision 3. The owner approved a 32px strip above the content instead (decision 3, (b)), so a widget's content is 32px shorter in edit mode.</li>
+  </ul>
+</section>
+
+<!-- ======================= D3. POINTER MOVE ======================= -->
+<section class="sec" id="d3">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D3</p>
+    <h2>D3 — Moving by pointer <span class="prop">approved</span></h2>
+    <p>“Due today” is dragged by its move handle to the start of the third row. It stays where it was as a ghost at 40%, a copy drawn as the lifted widget follows the pointer, and a dashed <code>--primary</code> slot marks the cells it would land on. The chart card was in the way and has been pushed down, live.</p>
+  </header>
+  <p class="ns" style="border-inline-start:3px solid var(--warning);padding-inline-start:10px"><b>Approved differently from this drawing (2026-12-18).</b> The owner approved the edit controls as a <b>32px strip above the widget's content</b>, inside the widget's cells (decision 3, option (b)), not the panel over the content drawn here: at 1024px the panel covered narrow tiles' titles. What the strip holds is unchanged (the grid's move handle, then the caller's <code>chrome</code> slot); the resize handle stays in the bottom end corner. The drawing is kept as it was reviewed and is not redrawn; the implementing slice draws the strip and records it.</p>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div data-dg='{"items":"base","edit":true,"move":{"F":{"ghost":true}},"place":{"E":[0,6]},"slot":[0,2,4,4],"copy":{"id":"F","x":0,"y":2,"dx":34,"dy":22}}'></div>
+    <p class="lab">The board's pointer drag, cell for cell: BOARD_CARD_GHOST at the origin, the lifted copy, and BOARD_SLOT (a 2px dashed <code>--primary</code> edge) at the snapped target. The slot snaps to the nearest cell once the pointer has crossed half a cell. The chart card moves below the slot as soon as the slot reaches it, and moves back if the slot leaves; Escape or a release out of reach puts everything back as it was at the press.</p>
+    <p class="live" data-new>Announced after the pointer has rested 300 ms: "Column 1 of 12, row 3. Pushed down: 1."</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The drag is core's pointer engine</b> (<code>createPointerDrag</code>, ADR 0028): a mouse or pen after 4px, a finger after a 250 ms press held still, the edge scroll, capture, the cursor and Escape. The engine thinks in lists and insertion indexes; the grid uses one container and reads the engine's <code>point</code> and <code>translate</code>, and a new pure module in core turns them into a cell (decision 1).</li>
+    <li><b>Pushing is live</b>: every move of the slot re-runs the layout from the state at the press, so a widget pushed down comes back if the slot moves on, and nothing is pushed twice.</li>
+    <li><b>The model changes once</b>, on the drop: <code>update:modelValue</code> with the whole layout, the moved widget and every pushed one at their new places. A cancel emits nothing.</li>
+  </ul>
+</section>
+
+<!-- ======================= D4. KEYBOARD ======================= -->
+<section class="sec" id="d4">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D4</p>
+    <h2>D4 — Moving and resizing by keyboard <span class="prop">approved</span></h2>
+    <p>The sortable list's carry with a second axis. On the move handle, Space or Enter picks the widget up, the four arrows move it one cell, Space or Enter drops, Escape puts it back, Tab drops and moves on. On the resize handle the same keys change the size instead.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="blk">
+      <p class="colh">Moving: “Average turnaround” picked up and moved down twice <span>· its move handle keeps focus</span></p>
+      <div data-dg='{"items":"base","edit":true,"place":{"D":[9,2],"F":[8,4]},"move":{"D":{"lift":true}},"fx":{"D":"grip"},"hint":"move"}'></div>
+      <p class="live" data-new>Announced: "Average turnaround picked up, column 10 of 12, row 1." · ArrowDown: "Column 10 of 12, row 2." · ArrowDown: "Column 10 of 12, row 3. Pushed down: 1."</p>
+      <p class="lab">The widget itself moves, lifted (SORTABLE_ROW_LIFTED's 2px <code>--primary</code> edge and the board's shadow); there is no ghost and no slot by keyboard, because the widget is where it would land. “Due today” was in the way and is pushed down two rows. The hint bar is SORTABLE_HINT with <code>Keycap</code>s.</p>
+    </div>
+    <div class="blk">
+      <p class="colh">Resizing: “On the bench” made one row taller, then stopped at its maximum <span>· its resize handle keeps focus</span></p>
+      <div data-dg='{"items":"base","edit":true,"size":{"A":[3,3]},"place":{"E":[0,3]},"move":{"A":{"lift":true}},"fx":{"A":"resize"},"readout":{"A":"3 × 3 · at most"},"hint":"resize"}'></div>
+      <p class="live" data-new>Announced: "Resizing On the bench, 3 wide, 2 tall." · ArrowDown: "3 wide, 3 tall. Pushed down: 1." · ArrowDown again: "On the bench is at most 3 tall."</p>
+      <p class="lab">“On the bench” is 2 to 4 wide and 2 to 3 tall. The readout (the tooltip's look) says the size while the handle is active and adds "at most" or "at least" at a limit, which the live region says in words; a key past a limit changes nothing. ArrowRight and ArrowLeft change the width in the reading direction; the start edge never moves.</p>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Two handles, two tab stops per widget</b> (decision 4): the move handle and the resize handle, each a plain button whose name says what it does and where the widget is. The pointer has the same two targets.</li>
+    <li><b>The ends clamp</b>, as the carried item's rule does: ArrowLeft stops at the first column, ArrowRight where the widget's end meets the last, ArrowUp at the first row; ArrowDown stops one row below the lowest other widget, so a widget can always be moved to the bottom and no further. Home and End go to the first and the last column the widget fits.</li>
+    <li><b>Core's carry helpers</b>: <code>carryEscapeGuard</code> (Escape is consumed, so a dialog around the grid stays open), <code>isHeldCarryKey</code> (a held Space or Enter acts once; a held arrow repeats), and the carry belongs to the widget's id, so a parent's re-render keeps it.</li>
+  </ul>
+</section>
+
+<!-- ======================= D5. POINTER RESIZE ======================= -->
+<section class="sec" id="d5">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D5</p>
+    <h2>D5 — Resizing by pointer <span class="prop">approved</span></h2>
+    <p>“Parts below reorder level” is dragged by its corner from 3 by 2 to 3 by 3. The widget is drawn lifted at the snapped size as the pointer goes, with the readout above the corner; what is in the way is pushed down live.</p>
+  </header>
+  <p class="ns" style="border-inline-start:3px solid var(--warning);padding-inline-start:10px"><b>Approved differently from this drawing (2026-12-18).</b> The owner approved the edit controls as a <b>32px strip above the widget's content</b>, inside the widget's cells (decision 3, option (b)), not the panel over the content drawn here: at 1024px the panel covered narrow tiles' titles. What the strip holds is unchanged (the grid's move handle, then the caller's <code>chrome</code> slot); the resize handle stays in the bottom end corner. The drawing is kept as it was reviewed and is not redrawn; the implementing slice draws the strip and records it.</p>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div data-dg='{"items":"base","edit":true,"size":{"C":[3,3]},"place":{"E":[0,3],"F":[8,3]},"move":{"C":{"lift":true}},"readout":{"C":"3 × 3"}}'></div>
+    <p class="lab">The size snaps per cell as the pointer crosses half a cell, so the widget is always a whole size and its content lays out once per step, not on every pointer move. Both the chart card and “Due today” overlapped the taller tile and are pushed down one row. Past a limit the size stops and the readout adds "at most" or "at least".</p>
+    <p class="live" data-new>Announced after the pointer has rested 300 ms: "3 wide, 3 tall. Pushed down: 2."</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= D6. EMPTY + TOUCH ======================= -->
+<section class="sec" id="d6">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D6</p>
+    <h2>D6 — Empty, and the touch control size <span class="prop">approved</span></h2>
+    <p>An empty layout draws the <code>empty</code> slot, by default the board's empty box. At the touch control size the handles and the caller's chrome are 44px and the resize target 44px, as the shipped scale's nested rows are.</p>
+  </header>
+  <p class="ns" style="border-inline-start:3px solid var(--warning);padding-inline-start:10px"><b>Approved differently from this drawing (2026-12-18).</b> The owner approved the edit controls as a <b>32px strip above the widget's content</b>, inside the widget's cells (decision 3, option (b)), not the panel over the content drawn here: at 1024px the panel covered narrow tiles' titles. What the strip holds is unchanged (the grid's move handle, then the caller's <code>chrome</code> slot); the resize handle stays in the bottom end corner. The drawing is kept as it was reviewed and is not redrawn; the implementing slice draws the strip and records it.</p>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Empty, plain view</p>
+        <div data-dg='{"items":[],"empty":true,"cols":6}'></div>
+        <p class="lab">BOARD_EMPTY: a dashed <code>--border</code> box across the grid, two rows tall, "No widgets yet." The caller puts its own "Add a widget" button in the slot.</p>
+      </div>
+      <div class="vr"><p class="colh">Empty, edit mode</p>
+        <div data-dg='{"items":[],"empty":true,"edit":true,"cols":6,"addBtn":true}'></div>
+        <p class="lab">The same words on the guides; the box's dashed edge gives way to the guides. The text is <code>--muted-foreground</code> on the 40% <code>--muted</code> wash over the page, an existing pair (P36, 4.57 at worst).</p>
+      </div>
+      <div class="vr touch"><p class="colh"><code>touch</code> · one widget in edit mode, the handle focused</p>
+        <div data-dg='{"items":"touch","edit":true,"cols":6,"fx":{"A":"grip"}}'></div>
+        <p class="lab">Drawn by a class here; the family takes it from <code>data-brix-control-size</code>, through rules NEW to <code>control-size.css</code> on its handle, resize and chrome slots. The panel then covers a larger part of a small widget, which is the cost decision 3 weighs.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= D7. PHONE ======================= -->
+<section class="sec" id="d7">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D7</p>
+    <h2>D7 — Below the collapse width: one column, in reading order <span class="prop">approved</span></h2>
+    <p>When the grid itself is narrower than <code>collapseBelow</code> (768px by default), every widget takes the full width, keeps its height in rows, and the widgets are ordered by row and then by column. The layout is untouched: widening the grid again restores it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Plain view, 390px</p>
+        <div class="phone"><p class="ph-h">Workshop overview</p><div data-dg='{"items":"base","one":true}'></div></div>
+        <p class="lab">Order: the four tiles (row 1, left to right), then the chart, then “Due today”. Each keeps <code>h × rowHeight</code>: a 2-row tile is 124px, a 4-row card 260px.</p>
+      </div>
+      <div class="vr"><p class="colh">Edit mode, 390px</p>
+        <div class="phone"><p class="ph-h">Workshop overview</p><div data-dg='{"items":"base","one":true,"edit":true,"limit":3}'></div></div>
+        <p class="lab">No move handle and no resize handle: one column has no place to move to that the wide layout could keep. The caller's chrome stays, so a widget can still be set up or removed. One line says why, above the column (decision 5).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The width is the grid's own</b>, by a container query, not the viewport's (decision 6): a dashboard beside a navigation column collapses when it is narrow, wherever that happens, and nothing is measured in script, so a server render is already right.</li>
+    <li><b>Reading order is the DOM order</b> in both widths: the grid renders its items sorted by row and then column (core's <code>readingOrder</code>), not in the model's order, so a screen reader and the one-column view agree, and a move in edit mode moves the widget in the DOM on the drop.</li>
+  </ul>
+</section>
+
+<!-- ======================= D8. KEYBOARD AND AT ======================= -->
+<section class="sec" id="d8">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D8</p>
+    <h2>D8 — Keyboard and assistive technology</h2>
+    <p>Plain view: the grid adds no role and no tab stop. Edit mode: the rows below.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key or event</th><th>What happens</th><th>Announced (polite, in the label contract's words)</th></tr></thead>
+    <tbody>
+      <tr><td>Grid, edit mode</td><td>—</td><td><code>role="group"</code> named by <code>label</code> ("Workshop overview"); a visually hidden instruction line, referenced by every handle's <code>aria-describedby</code>; one polite live region inside the grid. Tab order per widget, in reading order: move handle, the caller's chrome, resize handle. The content is <code>inert</code>.</td><td>—</td></tr>
+      <tr><td>Move handle</td><td>Tab to it</td><td>A <code>button</code> named "Move {label}, column {column} of {columns}, row {row}", described by "Space or Enter picks up. Arrow keys move. Space or Enter drops. Escape cancels."</td><td>—</td></tr>
+      <tr><td>Move handle</td><td>Space, Enter</td><td>Picks the widget up: the lifted look, the hint bar.</td><td>"{label} picked up, column {column} of {columns}, row {row}."</td></tr>
+      <tr><td>Move handle, carried</td><td>Arrows</td><td>One cell. ArrowLeft and ArrowRight follow the reading direction. Clamped: the first and last column, the first row, one row below the lowest other widget. Pushes what is in the way, live.</td><td>"Column {column} of {columns}, row {row}." and, when something moved, " Pushed down: {count}."</td></tr>
+      <tr><td>Move handle, carried</td><td>Home, End</td><td>The first column; the last column the widget fits. Same row.</td><td>as above</td></tr>
+      <tr><td>Move handle, carried</td><td>Space, Enter (held: once)</td><td>Drops; emits the layout.</td><td>"{label} dropped at column {column} of {columns}, row {row}."</td></tr>
+      <tr><td>Move handle, carried</td><td>Escape</td><td>Puts the widget and everything it pushed back; consumed (<code>carryEscapeGuard</code>), so a dialog around the grid stays open and the next Escape is the dialog's.</td><td>"Cancelled. {label} is back at column {column} of {columns}, row {row}."</td></tr>
+      <tr><td>Move handle, carried</td><td>Tab, Shift+Tab, focus leaving</td><td>Tab drops and the browser moves on; any other way of leaving the handle cancels.</td><td>the drop's or the cancel's line</td></tr>
+      <tr><td>Resize handle</td><td>Tab to it</td><td>A <code>button</code> named "Resize {label}, {width} wide, {height} tall", described by "Space or Enter starts resizing. Arrow keys change the size. Space or Enter ends. Escape cancels."</td><td>—</td></tr>
+      <tr><td>Resize handle</td><td>Space, Enter</td><td>Starts: the lifted look, the readout, the hint bar.</td><td>"Resizing {label}, {width} wide, {height} tall."</td></tr>
+      <tr><td>Resize handle, active</td><td>ArrowRight, ArrowLeft / ArrowDown, ArrowUp</td><td>Width / height by one, within <code>minW</code>–<code>maxW</code>, <code>minH</code>–<code>maxH</code> and the columns left. A key past a limit changes nothing.</td><td>"{width} wide, {height} tall." (+ pushed count) · at a limit: "{label} is at most {width} wide." / "… at most {height} tall." / "… at least …"</td></tr>
+      <tr><td>Resize handle, active</td><td>Space, Enter, Tab / Escape</td><td>Ends and emits / restores, as the move handle's.</td><td>"{label} is {width} wide, {height} tall." / "Cancelled. {label} is back to {width} wide, {height} tall."</td></tr>
+      <tr><td>Either handle</td><td>Pointer</td><td>Drag (D3, D5). A press that does not move is a press: on the move handle it does nothing, so a pointer user cannot pick a widget up by clicking (the keyboard way stays the keyboard's). The click a drop's release fires is swallowed.</td><td>the same lines, a place once the pointer has rested 300 ms</td></tr>
+      <tr><td>A widget leaves the model while carried</td><td>—</td><td>The carry ends; focus goes to the next widget's move handle in reading order, else the previous one's.</td><td>"{label} was removed."</td></tr>
+      <tr><td>Below the collapse width</td><td>—</td><td>No handles; the caller's chrome stays; the note line is plain text before the column.</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Counts are worded the same for every number ("Pushed down: {count}"), because the label contract has no plural forms. "Column 10 of 12, row 3" names the widget's start cell, counted from 1, in the reading direction; "row" is the grid's row, not a row of the one-column view.</p>
+</section>
+
+<!-- ======================= D9. CONTRAST ======================= -->
+<section class="sec" id="d9">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D9</p>
+    <h2>D9 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>"Existing" names the entry by its ordinal in the worktree's <code>contract.json</code> (106 <code>pairs</code>, 99 <code>indicators</code>) as P or I, with its worst figure. NEW rows were computed for this page on the gate's own path. The guide wash cannot be a bare <code>against</code>, so an edge read against it is spelled the wash as the ink and the edge as the ground, as the calendar's ring entries are. Figures in house order.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td>40% <code>--muted</code> over the page, against the page</td><td>the column guides</td><td><b>NEW indicator, recorded</b> (not enforced): decoration, as the board tray and the slider track are</td><td class="fig">1.03 · 1.08</td><td class="fig">1.03 · 1.08</td><td class="fig">1.04 · 1.08</td><td class="fig"><span class="flag">1.03</span>, under 3:1 everywhere, by design</td></tr>
+      <tr><td><code>--primary</code> against the guide wash</td><td>the lifted widget's 2px edge and the drop slot's dashed edge, where they cross a guide</td><td><b>NEW indicator</b>, enforced at 3:1</td><td class="fig">9.03 · 12.34</td><td class="fig">9.32 · 6.46</td><td class="fig">5.58 · 7.59</td><td class="fig">5.58 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against the guide wash</td><td>a resize handle's outset ring, past the widget's corner</td><td><b>NEW indicator</b>, enforced at 3:1</td><td class="fig">9.03 · 12.34</td><td class="fig">9.32 · 6.46</td><td class="fig">3.16 · 7.59</td><td class="fig"><b>3.16</b> noix light, 3 (0.16 to spare)</td></tr>
+      <tr><td><code>--primary</code> against the page / a card</td><td>the lifted edge and the slot between guides; the lifted edge against its own widget</td><td>existing, I34, I33</td><td class="fig">9.34 · 13.38 / 9.34 · 12.11</td><td class="fig">9.65 · 7.00 / 9.65 · 6.46</td><td class="fig">5.79 · 8.21 / 5.79 · 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--popover</code></td><td>the move handle's grip and the caller's ghost buttons in the panel</td><td>existing, I46</td><td class="fig">4.74 · 6.93</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--card</code></td><td>the resize glyph in the widget's corner</td><td>existing, I39</td><td class="fig">4.74 · 6.93</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a hovered ghost button's glyph (light; dark draws <code>--muted</code> at 50%, as the ghost variant does); a keycap's key</td><td>existing, P26</td><td class="fig">18.16 · 14.49</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--ring</code> against the page / a card / a popover</td><td>the handles' outset rings, on their <code>--background</code> gap; inside the panel. Light is one figure for all three grounds; dark reads page / card and popover</td><td>existing, I86, I83, I84</td><td class="fig">9.34 · 13.38 / 12.11</td><td class="fig">9.65 · 7.00 / 6.46</td><td class="fig">3.28 · 8.21 / 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>the size readout</td><td>existing, P29</td><td class="fig">19.80 · 18.96</td><td class="fig">17.80 · 15.29</td><td class="fig">17.39 · 15.95</td><td class="fig">15.29 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page</td><td>the hint bar; the empty text in the plain view; the note line below the collapse width</td><td>existing, P27</td><td class="fig">4.73 · 7.63</td><td class="fig">5.60 · 7.80</td><td class="fig">5.54 · 8.32</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 40% <code>--muted</code> wash over the page</td><td>the empty text in edit mode, on the guides</td><td>existing, P36</td><td class="fig">4.57 · 7.04</td><td class="fig">5.41 · 7.20</td><td class="fig">5.34 · 7.69</td><td class="fig">4.57 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--border</code> against the page</td><td>the empty box's dashed edge, plain view</td><td>existing, I3, recorded</td><td colspan="3"></td><td class="fig">1.26, decoration, recorded</td></tr>
+      <tr><td><code>--popover</code> against <code>--card</code></td><td>the panel on its widget</td><td>no entry: the two roles are one value in every shipped theme (1.00); the panel's 10% ring and shadow set it off, as a popover over a card does</td><td class="fig">1.00 · 1.00</td><td class="fig">1.00 · 1.00</td><td class="fig">1.00 · 1.00</td><td class="fig">—</td></tr>
+      <tr><td>the widgets' own text and edges</td><td>stat tiles, cards, the chart's line</td><td>the caller's content, measured by their families (the stat tile's value P34, label P28, the series entry)</td><td colspan="3"></td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>One new pairing is under its floor, and it is meant to be</b>: the column guides read 1.03 to 1.08 against the page. They are the board tray's wash, a faint tint of the page whose purpose is to suggest the columns; no state is carried by them, and the slot, the lifted edge and the handles each clear 3:1 on and off a guide. The entry is recorded so that a theme that bound <code>--muted</code> to the page's own value (1.00) would be named by the gate. <b>The thinnest new enforced figure</b> is the resize handle's ring against a guide, 3.16 in noix light, which is the same noix-light <code>--ring</code> the owner's ring bundle already holds (3.28 against the page). <b>Not measured, and named</b>: the ghost at 40% (unavailable by design, the copy and the slot carry the drag); the lifted widget's shadow; a guide seen through a gap of a lifted widget's shadow; the widgets' own content in edit mode (unchanged, only inert).</p>
+</section>
+
+<!-- ======================= D10. API ======================= -->
+<section class="sec" id="d10">
+  <header>
+    <p class="n">Stage 12 · DashboardGrid · D10</p>
+    <h2>D10 — The public API, as a sketch <span class="prop">approved</span></h2>
+    <p>One component per package, in the barrel (it carries no library), the layout as the default model, and a framework-free layout module in core that both packages call and callers may use for their "add a widget" palette.</p>
+  </header>
+  <div class="apis">
+    <div>
+      <p class="colh">Core (<code>@noix-dev/brix-core</code>)</p>
+<pre class="api">interface DashboardItem {
+  id: string;
+  x: number; y: number;        // start cell, from 0
+  w: number; h: number;        // in columns and rows
+  minW?: number; minH?: number; // default 1
+  maxW?: number; maxH?: number; // default columns, none
+  label: string;               // read in every name and announcement
+}
+
+// Pure; none reads the DOM. Each returns a new array.
+readingOrder(items)                        // by y, then x
+normaliseLayout(items, columns)            // clamp to columns and sizes,
+                                           //   push overlaps down
+moveTo(items, id, { x, y }, columns)       // place, push down
+resizeTo(items, id, { w, h }, columns)     // clamp to min/max, push down
+firstFreePlace(items, { w, h }, columns)   // for a new widget
+cellAt(point, gridRect, columns, rowHeight, gap) // pointer to cell
+
+DASHBOARD_GRID_LABELS, type DashboardGridLabels</pre>
+    </div>
+    <div>
+      <p class="colh">Vue (<code>@noix-dev/brix-vue</code>)</p>
+<pre class="api">&lt;DashboardGrid
+  v-model="layout"          // T extends DashboardItem, T[]
+  :columns="12"             // default 12
+  :row-height="56"          // px, default 56
+  :editing="editing"        // default false
+  label="Workshop overview" // the group's name in edit mode
+  collapse-below="md"       // 'sm' | 'md' | 'lg' | false
+  :labels="{ … }"           // per-instance overrides
+&gt;
+  &lt;template #item="{ item, editing, narrow }"&gt; … &lt;/template&gt;
+  &lt;template #chrome="{ item }"&gt; settings, remove &lt;/template&gt;
+  &lt;template #empty="{ editing }"&gt; … &lt;/template&gt;
+&lt;/DashboardGrid&gt;
+
+emits  update:modelValue(T[])   // once per drop or resize
+       move({ id, from, to })   // after the model, for a save
+       resize({ id, from, to })</pre>
+    </div>
+    <div>
+      <p class="colh">React (<code>@noix-dev/brix-react</code>)</p>
+<pre class="api">&lt;DashboardGrid
+  value={layout} onValueChange={setLayout} // or defaultValue
+  columns={12} rowHeight={56} editing={editing}
+  label="Workshop overview" collapseBelow="md"
+  item={(item, { editing, narrow }) =&gt; …}
+  chrome={(item) =&gt; …}
+  empty={({ editing }) =&gt; …}
+  onMove={…} onResize={…}
+/&gt;</pre>
+    </div>
+    <div>
+      <p class="colh">Labels (<code>labels/dashboard-grid.ts</code>)</p>
+<pre class="api">dashboardGridMoveHandle    'Move {label}, column {column} of {columns}, row {row}'
+dashboardGridResizeHandle  'Resize {label}, {width} wide, {height} tall'
+dashboardGridMoveInstructions, dashboardGridResizeInstructions
+dashboardGridPickedUp      '{label} picked up, column {column} of {columns}, row {row}.'
+dashboardGridMoved         'Column {column} of {columns}, row {row}.'
+dashboardGridPushed        'Pushed down: {count}.'
+dashboardGridDropped, dashboardGridCancelled, dashboardGridRemoved
+dashboardGridResizing, dashboardGridResized, dashboardGridResizeDone
+dashboardGridAtMostWide, …AtMostTall, …AtLeastWide, …AtLeastTall
+dashboardGridAtMost 'at most', dashboardGridAtLeast 'at least'
+dashboardGridEmpty         'No widgets yet.'
+dashboardGridNarrow        'Moving and resizing needs a wider screen.'
++ common: sortableListHintMove, …HintDrop, …HintCancel, …KeySpace
+  and a new 'resize' hint word</pre>
+    </div>
+  </div>
+  <p class="ns"><code>class</code> and the other attributes land on the root (<code>ElementPassThrough</code>). Slots: <code>dashboard-grid</code>, <code>-item</code>, <code>-guide</code>, <code>-chrome</code>, <code>-move</code>, <code>-resize</code>, <code>-slot</code>, <code>-readout</code>, <code>-hint</code>, <code>-empty</code>, <code>-note</code>, which <code>control-size.css</code> names for the touch size. A model whose items overlap or leave the columns is drawn as <code>normaliseLayout</code> would place it and is not written back until a person moves something.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>A layout library, or core's own.</b> <i>Decided:</i> (b), no library: core's pointer engine for the drag and a new pure layout module in core for cells, collisions and order, in the barrel. The engine is list-shaped, so the grid reads only its point and travel and snaps by itself; if that proves awkward, a small <code>axis: 'free'</code> mode in the engine is the follow-up. <i>Not chosen:</i> (a) a layout library behind its own subpath, because such libraries own the DOM and its styles and bring a second drag engine beside ADR 0028's and a keyboard that is not the carry.</li>
+    <li><b>Collisions.</b> <i>Decided:</i> (a), push down only, live while carried, and keep the gaps a person leaves; a <code>compact</code> prop can follow later without changing the model. <i>Not chosen:</i> (b) vertical compaction, because ArrowDown into free space would do nothing: the widget floats straight back.</li>
+    <li><b>Where the edit chrome goes.</b> <i>Decided:</i> <b>(b), a 32px edit strip above the content, inside the widget's cells</b>: the owner's approval, against the page's recommendation. The content is 32px shorter in edit mode. <b>Open for the slice:</b> the strip at the touch size (the drawn 44px buttons do not fit 32px) and the strip's ground (the widget's own surface or the page), whose pairings D9 measured only for the panel on <code>--popover</code>; the slice measures them and records them. <i>Not chosen:</i> (a) a panel over the content's top end, as D2 to D6 draw it, because at 1024px it covered narrow tiles' titles.</li>
+    <li><b>Keyboard resizing.</b> <i>Decided:</i> (a), a second handle, its own tab stop: each control does one thing and says so in its name, as the pointer's two targets do. It costs one more tab stop per widget. <i>Not chosen:</i> (b) Shift and the arrows on the carried move handle, because a modifier chord is not discoverable from a name.</li>
+    <li><b>Editing below the collapse width.</b> <i>Decided:</i> (a), no moving or resizing there; the caller's chrome stays and a note says why. Arranging needs a tablet or wider. <i>Not chosen:</i> (b) a reorder in the one column, because a one-column order has no single answer for where a widget goes on twelve columns and would rearrange the wide layout behind the person's back.</li>
+    <li><b>What "narrow" is measured against.</b> <i>Decided:</i> (a), the grid's own width, by a container query, with <code>collapseBelow</code> taking <code>'sm'</code>, <code>'md'</code> (default, 768px of the grid's width) or <code>'lg'</code>, mapped to fixed container rules, and <code>false</code> for never. The <code>narrow</code> slot prop comes from a <code>ResizeObserver</code> after mount. <i>Not chosen:</i> (b) the viewport through <code>useBreakpoint</code>, because it is wrong beside a navigation column and is decided by script rather than on the server.</li>
+    <li><b>The content in edit mode.</b> <i>Decided:</i> (a), <code>inert</code>: a press never navigates away mid-arrangement, and the tab order is only the edit controls; settings inside a widget's content wait for the <code>chrome</code> slot. <i>Not chosen:</i> (b) live content, because a tile's link or a list's row could be pressed while arranging.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> The "add a widget" palette, the settings popover and the remove confirmation: the caller's, through <code>chrome</code>, <code>empty</code> and <code>firstFreePlace</code>. Saving the layout, per user or otherwise. Widgets that lock in place (a <code>fixed</code> item, as the sortable list has): not asked for, and it would turn "push down" into a search for a place around it. Responsive layouts per width (several layouts for several breakpoints), as some libraries keep: one layout and one collapse is what was asked. Moving widgets between two grids. Variable row heights, or a widget sized by its content. Animation beyond the board's: a pushed widget moves without a tween under reduced motion and with the board's settle otherwise. Right-to-left is drawn by the same rules mirrored (<code>inset-inline-end</code>, the arrows in the reading direction, the resize glyph mirrored); it is not drawn here.</p>
+  <p class="ns"><b>What I could not determine from the repository.</b> Whether <code>createPointerDrag</code> with a single container and <code>axis: 'both'</code> can be driven for a free point without its index target getting in the way (its docblock says the family draws everything from the state, which suggests yes). Whether a 44px panel at the touch size should be 48px, as the shipped scale's top-level controls are; 44px is drawn so the panel fits a 3-column tile on a tablet.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function use(id,cls){return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  // The workshop's widgets: place, size, and the caller's content.
+  var W={
+    A:{x:0,y:0,w:3,h:2,label:'On the bench',k:'stat',v:'14',u:'jobs',d:'3 more than last week'},
+    B:{x:3,y:0,w:3,h:2,label:'Ready for pick-up',k:'stat',v:'5',u:'bikes',d:'Oldest waiting 4 days'},
+    C:{x:6,y:0,w:3,h:2,label:'Parts below reorder level',k:'stat',v:'3',u:'parts',d:'Brake pads, 700c tubes, chain links'},
+    D:{x:9,y:0,w:3,h:2,label:'Average turnaround',k:'stat',v:'2.4',u:'days',d:'Target 3 days'},
+    E:{x:0,y:2,w:8,h:4,label:'Jobs in, last 8 weeks',k:'chart'},
+    F:{x:8,y:2,w:4,h:4,label:'Due today',k:'list'}
+  };
+  var SETS={base:['A','B','C','D','E','F'],touch:['A']};
+  var TOUCH={A:{x:0,y:0,w:4,h:2}};
+
+  function content(it){
+    if(it.k==='stat')return '<div class="st"><div class="st-l">'+esc(it.label)+'</div><div class="st-v">'+esc(it.v)+'<small>'+esc(it.u)+'</small></div><div class="st-d">'+esc(it.d)+'</div></div>';
+    if(it.k==='chart')return '<div class="cd"><div class="cd-t">'+esc(it.label)+'</div><div class="cd-b"><svg class="chart" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><line class="ax" x1="0" y1="119" x2="400" y2="119"/><line class="ax" x1="0" y1="60" x2="400" y2="60" stroke-dasharray="3 4"/><polyline class="ln" points="0,82 57,74 114,88 171,60 228,66 285,44 342,52 400,30"/></svg></div></div>';
+    return '<div class="cd"><div class="cd-t">'+esc(it.label)+'</div><div class="cd-b"><ul class="rows"><li><b>#1042 Wheel truing</b><span>Mara Linden · ready by 12:00</span></li><li><b>#1045 Brake bleed</b><span>Tomás Oyelaran · ready by 14:00</span></li><li><b>#1047 Chain and cassette</b><span>Hannah Voss · ready by 16:00</span></li><li><b>#1051 Full service</b><span>Jonas Brecht · ready by 17:30</span></li></ul></div></div>';
+  }
+
+  function chrome(id,it,cfg){
+    var fx=(cfg.fx||{})[id], hv=(cfg.hov||{})[id];
+    var h='<div class="dg-c" data-new>';
+    if(!cfg.one)h+='<button type="button" tabindex="-1" class="dg-h'+(fx==='grip'?' foc':'')+'" aria-label="Move '+esc(it.label)+', column '+(it.x+1)+' of '+cfg.cols+', row '+(it.y+1)+'">'+use('i-grip')+'</button><span class="dg-sep" aria-hidden="true"></span>';
+    h+='<button type="button" tabindex="-1" class="gh'+(hv==='settings'?' hov':'')+'" aria-label="Settings for '+esc(it.label)+'">'+use('i-gear')+'</button>';
+    h+='<button type="button" tabindex="-1" class="gh'+(hv==='remove'?' hov':'')+'" aria-label="Remove '+esc(it.label)+'">'+use('i-x')+'</button>';
+    h+='</div>';
+    if(!cfg.one)h+='<button type="button" tabindex="-1" class="dg-r'+(fx==='resize'?' foc':'')+'" data-new aria-label="Resize '+esc(it.label)+', '+it.w+' wide, '+it.h+' tall"><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#i-rs"/></svg></button>';
+    return h;
+  }
+
+  function cell(it,cfg,cls,extra){
+    var st=cfg.one?'':'grid-column:'+(it.x+1)+' / span '+it.w+';grid-row:'+(it.y+1)+' / span '+it.h+';';
+    if(cfg.one)st='height:'+(it.h*cfg.rh+(it.h-1)*12)+'px;';
+    return '<div class="dg-i'+(cls?' '+cls:'')+'" style="'+st+(extra||'')+'">';
+  }
+
+  function grid(cfg){
+    cfg.cols=cfg.cols||12;cfg.rh=cfg.rh||56;
+    var ids=typeof cfg.items==='string'?SETS[cfg.items]:cfg.items;
+    var items=ids.map(function(id){
+      var b=Object.assign({id:id},W[id],cfg.items==='touch'?TOUCH[id]:{});
+      var p=(cfg.place||{})[id];if(p){b.x=p[0];b.y=p[1]}
+      var s=(cfg.size||{})[id];if(s){b.w=s[0];b.h=s[1]}
+      return b;
+    });
+    if(cfg.only)items=items.filter(function(i){return cfg.only.indexOf(i.id)!==-1});
+    var off=cfg.rowsOff||0;
+    if(off)items.forEach(function(i){i.y-=off});
+    var low=0;items.forEach(function(i){low=Math.max(low,i.y+i.h)});
+    if(cfg.slot)low=Math.max(low,cfg.slot[1]+cfg.slot[3]);
+    if(!items.length)low=2;
+    var rows=low+(cfg.edit&&!cfg.one?2:0);
+    var h='';
+    if(cfg.one){
+      items.sort(function(a,b){return a.y-b.y||a.x-b.x});
+      if(cfg.limit)items=items.slice(0,cfg.limit);
+      if(cfg.edit)h+='<p class="dg-note" data-new style="margin:0 4px 10px">Moving and resizing needs a wider screen.</p>';
+      h+='<div class="dg one'+(cfg.edit?' edit':'')+'" style="grid-template-columns:minmax(0,1fr)">';
+    }else{
+      h+='<div class="dg'+(cfg.edit?' edit':'')+'"'+(cfg.edit?' role="group" aria-label="Workshop overview"':'')+' style="grid-template-columns:repeat('+cfg.cols+',minmax(0,1fr));grid-template-rows:repeat('+rows+','+cfg.rh+'px)">';
+      if(cfg.edit)for(var c=0;c<cfg.cols;c++)h+='<div class="dg-g" data-new aria-hidden="true" style="grid-column:'+(c+1)+';grid-row:1 / span '+rows+'"></div>';
+    }
+    if(cfg.empty){
+      h+='<div class="dg-empty" style="grid-column:1 / -1;grid-row:1 / span 2"><span>No widgets yet.</span>'+(cfg.addBtn?'<span class="gh" style="width:auto;height:28px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--background);color:var(--foreground);font-size:13px;font-weight:500">'+use('i-plus')+'Add a widget</span>':'')+'</div>';
+    }
+    if(cfg.slot){var s=cfg.slot;h+='<div class="dg-slot" data-new aria-hidden="true" style="grid-column:'+(s[0]+1)+' / span '+s[2]+';grid-row:'+(s[1]+1)+' / span '+s[3]+'"></div>'}
+    items.forEach(function(it){
+      var m=(cfg.move||{})[it.id]||{};
+      var cls=m.lift?'lift':m.ghost?'ghost':'';
+      h+=cell(it,cfg,cls)+'<div class="w"'+(cfg.edit?' inert':'')+'>'+content(it)+'</div>';
+      if(cfg.edit)h+=chrome(it.id,it,cfg);
+      var ro=(cfg.readout||{})[it.id];
+      if(ro)h+='<span class="dg-ro" data-new role="status">'+esc(ro)+'</span>';
+      h+='</div>';
+    });
+    if(cfg.copy){
+      var cp=cfg.copy, base=Object.assign({},W[cp.id],{x:cp.x,y:cp.y});
+      h+=cell(base,cfg,'copy','transform:translate('+cp.dx+'px,'+cp.dy+'px)')+'<div class="w" inert>'+content(base)+'</div>'+chrome(cp.id,base,cfg)+'</div>';
+    }
+    h+='</div>';
+    if(cfg.hint){
+      h+='<div class="hint" data-new><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> '+(cfg.hint==='resize'?'resize':'move')+'</span><span><kbd>Space</kbd> '+(cfg.hint==='resize'?'done':'drop')+'</span><span><kbd>Esc</kbd> cancel</span></div>';
+    }
+    return h;
+  }
+
+  document.querySelectorAll('[data-dg]').forEach(function(el){el.innerHTML=grid(JSON.parse(el.getAttribute('data-dg')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

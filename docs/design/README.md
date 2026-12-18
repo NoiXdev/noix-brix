@@ -11,32 +11,41 @@ written down here, under that record's heading — the house rule in `CLAUDE.md`
 that, because the record is the only thing a reviewer can check the component against
 afterwards, and a deviation nobody wrote down is indistinguishable from a mistake.
 
-| file                                  | what was approved                                                             | wave |
-| ------------------------------------- | ----------------------------------------------------------------------------- | ---- |
-| `index.html`                          | the appearance picker, entry layout, marks                                    | 1    |
-| `wave-2-shell.html`                   | the playground shell and the family page                                      | 2    |
-| `wave-2-warning-swatch.html`          | the proposed warning family, in all themes                                    | 2    |
-| `crop-variants.html`                  | one original, several crops; the form state                                   | 2    |
-| `slice-f.html`                        | the time, colour, icon, PIN and address fields                                | 2    |
-| `slice-e.html`                        | the syntax palette and both editors                                           | 2    |
-| `slice-h.html`                        | the session, update, build and pick surfaces                                  | 2    |
-| `wave-3-layout.html`                  | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
-| `comments.html`                       | the comment family: both densities, the thread, the composer, the level model | 3    |
-| `framework-switch.html`               | the playground's framework switch in the top bar, the page at the root        | —    |
-| `row-selection.html`                  | the data table's box column: header box, a row that may not be picked         | —    |
-| `toast-progress.html`                 | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
-| `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
-| `stage-6-settings-and-qr.html`        | the settings parts, an untitled empty state, the QR code, approved 2026-12-14 | —    |
-| `stage-7-actions-and-levels.html`     | a bare status dot, select actions, a muted threshold, approved 2026-12-15     | —    |
-| `stage-9-presence.html`               | the avatar with a presence badge, the presence chip, the stack, 2026-12-17    | —    |
-| `stage-10-month-navigator.html`       | a month on its own: marks, the shown range, week numbers, 2026-12-17          | —    |
-| `stage-10-table-cards.html`           | the data table drawing its rows as cards below a breakpoint, 2026-12-17       | —    |
-| `stage-10-list-detail.html`           | a list pane beside a detail pane, one column on a phone, 2026-12-17           | —    |
-| `stage-11-message-list.html`          | a dense list of messages: one active row, a selection of several, 2026-12-18  | —    |
-| `stage-11-tree-nav.html`              | a tree of folders for the navigation column, rows as drop targets, 2026-12-18 | —    |
-| `stage-11-recipient-field.html`       | a field of recipient chips: name and address, groups, a paste, 2026-12-18     | —    |
-| `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
-| `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
+| file                                     | what was approved                                                                       | wave |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- | ---- |
+| `index.html`                             | the appearance picker, entry layout, marks                                              | 1    |
+| `wave-2-shell.html`                      | the playground shell and the family page                                                | 2    |
+| `wave-2-warning-swatch.html`             | the proposed warning family, in all themes                                              | 2    |
+| `crop-variants.html`                     | one original, several crops; the form state                                             | 2    |
+| `slice-f.html`                           | the time, colour, icon, PIN and address fields                                          | 2    |
+| `slice-e.html`                           | the syntax palette and both editors                                                     | 2    |
+| `slice-h.html`                           | the session, update, build and pick surfaces                                            | 2    |
+| `wave-3-layout.html`                     | the three frames, the sidebar menu, Section and Box, the mode switch                    | 3    |
+| `comments.html`                          | the comment family: both densities, the thread, the composer, the level model           | 3    |
+| `framework-switch.html`                  | the playground's framework switch in the top bar, the page at the root                  | —    |
+| `row-selection.html`                     | the data table's box column: header box, a row that may not be picked                   | —    |
+| `toast-progress.html`                    | the toast's countdown and task bars in two positions, the dialog's busy line            | —    |
+| `stage-5-gaps.html`                      | the gap-closing stage's new looks, approved on 2026-12-13                               | —    |
+| `stage-6-settings-and-qr.html`           | the settings parts, an untitled empty state, the QR code, approved 2026-12-14           | —    |
+| `stage-7-actions-and-levels.html`        | a bare status dot, select actions, a muted threshold, approved 2026-12-15               | —    |
+| `stage-9-presence.html`                  | the avatar with a presence badge, the presence chip, the stack, 2026-12-17              | —    |
+| `stage-10-month-navigator.html`          | a month on its own: marks, the shown range, week numbers, 2026-12-17                    | —    |
+| `stage-10-table-cards.html`              | the data table drawing its rows as cards below a breakpoint, 2026-12-17                 | —    |
+| `stage-10-list-detail.html`              | a list pane beside a detail pane, one column on a phone, 2026-12-17                     | —    |
+| `stage-11-message-list.html`             | a dense list of messages: one active row, a selection of several, 2026-12-18            | —    |
+| `stage-11-tree-nav.html`                 | a tree of folders for the navigation column, rows as drop targets, 2026-12-18           | —    |
+| `stage-11-recipient-field.html`          | a field of recipient chips: name and address, groups, a paste, 2026-12-18               | —    |
+| `stage-12-meter.html`                    | a bar for a value out of a maximum, and a list of them per option, 2026-12-18           | —    |
+| `stage-12-numeric-keypad.html`           | an on-screen number pad for a touch screen, beside a PIN field, 2026-12-18              | —    |
+| `stage-12-rich-editor-merge-fields.html` | placeholders in the rich editor as chips, and a menu on the toolbar, 2026-12-18         | —    |
+| `stage-12-dashboard-grid.html`           | widgets on a column grid, moved and resized in an edit mode, 2026-12-18                 | —    |
+| `stage-12-sortable-connected.html`       | sortable lists joined in a group, and a list of lists, 2026-12-18                       | —    |
+| `stage-12-calendar-phone.html`           | the calendar view on a phone: a week strip over one day's list, 2026-12-18              | —    |
+| `stage-12-custom-tones.html`             | tones from any colour, with an ink and a mark derived per mode, 2026-12-18              | —    |
+| `stage-12-progress-and-transfers.html`   | a progress bar, and a list of background tasks in a tray, 2026-12-18                    | —    |
+| `stage-12-drag-and-drop.html`            | one drag model across families: a drop area, rows that drag and take a drop, 2026-12-18 | —    |
+| `table-density-steps.html`               | the four ordered table density steps, approved on 2026-12-13 and shipped                | —    |
+| `appearance-picker-density-grid.html`    | the panel's table density as two rows, approved on 2026-12-13 and shipped               | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -6640,6 +6649,12 @@ indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new i
   6.65, in house order, where the page printed 4.74 7.07 and 4.74 6.16 for the first two of each.
   Every other figure of R8 is the gate's to the digit.
 
+**Amended on 2026-12-18 by stage 12** (`stage-12-sortable-connected.html`, decision 1): the later
+slice that drags chips between To, Cc and Bcc joins the fields through the wrapping
+`SortableGroup` that connected sortable lists use, not through a shared `group` name, which the
+recipient page sketched (its R5). A name matched through a document registry is what invariant 7
+warns about: two copies of the package would see two registries and the drag would stop crossing.
+
 ## Card as a link (no mockup: the stat tile's look, 2026-12-18)
 
 **Status: built in both packages on 2026-12-18 without a mockup**, because a linked card draws no
@@ -6701,3 +6716,276 @@ ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. O
   non-strict consumer's `to` cannot give it a link's hover ground either.
 - The server render is pinned in its own suite, `card/Card.server.test.ts`, under the node
   environment (no `document` at all), rather than inside the jsdom suite.
+
+## Stage 12: meter (`stage-12-meter.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `meter`, with `Meter` and `MeterList` in both packages, restating the
+segmented bar's head, value and share strings and calling core's share helpers; a `div` track with
+`role="meter"`, named by its label, the readout as `aria-valuetext`; `tone` with a `role` escape
+hatch, the series roles reachable through `role` and documented with their figures; the leading
+option marked by a neutral "Leading" badge, off by default; a stacked layout by default and an
+aligned `inline` one that falls back below 26rem of container; shares of the sum, or of `outOf`,
+and a bar as long as its share; a value over the maximum clamped in the fill and written true; the
+progress bar in a family of its own (below). **Open for the slice**: the role is heard in VoiceOver
+and NVDA before the slice lands; if a reader says nothing useful, the segmented bar's legend model
+(text read as text, the bar hidden) replaces it with no visual change. The page's banner, its
+section tags and its decisions now say so.
+
+**Contract**: no new entry. Every fill a `tone` draws is an enforced indicator against the track,
+the page, a card and a popover, and every ink an enforced pair; the track's 1.09 is the recorded,
+by-design reading the toast, the skeleton and the slider share. **Under the floor, and reachable**
+only through `role`, so the family's docblock prints them: `--series-1` against the track in dark,
+2.92 (graphite) and 2.99 (noix), and `--series-5` against it in every light mode, 2.77. **Under the
+floor in a rejected option**: the leading mark C's faded fill, 2.02 to 2.46 in five pairs.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 12: numeric keypad (`stage-12-numeric-keypad.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a `NumericKeypad` family in both packages, next to `PinField`, driving one string of
+digits with `maxLength`, `minLength` and `submit`; keys drawn as the shipped outline button (1A);
+a press that inverts the key, `--background` on `--foreground`, settling 2% smaller (2a); 64px keys
+at the normal size and 72px with a 28px digit at the touch size, the pad 248px wide; backspace at
+the bottom left, one digit per press and no repeat, clearing left to the hardware Delete key and
+the caller; one tab stop for the pad, the arrows clamping at the grid's edges; hardware keys
+forwarded from the window while the pad is mounted, the exclusions in one core function with its
+own suite and `hardwareKeys` to switch it off; OK `aria-disabled` with a reason below the minimum,
+and an `action` slot that replaces OK entirely (no `submit` then); a polite "Digits entered:
+{count}" after each change, never the digit; choosing and repeating a PIN as a documented
+composition on the docs page rather than a new contract with `PinField`. The page's banner, its
+section tags and its decisions now say so.
+
+**The contract entries the family will add**, in house order where the page gives them: a pair,
+enforced at 4.5:1, the digit on its key over a popover (a pad inside a dialog), `--foreground` on
+the key's ground, 19.79 15.24 17.80 12.67 17.39 12.75, graphite dark the thinnest; two indicators,
+enforced at 3:1, a pressed key's shape, `--foreground` against the page and against a card, 14.11
+at worst (graphite dark). Nothing new is under its floor. **Under a floor, and existing**: a key's
+resting edge is the outline button's `--border` (light) and `--input` (dark) edge, 1.26 to 1.82,
+recorded and not enforced, as on every outline button; the digit names the key. **Under the floor
+in rejected options**: filled `--muted` keys (1B) at 1.09 to 1.31, and the press as a `--muted`
+fill (2b) at 1.09 or a 10% `--primary` wash (2c) at 1.15.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 12: rich editor merge fields (`stage-12-rich-editor-merge-fields.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a fourth opt-in preset on `RichEditor`, `mergeFields`, taking `{ token, label }`; the
+value holds plain `{{token}}` text only, the chip drawn from it on reading (A); the chip an atom,
+neutral, `--foreground` on `--muted` with a braces glyph (A); a `{{name}}` the list does not hold
+drawn as a chip outlined in full-strength `--destructive` with the alert glyph and the token as its
+text, written back unchanged, with no invalid state of the editor for it (A); the toolbar button a
+glyph, the word "Field" and a chevron, ghost `sm` (A); the `{{` trigger on by default, `trigger:
+false` to turn it off; a failed library load dropping only the trigger and keeping the chips and the
+menu (A); `items` on `RichEditorAction`, drawing a consumer's action as a `Menu` with the toolbar's
+look (A); and an opt-in `mergeFields` on `Prose` (A). The page's banner, its section tags and its
+decisions now say so.
+
+**Contract**: no new entry, and nothing drawn is new and under its floor. Every pairing the chip,
+the picker and the menu draw is an existing entry at a new site, whose sites will name `rich-editor`
+and `prose`; the thinnest text is the toolbar's resting ink, 4.53 in kingfisher light, as shipped.
+**Under the floor, and existing**: the menu's highlighted row ring, `--ring` against `--accent`,
+2.90 in noix light (recorded, in the owner's ring bundle). **Avoided on purpose**: the token in the
+muted ink on the chip's `--muted`, which reads 4.34 in kingfisher light.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 12: dashboard grid (`stage-12-dashboard-grid.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints but one,
+and not built yet**: a `DashboardGrid` family in both packages, in the barrel, with widgets placed
+by `{ id, x, y, w, h }` on a column grid with a fixed row height; no layout library, core's pointer
+engine for the drag and a new pure layout module in core for cells, collisions and order;
+collisions push down, live while carried, and the gaps a person leaves are kept; a second handle,
+its own tab stop, for keyboard resizing; no moving or resizing below the collapse width, the
+caller's chrome kept and a note saying why; "narrow" measured on the grid's own width by a
+container query, `collapseBelow` taking `'sm'`, `'md'` (the default) or `'lg'`, or `false`; and the
+widget's content `inert` in edit mode. **The one decision taken against the page (decision 3)**: in
+edit mode a widget's edit controls (the move handle, then the caller's `chrome` slot) are a **32px
+strip above its content, inside its cells**, not the panel over the content the page recommends
+and draws in D2, D3, D5 and D6: at 1024px that panel covered narrow tiles' titles. The page is not
+redrawn; each of those sections carries a marked note, and the slice draws the strip. **Open for
+the slice**: the strip at the touch size, where the drawn 44px buttons do not fit 32px, and the
+strip's ground (the widget's own surface or the page), whose pairings D9 measured only for the panel
+on `--popover`. The page's banner, its section tags and its decisions now say so.
+
+**The contract entries the family will add** (D9), in house order: the column guides, a 40%
+`--muted` wash over the page against the page, a recorded indicator at 1.03 to 1.08, under 3:1
+everywhere by design (decoration, as the board tray and the slider track are; the entry names a
+theme that binds `--muted` to the page's value); `--primary` against the guide wash, the lifted
+widget's edge and the drop slot's edge, enforced at 3:1, 9.03 12.34 9.32 6.46 5.58 7.59; and
+`--ring` against the guide wash, a resize handle's outset ring, enforced at 3:1, 9.03 12.34 9.32
+6.46 3.16 7.59, noix light the thinnest with 0.16 to spare, the noix light `--ring` of the owner's
+ring bundle. The strip's pairings are added by the slice.
+
+**What the shipped parts do differently from the page:** the edit strip above (decided at
+approval); the rest none yet, recorded here as the family lands.
+
+## Stage 12: connected sortable lists (`stage-12-sortable-connected.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: two additions to `SortableList` in both packages. A wrapping `SortableGroup` (provide
+and inject in Vue, a context in React) that lists join with a `listId`, holding the group's one
+pointer engine, its keyboard carry, its `onMove` and its live regions; two fixed levels by
+composition, an outer list whose rows hold inner lists in one group; ArrowUp and ArrowDown crossing
+at a list's end and ArrowLeft and ArrowRight crossing to the neighbouring list, Home and End
+staying within the list; `onMove` and a synchronous `accepts`; every drop in a group asking the
+group's `onMove`, a grouped list emitting no `reorder`; the copy of a dragged section its line only,
+with its count; and the touch rules in `control-size.css` in this slice (a 56px row, a 48 × 48
+handle, the empty line, the inner indent). The recipient field's later drag slice takes the same
+wrapper (its record above is amended). The page's banner, its section tags and its decisions now
+say so.
+
+**Controller's ruling, added at approval (the owner may change it)**: in C1's dragging state the
+copy under the pointer covers the drop line. The built list keeps the drop line visible while a copy
+is dragged by **drawing the line above the copy**, the copy keeping its place under the pointer.
+Today `SORTABLE_DROP` and the copy (`SORTABLE_ROW_LIFTED`) both sit at `z-10` in the list and the
+copy, later in the markup, wins, so the slice changes that order. Offsetting the copy from the
+pointer was not chosen, because it changes how the shipped drag feels in every list.
+
+**Contract**: no new entry, and nothing drawn is under its floor that is not already recorded. Every
+mark is `--primary` against the list's ground, enforced at 3:1 (5.79 at worst, noix light), and
+every text an existing pair; the new parts add sites to I33, I25, P28 (the empty line) and P33 (the
+refusal line on a card). The handle's ring at 3.28 in noix light is the recipe's known floor; the
+`--border` rule and the empty line's dashed edge are the recorded `--border` entry, 1.26 to 1.43.
+**Avoided on purpose**: marking a receiving list with a 5% `--primary` wash, under which
+`--muted-foreground` reads 4.35 in kingfisher light; the mark is a bar.
+
+**What the shipped parts do differently from the page:** the drop line over the copy (ruled at
+approval); the rest none yet, recorded here as the family lands.
+
+## Stage 12: calendar view on a phone (`stage-12-calendar-phone.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a compact presentation of `CalendarView` in both packages, not a second component: a
+strip of the week's seven days over the chosen day's list. The family takes it by itself below
+`compactBelow` (a viewport media query through `useBreakpoint`, `layout: 'auto'` by default) and a
+caller can ask for it or forbid it with `layout`; the chosen day is the existing `date` model, and
+`range-change` gains `layout`; the strip is `aria-pressed` buttons in one roving tab stop, the
+arrows stopping at the week's ends, PageUp and PageDown turning the week; only the chosen day's
+number is filled; a chosen today keeps its ring as an outline 2px outside the circle (3.04 at
+worst); a dot per event, up to three, in list order and tone; two-line rows in the compact list,
+with the existing `event-status` slot inside the row's button; the month and year as the title.
+Each day lists every event that touches it, split at midnight in one core helper
+(`calendarDayPieces`) that the agenda takes in the same change. The page's banner, its section tags
+and its decisions now say so.
+
+**Controller's ruling, added at approval (the owner may change it)**: the agenda must not print a
+multi-day event's overall start and end times on every day; the first day prints the start, the
+last day the end, and a middle day says the event runs all day. The page's pieces meet the first
+two (14:00–24:00 on the first day, 00:00–11:00 on the last). On a middle day the page draws
+00:00–24:00 and keeps "All day" for all-day events; whether a middle day's 00:00–24:00 is enough or
+it takes a word of its own is the one point the slice settles with the owner.
+
+**Contract**: no new entry; the strip and the list are new sites of existing entries (today's ring,
+`--brand-alt` against a card, 3.04 at worst in kingfisher light, is the date panel's entry with a
+new site). **Under the floor**: the rule under the strip (the recorded `--border` entry, as every
+row rule); a caller's danger badge on a hovered row, 4.43 in kingfisher light, a wash over a wash
+with no spelling, which travels with the destructive-hover decision. The weekday on a hovered day
+clears its floor by only 0.03 in kingfisher light. **Under the floor in a rejected option**: the date panel's ring
+on a filled chosen today, 1.03 to 3.08.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 12: tones from any colour (`stage-12-custom-tones.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: `Badge`, `Chip` and the calendar view's events take a colour value as a tone,
+`tone: { colour }` (and a `DerivedTone`) inside the existing `CustomTone`; the tokens package
+derives an ink and a mark from it by moving OKLCH lightness to the floor with the hue kept, giving
+up chroma only where sRGB ends, the runtime accent's rule (ADR 0033); one result per mode for the
+five grounds (page, card, popover, `--muted`, `--sidebar`) of all three shipped themes at once, and
+`grounds` for a theme of one's own; the mark derived to 3:1 like the ink, the wash keeping the exact
+colour at 10%; a colour outside sRGB mapped into it and reported as `mapped`; every rejected tone,
+the `{ wash, ink }` pair included, warned about once per value in development and never in
+production; `StatusDot` left on its five semantic tones. The page's banner, its section tags and its
+decisions now say so.
+
+**Contract**: no entry is possible, because a consumer's colour is in no theme; the derivation is
+the measurement and returns its readings. **What the consumer measures (recorded, not a
+blocker)**: the near-black's and the blue's washes are invisible in dark (1.00 to 1.01), so a bar of
+those colours is drawn there by its ink and its edge alone; and a derived tone, like a `{ wash, ink }`
+pair, is the consumer's own pair, which the family's documentation tells the consumer to measure
+with the exported theme check (or the derivation's readings) in their own test. **Under the floor,
+and drawn**: the calendar's inset `--ring` on a colour's wash over a card in noix light, 2.68 (the
+blue, the near-black), 2.93 (the grey), 2.96 (the orange), 2.99 (the green), 4.98 at worst
+elsewhere; recorded with the owner's ring bundle, beside the semantic washes' 2.81 to 2.87. **Under
+the floor only as given**, which the derivation exists to prevent: in light the pale yellow (1.21),
+the green (2.07), the orange (2.53) and the grey (3.53); in dark the near-black (1.00), the blue
+(1.95) and the grey (3.75). **Not measured**: a colour badge on a hovered row's wash, a chip on a
+field box's dark `--input` wash, and a theme of the consumer's own.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+
+## Stage 12: progress bar and task list (`stage-12-progress-and-transfers.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a `ProgressBar` (`role="progressbar"`, determinate or indeterminate) in a family of its
+own, `progress-bar`, taking the meter's track, fill, head and readout strings from one class module
+both families import, its strings pinned by its own suite in both packages because
+`pnpm parity:check` does not follow it; `TaskList` and `TaskTray` as the names; reduced motion as a
+third of the bar standing in the middle (`TableProgressRow` is not changed in this slice); an
+opt-in `announce` (quarters, at most every 10 s, and the end), the task list announcing outcomes
+only; the meter's `StateTone`, paused and cancelled `neutral`; the tray a popover from a status-bar
+button, `TaskList` usable on its own; up to two icon buttons per task, chosen by state;
+`clearDoneAfter`, held while the pointer or focus is inside, never for failed or cancelled tasks;
+groups by state, failed first, five rows each with "Show all"; the failure count on the trigger as
+a solid badge, `--background` on `--destructive`. Settled by the owner on the page: a task row is
+the name line, then the state word and readout line, then the bar, then the current item or the
+error, always; group headings sit above their rows and are sticky on opaque `--popover`. **Open for
+the slice**: the bar is heard in VoiceOver and NVDA before the slice lands. The page's banner, its
+section tags and its decisions now say so.
+
+**The contract entries the family will add**: four indicator sites, enforced at 3:1, on the hovered
+or open trigger's `--accent`: `--success`, `--warning` and `--destructive` against it (4.40 at
+worst, graphite light, `--warning`) and `--foreground` as a glyph against it (11.22, graphite
+dark); no new text pairing. **Under the floor, and drawn**: the `--muted` track against a chosen
+row's `--muted`, against a hovered row's wash and against the `--accent` trigger, 1.00 to 1.17 (the
+empty part vanishes, the fill and the text still read); the existing recorded `--ring` on `--accent`
+at 2.90 in noix light, on a hovered and focused action, in the owner's ring bundle. **Under the
+floor in rejected options**: reduced-motion B, 2.54 to 2.96 in three pairs; and the danger tone
+badge on the hovered or open trigger, 4.02 to 4.88, under 4.5 in kingfisher light, graphite dark
+and noix light, which the solid count replaces.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the families land.
+
+## Stage 12: drag and drop across families (`stage-12-drag-and-drop.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: one model across families: native drag and drop with a documented type and a core
+payload helper (`dragItems.ts`, with a new ADR) for "move these onto that", the pointer engine of
+ADR 0028 kept for reordering inside one family (1a). A `DropArea` that wraps any region, takes files
+and folders from the desktop, walks a dropped folder, filters by `accept`, and while files are over
+it draws a dashed `--primary` edge and an opaque message panel with no wash; an inner target wins
+over the area; a refusal is said after the drop and what was accepted is handed on; with
+`disabledReason` the panel shows the lock and the reason. `DataTable` rows as a drag source (a row,
+or the whole selection through a keyed `dragItems(keys)` hook, with the counted chip as the
+preview through `setDragImage` and a `text/plain` copy of the labels, `text: false` to opt out) and
+as a drop target, on the tree's contract everywhere (`canDrop(row, event)`, `{ key, event }`); every
+ink of a marked row or crumb `--foreground`. "Move to…" a documented row and selection action with
+a catalogue word, the dialog a usage example; uploading by click or keyboard the caller's buttons
+with core's `pickFiles`. The message list's drag-out is native and mouse-only, touch using its
+selection bar's "Move to…"; the pointer-engine sketch in the message list's plan is withdrawn.
+`TreeNav` is unchanged. The page's banner and its decisions now say so.
+
+**Verified at approval**: the shipped `FileUpload`, in both packages, applies `accept` to its picker
+only (`<input accept>`); a dropped file of another type is handed on through `select`, because
+`handOn` checks the size alone (read in the code on 2026-12-18). The core `matchesAccept` the page
+names is proposed there and does not exist yet; whether `FileUpload` should refuse such a drop is
+the owner's.
+
+**The contract entries the family will add**, in house order: the drop mark's edge, `--primary`
+against a 10% `--primary` wash over the page (7.89 11.35 8.21 6.04 5.03 7.08) and over a card (7.89
+9.80 8.21 5.50 5.03 6.36), enforced at 3:1, noix light the thinnest; the mark's wash alone against
+its ground, recorded at 1.15 to 1.24 (the edge carries the cue, as the tree's I97). **Under the
+floor, and drawn**: the inset focus ring on a marked row, the wash against `--ring`, 2.85 in noix
+light (7.89 11.35 8.21 6.04 2.85 7.08), recorded and in the owner's ring bundle beside the tree's
+2.71; the menu's highlighted row ring, 2.90, the existing recorded I49. **Avoided on purpose**:
+`--muted-foreground` on the drop wash, 4.00 in kingfisher light (every ink of a marked row turns
+`--foreground`), and a 5% `--primary` wash over the whole area, under which the caller's
+`--muted-foreground` reads 4.35. **Not measured**: anything inside the caller's region, and the
+system's own file picture by the pointer.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the families land.

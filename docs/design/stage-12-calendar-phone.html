@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, calendar view on a phone</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — a compact presentation of `CalendarView` for a phone: a
+   strip of the week's seven days, each with up to three event dots, over the
+   list of the chosen day's events. Approved by the owner on 2026-12-18, with
+   every recommendation; not built yet.
+
+   Every colour here is a role, except the today ring, which is the shipped
+   calendar's own rung ring (`--brand-alt`, `--brand-alt-light` in dark,
+   CALENDAR_TODAY_RING). The shipped parts are restated from their class
+   strings at the theme's own radius: `calendar-view/calendarClasses.ts`
+   (CALENDAR_ROOT, CALENDAR_TOOLBAR, CALENDAR_TITLE, CALENDAR_TITLE_WEEK,
+   CALENDAR_BOX, CALENDAR_HEAD_CELL's weekday ink, CALENDAR_DAY_NUMBER's round
+   number, CALENDAR_TODAY_RING, CALENDAR_DOT, CALENDAR_AGENDA_DAY,
+   CALENDAR_AGENDA_ROW, CALENDAR_AGENDA_TIME, CALENDAR_LABEL, the inset ring of
+   the tenth kind and the agenda's outset ring), `badge/index.ts`
+   (stateToneClasses, stateToneDotClasses), `button/index.ts` (outline sm,
+   ghost icon-sm), `month-navigator/monthNavigatorClasses.ts` (the selected
+   fill and its ink), and the touch rules of `control-size.css`.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover and
+   focus are drawn statically. No web font is loaded: the page falls back to
+   the theme's font stack as the system has it.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(375px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;justify-items:start;min-width:0}
+.vr>.lab{margin:0}
+
+/* ---- the phone: 375 CSS pixels, the page's 16px gutter -------------------- */
+.ph{width:375px;max-width:100%;padding:14px 16px 20px;border-radius:28px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.ph .ruler{display:flex;justify-content:space-between;margin:-4px 0 10px;font-size:10px;color:var(--muted-foreground)}
+
+/* ======================= CALENDAR VIEW, SHIPPED PARTS ======================= */
+/* CALENDAR_ROOT, CALENDAR_TOOLBAR, CALENDAR_TITLE */
+.cv{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tbar h3{margin:0 6px;font-family:var(--font-heading);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.tbar .wkno{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* Button outline sm (h-7) and ghost icon-sm */
+.btn-o{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(var(--radius),12px);background:var(--background);color:var(--foreground);font:inherit;font-size:12.8px;font-weight:500;cursor:pointer}
+.dark .btn-o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.btn-g{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:min(var(--radius),12px);background:none;color:var(--foreground);cursor:pointer}
+.btn-g .ic{width:14px;height:14px}
+/* CALENDAR_BOX */
+.box{overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+
+/* ======================= NEW: THE WEEK STRIP ================================ */
+/* CALENDAR_STRIP: `grid grid-cols-7 border-b border-border p-1` */
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px;border-bottom:1px solid var(--border)}
+/* CALENDAR_STRIP_DAY: `grid h-16 min-w-0 content-start justify-items-center gap-0.5 rounded-lg pt-1.5
+   text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset
+   focus-visible:ring-ring` — the days touch, so focus is the tenth kind's inset ring. */
+.sd{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;height:64px;min-width:0;padding:6px 0 0;border:0;border-radius:var(--radius);background:none;color:var(--foreground);font:inherit;cursor:pointer}
+.sd .wd{font-size:11.5px;line-height:15px;font-weight:600;color:var(--muted-foreground)}
+/* the number: CALENDAR_DAY_NUMBER's round shape at 30px and 15px type */
+.sd .nm{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+/* the dots: CALENDAR_DOT's round at 6px, the tone's stateToneDotClasses */
+.sd .dots{display:flex;gap:3px;height:6px;margin-top:3px}
+.sd .dots i{display:block;width:6px;height:6px;border-radius:50%;background:var(--muted-foreground)}
+i.t-info{background:var(--info,var(--primary))!important}
+i.t-success{background:var(--success)!important}
+i.t-warning{background:var(--warning)!important}
+i.t-danger{background:var(--destructive)!important}
+.sd.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.sd.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* today: CALENDAR_TODAY_RING on the number */
+.sd.tdy .nm{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .sd.tdy .nm{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* chosen (aria-pressed): the number's circle takes the navigator's selected fill (question 4 B) */
+.sd.sel .nm{background:var(--primary);color:var(--primary-foreground);font-weight:700}
+/* chosen and today, B (recommended): the ring moves outside the fill, 2px apart, on the card */
+.sd.sel.tdy .nm{box-shadow:none;outline:1.5px solid var(--brand-alt);outline-offset:2px}
+.dark .sd.sel.tdy .nm{outline-color:var(--brand-alt-light)}
+/* chosen and today, A: the panel's ring kept on the fill */
+.sd.sel.tdy.ringA .nm{outline:none;box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .sd.sel.tdy.ringA .nm{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* the alternative look, question 4 A: the whole day filled, the navigator's day */
+.sd.fillA.sel{background:var(--primary)}
+.sd.fillA.sel .wd,.sd.fillA.sel .nm{color:var(--primary-foreground);background:none}
+.sd.fillA.sel .dots i{background:var(--primary-foreground)!important}
+.sd.fillA.sel.foc{box-shadow:inset 0 0 0 2px var(--primary-foreground)}
+
+/* ======================= NEW: THE DAY LIST ================================== */
+.dl{padding:2px 8px 10px}
+/* CALENDAR_AGENDA_DAY */
+.dl .dh4{display:flex;align-items:center;gap:8px;margin:10px 8px 6px;font-size:12.5px;font-weight:700}
+.dl ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+/* Badge (BADGE_SHAPE approximated), stateToneClasses */
+.bdg{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:6px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.bdg.neutral{background:var(--muted);color:var(--foreground)}
+.bdg.info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bdg.success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bdg.warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+/* the row. B (recommended): two lines, CALENDAR_DAY_ROW
+   `grid w-full grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-md px-2 py-1.5
+   text-start text-[13px] text-foreground hover:bg-muted/50` + the agenda row's outset focus ring */
+.ev{display:grid;grid-template-columns:8px minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;padding:6px 8px;border:0;border-radius:calc(var(--radius) - 2px);background:none;color:var(--foreground);font:inherit;font-size:13px;text-align:start;cursor:pointer}
+.ev .dt{grid-row:1 / span 2;width:8px;height:8px;border-radius:50%;background:var(--muted-foreground)}
+.ev .ti{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ev .tm{grid-column:2;grid-row:2;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ev .st{grid-column:3;grid-row:1 / span 2}
+/* A: the agenda's row as it ships, CALENDAR_AGENDA_ROW's 96px time column */
+.evA .ev{grid-template-columns:96px 10px minmax(0,1fr) auto}
+.evA .ev .tm{grid-column:1;grid-row:1}
+.evA .ev .dt{grid-column:2;grid-row:1}
+.evA .ev .ti{grid-column:3;grid-row:1}
+.evA .ev .st{grid-column:4;grid-row:1}
+.ev.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.ev.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* the empty day: EmptyState, restated small */
+.emp{display:grid;justify-items:center;gap:4px;padding:22px 16px 18px;text-align:center}
+.emp b{font-size:13.5px}
+.emp span{font-size:12.5px;color:var(--muted-foreground)}
+
+/* ---- the touch control size: control-size.css would name the new slots ---- */
+.touch .btn-o{height:48px;padding:0 16px;font-size:15px}
+.touch .btn-g{width:48px;height:48px}
+.touch .btn-g .ic{width:18px;height:18px}
+.touch .tbar h3{font-size:17px}
+.touch .sd{height:68px}
+.touch .sd .wd{font-size:13px;line-height:17px}
+.touch .sd .nm{width:34px;height:34px;font-size:17px}
+.touch .ev{min-height:48px;font-size:15px}
+.touch .ev .tm{font-size:13.5px}
+
+/* ---- how it decides: two widths side by side ------------------------------- */
+.wide{width:100%;max-width:720px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mgrid span{padding:6px 8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.mgrid div{min-height:54px;padding:4px;border-inline-start:1px solid var(--border);border-bottom:1px solid var(--border);font-size:11px}
+.mgrid div:nth-child(7n+8){border-inline-start:0}
+.mgrid div b{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;font-size:12px}
+.mgrid div b.t{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .mgrid div b.t{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+.mgrid em{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;line-height:16px;padding:0 4px;border-radius:4px}
+.seg2{display:inline-flex;margin-left:auto;padding:2px;gap:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted);font-size:12px}
+.seg2 b,.seg2 span{padding:3px 9px;border-radius:calc(var(--radius) - 4px)}
+.seg2 b{background:var(--primary);color:var(--primary-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chl" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — the calendar view on a phone</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a compact presentation of <code>CalendarView</code>, chosen by <code>layout</code> (<code>'auto'</code>) and <code>compactBelow</code> on the viewport; the existing <code>date</code> model as the chosen day; the strip as <code>aria-pressed</code> buttons in one roving tab stop; only the chosen day's number filled; today's ring outside the circle when today is chosen; a dot per event, up to three; each day's events split at midnight in one core helper that the agenda takes too; two-line rows; <code>event-status</code> in the row; the month and year as the title. One ruling of the controller's is added to decision 7, on the agenda's times. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: <code>CalendarView</code> draws its month at full density at any width: no breakpoint, no container query. On a phone a month cell is about 48px wide, so an event's title shows two or three letters. This page proposes a <b>compact presentation of the same family</b>: a strip of the week's seven days, each with up to three dots for its events, over the list of the <b>chosen day's</b> events. Previous and next move a week; the chosen day is a model, so a page can keep it in its address.</p>
+<p class="lede">The family switches to it by itself below a breakpoint (the date fields' own, narrower than 640px), and a caller can ask for it, or forbid it, with <code>layout</code>. It is not a second component: the events, the zone, the language, the labels, the <code>event-status</code> slot and <code>event-open</code> are the view's own. An event that began on an earlier day is listed from 00:00, and one that goes on into the next day is listed until 24:00.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The contrast figures in C6 were computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground. Names and dates come from the bicycle workshop's December: today is Wednesday 9 December 2026, the week is 7 to 13 December (week 50), and a frame respray runs from Tuesday 14:00 to Thursday 11:00.</p>
+<p class="toc"><a class="lk" href="#c1">C1 The phone</a><a class="lk" href="#c2">C2 The week strip</a><a class="lk" href="#c3">C3 The day list</a><a class="lk" href="#c4">C4 How the family decides</a><a class="lk" href="#c5">C5 Keyboard and screen reader</a><a class="lk" href="#c6">C6 Contrast</a><a class="lk" href="#c7">C7 API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#not">Not part of this</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. THE PHONE ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C1</p>
+    <h2>C1 — The compact presentation at 375px <span class="prop">approved</span></h2>
+    <p>The recommended combination: the toolbar without the view switch, the selected day's month as the title, the strip, and the chosen day's list in two-line rows. Left: as it opens, on today. Middle: Thursday chosen, with the respray's last piece from 00:00 and an overnight test until 24:00. Right: the same at the touch control size.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Opened on today, Wednesday 9</p>
+        <div class="ph"><p class="ruler"><span>0</span><span>375px</span></p><div data-cal='{"sel":"2026-12-09"}'></div></div>
+        <p class="lab">Five events today: three dots, the first three in list order. The respray goes on all day and reads 00:00–24:00.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Thursday 10 chosen</p>
+        <div class="ph"><p class="ruler"><span>0</span><span>375px</span></p><div data-cal='{"sel":"2026-12-10"}'></div></div>
+        <p class="lab">Today keeps its ring; the chosen day takes the fill. The respray ends at 11:00 and is listed from 00:00; the soak test starts at 22:00 and is listed until 24:00, and again on Friday from 00:00.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Touch control size, Thursday 10</p>
+        <div class="ph touch"><p class="ruler"><span>0</span><span>375px</span></p><div data-cal='{"sel":"2026-12-10"}'></div></div>
+        <p class="lab">48px toolbar buttons and list rows; the strip's days are a seventh of the box, 47.9px at 375 (45.7px at 360), under 48 by the width, as the phone sheet's days are.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The toolbar</b> keeps Today, Previous and Next (now "Previous week" and "Next week", the view's existing labels) and the title. The view switch is not drawn: the compact presentation has one shape. With <code>weekNumbers</code>, "Week 50" stands beside the title, as in the week view. The title is the chosen day's month and year (question 10).</li>
+    <li><b>The box</b> is <code>CALENDAR_BOX</code>: the strip on top, a 1px <code>--border</code> rule, then the day list. One card, so the strip and the list read as one thing.</li>
+    <li><b>Today</b> chooses today; <b>Previous</b> and <b>Next</b> move a week and choose the same weekday there (question 3), so the list never goes empty just because the week turned.</li>
+    <li><b>Loading and error</b>: the family has neither today, and this proposal adds none. An empty day draws the view's empty state (C3).</li>
+  </ul>
+</section>
+
+<!-- ======================= C2. THE WEEK STRIP ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C2</p>
+    <h2>C2 — The week strip, every state a day can be in <span class="prop">approved</span></h2>
+    <p>Seven buttons, each the weekday, the number in a 30px circle (the month cell's round number) and a row of up to three 6px dots. Chosen is <code>aria-pressed="true"</code> and the filled circle; today is the calendar's orange ring and <code>aria-current="date"</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">One day in every state, on the card (B, recommended: the circle is filled)</p>
+    <div class="box" style="max-width:720px"><div class="strip" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px 4px;padding:8px" data-states></div></div>
+    <p class="lab" style="max-width:96ch">Dots are one per event in list order, three at most (question 6): Monday has one, Thursday three, Wednesday five (three drawn). On the chosen day the dots keep their tones, because they stay on the card. Hover is the calendar row's <code>bg-muted/50</code>; focus is the inset ring the calendar's day cells draw.</p>
+
+    <div class="cols" style="margin-top:18px">
+      <div class="vr"><p class="colh" style="margin:0">Question 4 A · the whole day filled (the navigator's day)</p>
+        <div class="box" style="width:343px;max-width:100%"><div class="strip" data-strip='{"sel":"2026-12-10","fill":"A"}'></div></div>
+        <p class="lab">Every dot turns <code>--primary-foreground</code>, so the chosen day's tones are lost exactly where the reader is looking; and the fill hides today's ring when today is chosen.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Question 5 · chosen and today: A the panel's ring on the fill, B the ring outside it</p>
+        <div class="box" style="width:343px;max-width:100%"><div class="strip" data-strip='{"sel":"2026-12-09","only":["2026-12-08","2026-12-09"],"ringA":true}'></div></div>
+        <div class="box" style="width:343px;max-width:100%"><div class="strip" data-strip='{"sel":"2026-12-09","only":["2026-12-08","2026-12-09"]}'></div></div>
+        <p class="lab">Top, A: the ring on <code>--primary</code> reads 1.03 to 3.08 (recorded, parked with the owner for the date panel). Bottom, B (recommended): a 2px gap, so the ring reads against the card, 3.04 at worst.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A week across two months: 28 December to 3 January</p>
+        <div class="box" style="width:343px;max-width:100%"><div class="strip" data-strip='{"week":"2026-12-28","sel":"2027-01-01"}'></div></div>
+        <p class="lab">No day is "another month" here: the strip has no month to be outside of, so no day fades. The title follows the chosen day, "January 2027".</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The day</b>: weekday <code>--muted-foreground</code> at 11.5px 600 (the month's weekday head), number <code>--foreground</code> at 15px 600 in a 30px circle, dots under it. 64px high at the default size, 68px at the touch size; as wide as a seventh of the box.</li>
+    <li><b>Chosen</b> (question 4 B): the circle takes the navigator's selected fill, <code>bg-primary text-primary-foreground font-bold</code>. The day's other parts stay on the card, so the dots keep their tones and the inset focus ring sits on the card, never on <code>--primary</code>.</li>
+    <li><b>Today</b>: <code>CALENDAR_TODAY_RING</code> on the circle, unchanged. <b>Chosen and today</b> (question 5 B): the ring is drawn as a 1.5px outline 2px outside the filled circle, <code>outline-[1.5px] outline-offset-2 outline-brand-alt dark:outline-brand-alt-light</code>.</li>
+    <li><b>Dots</b> (question 6 A): one per event, in the order the list draws them, three at most, each in its event's tone (<code>stateToneDotClasses</code>, or a consumer pair's dot as the agenda draws it). The count is in the day's name, so a fourth event is said, not drawn.</li>
+    <li><b>No disabled day</b>: the view has no <code>min</code> or <code>max</code>, so no day is unavailable. No day fades, because the strip is a week, not a month.</li>
+  </ul>
+</section>
+
+<!-- ======================= C3. THE DAY LIST ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C3</p>
+    <h2>C3 — The chosen day's list <span class="prop">approved</span></h2>
+    <p>The agenda's day, for one day: its heading (with the Today badge on today), then a button per event, all-day first, then by the start of the day's piece. Each event shows the part that falls on this day.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">B · two-line rows <span>· chosen</span></p>
+        <div class="box" style="width:343px;max-width:100%"><div data-list='{"day":"2026-12-10","hov":1,"foc":2}'></div></div>
+        <p class="lab">The second row is hovered, the third has keyboard focus (the agenda's outset ring; the list's 8px padding gives it its 4px). The title gets about 210px beside a status badge.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · the agenda's row as it ships</p>
+        <div class="box evA" style="width:343px;max-width:100%"><div data-list='{"day":"2026-12-10"}'></div></div>
+        <p class="lab">The 96px time column leaves the title about 105px beside a status badge, so "Brake bleed #1045" is cut.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Today, five events, one of them all day long</p>
+        <div class="box" style="width:343px;max-width:100%"><div data-list='{"day":"2026-12-09"}'></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">An all-day event and a piece until 02:00</p>
+        <div class="box" style="width:343px;max-width:100%"><div data-list='{"day":"2026-12-11"}'></div></div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">An empty day</p>
+        <div class="box" style="width:343px;max-width:100%"><div data-list='{"day":"2026-12-14"}'></div></div>
+        <p class="lab">The view's empty state, its title "Nothing planned" and a new text naming the day.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Which events</b> (question 7): every event that touches the day, as the week's day columns place them. A timed event shorter than 24 hours that crosses midnight is on both days, split at midnight; the agenda lists it on its first day only, and the week already splits it.</li>
+    <li><b>Its time on this day</b>: a piece that began on an earlier day starts at 00:00; one that goes on into the next day ends at 24:00; one that covers the whole day reads 00:00–24:00. "All day" stays the word for an all-day event. 24:00 is written with <code>Intl</code>'s <code>hourCycle: 'h24'</code> in a 24-hour language; in a 12-hour language it is that language's midnight (to be checked per language when built).</li>
+    <li><b>Its name</b> keeps the whole event: the piece's time, the title, the event's days with the view's <code>calendarViewSpan</code> ("8 December to 10 December"), <code>calendarViewContinued</code> on a later day's piece, then the status: "00:00–11:00, Frame respray #1038, 8 December to 10 December, continued, In the paint booth".</li>
+    <li><b>The order</b>: all-day first, then by the piece's start on this day, so a piece from yesterday (00:00) leads. The dots follow the same order.</li>
+    <li><b>The row</b> (question 8 B): the dot, the title over the time, and the <code>event-status</code> slot at the end, inside the button as in the agenda. The time is <code>CALENDAR_AGENDA_TIME</code>'s ink; hover is <code>hover:bg-muted/50</code>; focus is the agenda row's outset ring.</li>
+    <li><b>The heading</b> is <code>CALENDAR_AGENDA_DAY</code>, one level below <code>titleAs</code>, with the neutral "Today" badge on today, as the agenda draws it.</li>
+  </ul>
+</section>
+
+<!-- ======================= C4. HOW IT DECIDES ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C4</p>
+    <h2>C4 — How the family decides between this and the month, week and agenda <span class="prop">approved</span></h2>
+    <p>One new prop, <code>layout</code>, and the breakpoint it uses when left to itself, <code>compactBelow</code>. The <code>view</code> model is untouched by the compact presentation, so a phone turned to landscape, or a window widened, comes back to the view the reader had.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th><code>layout</code></th><th>Viewport</th><th>What is drawn</th><th><code>view</code></th><th><code>range-change</code> reports</th></tr></thead>
+    <tbody>
+      <tr><td><code>'auto'</code> (default)</td><td>640px and wider (<code>compactBelow</code> = <code>'sm'</code>)</td><td>the month, the week or the agenda, as today</td><td>drawn and switched as today</td><td>the view's range, <code>layout: 'full'</code></td></tr>
+      <tr><td><code>'auto'</code></td><td>narrower than 640px</td><td>the compact presentation</td><td>kept, not drawn, never emitted</td><td>the strip's week, <code>layout: 'compact'</code></td></tr>
+      <tr><td><code>'compact'</code></td><td>any</td><td>the compact presentation</td><td>kept, not drawn</td><td>the strip's week, <code>layout: 'compact'</code></td></tr>
+      <tr><td><code>'full'</code></td><td>any</td><td>the month, the week or the agenda: today's behaviour exactly</td><td>as today</td><td>the view's range, <code>layout: 'full'</code></td></tr>
+    </tbody>
+  </table>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols" style="grid-template-columns:repeat(auto-fill,minmax(min(375px,100%),1fr))">
+      <div class="vr"><p class="colh" style="margin:0">640px and wider: the month, as it ships (cut down)</p>
+        <div class="cv wide" style="max-width:560px">
+          <div class="tbar"><button type="button" class="btn-o" tabindex="-1">Today</button><button type="button" class="btn-g" aria-label="Previous month" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button><button type="button" class="btn-g" aria-label="Next month" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button><h3>December 2026</h3><span class="seg2" aria-hidden="true"><b>Month</b><span>Week</span><span>Agenda</span></span></div>
+          <div class="box"><div class="mgrid" data-month></div></div>
+        </div>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Narrower than 640px: compact, the same events</p>
+        <div class="ph"><div data-cal='{"sel":"2026-12-09"}'></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The breakpoint</b> is a viewport media query through the package's <code>useBreakpoint</code>, as the date fields' sheet, <code>Tabs</code>' menu and <code>DetailLayout</code> ask it (question 1). <code>compactBelow</code> takes a <code>BREAKPOINTS</code> name or a media query, as <code>Tabs</code>' <code>menuBelow</code> does; <code>'sm'</code> means "narrower than 640px", the date fields' own phone rule.</li>
+    <li><b>Crossing it keeps everything</b>: <code>date</code> is the chosen day in compact and "any day of the range" in full, so the reader lands on the week or month that holds the day they had chosen, and back. Focus inside the calendar returns to the active day of the new presentation; a focused event that is still drawn keeps focus.</li>
+    <li><b>The first frame</b>: on a server, and while hydrating, the view draws <code>full</code> and turns compact on mount if the viewport asks (<code>Tabs</code>' rule, <code>initial</code>), so the server markup and the hydrated markup agree. A phone sees the month for one frame. A caller who knows the device (a stored preference, its own breakpoint state) passes <code>layout="compact"</code> and gets no switch at all.</li>
+    <li><b><code>range-change</code></b> gains <code>layout</code>. In compact its <code>start</code> and <code>end</code> are the strip's week, which is what the dots need loaded; <code>view</code> in the payload stays the caller's view (question 2).</li>
+    <li><b><code>day-open</code></b> is not called in compact: Enter on a day chooses it and its list is right below. A caller who opens a day page from the grid does it from <code>update:date</code> there.</li>
+  </ul>
+</section>
+
+<!-- ======================= C5. KEYBOARD ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C5</p>
+    <h2>C5 — Keyboard and screen reader <span class="prop">approved</span></h2>
+    <p>The strip is one tab stop, as the month grid is. The arrows move focus inside the week and stop at its ends (the listbox rule, CLAUDE.md "Keyboard ends"); a week turns with the page keys or the toolbar.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key or role</th><th>What happens or is read</th></tr></thead>
+    <tbody>
+      <tr><td>Tab order</td><td>Tab</td><td>Today, Previous week, Next week, the strip (one stop: the chosen day), the chosen day's events in list order, then out of the view.</td></tr>
+      <tr><td>Strip</td><td>ArrowLeft, ArrowRight</td><td>Focus a day back or on in the reading direction; at Monday or Sunday (the week's ends) nothing moves. Choosing is separate.</td></tr>
+      <tr><td>Strip</td><td>Home, End</td><td>Focus the week's first or last day.</td></tr>
+      <tr><td>Strip</td><td>Enter, Space</td><td>Choose the focused day: <code>update:date</code>, the day's <code>aria-pressed</code> turns true, the list below redraws. Focus stays on the day.</td></tr>
+      <tr><td>Strip</td><td>PageUp, PageDown</td><td>The week before or after, choosing the same weekday; focus follows it. As the Previous and Next buttons.</td></tr>
+      <tr><td>Strip</td><td>an arrow, Home or End with Alt, Ctrl or Meta</td><td>Left to the browser, as in the month grid.</td></tr>
+      <tr><td>Event row</td><td>Enter, Space; Escape</td><td><code>event-open</code> with the caller's event. Escape returns focus to the chosen day in the strip, as Escape on an event returns to its day in the grid.</td></tr>
+      <tr><td>Toolbar</td><td>Today, Previous week, Next week</td><td>Today chooses today; the other two move a week and choose the same weekday.</td></tr>
+      <tr><td>Strip</td><td>role and name</td><td><code>role="group"</code> named by the week's title as the week view writes it, "7 – 13 December 2026".</td></tr>
+      <tr><td>Strip day</td><td>role and name</td><td>A <code>button</code> with <code>aria-pressed</code>, named by the view's <code>dayName</code>: "Wednesday 9 December 2026, today, events: 5"; "Monday 7 December 2026, 1 event"; today carries <code>aria-current="date"</code>. The dots are <code>aria-hidden</code>.</td></tr>
+      <tr><td>Day list</td><td>role and name</td><td>A heading one level below <code>titleAs</code>, "Thursday 10 December" (and "Today" on today), then an <code>ol</code> of buttons named as C3 says. Empty: the empty state's title and "There are no events on Thursday 10 December."</td></tr>
+      <tr><td>Announcements</td><td>polite status line</td><td>The view's existing line repeats the week's title when the week changes. Choosing a day announces nothing more: the pressed state is read on the button, and the heading follows in reading order.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C6. CONTRAST ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C6</p>
+    <h2>C6 — Contrast, every pairing the compact presentation draws</h2>
+    <p>Computed for this page with <code>contrast.ts</code>, the gate's pair path for text (ink on its share of the ground) and its indicator path for marks. House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark (dark is the worse of the two preludes; they agree here). Text is held to 4.5:1, a mark to 3:1.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Figures (house order)</th><th>Worst</th><th>Contract</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on <code>--card</code></td><td>day number, row title, day heading</td><td>19.79 17.17 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>weekday, row time, empty text</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>chosen day's number</td><td>9.34 9.63 9.65 6.23 5.79 6.05</td><td>5.79</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--card</code></td><td>hovered day's number, hovered row's title</td><td>18.96 15.79 17.07 13.13 16.72 13.55</td><td>13.13</td><td>existing pair (the calendar's hovered row)</td></tr>
+      <tr><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--card</code></td><td>hovered day's weekday, hovered row's time</td><td>4.53 6.36 5.37 6.70 5.33 7.07</td><td>4.53 (0.03 to spare)</td><td>existing pair (a table row's)</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the Today badge on the heading</td><td>18.16 14.49 16.31 12.18 15.96 12.58</td><td>12.18</td><td>existing pair (neutral tone)</td></tr>
+      <tr><td><code>--foreground</code> on <code>--background</code></td><td>toolbar title, buttons</td><td>19.79 18.96 17.80 15.29 17.39 15.95</td><td>15.29</td><td>existing pair</td></tr>
+      <tr><td>tone on its 10% wash over <code>--card</code></td><td>a status badge in the slot: info, success, warning, danger</td><td>info 7.89 9.80 8.21 5.50 5.03 6.36 · success 6.70 9.84 6.70 9.09 6.70 9.33 · warning 6.94 8.89 6.96 8.25 6.96 8.54 · danger 4.63 5.49 5.58 5.09 4.87 5.88</td><td>4.63</td><td>existing pairs</td></tr>
+      <tr><td>danger badge on a hovered row (10% <code>--destructive</code> over 50% <code>--muted</code> over <code>--card</code>)</td><td>a caller's danger status under the pointer</td><td>4.43 5.02 5.33 4.70 4.68 5.45</td><td class="u">4.43, under 4.5</td><td>no spelling: a wash over a wash. The same as the stat tile's and the table's, so it travels with the destructive-hover decision. Info, success and warning clear (4.83 at worst).</td></tr>
+      <tr><td>dot <code>--muted-foreground</code>, <code>--info</code>, <code>--success</code>, <code>--warning</code>, <code>--destructive</code> against <code>--card</code></td><td>strip dots, row dots</td><td>neutral 4.74 6.93 5.60 7.20 5.54 7.61 · info 9.34 12.11 9.65 6.46 5.79 7.51 · success 5.48 9.32 5.48 8.71 5.48 8.93 · warning 5.02 9.61 5.02 8.98 5.02 9.21 · danger 4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.74</td><td>existing indicators</td></tr>
+      <tr><td>the same dots against 50% <code>--muted</code> over <code>--card</code></td><td>dots on a hovered day or row</td><td>neutral 4.54 · info 5.57 · success 5.25 · warning 4.81 · danger 4.70 (worst of six each)</td><td>4.54</td><td>no spelling (an indicator's ground is a bare role); measured by hand, all clear</td></tr>
+      <tr><td><code>--primary</code> against <code>--card</code></td><td>the chosen day's filled circle</td><td>9.34 12.11 9.65 6.46 5.79 7.51</td><td>5.79</td><td>existing indicator</td></tr>
+      <tr><td><code>--brand-alt</code> against <code>--card</code> (light), <code>--brand-alt-light</code> (dark)</td><td>today's ring; and, under question 5 B, the ring outside a chosen today</td><td>3.04 7.91 5.69 7.80 6.08 7.28</td><td>3.04 (kingfisher light)</td><td>existing indicators (the <code>--popover</code> entries, whose site names a card; the strip is a new site)</td></tr>
+      <tr><td><code>--brand-alt</code> / <code>-light</code> against <code>--primary</code></td><td>today's ring on a chosen today, question 5 A only</td><td>3.08 1.53 1.70 1.21 1.05 1.03</td><td class="u">1.03, under 3</td><td>existing, recorded and parked with the owner (the date panel). Not drawn under B.</td></tr>
+      <tr><td><code>--ring</code> against <code>--card</code></td><td>a strip day's inset focus ring at rest</td><td>9.34 12.11 9.65 6.46 3.28 7.51</td><td>3.28</td><td>existing indicator</td></tr>
+      <tr><td><code>--ring</code> on 50% <code>--muted</code> over <code>--card</code></td><td>the inset ring on a hovered day</td><td>8.95 11.14 9.25 6.02 3.15 6.97</td><td>3.15</td><td>existing indicator (the flush card's ring, spelled the wash as the ink)</td></tr>
+      <tr><td><code>--ring</code> against <code>--background</code> / <code>--card</code></td><td>a row's outset ring</td><td>9.34 13.38 9.65 7.00 3.28 8.21</td><td>3.28</td><td>existing indicators</td></tr>
+      <tr><td><code>--border</code> against <code>--card</code></td><td>the rule under the strip</td><td>1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>existing, recorded and unenforced: a row rule, decoration; nothing depends on it</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No new contract entry is needed</b> under the recommendations: every pairing is an existing entry, and the strip and the list are new sites to name in them. <b>Under its floor</b>: the rule under the strip (recorded, as every row rule); a caller's danger badge on a hovered row, 4.43 in kingfisher light (a wash over a wash, the known destructive-hover case); and today's ring on a chosen today, 1.03 to 3.08, only if question 5 is answered A. The weekday on a hovered day clears by 0.03 in kingfisher light. A consumer's <code>{ wash, ink }</code> tone is the consumer's to measure, as for the badge.</p>
+</section>
+
+<!-- ======================= C7. API ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 12 · CalendarView · C7</p>
+    <h2>C7 — The API, in both packages <span class="prop">approved</span></h2>
+    <p>Additions to <code>CalendarView</code> only. React takes the same names under the fixed translation.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>layout</code></td><td><code>layout</code></td><td><code>'auto' | 'full' | 'compact'</code>, <code>'auto'</code></td><td>C4's table. <code>'full'</code> is today's behaviour exactly.</td></tr>
+      <tr><td><code>compactBelow</code></td><td><code>compactBelow</code></td><td><code>BreakpointName | string</code>, <code>'sm'</code></td><td>With <code>'auto'</code>, the breakpoint below which the view is compact: a name means "narrower than it", a string starting with <code>(</code> is a media query, as <code>Tabs</code>' <code>menuBelow</code>.</td></tr>
+      <tr><td><code>v-model:date</code> (existing)</td><td><code>date</code>, <code>onDateChange</code>, <code>defaultDate</code> (existing)</td><td><code>string</code> ('YYYY-MM-DD')</td><td>In compact, the chosen day, emitted on Enter, Space or a press on a day, on Today, and on the week keys and buttons. A page keeps it in its address. In full, as today.</td></tr>
+      <tr><td><code>range-change</code> (existing)</td><td><code>onRangeChange</code> (existing)</td><td><code>CalendarRange</code> + <code>layout: 'full' | 'compact'</code></td><td>Also on every layout change. In compact, <code>start</code> and <code>end</code> are the strip's week.</td></tr>
+      <tr><td>slot <code>event-status</code> (existing)</td><td><code>eventStatus</code> (existing)</td><td><code>{ event }</code></td><td>Drawn at the end of a compact row too, inside its button, as in the agenda. No new slot (question 9).</td></tr>
+      <tr><td><code>event-open</code>, <code>update:view</code>, <code>day-open</code></td><td><code>onEventOpen</code>, <code>onViewChange</code>, <code>onDayOpen</code></td><td>—</td><td><code>event-open</code> as today. <code>update:view</code> and <code>day-open</code> are never emitted in compact.</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Slots</b>: the root gains <code>data-layout="full|compact"</code> beside <code>data-view</code>; new <code>data-slot</code>s <code>calendar-view-strip</code>, <code>calendar-view-strip-day</code> (with <code>data-day</code>, <code>data-today</code>), <code>calendar-view-strip-dot</code>, <code>calendar-view-day-list</code>; a row is <code>calendar-view-event</code> with <code>data-kind="day"</code>. <code>control-size.css</code> names the strip day and <code>[data-kind='day']</code> for the touch size (C1).</li>
+    <li><b>Core</b>: <code>calendarDayPieces(day, events, timeZone)</code> returns the events that touch a day with each piece's start and end on that day and whether it is continued or goes on; the compact list draws from it, and (question 7) the agenda too. <code>calendarEventTime</code> gains the piece form that writes 00:00 and 24:00.</li>
+    <li><b>Labels</b> (<code>CALENDAR_VIEW_LABELS</code>): one new key, <code>calendarViewEmptyDay</code>, "There are no events on {day}." Everything else is existing: <code>calendarViewPreviousWeek</code>, <code>calendarViewNextWeek</code>, <code>calendarViewToday</code>, <code>calendarViewEvent</code>, <code>calendarViewEvents</code>, <code>calendarViewSpan</code>, <code>calendarViewContinued</code>, <code>calendarViewEmptyTitle</code>, <code>calendarViewTodayLabel</code>. The catalogues gain the one key in German and Polish.</li>
+    <li><b>Class strings</b> (<code>calendarClasses.ts</code>, restated in React): <code>CALENDAR_STRIP</code>, <code>CALENDAR_STRIP_DAY</code>, <code>_WEEKDAY</code>, <code>_NUMBER</code>, <code>_NUMBER_CHOSEN</code>, <code>_NUMBER_CHOSEN_TODAY</code>, <code>_DOTS</code>, <code>CALENDAR_DAY_LIST</code>, <code>CALENDAR_DAY_ROW</code>, as the CSS comments of this page spell them. The inset ring makes the strip day an eleventh declaration of the tenth kind in CLAUDE.md's count; the row takes the outset recipe.</li>
+    <li><b>Server rendering</b>: unchanged promise. The door is in <code>DOORS_COVERED</code>; the server and hydration draw <code>full</code> unless <code>layout="compact"</code> is given, which renders compact on the server too.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>How the family decides.</b> <i>Decided:</i> A, <code>layout</code> (<code>'auto'</code> by default) and <code>compactBelow</code>, a viewport media query through <code>useBreakpoint</code>, full on the first frame, as the date fields, <code>Tabs</code> and <code>DetailLayout</code> decide; <code>layout="compact"</code> covers a narrow column on a desktop. <i>Not chosen:</i> B a container query, because CSS cannot swap a tab structure, so both presentations would be in the markup or a resize observer would decide after mount anyway; C only an explicit <code>layout</code>, because every caller would keep its own breakpoint state.</li>
+    <li><b>The chosen day.</b> <i>Decided:</i> A, the existing <code>date</code> model: the chosen day in compact, any day of the range in full; <code>range-change</code> gains <code>layout</code> and reports the strip's week. One value for a page to keep in its address, and crossing the breakpoint lands on the day the reader had. <i>Not chosen:</i> B, a new <code>v-model:day</code> beside <code>date</code>, because a page would keep two values in step.</li>
+    <li><b>The strip's semantics and keys.</b> <i>Decided:</i> A, <code>aria-pressed</code> buttons in one roving tab stop; the arrows move focus and stop at the week's ends, Enter or Space chooses, PageUp and PageDown turn the week on the same weekday. <i>Not chosen:</i> B a tab list, because each arrow would choose and rewrite the address; C a radio group, because it wraps from Sunday to Monday of the same week.</li>
+    <li><b>The chosen day's look.</b> <i>Decided:</i> B, only the number's circle filled; the weekday, the dots and the focus ring stay on the card, so the day's tones stay readable and no ring is drawn on <code>--primary</code>. <i>Not chosen:</i> A, the whole day filled, because its dots would turn <code>--primary-foreground</code> and lose their tones.</li>
+    <li><b>Chosen and today.</b> <i>Decided:</i> B, today's ring as an outline 2px outside the circle, on the card, 3.04 at worst. It costs one look the date panel does not have; the panel's parked decision can take the same answer later. <i>Not chosen:</i> A, the date panel's ring on the fill, because it reads 1.03 to 3.08.</li>
+    <li><b>The dots.</b> <i>Decided:</i> A, one per event, up to three, in list order, each in its tone; the count is in the day's name. <i>Not chosen:</i> B one per distinct tone and C a single dot, because on a phone the number of things on a day is the first question.</li>
+    <li><b>Which events a day lists, and their times, here and in the agenda.</b> <i>Decided:</i> every event that touches the day, split at midnight as the week splits it, all-day first, then by the piece's start, in one core helper (<code>calendarDayPieces</code>) that the agenda takes in the same change. A piece from an earlier day starts at 00:00, one that goes on ends at 24:00, and "All day" stays the all-day word. <b>Controller's ruling, the owner may change it:</b> the agenda must not print a multi-day event's overall start and end times on every day (today it prints "14:00–11:00" on each); the first day prints the start, the last day the end, and a middle day says the event runs all day. The page's pieces meet the first two (14:00–24:00 on the first day, 00:00–11:00 on the last); on a middle day the page draws 00:00–24:00, and whether that reads as "runs all day" or a middle day takes a word of its own is the one point the implementing slice settles with the owner. <i>Not chosen:</i> the agenda's overall times on every day, because they are wrong on all but the first and the last.</li>
+    <li><b>The row.</b> <i>Decided:</i> B for the compact list only, two lines, the title over the time, about 210px for the title at 375px; the agenda keeps its row. <i>Not chosen:</i> A, the agenda's row as it ships (a 96px time column), because about 105px is left for the title beside a status.</li>
+    <li><b>The "same event slot".</b> <i>Decided:</i> A, the compact row takes the existing <code>event-status</code> slot inside its button, as the agenda row does; no new slot. <i>Not chosen:</i> B, a new slot that replaces the whole row in every view, because a slot could not change the row button's name and anything interactive in it would sit inside a button.</li>
+    <li><b>The title.</b> <i>Decided:</i> A, the chosen day's month and year, "December 2026"; the strip shows the dates, and the status line still reads the week's title when the week changes. <i>Not chosen:</i> B, the strip's week as the week view writes it, because it wraps under the buttons for a week across two months.</li>
+  </ol>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 12 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li>Swiping between weeks or days. A gesture is a second way to do what the buttons and keys do; it can follow if asked, with its own decision on how it stays off the page's own scroll.</li>
+    <li>A phone presentation of the month or of the hour grid, and a <code>view="day"</code> at desktop widths.</li>
+    <li>Creating, moving or resizing events, in any presentation (the family is read-only).</li>
+    <li>Loading and error states: the family has none today; a caller draws them round the view.</li>
+    <li>A <code>min</code> or <code>max</code>, or unavailable days.</li>
+    <li>Moving the date panel's parked today-on-selected ring: question 5 decides the strip only.</li>
+    <li>Week numbers inside the strip: "Week 50" stands beside the title with <code>weekNumbers</code>, as in the week view.</li>
+    <li>Any change to the month, week or agenda at full width, except the agenda's times (question 7).</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  var TODAY='2026-12-09';
+  // Each day's pieces, in list order: all-day first, then by the piece's start on that day.
+  // [time, title, tone, status, name extra]
+  var RESPRAY='Frame respray #1038', RSPAN='8 December to 10 December';
+  var SOAK='Hub bearing soak test', SSPAN='10 December to 11 December';
+  var STOCK='Stocktake';
+  var DAYS={
+    '2026-12-07':[['09:00–10:30','Service, Mara Linden','success','Done']],
+    '2026-12-08':[['09:30–10:00','Puncture repair, walk-in','neutral',''],['14:00–24:00',RESPRAY,'info','In the paint booth',RSPAN]],
+    '2026-12-09':[['00:00–24:00',RESPRAY,'info','In the paint booth',RSPAN+', continued'],['08:30–09:30','Service, Jan Vogt','success','Done'],['11:30–13:00','Wheel build #1042','info','On the bench'],['12:00–13:30','Fitting, Ida Roth','neutral',''],['16:30','Pick-up #1042','neutral','']],
+    '2026-12-10':[['00:00–11:00',RESPRAY,'info','In the paint booth',RSPAN+', continued'],['10:00–11:00','Brake bleed #1045','warning','Waiting for parts'],['22:00–24:00',SOAK,'neutral','',SSPAN]],
+    '2026-12-11':[['All day','Supplier visit','info',''],['00:00–02:00',SOAK,'neutral','',SSPAN+', continued']],
+    '2026-12-12':[['All day',STOCK,'warning','','12 December to 13 December']],
+    '2026-12-13':[['All day',STOCK,'warning','','12 December to 13 December, continued']],
+    '2026-12-29':[['10:00–11:00','Service, Lena Hart','success','']],
+    '2026-12-31':[['All day','Workshop closed','neutral','']],
+    '2027-01-01':[['All day','Workshop closed','neutral','']],
+    '2027-01-02':[['09:00–12:00','Stock delivery','info',''],['14:00–15:00','Fitting, Ole Brandt','neutral','']]
+  };
+  function D(s){return new Date(s+'T00:00:00Z')}
+  function iso(d){return d.toISOString().slice(0,10)}
+  function add(s,n){var d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+  var NAME=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  var HEAD=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+  var MONTH=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+  var WD=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'});
+  function weekOf(s){var d=D(s);return add(s,-((d.getUTCDay()+6)%7))}
+  function dayName(day){
+    var n=[NAME.format(D(day))], ev=DAYS[day]||[];
+    if(day===TODAY)n.push('today');
+    if(ev.length)n.push(ev.length===1?'1 event':'events: '+ev.length);
+    return n.join(', ');
+  }
+  function dayBtn(day,o){
+    o=o||{};
+    var ev=o.ev||DAYS[day]||[], cls=['sd'];
+    if(day===TODAY)cls.push('tdy');
+    if(o.sel===day)cls.push('sel');
+    if(o.hov===day||o.hovAll)cls.push('hov');
+    if(o.foc===day||o.focAll)cls.push('foc');
+    if(o.fill==='A')cls.push('fillA');
+    if(o.ringA)cls.push('ringA');
+    var dots=ev.slice(0,3).map(function(e){return '<i class="t-'+e[2]+'" data-new></i>'}).join('');
+    return '<button type="button" class="'+cls.join(' ')+'" tabindex="-1" aria-pressed="'+(o.sel===day)+'" aria-label="'+(o.label||dayName(day))+'"'+(day===TODAY?' aria-current="date"':'')+'><span class="wd" aria-hidden="true">'+WD.format(D(day))+'</span><span class="nm" aria-hidden="true">'+Number(day.slice(8))+'</span><span class="dots" aria-hidden="true">'+dots+'</span></button>';
+  }
+  function strip(o){
+    var start=o.week||weekOf(o.sel||TODAY), h='';
+    for(var i=0;i<7;i++){
+      var day=add(start,i);
+      if(o.only&&o.only.indexOf(day)===-1)continue;
+      h+=dayBtn(day,o);
+    }
+    return h;
+  }
+  function list(o){
+    var day=o.day, ev=DAYS[day]||[];
+    var h='<div class="dl" data-new><p class="dh4" role="heading" aria-level="3">'+HEAD.format(D(day))+(day===TODAY?' <span class="bdg neutral">Today</span>':'')+'</p>';
+    if(!ev.length){
+      return h+'<div class="emp"><b>Nothing planned</b><span>There are no events on '+HEAD.format(D(day))+'.</span></div></div>';
+    }
+    h+='<ol>';
+    ev.forEach(function(e,i){
+      var nm=[e[0],e[1]];if(e[4])nm.push(e[4]);if(e[3])nm.push(e[3]);
+      var cls='ev'+(o.hov===i?' hov':'')+(o.foc===i?' foc':'');
+      var tone=e[2], st=e[3]?'<span class="st"><span class="bdg '+(tone==='info'?'info':tone==='success'?'success':tone==='warning'?'warning':'neutral')+'">'+e[3]+'</span></span>':'';
+      h+='<li><button type="button" class="'+cls+'" tabindex="-1" aria-label="'+nm.join(', ')+'"><span class="dt" style="'+dotStyle(tone)+'"></span><span class="ti">'+e[1]+'</span><span class="tm">'+e[0]+'</span>'+st+'</button></li>';
+    });
+    return h+'</ol></div>';
+  }
+  function dotStyle(t){return t==='info'?'background:var(--info,var(--primary))':t==='success'?'background:var(--success)':t==='warning'?'background:var(--warning)':t==='danger'?'background:var(--destructive)':''}
+  function cal(o){
+    var sel=o.sel, start=weekOf(sel);
+    return '<div class="cv">'+
+      '<div class="tbar"><button type="button" class="btn-o" tabindex="-1">Today</button>'+
+      '<button type="button" class="btn-g" aria-label="Previous week" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button>'+
+      '<button type="button" class="btn-g" aria-label="Next week" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button>'+
+      '<h3 data-new>'+MONTH.format(D(sel))+'</h3></div>'+
+      '<div class="box"><div class="strip" role="group" aria-label="7 – 13 December 2026" data-new>'+strip({sel:sel})+'</div>'+list({day:sel})+'</div></div>';
+  }
+
+  // C2: one day in every state.
+  var STATES=[
+    ['rest, no events','2026-12-14',{ev:[]}],
+    ['one event','2026-12-07',{}],
+    ['two events','2026-12-08',{}],
+    ['three events','2026-12-10',{}],
+    ['five (three drawn)','2026-12-11',{ev:DAYS['2026-12-09']}],
+    ['hover','2026-12-10',{hovAll:true}],
+    ['focus-visible','2026-12-10',{focAll:true}],
+    ['today','2026-12-09',{}],
+    ['chosen','2026-12-10',{sel:'2026-12-10'}],
+    ['chosen, hover','2026-12-10',{sel:'2026-12-10',hovAll:true}],
+    ['chosen, focus','2026-12-10',{sel:'2026-12-10',focAll:true}],
+    ['chosen today (B)','2026-12-09',{sel:'2026-12-09'}],
+    ['chosen today, focus','2026-12-09',{sel:'2026-12-09',focAll:true}],
+    ['chosen today (A)','2026-12-09',{sel:'2026-12-09',ringA:true}]
+  ];
+  document.querySelectorAll('[data-states]').forEach(function(el){
+    el.innerHTML=STATES.map(function(s){
+      return '<div style="display:grid;gap:4px;justify-items:stretch;text-align:center">'+dayBtn(s[1],Object.assign({label:s[0]},s[2]))+'<span class="lab" style="margin:0;font-size:10.5px;line-height:1.25">'+s[0]+'</span></div>';
+    }).join('');
+    el.setAttribute('data-new','');
+  });
+  document.querySelectorAll('[data-strip]').forEach(function(el){
+    el.innerHTML=strip(JSON.parse(el.getAttribute('data-strip')));el.setAttribute('data-new','');
+    el.setAttribute('role','group');
+  });
+  document.querySelectorAll('[data-list]').forEach(function(el){
+    el.innerHTML=list(JSON.parse(el.getAttribute('data-list')));
+  });
+  document.querySelectorAll('[data-cal]').forEach(function(el){
+    el.innerHTML=cal(JSON.parse(el.getAttribute('data-cal')));
+  });
+  // C4: three weeks of the month, as the wide view draws them.
+  document.querySelectorAll('[data-month]').forEach(function(el){
+    var h='';for(var i=0;i<7;i++)h+='<span>'+WD.format(D(add('2026-11-30',i)))+'</span>';
+    for(var r=0;r<3;r++)for(var k=0;k<7;k++){
+      var day=add('2026-12-07',r*7+k), ev=(DAYS[day]||[]).slice(0,2);
+      h+='<div><b'+(day===TODAY?' class="t"':'')+'>'+Number(day.slice(8))+'</b>'+ev.map(function(e){return '<em style="'+(e[2]==='neutral'?'':'')+'"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;'+(dotStyle(e[2])||'background:var(--muted-foreground)')+'"></i>'+e[1]+'</em>'}).join('')+'</div>';
+    }
+    el.innerHTML=h;
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

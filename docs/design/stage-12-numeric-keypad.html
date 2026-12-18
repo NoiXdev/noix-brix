@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, numeric keypad</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — an on-screen number pad (working name `NumericKeypad`) for
+   entry on a touch screen with no keyboard: a 3 x 4 grid of digit keys, a
+   backspace key and an OK key, driving a string of digits. Drawn alone, paired
+   with a text field, and paired with a `PinField` that only shows the value.
+
+   Every colour here is a role; no ramp rung is named. The shipped parts are
+   restated from their class strings at the theme's own radius:
+   `button/index.ts` (buttonVariants: the base string's focus ring on a
+   `--background` gap, `disabled:opacity-50`, the `outline` and `default`
+   variants); `button/busy.ts` (REASON_FADE for `outline` and `default`, the
+   look of a button disabled with a reason); `input/Input.vue` (the field);
+   `pin-field/PinField.vue` (BOX_READOUT, CONFIRM_MATCH, CONFIRM_MISMATCH);
+   `form-field/FormField.vue` and `label/Label.vue` (label, hint, error);
+   `card/Card.vue` (the card the kiosk screen is drawn on); and
+   `packages/tokens/src/control-size.css` (the touch rules for `input`,
+   `label` and the PinField box, 64 x 48 with a 28px digit).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover, focus
+   and the pressed key are drawn statically. No font is fetched: the page draws
+   in the token files' fallback stack where Figtree is not installed.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre.api{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.api{margin:var(--s3) 0 0;padding:12px 14px;border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.55;overflow-x:auto;max-width:100%}
+.flag{color:var(--destructive);font-weight:700}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:28px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start;justify-items:start}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1` ----------------- */
+.cd{display:grid;gap:14px;justify-items:center;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:20px 22px}
+.cd h3{font-size:18px;text-align:center}
+.cd .sub{font-size:14px;color:var(--muted-foreground);text-align:center;max-width:30ch}
+.touch .cd h3{font-size:22px}
+.touch .cd .sub{font-size:18px}
+
+/* ======================= THE PAD =========================================== */
+/* NEW: the group. `grid grid-cols-3 gap-3`, every column at least 64px; it takes
+   the width it is given and the keys share it. */
+.kp{display:grid;grid-template-columns:repeat(3,minmax(64px,1fr));gap:12px;width:216px}
+.kp.wide{width:288px}
+/* A key is drawn with buttonVariants({ variant: 'outline' }) and a slot of its own,
+   `numeric-keypad-key`: `rounded-lg border border-border bg-background … dark:bg-input/30
+   dark:border-input`, focus ring on the `--background` gap, `disabled:opacity-50`.
+   NEW for the pad: the 64px height and the 24px tabular digit, `select-none`, `touch-manipulation`. */
+.key{display:grid;place-items:center;height:64px;min-width:64px;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);color:var(--foreground);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1;user-select:none;cursor:pointer}
+.dark .key{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.key svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* outline: `hover:bg-muted hover:text-foreground dark:hover:bg-input/50` (a pointer, never a finger) */
+.key.hov{background:var(--muted)}
+.dark .key.hov{background:color-mix(in oklab,var(--input) 50%,transparent)}
+/* NEW: pressed, `data-pressed`: the key inverts, `bg-foreground text-background border-foreground`,
+   and settles 2% smaller (no movement under reduced motion; the colour stays). */
+.key.prs,.dark .key.prs{background:var(--foreground);color:var(--background);border-color:var(--foreground);transform:scale(.98)}
+/* the recipe: `focus-visible:ring-2 ring-ring ring-offset-2 ring-offset-background` */
+.key.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* OK: buttonVariants({ variant: 'default' }), `bg-primary text-primary-foreground`, the word at 18px */
+.key.ok,.dark .key.ok{background:var(--primary);border-color:transparent;color:var(--primary-foreground);font-size:18px;font-weight:600}
+.key.ok.prs,.dark .key.ok.prs{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+/* OK below the minimum: aria-disabled with a reason, REASON_FADE.default:
+   `bg-primary/50 text-primary-foreground/50 cursor-not-allowed`; focusable, its ring whole */
+.key.ok.rsn,.dark .key.ok.rsn{background:color-mix(in oklab,var(--primary) 50%,transparent);color:color-mix(in oklab,var(--primary-foreground) 50%,transparent);cursor:not-allowed}
+/* the whole pad disabled: the recipe's opacity-50, every key */
+.kp.dis .key{opacity:.5;cursor:not-allowed}
+/* busy: keys at full strength, `aria-disabled`; OK carries the shipped Spinner before its word */
+.key.ok .spin{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
+.key.ok.busy{display:flex;align-items:center;justify-content:center;font-size:16px}
+/* the action slot: whatever the caller puts in OK's cell, here a default Button filling it */
+.key.act{font-size:16px}
+
+/* Alternative B for decision 1: filled `bg-muted`, no edge */
+.kp.b .key:not(.ok){background:var(--muted);border-color:transparent}
+.kp.b .key.prs:not(.ok){background:var(--foreground)}
+/* Press alternatives for decision 2 */
+.key.prsM,.dark .key.prsM{background:var(--muted);transform:scale(.96)}
+.key.prsW,.dark .key.prsW{background:color-mix(in oklab,var(--primary) 10%,var(--background));border-color:var(--primary)}
+.dark .key.prsW{background:color-mix(in oklab,var(--primary) 10%,var(--background))}
+
+/* ---- the touch control size: NEW rules in control-size.css ---- */
+/* [data-slot='numeric-keypad'] gap 1rem; [data-slot='numeric-keypad-key'] min-height 4.5rem,
+   min-width 4.5rem, font-size 1.75rem, radius 0.75rem; the OK word and an action at 1.25rem */
+.touch .kp{gap:16px;width:248px}
+.touch .kp.wide{width:320px}
+.touch .key{height:72px;min-width:72px;border-radius:12px;font-size:28px}
+.touch .key svg{width:30px;height:30px}
+.touch .key.ok,.touch .key.act{font-size:20px}
+
+/* ======================= FORM FIELD ========================================= */
+.ff{display:grid;gap:6px;min-width:0;justify-items:start}
+.ff>.fl{font-size:14px;line-height:1;font-weight:500;color:var(--foreground)}
+.ff>.fh{font-size:12px;color:var(--muted-foreground)}
+.ff>.fe{font-size:14px;color:var(--destructive)}
+.touch .ff>.fl{font-size:18px}
+.touch .ff>.fh{font-size:14px}
+.touch .ff>.fe{font-size:18px}
+/* Input: `h-8 rounded-lg border border-muted-foreground bg-transparent px-2.5 text-base md:text-sm
+   dark:bg-input/30`, focus ring and invalid edge as the recipe */
+.in{display:flex;align-items:center;height:32px;width:216px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px;color:var(--foreground);font-variant-numeric:tabular-nums}
+.dark .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.in .ph{color:var(--muted-foreground)}
+.in .caret{display:inline-block;width:1px;height:16px;margin-left:1px;background:var(--foreground)}
+.in.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.in.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .in.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.touch .in{height:48px;width:248px;padding:0 16px;border-radius:12px;font-size:18px}
+.touch .in .caret{height:22px}
+
+/* ======================= PIN READOUT ======================================== */
+/* PinField, interactive=false: the group `flex gap-2`; BOX_READOUT `h-[46px] w-10 rounded-lg border
+   border-input bg-muted text-foreground grid place-items-center text-lg font-semibold tabular-nums` */
+.pin{display:flex;gap:8px}
+.pb{display:grid;place-items:center;height:46px;width:40px;border:1px solid var(--input);border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.pin.dis .pb{opacity:.5}
+/* control-size.css: a PinField box 64 x 48, the digit at 1.75rem, radius 0.75rem */
+.touch .pb{width:64px;height:48px;font-size:28px;border-radius:12px}
+/* CONFIRM_MATCH `text-success-on-wash flex items-center gap-1.5 text-sm`; CONFIRM_MISMATCH
+   `text-destructive text-sm` */
+.ok-line{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--success-on-wash)}
+.ok-line svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bad-line{font-size:14px;color:var(--destructive)}
+.hint-line{font-size:14px;color:var(--muted-foreground)}
+.touch .ok-line,.touch .bad-line,.touch .hint-line{font-size:18px}
+.touch .ok-line svg{width:20px;height:20px}
+.line-slot{min-height:21px;display:grid;place-items:center}
+.touch .line-slot{min-height:27px}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:20px}
+.stepn{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.live{font-size:12px;color:var(--muted-foreground);font-style:italic}
+.spin{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.flash{font-size:12px;color:var(--muted-foreground)}
+.kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:18px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-6 6M11 9l6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — numeric keypad</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a <code>NumericKeypad</code> family in both packages; keys drawn as the shipped outline button (1A); a press that inverts the key (2a); 64px keys, 72px with a 28px digit at the touch size; backspace bottom left with no repeat; one tab stop with arrows that clamp; hardware keys forwarded from the window while mounted; OK <code>aria-disabled</code> with a reason below the minimum and replaced whole by the <code>action</code> slot; a polite count of digits, never the digit; the choose-and-repeat flow as a documented composition. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: A <code>NumericKeypad</code> family in both packages, next to <code>PinField</code>: an on-screen number pad for a touch screen with no keyboard. Twelve keys in a 3 x 4 grid, 1 to 9, then backspace, 0 and OK. It drives one string of digits (<code>v-model</code>), stops taking digits at <code>maxLength</code>, keeps OK unavailable until <code>minLength</code> is reached, and emits <code>submit</code> with the digits on OK. Every key is at least 64px square; a pressed key gives feedback that a finger cannot miss; and while the pad is on the page, digits from a hardware keyboard or a separate number pad are forwarded to it, so the same screen works with a key-entry device attached.</p>
+<p class="lede">The pad has no display of its own. It is drawn three ways: alone; paired with a text field, which shows the value; and paired with a <code>PinField</code> with <code>interactive="false"</code>, which shows the value as filled boxes, masked or not. The last includes a choose-and-repeat flow for setting a new PIN. The keys are drawn with the shipped button recipe (<code>outline</code> for the digits and backspace, <code>default</code> for OK), so the focus ring, the disabled fade and the look of a button disabled with a reason are the system's own. What is new is the grid, the key size, the pressed look and the touch rule.</p>
+<p class="lede">The demo world: a mechanic signs in at the workshop bench with a four-digit PIN, a new mechanic chooses one, and the bench screen opens a repair job by its number (#1042). Figures for existing pairings are the contract's own; figures for the pairings that would be new were computed for this page with <code>packages/tokens/src/contrast.ts</code> over the pairing's own ground, on the gate's pair path for text and its indicator path for shapes, in all three themes and both dark preludes (the two preludes agree in every row).</p>
+<p class="toc"><a class="lk" href="#k1">K1 The pad alone</a><a class="lk" href="#k2">K2 With a field</a><a class="lk" href="#k3">K3 With a PIN field</a><a class="lk" href="#k4">K4 Choose and repeat a PIN</a><a class="lk" href="#k5">K5 Keyboard and screen reader</a><a class="lk" href="#k6">K6 Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions for the owner</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= K1. THE PAD ======================= -->
+<section class="sec" id="k1">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K1</p>
+    <h2>K1 — The pad alone, in every state <span class="prop">approved</span></h2>
+    <p>The phone layout: 1 2 3 on top, 0 below 8, as on a payment terminal and a phone's passcode screen. Backspace sits left of 0 and OK right of it. The pad takes the width it is given, at least 64px a column.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">The normal control size · 64px keys, a 24px digit, a 12px gap</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Empty <span>· OK unavailable</span></p>
+        <div data-kp='{"ok":"rsn"}'></div>
+        <p class="lab">OK is <code>aria-disabled</code> with a reason, "Enter at least 4 digits", drawn as a button disabled with a reason is (REASON_FADE): half its fill and ink, its ring whole, still reachable.</p>
+      </div>
+      <div class="vr"><p class="colh">Hover <span>· a pointer on 5</span></p>
+        <div data-kp='{"keys":{"5":"hov"},"ok":"rsn"}'></div>
+        <p class="lab">The outline button's hover, <code>--muted</code> (an <code>--input</code> wash in dark). A finger never draws it.</p>
+      </div>
+      <div class="vr"><p class="colh">Pressed <span>· a finger on 7</span></p>
+        <div data-kp='{"keys":{"7":"prs"},"ok":"rsn"}'></div>
+        <p class="lab">NEW: the key inverts, <code>--background</code> on <code>--foreground</code>, for as long as it is held and for at least 120ms after a tap, so a quick tap still shows. A forwarded hardware key flashes its key the same way.</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus <span>· on 8</span></p>
+        <div data-kp='{"keys":{"8":"foc"},"ok":"rsn"}'></div>
+        <p class="lab">The recipe's outset ring on its gap. The 12px gap between keys leaves the 4px the ring and its gap need.</p>
+      </div>
+      <div class="vr"><p class="colh">Enough digits <span>· OK available</span></p>
+        <div data-kp='{"ok":"on"}'></div>
+        <p class="lab">The <code>default</code> button: <code>--primary-foreground</code> on <code>--primary</code>. The word is the label contract's, "OK", or the caller's.</p>
+      </div>
+      <div class="vr"><p class="colh">OK pressed</p>
+        <div data-kp='{"ok":"prs"}'></div>
+        <p class="lab">The same inversion as a digit, so every key presses alike.</p>
+      </div>
+      <div class="vr"><p class="colh">Busy <span>· the caller is checking the PIN</span></p>
+        <div data-kp='{"ok":"busy"}'></div>
+        <p class="lab"><code>busy</code>: OK draws the shipped Spinner; every key is <code>aria-disabled</code> at full strength and takes nothing, nor does a forwarded key. Busy is working, not unavailable (the recipe's named exception).</p>
+      </div>
+      <div class="vr"><p class="colh">Disabled</p>
+        <div data-kp='{"dis":true,"ok":"on"}'></div>
+        <p class="lab">The recipe's <code>opacity-50</code> on every key, natively disabled, out of the tab order; forwarding stops.</p>
+      </div>
+      <div class="vr"><p class="colh">An action in OK's place <span>· the <code>action</code> slot</span></p>
+        <div data-kp='{"ok":"act","act":"Start"}'></div>
+        <p class="lab">The caller's own control fills the cell, here a <code>Button</code> worded "Start". The pad then draws no OK, emits no <code>submit</code>, and Enter is the caller's (decision 7).</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">The touch control size · 72px keys, a 28px digit, a 16px gap, a 12px radius</p>
+    <div class="cols">
+      <div class="vr touch"><p class="colh">At rest, OK available</p>
+        <div data-kp='{"ok":"on"}'></div>
+      </div>
+      <div class="vr touch"><p class="colh">Pressed <span>· 0</span></p>
+        <div data-kp='{"keys":{"0":"prs"},"ok":"rsn"}'></div>
+      </div>
+      <div class="vr touch"><p class="colh">Keyboard focus <span>· on backspace</span></p>
+        <div data-kp='{"keys":{"bs":"foc"},"ok":"rsn"}'></div>
+        <p class="lab" data-new>Drawn by a class here; the component takes it from <code>data-brix-control-size</code>. Two NEW rules in <code>control-size.css</code>, on the slots <code>numeric-keypad</code> and <code>numeric-keypad-key</code>.</p>
+      </div>
+      <div class="vr touch"><p class="colh">A wider pad <span>· given 320px</span></p>
+        <div data-kp='{"ok":"on","wide":true}'></div>
+        <p class="lab">The keys share the width; the height stays 72px.</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">On a card</p>
+    <div class="cols">
+      <div class="vr"><div class="cd"><div data-kp='{"keys":{"3":"prs","6":"foc"},"ok":"rsn"}'></div></div>
+        <p class="lab">The ring's gap stays <code>--background</code> (the recipe's known deviation); in light the page and the card are one colour.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The keys are the button recipe, not new strings</b>: <code>buttonVariants({ variant: 'outline' })</code> for the ten digits and backspace, <code>buttonVariants({ variant: 'default' })</code> for OK, restated under a slot of the family's own (<code>numeric-keypad-key</code>) so the button's touch rule (48px) does not reach them and the pad's own (72px) does. The size, <code>h-16 min-w-16 text-2xl font-semibold tabular-nums select-none touch-manipulation</code>, is the pad's.</li>
+    <li><b>Pressed</b> is <code>data-pressed</code>, set on the pointer going down and cleared on its release or cancel, kept at least 120ms. <code>touch-manipulation</code> takes away the double-tap zoom delay, so two quick taps on 1 give "11".</li>
+    <li><b>Backspace</b> takes the last digit. Held, it does not repeat (decision 4).</li>
+    <li><b>Digits past <code>maxLength</code></b> are refused: the key still flashes pressed, the value does not change. Nothing else is drawn; the paired display shows it is full.</li>
+  </ul>
+</section>
+
+<!-- ======================= K2. WITH A FIELD ======================= -->
+<section class="sec" id="k2">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K2</p>
+    <h2>K2 — Paired with a text field <span class="prop">approved</span></h2>
+    <p>The field and the pad share one <code>v-model</code>. The field is the shipped <code>Input</code> with <code>inputmode="none"</code>, so a touch screen opens no on-screen keyboard of its own over the pad, while a hardware keyboard still types into the field directly. The pad never forwards a key whose target is a text field, so a digit is never entered twice.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Typing <span>· 2 digits, minimum 4</span></p>
+        <div class="ff"><span class="fl">Job number</span><div data-in='{"v":"10","foc":true}'></div><span class="fh">4 to 6 digits, on the job card.</span></div>
+        <div data-kp='{"keys":{"0":"prs"},"ok":"rsn","okw":"Open"}'></div>
+        <p class="lab">The field has focus (its ring), the pad took the tap. OK is worded "Open" by the caller (<code>labels</code>).</p>
+      </div>
+      <div class="vr"><p class="colh">Ready</p>
+        <div class="ff"><span class="fl">Job number</span><div data-in='{"v":"1042"}'></div><span class="fh">4 to 6 digits, on the job card.</span></div>
+        <div data-kp='{"ok":"on","okw":"Open"}'></div>
+      </div>
+      <div class="vr"><p class="colh">Refused by the caller</p>
+        <div class="ff"><span class="fl">Job number</span><div data-in='{"v":"1099","inv":true}'></div><span class="fe">No job 1099 on the bench.</span></div>
+        <div data-kp='{"ok":"on","okw":"Open"}'></div>
+        <p class="lab">The error is <code>FormField</code>'s; the field draws the invalid edge. The pad has no invalid state of its own.</p>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:26px">
+      <div class="vr touch"><p class="colh">At the touch size</p>
+        <div class="ff"><span class="fl">Job number</span><div data-in='{"v":"104","foc":true}'></div><span class="fh">4 to 6 digits, on the job card.</span></div>
+        <div data-kp='{"keys":{"4":"prs"},"ok":"rsn","okw":"Open"}'></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The pad appends</b>: a pad key adds at the end of the value and backspace takes the last digit, wherever the field's caret is. The field shows the result; editing in the middle is the hardware keyboard's.</li>
+    <li><b>No new link between the two parts</b>: they share a model, and the caller names the pad after the field (<code>aria-labelledby</code> with the field's label id), so a screen reader hears "Job number, Number pad, group".</li>
+    <li><b>Digits only</b>: the pad never writes anything but 0 to 9. A field that also takes letters is the caller's to validate.</li>
+  </ul>
+</section>
+
+<!-- ======================= K3. WITH A PIN FIELD ======================= -->
+<section class="sec" id="k3">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K3</p>
+    <h2>K3 — Paired with a PIN field that only shows the value <span class="prop">approved</span></h2>
+    <p><code>PinField interactive="false" masked</code>, as shipped: plain boxes on <code>--muted</code> that reflect the value, hidden from a screen reader, which is told "Digits entered: 2 of 4" instead. The PIN field's <code>length</code> and the pad's <code>maxLength</code> are the same number. Drawn on a card at the touch size, as a bench screen would show it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="steps">
+      <div class="vr touch"><p class="stepn">Entering</p>
+        <div class="cd"><h3>Sign in at the bench</h3><p class="sub">Enter your four-digit PIN.</p>
+          <div data-pin='{"len":4,"filled":2}'></div><div class="line-slot"></div>
+          <div data-kp='{"keys":{"9":"prs"},"ok":"rsn"}'></div></div>
+      </div>
+      <div class="vr touch"><p class="stepn">Whole</p>
+        <div class="cd"><h3>Sign in at the bench</h3><p class="sub">Enter your four-digit PIN.</p>
+          <div data-pin='{"len":4,"filled":4}'></div><div class="line-slot"></div>
+          <div data-kp='{"ok":"on","okw":"Sign in"}'></div></div>
+      </div>
+      <div class="vr touch"><p class="stepn">Checking</p>
+        <div class="cd"><h3>Sign in at the bench</h3><p class="sub">Enter your four-digit PIN.</p>
+          <div data-pin='{"len":4,"filled":4}'></div><div class="line-slot"></div>
+          <div data-kp='{"ok":"busy","okw":"Sign in"}'></div></div>
+      </div>
+      <div class="vr touch"><p class="stepn">Wrong PIN</p>
+        <div class="cd"><h3>Sign in at the bench</h3><p class="sub">Enter your four-digit PIN.</p>
+          <div data-pin='{"len":4,"filled":0}'></div><div class="line-slot"><span class="bad-line" role="alert">Wrong PIN. Try again.</span></div>
+          <div data-kp='{"ok":"rsn","okw":"Sign in"}'></div></div>
+        <p class="lab">The caller clears the value and shows its own message in <code>--destructive</code> (the PIN field's mismatch ink). The readout draws no invalid edge, as shipped.</p>
+      </div>
+      <div class="vr"><p class="stepn">Not masked, normal size</p>
+        <div class="cd"><h3>Shelf bin</h3><p class="sub">Scan or key the bin number.</p>
+          <div data-pin='{"len":4,"filled":3,"digits":"317","unmasked":true}'></div><div class="line-slot"></div>
+          <div data-kp='{"ok":"rsn","okw":"Find"}'></div></div>
+        <p class="lab">Unmasked, the readout's screen-reader text is the digits themselves, as shipped.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= K4. SET AND CONFIRM ======================= -->
+<section class="sec" id="k4">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K4</p>
+    <h2>K4 — Choosing a PIN and repeating it <span class="prop">approved</span></h2>
+    <p>A composition, documented on the family's docs page: one pad and one readout, used twice. The caller keeps the first PIN, clears the value, changes the title to "Repeat the PIN", and compares on the second OK. The wording below is the PIN field's own contract (<code>pinFieldRepeat</code>, <code>pinFieldMatch</code>, <code>pinFieldMismatch</code>), so the flow reads like <code>PinField confirm</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="steps">
+      <div class="vr touch"><p class="stepn">1 · Choose</p>
+        <div class="cd"><h3>Choose your PIN</h3><p class="sub">Four digits. You sign in with it at every bench.</p>
+          <div data-pin='{"len":4,"filled":4}'></div><div class="line-slot"></div>
+          <div data-kp='{"ok":"on","okw":"Next"}'></div></div>
+      </div>
+      <div class="vr touch"><p class="stepn">2 · Repeat</p>
+        <div class="cd"><h3>Repeat the PIN</h3><p class="sub">Enter the same four digits again.</p>
+          <div data-pin='{"len":4,"filled":1}'></div><div class="line-slot"></div>
+          <div data-kp='{"keys":{"5":"prs"},"ok":"rsn","okw":"Save"}'></div></div>
+        <p class="live" data-new>The caller moves focus to the title, so a screen reader hears "Repeat the PIN".</p>
+      </div>
+      <div class="vr touch"><p class="stepn">2 · Repeat, a different PIN</p>
+        <div class="cd"><h3>Repeat the PIN</h3><p class="sub">Enter the same four digits again.</p>
+          <div data-pin='{"len":4,"filled":0}'></div><div class="line-slot"><span class="bad-line" role="alert">The PINs do not match. Enter it again.</span></div>
+          <div data-kp='{"ok":"rsn","okw":"Save"}'></div></div>
+        <p class="lab">Cleared, the alert said once, still on the repeat step. A "Start over" link back to step 1 is the caller's.</p>
+      </div>
+      <div class="vr touch"><p class="stepn">Done</p>
+        <div class="cd"><h3>Repeat the PIN</h3><p class="sub">Enter the same four digits again.</p>
+          <div data-pin='{"len":4,"filled":4}'></div><div class="line-slot"><span class="ok-line" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>The PINs match</span></div>
+          <div data-kp='{"ok":"busy","okw":"Save"}'></div></div>
+        <p class="lab">CONFIRM_MATCH's look, <code>--success-on-wash</code> with the tick, while the caller saves.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The documented composition (sketch)</h3>
+<pre class="api">&lt;script setup lang="ts"&gt;
+const pin = ref(''); const first = ref&lt;string | null&gt;(null); const mismatch = ref(false);
+function onSubmit(value: string) {
+    if (first.value === null) { first.value = value; pin.value = ''; return; }
+    if (value === first.value) save(value);
+    else { mismatch.value = true; pin.value = ''; }
+}
+&lt;/script&gt;
+&lt;template&gt;
+    &lt;h3 tabindex="-1"&gt;{{ first === null ? 'Choose your PIN' : 'Repeat the PIN' }}&lt;/h3&gt;
+    &lt;PinField :model-value="pin" :length="4" :interactive="false" /&gt;
+    &lt;p v-if="mismatch" role="alert"&gt;The PINs do not match. Enter it again.&lt;/p&gt;
+    &lt;NumericKeypad v-model="pin" :max-length="4" :min-length="4" @submit="onSubmit" /&gt;
+&lt;/template&gt;</pre>
+  <p class="ns">It is longer than the family's 40-line usage example allows once it is complete, so the example shows the plain sign-in pairing (K3) and the docs page carries this flow as a section of its own (decision 9).</p>
+</section>
+
+<!-- ======================= K5. KEYBOARD ======================= -->
+<section class="sec" id="k5">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K5</p>
+    <h2>K5 — Keyboard, forwarded keys and assistive technology</h2>
+    <p>Two ways in from a keyboard: moving through the keys and pressing one, and typing digits anywhere on the page, which the pad takes as its own.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Input</th><th>Where</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kbd">Tab</span></td><td>the page</td><td>One tab stop for the whole pad: the key last focused in it, at first "1" (decision 5). Tab again leaves the pad.</td></tr>
+      <tr><td><span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span></td><td>a key</td><td>Move to the neighbouring key in the grid and <b>clamp</b> at its edges, never wrap. The grid is drawn left to right in every reading direction (not decided for right-to-left; see the last section).</td></tr>
+      <tr><td><span class="kbd">Home</span> <span class="kbd">End</span></td><td>a key</td><td>The first key of its row, the last key of its row. With Ctrl: "1" and OK.</td></tr>
+      <tr><td><span class="kbd">Enter</span> <span class="kbd">Space</span></td><td>a key</td><td>Presses it, with the pressed look. On OK below the minimum: nothing; the reason is its description.</td></tr>
+      <tr><td><span class="kbd">0</span>–<span class="kbd">9</span>, top row or number pad</td><td>anywhere, forwarded</td><td>Adds the digit and flashes its key. Read from <code>event.key</code>, so a separate USB number pad works with Num Lock on.</td></tr>
+      <tr><td><span class="kbd">Backspace</span></td><td>anywhere, forwarded</td><td>Takes the last digit and flashes the backspace key.</td></tr>
+      <tr><td><span class="kbd">Delete</span></td><td>anywhere, forwarded</td><td>Clears the value (decision 4). No key flashes; there is no Clear key on the pad.</td></tr>
+      <tr><td><span class="kbd">Enter</span>, main or number pad</td><td>anywhere, forwarded</td><td>Presses OK when it is available (emits <code>submit</code>) and flashes it; otherwise nothing.</td></tr>
+      <tr><td>a forwarded key is NOT taken when</td><td></td><td>a modifier is held (Ctrl, Meta, Alt); its default is already prevented; its target is a control other than the pad's own keys (an <code>input</code>, <code>textarea</code>, <code>select</code>, a <code>button</code> or link elsewhere, <code>contenteditable</code>), so a paired field types natively and Enter on another button stays that button's; it is a held repeat of Enter; the pad is disabled or busy; the pad is outside an open modal dialog (a <code>[aria-modal="true"]</code> it is not inside); or <code>hardwareKeys</code> is off. With two pads on the page, the one mounted last takes the keys. A taken key's default is prevented.</td></tr>
+      <tr><td><span class="kbd">Escape</span></td><td></td><td>Never handled: a dialog around the pad still hears it.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Role and name</th><th>States and what is announced</th></tr></thead>
+    <tbody>
+      <tr><td>the pad</td><td><code>role="group"</code>, named "Number pad" (<code>numericKeypadGroup</code>), or by the caller's <code>aria-labelledby</code></td><td><code>aria-busy="true"</code> while busy. A polite live region inside it says "Digits entered: {count}" after each change, never the digit (decision 8).</td></tr>
+      <tr><td>a digit key</td><td><code>button</code>, named by its digit</td><td><code>aria-disabled</code> while busy; natively disabled while the pad is.</td></tr>
+      <tr><td>backspace</td><td><code>button</code>, "Delete last digit" (<code>numericKeypadBackspace</code>); the glyph is <code>aria-hidden</code></td><td>as a digit key</td></tr>
+      <tr><td>OK</td><td><code>button</code>, "OK" (<code>numericKeypadSubmit</code>)</td><td>Below <code>minLength</code>: <code>aria-disabled</code> and described by "Enter at least {min} digits" (<code>numericKeypadMinimum</code>). Busy: <code>aria-busy</code> and the Spinner's hidden word.</td></tr>
+      <tr><td>the paired readout</td><td>the PIN field's own, unchanged</td><td>"Digits entered: 2 of 4", or the digits when not masked. Not live, as shipped; the pad's own live region speaks.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= K6. CONTRAST ======================= -->
+<section class="sec" id="k6">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · K6</p>
+    <h2>K6 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>"Existing" names the entry by its ordinal in <code>contract.json</code>'s <code>pairs</code> (P) or <code>indicators</code> (I). "NEW" rows were computed for this page and would be added with the family. A key's ground is the outline button's: <code>--background</code> in light, a 30% <code>--input</code> wash in dark, which is the field box's ground the contract already spells (<code>modes.light.mix 0</code>). Figures in house order: kingfisher, graphite, noix, light then dark.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the key's ground, over the page</td><td>a digit, the backspace glyph</td><td>existing, P101</td><td class="fig">19.79 · 17.49</td><td class="fig">17.80 · 13.62</td><td class="fig">17.39 · 13.85</td><td class="fig">13.62 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on the key's ground, over a card</td><td>as above, on a card</td><td>existing, P102</td><td class="fig">19.79 · 15.24</td><td class="fig">17.80 · 12.67</td><td class="fig">17.39 · 12.75</td><td class="fig">12.67 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on the key's ground, over a popover</td><td>a pad inside a dialog</td><td><b>NEW pair</b> (the shipped themes bind <code>--popover</code> to <code>--card</code>, so the figures are P102's)</td><td class="fig">19.79 · 15.24</td><td class="fig">17.80 · 12.67</td><td class="fig">17.39 · 12.75</td><td class="fig">12.67 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a hovered key in light; the readout's digit; every key in alternative B</td><td>existing, P26</td><td class="fig">18.16 · 14.49</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on a 50% <code>--input</code> wash, over the page / a card</td><td>a hovered key in dark</td><td><b>not an entry</b>, and drawn by every outline button today; dark only. Would be NEW if the owner wants it held</td><td class="fig">16.32 / 14.12</td><td class="fig">12.34 / 11.68</td><td class="fig">12.30 / 11.51</td><td class="fig">11.51 noix dark, 4.5</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>a pressed key's digit or word</td><td>existing, P29</td><td class="fig">19.80 · 18.96</td><td class="fig">17.80 · 15.29</td><td class="fig">17.39 · 15.95</td><td class="fig">15.29 graphite dark, 4.5</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>OK's word; the busy Spinner</td><td>existing, P2 (I82 for the Spinner)</td><td class="fig">9.34 · 9.63</td><td class="fig">9.65 · 6.23</td><td class="fig">5.79 · 6.05</td><td class="fig">5.79 noix light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> against the page / a card</td><td>a pressed key's shape: the press feedback itself</td><td><b>NEW indicator</b>, two entries</td><td class="fig">19.80 · 18.96 / 19.80 · 17.16</td><td class="fig">17.80 · 15.29 / 17.80 · 14.11</td><td class="fig">17.39 · 15.95 / 17.39 · 14.59</td><td class="fig">14.11 graphite dark, 3</td></tr>
+      <tr><td><code>--primary</code> against the page / a card</td><td>OK's shape</td><td>existing, I34, I33</td><td colspan="3"></td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against the page / a card</td><td>a key's focus ring, on its <code>--background</code> gap; the field's ring</td><td>existing, I86, I83</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">3.28 · 8.21</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--border</code> against the page / a card (light); <code>--input</code> against them (dark)</td><td>a key's resting edge</td><td>existing, recorded and not enforced: I3, I5, I1</td><td class="fig">1.26 · 1.48 / 1.26 · 1.57</td><td class="fig">1.28 · 1.63 / 1.28 · 1.50</td><td class="fig">1.26 · 1.82 / 1.26 · 1.66</td><td class="fig"><b>1.26</b>, under 3:1, as every outline button's</td></tr>
+      <tr><td><code>--muted</code> against the page / a card</td><td>a key's fill in alternative B</td><td>existing, recorded: I68, I32</td><td class="fig">1.09 · 1.31 / 1.09 · 1.18</td><td class="fig">1.09 · 1.26 / 1.09 · 1.16</td><td class="fig">1.09 · 1.27 / 1.09 · 1.16</td><td class="fig"><b>1.09</b>, under 3:1</td></tr>
+      <tr><td><code>--foreground</code> on a 10% <code>--primary</code> wash over the page / a card</td><td>a pressed key in press alternative (c)</td><td>existing, P71, P91</td><td class="fig">16.72 · 16.08 / 16.72 · 13.88</td><td class="fig">15.15 · 13.18 / 15.15 · 12.02</td><td class="fig">15.10 · 13.76 / 15.10 · 12.35</td><td class="fig">12.02 graphite dark, 4.5</td></tr>
+      <tr><td>a 10% <code>--primary</code> wash against the page</td><td>press alternative (c)'s fill, the cue itself</td><td>existing shape at other shares (I70, I72), recorded</td><td class="fig">1.18 · 1.18</td><td class="fig">1.18 · 1.16</td><td class="fig">1.15 · 1.16</td><td class="fig"><b>1.15</b>, under 3:1</td></tr>
+      <tr><td><code>--muted</code> against the page</td><td>press alternative (b)'s fill, the cue itself</td><td>existing, I68, recorded</td><td colspan="3"></td><td class="fig"><b>1.09</b>, under 3:1</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page / a card</td><td>a field's hint, the screen's subtitle</td><td>existing, P27, P28</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on the page / a card</td><td>"Wrong PIN", the mismatch alert, a field's error</td><td>existing, P32, P33</td><td colspan="3"></td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--success-on-wash</code> plain on the page / a card</td><td>"The PINs match" and its tick</td><td>existing, P79, P75</td><td colspan="3"></td><td class="fig">7.68 every light mode, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on the page / a card</td><td>labels, titles</td><td>existing, P30, P31</td><td colspan="3"></td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td>the field's text, placeholder, edge, invalid edge</td><td>the paired <code>Input</code></td><td>existing (P101, P102, P68, P69; I40, I39; I42, I36)</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td>OK below the minimum, half fill and half ink</td><td>REASON_FADE.default</td><td>not an entry: unavailable by design, exempt (WCAG 1.4.3)</td><td colspan="3"></td><td class="fig">—</td></tr>
+      <tr><td>a disabled pad</td><td><code>opacity-50</code></td><td>exempt, as every disabled control</td><td colspan="3"></td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Nothing new is under its floor.</b> The three new entries (the digit on its key over a popover, and the pressed key's shape against the page and a card) read 12.67 and 14.11 at worst. <b>Under a floor, and existing</b>: a key's resting edge is the outline button's <code>--border</code> (light) and <code>--input</code> (dark) edge, <span class="flag">1.26 to 1.82, under 3:1</span>, recorded and not enforced, as on every outline button: the digit names the key and the grid places it. That is the cost decision 1 weighs. Press alternatives (b) and (c) would carry the press on a fill at <span class="flag">1.09 and 1.15</span>, which is why (a) is recommended. <b>Not measured, and named</b>: OK's fill against a pressed neighbour (they never touch: the 12px gap is the page); the readout box's <code>--input</code> edge against its <code>--muted</code> fill (1.15 to 1.63 by the same maths; shipped, not part of this design, and the box's fill and digit carry it).</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 12 · NumericKeypad · API</p>
+    <h2>The public API, both packages <span class="prop">approved</span></h2>
+    <p>One component, in the barrel (no library). The model is a string of digits, as <code>PinField</code>'s is.</p>
+  </header>
+<pre class="api">// Vue — packages/vue/src/components/numeric-keypad/NumericKeypad.vue
+&lt;NumericKeypad
+    v-model="pin"              // string, digits only, '' by default
+    :max-length="4"            // further digits are refused; no limit when left out
+    :min-length="4"            // OK stays unavailable below it; 1 by default
+    :disabled="false"          // every key faded and disabled; nothing forwarded
+    :busy="false"              // OK draws a Spinner; keys and forwarded keys take nothing
+    :hardware-keys="true"      // forward 0-9, Backspace, Delete and Enter while mounted
+    :labels="{ numericKeypadSubmit: 'Sign in' }"
+    @submit="(value: string) =&gt; …"   // OK pressed, or Enter forwarded, at minLength or more
+&gt;
+    &lt;template #action="{ value, ready }"&gt; … &lt;/template&gt;   // drawn in OK's cell instead of OK
+&lt;/NumericKeypad&gt;
+
+// React — packages/react/src/components/numeric-keypad/NumericKeypad.tsx
+&lt;NumericKeypad
+    value={pin} onValueChange={setPin} defaultValue=""
+    maxLength={4} minLength={4} disabled={false} busy={false} hardwareKeys
+    labels={{ numericKeypadSubmit: 'Sign in' }}
+    onSubmit={(value: string) =&gt; …}
+    action={({ value, ready }) =&gt; …}   // a node or a render function
+/&gt;
+
+// core — packages/core/src/labels/numeric-keypad.ts
+export const NUMERIC_KEYPAD_LABELS = Object.freeze({
+    numericKeypadGroup: 'Number pad',
+    numericKeypadBackspace: 'Delete last digit',
+    numericKeypadSubmit: 'OK',
+    numericKeypadMinimum: 'Enter at least {min} digits',
+    numericKeypadCount: 'Digits entered: {count}',
+});
+
+// core — packages/core/src/keypadKeys.ts, framework-free, shared by both packages
+export function keypadKeyOf(event: KeyboardEvent, pad: Element):
+    { kind: 'digit'; digit: string } | { kind: 'backspace' | 'clear' | 'submit' } | null;</pre>
+  <ul class="kb">
+    <li><b>Attributes</b> (<code>id</code>, <code>aria-*</code>, <code>data-*</code>) land on the group; <code>class</code> and <code>style</code> too. <code>submit</code> and <code>onSubmit</code> share a name with the element's form event, so the pass-through type omits <code>onSubmit</code>, as the collision rule requires; a consumer who wants another name says so in decision 7's answer.</li>
+    <li><b>Slots</b> (<code>data-slot</code>): <code>numeric-keypad</code> on the group, <code>numeric-keypad-key</code> on every key, with <code>data-key="1"</code> … <code>"backspace"</code>, <code>"submit"</code>, and <code>numeric-keypad-action</code> on the slot's cell.</li>
+    <li><b>Not exposed</b>: a way to focus a given key. <code>focus()</code> is exposed (Vue <code>defineExpose</code>, React a ref) and puts focus on the pad's tab stop.</li>
+    <li><b>Both packages</b> run the forwarding through core's <code>keypadKeyOf</code>, so the rules in K5 are one function and one suite.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light · the alternatives drawn for decisions 1 and 2, normal size</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">1A · outline keys <span>· chosen</span></p><div data-kp='{"keys":{"5":"prs"},"ok":"on"}'></div></div>
+      <div class="vr"><p class="colh">1B · filled <code>--muted</code> keys</p><div data-kp='{"keys":{"5":"prs"},"ok":"on","b":true}'></div></div>
+      <div class="vr"><p class="colh">2 · the press on 5: (a) inverted · (b) <code>--muted</code> · (c) <code>--primary</code> wash</p>
+        <div style="display:flex;gap:12px"><div class="kp" style="width:auto;grid-template-columns:64px"><span class="key prs">5</span></div><div class="kp" style="width:auto;grid-template-columns:64px"><span class="key prsM">5</span></div><div class="kp" style="width:auto;grid-template-columns:64px"><span class="key prsW">5</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <ol class="dec">
+    <li><b>The key's look.</b> <i>Decided:</i> (A), the shipped outline button: a <code>--border</code> edge on the page's colour, an <code>--input</code> wash in dark, every string existing. Its edge reads 1.26 to 1.82 (recorded, as on every outline button); the digit carries the key. <i>Not chosen:</i> (B) filled <code>--muted</code> keys with no edge, because it is a new look and its fill reads 1.09 to 1.31 against the page, fainter than A's edge.</li>
+    <li><b>The press feedback.</b> <i>Decided:</i> (a), the key inverts, <code>--background</code> on <code>--foreground</code>, and settles 2% smaller: the only one a finger, which hides the key, can see around, 14.11 at worst against the page. Every ink stays on an existing entry (P29); it adds two indicator entries. <i>Not chosen:</i> (b) the outline hover's <code>--muted</code> and (c) a 10% <code>--primary</code> wash, because their fills read 1.09 and 1.15.</li>
+    <li><b>The key size.</b> <i>Decided:</i> (b), 64px at the normal size, 72px with a 28px digit at the touch size, the same step the PIN field's box takes; the pad stays 248px wide, narrower than a PIN field of four 64px boxes. <i>Not chosen:</i> (a) 64px at both sizes, because the touch size would not lift the key; (c) 80px at touch, because the pad would outgrow the PIN field drawn above it.</li>
+    <li><b>The bottom-left key.</b> <i>Decided:</i> (a), backspace, one digit per press, no repeat when held; clearing is the hardware Delete key and the caller's (setting the model to <code>''</code>). <i>Not chosen:</i> (b) a Clear key, because a wrong last digit is the common mistake and one tap fixes it; (c) a <code>clearKey</code> prop, because it is a second look to document and test in both packages.</li>
+    <li><b>The focus model.</b> <i>Decided:</i> (a), one tab stop for the pad; the arrows move between keys and clamp at the grid's edges, because a 3 x 4 grid is neither a radio group nor a list. <i>Not chosen:</i> (b) every key a tab stop, because twelve stops make the rest of the screen hard to reach.</li>
+    <li><b>Where forwarded keys are listened for.</b> <i>Decided:</i> (a), the window, while mounted, with the exclusions in K5 kept in one core function with its own suite, and <code>hardwareKeys</code> to switch it off. A key-entry device works with nothing focused, which is a kiosk's resting state. <i>Not chosen:</i> (b) only while focus is inside the pad and (c) a <code>keyTarget</code> the caller names, because neither works on a screen at rest.</li>
+    <li><b>OK below the minimum, and the action slot.</b> <i>Decided:</i> (a), OK is <code>aria-disabled</code> with a reason (the button's <code>disabledReason</code> look and behaviour, reachable and described), and the <code>action</code> slot replaces OK entirely, the pad then emitting no <code>submit</code>. <i>Not chosen:</i> (b) OK natively disabled, because a keyboard user could not reach it or learn why; (c) the slot beside OK, because two submit paths would need rules about which one Enter takes.</li>
+    <li><b>What the pad announces.</b> <i>Decided:</i> (b), a polite "Digits entered: {count}" after each change, never the digit. The PIN field's readout is not live, so without it a screen-reader user hears nothing after a tap. <i>Not chosen:</i> (a) nothing, for that reason; (c) the digit itself, because it speaks a PIN aloud in a workshop.</li>
+    <li><b>The choose-and-repeat flow.</b> <i>Decided:</i> (a), a documented composition, the K4 sketch, on the docs page; about fifteen lines, in the PIN field's own words. <i>Not chosen:</i> (b) <code>PinField confirm</code> working with <code>interactive="false"</code>, because the readout would own a second value it never emits, a new contract between two families for one flow.</li>
+  </ol>
+</section>
+
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 12 · out of scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li><b>A display inside the pad.</b> The pad shows no value; a field or a PIN field does.</li>
+    <li><b>Letters, a decimal point, a minus sign</b>, or a calculator layout (7 8 9 on top). A digit string only, phone layout only.</li>
+    <li><b>Scrambled key positions</b>, which some payment terminals offer against shoulder-surfing. Not asked; it would cost the muscle memory the fixed layout gives.</li>
+    <li><b>Long press</b> on backspace to clear, and key repeat. Neither is discoverable on a touch screen.</li>
+    <li><b>Sound or haptic feedback.</b> A browser on a wall screen offers neither reliably; the pressed look is the feedback.</li>
+    <li><b>An idle timeout that clears the value.</b> A kiosk concern, the caller's (the session family already has an idle timer).</li>
+    <li><b>Changes to <code>PinField</code></b>: none. It is paired as shipped.</li>
+    <li><b>Could not be determined from the repository</b>: whether the grid should mirror under right-to-left (phone keypads in right-to-left locales commonly keep 1 at the top left; drawn here as never mirrored, pending a check with a reader of such a locale); and whether a hardware number pad with Num Lock off sends keys the browser reports as digits (it reports <code>End</code>, <code>ArrowDown</code> and the like, which the pad would ignore; drawn as ignored).</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // One pad. keys: { "1".."9","0","bs": "hov" | "prs" | "foc" }; ok: rsn | on | prs | busy | act
+  function pad(p){
+    var keys=p.keys||{}, cls=['kp'];
+    if(p.dis)cls.push('dis'); if(p.b)cls.push('b'); if(p.wide)cls.push('wide');
+    var okw=p.okw||'OK';
+    var h='<div class="'+cls.join(' ')+'" role="group" aria-label="Number pad" data-new>';
+    var order=['1','2','3','4','5','6','7','8','9','bs','0','ok'];
+    order.forEach(function(k){
+      var st=keys[k]?' '+keys[k]:'';
+      var dis=p.dis?' disabled':'';
+      if(k==='bs'){h+='<button type="button" class="key'+st+'" tabindex="-1" aria-label="Delete last digit"'+dis+'><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg></button>';return}
+      if(k==='ok'){
+        if(p.ok==='act'){h+='<button type="button" class="key ok act" tabindex="-1">'+esc(p.act)+'</button>';return}
+        var oc='key ok'+(p.ok==='rsn'?' rsn':'')+(p.ok==='prs'?' prs':'')+(p.ok==='busy'?' busy':'');
+        var aria=p.ok==='rsn'?' aria-disabled="true" aria-description="Enter at least 4 digits"':(p.ok==='busy'?' aria-busy="true" aria-disabled="true"':'');
+        h+='<button type="button" class="'+oc+'" tabindex="-1"'+aria+dis+'>'+(p.ok==='busy'?'<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spin"/></svg>':'')+esc(okw)+'</button>';
+        return;
+      }
+      h+='<button type="button" class="key'+st+'" tabindex="-1"'+(p.ok==='busy'?' aria-disabled="true"':'')+dis+'>'+k+'</button>';
+    });
+    return h+'</div>';
+  }
+  function pin(p){
+    var h='<div class="pin'+(p.dis?' dis':'')+'" role="group" aria-label="Security code">';
+    for(var i=0;i<p.len;i++){
+      var d=i<p.filled?(p.unmasked?p.digits[i]:'•'):'';
+      h+='<span class="pb" aria-hidden="true">'+d+'</span>';
+    }
+    h+='<span class="sr">'+(p.unmasked&&p.filled?p.digits:'Digits entered: '+p.filled+' of '+p.len)+'</span>';
+    return h+'</div>';
+  }
+  function input(f){
+    var cls='in'+(f.foc?' foc':'')+(f.inv?' inv':'');
+    return '<div class="'+cls+'" role="textbox" inputmode="none"'+(f.inv?' aria-invalid="true"':'')+'>'+(f.v?esc(f.v):'<span class="ph">'+esc(f.ph||'')+'</span>')+(f.foc?'<i class="caret"></i>':'')+'</div>';
+  }
+
+  document.querySelectorAll('[data-kp]').forEach(function(el){el.outerHTML=pad(JSON.parse(el.getAttribute('data-kp')))});
+  document.querySelectorAll('[data-pin]').forEach(function(el){el.outerHTML=pin(JSON.parse(el.getAttribute('data-pin')))});
+  document.querySelectorAll('[data-in]').forEach(function(el){el.outerHTML=input(JSON.parse(el.getAttribute('data-in')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent=pl.textContent.replace(/^Light/,'Dark');
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, rich editor merge fields</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — RichEditor: merge-field placeholders (an atom that shows a
+   field's label and is written as `{{token}}`), the picker that inserts one (a
+   toolbar menu and a typed trigger), how a placeholder reads in read-only output,
+   and a consumer's own toolbar button and menu beside the built-in ones.
+   Approved by the owner on 2026-12-18, with every recommendation; not built yet.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius:
+   `rich-editor/RichEditor.vue` (the box with its `focus-within:` recipe and its
+   invalid edge, the toolbar `border-input bg-muted/50 border-b px-1.5 py-1`, the
+   separators `bg-input mx-1 h-4 w-px`, TOOL_CLASS, CONTENT_CLASS's
+   `min-h-14 px-3 py-2`); `button/index.ts` (ghost, `icon-sm`, `sm`, the focus
+   recipe, `disabled:opacity-50`); `prose/contentRules.ts` (RICH_CONTENT_RULES,
+   RICH_MENTION_RULES, for comparison); `menu/menuClasses.ts` (menuPanelClass,
+   menuRowClass, menuItemLayoutClass, menuItemHintClass, menuLabelClass);
+   `rich-editor/RichEditorMentionList.vue` (the list under the caret, its hint
+   footer); `rich-editor/presetRuntime.ts` (mentionQueryClass, the dotted query);
+   and `packages/tokens/src/control-size.css` (the touch rules for `button` and
+   `menu-item`).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover, focus,
+   selection and the open menus are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre.html{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.opt{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.html{margin:0;padding:10px 12px;border:1px dashed var(--border);border-radius:calc(var(--radius) - 2px);color:var(--foreground);white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.5}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:28px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(540px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.live{font-size:12px;color:var(--muted-foreground);font-style:italic}
+
+/* Card: `ring-foreground/10 bg-card rounded-xl ring-1` */
+.cd{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:14px 16px}
+
+/* ======================= THE EDITOR BOX ===================================== */
+/* `border-muted-foreground bg-background overflow-hidden rounded-lg border` with
+   `focus-within:` the recipe's ring and gap, `aria-invalid:` the full-strength edge and halo. */
+.re{position:relative;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:var(--background);color:var(--foreground);overflow:visible;min-width:0}
+.re.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.re.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .re.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+/* toolbar: `border-input bg-muted/50 flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1` */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 6px;border-bottom:1px solid var(--input);background:color-mix(in srgb,var(--muted) 50%,transparent);border-radius:var(--radius) var(--radius) 0 0}
+.sep{display:inline-block;width:1px;height:16px;margin:0 4px;background:var(--input)}
+/* ghost `icon-sm`: size-7, the ghost hover; TOOL_CLASS `text-muted-foreground
+   data-[active=true]:bg-muted data-[active=true]:text-foreground` */
+.tl{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:min(var(--radius),12px);background:none;color:var(--muted-foreground);font:inherit;font-size:12.8px;font-weight:500;white-space:nowrap}
+.tl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tl.on,.tl.hov,.tl.open{background:var(--muted);color:var(--foreground)}
+.dark .tl.hov{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.tl.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.tl.dis{opacity:.5}
+/* NEW, option B of decision 4: ghost `sm` with a glyph and a word: `h-7 gap-1 px-2.5 text-[0.8rem]`, the glyph 14px */
+.tl.word{width:auto;padding:0 8px 0 7px}
+.tl.word svg{width:14px;height:14px}
+.tl.word .chev{width:12px;height:12px;margin-left:-1px}
+/* the area: CONTENT_CLASS `min-h-14 px-3 py-2 text-base md:text-sm` + RICH_CONTENT_RULES */
+.ct{min-height:56px;padding:8px 12px;font-size:14px;line-height:1.6}
+.ct>*{margin:12px 0}
+.ct>:first-child{margin-top:0}.ct>:last-child{margin-bottom:0}
+.ct h3{font-size:16px;font-weight:700;margin:16px 0 4px}
+.ct ul{padding-left:20px;list-style:disc}
+.ct li{margin:2px 0}
+.ct li::marker{color:var(--muted-foreground)}
+.ct strong{font-weight:700}
+.caret{display:inline-block;width:1px;height:1.15em;vertical-align:-.2em;background:var(--foreground);margin:0 0 0 1px}
+/* the dotted query: mentionQueryClass `decoration-muted-foreground underline decoration-dotted underline-offset-3` */
+.qy{text-decoration:underline dotted var(--muted-foreground);text-underline-offset:3px}
+/* a text selection, drawn: the browser's own highlight is not a role; shown as the system draws it */
+.selr{background:color-mix(in srgb,var(--primary) 22%,transparent)}
+
+/* ======================= THE MERGE-FIELD CHIP (NEW) ========================== */
+/* proposed content rule, RICH_MERGE_FIELD_RULES, beside RICH_MENTION_RULES:
+   `[&_[data-type=merge-field]]:bg-muted text-foreground border border-transparent rounded-md
+   px-1.5 py-px font-medium whitespace-nowrap`, the glyph `size-[0.9em] text-muted-foreground`. */
+.mf{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--foreground);font-weight:500;white-space:nowrap;line-height:1.35;vertical-align:baseline}
+.mf svg{width:.9em;height:.9em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--muted-foreground)}
+/* selected as a node (`.ProseMirror-selectednode`): `ring-2 ring-primary`, a state, outset, no gap */
+.mf.sel{box-shadow:0 0 0 2px var(--primary)}
+/* unknown token: `data-unknown`, outlined: `bg-transparent border-destructive text-destructive`, the alert glyph */
+.mf.unk{background:transparent;border-color:var(--destructive);color:var(--destructive)}
+.mf.unk svg{color:var(--destructive)}
+/* the token as read-only output writes it, `{{token}}`, when Prose is not given the list */
+.mf.raw{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;font-weight:500}
+/* for comparison: the shipped mention, RICH_MENTION_RULES `bg-info/10 text-info-on-wash rounded-md px-1.5 py-px font-semibold` */
+.mn{padding:1px 6px;border-radius:calc(var(--radius) - 2px);background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash));font-weight:600;white-space:nowrap}
+/* alternative B of decision 2: the info tone, as a mention */
+.mf.alt{background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.mf.alt svg{color:inherit}
+
+/* ======================= MENUS ============================================== */
+/* menuPanelClass `bg-popover text-popover-foreground ring-foreground/10 min-w-64 rounded-lg p-1 shadow-md ring-1` */
+.mp{width:280px;max-width:100%;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 6px -1px color-mix(in oklab,var(--foreground) 10%,transparent),0 2px 4px -2px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.mp.drop{position:absolute;z-index:2;top:calc(100% + 4px)}
+/* menuRowClass `flex items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px]` + menuItemLayoutClass */
+.mr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px;white-space:nowrap}
+.mr.hi{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mr.dis{opacity:.5}
+/* menuItemHintClass `text-muted-foreground group-data-highlighted/item:text-accent-foreground text-[11px]` */
+.mh{font-size:11px;color:var(--muted-foreground)}
+.mh.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+.mr.hi .mh{color:var(--accent-foreground)}
+/* menuLabelClass `text-muted-foreground px-2.5 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.1em] uppercase` */
+.ml{padding:6px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+/* the mention list's rows: menuRowClass + `gap-2.5 whitespace-nowrap`, a second line in menuItemHintClass */
+.ll{display:grid;gap:1px;min-width:0}
+.ll small{display:block}
+/* the list's hint footer: `text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]` */
+.lf{padding:6px 10px 4px;font-size:11px;color:var(--muted-foreground)}
+.mg{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:6px;background:var(--muted);color:var(--muted-foreground)}
+.mg svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mr.hi .mg{background:var(--background);color:var(--foreground)}
+
+/* ---- the touch control size: control-size.css on `button` and `menu-item` ---- */
+.touch .tl{min-width:48px;min-height:48px;border-radius:12px}
+.touch .tl svg{width:20px;height:20px}
+.touch .tl.word{padding:0 20px;gap:10px;font-size:18px}
+.touch .tl.word .chev{width:16px;height:16px}
+.touch .sep{height:24px}
+.touch .mr{min-height:48px;font-size:18px}
+.touch .mh{font-size:14px}
+.touch .mh.tok{font-size:13px}
+.touch .ct{font-size:16px}
+
+/* ======================= PROSE (read-only output) =========================== */
+.pr{font-size:14px;line-height:1.6}
+.pr>*{margin:12px 0}.pr>:first-child{margin-top:0}.pr>:last-child{margin-bottom:0}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M19 4h-9M14 20H5M15 4 9 20"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/></symbol>
+  <symbol id="i-olist" viewBox="0 0 24 24"><path d="M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/></symbol>
+  <symbol id="i-braces" viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — rich editor: merge fields and the consumer's own toolbar menu</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a fourth opt-in preset on <code>RichEditor</code>, <code>mergeFields</code>; the value holds plain <code>{{token}}</code> text only (A); the chip neutral, <code>--foreground</code> on <code>--muted</code> with a braces glyph (A); an unknown <code>{{name}}</code> an outlined <code>--destructive</code> chip, written back unchanged (A); the toolbar button with a glyph, the word "Field" and a chevron (A); the <code>{{</code> trigger on by default; a failed library load dropping only the trigger (A); <code>items</code> on <code>RichEditorAction</code> for a consumer's menu (A); and an opt-in <code>mergeFields</code> on <code>Prose</code> (A). The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: A template text holds placeholders that a server fills in later: a customer's first name, a job number, a total. Today a consumer can type <code>{{first_name}}</code> as plain text through the exposed <code>insertText</code>, and that text can be half-deleted or mistyped. This page proposes a fourth opt-in preset on <code>RichEditor</code>, <code>mergeFields</code>: the caller gives a list of <code>{ token, label }</code>; a field is inserted as an <b>atom</b>, a chip that shows the label, is deleted and stepped over as one character, and is written into the value as <code>{{token}}</code>. A toolbar menu inserts one, and typing <code>{{</code> opens the same list under the caret.</p>
+<p class="lede">The second half of the request, a consumer's own toolbar button, <b>is shipped</b>: <code>toolbarActions</code> draws the caller's glyph buttons after the built-in ones in both packages (<code>rich-editor/action.ts</code>). What it lacks is a <b>menu</b>. R4 draws the shipped button as it is and proposes one optional field, <code>items</code>, that turns an action into a menu with the table menu's look.</p>
+<p class="lede">The template on this page is the bicycle workshop's pick-up notice for a repair job. The fields are the workshop's: the customer's first and last name, the job number, the bike, the total, the day it is ready, the workshop's name and opening hours. Figures for existing pairings are the contract's own; every figure on the page was computed for it with <code>packages/tokens/src/contrast.ts</code> over the pairing's own ground, on the gate's pair path for text and its indicator path for edges and glyphs, in all three themes and both dark preludes (which agree in every row).</p>
+<p class="toc"><a class="lk" href="#r1">R1 The chip in text</a><a class="lk" href="#r2">R2 The picker</a><a class="lk" href="#r3">R3 Read-only output and the HTML</a><a class="lk" href="#r4">R4 The consumer's own button and menu</a><a class="lk" href="#r5">R5 States</a><a class="lk" href="#r6">R6 Keyboard</a><a class="lk" href="#r7">R7 Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions for the owner</a><a class="lk" href="#not">Not part of this</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= R1. THE CHIP ======================= -->
+<section class="sec" id="r1">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R1</p>
+    <h2>R1 — The chip inside text <span class="prop">approved</span></h2>
+    <p>A neutral chip, the shape of the shipped mention chip (<code>rounded-md px-1.5 py-px</code>) but on <code>--muted</code> in <code>--foreground</code>, with a braces glyph before the label. The mention is a person in the info tone; a field is a slot to be filled, and the two must not be read as one another (decision 2).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">At rest, in a paragraph and a list</p>
+        <div data-re='{"body":"rest"}'></div>
+        <p class="lab">The label is the caller's (<code>"First name"</code>); the value holds <code>{{first_name}}</code>. The chip keeps the text's size and line; it never breaks inside itself.</p>
+      </div>
+      <div class="vr"><p class="colh">Selected as one node <span>· a press on the chip, or Shift+ArrowRight over it</span></p>
+        <div data-re='{"body":"sel","foc":true}'></div>
+        <p class="lab">The library marks a selected atom (<code>.ProseMirror-selectednode</code>); the chip takes a 2px <code>--primary</code> ring, outset with no gap, because a gap would cover the letters beside it. It is a state, not focus: focus is the box's ring. Typing replaces the chip; Backspace removes it.</p>
+      </div>
+      <div class="vr"><p class="colh">Inside a text selection</p>
+        <div data-re='{"body":"range","foc":true}'></div>
+        <p class="lab">A range selection paints the browser's highlight over the text and the chip alike; the chip draws nothing of its own, and copies as <code>{{bike}}</code> in the plain text and the HTML.</p>
+      </div>
+      <div class="vr"><p class="colh">A field the list does not hold <span>· <code>{{frame_size}}</code> in a stored template</span></p>
+        <div data-re='{"body":"unknown"}'></div>
+        <p class="lab">An atom all the same, so it cannot be half-deleted, but outlined: a full-strength <code>--destructive</code> edge and ink, the alert glyph, and the <b>token</b> as its text, since there is no label to show. Its name is "frame_size, unknown field". It is written back unchanged (decision 3).</p>
+      </div>
+      <div class="vr"><p class="colh">Beside a mention, for comparison</p>
+        <div data-re='{"body":"mention"}'></div>
+        <p class="lab">The shipped mention (<code>RICH_MENTION_RULES</code>, the info tone, <code>@</code> before the name) and the proposed field chip (<code>--muted</code>, the braces glyph). Shape and glyph differ as well as colour.</p>
+      </div>
+      <div class="vr"><p class="colh">Decision 2, option B: the field in the info tone</p>
+        <div data-re='{"body":"alt"}'></div>
+        <p class="lab">Drawn only to be rejected or chosen: with the mention's tone the two read as one kind until the glyph is noticed.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>An inline atom</b> (<code>atom: true</code>, not editable inside): ArrowLeft and ArrowRight step over it as one character, Backspace and Delete remove it whole in one press, and a caret can sit on either side of it. It can carry the marks around it (bold, a link), which wrap its text in the value.</li>
+    <li><b>The look is a content rule</b>, <code>RICH_MERGE_FIELD_RULES</code> in <code>prose/contentRules.ts</code> beside the mention's, so the editor and <code>Prose</code> draw the chip from one string (R3). The glyph is drawn by the editor's node view and by <code>Prose</code>'s enhancement, <code>aria-hidden</code>.</li>
+    <li><b>Its accessible text</b> is the label followed by a visually hidden ", field" from the label contract, so a field is not read as typed words; an unknown field reads "{token}, unknown field".</li>
+    <li><b>Live labels</b>: the preset is read once, as every preset is, but its field list is read live, so a renamed label redraws every chip and a field the caller adds later stops being unknown.</li>
+  </ul>
+</section>
+
+<!-- ======================= R2. THE PICKER ======================= -->
+<section class="sec" id="r2">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R2</p>
+    <h2>R2 — The picker: a toolbar menu, and <code>{{</code> typed in the text <span class="prop">approved</span></h2>
+    <p>Two ways in, one list. The toolbar's "Field" button opens the shipped <code>Menu</code>, with the table menu's place on the toolbar; typing <code>{{</code> opens the mention list's panel under the caret, filtered by what follows. A field inserted either way lands at the caret, and the caret is put after it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">The toolbar menu, open, the second row highlighted</p>
+        <div data-re='{"body":"caret","foc":true,"menu":"fields","fieldOpen":true,"pad":340}'></div>
+        <p class="lab">Groups are the caller's (<code>group</code>), each under <code>menuLabelClass</code>; a row is the label with the written token as its hint (<code>menuItemHintClass</code>, monospace). The highlighted row is the menu's own: <code>--accent</code>, its inset <code>--ring</code>, the hint in <code>--accent-foreground</code>. A long list scrolls inside the panel (<code>max-h</code> of the menu engine).</p>
+      </div>
+      <div class="vr"><p class="colh">Typed: <code>{{to</code> under the caret</p>
+        <div data-re='{"body":"trigger","foc":true,"menu":"trigger","pad":200}'></div>
+        <p class="lab">The mention list's panel (<code>w-64</code>, <code>menuRowClass</code> rows, the hint footer), with the braces glyph on a 22px <code>--muted</code> tile where a mention draws a face, and the token as the second line. The query is the dotted underline the mention draws. Matching is by label or token, ignoring case.</p>
+      </div>
+      <div class="vr"><p class="colh">Typed, and nothing matches</p>
+        <div data-re='{"body":"nomatch","foc":true}'></div>
+        <p class="lab">As the mention list does today: no panel at all, and the text stays as typed. A complete <code>{{name}}</code> typed through its closing braces becomes a chip (known or unknown) the moment the second <code>}</code> is typed.</p>
+      </div>
+      <div class="vr"><p class="colh">After choosing "Total"</p>
+        <div data-re='{"body":"after","foc":true}'></div>
+        <p class="live" data-new>Announced: "Field Total inserted".</p>
+        <p class="lab">The menu returns the focus to the text, caret and all, as the table menu does: every row edits the text the reader came from.</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">Decision 4: the toolbar button</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">A, a glyph and a word <span>· chosen</span></p>
+        <div data-re='{"tbOnly":true,"menu":"fields"}'></div>
+        <p class="lab">Ghost <code>sm</code>: the braces glyph, the word "Field" and a chevron, named "Insert field". The one toolbar control a template author looks for by name.</p>
+      </div>
+      <div class="vr"><p class="colh">B, a glyph only, as the table menu</p>
+        <div data-re='{"tbOnly":true,"menu":"fields","iconOnly":true}'></div>
+        <p class="lab">Ghost <code>icon-sm</code>, named "Insert field". Consistent with every other button, and a braces glyph alone is not widely recognised.</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">The touch control size</p>
+    <div class="cols wide">
+      <div class="vr touch"><p class="colh"><code>touch</code> · 48px buttons, 48px rows, 18px type</p>
+        <div data-re='{"body":"caret","foc":true,"menu":"fields","fieldOpen":true,"pad":470,"short":true}'></div>
+        <p class="lab">Drawn by a class here; the buttons and the menu rows are reached by <code>control-size.css</code>'s existing <code>button</code> and <code>menu-item</code> rules. The list under the caret is <b>not</b> reached today (its rows carry no slot the rules name, for mentions either): a NEW <code>rich-editor-suggestion</code> slot and rule would give it 48px rows.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The toolbar entry</b> sits after the built-in groups and the table menu, behind a separator, before the consumer's own actions. It is a <code>MenuTrigger</code> with <code>aria-haspopup="menu"</code>, disabled with the rest of the toolbar while the editor is read-only or locked.</li>
+    <li><b>The menu</b> is the shipped <code>Menu</code>: <code>MenuGroup</code> and <code>MenuLabel</code> per group, a <code>MenuItem</code> per field. Typeahead by label is the menu engine's.</li>
+    <li><b>The trigger</b> is the mention's suggestion machinery with another character, <code>'{{'</code> by default, <code>false</code> for none (decision 5). With mentions given as well, the two lists never open together: a trigger opens its own.</li>
+    <li><b>The list under the caret</b> is the private mention list, given a glyph tile instead of a face; it is not a second component.</li>
+  </ul>
+</section>
+
+<!-- ======================= R3. READ-ONLY AND HTML ======================= -->
+<section class="sec" id="r3">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R3</p>
+    <h2>R3 — What the value holds, and how read-only output draws it <span class="prop">approved</span></h2>
+    <p>Recommended (decision 1, A): the value holds <b>plain text</b>, <code>{{token}}</code>, and nothing else. It is what the server fills, it passes any allowlist, restricted or not, and no sanitiser can drop it. The chip is drawn from that text: by the editor when it reads a value or a paste, and by <code>Prose</code> when it is given the field list.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">What the editor writes <span>· A, chosen</span></p>
+        <pre class="html" data-new>&lt;p&gt;Hello {{first_name}}, your {{bike}} is ready for pick-up.&lt;/p&gt;
+&lt;p&gt;Job {{job_number}}, total &lt;strong&gt;{{total}}&lt;/strong&gt;.&lt;/p&gt;</pre>
+        <p class="lab">Read back, every <code>{{name}}</code> outside inline code and code blocks becomes a chip (decision 3). Spaces inside the braces are allowed on reading (<code>{{ first_name }}</code>) and not written. With <code>features</code> given the HTML promise in the docblock is unchanged: no new element, no new attribute.</p>
+      </div>
+      <div class="vr"><p class="colh">B, an element round the text</p>
+        <pre class="html">&lt;p&gt;Hello &lt;span data-type="merge-field" data-token="first_name"&gt;{{first_name}}&lt;/span&gt;, …&lt;/p&gt;</pre>
+        <p class="lab">The mention's shape. <code>Prose</code> could style it with the content rule alone, no script; but a server allowlist must admit <code>span[data-type][data-token]</code>, a sanitiser that drops a refused element with its content loses the token, and a value that passed a stripping allowlist comes back as plain text anyway, so the editor needs A's reading too.</p>
+      </div>
+      <div class="vr"><p class="colh"><code>Prose</code> given <code>merge-fields</code>, on a card</p>
+        <div class="cd"><div class="pr" data-prose="list"></div></div>
+        <p class="lab">Its enhancement (core's <code>enhanceProse</code>, which already boxes tables) wraps each <code>{{token}}</code> of stored HTML in the chip, with the list's label, and marks one the list does not hold. Only HTML given through <code>v-html</code> is touched, as with tables.</p>
+      </div>
+      <div class="vr"><p class="colh"><code>Prose</code> given <code>merge-fields</code> as <code>true</code> <span>· no list</span></p>
+        <div class="cd"><div class="pr" data-prose="raw"></div></div>
+        <p class="lab">The token in the chip, monospace, braces kept, because there is no label to show and none is marked unknown.</p>
+      </div>
+      <div class="vr"><p class="colh"><code>Prose</code> without it <span>· today</span></p>
+        <div class="pr" data-prose="plain"></div>
+        <p class="lab">Plain text, as stored. A page that shows template syntax as text (a help page, say) keeps it, which is why the option is opt-in.</p>
+      </div>
+      <div class="vr"><p class="colh">The editor, <code>readonly</code></p>
+        <div data-re='{"body":"rest","ro":true}'></div>
+        <p class="lab">Chips at full strength; the toolbar faded with <code>opacity-50</code> and disabled, the field menu with it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= R4. CONSUMER ACTIONS ======================= -->
+<section class="sec" id="r4">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R4</p>
+    <h2>R4 — The consumer's own button, and the approved menu, beside the built-in ones</h2>
+    <p>The shipped <code>toolbarActions</code>: a ghost <code>icon-sm</code> button per action, after one separator, named by <code>label</code>, with <code>isActive</code> making it a toggle and <code>isDisabled</code> disabling it. Proposed: an action with <code>items</code> draws a <code>MenuTrigger</code> of the same look, and its rows run their own <code>run</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Shipped: "Insert signature", a button <span>· rest, hover, focus</span></p>
+        <div data-re='{"tbOnly":true,"menu":"fields","acts":[["pen",""],["text","",true]]}'></div>
+        <div data-re='{"tbOnly":true,"menu":"fields","acts":[["pen","hov"],["text","",true]]}'></div>
+        <div data-re='{"tbOnly":true,"menu":"fields","acts":[["pen","foc"],["text","",true]]}'></div>
+        <p class="lab">Nothing here changes: the glyph is the caller's component (Vue) or node (React), the ink <code>--muted-foreground</code>, the hover <code>--muted</code>, the focus the recipe's outset ring on its <code>--background</code> gap.</p>
+      </div>
+      <div class="vr"><p class="colh">Shipped: pressed (a toggle) and disabled</p>
+        <div data-re='{"tbOnly":true,"menu":"fields","acts":[["pen","on"],["text","dis",true]]}'></div>
+        <p class="lab"><code>isActive</code> true: <code>aria-pressed="true"</code>, <code>--foreground</code> on <code>--muted</code>. <code>isDisabled</code> true: <code>opacity-50</code>.</p>
+      </div>
+      <div class="vr"><p class="colh">Proposed: "Snippets", an action with <code>items</code>, open</p>
+        <div data-re='{"tbOnly":true,"menu":"fields","acts":[["pen",""],["text","open",true]],"snip":true,"pad":170}'></div>
+        <p class="lab">The same button with <code>aria-haspopup="menu"</code> and, while open, <code>aria-expanded</code> and the ghost's <code>aria-expanded:bg-muted</code>. Rows are <code>MenuItem</code>s with an optional <code>hint</code>; a row's <code>isDisabled</code> fades it. No chevron: the table menu has none either.</p>
+      </div>
+      <div class="vr"><p class="colh">Everything at once, wrapped</p>
+        <div style="max-width:430px" data-re='{"tbOnly":true,"menu":"fields","tables":true,"acts":[["pen",""],["text","",true]]}'></div>
+        <p class="lab">A toolbar with consumer actions already wraps (<code>flex-wrap</code>, <code>wraps</code> in the component); the field button wraps as one piece.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= R5. STATES ======================= -->
+<section class="sec" id="r5">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R5</p>
+    <h2>R5 — The editor's states, with fields in it</h2>
+    <p>Nothing about the box changes: the recipe's ring on <code>focus-within</code>, the full-strength invalid edge and halo, <code>opacity-50</code> on the toolbar while read-only. Drawn so the chip is seen on each.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Focus</p><div data-re='{"body":"short","foc":true}'></div></div>
+      <div class="vr"><p class="colh">Invalid <span>· a required field the caller flagged</span></p><div data-re='{"body":"short","inv":true}'></div>
+        <p class="lab">The caller's <code>invalid</code>; the chips are unchanged. "Unknown field" is not the editor's invalid state: a template with one is still a value the caller may save (decision 3).</p></div>
+      <div class="vr"><p class="colh">Empty, with a placeholder</p><div data-re='{"body":"empty"}'></div></div>
+      <div class="vr"><p class="colh">Loading the preset</p><div data-re='{"body":"none"}'></div>
+        <p class="lab">As every preset today: the box and toolbar, no editable area until the run time has arrived. The field menu is not drawn yet.</p></div>
+      <div class="vr"><p class="colh">The trigger's library failed to load</p><div data-re='{"body":"short","nofields":true}'></div>
+        <p class="lab">Only the trigger needs a library (<code>@tiptap/suggestion</code>, <code>@tiptap/pm</code>); the chip and the menu need none. So a failed load drops the trigger alone, logs which packages to install and emits <code>preset-error</code>; the chips and the menu stay (decision 6).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= R6. KEYBOARD ======================= -->
+<section class="sec" id="r6">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R6</p>
+    <h2>R6 — Keyboard and assistive technology</h2>
+    <p>The editor's keys, unchanged unless a row says so. The list under the caret is the mention's: focus stays in the text, which is a combobox naming the highlighted option.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key or event</th><th>What happens</th><th>Role, name, announcement</th></tr></thead>
+    <tbody>
+      <tr><td>Text, beside a chip</td><td>ArrowLeft, ArrowRight</td><td>Step over the chip as one character.</td><td>The chip is read as "{label}, field".</td></tr>
+      <tr><td>Text, beside a chip</td><td>Shift+ArrowLeft, Shift+ArrowRight</td><td>Selects the chip as one node; the 2px <code>--primary</code> ring.</td><td>—</td></tr>
+      <tr><td>Text, after or before a chip</td><td>Backspace, Delete</td><td>Removes the whole chip in one press, never a part of it.</td><td>—</td></tr>
+      <tr><td>Chip selected</td><td>Typing, Backspace, Delete, Ctrl/Cmd+X</td><td>Replaces or removes it; a cut puts <code>{{token}}</code> on the clipboard, plain text and HTML.</td><td>—</td></tr>
+      <tr><td>Text</td><td><code>{{</code> typed</td><td>Opens the list under the caret, filtered by what follows; the first row highlighted.</td><td>The area: <code>aria-autocomplete="list"</code>, <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-activedescendant</code> (the mention's). Listbox "Suggestions"; "Suggestions: {count}" said once when it opens and when the count changes.</td></tr>
+      <tr><td>List under the caret</td><td>ArrowDown, ArrowUp</td><td>Move the highlight; <b>clamp</b> at the ends (the listbox rule).</td><td>Option names "{label}, {{token}}".</td></tr>
+      <tr><td>List under the caret</td><td>Enter, Tab, a press</td><td>Inserts the field over the typed query; the caret after it.</td><td>"Field {label} inserted" (polite).</td></tr>
+      <tr><td>List under the caret</td><td>Escape</td><td>Closes the list and leaves the query as typed text; not the editor's <code>escape</code>, and a dialog round the editor stays open (the mention's guard).</td><td>—</td></tr>
+      <tr><td>Text</td><td><code>{{name}}</code> typed through the second <code>}</code></td><td>Becomes a chip, known or unknown (NEW input rule). Not inside inline code or a code block.</td><td>"Field {label} inserted", or "Unknown field {token}".</td></tr>
+      <tr><td>Paste</td><td>Text or HTML holding <code>{{name}}</code></td><td>Each becomes a chip, by the same reading as a stored value.</td><td>—</td></tr>
+      <tr><td>Toolbar "Field" button</td><td>Enter, Space, ArrowDown, a press</td><td>Opens the menu (the menu engine opens on pointer down in React, as every <code>MenuTrigger</code> there does).</td><td><code>aria-haspopup="menu"</code>, <code>aria-expanded</code>; name "Insert field".</td></tr>
+      <tr><td>Field menu</td><td>Arrows, Home, End, typeahead</td><td>The menu engine's, unchanged.</td><td><code>menu</code>, groups named by their heading, <code>menuitem</code> "{label}" with the hint "{{token}}".</td></tr>
+      <tr><td>Field menu</td><td>Enter, Space, a press</td><td>Inserts at the caret (or over the selection); the menu closes and the focus goes back into the text, caret after the chip.</td><td>"Field {label} inserted".</td></tr>
+      <tr><td>Field menu</td><td>Escape, Tab</td><td>Closes the menu; Escape returns the focus to the text, as the table menu does.</td><td>—</td></tr>
+      <tr><td>Consumer action, button (shipped)</td><td>Enter, Space</td><td><code>run(editor)</code>; the toolbar does not focus the editor first.</td><td>Name: <code>label</code>; <code>aria-pressed</code> with <code>isActive</code>.</td></tr>
+      <tr><td>Consumer action, menu (proposed)</td><td>As the field menu</td><td>A row's <code>run(editor)</code>; the focus goes back into the text unless <code>run</code> moved it.</td><td><code>aria-haspopup="menu"</code>; rows "{label}", hint as given.</td></tr>
+      <tr><td><code>readonly</code> or locked</td><td>—</td><td>No list, no input rule, the toolbar disabled; chips can be selected and copied.</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= R7. CONTRAST ======================= -->
+<section class="sec" id="r7">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · R7</p>
+    <h2>R7 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>"Existing" names the entry by its ordinal in <code>contract.json</code>'s <code>pairs</code> (P) or <code>indicators</code> (I). The editor's ground is always the box's <code>--background</code>, also on a card; <code>Prose</code> sits on whatever surrounds it, so the page and a card are both read. Figures are in house order: kingfisher light and dark, graphite light and dark, noix light and dark.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the chip's label; the token in a chip in <code>Prose</code></td><td>existing, P26 (a new site)</td><td class="fig">18.16 · 14.49</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code></td><td>the chip's braces glyph; the glyph on a list row's tile</td><td>existing, I45 (a new site)</td><td class="fig">4.35 · 5.85</td><td class="fig">5.13 · 6.21</td><td class="fig">5.09 · 6.56</td><td class="fig">4.35 kingfisher light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--background</code></td><td>the selected chip's ring, on the editor's ground</td><td>existing, I34 (a new site)</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">5.79 · 8.21</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the same ring against the chip's own fill</td><td>existing, I27 (a new site)</td><td class="fig">8.56 · 10.22</td><td class="fig">8.84 · 5.58</td><td class="fig">5.32 · 6.47</td><td class="fig">5.32 noix light, 3</td></tr>
+      <tr><td><code>--destructive</code> on <code>--background</code> / <code>--card</code></td><td>the unknown chip's token and glyph, in the editor and in <code>Prose</code></td><td>existing, P32, P33 (new sites)</td><td class="fig">4.90 · 6.89 / 4.90 · 6.24</td><td class="fig">6.57 · 6.32 / 6.57 · 5.83</td><td class="fig">5.69 · 7.50 / 5.69 · 6.86</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> against <code>--background</code> / <code>--card</code></td><td>the unknown chip's edge</td><td>existing, I42, I36 (new sites)</td><td class="fig">4.90 · 6.89 / 4.90 · 6.24</td><td class="fig">6.57 · 6.32 / 6.57 · 5.83</td><td class="fig">5.69 · 7.50 / 5.69 · 6.86</td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--muted</code> against <code>--background</code> / <code>--card</code></td><td>the chip's fill against the text's ground</td><td>existing, I68, I32, recorded: a tint carries no cue, the label and the glyph do</td><td class="fig">1.09 · 1.31 / 1.09 · 1.18</td><td class="fig">1.09 · 1.26 / 1.09 · 1.16</td><td class="fig">1.09 · 1.27 / 1.09 · 1.16</td><td class="fig">1.09, none</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 50% <code>--muted</code> wash over the page</td><td>a toolbar button's resting ink, the "Field" word included</td><td>existing, P48 (the toolbar's own ground; a new site)</td><td class="fig">4.53 · 6.85</td><td class="fig">5.37 · 7.03</td><td class="fig">5.33 · 7.52</td><td class="fig">4.53 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a toolbar button hovered, pressed or open</td><td>existing, P26</td><td colspan="3"></td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--ring</code> against <code>--background</code></td><td>a toolbar button's focus ring on its gap; the box's ring</td><td>existing, I86</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">3.28 · 8.21</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>a menu row's label</td><td>existing, P70</td><td colspan="3"></td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>the token hint, a group heading, the second line, the list's footer</td><td>existing, P43</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code></td><td>the highlighted row, label and hint</td><td>existing, P44</td><td colspan="3"></td><td class="fig">11.22 graphite dark, 4.5</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the highlighted row's inset ring</td><td>existing, I49, recorded</td><td class="fig">8.56 · 10.22</td><td class="fig">8.44 · 5.14</td><td class="fig"><b>2.90</b> · 5.92</td><td class="fig"><b>2.90 noix light, under 3:1</b>, in the owner's ring bundle</td></tr>
+      <tr><td><code>--foreground</code> on <code>--background</code></td><td>the text round the chips; <code>Prose</code> without the option</td><td>existing, P30</td><td colspan="3"></td><td class="fig">15.29 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--background</code></td><td>the editor's placeholder; the dotted query's underline</td><td>existing, P27</td><td colspan="3"></td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> <b>as text</b> on <code>--muted</code></td><td><b>not drawn</b>: the reason the token is never written in the chip in the muted ink</td><td>no entry; the badge's <code>neutral</code> hue pairing</td><td class="fig"><b>4.34</b> · 5.84</td><td class="fig">5.13 · 6.21</td><td class="fig">5.09 · 6.56</td><td class="fig"><b>4.34 kingfisher light, under 4.5</b></td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No new contract entry is needed, and nothing drawn is new and under its floor.</b> Every pairing the chip, the picker and the menu draw is an existing entry, read at a new site; their sites would name <code>rich-editor</code> and <code>prose</code>. The thinnest text is the toolbar's resting ink, 4.53 in kingfisher light, which is the shipped toolbar's today. The one figure under its floor is the existing, recorded menu-row ring (2.90, noix light), which the owner already holds. The last row is not drawn: it is listed because the obvious way to show a token in a chip (muted ink on the muted fill) reads 4.34, and the design avoids it on purpose. <b>Not measured, and named</b>: the chip inside a table's header cell (<code>bg-muted/50</code> behind an opaque chip: the label is still P26, the fill does not read against the head); a chip inside a selected table cell's 10% <code>--primary</code> wash (the same); the browser's own selection highlight over a chip (not a role); the info-tone option B of decision 2 (it would be the mention's own entries, P81's <code>--info-on-wash</code> on its wash over the page).</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 12 · RichEditor merge fields · API</p>
+    <h2>The public API, both packages <span class="prop">approved</span></h2>
+  </header>
+  <pre class="html" data-new>// core: framework-free, both packages, and exported for a caller's own server-side preview
+export interface MergeField { token: string; label: string; group?: string }
+export const MERGE_FIELD_PATTERN: RegExp;               // {{ name }}, name = [A-Za-z_][A-Za-z0-9_.]*
+export function splitMergeFields(text: string): (string | { token: string })[];
+export function formatMergeField(token: string): string; // '{{' + token + '}}'
+// labels/rich-editor.ts, new keys: editorMergeField 'Insert field', editorMergeFieldButton 'Field',
+// editorMergeFieldInserted 'Field {label} inserted', editorMergeFieldUnknownInserted 'Unknown field {token}'
+// labels/common.ts, shared with prose: mergeFieldName '{label}, field', mergeFieldUnknown '{token}, unknown field'
+
+// Vue, @noix-dev/brix-vue/rich-editor
+interface RichEditorMergeFields {
+  fields: readonly MergeField[];   // read live: labels and "unknown" follow it
+  trigger?: string | false;        // '{{' when not given
+  menu?: boolean;                  // the toolbar's "Field" menu, true when not given
+}
+props:  mergeFields?: RichEditorMergeFields          // the preset, read once
+expose: insertMergeField(token: string): void        // for a caller's own chip row; the caret after it
+interface RichEditorAction {      // shipped, one optional field added
+  key; label; icon; run?; isActive?; isDisabled?;
+  items?: readonly { key: string; label: string; hint?: string; run(editor): void; isDisabled?(editor): boolean }[];
+}                                  // with items: a menu, and run is not called
+
+// Vue, @noix-dev/brix-vue (barrel)
+Prose  props: mergeFields?: boolean | readonly MergeField[]   // opt-in; true draws the token, a list the label
+
+// React: the same names. RichEditor's mergeFields, toolbarActions with items (icon a ReactNode),
+// the ref handle gains insertMergeField; Prose takes mergeFields.</pre>
+  <ul class="kb">
+    <li><b>Doors (invariant 9)</b>: the chip is a node built from the editor's own <code>Node</code> (<code>@tiptap/vue-3</code>, <code>@tiptap/core</code> in React), which every editor already installs; the trigger reuses <code>@tiptap/suggestion</code> and <code>@tiptap/pm</code>, which the mention preset already declares as optional peers. <b>No new peer</b>. The node and the trigger live in <code>presetRuntime.ts</code>, reached by <code>import()</code> only when <code>mergeFields</code> is given, so a plain editor bundles none of it; the reading of <code>{{token}}</code> is core's, so <code>Prose</code> (a barrel family) never imports the editor.</li>
+    <li><b>Events</b>: none new. <code>update:modelValue</code> carries the HTML with the tokens in it; a failed trigger load is the existing <code>preset-error</code>.</li>
+    <li><b>The token's shape</b> is checked once: a field whose token does not match the pattern is left out of the menu and named on the console in development, because it could not be read back.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>What the value holds.</b> <i>Decided:</i> <b>A</b>, plain text <code>{{token}}</code> only, the chip drawn from it on reading. It is what the server fills, it survives every allowlist and sanitiser, and the restricted-mode promise of the docblock stays as written; the cost is a reading step on every load and paste, and a script for <code>Prose</code> to draw a chip. <i>Not chosen:</i> B, a <code>span[data-type=merge-field]</code> round the token, because it needs a server allowlist entry and a sanitiser that drops it loses the token; C, both by mode, because the output would depend on a mode and still need A's reading.</li>
+    <li><b>The chip's look.</b> <i>Decided:</i> <b>A</b>, neutral: <code>--foreground</code> on <code>--muted</code> with a braces glyph, a new look on existing entries only (P26, I45). <i>Not chosen:</i> B, the mention's info tone, because it reads as a mention until the glyph is noticed.</li>
+    <li><b>A <code>{{name}}</code> the list does not hold.</b> <i>Decided:</i> <b>A</b>, a chip all the same, outlined in <code>--destructive</code> with the alert glyph and the token as its text, written back unchanged; no <code>invalid</code> state of the editor for it, because whether such a template may be saved is the caller's. <i>Not chosen:</i> B, plain text, because the placeholder most likely wrong would be the one that can be half-deleted.</li>
+    <li><b>The toolbar button.</b> <i>Decided:</i> <b>A</b>, the glyph, the word "Field" and a chevron (ghost <code>sm</code>), the first word on the toolbar. <i>Not chosen:</i> B, the glyph only (ghost <code>icon-sm</code>), because it is hard to find.</li>
+    <li><b>The trigger.</b> <i>Decided:</i> on by default with <code>'{{'</code>, and <code>trigger: false</code> to turn it off; a template that types <code>{{</code> for another reason opens the list once, and Escape closes it. <i>Not chosen:</i> off unless given, because the one way in that needs no pointer and no menu would be hidden behind an option.</li>
+    <li><b>A failed library load.</b> <i>Decided:</i> <b>A</b>, drop only the trigger and keep the chips and the menu, which need no optional peer. Under decision 1 nothing can be lost: the tokens are text. <i>Not chosen:</i> B, the existing rule for every preset (the whole preset off, the value locked), because every template with a field would lock because a typing aid did not load.</li>
+    <li><b>A consumer's menu on the toolbar.</b> <i>Decided:</i> <b>A</b>, <code>items</code> on <code>RichEditorAction</code>, drawn as a <code>Menu</code> with the toolbar's look, its disabled state and its read-only rule. <i>Not chosen:</i> B, a slot or node at the toolbar's end, because it leaves the look, the disabled state and the read-only rule to the caller in a toolbar the family owns; C, nothing, because the request's "and menus" would stay unanswered.</li>
+    <li><b><code>Prose</code> and fields.</b> <i>Decided:</i> <b>A</b>, an opt-in <code>mergeFields</code>: <code>true</code> draws the token, a list draws the label and marks unknown ones; one prop and one step in <code>enhanceProse</code>. <i>Not chosen:</i> B, always drawing <code>{{…}}</code> as a chip, because it changes every page that shows template syntax as text; C, nothing, because the read-only view of a template stays unreadable for the people who did not write it.</li>
+  </ol>
+</section>
+
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 12 · scope</p>
+    <h2>Deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li><b>Filling the fields.</b> The editor writes tokens; replacing them with values is the server's, or the caller's with core's <code>splitMergeFields</code>. A preview with sample values is not drawn.</li>
+    <li><b>Fallbacks and formats inside a token</b> (<code>{{first_name | "there"}}</code>, dates, conditions, loops). A token is a name only; anything else is read as text.</li>
+    <li><b>A search field inside the toolbar menu.</b> The trigger is the way to search; a long list scrolls.</li>
+    <li><b>Fields in the link dialog's target</b> (<code>https://…/{{job_number}}</code>). The target is a plain field, and a token there stays text.</li>
+    <li><b>Changing <code>toolbarActions</code>' look</b>: a text button, a split button or a consumer's own colours. Only <code>items</code> is proposed.</li>
+    <li><b>The touch rows of the list under the caret</b> for mentions: the same missing slot is named in R2 and would be fixed for both at once if the owner agrees; it is not a decision of this page.</li>
+  </ul>
+  <p class="ns"><b>Could not be determined from the repository.</b> Whether the suggestion library accepts a two-character trigger such as <code>{{</code> as it is configured here (its <code>char</code> option is a string; a multi-character match was not run); if it does not, the fallback is a single <code>{</code> with the second required in the query. How a node view's hidden ", field" is read inside a <code>contenteditable</code> by each screen reader was not tried. The pairing figures were computed; nothing here has been seen in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function svg(id,cls){return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+  var LABELS={first_name:'First name',last_name:'Last name',job_number:'Job number',bike:'Bike',total:'Total',ready_on:'Ready on',workshop_name:'Workshop name',opening_hours:'Opening hours'};
+
+  // A field chip. mode: '' | 'sel' | 'unk' | 'alt' | 'raw'
+  function mf(tok,mode){
+    mode=mode||'';
+    if(mode==='unk')return '<span class="mf unk" data-new>'+svg('i-alert')+tok+'<span class="sr">, unknown field</span></span>';
+    if(mode==='raw')return '<span class="mf raw" data-new>{{'+tok+'}}</span>';
+    return '<span class="mf'+(mode?' '+mode:'')+'" data-new>'+svg('i-braces')+LABELS[tok]+'<span class="sr">, field</span></span>';
+  }
+  var CARET='<i class="caret"></i>';
+  var BODIES={
+    rest:function(){return '<p>Hello '+mf('first_name')+', your '+mf('bike')+' is ready for pick-up at '+mf('workshop_name')+'.</p><ul><li>Job '+mf('job_number')+'</li><li>Total <strong>'+mf('total')+'</strong></li></ul>'},
+    short:function(){return '<p>Hello '+mf('first_name')+', your '+mf('bike')+' is ready.</p>'},
+    sel:function(){return '<p>Hello '+mf('first_name','sel')+', your '+mf('bike')+' is ready for pick-up.</p>'},
+    range:function(){return '<p>Hello '+mf('first_name')+', <span class="selr">your '+mf('bike')+' is ready</span> for pick-up.</p>'},
+    unknown:function(){return '<p>Your '+mf('bike')+' (frame '+mf('frame_size','unk')+') is ready for pick-up.</p>'},
+    mention:function(){return '<p><span class="mn">@Mara Linden</span> please call '+mf('first_name')+' about job '+mf('job_number')+'.</p>'},
+    alt:function(){return '<p><span class="mn">@Mara Linden</span> please call '+mf('first_name','alt')+' about job '+mf('job_number','alt')+'.</p>'},
+    caret:function(){return '<p>Hello '+mf('first_name')+', the total for job '+mf('job_number')+' is '+CARET+'</p>'},
+    trigger:function(){return '<p>Hello '+mf('first_name')+', the total is <span class="qy">{{to</span>'+CARET+'</p>'},
+    nomatch:function(){return '<p>Hello '+mf('first_name')+', your <span class="qy">{{frame</span>'+CARET+'</p>'},
+    after:function(){return '<p>Hello '+mf('first_name')+', the total for job '+mf('job_number')+' is '+mf('total')+CARET+'</p>'},
+    empty:function(){return '<p style="color:var(--muted-foreground)">Write the pick-up notice…</p>'},
+    none:function(){return ''}
+  };
+
+  function menuFields(open){
+    var rows=[['Customer',[['first_name'],['last_name']]],['Job',[['job_number'],['bike'],['total',1],['ready_on']]],['Workshop',[['workshop_name'],['opening_hours']]]];
+    var h='<div class="mp drop" role="menu" aria-label="Insert field" data-new style="left:'+(open==='short'?'0':'150px')+'">';
+    rows.forEach(function(g,i){
+      if(i)h+='<div class="msep"></div>';
+      h+='<div role="group"><div class="ml">'+g[0]+'</div>';
+      g[1].forEach(function(r){h+='<div class="mr'+(r[1]?' hi':'')+'" role="menuitem"><span>'+LABELS[r[0]]+'</span><span class="mh tok">{{'+r[0]+'}}</span></div>'});
+      h+='</div>';
+    });
+    return h+'</div>';
+  }
+  function listTrigger(){
+    var items=[['total',1],['job_number']];
+    var h='<div class="mp drop" data-new style="left:150px;width:256px"><div role="listbox" aria-label="Suggestions">';
+    items.forEach(function(r){h+='<div class="mr'+(r[1]?' hi':'')+'" role="option" aria-selected="'+(r[1]?'true':'false')+'" style="justify-content:flex-start;gap:10px"><span class="mg">'+svg('i-braces')+'</span><span class="ll"><span>'+LABELS[r[0]]+'</span><small class="mh tok">{{'+r[0]+'}}</small></span></div>'});
+    return h+'</div><div class="lf" aria-hidden="true">↑ ↓ to choose · Enter to insert</div></div>';
+  }
+  function snippets(){
+    return '<div class="mp drop" role="menu" aria-label="Snippets" style="right:0;width:260px"><div class="mr hi" role="menuitem"><span>Opening hours paragraph</span></div><div class="mr" role="menuitem"><span>Warranty note</span><span class="mh">12 months</span></div><div class="mr dis" role="menuitem" aria-disabled="true"><span>Last visit summary</span></div></div>';
+  }
+
+  function tool(id,name,cls){return '<button type="button" class="tl'+(cls?' '+cls:'')+'" tabindex="-1" aria-label="'+name+'">'+svg(id)+'</button>'}
+  function editor(o){
+    var boxCls=['re'];if(o.foc)boxCls.push('foc');if(o.inv)boxCls.push('inv');
+    var dis=o.ro?' dis':'';
+    var h='<div style="position:relative'+(o.pad?';padding-bottom:'+o.pad+'px':'')+'"><div class="'+boxCls.join(' ')+'"'+(o.inv?' aria-invalid="true"':'')+'>';
+    h+='<div class="tb" role="group" aria-label="Formatting">';
+    h+=tool('i-bold','Bold',(o.body==='sel'?'':'')+dis)+tool('i-italic','Italic',dis)+tool('i-underline','Underline',dis);
+    if(!o.short)h+='<span class="sep"></span>'+tool('i-list','Bullet list',dis)+tool('i-olist','Numbered list',dis)+'<span class="sep"></span>'+tool('i-link','Add a link',dis);
+    if(o.tables)h+='<span class="sep"></span>'+tool('i-table','Table',dis);
+    if(o.menu==='fields'||o.menu==='trigger'){
+      if(!o.nofields&&o.body!=='none'){
+        h+='<span class="sep"></span>';
+        var fc='tl'+(o.iconOnly?'':' word')+(o.fieldOpen?' open':'')+dis;
+        h+='<button type="button" class="'+fc+'" tabindex="-1" aria-label="Insert field" aria-haspopup="menu" aria-expanded="'+(o.fieldOpen?'true':'false')+'" data-new>'+svg('i-braces')+(o.iconOnly?'':'<span>Field</span>'+svg('i-chev','chev'))+'</button>';
+      }
+    }
+    if(o.acts){
+      h+='<span class="sep"></span>';
+      o.acts.forEach(function(a){
+        var nm=a[0]==='pen'?'Insert signature':'Snippets';
+        var st=a[1]==='open'?'open':a[1];
+        h+='<button type="button" class="tl'+(st?' '+st:'')+'" tabindex="-1" aria-label="'+nm+'"'+(a[0]==='pen'?' aria-pressed="'+(a[1]==='on'?'true':'false')+'"':'')+(a[2]?' aria-haspopup="menu" aria-expanded="'+(a[1]==='open')+'" data-new':'')+'>'+svg(a[0]==='pen'?'i-pen':'i-text')+'</button>';
+      });
+    }
+    h+='</div>';
+    if(!o.tbOnly&&o.body!=='none')h+='<div class="ct" role="textbox" aria-multiline="true" aria-label="Pick-up notice">'+BODIES[o.body]()+'</div>';
+    if(o.body==='none')h+='<div class="ct"></div>';
+    h+='</div>';
+    if(o.fieldOpen)h+=menuFields(o.short?'short':'');
+    if(o.menu==='trigger'&&o.body==='trigger')h+=listTrigger();
+    if(o.snip)h+=snippets();
+    return h+'</div>';
+  }
+
+  var PROSE={
+    list:function(){return '<p>Hello '+mf('first_name')+', your '+mf('bike')+' (frame '+mf('frame_size','unk')+') is ready for pick-up.</p><p>Job '+mf('job_number')+', total <strong>'+mf('total')+'</strong>.</p>'},
+    raw:function(){return '<p>Hello '+mf('first_name','raw')+', your '+mf('bike','raw')+' (frame '+mf('frame_size','raw')+') is ready for pick-up.</p><p>Job '+mf('job_number','raw')+', total <strong>'+mf('total','raw')+'</strong>.</p>'},
+    plain:function(){return '<p>Hello {{first_name}}, your {{bike}} (frame {{frame_size}}) is ready for pick-up.</p><p>Job {{job_number}}, total <strong>{{total}}</strong>.</p>'}
+  };
+
+  document.querySelectorAll('[data-re]').forEach(function(el){el.innerHTML=editor(JSON.parse(el.getAttribute('data-re')))});
+  document.querySelectorAll('[data-prose]').forEach(function(el){el.innerHTML=PROSE[el.getAttribute('data-prose')]()});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

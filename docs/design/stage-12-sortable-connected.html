@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, connected and nested sortable lists</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — `SortableList` grows two things: lists that share a group,
+   so an item moves from one list to another by pointer and by keyboard, and a
+   list of lists, whose outer items (sections) are sortable too and each hold an
+   inner list. Approved by the owner on 2026-12-18; nothing here is built.
+
+   Every colour here is a role; no ramp rung is named. The shipped parts are
+   restated from their class strings at the theme's own radius:
+   `sortable-list/sortableListClasses.ts` (SORTABLE_LIST, SORTABLE_ROW,
+   SORTABLE_ROW_SURFACE.card, SORTABLE_ROW_RULE, SORTABLE_ROW_LIFTED,
+   SORTABLE_HANDLE with the recipe's outset ring, SORTABLE_FIXED, SORTABLE_CONTENT,
+   SORTABLE_HINT, SORTABLE_HINT_GROUP, SORTABLE_ROW_GHOST, SORTABLE_DROP with
+   SORTABLE_DROP_EDGE, SORTABLE_COPY); `board/boardClasses.ts` (BOARD_COUNT in the
+   badge's neutral tone, BOARD_EMPTY, BOARD_SLOT, BOARD_REFUSAL); `keycap/Keycap.vue`
+   (the key face); `card/Card.vue` (`bg-card ring-1 ring-foreground/10 rounded-xl`).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Lists are written by the script from the JSON in their `data-sl` attribute.
+   Parts that are NEW carry `data-new`, outlined by the review bar. The drag, the
+   carry, focus and the refusal are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,.live code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.opt{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:20px}
+.api>*{min-width:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:28px;align-items:start}
+.cols.two{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;align-items:start}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1`, here with p-1.5 round the list ---- */
+.cd{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:6px}
+.cd>.ct{padding:6px 8px 8px;font-size:13.5px;font-weight:600}
+
+/* ======================= THE LIST ========================================== */
+/* SORTABLE_LIST `grid`; SORTABLE_LIST_DRAGGING `relative` */
+.sl{position:relative;display:grid;margin:0;padding:0;list-style:none}
+/* SORTABLE_ROW `relative flex min-h-10 items-center gap-2 rounded-lg py-1 ps-1 pe-1.5 text-sm` + `bg-card` */
+.sr-row{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px 4px 4px;border-radius:var(--radius);font-size:14px;background:var(--card);color:var(--card-foreground)}
+/* SORTABLE_ROW_RULE `shadow-[inset_0_1px_0_var(--border)]`, every row after the first on a card */
+.sr-row.rule{box-shadow:inset 0 1px 0 var(--border)}
+/* SORTABLE_ROW_LIFTED `z-10 ring-2 ring-primary shadow-[0_8px_20px_…18%]` */
+.sr-row.lift{z-index:10;box-shadow:0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+/* SORTABLE_ROW_GHOST `opacity-40` */
+.sr-row.ghost{opacity:.4}
+/* SORTABLE_HANDLE `grid h-7 w-6 … rounded-[5px] text-muted-foreground` + the recipe's outset ring */
+.gh{display:grid;place-items:center;flex:none;width:24px;height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted-foreground);cursor:grab}
+.gh.fx{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.gh svg,.lk-ic svg{width:16px;height:16px;fill:currentColor}
+.lk-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* SORTABLE_FIXED */
+.lk-ic{display:grid;place-items:center;flex:none;width:24px;height:28px;color:var(--muted-foreground)}
+/* SORTABLE_CONTENT `flex min-w-0 flex-1 items-center gap-2` */
+.sc{display:flex;flex:1;min-width:0;align-items:center;gap:8px}
+.sc .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc .t.h{font-weight:600}
+.sc .m{margin-left:auto;flex:none;font-size:12px;color:var(--muted-foreground)}
+/* BOARD_COUNT in the badge's neutral tone `bg-muted text-foreground` */
+.cnt{flex:none;padding:0 7px;border-radius:99px;font-size:11px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--muted);color:var(--foreground)}
+/* SORTABLE_DROP: 2px of --primary with a dot at its start; SORTABLE_DROP_EDGE before -top-px / after -bottom-px */
+.drop{position:absolute;left:4px;right:4px;height:2px;border-radius:1px;background:var(--primary);pointer-events:none;z-index:10}
+.drop::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.drop.before{top:-1px}
+.drop.after{bottom:-1px}
+/* SORTABLE_COPY `pointer-events-none absolute`, drawn as the lifted row */
+.sr-row.copy{position:absolute;pointer-events:none;z-index:20}
+
+/* NEW: a row that holds a list. The row wraps; the nested list takes the full width
+   under the row's line, indented so its handles sit under the outer row's content
+   (4px row padding + 24px handle + 8px gap = 36px; the inner row adds its own 4px). */
+.sr-row.nest{flex-wrap:wrap;row-gap:2px;padding-bottom:6px}
+.nl{flex-basis:100%;padding-left:28px;min-width:0}
+
+/* NEW: the receiving list's mark while a carried item is over it, a 2px --primary bar on
+   the list's start edge, the full height of the list. */
+.sl.tgt::before{content:"";position:absolute;left:-4px;top:2px;bottom:2px;width:2px;border-radius:1px;background:var(--primary)}
+
+/* NEW: an empty list, BOARD_EMPTY's shape at a row's height:
+   `grid min-h-10 place-items-center rounded-lg border border-dashed border-border px-3 py-2 text-[12.5px] text-muted-foreground` */
+.emp{display:grid;place-items:center;min-height:40px;padding:8px 12px;border:1px dashed var(--border);border-radius:var(--radius);font-size:12.5px;color:var(--muted-foreground);text-align:center}
+/* NEW: an empty list that a carried item would land in, BOARD_SLOT at a row's height:
+   `min-h-10 rounded-lg border-2 border-dashed border-primary` */
+.slot{min-height:40px;border:2px dashed var(--primary);border-radius:var(--radius)}
+/* BOARD_REFUSAL `px-1 text-[12.5px] text-destructive`, under the list that refused */
+.ref{margin-top:4px;padding:0 4px;font-size:12.5px;color:var(--destructive)}
+/* SORTABLE_HINT and SORTABLE_HINT_GROUP */
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:12.5px;color:var(--muted-foreground)}
+.hint>span{display:inline-flex;align-items:center;gap:6px}
+/* Keycap: `rounded-md border border-b-2 border-border bg-muted px-1.5 py-px text-[10.5px] leading-4 font-semibold text-foreground` */
+.kc{display:inline-flex;min-width:1.5em;align-items:center;justify-content:center;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--foreground);font-size:10.5px;line-height:16px;font-weight:600}
+.live{display:block;margin-top:8px;padding:6px 10px;border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--muted-foreground)}
+.live b{color:var(--foreground);font-weight:600}
+.live.as b{color:var(--destructive)}
+
+/* Alternative tree (decision 2, B): one list whose rows carry a depth */
+.sr-row[data-depth="1"]{margin-left:24px}
+.sr-row[data-depth="2"]{margin-left:48px}
+.drop.d1{left:28px}
+.drop.d2{left:52px}
+.sr-row.into{box-shadow:inset 0 0 0 2px var(--primary)}
+
+/* ---- the touch control size (NEW rules, decision 7): a 48 x 48 handle, a 56px row, 18px type ---- */
+.touch .sr-row{min-height:56px;font-size:18px}
+.touch .gh,.touch .lk-ic{width:48px;height:48px}
+.touch .gh svg{width:20px;height:20px}
+.touch .nl{padding-left:52px}
+.touch .sc .m{font-size:15px}
+.touch .cnt{font-size:14px;line-height:22px;padding:0 9px}
+.touch .emp,.touch .slot{min-height:56px;font-size:15px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — connected and nested sortable lists</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a wrapping <code>SortableGroup</code> that lists join with a <code>listId</code>; two fixed levels by composition; ArrowUp and ArrowDown and ArrowLeft and ArrowRight all crossing a list's end; <code>onMove</code> and a synchronous <code>accepts</code>; every drop in a group asking <code>onMove</code>; the copy of a dragged section its line only; the touch rules in this slice. One ruling of the controller's is added (decision 8): the drop line stays visible over the copy. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: Two additions to the shipped <code>SortableList</code>, in both packages. <b>Connected lists</b>: several lists join one group, and an item moves from one list to another by a pointer and by the keyboard carry, with the arrows crossing a list's end into the next list. <b>A list of lists</b>: the outer list's rows (sections) are sortable as before, and each holds an inner list whose items move between sections. One answer, <code>onMove</code>, says where an item went and may refuse the move with a reason, as <code>Board</code>'s does, and every announcement names the list the item is in.</p>
+<p class="lede">The look is the shipped list's, string for string: the handle, the lifted row's 2px <code>--primary</code> edge and shadow, the 40% ghost, the drop line with its dot, the copy under the pointer, the hint bar. What is new is small: a row that holds a list under its line (the indent), a 2px bar on the start edge of the list a carried item would land in, an empty list's line and its dashed slot (the board's shapes at a row's height), and the refusal line under the list that refused (the board's). The board stays what it is: a horizontal tray of columns with its own card look.</p>
+<p class="lede">The example is the bicycle workshop: the steps of a repair job, grouped into sections (Frame and fork, Drivetrain, Brakes, Before handover), and two benches, each with its queue of repair jobs. Figures were computed for this page with <code>packages/tokens/src/contrast.ts</code>, on the gate's pair path for text and its indicator path for marks, in all three themes and both dark preludes (the two preludes agree to the second decimal in every row), in the order kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+<p class="toc"><a class="lk" href="#c1">C1 Two connected lists</a><a class="lk" href="#c2">C2 A refused drop</a><a class="lk" href="#c3">C3 Nesting</a><a class="lk" href="#c4">C4 The keyboard carry</a><a class="lk" href="#c5">C5 States and sizes</a><a class="lk" href="#c6">C6 Keyboard and screen reader</a><a class="lk" href="#c7">C7 Contrast</a><a class="lk" href="#c8">C8 API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#out">Not in this design</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. TWO CONNECTED LISTS ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 12 · SortableList · C1</p>
+    <h2>C1 — Two connected lists, and a drag between them <span class="prop">approved</span></h2>
+    <p>Two benches, each a <code>SortableList</code> on a card, in one <code>SortableGroup</code>. A pointer drags job #1042 from Bench 1 to Bench 2 by its handle: the row stays where it was as the 40% ghost, the copy follows the pointer, the drop line marks where it lands, and the list it would land in takes the target bar on its start edge.</p>
+  </header>
+  <p class="ns" style="border-inline-start:3px solid var(--warning);padding-inline-start:10px"><b>Controller's ruling, 2026-12-18 (the owner may change it).</b> In the dragging state drawn below, the copy under the pointer covers the drop line. The built component keeps the drop line visible while a copy is dragged by <b>drawing the line above the copy</b>; the copy keeps its place under the pointer. Today both sit at the list's <code>z-10</code> (<code>SORTABLE_DROP</code>, <code>SORTABLE_ROW_LIFTED</code>) and the copy, later in the markup, wins, so the slice changes that order (decision 8).</p>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols two">
+      <div class="vr"><p class="colh">At rest</p>
+        <div class="pair">
+          <div class="cd"><p class="ct">Bench 1 · Mara</p><div data-sl='{"label":"Bench 1 · Mara","rows":[{"l":"#1038 Puncture repair","m":"20 min"},{"l":"#1042 Brake bleed","m":"45 min"},{"l":"#1047 Chain and cassette","m":"1 h"}]}'></div></div>
+          <div class="cd"><p class="ct">Bench 2 · Tomás</p><div data-sl='{"label":"Bench 2 · Tomás","rows":[{"l":"#1040 Gear tune","m":"30 min"},{"l":"#1044 Headset service","m":"1 h"}]}'></div></div>
+        </div>
+        <p class="lab">Nothing on a list says it is connected at rest: the group is a behaviour, not a look.</p>
+      </div>
+      <div class="vr"><p class="colh">Dragging #1042 into Bench 2 <span>· between its two jobs</span></p>
+        <div class="pair">
+          <div class="cd"><p class="ct">Bench 1 · Mara</p><div data-sl='{"label":"Bench 1 · Mara","rows":[{"l":"#1038 Puncture repair","m":"20 min"},{"l":"#1042 Brake bleed","m":"45 min","st":"ghost"},{"l":"#1047 Chain and cassette","m":"1 h"}]}'></div></div>
+          <div class="cd"><p class="ct">Bench 2 · Tomás</p><div data-sl='{"label":"Bench 2 · Tomás","target":true,"rows":[{"l":"#1040 Gear tune","m":"30 min","line":"after"},{"l":"#1044 Headset service","m":"1 h"}],"copy":{"l":"#1042 Brake bleed","m":"45 min","top":22,"left":-34}}'></div></div>
+        </div>
+        <p class="live"><b>Polite, after the pointer rests 300 ms:</b> "Bench 2 · Tomás, position 2 of 3."</p>
+        <p class="lab">The target bar (NEW) is the one thing a drag between lists adds to the shipped drag. It says which list the line belongs to, which matters where the end of one list and the start of the next lie a few pixels apart (C3).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A group is a wrapper, <code>SortableGroup</code></b>, and a list joins it by having a <code>listId</code> (decision 1). The group holds one pointer engine for all its lists (core's <code>createPointerDrag</code> already takes several containers, as the board's columns are) and the one keyboard carry.</li>
+    <li><b>The drag is the shipped drag</b>: 4px of travel for a mouse or a pen, a 250 ms press held still for a finger, the 40% ghost, the copy as a picture of the row (<code>dragCopyOf</code>), the drop line drawn under the row it lands after (over the first row when it lands first), auto-scroll near a scroller's edge.</li>
+    <li><b>The target bar</b> (NEW, <code>SORTABLE_LIST_TARGET</code>): <code>before:absolute before:-start-1 before:inset-y-0.5 before:w-0.5 before:rounded-[1px] before:bg-primary</code> on the list while a carried item would land in it. It is drawn for every carry in a group, by a pointer and by the keys, including a carry that stays in its own list, so the mark means one thing.</li>
+    <li><b>A drop asks the group's <code>onMove</code></b>; the item lands only when the caller moves it in its own data (C2).</li>
+  </ul>
+</section>
+
+<!-- ======================= C2. REFUSED ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 12 · SortableList · C2</p>
+    <h2>C2 — A refused drop <span class="prop">approved</span></h2>
+    <p>The board's rule: a drop that changes an item's place asks <code>onMove</code>; a string refuses it with that reason. The item goes back where it was, the focus stays on its handle, the reason is announced assertively and drawn under the list that refused it, for 6 seconds or until the next move. A list can also refuse in advance with <code>accepts</code> (decision 4), so neither the pointer nor the keys offer it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols two">
+      <div class="vr"><p class="colh">After the drop: Bench 2 refused #1051</p>
+        <div class="pair">
+          <div class="cd"><p class="ct">Bench 1 · Mara</p><div data-sl='{"label":"Bench 1 · Mara","rows":[{"l":"#1038 Puncture repair","m":"20 min"},{"l":"#1051 Wheel build","m":"2 h","st":"fx"},{"l":"#1047 Chain and cassette","m":"1 h"}]}'></div></div>
+          <div class="cd"><p class="ct">Bench 2 · Tomás</p><div data-sl='{"label":"Bench 2 · Tomás","rows":[{"l":"#1040 Gear tune","m":"30 min"},{"l":"#1044 Headset service","m":"1 h"}],"refusal":"#1051 Wheel build cannot go here: Bench 2 has no truing stand."}'></div></div>
+        </div>
+        <p class="live as"><b>Assertive:</b> "#1051 Wheel build was not moved: Bench 2 has no truing stand."</p>
+        <p class="lab">#1051 is back at position 2 of Bench 1, and its handle has the focus with the recipe's ring (a pointer drop puts the focus there too, as the shipped list does). The line is the board's BOARD_REFUSAL, <code>--destructive</code> on the card.</p>
+      </div>
+      <div class="vr"><p class="colh">With <code>accepts</code>: a list that refuses in advance</p>
+        <div class="pair">
+          <div class="cd"><p class="ct">Bench 1 · Mara</p><div data-sl='{"label":"Bench 1 · Mara","target":true,"rows":[{"l":"#1038 Puncture repair","m":"20 min","line":"after"},{"l":"#1051 Wheel build","m":"2 h","st":"ghost"},{"l":"#1047 Chain and cassette","m":"1 h"}]}'></div></div>
+          <div class="cd"><p class="ct">Bench 2 · Tomás</p><div data-sl='{"label":"Bench 2 · Tomás","rows":[{"l":"#1040 Gear tune","m":"30 min"},{"l":"#1044 Headset service","m":"1 h"}],"copy":{"l":"#1051 Wheel build","m":"2 h","top":30,"left":40}}'></div></div>
+        </div>
+        <p class="lab">The pointer is over Bench 2, which does not accept a wheel build. No line is drawn there: the target stays at the nearest place that accepts, here back in Bench 1 where the item came from, and a release lands there (no change, nothing asked). By keyboard, a list that does not accept is skipped. Nothing is said for the skip; the place that is offered is said instead.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b><code>onMove(move)</code> on the group</b>, with <code>move = { item, from, to, toIndex }</code>, the board's <code>BoardMove</code> with <code>item</code> for <code>card</code>; <code>from</code> and <code>to</code> are list ids. It returns <code>string | void</code> or a promise of one. While a promise is open no new drag starts, as on the board. An answer that rejects is not a refusal: the item goes back as on Escape.</li>
+    <li><b><code>accepts(item, to)</code> on the group</b>, synchronous, asked while an item is carried; a list it says no to is never a target. A refusal that needs the server stays with <code>onMove</code>.</li>
+    <li><b>The refusal line</b> sits under the list that refused, in that list's own subtree, so it is read in the list's context. The board's wording: "{label} cannot go here: {reason}", and the announcement "{label} was not moved: {reason}".</li>
+  </ul>
+</section>
+
+<!-- ======================= C3. NESTING ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 12 · SortableList · C3</p>
+    <h2>C3 — A list of lists: sections, their indent, and where a step drops in <span class="prop">approved</span></h2>
+    <p>The outer list holds sections; each section's row draws its inner list under its line (a NEW <code>list</code> slot), indented so the inner handles sit under the section's title. The sections are sortable by their own handles, as any list is; the steps move within a section and between sections, because the inner lists share a group. Two levels, fixed: a step never becomes a section, a section never goes inside another (decision 2).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols two">
+      <div class="vr"><p class="colh">At rest <span>· four sections, one empty</span></p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Frame and fork","cnt":2,"nest":{"label":"Frame and fork","rows":[{"l":"Inspect frame for cracks"},{"l":"Check fork play"}]}},{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"},{"l":"Adjust brakes"}]}},{"l":"Brakes","cnt":0,"nest":{"label":"Brakes","rows":[],"empty":"No steps yet."}},{"l":"Before handover","cnt":1,"fixed":true,"nest":{"label":"Before handover","rows":[{"l":"Test ride","fixed":true}]}}]}'></div></div>
+        <p class="lab">"Before handover" is <code>fixed</code> (a lock, nothing passes it), and so is its "Test ride". "Brakes" is empty: an empty list draws one line, at a row's height, in the board's dashed empty shape (NEW at this height), so it is still a place to drop into.</p>
+      </div>
+      <div class="vr"><p class="colh">Dragging "Adjust brakes" into the empty Brakes section</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Frame and fork","cnt":2,"nest":{"label":"Frame and fork","rows":[{"l":"Inspect frame for cracks"},{"l":"Check fork play"}]}},{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"},{"l":"Adjust brakes","st":"ghost"}]}},{"l":"Brakes","cnt":0,"nest":{"label":"Brakes","rows":[],"slot":true,"target":true,"copy":{"l":"Adjust brakes","top":-6,"left":30}}},{"l":"Before handover","cnt":1,"fixed":true,"nest":{"label":"Before handover","rows":[{"l":"Test ride","fixed":true}]}}]}'></div></div>
+        <p class="lab">The empty line gives way to the board's dashed <code>--primary</code> slot (NEW at a row's height): the drop-into marker for an empty list, because a line has nowhere to sit. The section's count stays 0 until the caller moves the step.</p>
+      </div>
+      <div class="vr"><p class="colh">The boundary case <span>· the end of Drivetrain or the start of Brakes?</span></p>
+        <div class="pair">
+          <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","target":true,"rows":[{"l":"Clean chain"},{"l":"Lube chain","line":"after"},{"l":"Adjust brakes","st":"ghost"}]}},{"l":"Brakes","cnt":2,"nest":{"label":"Brakes","rows":[{"l":"Check pads"},{"l":"Bleed hydraulics"}]}}]}'></div></div>
+          <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"},{"l":"Adjust brakes","st":"ghost"}]}},{"l":"Brakes","cnt":2,"nest":{"label":"Brakes","target":true,"rows":[{"l":"Check pads","line":"before"},{"l":"Bleed hydraulics"}]}}]}'></div></div>
+        </div>
+        <p class="lab">Left: last in Drivetrain (the step stays in its own list, a line after "Lube chain" because the ghost is skipped). Right: first in Brakes, which is also where the pointer lands when it is over the Brakes heading. The two lines are 40px apart here, but at the foot of a section that ends where the next begins they would be a few pixels apart; the bar on the start edge says which list the line is in.</p>
+      </div>
+      <div class="vr"><p class="colh">Dragging a section <span>· Brakes, by its own handle, above Drivetrain</span></p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Frame and fork","cnt":2,"line":"after","nest":{"label":"Frame and fork","rows":[{"l":"Inspect frame for cracks"},{"l":"Check fork play"}]}},{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"},{"l":"Adjust brakes"}]}},{"l":"Brakes","cnt":2,"st":"ghost","nest":{"label":"Brakes","rows":[{"l":"Check pads"},{"l":"Bleed hydraulics"}]}},{"l":"Before handover","cnt":1,"fixed":true,"nest":{"label":"Before handover","rows":[{"l":"Test ride","fixed":true}]}}],"copy":{"l":"Brakes","cnt":2,"h":true,"top":96,"left":26}}'></div></div>
+        <p class="lab">The outer list is an ordinary list: the whole section stays as the ghost, the line marks its new place between sections, and nothing can go below "Before handover". The copy under the pointer is the section's line only, with its count (NEW: decision 6), so a tall section can still be aimed. A section is not in the inner group, so no target bar is drawn for it.</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:28px">Alternative B, not chosen: one list as a tree, any depth</p>
+    <div class="cols two">
+      <div class="vr">
+        <div class="cd"><div data-sl='{"label":"Steps","tree":true,"rows":[{"l":"Drivetrain","d":0,"h":true},{"l":"Clean chain","d":1},{"l":"Lube chain","d":1},{"l":"Brakes","d":0,"h":true,"into":true,"line":"after","ld":1},{"l":"Adjust brakes","d":1,"st":"ghost"},{"l":"Check pads","d":1}]}'></div></div>
+      </div>
+      <div class="vr">
+        <p class="lab" style="max-width:none">Every row has a depth, drawn as 24px of indent per level. The pointer's sideways travel sets the depth of the drop line (here level 1, under Brakes) and the row it would go into takes a 2px inset <code>--primary</code> ring. The keys add ArrowRight (one level in, under the row above) and ArrowLeft (one level out). It answers a wider request than this one and carries what a tree carries (a parent's collapse, a depth limit, an item moved with its children, a level change said in words); it is drawn so the choice is seen, not proposed.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A NEW <code>list</code> slot on a row</b>, drawn under the row's line: the row takes <code>flex-wrap</code> and the slot's box <code>basis-full ps-7</code> (<code>SORTABLE_NESTED</code>), so the inner handles line up under the outer content (4 + 24 + 8 = 36px). The caller puts an inner <code>SortableList</code> in it. The <code>item</code> slot still draws the line itself (the section's title and count).</li>
+    <li><b>The indent is the only nesting cue at rest</b>; no guide line is drawn (a <code>--border</code> line reads 1.26 against a card and carries nothing the indent does not).</li>
+    <li><b>The empty list</b> is a NEW prop, <code>emptyText</code>, with the label contract's line when not given ("Nothing here yet."), drawn only when the list is in a group, because only then can something be dropped into it. An ungrouped empty list stays as today: no rows.</li>
+    <li><b>Rules between rows</b> are drawn per list, as today: the inner list's first row takes no rule, so the section's line and its first step read as one block.</li>
+  </ul>
+</section>
+
+<!-- ======================= C4. KEYBOARD CARRY ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 12 · SortableList · C4</p>
+    <h2>C4 — The keyboard carry, across lists and at both levels <span class="prop">approved</span></h2>
+    <p>The shipped carry, with a second axis. Space or Enter on a handle picks the item up; ArrowUp and ArrowDown move it one place and, at a list's end, into the neighbouring list of the group; ArrowLeft and ArrowRight move it to the nearest place in the previous or next list, in the reading direction; Space or Enter drops, Escape puts it back, Tab drops and moves on. The rows show the preview order, as the shipped carry does.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols two">
+      <div class="vr"><p class="colh">1 · "Adjust brakes" picked up, last in Drivetrain</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","target":true,"rows":[{"l":"Clean chain"},{"l":"Lube chain"},{"l":"Adjust brakes","st":"lift fx"}]}},{"l":"Brakes","cnt":2,"nest":{"label":"Brakes","rows":[{"l":"Check pads"},{"l":"Bleed hydraulics"}]}}],"hint":true}'></div></div>
+        <p class="live"><b>Polite:</b> "Adjust brakes picked up, Drivetrain, position 3 of 3."</p>
+      </div>
+      <div class="vr"><p class="colh">2 · ArrowDown: across the end, first in Brakes</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":3,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"}]}},{"l":"Brakes","cnt":2,"nest":{"label":"Brakes","target":true,"rows":[{"l":"Adjust brakes","st":"lift fx"},{"l":"Check pads"},{"l":"Bleed hydraulics"}]}}],"hint":true}'></div></div>
+        <p class="live"><b>Polite:</b> "Brakes, position 1 of 3." <span>The row moved into Brakes, the focus went with its handle, the bar moved with it. The counts stay the caller's (3 and 2) until the drop.</span></p>
+      </div>
+      <div class="vr"><p class="colh">3 · Space: dropped, and the caller moved it</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":2,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"}]}},{"l":"Brakes","cnt":3,"nest":{"label":"Brakes","rows":[{"l":"Adjust brakes","st":"fx"},{"l":"Check pads"},{"l":"Bleed hydraulics"}]}}]}'></div></div>
+        <p class="live"><b>Polite:</b> "Adjust brakes dropped in Brakes, position 1 of 3." <span>Said on the drop; <code>onMove({ item, from: "drivetrain", to: "brakes", toIndex: 0 })</code> was asked and answered nothing.</span></p>
+      </div>
+      <div class="vr"><p class="colh">4 · The other level: the Brakes section carried, ArrowUp</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Frame and fork","cnt":2,"nest":{"label":"Frame and fork","rows":[{"l":"Inspect frame for cracks"},{"l":"Check fork play"}]}},{"l":"Brakes","cnt":3,"st":"lift fx","nest":{"label":"Brakes","rows":[{"l":"Adjust brakes"},{"l":"Check pads"},{"l":"Bleed hydraulics"}]}},{"l":"Drivetrain","cnt":2,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"}]}}],"hint":"outer"}'></div></div>
+        <p class="live"><b>Polite:</b> "Brakes picked up, position 3 of 4." → ArrowUp → "Position 2 of 4." <span>The shipped list's own words: the outer list is not in a group. The section moves with its steps; its arrows walk sections only and ArrowLeft and ArrowRight do nothing.</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The group's places are read in document order</b>: every free place of every list that accepts the item, an empty list counting as one place. ArrowUp and ArrowDown clamp at the group's first and last place and, as today, at a fixed item: a list whose first row is fixed offers no place above it. Home and End go to the first and last free place <b>of the list the item is in</b>, so a long section can be crossed in one key without leaving it.</li>
+    <li><b>ArrowLeft and ArrowRight</b> go to the previous and next list that accepts the item, at the nearest index (the board's <code>boardTarget</code>, which already skips a list with no room and lands one past the last item while carrying); they follow the reading direction. Stacked sections and side-by-side benches therefore work the same way, and a person in a long list leaves it in one key.</li>
+    <li><b>The hint bar</b> gains one group in a grouped list (NEW, <code>sortableListHintList</code>, "other list"): <span class="kc">←</span> <span class="kc">→</span>. It is drawn under the group, not under each list.</li>
+    <li><b>The levels never mix</b>: an inner item's carry is the inner group's, a section's carry is the outer list's. Escape from an inner carry ends that carry and is consumed (core's <code>carryEscapeGuard</code>), so it reaches neither the outer list nor a dialog round the group; the next Escape is theirs.</li>
+    <li><b>The focus follows the handle</b> across lists, as it follows it within one: the row is rendered in the other list's subtree, so its handle is focused again after the render.</li>
+  </ul>
+</section>
+
+<!-- ======================= C5. STATES ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 12 · SortableList · C5</p>
+    <h2>C5 — States, surfaces and the touch size</h2>
+    <p>Nothing about a row's own states changes: the handle's focus ring is the recipe's outset ring with its gap, a fixed item draws the lock, and the list has no disabled state of its own. What is drawn here is how the new parts sit in the shipped ones.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Keyboard focus on a step's handle, at rest</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":2,"nest":{"label":"Drivetrain","rows":[{"l":"Clean chain","st":"fx"},{"l":"Lube chain"}]}}]}'></div></div>
+        <p class="lab">The outset ring with its 2px <code>--background</code> gap; the inner list's indent leaves it room on every side.</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus on a section's handle</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":2,"st":"fx","nest":{"label":"Drivetrain","rows":[{"l":"Clean chain"},{"l":"Lube chain"}]}}]}'></div></div>
+        <p class="lab">Tab order per section: the section's handle, the caller's controls on its line, then each step's handle and controls.</p>
+      </div>
+      <div class="vr"><p class="colh">An empty list, not a target</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Brakes","cnt":0,"nest":{"label":"Brakes","rows":[],"empty":"No steps yet."}}]}'></div></div>
+        <p class="lab">The caller's <code>emptyText</code>; with none, "Nothing here yet.".</p>
+      </div>
+    </div>
+    <p class="colh" style="margin-top:26px">The two control sizes</p>
+    <div class="cols two">
+      <div class="vr"><p class="colh"><code>normal</code> · a 40px row, a 24 × 28 handle</p>
+        <div class="cd"><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":2,"nest":{"label":"Drivetrain","target":true,"rows":[{"l":"Clean chain"},{"l":"Lube chain","st":"lift fx"}]}}],"hint":true}'></div></div>
+      </div>
+      <div class="vr touch"><p class="colh"><code>touch</code> · a 56px row, a 48 × 48 handle, 18px type <span>· NEW rules</span></p>
+        <div class="cd" data-new><div data-sl='{"label":"Sections","rows":[{"l":"Drivetrain","cnt":2,"nest":{"label":"Drivetrain","target":true,"rows":[{"l":"Clean chain"},{"l":"Lube chain","st":"lift fx"}]}}],"hint":true}'></div></div>
+        <p class="lab">Drawn by a class here; the component would take it from <code>data-brix-control-size</code>. <code>control-size.css</code> reaches no part of the sortable list or the board today (a residual of the shipped family); this proposes rules for <code>sortable-list-item</code>, <code>sortable-list-handle</code> and the empty line (decision 7). The inner indent grows with the handle, to 52px.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>Surfaces.</b> A grouped list keeps <code>surface</code>: on a <code>card</code> rows are divided by the inset rule, in a <code>popover</code> they are not, and every mark here (bar, line, slot, lifted edge) is <code>--primary</code>, whose figures against a popover equal those against a card in all three themes (C7). <b>Phone width</b> changes nothing: the lists are a column already, and two side-by-side lists stack by the caller's layout.</p>
+</section>
+
+<!-- ======================= C6. KEYBOARD AND SR ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 12 · SortableList · C6</p>
+    <h2>C6 — Keyboard and screen reader</h2>
+    <p>The shipped list's keys, unchanged unless a row says NEW. "A step" is an item of a list in a group; "a section" is an item of the outer list.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Key or part</th><th>At rest</th><th>While a step is carried</th><th>While a section is carried</th></tr></thead>
+    <tbody>
+      <tr><td>Space, Enter on a handle</td><td>Picks the item up; the handle is <code>aria-pressed="true"</code></td><td>Drops it; asks <code>onMove</code> when its place changed</td><td>Drops it; emits <code>reorder</code>, as today</td></tr>
+      <tr><td>ArrowUp, ArrowDown</td><td>The browser's</td><td>One place; at a list's end into the neighbouring list of the group (NEW); clamp at the group's ends and at a fixed item</td><td>One place among sections; clamp at the ends and at a fixed section</td></tr>
+      <tr><td>ArrowLeft, ArrowRight</td><td>The browser's</td><td>To the previous or next list that accepts it, at the nearest index, in the reading direction (NEW)</td><td>Nothing (not the list's)</td></tr>
+      <tr><td>Home, End</td><td>The browser's</td><td>The first and last free place of the list it is in</td><td>The first and last free place among sections</td></tr>
+      <tr><td>Escape</td><td>The page's</td><td colspan="2">Puts it back where it was picked up and is consumed, from anywhere inside the list or the group; a held Escape's repeats are hidden too</td></tr>
+      <tr><td>Tab</td><td>Next stop</td><td colspan="2">Drops where it is (a step asks <code>onMove</code>), then the browser moves on</td></tr>
+      <tr><td>A held Space or Enter</td><td colspan="3">Acts once (<code>isHeldCarryKey</code>)</td></tr>
+      <tr><td>Focus leaving the handle by anything but Tab</td><td>—</td><td colspan="2">Cancels the carry, as today</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Role and name</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>Each list</td><td><code>list</code> named by its <code>label</code> ("Brakes"); the section's inner list sits inside the section's <code>listitem</code>, so a screen reader reads the nesting as list levels</td><td>—</td></tr>
+      <tr><td>A handle</td><td><code>button</code> "Reorder {label}, position {n} of {m}", <code>aria-pressed</code>, described by the instructions; in a group the instructions add "Left and right arrows move to another list." (NEW)</td><td>—</td></tr>
+      <tr><td>A section's handle</td><td>As above, with the item's <code>note</code> after the position: "Reorder Brakes, position 3 of 4, 2 steps" (the caller writes the note)</td><td>—</td></tr>
+      <tr><td>The empty line</td><td>A <code>listitem</code> with the text, so the list reads "1 item, No steps yet." rather than as nothing</td><td>—</td></tr>
+      <tr><td>Pick-up (step)</td><td>—</td><td>NEW <code>sortableListPickedUpIn</code>: "{label} picked up, {list}, position {position} of {count}."</td></tr>
+      <tr><td>Move (step)</td><td>—</td><td>NEW <code>sortableListMovedIn</code>: "{list}, position {position} of {count}." on every move, the board's form; by a pointer after a 300 ms rest</td></tr>
+      <tr><td>Drop (step)</td><td>—</td><td>NEW <code>sortableListDroppedIn</code>: "{label} dropped in {list}, position {position} of {count}."</td></tr>
+      <tr><td>Cancel (step)</td><td>—</td><td>NEW <code>sortableListCancelledIn</code>: "Cancelled. {label} is back in {list}, position {position} of {count}."</td></tr>
+      <tr><td>Refusal</td><td>—</td><td>NEW <code>sortableListRefused</code>, assertive: "{label} was not moved: {reason}"; the line, NEW <code>sortableListRefusedLine</code>: "{label} cannot go here: {reason}"</td></tr>
+      <tr><td>Removed while carried</td><td>—</td><td>As today, "{label} was removed."</td></tr>
+      <tr><td>A section</td><td>—</td><td>The shipped list's own lines, unchanged</td></tr>
+      <tr><td>Where the live regions are</td><td colspan="2">The group's one polite region and one assertive region inside the group's subtree (so a group inside a modal dialog is heard); an ungrouped list keeps its own.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C7. CONTRAST ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 12 · SortableList · C7</p>
+    <h2>C7 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>"Existing" names the entry by its ordinal in <code>contract.json</code>'s <code>pairs</code> (P) or <code>indicators</code> (I). Every figure was computed for this page. Light and dark are given per theme; both dark preludes read the same.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--card-foreground</code> on <code>--card</code></td><td>a row's label, a section's title</td><td>existing, P34</td><td class="fig">19.79 · 17.17</td><td class="fig">17.80 · 14.11</td><td class="fig">17.39 · 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>a row's secondary text; the empty line; the hint bar on a card</td><td>existing, P28</td><td class="fig">4.73 · 6.91</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--background</code></td><td>the hint bar under a free-standing group</td><td>existing, P27</td><td class="fig">4.73 · 7.63</td><td class="fig">5.60 · 7.80</td><td class="fig">5.54 · 8.32</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>the same, with <code>surface="popover"</code></td><td>existing, P43</td><td class="fig">4.73 · 6.91</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a section's count (BOARD_COUNT, neutral); a key cap</td><td>existing, P26</td><td class="fig">18.16 · 14.49</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on <code>--card</code></td><td>the refusal line, on a card</td><td>existing, P33</td><td class="fig">4.90 · 6.24</td><td class="fig">6.57 · 5.83</td><td class="fig">5.69 · 6.86</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on <code>--background</code></td><td>the refusal line under a list drawn on the page</td><td>existing, P32</td><td class="fig">4.90 · 6.89</td><td class="fig">6.57 · 6.32</td><td class="fig">5.69 · 7.50</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--card</code> / <code>--popover</code></td><td>the grip and the lock</td><td>existing, I39 / I46</td><td class="fig">4.74 · 6.93</td><td class="fig">5.60 · 7.20</td><td class="fig">5.54 · 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--card</code></td><td>the lifted edge, the drop line and dot, the target bar (NEW site), the empty list's slot (NEW site); the tree alternative's inset ring</td><td>existing, I33</td><td class="fig">9.34 · 12.11</td><td class="fig">9.65 · 6.46</td><td class="fig">5.79 · 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--popover</code></td><td>the same marks with <code>surface="popover"</code></td><td>existing, I25</td><td class="fig">9.34 · 12.11</td><td class="fig">9.65 · 6.46</td><td class="fig">5.79 · 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--background</code></td><td>the copy's lifted edge where it passes over the page</td><td>existing, I34</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">5.79 · 8.21</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against <code>--background</code> / <code>--card</code></td><td>a handle's outset ring on its <code>--background</code> gap</td><td>existing, I86 / I83</td><td class="fig">9.34 · 13.38 / 12.11</td><td class="fig">9.65 · 7.00 / 6.46</td><td class="fig"><b>3.28</b> · 8.21 / 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--border</code> against <code>--card</code></td><td>the rule between rows; the empty line's dashed edge; a key cap's edge</td><td>existing, I5, <b>recorded</b></td><td class="fig">1.26 · 1.32</td><td class="fig">1.28 · 1.33</td><td class="fig">1.26 · 1.43</td><td class="fig"><b>1.26</b>, under 3; decoration: the text carries the empty list, the row's own ground its edges</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 5% <code>--primary</code> wash over <code>--card</code></td><td>the rejected way to mark a receiving list (a wash)</td><td>not drawn</td><td class="fig"><b>4.35</b> · 6.24</td><td class="fig">5.17 · 6.64</td><td class="fig">5.17 · 7.04</td><td class="fig"><b>4.35</b> kingfisher light, under 4.5: why the mark is a bar</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No new contract entry, and nothing drawn is under its floor that is not already recorded.</b> Every mark the proposal adds is <code>--primary</code> against the ground the list sits on, which the contract already enforces at 3:1 (5.79 at worst, noix light), and every text is an existing pair; the new parts add sites to I33, I25 and P28 (the empty line) and P33 (the refusal line on a card). The handle's ring at 3.28 in noix light is the recipe's known floor. The <code>--border</code> rule and the empty line's dashed edge are the recorded <code>--border</code> entry, at 1.26 to 1.43, decoration as everywhere else. <b>Not measured, and named</b>: the 40% ghost (the place an item left, unavailable by design, as in the shipped drag); the copy's shadow; a caller's own content in a row.</p>
+</section>
+
+<!-- ======================= C8. API ======================= -->
+<section class="sec" id="c8">
+  <header>
+    <p class="n">Stage 12 · SortableList · C8</p>
+    <h2>C8 — The API, as a sketch <span class="prop">approved</span></h2>
+    <p>Everything a list does today stays as it is when it is not in a group. Names follow the board's, so a caller who knows one reads the other.</p>
+  </header>
+  <div class="api">
+    <div>
+      <p class="colh">Vue</p>
+<pre class="code">&lt;SortableGroup
+  label="Checklist steps"
+  :accepts="(step, to) =&gt; to !== 'handover'"
+  @move="moveStep"            &lt;!-- onMove: string refuses --&gt;
+&gt;
+  &lt;SortableList
+    :items="sections"
+    label="Sections"
+    @reorder="(next) =&gt; (sections = next)"
+  &gt;
+    &lt;template #item="{ item }"&gt;
+      &lt;span class="font-semibold"&gt;{{ item.label }}&lt;/span&gt;
+    &lt;/template&gt;
+    &lt;template #list="{ item }"&gt;          &lt;!-- NEW slot --&gt;
+      &lt;SortableList
+        :list-id="item.id"               &lt;!-- NEW: joins the group --&gt;
+        :items="item.steps"
+        :label="item.label"
+        empty-text="No steps yet."       &lt;!-- NEW --&gt;
+      /&gt;
+    &lt;/template&gt;
+  &lt;/SortableList&gt;
+&lt;/SortableGroup&gt;</pre>
+    </div>
+    <div>
+      <p class="colh">React</p>
+<pre class="code">&lt;SortableGroup
+  label="Checklist steps"
+  accepts={(step, to) =&gt; to !== 'handover'}
+  onMove={moveStep}
+&gt;
+  &lt;SortableList
+    items={sections}
+    label="Sections"
+    onReorder={setSections}
+    item={({ item }) =&gt; &lt;span className="font-semibold"&gt;{item.label}&lt;/span&gt;}
+    list={({ item }) =&gt; (
+      &lt;SortableList
+        listId={item.id}
+        items={item.steps}
+        label={item.label}
+        emptyText="No steps yet."
+      /&gt;
+    )}
+  /&gt;
+&lt;/SortableGroup&gt;</pre>
+    </div>
+  </div>
+<pre class="code">// core, beside BoardMove
+interface SortableMove&lt;T extends SortableItem = SortableItem&gt; {
+  item: T;          // the caller's own item
+  from: string;     // listId it was in
+  to: string;       // listId it was dropped in; may equal from
+  toIndex: number;  // its index there once it is there
+}
+type SortableMoveAnswer = string | void | Promise&lt;string | void&gt;;
+
+// SortableGroup (NEW component, both packages)
+//   label: string                       names the group in the instructions
+//   onMove?: (move) =&gt; SortableMoveAnswer   asked on every drop that changes a place
+//   accepts?: (item, to: string) =&gt; boolean   a list it refuses is never a target
+//   default slot / children
+// SortableList (additions)
+//   listId?: string      joins the nearest SortableGroup; without it, nothing changes
+//   emptyText?: string   drawn only in a group
+//   slot `list` / prop `list`: ({ item, index, lifted }) =&gt; a nested list, under the row's line
+// A grouped list emits no `reorder`: every drop, within one list too, asks the group's onMove.
+// Core: a framework-free `groupTarget(places, from, key, fixed)` beside `boardTarget`.
+// Labels (labels/sortable-list.ts): sortableListPickedUpIn, sortableListMovedIn,
+//   sortableListDroppedIn, sortableListCancelledIn, sortableListRefused,
+//   sortableListRefusedLine, sortableListEmpty, sortableListHintList,
+//   sortableListGroupInstructions.</pre>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>How lists find each other.</b> <i>Decided:</i> (a), a wrapping <code>SortableGroup</code> (provide and inject in Vue, a context in React) that lists join with a <code>listId</code>; it keeps the group's order, its one pointer engine, its <code>onMove</code> and its live regions in one scoped owner. The recipient field's later drag slice, recorded with a <code>group</code> name, takes the same wrapper; its record in the README is amended to say so. <i>Not chosen:</i> (b) a <code>group</code> string matched through a document registry, because two copies of the package would see two registries and the drag would silently stop crossing (invariant 7), and <code>onMove</code> would sit on every list.</li>
+    <li><b>How deep nesting goes.</b> <i>Decided:</i> (A), two fixed levels by composition, an outer list whose rows hold inner lists in one group, with nothing new but a slot. <i>Not chosen:</i> (B) one list as a tree of any depth, because it is a new kind of control (depth per row, indent and outdent, collapse); it would be a family of its own if a caller asks.</li>
+    <li><b>The keys that cross a list.</b> <i>Decided:</i> both: ArrowUp and ArrowDown cross at a list's end, ArrowLeft and ArrowRight cross to the neighbouring list, Home and End stay within the list; one more line in the hint bar and the instructions. <i>Not chosen:</i> either pair alone, because ArrowUp and ArrowDown alone read badly for lists side by side and ArrowLeft and ArrowRight alone make stacked sections feel walled.</li>
+    <li><b>Refusing in advance.</b> <i>Decided:</i> both <code>onMove</code> and a synchronous <code>accepts</code>; a list <code>accepts</code> refuses is skipped by the pointer and the keys. The board could take <code>accepts</code> later in the same words. <i>Not chosen:</i> <code>onMove</code> only, because a person would carry an item into a list only to be told no on the drop.</li>
+    <li><b>What a grouped list emits within itself.</b> <i>Decided:</i> every drop asks the group's <code>onMove</code> (from may equal to), and a grouped list emits no <code>reorder</code>, as the board asks for every move; one handler for one data structure, and a refusal applies within a list too. <i>Not chosen:</i> <code>reorder</code> within a list and <code>onMove</code> across lists, because one move would be split into two code paths.</li>
+    <li><b>The copy of a dragged section.</b> <i>Decided:</i> the section's line only, with its count, a new branch in the copy. <i>Not chosen:</i> the whole section, because it can be taller than the viewport and hide the line it is aimed at.</li>
+    <li><b>The touch size.</b> <i>Decided:</i> rules in <code>control-size.css</code> in this slice for the row (56px), the handle (48 × 48), the empty line and the inner indent, with their reach suites; the board's handle and card are not touched. <i>Not chosen:</i> leaving the family out of reach, because nesting makes the 24 × 28 handle the only target a finger has for a step.</li>
+    <li><b>The drop line under a dragged copy.</b> <i>Decided:</i> <b>Controller's ruling, the owner may change it.</b> C1 draws the copy over the drop line. The built list keeps the line visible while a copy is dragged by drawing the line above the copy, the copy staying under the pointer. <i>Not chosen:</i> offsetting the copy from the pointer, because it changes how the shipped drag feels in every list, grouped or not.</li>
+  </ol>
+</section>
+
+<section class="sec" id="out">
+  <header>
+    <p class="n">Stage 12 · scope</p>
+    <h2>Not in this design</h2>
+  </header>
+  <ul class="kb">
+    <li>A list of any depth (decision 2, B), collapsing a section, and a section's own limit or warning tone (the board's <code>limit</code>).</li>
+    <li>Copying instead of moving (a list that gives out copies, as a palette of steps would), and cloning on a modifier key.</li>
+    <li>Moving several selected items at once.</li>
+    <li>Dragging between a <code>SortableList</code> and a <code>Board</code>, or a tag input or recipient field: their carried items and their data differ.</li>
+    <li>Changes to the board: its look, its keys and its <code>onMove</code> stay as they are.</li>
+    <li>The move buttons (<code>moveButtons</code>) crossing lists: they keep moving within the list; a "Move to section…" menu is the caller's, in the row.</li>
+    <li><b>Not determined from the repository:</b> how the engine should pick between two containers whose boxes nest (the outer list's row holds an inner list); this proposal assumes the inner group's engine and the outer list's engine are separate, each pressed only by its own handles, which the shipped handle-only press already gives, but it was not tried. And whether a group should scroll a long section into view as a carried item crosses into it, as the board scrolls a carried card into view (assumed yes).</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function use(id){return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  function content(r){
+    var h='<div class="sc"><span class="t'+(r.h||r.cnt!=null?' h':'')+'">'+esc(r.l)+'</span>';
+    if(r.cnt!=null)h+='<span class="cnt" aria-hidden="true">'+r.cnt+'</span>';
+    if(r.m)h+='<span class="m">'+esc(r.m)+'</span>';
+    return h+'</div>';
+  }
+
+  // One row. st: "lift", "ghost", "fx" (handle focused), combinable.
+  function row(r,i,n,L){
+    var st=(r.st||'').split(' ');
+    var lift=st.indexOf('lift')!==-1, ghost=st.indexOf('ghost')!==-1, fx=st.indexOf('fx')!==-1;
+    var cls=['sr-row'];
+    if(i>0&&!lift&&!L.tree)cls.push('rule');
+    if(lift)cls.push('lift');
+    if(ghost)cls.push('ghost');
+    if(r.nest)cls.push('nest');
+    if(r.into)cls.push('into');
+    var attrs=L.tree?' data-depth="'+(r.d||0)+'"':'';
+    var h='<li class="'+cls.join(' ')+'"'+attrs+(r.into?' data-new':'')+'>';
+    if(r.fixed)h+='<span class="lk-ic" aria-hidden="true">'+use('i-lock')+'</span><span class="sr">'+esc(r.l)+', fixed in place</span>';
+    else h+='<button type="button" class="gh'+(fx?' fx':'')+'" tabindex="-1" aria-label="Reorder '+esc(r.l)+', position '+(i+1)+' of '+n+'" aria-pressed="'+(lift?'true':'false')+'">'+use('i-grip')+'</button>';
+    h+=content(r);
+    if(r.nest)h+='<div class="nl">'+list(r.nest)+'</div>';
+    if(r.line)h+='<span class="drop '+r.line+(r.ld?' d'+r.ld:'')+'" aria-hidden="true"></span>';
+    return h+'</li>';
+  }
+
+  function list(L){
+    var rows=L.rows||[];
+    var h='<ul class="sl'+(L.target?' tgt':'')+'" aria-label="'+esc(L.label)+'"'+(L.target?' data-new':'')+'>';
+    h+=rows.map(function(r,i){return row(r,i,rows.length,L)}).join('');
+    if(!rows.length){
+      if(L.slot)h+='<li class="slot" aria-hidden="true" data-new></li>';
+      else if(L.empty)h+='<li class="emp" data-new>'+esc(L.empty)+'</li>';
+    }
+    if(L.copy){
+      var c=L.copy;
+      h+='<li class="sr-row lift copy" aria-hidden="true" style="top:'+c.top+'px;left:'+c.left+'px;right:'+(-c.left)+'px"><span class="lk-ic">'+use('i-grip')+'</span>'+content(c)+'</li>';
+    }
+    h+='</ul>';
+    if(L.refusal)h+='<p class="ref">'+esc(L.refusal)+'</p>';
+    if(L.hint){
+      h+='<div class="hint"><span><span class="kc">↑</span><span class="kc">↓</span> move</span><span aria-hidden="true">·</span>';
+      if(L.hint!=='outer')h+='<span data-new><span class="kc">←</span><span class="kc">→</span> other list</span><span aria-hidden="true">·</span>';
+      h+='<span><span class="kc">Space</span> drop</span><span aria-hidden="true">·</span><span><span class="kc">Esc</span> cancel</span></div>';
+    }
+    return h;
+  }
+
+  document.querySelectorAll('[data-sl]').forEach(function(el){el.innerHTML=list(JSON.parse(el.getAttribute('data-sl')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, drag and drop across families</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — drag and drop across families, for two requests drawn on
+   one page: a `DropArea` that takes files and folders dragged in from the
+   desktop over any region, and `DataTable` rows that can be dragged and can take
+   a drop, with one drag payload in core that `Breadcrumbs`, `TreeNav` and the
+   message list read too. Approved by the owner on 2026-12-18; nothing here
+   is built.
+
+   Every colour here is a role; no ramp rung is named. The shipped parts are
+   restated from their class strings at the theme's own radius:
+   `table/TableRow.vue` (`hover:bg-muted/50 border-b`), `table/TableHead.vue`
+   (the 10px caps head), `table/TableCell.vue`, `data-table/DataTable.vue`
+   (SELECTED_ROW_WASH `bg-muted/50`, ROW_FOCUS_RING `ring-2 ring-inset ring-ring`,
+   the trailing kebab); `row-actions/RowActionsMenu.vue` (the kebab) and
+   `menu/menuClasses.ts` (menuPanelClass, menuRowClass, the highlighted row);
+   `file-upload/FileUpload.vue` (the dropzone: `border-2 border-dashed`, its
+   `bg-primary/10 text-primary-on-wash` icon tile, the `--foreground` headline,
+   the `text-xs` hint, the `role="alert"` refusal line with its warning glyph);
+   `breadcrumbs/Breadcrumbs.vue` (LINK, CURRENT, SEPARATOR); `tree-nav/
+   treeNavClasses.ts` (TREE_NAV_ROW_DROP, the drop mark this page reuses on a
+   table row and a crumb); the message list page's drag preview (`--popover`
+   chip with a `--primary` count) and its source rows at `opacity-40`.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Drags,
+   hovers and focus are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.lede b{color:var(--foreground)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:64ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:104ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:5px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.opt{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.55;overflow-x:auto;max-width:100%}
+pre .c{color:var(--muted-foreground)}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:30px 28px;align-items:start}
+.cols.one{grid-template-columns:minmax(0,1fr)}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+
+/* ======================= THE TABLE ========================================== */
+/* Drawn as a grid of rows so the static drop mark paints alike in every engine;
+   the component keeps its table. Head: TableHead `h-8 px-2.5 text-[10px] font-bold
+   uppercase tracking-wide text-muted-foreground`; row: TableRow `border-b`; cell
+   TableCell `px-2.5 py-1.5`, `text-[12.5px]`. */
+.tbl{position:relative;width:100%;font-size:12.5px;color:var(--foreground)}
+.tbl.oncard{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:4px 0}
+.tr{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 64px 58px 84px 34px;align-items:center;min-height:34px;border-bottom:1px solid var(--border)}
+.tr.nosel{grid-template-columns:minmax(0,1fr) 64px 58px 84px 34px}
+.tr>span{padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tr>span.cbx{padding:6px 0 6px 10px}
+.tr.hd{min-height:32px}
+.tr.hd>span{font-size:10px;font-weight:700;letter-spacing:.025em;text-transform:uppercase;color:var(--muted-foreground)}
+.tr .m{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.nm{display:flex;align-items:center;gap:8px;min-width:0}
+.nm .ic{width:15px;height:15px;color:var(--muted-foreground)}
+.nm .ic.fd{color:var(--primary-on-wash)}
+.nm b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+/* hover and a chosen row: `hover:bg-muted/50`, SELECTED_ROW_WASH `bg-muted/50` */
+.tr.hov,.tr.sel{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* ROW_FOCUS_RING, inset */
+.tr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* NEW: a drag source, the sortable list's and the message list's `opacity-40` */
+.tr.src{opacity:.4}
+/* NEW: a row that takes the drop: TREE_NAV_ROW_DROP, `bg-primary/10 outline-2 outline-dashed
+   outline-primary -outline-offset-2`, replacing the hover and the chosen wash. Every cell takes
+   `--foreground` while marked: `--muted-foreground` on that wash reads 4.00 (kingfisher light). */
+.tr.drop{background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px}
+.tr.drop .m,.tr.drop .nm .ic{color:var(--foreground)}
+.tr.drop .nm .ic.fd{color:var(--foreground)}
+.tr.drop.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* Checkbox: `h-5 w-5 rounded-md border border-muted-foreground`, checked `bg-primary` (drawn 16px in a dense row) */
+.cb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 3px);color:var(--primary-foreground);vertical-align:middle}
+.cb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.cb.on{border-color:var(--primary);background:var(--primary)}
+.cb.on svg{visibility:visible}
+/* the kebab: RowActionsMenu `text-muted-foreground hover:bg-muted rounded-md px-1.5 py-0.5 text-lg leading-none` */
+.keb{display:inline-grid;place-items:center;width:24px;height:22px;border-radius:calc(var(--radius) - 2px);color:var(--muted-foreground);font-size:17px;line-height:1}
+.keb.on{background:var(--muted);color:var(--foreground)}
+/* a selection bar above the table, the caller's, of Button sm outline */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 10px;font-size:12.5px}
+.tb .cnt{color:var(--muted-foreground)}.tb .cnt b{color:var(--foreground)}
+.bt{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(calc(var(--radius) - 2px),12px);background:var(--background);color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.dark .bt{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.bt .ic{width:14px;height:14px}
+.bt.pri{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.bt.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= THE DROP AREA ====================================== */
+/* NEW. The region's own box is the caller's; the area adds a layer over it with
+   `pointer-events:none`, so every child keeps its own drag events. */
+.da{position:relative}
+.da-edge{position:absolute;inset:0;z-index:3;border-radius:12px;outline:2px dashed var(--primary);outline-offset:-2px;pointer-events:none}
+.da-edge.no{outline-color:var(--muted-foreground)}
+/* the message: a `--popover` panel with the card's hairline, FileUpload's icon tile and words */
+.da-msg{position:absolute;left:50%;bottom:16px;z-index:4;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);padding:10px 16px 10px 10px;border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 24px -6px color-mix(in oklab,var(--foreground) 22%,transparent);pointer-events:none}
+.da-msg.top{bottom:auto;top:44px}
+.da-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:calc(var(--radius) + 0px);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.da-ic .ic{width:20px;height:20px}
+.da-ic.no{background:none;color:var(--destructive)}
+.da-ic.off{background:none;color:var(--muted-foreground)}
+.da-h{font-size:14px;font-weight:600;color:var(--foreground);line-height:1.3}
+.da-s{font-size:12px;color:var(--muted-foreground);line-height:1.35}
+/* FileUpload's refusal line: `text-destructive mt-1.5 flex items-center gap-1 text-xs` */
+.al{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;color:var(--destructive)}
+.al .ic{width:14px;height:14px}
+.al.sum{font-weight:600}
+.spin{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%}
+
+/* ======================= DRAG STAND-INS ===================================== */
+/* NEW: the preview the family hands to setDragImage, the message list's chip */
+.dimg{position:absolute;z-index:6;display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 6px 16px -4px color-mix(in oklab,var(--foreground) 22%,transparent);pointer-events:none}
+.dimg .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font-size:11px;font-weight:700}
+.dimg .ic{width:14px;height:14px;color:var(--muted-foreground)}
+/* the browser's own: its translucency is drawn here as 80% so the page says so */
+.dimg.br{opacity:.8}
+.ptr{position:absolute;z-index:7;width:14px;height:20px;pointer-events:none}
+.ptr path{fill:var(--foreground);stroke:var(--background);stroke-width:1.4;stroke-linejoin:round}
+.ptr .bd{fill:var(--background);stroke:var(--foreground);stroke-width:1.2}
+.ptr .bdx{stroke:var(--foreground);stroke-width:1.4;fill:none}
+.os{position:absolute;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:var(--popover);color:var(--popover-foreground);font-size:11.5px;box-shadow:0 0 0 1px var(--border),0 6px 14px color-mix(in oklab,var(--foreground) 16%,transparent);opacity:.8;pointer-events:none}
+.os .ic{width:14px;height:14px}
+
+/* ======================= BREADCRUMBS ======================================== */
+/* LIST `flex items-center gap-0.5 text-[13px]`; LINK `max-w-[16ch] truncate rounded-[5px]
+   px-[5px] py-0.5 text-muted-foreground hover:text-foreground hover:underline`; CURRENT
+   `font-semibold text-foreground`; SEPARATOR `text-muted-foreground opacity-60` */
+.bc{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0;padding:0;list-style:none;font-size:13px}
+.bc a{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;border-radius:5px;color:var(--muted-foreground);text-decoration:none}
+.bc .cur{padding:2px 5px;font-weight:600;color:var(--foreground)}
+.bc .sp{display:inline-flex;color:var(--muted-foreground);opacity:.6}
+.bc .sp svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* NEW: a crumb that takes the drop, the same mark, its ink `--foreground` */
+.bc a.drop{background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px;color:var(--foreground)}
+
+/* ======================= TREE ROWS (TreeNav, as approved) =================== */
+.side{position:relative;width:216px;max-width:100%;padding:8px;border-radius:12px;background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px var(--sidebar-border)}
+.tn{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:12.5px;white-space:nowrap}
+.tn .ic{width:15px;height:15px;opacity:.72}
+.tn .cv{width:12px;height:12px;color:var(--muted-foreground);opacity:1}
+.tn.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:600}
+.tn.drop{background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px}
+
+/* ======================= MENU AND DIALOG ==================================== */
+.mp{position:absolute;z-index:5;min-width:200px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:16px;white-space:nowrap;padding:8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px}
+.mi .mc{display:flex;align-items:center;gap:8px}
+.mi .ic{width:14px;height:14px;opacity:.8}
+.mi .h{font-size:11px;color:var(--muted-foreground)}
+.mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mi.hl .h{color:var(--accent-foreground)}
+.mi.dg{color:var(--destructive)}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+.dlg{width:400px;max-width:100%;padding:18px;border-radius:calc(var(--radius) + 4px);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 16px 40px -8px color-mix(in oklab,var(--foreground) 28%,transparent)}
+.dlg h4{margin:0;font-size:15px;font-weight:600}
+.dlg .dd{margin-top:4px;font-size:12.5px;color:var(--muted-foreground)}
+.dlg .ls{margin-top:12px;padding:4px;border-radius:var(--radius);box-shadow:0 0 0 1px var(--border)}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.op-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;font-size:13px}
+.op-r .ic{width:15px;height:15px;color:var(--muted-foreground)}
+.op-r.act{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.op-r.act .ic{color:var(--accent-foreground)}
+.op-r.dis{opacity:.5}
+.op-r .hint{margin-inline-start:auto;font-size:11px;color:var(--muted-foreground)}
+
+/* ======================= A WHOLE SCREEN ===================================== */
+.scr{display:grid;grid-template-columns:196px minmax(0,1fr);min-height:360px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--background)}
+.scr>.side{width:auto;border-radius:0;box-shadow:inset -1px 0 0 var(--sidebar-border)}
+.scr .ct{position:relative;padding:14px 16px 64px;min-width:0}
+.scr .ct h3{margin:6px 0 12px;font-size:18px}
+
+/* ======================= MODEL DIAGRAM ====================================== */
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;margin-top:var(--s4)}
+.fc{padding:12px 14px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12.5px}
+.fc h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fc p{margin:4px 0 0;color:var(--muted-foreground)}
+.fc p b{color:var(--card-foreground)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:700;background:var(--muted);color:var(--foreground)}
+.tag.nat{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — drag and drop across families</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: native drag and drop with a documented type and a core payload helper as the one model across families, the pointer engine kept for reordering inside one family (1a); the message list's drag-out native and mouse-only, its pointer-engine sketch withdrawn; the tree's <code>canDrop(row, event)</code> contract everywhere; the area's dashed edge and opaque panel with no wash; an inner target winning over the area; refusal said after the drop; a <code>disabledReason</code> panel; every ink of a marked row <code>--foreground</code>; the counted chip as the drag preview; a <code>text/plain</code> copy of the labels; "Move to…" as a documented action; the caller's upload buttons with core's <code>pickFiles</code>; a keyed <code>dragItems(keys)</code> hook. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner, before any component code exists, for two related requests. <b>A drop area</b>: a <code>DropArea</code> that wraps any region (a table, a whole screen) and shows a message while files <b>and folders</b> are dragged in from the desktop, walks a dropped folder so each file comes with its path below the dropped root, filters by <code>accept</code>, says why a drop was refused, can be disabled, and ignores a drag that started inside the page. <b>Rows that move</b>: <code>DataTable</code> rows as a drag source (one row, or the whole selection, with a count in the drag preview) and as a drop target (a folder row takes what is dropped on it), with the dragged payload readable by other brix targets (a crumb of <code>Breadcrumbs</code>, a row of <code>TreeNav</code>), external files taken by a folder row too, and a "Move to…" row action as the keyboard way to do the same.</p>
+<p class="lede">The most important thing on the page is not a look but a model. brix now has several ways to drag: the pointer engine in core (ADR 0028) that reorders inside one family, the native drop contract the approved tree navigation is being built on, and the message list's deferred drag-out, sketched on the pointer engine. <a class="lk" href="#m">M</a> proposes <b>one shared model</b> and says what each family does under it; everything below it is drawn on that model.</p>
+<p class="lede">The demo world is the bicycle workshop's documents: job photos, invoices and parts sheets, filed into folders per customer and per job. The open folder is <b>Customers › Mara Linden › Job #1042</b>. Figures for existing pairings are the contract's own, by ordinal in this worktree's <code>contract.json</code> (P for <code>pairs</code>, I for <code>indicators</code>); figures for new ones were computed for this page with <code>packages/tokens/src/contrast.ts</code>, on the gate's pair path for text and its indicator path for edges, in all three themes and both dark preludes (the two preludes agree in every row).</p>
+<p class="toc"><a class="lk" href="#m">M The shared model</a><a class="lk" href="#d1">D1 Drop area over a table</a><a class="lk" href="#d2">D2 Drop area over a screen</a><a class="lk" href="#d3">D3 Behaviour of the area</a><a class="lk" href="#r1">R1 Rows as a drag source</a><a class="lk" href="#r2">R2 Rows as a drop target</a><a class="lk" href="#r3">R3 Crumb and tree row</a><a class="lk" href="#r4">R4 Move to…</a><a class="lk" href="#k">K Keyboard</a><a class="lk" href="#c">C Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= M. THE MODEL ======================= -->
+<section class="sec" id="m">
+  <header>
+    <p class="n">Stage 12 · drag and drop · M</p>
+    <h2>M — One model: native drag for "move these onto that", the pointer engine for "reorder in here" <span class="prop">approved</span></h2>
+    <p>Two kinds of drag, and each family has exactly one of them per gesture. <b>Reordering inside one family</b> (a row to another place in its own list, a card to another column of its own board) needs a lifted copy, a ghost, an insertion line, a held press for a finger and an axis lock: that is the pointer engine, and nothing changes there. <b>Moving items onto a target in another family</b> (documents onto a folder row, a crumb, a tree row) needs the data to cross from one component, one framework or one window to another, and the target only has to answer yes or no: that is the browser's native drag and drop, with a documented payload type and a core helper to write and read it. Files from the desktop can only arrive natively, so the drop area is native by necessity, and the same events carry both.</p>
+  </header>
+
+  <div class="fam">
+    <div class="fc"><h4>SortableList, Board, RepeatableRows, the column menu <span class="tag">pointer engine</span></h4><p><b>Unchanged</b> (ADR 0028). Reordering inside the family, by pointer and by the keyboard carry. The connected lists of the sibling stage 12 page stay on it too: lists that share a group are one family. They never set <code>draggable</code>, never write the payload, and take no native drop. A pointer drag fires no <code>dragenter</code>, so a drop area around them never sees it.</p></div>
+    <div class="fc"><h4>TreeNav <span class="tag nat">native target</span></h4><p><b>Unchanged</b>: the approved <code>canDrop(row, event)</code> and <code>drop {'{'} key, event {'}'}</code> are exactly this model. A caller's <code>canDrop</code> asks core's helpers what the event carries (items, files, or something else). Its own <code>movable</code> rows stay as planned.</p></div>
+    <div class="fc" data-new><h4>DataTable <span class="tag nat">native source and target</span></h4><p><b>New</b>: <code>rowDraggable</code> makes rows natively <code>draggable</code> and writes the payload on <code>dragstart</code>; <code>canDrop(row, event)</code> and <code>row-drop {'{'} key, event {'}'}</code>, the tree's shape, make rows targets, for brix items and for desktop files alike.</p></div>
+    <div class="fc" data-new><h4>Breadcrumbs <span class="tag nat">native target</span></h4><p><b>New</b>: <code>canDrop(item, index, event)</code> and <code>drop {'{'} index, event {'}'}</code> on the crumbs that are links. The current crumb and the folded ones take nothing.</p></div>
+    <div class="fc" data-new><h4>DropArea <span class="tag nat">native, files only</span></h4><p><b>New</b>: reacts only when <code>types</code> holds <code>Files</code> and not the brix type, so an internal drag passes through it untouched. Its layer has <code>pointer-events:none</code>, so a folder row inside it can still take the files (R2).</p></div>
+    <div class="fc" data-new><h4>MessageList <span class="tag nat">native source</span></h4><p><b>Changed sketch</b>: its deferred drag-out makes rows natively <code>draggable</code> for a mouse and writes the same payload, so a tree row, a crumb or a table row takes messages with no code of its own. The approved look (rows at <code>opacity-40</code>, a counted preview) is kept; the pointer-engine sketch is withdrawn, which is the first of the two ways out the tree plan names. No drag-out by touch: "Move to…" in its selection bar.</p></div>
+  </div>
+
+  <h3 class="dh">Telling one drag from another: <code>dataTransfer.types</code>, the one thing readable while hovering</h3>
+  <table class="ch">
+    <thead><tr><th>What is dragged</th><th><code>types</code> holds</th><th>A brix target (row, crumb, tree row)</th><th>DropArea</th><th>Pointer-engine family</th></tr></thead>
+    <tbody>
+      <tr><td>Rows, messages, any brix items</td><td><code>application/x-brix-items+json</code> and <code>text/plain</code></td><td>asks <code>canDrop</code>; core's <code>readDragItems(event)</code> gives the items (in this window) or <code>null</code> (from another window: the type is known, the items are not until the drop)</td><td>ignores it: no mark, no <code>preventDefault</code>, the event bubbles on untouched</td><td>sees nothing (no handler for native events)</td></tr>
+      <tr><td>Files and folders from the desktop</td><td><code>Files</code>, not the brix type</td><td>asks <code>canDrop</code>; <code>dragHasFiles(event)</code> is true; a folder row may take them</td><td>shows its layer; takes the drop unless an inner target claimed it</td><td>sees nothing</td></tr>
+      <tr><td>A picture or a link dragged inside the page, selected text</td><td><code>text/uri-list</code>, <code>text/html</code>, <code>text/plain</code>; some engines add <code>Files</code> for a picture</td><td>asks <code>canDrop</code>; a caller that tests for items says no</td><td>ignores it when the brix type is absent and <code>Files</code> is absent; a picture that carries <code>Files</code> is treated as a file (it is one)</td><td>sees nothing</td></tr>
+      <tr><td>A reorder in a sortable list or a board</td><td>no native drag at all</td><td>sees nothing</td><td>sees nothing</td><td>its own drag</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">The payload in core: a sketch</h3>
+<pre><span class="c">// packages/core/src/dragItems.ts: framework-free; nothing touches the DOM when it loads (a server can import it)</span>
+export const DRAG_ITEMS_TYPE = 'application/x-brix-items+json'; <span class="c">// lower case: engines lower-case types</span>
+
+export interface DragItem { id: string; kind: string; label: string } <span class="c">// kind is the caller's word: 'document', 'folder', 'message'</span>
+export interface DragItems {
+    source: string;               <span class="c">// the source instance's id, so a target can refuse a drop onto the source itself</span>
+    items: readonly DragItem[];   <span class="c">// in the source's order; never empty</span>
+}
+
+<span class="c">/** On dragstart: JSON under DRAG_ITEMS_TYPE, the labels one per line as text/plain, effectAllowed 'move',
+    the preview when given (it must be in the document and rendered), and the in-page session (below). */</span>
+export function writeDragItems(event: DragEvent, payload: DragItems,
+    options?: { preview?: Element; offset?: { x: number; y: number }; text?: boolean }): void;
+
+<span class="c">/** From `types` alone, so they work in dragenter and dragover, where getData() returns ''. */</span>
+export function dragHasItems(event: DragEvent): boolean;
+export function dragHasFiles(event: DragEvent): boolean;   <span class="c">// 'Files' present and DRAG_ITEMS_TYPE absent</span>
+
+<span class="c">/** On drop: parsed from getData() and checked. On dragenter and dragover: the session this window
+    started, or null for a drag from another window or tab (the type is known, the items are not yet). */</span>
+export function readDragItems(event: DragEvent): DragItems | null;
+export function dragItemCount(event: DragEvent): number | null; <span class="c">// for a preview or a message; null when unknown</span>
+
+<span class="c">/** An inner target says it takes this drag, so a DropArea around it stands back and names it.
+    Kept per event in a WeakMap: no stopPropagation, so outer listeners still hear the event. */</span>
+export function claimDrop(event: DragEvent, name: string): void;
+export function claimedDrop(event: DragEvent): { name: string } | null;
+
+<span class="c">// files and folders</span>
+export interface DroppedFile { file: File; path: string } <span class="c">// 'Job 1042/photos/front-wheel.jpg': '/'-separated, the dropped root's name first</span>
+export interface DroppedFiles { files: DroppedFile[]; folders: string[] } <span class="c">// every folder walked, the empty ones too</span>
+<span class="c">/** Call synchronously inside the drop handler: it takes every webkitGetAsEntry() before its first await,
+    because the item list is dead after the event returns; readEntries() is called until it returns nothing. */</span>
+export function readDroppedFiles(event: DragEvent, options?: { folders?: boolean }): Promise&lt;DroppedFiles&gt;;
+export function matchesAccept(file: File, accept: string): boolean; <span class="c">// the &lt;input accept&gt; syntax: '.pdf,image/*'</span>
+<span class="c">/** The click path: a hidden file input (webkitdirectory for a folder), resolved to the same shape. */</span>
+export function pickFiles(options?: { accept?: string; multiple?: boolean; folder?: boolean }): Promise&lt;DroppedFiles&gt;;</pre>
+  <ul class="kb">
+    <li><b>The in-page session</b> is one record, written by <code>writeDragItems</code> and cleared by its own one-time <code>dragend</code> listener on the source. It lives on <code>globalThis</code> under <code>Symbol.for('noix.brix.drag-items')</code>, for invariant 7's reason: two copies of core in one tree must see one drag, or a table built against one copy would never be readable by a tree built against the other.</li>
+    <li><b>A caller's <code>canDrop</code></b> is a line: <code>(row, event) =&gt; row.kind === 'folder' &amp;&amp; (dragHasFiles(event) || (readDragItems(event)?.items.every((i) =&gt; i.id !== row.id) ?? true))</code>. A drag from another window answers "items, count unknown"; a caller that needs the items to decide says yes and checks again on drop.</li>
+    <li><b>The helpers take the native <code>DragEvent</code></b>: a React family passes <code>e.nativeEvent</code>, so the claim's <code>WeakMap</code> key is the same object a Vue family or a native listener sees. A claim is written by the inner target during the event's bubble and read by the area at the document, after every target, whichever way each family attached its listener.</li>
+    <li><b>On drop</b> the caller calls <code>readDragItems(event)</code> or <code>readDroppedFiles(event)</code> inside the handler, before anything asynchronous. Vue emits and React callbacks run synchronously inside the event, so a handler that starts with the read is right in both.</li>
+    <li><b>The pointer engine is not touched</b>: no drop-target registry, and the tree's <code>canDrop</code> keeps its <code>DragEvent</code> argument, so no caller who annotates it has to change a type. A new ADR would record this beside 0028 and the tree's 0039.</li>
+  </ul>
+</section>
+
+<!-- ======================= D1. DROP AREA OVER A TABLE ======================= -->
+<section class="sec" id="d1">
+  <header>
+    <p class="n">Stage 12 · DropArea · D1</p>
+    <h2>D1 — The drop area over a table <span class="prop">approved</span></h2>
+    <p>The area draws nothing at rest. While files are dragged over it, a 2px dashed <code>--primary</code> edge runs round the region (the dropzone's edge, inset) and a message panel sits at the bottom of what is visible: <code>--popover</code>, the card's hairline, the dropzone's icon tile, a headline and a hint. No wash is laid over the region: the caller's content keeps its own inks (a 5% wash would drop the table's <code>--muted-foreground</code> to 4.35 in kingfisher light, decision 4). The layer takes no pointer events.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">At rest</p>
+        <div class="da"><div data-tbl='{"rows":"base"}'></div></div>
+        <p class="lab">Nothing is drawn. The keyboard and click way in is the caller's Upload button (D2), whose words come from the same catalogue.</p>
+      </div>
+      <div class="vr"><p class="colh">Files dragged over it <span>· two photos and a parts sheet</span></p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base"}'></div>
+          <span class="da-edge" data-new aria-hidden="true"></span>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic"><svg class="ic"><use href="#i-up"/></svg></span><div><div class="da-h">Drop files to upload them to Job #1042</div><div class="da-s">PDF and images · max. 20 MB each · folders keep their structure</div></div></div>
+        </div>
+        <p class="lab">The headline is the catalogue's "Drop files to upload them" with the caller's <code>target</code> filled in; the hint is the caller's (turning <code>accept</code> into words is editorial, as <code>FileUpload</code>'s hint is). Over a table the panel sits 16px above the area's visible bottom.</p>
+      </div>
+      <div class="vr"><p class="colh">Over a folder row that takes the files <span>· the row wins</span></p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base","drop":1,"ptr":[150,44]}'></div>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic"><svg class="ic"><use href="#i-up"/></svg></span><div><div class="da-h">Drop to upload into “Invoices”</div><div class="da-s">PDF and images · max. 20 MB each</div></div></div>
+        </div>
+        <p class="lab">The table's <code>canDrop</code> said yes for Invoices and claimed the drag (<code>claimDrop</code>). The area withdraws its edge, so only one thing is marked, and its panel names the folder. Moving off the row brings the edge back.</p>
+      </div>
+      <div class="vr"><p class="colh">Refused while hovering <span>· best effort</span></p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base"}'></div>
+          <span class="da-edge no" data-new aria-hidden="true"></span>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic no"><svg class="ic"><use href="#i-ban"/></svg></span><div><div class="da-h">These files can't be uploaded here</div><div class="da-s">Only PDF and images · 2 of 2 are something else</div></div></div>
+        </div>
+        <p class="lab">Only when the browser lets the area read every item's type while hovering and none matches <code>accept</code>: the edge turns <code>--muted-foreground</code>, the glyph is a "no" sign in <code>--destructive</code>, the drop effect is <code>none</code>. A folder or an unknown type is never refused here: the reliable refusal is after the drop.</p>
+      </div>
+      <div class="vr"><p class="colh">After a drop with refusals <span>· three accepted, two refused</span></p>
+        <div>
+          <div class="da"><div data-tbl='{"rows":"after"}'></div></div>
+          <p class="al sum" role="alert" data-new><svg class="ic"><use href="#i-alert"/></svg>2 files were not uploaded.</p>
+          <p class="al" data-new><svg class="ic"><use href="#i-alert"/></svg>“bench-notes.pages” is not a file type this folder takes.</p>
+          <p class="al" data-new><svg class="ic"><use href="#i-alert"/></svg>“wheel-truing.mov” is too large (148 MB) – the maximum is 20 MB.</p>
+        </div>
+        <p class="lab">The accepted files are handed on (<code>files</code>) and the caller uploads them; the refused ones are handed on too (<code>reject</code>, each with a reason) and listed in <code>FileUpload</code>'s refusal lines, a summary first. The lines stay until the next drop or until the caller clears them. The new rows are the caller's.</p>
+      </div>
+      <div class="vr"><p class="colh">Reading a dropped folder</p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base"}'></div>
+          <div class="da-msg" data-new><span class="da-ic"><span class="spin" aria-hidden="true"></span></span><div><div class="da-h">Reading 1 folder…</div><div class="da-s">37 files so far</div></div></div>
+        </div>
+        <p class="lab">Walking a folder is asynchronous and can take seconds. After the drop the edge goes, and the panel stays with the spinner (UPLOAD_SPINNER) until the walk ends; it is a <code>role="status"</code> region, read once. Then <code>files</code> fires once, with every file and its path.</p>
+      </div>
+      <div class="vr"><p class="colh">Disabled, with a reason</p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base"}'></div>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic off"><svg class="ic"><use href="#i-lock"/></svg></span><div><div class="da-h">You can't upload to this job</div><div class="da-s">It was closed on 12 December.</div></div></div>
+        </div>
+        <p class="lab"><code>disabledReason</code>: no edge, the lock glyph in <code>--muted-foreground</code>, the reason in the panel, the drop effect <code>none</code>. Plain <code>disabled</code> draws nothing and leaves the browser's "no drop" pointer to say it (decision 7). Nothing fades: the region is the caller's and stays usable.</p>
+      </div>
+      <div class="vr"><p class="colh">On a card</p>
+        <div class="da" style="padding-bottom:4px"><div data-tbl='{"rows":"base","card":1}'></div>
+          <span class="da-edge" data-new aria-hidden="true" style="border-radius:calc(var(--radius) + 4px)"></span>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic"><svg class="ic"><use href="#i-up"/></svg></span><div><div class="da-h">Drop files to upload them to Job #1042</div><div class="da-s">PDF and images · max. 20 MB each</div></div></div>
+        </div>
+        <p class="lab">The edge follows the area's own radius (<code>rounded-xl</code>, the card's); a caller whose region has another radius passes a class.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= D2. DROP AREA OVER A SCREEN ======================= -->
+<section class="sec" id="d2">
+  <header>
+    <p class="n">Stage 12 · DropArea · D2</p>
+    <h2>D2 — The drop area over a whole screen <span class="prop">approved</span></h2>
+    <p>The same area round a page's content, beside the navigation column. The column is outside it: a tree row that takes files is its own target (R3). The panel stays at the bottom of the viewport while the page scrolls (<code>sticky</code>), so a long list never hides it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols one">
+      <div class="vr"><p class="colh">Files dragged over the content</p>
+        <div class="scr">
+          <div class="side"><div data-tree="screen"></div></div>
+          <div class="ct da">
+            <ol class="bc" aria-label="Breadcrumbs"><li><a href="#d2">Customers</a></li><li class="sp"><svg><use href="#i-chev"/></svg></li><li><a href="#d2">Mara Linden</a></li><li class="sp"><svg><use href="#i-chev"/></svg></li><li><span class="cur" aria-current="page">Job #1042</span></li></ol>
+            <h3>Job #1042 · rear wheel rebuild</h3>
+            <div class="tb"><span class="bt pri"><svg class="ic"><use href="#i-up"/></svg>Upload files</span><span class="bt"><svg class="ic"><use href="#i-folder"/></svg>Upload a folder</span></div>
+            <div data-tbl='{"rows":"base"}'></div>
+            <span class="da-edge" data-new aria-hidden="true" style="border-radius:0"></span>
+            <div class="da-msg" data-new aria-hidden="true"><span class="da-ic"><svg class="ic"><use href="#i-up"/></svg></span><div><div class="da-h">Drop files to upload them to Job #1042</div><div class="da-s">PDF and images · max. 20 MB each · folders keep their structure</div></div></div>
+          </div>
+        </div>
+        <p class="lab">The two buttons are the caller's, built from <code>Button</code>; their words, "Upload files" and "Upload a folder", are catalogue words in <code>labels/common.ts</code> that the area's own headline shares, and core's <code>pickFiles({'{'} folder: true {'}'})</code> gives the same <code>DroppedFiles</code> shape the drop does. Flush with the screen, the edge has no radius. The other states (into a folder row, refused while hovering, after a refused drop, reading, disabled with a reason) are D1's, drawn the same way over a screen: the panel and the lines do not depend on the region.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= D3. BEHAVIOUR ======================= -->
+<section class="sec" id="d3">
+  <header>
+    <p class="n">Stage 12 · DropArea · D3</p>
+    <h2>D3 — How the area behaves, and why it does not flicker over children</h2>
+    <p>Each child the pointer crosses fires a <code>dragenter</code> on itself and a <code>dragleave</code> on the one it left, and both bubble to the area. Toggling on each would flash the layer at every cell boundary. The area keeps one count and one timer instead; nothing it draws catches the pointer.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Event, on the area's root</th><th>When</th><th>What the area does</th></tr></thead>
+    <tbody>
+      <tr><td><code>dragenter</code></td><td><code>dragHasFiles</code></td><td>Depth plus one; at one the layer shows. <code>preventDefault()</code>. Any other drag (brix items, a link, text): nothing at all, not even <code>preventDefault</code>, so the event reaches whatever is listening.</td></tr>
+      <tr><td><code>dragover</code></td><td><code>dragHasFiles</code></td><td><code>preventDefault()</code>; <code>dropEffect</code> <code>copy</code>, or <code>none</code> when disabled or refused while hovering. Reads <code>claimedDrop(event)</code> in a <b>document-level bubble listener</b>, so it runs after every inner target's listener, native or React's root dispatch alike: claimed, the edge withdraws and the panel names the claimer; not claimed, the edge returns. Restarts the watchdog.</td></tr>
+      <tr><td><code>dragleave</code></td><td><code>dragHasFiles</code></td><td>Depth minus one; at zero the layer hides. The enter of the child always fires before the leave of the parent, so crossing from a cell to the next keeps the depth at one or more: <b>no flicker</b>. It does not read <code>relatedTarget</code>, which one engine reports as <code>null</code> on inner leaves.</td></tr>
+      <tr><td>watchdog</td><td>no <code>dragover</code> for 1000 ms</td><td>Depth to zero, the layer hides. The specification fires <code>dragover</code> every 350 ms <b>plus or minus 200 ms</b> while a drag rests still, so a shorter wait would hide the layer between two legitimate events, the very flicker the area must not have. Escape and leaving the window deliver a <code>dragleave</code> and are the counter's; the watchdog is for an enter that never gets its leave, such as a child removed from the document mid-drag.</td></tr>
+      <tr><td><code>drop</code></td><td><code>dragHasFiles</code>, not disabled</td><td>Depth to zero. Claimed by an inner target (read in the same document-level listener): nothing more (the target handles it). Otherwise <code>preventDefault()</code>, then <code>readDroppedFiles</code> synchronously, the reading panel while it walks, then <code>accept</code>, <code>maxBytes</code>, <code>maxFiles</code> and <code>folders</code> sort each file: <code>files</code> with the accepted, <code>reject</code> with the refused, the refusal lines.</td></tr>
+      <tr><td><code>dragend</code>, <code>drop</code> on the document (capture)</td><td>any</td><td>Reset: a drop elsewhere, or a drag that began inside the page and ended.</td></tr>
+      <tr><td>the layer</td><td>shown</td><td><code>pointer-events:none</code> and <code>aria-hidden</code>: it is pointer feedback only, and every child keeps receiving its own drag events, which is what lets a folder row take the drop.</td></tr>
+      <tr><td>a drop outside every target</td><td>files</td><td>The browser would open the file in the tab. The area only prevents that over itself; a page that wants it prevented everywhere does so itself (not proposed).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= R1. ROWS AS A DRAG SOURCE ======================= -->
+<section class="sec" id="r1">
+  <header>
+    <p class="n">Stage 12 · DataTable · R1</p>
+    <h2>R1 — Rows as a drag source <span class="prop">approved</span></h2>
+    <p>With <code>rowDraggable</code> (a boolean or a function of the row), a row is natively <code>draggable</code>. Dragging a chosen row drags the whole selection; dragging a row that is not chosen drags that row alone and leaves the selection as it is. The rows being dragged stay in place at <code>opacity-40</code>, and a preview with the count follows the pointer.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">One row <span>· a row that is not chosen</span></p>
+        <div class="da" style="overflow:visible"><div data-tbl='{"rows":"one"}'></div>
+          <span class="dimg br" data-new style="top:136px;left:52%"><span class="n">1</span>invoice-1042.pdf</span>
+          <svg class="ptr" style="top:128px;left:calc(52% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <p class="lab">One item: the chip names it rather than counting it. The kebab, the checkbox and a link in a cell are not drag handles: a press there does what it does today, and a picture or a link in a cell, the table's or the caller's, is draggable by itself, and a press on it starts its own drag. The row therefore takes every <code>dragstart</code> that bubbles up from inside it: it calls <code>clearData()</code> to drop the address and markup the browser wrote, then writes the payload and the preview. <b>The cost</b>: a draggable row's text cannot be selected with the mouse, and a field inside a draggable ancestor misbehaves in one engine, which is why <code>rowDraggable</code> takes a function per row (a row with a field in it says no).</p>
+      </div>
+      <div class="vr"><p class="colh">A selection of three <span>· the chip counts</span></p>
+        <div class="da" style="overflow:visible">
+          <div class="tb"><span class="cnt"><b>3</b> selected</span><span class="bt"><svg class="ic"><use href="#i-move"/></svg>Move to…</span><span class="bt">Clear</span></div>
+          <div data-tbl='{"rows":"three"}'></div>
+          <span class="dimg br" data-new style="top:186px;left:48%"><span class="n">3</span>3 items</span>
+          <svg class="ptr" style="top:178px;left:calc(48% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <p class="lab">The pointer took the second chosen row; all three go, and all three fade. A selection may hold keys of rows not loaded (other pages, a server table): the table asks the caller's <code>dragItems(keys)</code> for the items, so every chosen key is in the payload and the count is theirs, while only the rows on this page fade (decision 12).</p>
+      </div>
+      <div class="vr"><p class="colh">What is drawn, and what is the browser's</p>
+        <div style="position:relative;height:120px">
+          <span class="dimg" data-new style="top:8px;left:0"><span class="n">3</span>3 items</span>
+          <span class="lab" style="position:absolute;top:46px;left:0;margin:0">Drawn by the family: this element, rendered off screen in the document at <code>dragstart</code> and handed to <code>setDragImage</code>.</span>
+          <span class="dimg br" style="top:8px;left:58%"><span class="n">3</span>3 items</span>
+          <svg class="ptr" style="top:0;left:calc(58% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <ul class="kb" style="margin:0">
+          <li><b>The family's</b>: the chip (the message list's preview: <code>--popover</code>, a <code>--primary</code> count, the label in <code>--popover-foreground</code>), its words, where the pointer sits on it (8px in from its start edge), and the source rows' <code>opacity-40</code>.</li>
+          <li><b>The browser's</b>: the chip is copied once, as a picture, when the drag starts, and never updated. The engine then draws it translucent at an opacity the page does not choose (drawn at 80% here as a stand-in), may fade its edges, may cut off a shadow that falls outside the element's box, draws the pointer and its move, copy or "no drop" badge, and animates the picture back to the source on a refused drop. A preview that changes during the drag ("into Invoices") is not possible natively, which is why the target's mark and the area's panel say where it lands.</li>
+          <li><b>Without a preview</b> the engine pictures the grabbed row alone, at the table's full width: that is decision 9's alternative.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= R2. ROWS AS A DROP TARGET ======================= -->
+<section class="sec" id="r2">
+  <header>
+    <p class="n">Stage 12 · DataTable · R2</p>
+    <h2>R2 — Rows as a drop target <span class="prop">approved</span></h2>
+    <p>With <code>canDrop(row, event)</code>, a row the function says yes to is marked while the drag is over it, with <b>the tree's drop mark</b>: a 10% <code>--primary</code> wash inside a 2px dashed <code>--primary</code> edge, drawn inset (TREE_NAV_ROW_DROP). One mark across families; the dashes are a shape the inset focus ring does not have. While marked, every cell's ink is <code>--foreground</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Accepts <span>· two documents over Invoices</span></p>
+        <div class="da" style="overflow:visible"><div data-tbl='{"rows":"drag2","drop":1}'></div>
+          <span class="dimg br" data-new style="top:52px;left:46%"><span class="n">2</span>2 items</span>
+          <svg class="ptr" style="top:44px;left:calc(46% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <p class="lab">The mark replaces the hover and the chosen wash. The size and date cells take <code>--foreground</code>: <code>--muted-foreground</code> on the wash reads <b>4.00</b> in kingfisher light (decision 8). A drop emits <code>row-drop</code> with <code>{'{'} key, event {'}'}</code>; the caller moves the documents.</p>
+      </div>
+      <div class="vr"><p class="colh">Refuses <span>· the same documents over Photos, which takes images only</span></p>
+        <div class="da" style="overflow:visible"><div data-tbl='{"rows":"drag2"}'></div>
+          <span class="dimg br" style="top:84px;left:46%"><span class="n">2</span>2 items</span>
+          <svg class="ptr" style="top:76px;left:calc(46% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/><circle class="bd" cx="12" cy="17" r="3.2"/><path class="bdx" d="M9.8 14.8l4.4 4.4"/></svg>
+        </div>
+        <p class="lab">No mark at all, as the tree refuses: <code>dropEffect = 'none'</code>, and the browser's "no drop" pointer (drawn here as a stand-in) says it. A row being dragged, and a folder dragged over itself, always refuse; that is the caller's <code>canDrop</code>, with the source's id in the payload to tell.</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus on the marked row</p>
+        <div><div data-tbl='{"rows":"base","dropfoc":1}'></div></div>
+        <p class="lab">Focus stays where it was while a pointer drags; when it sits on the row under the pointer, the inset ring is drawn on the wash: <b>2.85 in noix light</b>, under 3:1, the figure the calendar's info ring entry already records over a card (I65). It goes into the owner's ring bundle with the tree's 2.71; the dashed edge still marks the drop.</p>
+      </div>
+      <div class="vr"><p class="colh">Files from the desktop over a folder row <span>· inside a drop area</span></p>
+        <div class="da" style="overflow:visible;padding-bottom:4px"><div data-tbl='{"rows":"base","drop":1}'></div>
+          <span class="os" style="top:52px;left:44%"><svg class="ic"><use href="#i-img"/></svg>3 files</span>
+          <svg class="ptr" style="top:44px;left:calc(44% - 10px)" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+          <div class="da-msg" data-new aria-hidden="true"><span class="da-ic"><svg class="ic"><use href="#i-up"/></svg></span><div><div class="da-h">Drop to upload into “Invoices”</div><div class="da-s">PDF and images · max. 20 MB each</div></div></div>
+        </div>
+        <p class="lab">The same <code>canDrop</code> answers files too (<code>dragHasFiles</code>), the same mark shows, and the row claims the drag so the area stands back and names it. On <code>row-drop</code> the caller calls <code>readDroppedFiles(event)</code> and uploads into Invoices. The picture by the pointer is the operating system's, not the page's.</p>
+      </div>
+      <div class="vr"><p class="colh">On a card, and a chosen folder row</p>
+        <div><div data-tbl='{"rows":"selfold","drop":1,"card":1}'></div></div>
+        <p class="lab">Over a card the wash is 10% over <code>--card</code> (P91 for the ink). A chosen row that is not being dragged can take the drop: the mark replaces its selection wash while the drag is over it, and the wash returns when it leaves.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The table's events are the tree's</b>: <code>canDrop</code> on every <code>dragenter</code> and <code>dragover</code> over a body row, delegated from the table's root; yes → <code>preventDefault()</code>, the mark on that row (one at a time), and <code>claimDrop(event, dragItems([key])[0].label)</code>; no → <code>dropEffect = 'none'</code> and no mark. A leave out of the table, <code>dragend</code> and the same 1000 ms watchdog clear the mark.</li>
+    <li><b>No hover-open</b>: a folder row does not open after a hover, because the table does not navigate by itself; the tree's 700 ms open stays the tree's.</li>
+    <li><b>The mark on a row</b> is the tree's class string. A table row cannot be relied on to paint an outline the same in every engine, so the component draws the dashed edge on its cells (top and bottom on each, start on the first, end on the last); the look is the one drawn here.</li>
+    <li><b>No reordering</b>: dropping a row between rows (a new place, not a folder) is reordering, which a table does not do. Rows go into a folder or nowhere.</li>
+  </ul>
+</section>
+
+<!-- ======================= R3. CRUMB AND TREE ROW ======================= -->
+<section class="sec" id="r3">
+  <header>
+    <p class="n">Stage 12 · Breadcrumbs and TreeNav · R3</p>
+    <h2>R3 — The same payload on a crumb and on a tree row <span class="prop">approved</span></h2>
+    <p>Two documents dragged from the table can go up the path (a crumb) or anywhere in the tree (a tree row). Neither target knows a table exists: each reads the event with core's helpers in its caller's <code>canDrop</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">A crumb takes the drop <span>· onto Mara Linden, one level up</span></p>
+        <div style="position:relative;padding:6px 0 40px">
+          <ol class="bc" aria-label="Breadcrumbs"><li><a href="#r3">Customers</a></li><li class="sp"><svg><use href="#i-chev"/></svg></li><li><a href="#r3" class="drop" data-new>Mara Linden</a></li><li class="sp"><svg><use href="#i-chev"/></svg></li><li><span class="cur" aria-current="page">Job #1042</span></li></ol>
+          <span class="dimg br" data-new style="top:30px;left:120px"><span class="n">2</span>2 items</span>
+          <svg class="ptr" style="top:20px;left:110px" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <p class="lab">The same mark on the crumb's own 5px box; its ink goes from <code>--muted-foreground</code> to <code>--foreground</code> while marked (the muted ink reads 4.00 on the wash). The current crumb (where the documents already are) and the crumbs folded into the ellipsis menu take nothing.</p>
+      </div>
+      <div class="vr"><p class="colh">A tree row takes the drop <span>· onto Parts sheets, as approved</span></p>
+        <div class="side" style="overflow:visible"><div data-tree="drop"></div>
+          <span class="dimg br" style="top:148px;left:96px"><span class="n">2</span>2 items</span>
+          <svg class="ptr" style="top:140px;left:86px" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg>
+        </div>
+        <p class="lab">Drawn as the tree navigation page draws it (TREE_NAV_ROW_DROP, measured on the column there: P105 and I95 to I98). Nothing in the tree changes; its caller writes <code>canDrop</code> with <code>readDragItems</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+<pre><span class="c">// The caller's code, Vue: one rule for three targets</span>
+const takes = (folderId: string, event: DragEvent) =&gt;
+    dragHasFiles(event) ||
+    (readDragItems(event)?.items.every((item) =&gt; item.id !== folderId &amp;&amp; item.kind === 'document') ?? dragHasItems(event));
+
+&lt;DataTable :can-drop="(row, e) =&gt; row.kind === 'folder' &amp;&amp; takes(row.id, e)" @row-drop="({ key, event }) =&gt; moveInto(key, event)" … /&gt;
+&lt;Breadcrumbs :can-drop="(item, index, e) =&gt; takes(trail[index].id, e)" @drop="({ index, event }) =&gt; moveInto(trail[index].id, event)" … /&gt;
+&lt;TreeNav :can-drop="(row, e) =&gt; takes(row.key, e)" @drop="({ key, event }) =&gt; moveInto(key, event)" … /&gt;
+
+function moveInto(folderId: string, event: DragEvent) {
+    const items = readDragItems(event);            <span class="c">// first, before anything asynchronous</span>
+    if (items) return moveDocuments(items.items.map((item) =&gt; item.id), folderId);
+    const reading = readDroppedFiles(event);       <span class="c">// takes the entries now, walks after</span>
+    void reading.then((dropped) =&gt; upload(dropped, folderId));
+}</pre>
+</section>
+
+<!-- ======================= R4. MOVE TO ======================= -->
+<section class="sec" id="r4">
+  <header>
+    <p class="n">Stage 12 · DataTable · R4</p>
+    <h2>R4 — The keyboard way: "Move to…" <span class="prop">approved</span></h2>
+    <p>Drag and drop is a pointer gesture; a native drag has no keyboard at all. Everything it does is also a row action and a selection action, which the caller adds with the shipped parts: a <code>rowActions</code> entry in the kebab, a button in the selection bar, and a dialog of its own to choose the folder.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">The row menu <span>· opened from the kebab, the ContextMenu key or Shift+F10</span></p>
+        <div style="position:relative;min-height:250px"><div data-tbl='{"rows":"menu"}'></div>
+          <div class="mp" style="top:76px;right:8px">
+            <div class="mi"><span class="mc"><svg class="ic"><use href="#i-open"/></svg>Open</span></div>
+            <div class="mi"><span class="mc"><svg class="ic"><use href="#i-pen"/></svg>Rename</span></div>
+            <div class="mi hl" data-new><span class="mc"><svg class="ic"><use href="#i-move"/></svg>Move to…</span><span class="h">M</span></div>
+            <div class="mi"><span class="mc"><svg class="ic"><use href="#i-dl"/></svg>Download</span></div>
+            <div class="msep"></div>
+            <div class="mi dg"><span class="mc"><svg class="ic"><use href="#i-trash"/></svg>Delete</span></div>
+          </div>
+        </div>
+        <p class="lab">An ordinary <code>RowMenuAction</code>; its label is the catalogue's "Move to…" (<code>labels/common.ts</code>), so every family that offers it says it the same way. The hint is the caller's.</p>
+      </div>
+      <div class="vr"><p class="colh">The caller's dialog <span>· for one row or for the selection</span></p>
+        <div class="dlg" data-new>
+          <h4>Move 3 items</h4>
+          <p class="dd">Choose the folder for invoice-1042.pdf, front-wheel-before.jpg and spoke-tension.csv.</p>
+          <div class="ls" role="listbox" aria-label="Folders">
+            <div class="op-r"><svg class="ic"><use href="#i-folder"/></svg>Customers / Mara Linden</div>
+            <div class="op-r dis"><svg class="ic"><use href="#i-folder"/></svg>Job #1042<span class="hint">here now</span></div>
+            <div class="op-r act"><svg class="ic"><use href="#i-folder"/></svg>Job #1042 / Invoices</div>
+            <div class="op-r"><svg class="ic"><use href="#i-folder"/></svg>Job #1042 / Photos</div>
+            <div class="op-r"><svg class="ic"><use href="#i-folder"/></svg>Parts sheets</div>
+          </div>
+          <div class="ft"><span class="bt">Cancel</span><span class="bt pri foc">Move 3 items</span></div>
+        </div>
+        <p class="lab">A composition of <code>Dialog</code> and a list (a <code>SearchSelect</code>, or a <code>TreeNav</code> in the dialog), shown as the family's usage example, not shipped as a component (decision 11). The folder the items are in now is disabled with its reason. Focus returns to the row on close (core's <code>holdFocusReturn</code>).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= K. KEYBOARD ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 12 · K</p>
+    <h2>K — Keyboard and assistive technology</h2>
+    <p>A native drag is a pointer gesture, and nothing here pretends otherwise: the drag adds no key and announces nothing. Every outcome of a drag has a keyboard way that is already a shipped part.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Keys</th><th>Roles and names</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>A draggable row</td><td>Unchanged: the table's one tab stop, the arrows, Home, End, Enter (with <code>rowActivatable</code>), Space on the box. No key starts a drag.</td><td>The row keeps its role; no <code>aria-grabbed</code> or <code>aria-dropeffect</code> (both deprecated, and read by nothing current).</td><td>Nothing.</td></tr>
+      <tr><td>The row menu</td><td>The kebab (Enter, Space), the ContextMenu key and Shift+F10 on a row of an activatable table, as shipped.</td><td><code>menu</code>, the row "Move to…" a <code>menuitem</code>.</td><td>The menu's own.</td></tr>
+      <tr><td>The selection bar</td><td>Tab to "Move to…".</td><td>A <code>Button</code> named "Move to…"; the bar's count is its description.</td><td>The count's existing polite line.</td></tr>
+      <tr><td>The caller's dialog</td><td>The dialog's keys: Tab loops, Escape closes, the list's arrows clamp, Enter on "Move".</td><td><code>dialog</code> named by its title, "Move 3 items".</td><td>The caller's result ("Moved 3 items to Invoices"), through its toast or a status line: the table cannot know the move worked.</td></tr>
+      <tr><td>A drop target (row, crumb, tree row) during a drag</td><td>None. Escape is the browser's: it cancels the drag, and the mark clears on <code>dragend</code>.</td><td>Unchanged.</td><td>Nothing: a drop target is pointer feedback.</td></tr>
+      <tr><td>The drop area</td><td>None: the area is not focusable and has no role. The caller's "Upload files" and "Upload a folder" buttons are the keyboard way in.</td><td>The layer is <code>aria-hidden</code>. The reading panel is <code>role="status"</code>.</td><td>"Reading 1 folder…" once; the refusal summary and lines are <code>role="alert"</code>, as <code>FileUpload</code>'s are. The upload's progress is the caller's.</td></tr>
+      <tr><td>Disabled with a reason</td><td>—</td><td>The reason is in the panel, which only a pointer sees.</td><td>Nothing; the caller's Upload button carries the same reason (<code>Button</code>'s <code>disabledReason</code>), which is where a keyboard user meets it.</td></tr>
+      <tr><td>The touch control size</td><td>The area, its panel and the drop mark are no controls, and add no touch rule; rows, the kebab, the menu and the dialog keep their shipped touch rules.</td><td>—</td><td>—</td></tr>
+      <tr><td>Touch</td><td>No drag from a row on a touch screen: native drag is missing or unreliable there, and the pointer engine is not used for it. "Move to…" is the way. A drop of files from another app onto the area works where the system delivers it.</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C. CONTRAST ======================= -->
+<section class="sec" id="c">
+  <header>
+    <p class="n">Stage 12 · C</p>
+    <h2>C — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Figures in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. "Existing" names the entry; "NEW" rows were computed for this page and would be added with the families.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Figures</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on 10% <code>--primary</code> over the page</td><td>a marked row's cells; a marked crumb</td><td>existing, P71 (site to add)</td><td class="fig">16.72 16.08 15.15 13.18 15.10 13.76</td><td class="fig">13.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on 10% <code>--primary</code> over a card</td><td>a marked row on a card</td><td>existing, P91 (site to add)</td><td class="fig">16.72 13.88 15.15 12.02 15.10 12.35</td><td class="fig">12.02 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on 10% <code>--primary</code> over the page / a card</td><td>a marked row's size and date, a marked crumb, <b>if their ink were kept</b></td><td>not drawn; rejected by measurement</td><td class="fig">4.00 6.47 4.76 6.72 4.81 7.18 / 4.00 5.59 4.76 6.13 4.81 6.44</td><td class="fig"><b>4.00</b> kingfisher light, under 4.5</td></tr>
+      <tr><td><code>--primary</code> against the page / a card</td><td>the area's edge; the mark's edge, outer side</td><td>existing, I34, I33</td><td class="fig">9.34 13.38 9.65 7.00 5.79 8.21 / 9.34 12.11 9.65 6.46 5.79 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against 10% <code>--primary</code> over the page</td><td>the mark's edge against the wash it encloses</td><td><b>NEW indicator</b>, enforced (the tree's I96 over <code>--sidebar</code>)</td><td class="fig">7.89 11.35 8.21 6.04 5.03 7.08</td><td class="fig">5.03 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against 10% <code>--primary</code> over a card</td><td>as above, on a card</td><td><b>NEW indicator</b>, enforced</td><td class="fig">7.89 9.80 8.21 5.50 5.03 6.36</td><td class="fig">5.03 noix light, 3</td></tr>
+      <tr><td>10% <code>--primary</code> over the page / a card against that ground</td><td>the mark's wash alone</td><td><b>NEW indicators</b>, recorded 1.15–1.24 (the edge carries the cue), as the tree's I97</td><td class="fig">1.18 1.18 1.18 1.16 1.15 1.16 / 1.18 1.24 1.18 1.17 1.15 1.18</td><td class="fig">1.15, recorded</td></tr>
+      <tr><td>10% <code>--primary</code> over the page against <code>--ring</code></td><td>focus on a marked row</td><td><b>NEW indicator</b>, recorded, the owner's ring bundle</td><td class="fig">7.89 11.35 8.21 6.04 <b>2.85</b> 7.08</td><td class="fig"><b>2.85</b> noix light, under 3</td></tr>
+      <tr><td>10% <code>--primary</code> over a card against <code>--ring</code></td><td>as above, on a card</td><td>same figures as I65 (the info wash, unbound, is its primary's); a <code>--primary</code> entry or a site on I65</td><td class="fig">7.89 9.80 8.21 5.50 <b>2.85</b> 6.36</td><td class="fig"><b>2.85</b> noix light, under 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against the page / a card</td><td>the area's edge when it refuses while hovering</td><td>existing, I40, I39</td><td class="fig">4.74 7.66 5.60 7.80 5.54 8.32 / 4.74 6.93 5.60 7.20 5.54 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--foreground</code> on <code>--popover</code></td><td>the area's headline</td><td>existing, P89</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>the area's hint; the dialog's description and "here now"</td><td>existing, P43</td><td class="fig">4.73 6.91 5.60 7.20 5.54 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> on 10% <code>--primary</code> over <code>--popover</code></td><td>the area's upload glyph in its tile</td><td>existing, P20</td><td class="fig">7.89 9.80 8.21 5.50 5.03 6.36</td><td class="fig">5.03 noix light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> against <code>--popover</code></td><td>the "no" glyph when refused while hovering</td><td>existing, I28</td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86</td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--popover</code></td><td>the lock glyph, disabled with a reason</td><td>existing, I46</td><td class="fig">4.74 6.93 5.60 7.20 5.54 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--destructive</code> on the page / a card</td><td>the refusal summary and lines</td><td>existing, P32, P33</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>the drag preview's words</td><td>existing, P70</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>the preview's count; the dialog's Move button</td><td>existing, P2</td><td class="fig">9.34 9.63 9.65 6.23 5.79 6.05</td><td class="fig">5.79 noix light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> / <code>--muted-foreground</code> on the 50% <code>--muted</code> row wash</td><td>a hovered or chosen row's cells, as shipped</td><td>existing, P64, P48</td><td class="fig">mfg: 4.53 6.85 5.37 7.03 5.33 7.52</td><td class="fig">4.53 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--ring</code> against the 50% <code>--muted</code> wash, page / card</td><td>focus on a hovered or chosen row, as shipped</td><td>existing, I90, I87</td><td class="fig">8.95 12.00 9.25 6.32 3.15 7.42</td><td class="fig">3.15 noix light, 3</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code>; <code>--ring</code> against <code>--accent</code></td><td>the highlighted menu row and dialog row</td><td>existing, P44; I49 recorded</td><td class="fig">16.43 14.49 12.80 11.22 12.75 11.50; ring 2.90 noix light</td><td class="fig"><b>2.90</b> noix light, the ring bundle</td></tr>
+      <tr><td>the tree row's mark on <code>--sidebar</code></td><td>R3's tree row</td><td>existing, P105, I95–I98 (the tree's own)</td><td class="fig">as recorded there</td><td class="fig">2.71 noix light for its ring, the ring bundle</td></tr>
+      <tr><td>the source rows at <code>opacity-40</code>; the browser's preview copy</td><td>R1</td><td>not measured: unavailable by design, and a picture the browser draws at an opacity it chooses</td><td class="fig">—</td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Under the floor, and named.</b> (1) <code>--muted-foreground</code> on the drop wash, <b>4.00</b> in kingfisher light: not drawn, because a marked row and a marked crumb switch every ink to <code>--foreground</code> (decision 8), as <code>FileUpload</code>'s hint switches its ink under its own wash. (2) The inset focus ring on a marked row, <b>2.85</b> in noix light, against the wash: a non-text indicator under 3:1 in that one theme and mode, beside the tree's 2.71 on the column; recorded, for the owner's ring bundle, and the dashed edge carries the drop regardless. (3) The menu's highlighted row ring, <b>2.90</b>, is the existing recorded I49. <b>Rejected by measurement</b>: a 5% <code>--primary</code> wash over the whole region would put the caller's <code>--muted-foreground</code> at <b>4.35</b> (kingfisher light), which is why the area draws no wash (decision 4). <b>Not measured</b>: anything inside the caller's region (its own inks are its own, and the area does not change them); the OS's file picture by the pointer.</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 12 · API</p>
+    <h2>The public API, both packages</h2>
+    <p>Vue names first; React follows the fixed translation (an event is an <code>on…</code> callback, a slot a node prop).</p>
+  </header>
+  <h3 class="dh"><code>DropArea</code> (new family <code>drop-area</code>, in the barrel: no library)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop / event / slot</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>accept</code></td><td><code>string</code></td><td>everything</td><td>The <code>&lt;input accept&gt;</code> syntax, checked per file by core's <code>matchesAccept</code>; best effort while hovering, always on drop.</td></tr>
+      <tr><td><code>folders</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Walk dropped folders; <code>false</code> refuses a folder with the reason <code>folder</code>.</td></tr>
+      <tr><td><code>maxBytes</code>, <code>maxFiles</code></td><td><code>number</code></td><td>none</td><td>Per file, and per drop; past <code>maxFiles</code> the rest are refused with <code>count</code>.</td></tr>
+      <tr><td><code>target</code></td><td><code>string</code></td><td>—</td><td>Where the files go, filled into the headline ("…to Job #1042").</td></tr>
+      <tr><td><code>label</code>, <code>hint</code></td><td><code>string</code></td><td>catalogue / none</td><td>The panel's headline and second line.</td></tr>
+      <tr><td><code>disabled</code>, <code>disabledReason</code></td><td><code>boolean</code>, <code>string</code></td><td><code>false</code></td><td>Takes nothing; with a reason the panel says it (D1).</td></tr>
+      <tr><td><code>files</code> · <code>onFiles</code></td><td><code>(dropped: DroppedFiles) =&gt; void</code></td><td>—</td><td>Once per drop, with the accepted files and every folder walked (paths below the dropped root).</td></tr>
+      <tr><td><code>reject</code> · <code>onReject</code></td><td><code>(refused: { name; path; reason: 'type' | 'size' | 'count' | 'folder' }[]) =&gt; void</code></td><td>—</td><td>Once per drop that refused anything; the area also lists them.</td></tr>
+      <tr><td>default slot · <code>children</code></td><td>—</td><td>—</td><td>The region. Attributes and <code>class</code> land on the area's root, a <code>div</code>.</td></tr>
+      <tr><td><code>message</code> slot · <code>message</code> prop</td><td>—</td><td>the panel</td><td>Replaces the panel's contents, given <code>{'{'} state: 'over' | 'into' | 'refused' | 'disabled' | 'reading', name? {'}'}</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><code>data-slot</code>: <code>drop-area</code>, <code>drop-area-layer</code>, <code>drop-area-message</code>, <code>drop-area-status</code>, <code>drop-area-refused</code>. Labels (<code>labels/drop-area.ts</code>, <code>DROP_AREA_LABELS</code>): "Drop files to upload them", "Drop files to upload them to {target}", "Drop to upload into “{name}”", "These files can't be uploaded here", "Reading {count} folders…", "{count} files were not uploaded.", "“{name}” is not a file type this folder takes.", "Folders can't be uploaded here.", "Only {max} files at a time."; the size refusal reuses <code>FileUpload</code>'s <code>uploadTooLarge</code>, moved to <code>labels/common.ts</code> with "Upload files", "Upload a folder" and "Move to…". The event is not named <code>drop</code>, which would collide with the DOM's <code>onDrop</code> in the pass-through type.</p>
+
+  <h3 class="dh"><code>DataTable</code> (additions)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop / event</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>rowDraggable</code></td><td><code>boolean | (row: T) =&gt; boolean</code></td><td><code>false</code></td><td>Rows as drag sources (R1), as <code>rowActivatable</code> is spelled.</td></tr>
+      <tr><td><code>dragItems</code></td><td><code>(keys: (string | number)[]) =&gt; DragItem[]</code></td><td>each key as <code>{'{'} id: String(key), kind: 'row', label: String(key) {'}'}</code></td><td>What the dragged keys are in the payload, asked with the chosen keys (or the one row's), loaded or not, in the selection's order. The label names an item in the preview, in <code>text/plain</code> and in a claim. Keyed rather than per row, because a selection spans rows the table does not hold (decision 12).</td></tr>
+      <tr><td><code>dragId</code></td><td><code>string</code></td><td>a generated id</td><td>The payload's <code>source</code>.</td></tr>
+      <tr><td><code>canDrop</code></td><td><code>(row: T, event: DragEvent) =&gt; boolean</code></td><td>—</td><td>Rows as drop targets (R2); the tree's signature. Without it no row is a target.</td></tr>
+      <tr><td><code>row-drop</code> · <code>onRowDrop</code></td><td><code>{'{'} key: string | number; event: DragEvent {'}'}</code></td><td>—</td><td>A drop on a row <code>canDrop</code> took; read the event first.</td></tr>
+      <tr><td><code>row-drag-start</code> · <code>onRowDragStart</code></td><td><code>{'{'} keys: (string | number)[]; event: DragEvent {'}'}</code></td><td>—</td><td>After the payload is written; a caller may add its own types (a download link for the desktop) to <code>event.dataTransfer</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Labels added to <code>labels/data-table.ts</code>: "{count} items" for the preview (a single row's preview is its label). The preview element is drawn by the table and is not a slot in the first slice.</p>
+
+  <h3 class="dh"><code>Breadcrumbs</code> (additions)</h3>
+  <table class="ch">
+    <thead><tr><th>Prop / event</th><th>Type</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>canDrop</code></td><td><code>(item: BreadcrumbItem, index: number, event: DragEvent) =&gt; boolean</code></td><td>Crumbs that are links as drop targets; never the current one, never a folded one.</td></tr>
+      <tr><td><code>drop</code> · <code>onDrop</code></td><td><code>{'{'} index: number; event: DragEvent {'}'}</code></td><td>The tree's name, so <code>drop</code> and <code>onDrop</code> are omitted from the pass-through type as the tree's are. The crumb's marked look is its own class constant, <code>BREADCRUMBS_LINK_DROP</code>, the tree's mark plus <code>text-foreground</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>TreeNav</b>: no change. <b>MessageList</b> (its deferred slice): <code>draggable</code> (boolean), with the table's <code>dragItems</code> hook and preview, writing through <code>writeDragItems</code>. <b>FileUpload</b>: no change proposed here, but see the finding under "Not part of this design".</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+
+  <h3 class="dh">1. The big one: what carries a drag from one family to another</h3>
+  <table class="ch">
+    <thead><tr><th></th><th>(a) native drag and drop, a documented type and a core payload helper; the pointer engine for reordering only <i>(chosen)</i></th><th>(b) the pointer engine for everything, with a drop-target registry in core</th><th>(c) both, per source: native for a mouse, the pointer engine for a finger</th></tr></thead>
+    <tbody>
+      <tr><td><b>Desktop files</b></td><td>The same events and the same targets take them.</td><td>Cannot arrive by pointer events at all, so every target listens natively anyway: two drop paths on each.</td><td>As (a), plus the second path.</td></tr>
+      <tr><td><b>TreeNav, being built</b></td><td>Unchanged.</td><td><code>canDrop</code>'s second argument widens to a union (a type change for callers who annotate it), and the tree registers its rows.</td><td>As (b).</td></tr>
+      <tr><td><b>Across frameworks, windows, tabs</b></td><td>Yes: the type travels; items are read on drop.</td><td>One document, one copy of core per registry (the <code>Symbol.for</code> rule); never another window.</td><td>Mouse only.</td></tr>
+      <tr><td><b>The look</b></td><td>The preview is a picture the browser copies once and draws translucent; the source's fade, the target's mark and the area's panel are ours.</td><td>Ours entirely: copy, ghost, live preview.</td><td>Two looks for one gesture, by input device.</td></tr>
+      <tr><td><b>Touch</b></td><td>No drag from a row by finger; "Move to…".</td><td>A held press drags, as in the sortable list.</td><td>A held press drags.</td></tr>
+      <tr><td><b>Cost</b></td><td>One core module (<code>dragItems.ts</code>), jsdom-testable with synthetic events, as the tree's suite already is; a new ADR.</td><td>A registry, hit-testing across families, scroll of every target's scroller, a second keyboard-free path for files.</td><td>All of (a) and (b) on every source.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Decided: (a).</b> It is the only model in which desktop files and brix items reach the same targets through the same code, it leaves the tree's contract and ADR 0028 as they are, and what it gives up (a finger drag across families and a live preview) is covered by "Move to…", which is needed anyway because no drag is accessible. <b>Not chosen:</b> (b), because desktop files cannot arrive by pointer events, so every target would need two drop paths; (c), because it costs all of (a) and (b) and gives one gesture two looks.</p>
+
+  <h3 class="dh">The rest</h3>
+  <ol class="dec" start="2">
+    <li><b>The message list's drag-out.</b> <i>Decided:</i> native <code>draggable</code> rows for a mouse, with the payload, the first of the two ways out the tree plan names; mouse only. The approved look (source at 40%, a counted chip) is kept as the native preview, and touch uses the selection bar's "Move to…". The pointer-engine sketch in the message list's plan is <b>withdrawn</b>. <i>Not chosen:</i> that pointer-engine sketch with (1b)'s registry, because under (1a) it cannot reach a tree row.</li>
+    <li><b>The target's contract.</b> <i>Decided:</i> the tree's shape everywhere: <code>canDrop(row, event)</code> and <code>{ key, event }</code>, with core's helpers reading the event; one contract across three targets, and the tree is being built with it. <i>Not chosen:</i> the request's typed <code>(row, dragged)</code>, because it cannot hold desktop files, brix items and "from another window, not readable yet" without becoming the event again.</li>
+    <li><b>The area's look while files are over it.</b> <i>Decided:</i> A, the dashed <code>--primary</code> edge round the region and an opaque message panel, no wash. <i>Not chosen:</i> B, a 5% <code>--primary</code> wash as well, because it lowers the caller's <code>--muted-foreground</code> to 4.35 in kingfisher light, inks the area cannot switch; C, an opaque scrim, because it hides the folder rows that should take the drop.</li>
+    <li><b>An inner target against the area.</b> <i>Decided:</i> the inner target wins: the layer is <code>pointer-events:none</code>, the row claims the drag, and the area withdraws its edge and names the folder; one mark at a time. <i>Not chosen:</i> the area always taking the drop, because "drop into this folder" is the request.</li>
+    <li><b>Refusal.</b> <i>Decided:</i> refuse while hovering only when every type is readable, always say why after the drop, and hand on what was accepted, as <code>FileUpload</code> hands on what fits and names the rest. <i>Not chosen:</i> all or nothing, because the types of folders and of some files are not readable during the hover in every engine.</li>
+    <li><b>Disabled.</b> <i>Decided:</i> with <code>disabledReason</code>, the panel with the lock and the reason, as <code>Button</code>'s <code>disabledReason</code> does it; plain <code>disabled</code> draws nothing. <i>Not chosen:</i> always nothing, because a drop that silently does nothing looks broken.</li>
+    <li><b>The ink of a marked row and a marked crumb.</b> <i>Decided:</i> every ink <code>--foreground</code> while marked, <code>FileUpload</code>'s fix for its own hint, as the tree's marked row draws its name. <i>Not chosen:</i> keeping the muted ink, because it reads 4.00 in kingfisher light.</li>
+    <li><b>The drag preview.</b> <i>Decided:</i> the family's counted chip, through <code>setDragImage</code>, the message list's approved preview. <i>Not chosen:</i> the browser's default picture, because it shows one row at the table's full width even when three are dragged.</li>
+    <li><b>A <code>text/plain</code> copy of the labels.</b> <i>Decided:</i> write the labels, one per line, beside the JSON, with <code>text: false</code> to opt out; brix targets read the JSON type, so nothing inside changes. <i>Not chosen:</i> the JSON alone, because a drop on a text field or into another application would give nothing.</li>
+    <li><b>"Move to…".</b> <i>Decided:</i> a documented row action and selection action with a catalogue word, the dialog a usage example. <i>Not chosen:</i> a shipped <code>MoveDialog</code>, because the folder list, its loading and what "here now" means are the application's.</li>
+    <li><b>The click and keyboard way to upload.</b> <i>Decided:</i> the caller's buttons with shared catalogue words and core's <code>pickFiles</code>, which gives a picked folder the same <code>DroppedFiles</code> shape as a dropped one. <i>Not chosen:</i> a shipped <code>UploadButton</code>, because the shape is the part worth sharing.</li>
+    <li><b>A selection that spans rows the table does not hold.</b> <i>Decided:</i> a keyed hook, <code>dragItems(keys)</code>, that the caller answers for every chosen key; the default covers a table whose rows are all loaded, with the keys as labels. <i>Not chosen:</i> dragging only the loaded chosen rows, because dragging a chosen row drags the whole selection and a per-row function cannot describe a row that is not loaded.</li>
+  </ol>
+
+  <h3 class="dh">Not part of this design</h3>
+  <ul class="kb">
+    <li><b>Reordering table rows</b> (a place between rows): not asked, and it is the pointer engine's job if it ever is.</li>
+    <li><b>Hover-open</b> of a folder row, or of a crumb's folded menu, during a drag.</li>
+    <li><b>Dragging out to the desktop</b> (a download by drag): a caller can add its own type in <code>row-drag-start</code>; brix writes none.</li>
+    <li><b>Uploading</b>: progress, retries, conflicts with an existing name. The area hands on files and paths; the upload is the caller's.</li>
+    <li><b>Filtering hidden system files</b> from a dropped folder: every file is handed on; a caller that wants to skip some does it in <code>files</code>.</li>
+    <li><b>A finding, verified in the code on 2026-12-18:</b> the shipped <code>FileUpload</code>, in both packages, applies <code>accept</code> to its picker only (<code>&lt;input accept&gt;</code>); a dropped file of another type is handed on through <code>select</code>, because <code>handOn</code> checks the size alone. A new core <code>matchesAccept</code>, proposed on this page (it does not exist yet), would let it refuse a dropped file the way it refuses a large one; whether it should is the owner's.</li>
+  </ul>
+  <p class="ns"><b>Not determined from the repository.</b> How each engine paints the preview (opacity, edge fade, whether a shadow outside the element is kept) and whether every engine exposes item types during the hover: both are from the engines' documented behaviour and were not measured in a browser for this page. The 1000 ms watchdog is set from the specified <code>dragover</code> rate (350 ms, plus or minus 200); it wants a check in each engine. Whether a picture dragged inside the page carries <code>Files</code> differs between engines; the area treats it as a file when it does.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function svg(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  // The documents of Job #1042. f: folder | pdf | img | sheet
+  var D={
+    inv:['Invoices','folder','Folder','4 items','15 Dec'],
+    pho:['Photos','folder','Folder','12 items','16 Dec'],
+    inv1:['invoice-1042.pdf','pdf','PDF','84 kB','17 Dec'],
+    fw:['front-wheel-before.jpg','img','JPEG','2.1 MB','16 Dec'],
+    sp:['spoke-tension.csv','sheet','CSV','6 kB','16 Dec'],
+    hub:['hub-service-sheet.pdf','pdf','PDF','312 kB','14 Dec'],
+    rim:['rim-wear.jpg','img','JPEG','1.8 MB','16 Dec'],
+    rw1:['rear-wheel-after.jpg','img','JPEG','2.4 MB','just now'],
+    rw2:['rear-wheel-detail.jpg','img','JPEG','1.9 MB','just now'],
+    qt:['quote-1042.pdf','pdf','PDF','62 kB','just now']
+  };
+  var SETS={
+    base:[['inv'],['pho'],['inv1'],['fw'],['sp'],['hub']],
+    after:[['inv'],['pho'],['rw1',''],['rw2',''],['qt',''],['inv1'],['fw']],
+    one:[['inv'],['pho'],['inv1','src hov'],['fw'],['sp'],['hub']],
+    three:[['inv'],['pho'],['inv1','sel src'],['fw','sel src'],['sp','sel src'],['hub']],
+    drag2:[['inv'],['pho'],['inv1','sel src'],['fw'],['sp','sel src'],['hub']],
+    selfold:[['inv','sel'],['pho','sel'],['inv1'],['fw'],['hub']],
+    menu:[['inv'],['pho'],['inv1','hov',1],['fw'],['sp'],['hub']]
+  };
+  var ICON={folder:'i-folder',pdf:'i-doc',img:'i-img',sheet:'i-sheet'};
+  function table(t){
+    var rows=SETS[t.rows];
+    var drag=['one','three','drag2'].indexOf(t.rows)!==-1;
+    var h='<div class="tbl'+(t.card?' oncard':'')+'" role="grid" aria-label="Documents of Job #1042">';
+    h+='<div class="tr hd" role="row"><span class="cbx"><span class="cb"><svg><use href="#i-check"/></svg></span></span><span>Name</span><span>Type</span><span>Size</span><span>Changed</span><span></span></div>';
+    rows.forEach(function(r,i){
+      var d=D[r[0]], st=(r[1]||'').split(' ').filter(Boolean);
+      var cls=['tr'];
+      var isNew=false;
+      st.forEach(function(s){cls.push(s);if(s==='src')isNew=true});
+      if(t.drop&&i===0){cls.push('drop');isNew=true}
+      if(t.dropfoc&&i===0){cls.push('drop','foc');isNew=true}
+      if(t.rows==='after'&&r[1]==='')isNew=false;
+      var chosen=st.indexOf('sel')!==-1;
+      h+='<div class="'+cls.join(' ')+'" role="row"'+(chosen?' aria-selected="true"':'')+(isNew?' data-new':'')+(drag?' draggable="true"':'')+'>';
+      h+='<span class="cbx"><span class="cb'+(chosen?' on':'')+'"><svg><use href="#i-check"/></svg></span></span>';
+      h+='<span><span class="nm">'+svg(ICON[d[1]],d[1]==='folder'?'fd':'')+'<b>'+esc(d[0])+'</b></span></span>';
+      h+='<span class="m">'+esc(d[2])+'</span><span class="m">'+esc(d[3])+'</span><span class="m">'+esc(d[4])+'</span>';
+      h+='<span><span class="keb'+(r[2]?' on':'')+'" aria-hidden="true">⋮</span></span></div>';
+    });
+    h+='</div>';
+    if(t.ptr)h+='<svg class="ptr" style="top:'+t.ptr[1]+'px;left:'+t.ptr[0]+'px" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/></svg><span class="os" style="top:'+(t.ptr[1]+8)+'px;left:'+(t.ptr[0]+12)+'px"><svg class="ic"><use href="#i-img"/></svg>3 files</span>';
+    return h;
+  }
+  var TREES={
+    screen:[[0,'Customers','i-users',1],[1,'Mara Linden','i-folder',1],[2,'Job #1042','i-folder',0,'cur'],[2,'Job #1038','i-folder'],[1,'Tomás Oyelaran','i-folder'],[0,'Parts sheets','i-wrench'],[0,'Templates','i-doc']],
+    drop:[[0,'Customers','i-users',1],[1,'Mara Linden','i-folder',1],[2,'Job #1042','i-folder',0,'cur'],[2,'Job #1038','i-folder'],[1,'Tomás Oyelaran','i-folder'],[0,'Parts sheets','i-wrench',0,'drop'],[0,'Templates','i-doc']]
+  };
+  function tree(k){
+    return TREES[k].map(function(r){
+      var cls='tn'+(r[4]?' '+r[4]:'');
+      return '<div class="'+cls+'"'+(r[4]==='drop'?' data-new':'')+' style="padding-inline-start:'+(8+r[0]*14)+'px">'+(r[3]?svg('i-down','cv'):'<span style="width:12px;flex:none"></span>')+svg(r[2])+'<span>'+esc(r[1])+'</span></div>';
+    }).join('');
+  }
+  document.querySelectorAll('[data-tbl]').forEach(function(el){
+    var t=JSON.parse(el.getAttribute('data-tbl'));
+    var holder=document.createElement('div');holder.innerHTML=table(t);
+    el.replaceWith.apply(el,Array.prototype.slice.call(holder.childNodes));
+  });
+  document.querySelectorAll('[data-tree]').forEach(function(el){el.innerHTML=tree(el.getAttribute('data-tree'))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

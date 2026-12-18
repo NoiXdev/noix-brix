@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 12, tones from any colour</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 12 mockups — tones from any colour: a colour value (hex, rgb(),
+   oklch(), oklab()) wherever a consumer tone goes today, for `Badge`, `Chip`
+   and the calendar view's events, with a readable ink and a visible mark
+   derived from it in both modes. Approved by the owner on 2026-12-18, with
+   every recommendation; not built yet.
+
+   Every colour here is a role, except the six tone colours under test and
+   what is derived from them. Those are set per element as custom properties
+   (--tw the wash's colour, --ti / --ti-d the light and dark ink, --tm / --tm-d
+   the light and dark mark), exactly as the proposal writes them inline; the
+   derived values were computed for this page (see C8) and are the same in
+   every theme, which is the proposal (decision 2). The shipped parts are
+   restated from their class strings: `badge/index.ts` (BADGE_SHAPE, the badge
+   dot `size-1.5 rounded-full`, customToneClasses), `chip/chipClasses.ts`
+   (CHIP_BASE, CHIP_FILLED, CHIP_REMOVE, CHIP_REMOVE_ICON, CHIP_DISABLED),
+   `calendar-view/calendarClasses.ts` (CALENDAR_ROW, CALENDAR_DOT,
+   CALENDAR_TIME, CALENDAR_LABEL, CALENDAR_BAR, CALENDAR_EDGE, CALENDAR_BLOCK,
+   CALENDAR_BLOCK_TITLE, CALENDAR_BLOCK_TIME), `card/Card.vue`, `table` (a
+   chosen row's `bg-muted`), `nav/navClasses.ts` (the column's `bg-sidebar`)
+   and `packages/tokens/src/control-size.css` (the touch chip).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+b.under{color:var(--destructive)}
+.swt{display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:3px;vertical-align:-2px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.clip{margin:0;padding:10px 12px;border:1px dashed var(--border);border-radius:calc(var(--radius) - 2px);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5;color:var(--foreground);white-space:pre-wrap;word-break:break-word}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cap{width:100%;font-size:11px;font-weight:600;color:var(--muted-foreground)}
+
+/* ---- the grounds a tone is derived for ------------------------------------ */
+/* Card: `ring-foreground/10 bg-card rounded-xl ring-1` */
+.cd{display:grid;gap:10px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:12px 14px}
+/* PopoverPanel's panel */
+.pp{display:grid;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+/* A chosen table row: `data-[state=selected]:bg-muted` */
+.selrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:4px;background:var(--muted);color:var(--foreground);font-size:13px}
+/* The navigation column: `bg-sidebar` */
+.sb{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:4px;background:var(--sidebar);color:var(--sidebar-foreground);font-size:13px;box-shadow:inset -1px 0 0 var(--sidebar-border)}
+.gl{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+
+/* ======================= THE TONE ========================================== */
+/* NEW colourToneClasses.tone: `bg-(color:--brix-tone-wash)/10 text-(color:--brix-tone-ink)
+   dark:text-(color:--brix-tone-ink-dark)`; .dot: `bg-(color:--brix-tone-mark)
+   dark:bg-(color:--brix-tone-mark-dark)`. The wash is the colour itself, 10%, in both modes. */
+.tn{background:color-mix(in oklab,var(--tw) 10%,transparent);color:var(--ti)}
+.dark .tn{color:var(--ti-d)}
+.tn .dt,.mk{background:var(--tm)}
+.dark .tn .dt,.dark .mk{background:var(--tm-d)}
+/* alternative C: the colour as a solid fill under black or white */
+.tn.sol{background:var(--tw);color:var(--bw)}
+.dark .tn.sol{color:var(--bw)}
+
+/* ======================= BADGE ============================================== */
+/* BADGE_SHAPE `inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold
+   whitespace-nowrap`; the dot `size-1.5 shrink-0 rounded-full` */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;line-height:15px;white-space:nowrap}
+.bdg .dt{width:6px;height:6px;flex:none;border-radius:50%}
+
+/* ======================= CHIP =============================================== */
+/* CHIP_BASE `inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-xs
+   leading-[18px] whitespace-nowrap`; CHIP_FILLED `border-transparent` */
+.chp{display:inline-flex;max-width:100%;align-items:center;gap:6px;padding:3px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;line-height:18px;white-space:nowrap}
+/* CHIP_REMOVE `-me-[5px] grid size-4 shrink-0 place-items-center rounded-full` + the recipe's ring */
+.chp .cx{display:grid;place-items:center;flex:none;width:16px;height:16px;margin-inline-end:-5px;padding:0;border:0;border-radius:50%;background:none;color:inherit}
+.chp .cx svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.chp .cx.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* CHIP_DISABLED `opacity-50` */
+.chp.dis{opacity:.5}
+/* control-size.css: a removable or toggle chip at the touch size; a static chip does not grow */
+.touch .chp.rm{min-height:48px;gap:8px;padding-inline:20px;font-size:18px;line-height:24px}
+.touch .chp.rm .cx{min-width:32px;min-height:32px;margin-inline-end:-12px}
+.touch .chp.rm .cx svg{width:16px;height:16px}
+
+/* ======================= CALENDAR =========================================== */
+.calm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:calc(var(--radius) + 4px);background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden}
+.calm>div{min-width:0;min-height:120px;padding:4px;border-inline-start:1px solid var(--border)}
+.calm>div:first-child{border-inline-start:0}
+.dn{padding:2px 6px 4px;font-size:12px;font-weight:600;color:var(--foreground)}
+/* CALENDAR_ROW `relative my-px flex min-w-0 items-center gap-[5px] rounded px-1.5 text-[11.5px]
+   leading-[18px] whitespace-nowrap text-foreground hover:bg-muted/50`, inset focus ring */
+.crow{display:flex;min-width:0;align-items:center;gap:5px;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground)}
+.crow.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* CALENDAR_DOT `size-[7px] shrink-0 rounded-full` */
+.crow .mk{width:7px;height:7px;flex:none;border-radius:50%}
+/* CALENDAR_TIME `shrink-0 text-muted-foreground tabular-nums` */
+.ctime{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.clab{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+/* CALENDAR_BAR `relative my-px flex min-h-[18px] items-center rounded px-1.5 text-[11.5px]
+   leading-[18px] font-semibold`; CALENDAR_EDGE `border-s-3 border-s-(color:--brix-tone-edge) ps-[3px]`.
+   NEW: for a colour tone the edge is the derived mark, per mode. */
+.cbar{display:flex;min-width:0;align-items:center;margin:1px 0;padding:0 6px 0 3px;min-height:18px;border-radius:4px;border-inline-start:3px solid var(--tm);font-size:11.5px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden}
+.dark .cbar{border-inline-start-color:var(--tm-d)}
+.cbar.cont{border-inline-start:0;padding-inline-start:6px;border-start-start-radius:0;border-end-start-radius:0}
+.foc-in{box-shadow:inset 0 0 0 2px var(--ring)}
+/* CALENDAR_BLOCK `grid content-start gap-px rounded-[5px] px-1.5 py-[3px] text-[11.5px] leading-[15px]` */
+.cblk{display:grid;gap:1px;align-content:start;min-height:56px;padding:3px 6px 3px 3px;border-radius:5px;border-inline-start:3px solid var(--tm);font-size:11.5px;line-height:15px}
+.dark .cblk{border-inline-start-color:var(--tm-d)}
+.cblk b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cblk span{font-variant-numeric:tabular-nums}
+.week{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:calc(var(--radius) + 4px);background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ======================= THE DERIVATION STRIP =============================== */
+.strip{display:grid;grid-template-columns:minmax(150px,1.1fr) repeat(3,minmax(0,1fr));gap:8px 14px;align-items:center;font-size:12px}
+.strip .h{font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.06em}
+.given{display:flex;align-items:center;gap:8px;min-width:0}
+.given i{display:block;width:26px;height:26px;flex:none;border-radius:6px;background:var(--tw);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.given code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alt{display:grid;grid-template-columns:110px repeat(4,minmax(0,1fr));gap:8px 14px;align-items:center;font-size:12px}
+.alt .h{font-size:11px;font-weight:700;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 12 — tones from any colour</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: <code>Badge</code>, <code>Chip</code> and the calendar view's events take <code>tone: { colour }</code>; the tokens package derives an ink and a mark from it by moving OKLCH lightness to the floor, hue kept, for the five grounds of all three shipped themes at once (with <code>grounds</code> for a theme of one's own); the mark derived as well; a colour outside sRGB mapped and reported; every rejected tone warned about once in development; <code>StatusDot</code> left on its five tones. What a consumer measures, and the calendar's ring on a custom wash, are recorded in decision 8. The decisions below state each outcome.</p>
+<p class="lede">As drawn for the owner: Today a consumer's own tone is the names of two custom properties, <code>{ wash: '--x', ink: '--x-on-wash' }</code>, and a pair that is not two such names is dropped without a word. An application that lets a person pick a colour per category (the workshop's job categories here, stored as hex values) has no stylesheet to declare those properties in, so it draws the colour inline and guesses an ink. This page proposes that <code>Badge</code>, <code>Chip</code> and the calendar view's events take a colour value itself, <code>tone: { colour: '#fde68a' }</code>, and that the tokens package derive from it, at run time and with no document, an <b>ink</b> that reads 4.5:1 on the tone's own wash and a <b>mark</b> (the dot, the calendar's start edge) that reads 3:1, in both modes.</p>
+<p class="lede">The central question is what to do with a colour that is not readable as given. The answer proposed is the one the runtime accent already gives for <code>--primary-on-wash</code> (ADR 0033): <b>keep the hue, move the lightness in OKLCH until the floor is met, give up chroma only where sRGB ends</b>. The wash stays the colour as given, at 10%, in both modes. Six difficult colours are drawn as given and as derived: a pale yellow, a mid grey, a saturated blue, a near-black, an <code>oklch()</code> value outside sRGB, and a plain orange, the colour most often picked and the one that fails in light.</p>
+<p class="lede">Every figure on this page was computed for it with <code>packages/tokens/src/contrast.ts</code> and <code>perceptual.ts</code> over the shipped grounds of <code>accentGrounds()</code>, on the gate's maths: a wash is composited in gamma sRGB, an out-of-gamut value is refused by <code>parseColor</code> and mapped here by the accent's own chroma reduction. The derivation was also run over a 4,096-colour grid of sRGB (every channel in steps of 17): every colour reached both floors in both modes, the ink in at most 90 lightness steps of 0.005 in light and 128 in dark, about 0.2 ms per search on this machine.</p>
+<p class="toc"><a class="lk" href="#c1">C1 The rule</a><a class="lk" href="#c2">C2 Badge</a><a class="lk" href="#c3">C3 Chip</a><a class="lk" href="#c4">C4 Calendar events</a><a class="lk" href="#c5">C5 Values that are mapped or refused</a><a class="lk" href="#c6">C6 The alternatives</a><a class="lk" href="#c7">C7 Keyboard and screen reader</a><a class="lk" href="#c8">C8 Contrast</a><a class="lk" href="#c9">C9 API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. THE RULE ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C1</p>
+    <h2>C1 — One colour in, a wash, an ink and a mark out, per mode <span class="prop">approved</span></h2>
+    <p>The colour is read (hex, <code>rgb()</code>, <code>oklch()</code>, <code>oklab()</code>), brought into sRGB if it is outside it, and then, separately for light and for dark:</p>
+  </header>
+  <ol class="dec">
+    <li><b>The wash</b> is the colour as given, 10%, the share every tone draws. It is not moved: it is decoration, and it is the one place the picked colour is drawn exactly.</li>
+    <li><b>The ink</b> is the colour moved in OKLCH lightness, hue kept, darker in light and lighter in dark (then the other way if that end is reached), in steps of 0.005, until it reads <b>4.5:1 on the 10% wash over each of five grounds</b> of that mode in all three shipped themes: the page, a card, a popover, a chosen table row (<code>--muted</code>) and the navigation column (<code>--sidebar</code>). The first lightness that clears is taken, so a colour that already reads is not moved at all.</li>
+    <li><b>The mark</b> is the same search for <b>3:1 against those five grounds and against the 10% wash over each</b>, because the calendar draws its start edge on the bar's own wash.</li>
+    <li>Chroma is reduced only where a moved colour would leave sRGB, and only as far as the gamut needs; the result is written as <code>#rrggbb</code>, which the gate reads.</li>
+  </ol>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="strip" data-strip></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <table class="ch">
+    <thead><tr><th>Colour</th><th>Given</th><th>Ink, light</th><th>Ink, dark</th><th>Mark, light</th><th>Mark, dark</th></tr></thead>
+    <tbody>
+<tr><td>pale yellow</td><td><code>#fde68a</code></td><td class="fig"><span class="swt" style="background:#826d00"></span><code>#826d00</code><br>ΔEok 0.39</td><td class="fig"><span class="swt" style="background:#fde68a"></span><code>#fde68a</code><br>ΔEok 0.00</td><td class="fig"><span class="swt" style="background:#a18b2b"></span><code>#a18b2b</code></td><td class="fig"><span class="swt" style="background:#fde68a"></span><code>#fde68a</code></td></tr>
+<tr><td>mid grey</td><td><code>#808080</code></td><td class="fig"><span class="swt" style="background:#696969"></span><code>#696969</code><br>ΔEok 0.08</td><td class="fig"><span class="swt" style="background:#9a9a9a"></span><code>#9a9a9a</code><br>ΔEok 0.09</td><td class="fig"><span class="swt" style="background:#808080"></span><code>#808080</code></td><td class="fig"><span class="swt" style="background:#808080"></span><code>#808080</code></td></tr>
+<tr><td>saturated blue</td><td><code>#0000ff</code></td><td class="fig"><span class="swt" style="background:#0000ff"></span><code>#0000ff</code><br>ΔEok 0.00</td><td class="fig"><span class="swt" style="background:#568aff"></span><code>#568aff</code><br>ΔEok 0.24</td><td class="fig"><span class="swt" style="background:#0000ff"></span><code>#0000ff</code></td><td class="fig"><span class="swt" style="background:#2964ff"></span><code>#2964ff</code></td></tr>
+<tr><td>near-black</td><td><code>#14161a</code></td><td class="fig"><span class="swt" style="background:#14161a"></span><code>#14161a</code><br>ΔEok 0.00</td><td class="fig"><span class="swt" style="background:#8b8e93"></span><code>#8b8e93</code><br>ΔEok 0.45</td><td class="fig"><span class="swt" style="background:#14161a"></span><code>#14161a</code></td><td class="fig"><span class="swt" style="background:#707378"></span><code>#707378</code></td></tr>
+<tr><td>out-of-gamut green</td><td><code>oklch(0.72 0.3 145)</code><br>mapped to <span class="swt" style="background:#00c737"></span><code>#00c737</code></td><td class="fig"><span class="swt" style="background:#007b1e"></span><code>#007b1e</code><br>ΔEok 0.22</td><td class="fig"><span class="swt" style="background:#00c737"></span><code>#00c737</code><br>ΔEok 0.00</td><td class="fig"><span class="swt" style="background:#009d29"></span><code>#009d29</code></td><td class="fig"><span class="swt" style="background:#00c737"></span><code>#00c737</code></td></tr>
+<tr><td>orange</td><td><code>#f97316</code></td><td class="fig"><span class="swt" style="background:#ae4c00"></span><code>#ae4c00</code><br>ΔEok 0.17</td><td class="fig"><span class="swt" style="background:#f97316"></span><code>#f97316</code><br>ΔEok 0.00</td><td class="fig"><span class="swt" style="background:#dd6200"></span><code>#dd6200</code></td><td class="fig"><span class="swt" style="background:#f97316"></span><code>#f97316</code></td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>How far it moves.</b> ΔEok is the OKLab distance between the colour as given and its ink (0.02 is about one just-noticeable step). A colour that reads as given is not moved (the blue and the near-black in light, the pale yellow, the green and the orange in dark). The pale yellow in light moves furthest, to a dark mustard (0.39), and the near-black in dark becomes a mid grey (0.45): a colour with almost no chroma has no hue left to keep, so its dark ink is grey. That is the honest result, not a defect: nothing that dark can be read on a dark page.</p>
+</section>
+
+<!-- ======================= C2. BADGE ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C2</p>
+    <h2>C2 — Badge <span class="prop">approved</span></h2>
+    <p>The badge's shape and its 10% wash are unchanged. What is new is where the ink and the dot come from. The first column is what an application draws today with the colour inline, as its own ink and dot; the others are the derived tone on each of the five grounds it is derived for.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">As given <span>· the colour as its own ink and dot, on the page</span></p>
+        <div class="line" data-row="raw"></div>
+        <p class="lab">The workshop's job categories. Under 4.5, at worst: in light the pale yellow (1.21), the green (2.07), the orange (2.53) and the grey (3.53); in dark the near-black (1.00), the blue (1.95) and the grey (3.75).</p>
+      </div>
+      <div class="vr"><p class="colh">Derived, on the page</p>
+        <div class="line" data-row="derived" data-new></div>
+        <p class="lab">Every ink reads 4.5:1 or more and every dot 3:1 or more, in every theme and both modes (C8).</p>
+      </div>
+      <div class="vr"><p class="colh">On a card</p>
+        <div class="cd"><div class="line" data-row="derived"></div></div>
+      </div>
+      <div class="vr"><p class="colh">In a popover</p>
+        <div class="pp"><div class="line" data-row="derived"></div></div>
+      </div>
+      <div class="vr"><p class="colh">On a chosen table row <span>· opaque <code>--muted</code></span></p>
+        <div class="selrow"><span>Job #1042</span><span class="line" data-row="derived" data-pick="0,2,5"></span></div>
+        <p class="lab">The semantic danger badge reads 4.26 here at worst (a recorded entry); a colour tone is derived for this ground and clears it.</p>
+      </div>
+      <div class="vr"><p class="colh">In the navigation column <span>· <code>--sidebar</code></span></p>
+        <div class="sb"><span>Bench</span><span class="line" data-row="derived" data-pick="1,3,4"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b><code>tone={{ colour }}</code></b> beside the existing <code>{ wash, ink }</code>: the badge resolves it through the tokens package's derivation (memoised per colour) and writes five inline properties, the wash colour, the light and dark ink, the light and dark mark. The classes are static, so nothing is built from a prop.</li>
+    <li><b><code>data-tone="colour"</code></b> on the badge, beside <code>custom</code> for the pair.</li>
+    <li><b>No word changes</b>: the badge's text is its name; the colour is never announced.</li>
+  </ul>
+</section>
+
+<!-- ======================= C3. CHIP ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C3</p>
+    <h2>C3 — Chip <span class="prop">approved</span></h2>
+    <p>A static or a removable chip takes a colour tone exactly as the badge does (the chip takes only the five semantic tones today, so the consumer pair arrives with it too). A toggle chip ignores any tone, as it ignores the semantic ones: its look is its state.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Static</p>
+        <div class="line" data-chips="static"></div>
+      </div>
+      <div class="vr"><p class="colh">Removable, keyboard focus on a remove button</p>
+        <div class="line" data-chips="removable"></div>
+        <p class="lab">The remove button takes the tone's ink and the recipe's outset ring on its <code>--background</code> gap, as it does on every chip.</p>
+      </div>
+      <div class="vr"><p class="colh">On a card, one disabled</p>
+        <div class="cd"><div class="line" data-chips="disabled"></div></div>
+        <p class="lab">CHIP_DISABLED, <code>opacity-50</code>: the whole chip fades, its ink with it, which is what unavailable means.</p>
+      </div>
+      <div class="vr touch"><p class="colh"><code>touch</code> · a removable chip grows to 48px, a static one does not</p>
+        <div class="line" data-chips="touch"></div>
+        <p class="lab">The existing rules in <code>control-size.css</code>; nothing new is reached.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C4. CALENDAR ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C4</p>
+    <h2>C4 — Calendar events <span class="prop">approved</span></h2>
+    <p>An event's <code>tone</code> takes a colour too. A timed row draws the <b>mark</b> as its dot and keeps its title in <code>--foreground</code>; a bar and a week block draw the wash, the <b>ink</b> and the start edge. Today a consumer pair's edge is the wash colour itself, unmeasured; a colour tone's edge is the mark, which is held to 3:1 against the bar's own wash.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Month · three days <span>· a bar runs from Tuesday into Wednesday</span></p>
+        <div class="calm" data-new>
+          <div><p class="dn">Mon 14</p>
+            <div class="crow" data-t="0"><span class="mk"></span><span class="ctime">09:00</span><span class="clab">Rental pick-up, two city bikes</span></div>
+            <div class="crow hov" data-t="5"><span class="mk"></span><span class="ctime">11:30</span><span class="clab">Brake service, job #1042</span></div>
+            <div class="crow" data-t="1"><span class="mk"></span><span class="ctime">14:00</span><span class="clab">Storage check-in</span></div>
+          </div>
+          <div><p class="dn">Tue 15</p>
+            <div class="cbar tn" data-t="3"><span class="clab">Frame repair, steel tourer</span></div>
+            <div class="crow" data-t="2"><span class="mk"></span><span class="ctime">10:00</span><span class="clab">E-bike battery test</span></div>
+          </div>
+          <div><p class="dn">Wed 16</p>
+            <div class="cbar tn cont" data-t="3"><span class="clab">&nbsp;</span></div>
+            <div class="cbar tn foc-in" data-t="4"><span class="clab">Tyre day</span></div>
+            <div class="cbar tn" data-t="0"><span class="clab">Rental fleet service</span></div>
+          </div>
+        </div>
+        <p class="lab">The second row is under the pointer (<code>hover:bg-muted/50</code>); the "Tyre day" bar holds keyboard focus, the calendar's inset ring.</p>
+      </div>
+      <div class="vr"><p class="colh">Week · timed blocks</p>
+        <div class="week" data-new>
+          <div class="cblk tn" data-t="2"><b>E-bike battery test</b><span>10:00 – 11:00</span></div>
+          <div class="cblk tn" data-t="5"><b>Brake service</b><span>11:30 – 12:15</span></div>
+          <div class="cblk tn" data-t="1"><b>Storage check-in</b><span>14:00 – 14:30</span></div>
+        </div>
+        <p class="lab">The block's title is bold and its time regular, both in the ink.</p>
+      </div>
+      <div class="vr"><p class="colh">As given, for comparison <span>· the colour as ink and edge</span></p>
+        <div class="week">
+          <div class="cblk tn" data-t="0" data-raw><b>Rental pick-up</b><span>09:00 – 09:30</span></div>
+          <div class="cblk tn" data-t="4" data-raw><b>Tyre day</b><span>all day</span></div>
+          <div class="cblk tn" data-t="3" data-raw><b>Frame repair</b><span>all day</span></div>
+        </div>
+        <p class="lab">The pale yellow's title reads 1.21 on its wash in light; the near-black's 1.00 to 1.03 in dark, and its edge vanishes there too.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The edge and the dot are the mark</b>, per mode: CALENDAR_EDGE gains a dark half, <code>dark:border-s-(color:--brix-tone-edge-dark)</code>, and every tone writes both properties (a state tone the same value twice), so no tone loses its edge in dark.</li>
+    <li><b>The focus ring is the shipped inset <code>--ring</code></b>. On a colour's wash over a card it is under 3:1 in noix light for four of the six colours (2.68 to 2.99), as it is for the four semantic washes today (2.81 to 2.87, recorded): the same open ring decision, not a new one (C8).</li>
+    <li><b>The category's word</b> belongs in the event's <code>status</code>, which is read as part of its name; the colour is not.</li>
+  </ul>
+</section>
+
+<!-- ======================= C5. MAPPED OR REFUSED ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C5</p>
+    <h2>C5 — Values that are mapped, and values that are refused <span class="prop">approved</span></h2>
+    <p>The colour maths reads hex (3, 4, 6 or 8 digits), <code>rgb()</code>/<code>rgba()</code>, <code>oklch()</code> and <code>oklab()</code>. Anything else is refused, and so is a translucent colour, because a wash of a translucent colour is a wash of something nobody can name. A refused tone draws as no tone, as a bad pair does today, but in development it now says why, once per value.</p>
+  </header>
+  <div class="cols">
+    <div class="vr"><p class="colh">Mapped into sRGB, drawn, and said once</p>
+<pre class="clip" data-new>[brix] The tone colour "oklch(0.72 0.3 145)" is outside sRGB; it is drawn
+as #00c737 (chroma 0.300 reduced to 0.227, lightness and hue kept).</pre>
+      <p class="lab">The same reduction the accent applies to a moved colour. Without it the wash and the mark would be whatever each display and browser maps the value to, and no figure here would describe them.</p>
+    </div>
+    <div class="vr"><p class="colh">Refused, drawn as no tone, and said once</p>
+<pre class="clip" data-new>[brix] Badge: the tone colour "hsl(48 96% 77%)" was not used: the
+colour maths reads hex, rgb(), oklch() and oklab(). The badge is
+drawn with no tone.
+
+[brix] Chip: the tone colour "#fde68a80" was not used: it is
+translucent, and a tone is derived from an opaque colour.
+
+[brix] CalendarView: the tone { wash: "maintenance", ink: "--x" } was
+not used: a consumer pair names two custom properties starting
+with "--".</pre>
+      <p class="lab">Named colours, <code>hsl()</code>, <code>color()</code>, <code>var()</code> and <code>color-mix()</code> are refused rather than half-supported. The last message is the existing pair, which today is dropped in silence (decision 6). In production nothing is printed; the guard is <code>process.env.NODE_ENV</code>, as the toast queue's warning does it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= C6. ALTERNATIVES ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C6</p>
+    <h2>C6 — The alternatives, side by side</h2>
+    <p>Four ways to get from a colour to something readable, drawn for three of the difficult colours. A: derive (recommended). B: clamp the lightness into a fixed band, which CSS can do on its own with relative colour syntax, <code>oklch(from var(--c) min(l, 0.45) c h)</code> in light and <code>max(l, 0.8)</code> in dark. C: the colour as a solid fill under black or white, whichever reads higher. D: refuse a colour that does not read as given.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="alt" data-alt></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <table class="ch">
+    <thead><tr><th>Colour</th><th>A derive: worst ink, light · dark</th><th>B clamp: worst ink, light · dark</th><th>C solid: ink on the fill</th><th>D refuse</th></tr></thead>
+    <tbody>
+<tr><td><span class="swt" style="background:#fde68a"></span><code>#fde68a</code> pale yellow</td><td class="fig">4.58 · 8.81<br><span class="swt" style="background:#826d00"></span><code>#826d00</code> <span class="swt" style="background:#fde68a"></span><code>#fde68a</code></td><td class="fig">6.71 · 8.81<br><span class="swt" style="background:#655400"></span><code>#655400</code> <span class="swt" style="background:#fde68a"></span><code>#fde68a</code></td><td class="fig">16.86 · 16.86<br><span class="swt" style="background:#000000"></span><code>#000000</code> on <span class="swt" style="background:#fde68a"></span><code>#fde68a</code>; the fill against the ground 1.25 · 13.44</td><td>refused in light</td></tr>
+<tr><td><span class="swt" style="background:#808080"></span><code>#808080</code> mid grey</td><td class="fig">4.52 · 4.53<br><span class="swt" style="background:#696969"></span><code>#696969</code> <span class="swt" style="background:#9a9a9a"></span><code>#9a9a9a</code></td><td class="fig">6.13 · 6.86<br><span class="swt" style="background:#555555"></span><code>#555555</code> <span class="swt" style="background:#bebebe"></span><code>#bebebe</code></td><td class="fig">5.32 · 5.32<br><span class="swt" style="background:#000000"></span><code>#000000</code> on <span class="swt" style="background:#808080"></span><code>#808080</code>; the fill against the ground 3.95 · 4.24</td><td>refused in light and dark</td></tr>
+<tr><td><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> saturated blue</td><td class="fig">6.39 · 4.54<br><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> <span class="swt" style="background:#568aff"></span><code>#568aff</code></td><td class="fig">6.15 · 7.82<br><span class="swt" style="background:#002fe5"></span><code>#002fe5</code> <span class="swt" style="background:#9dbdff"></span><code>#9dbdff</code></td><td class="fig">8.59 · 8.59<br><span class="swt" style="background:#ffffff"></span><code>#ffffff</code> on <span class="swt" style="background:#0000ff"></span><code>#0000ff</code>; the fill against the ground 8.59 · 1.95</td><td>refused in dark</td></tr>
+<tr><td><span class="swt" style="background:#14161a"></span><code>#14161a</code> near-black</td><td class="fig">13.56 · 4.52<br><span class="swt" style="background:#14161a"></span><code>#14161a</code> <span class="swt" style="background:#8b8e93"></span><code>#8b8e93</code></td><td class="fig">13.56 · 7.96<br><span class="swt" style="background:#14161a"></span><code>#14161a</code> <span class="swt" style="background:#bbbec3"></span><code>#bbbec3</code></td><td class="fig">18.11 · 18.11<br><span class="swt" style="background:#ffffff"></span><code>#ffffff</code> on <span class="swt" style="background:#14161a"></span><code>#14161a</code>; the fill against the ground 18.11 · 1.00</td><td>refused in dark</td></tr>
+<tr><td><span class="swt" style="background:#00c737"></span><code>#00c737</code> out-of-gamut green</td><td class="fig">4.57 · 5.38<br><span class="swt" style="background:#007b1e"></span><code>#007b1e</code> <span class="swt" style="background:#00c737"></span><code>#00c737</code></td><td class="fig">5.88 · 7.06<br><span class="swt" style="background:#006818"></span><code>#006818</code> <span class="swt" style="background:#3de154"></span><code>#3de154</code></td><td class="fig">9.22 · 9.22<br><span class="swt" style="background:#000000"></span><code>#000000</code> on <span class="swt" style="background:#00c737"></span><code>#00c737</code>; the fill against the ground 2.28 · 7.35</td><td>refused in light</td></tr>
+<tr><td><span class="swt" style="background:#f97316"></span><code>#f97316</code> orange</td><td class="fig">4.56 · 4.51<br><span class="swt" style="background:#ae4c00"></span><code>#ae4c00</code> <span class="swt" style="background:#f97316"></span><code>#f97316</code></td><td class="fig">6.51 · 6.51<br><span class="swt" style="background:#8a3a00"></span><code>#8a3a00</code> <span class="swt" style="background:#ffa475"></span><code>#ffa475</code></td><td class="fig">7.49 · 7.49<br><span class="swt" style="background:#000000"></span><code>#000000</code> on <span class="swt" style="background:#f97316"></span><code>#f97316</code>; the fill against the ground 2.80 · 5.97</td><td>refused in light</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb">
+    <li><b>A</b> moves a colour only as far as it must (the smallest ΔEok of the four that read), measures against the grounds it is given, works for a theme of one's own, and returns a report. It costs a search in script, about 0.2 ms per colour and mode, memoised.</li>
+    <li><b>B</b> needs no script and cleared 5.50 at worst over the 4,096-colour grid on the shipped grounds. But it moves colours that need no move (the orange in dark to <code>#ffa475</code>, which read 5.20 as given), moves the pale yellow further than A (ΔEok 0.48 against 0.39), measures nothing at run time, leaves the gamut to each browser, and a theme of one's own whose dark grounds are lighter breaks it with no sign. Relative colour syntax is also a browser floor the system does not otherwise ask for.</li>
+    <li><b>C</b> keeps the picked colour exact, and black or white reads 4.58 or more on any colour. It is a louder look than any tone in the catalogue, and the fill's own edge is the colour against the page: the near-black reads 1.00 against a dark page, the pale yellow 1.25 against a light one, so the shape is lost while the text is not.</li>
+    <li><b>D</b> refuses five of the six in at least one mode. A person picking a colour in a settings screen cannot be expected to know the floor in the other mode.</li>
+  </ul>
+</section>
+
+<!-- ======================= C7. KEYBOARD ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C7</p>
+    <h2>C7 — Keyboard and screen reader</h2>
+    <p>A tone adds no key, no role and no word. Colour is never the only carrier: the text is.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and name</th><th>Announced</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td>Badge</td><td>none, it is not focusable</td><td>no role; its text</td><td>its text, never the colour</td><td>nothing; <code>data-tone="colour"</code></td></tr>
+      <tr><td>Chip, static</td><td>none</td><td>no role; its label</td><td>its label</td><td>nothing</td></tr>
+      <tr><td>Chip, removable</td><td>Tab to the remove button; Enter, Space, Delete or Backspace on it removes (emits)</td><td><code>button</code>, "Remove {label}"</td><td>as today</td><td>nothing; the button takes the tone's ink</td></tr>
+      <tr><td>Chip, toggle</td><td>as today</td><td><code>button</code>, <code>aria-pressed</code></td><td>as today</td><td>ignores the tone</td></tr>
+      <tr><td>Calendar event (row, bar, block)</td><td>as today, unchanged by a tone</td><td>button named by its title, time and <code>status</code></td><td>the category, only if the caller puts its word in <code>status</code></td><td>nothing; the dot and edge are decoration beside the title</td></tr>
+      <tr><td>Development console</td><td>—</td><td>—</td><td>—</td><td>one warning per refused or mapped value (C5)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C8. CONTRAST ======================= -->
+<section class="sec" id="c8">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C8</p>
+    <h2>C8 — Every pairing drawn, as given and derived</h2>
+    <p>Columns are the theme, then light · dark; "worst" names the theme and mode of the lowest figure. "As given" is read on the page, a card and a popover; "derived" on all five grounds (adding <code>--muted</code> and <code>--sidebar</code>). Bold red is under its floor. <b>None of these can be a <code>contract.json</code> entry</b>: a consumer's colour is in no theme. The derivation is the measurement: it runs the gate's maths at run time and returns its readings, so a consumer can hold them in their own test.</p>
+  </header>
+  <h3 class="dh">The ink on the tone's 10% wash (text, 4.5:1)</h3>
+  <table class="ch">
+    <thead><tr><th>Colour</th><th>Ink</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst</th></tr></thead>
+    <tbody>
+<tr><td rowspan="2"><span class="swt" style="background:#fde68a"></span><code>#fde68a</code> pale yellow</td><td>as given: the colour as its own ink</td><td class="fig"><b class="under">1.21</b> · 11.24</td><td class="fig"><b class="under">1.22</b> · 10.36</td><td class="fig"><b class="under">1.22</b> · 10.71</td><td class="fig"><b class="under">1.21</b> kingfisher light</td></tr>
+<tr><td>derived</td><td class="fig">4.58 · 9.26</td><td class="fig">4.60 · 8.81</td><td class="fig">4.58 · 9.06</td><td class="fig">4.58 kingfisher light</td></tr>
+<tr><td rowspan="2"><span class="swt" style="background:#808080"></span><code>#808080</code> mid grey</td><td>as given: the colour as its own ink</td><td class="fig"><b class="under">3.53</b> · <b class="under">4.03</b></td><td class="fig"><b class="under">3.53</b> · <b class="under">3.75</b></td><td class="fig"><b class="under">3.53</b> · <b class="under">3.86</b></td><td class="fig"><b class="under">3.53</b> kingfisher light</td></tr>
+<tr><td>derived</td><td class="fig">4.52 · 4.76</td><td class="fig">4.52 · 4.53</td><td class="fig">4.53 · 4.64</td><td class="fig">4.52 graphite light</td></tr>
+<tr><td rowspan="2"><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> saturated blue</td><td>as given: the colour as its own ink</td><td class="fig">6.95 · <b class="under">2.07</b></td><td class="fig">7.01 · <b class="under">1.95</b></td><td class="fig">7.01 · <b class="under">2.00</b></td><td class="fig"><b class="under">1.95</b> graphite dark</td></tr>
+<tr><td>derived</td><td class="fig">6.39 · 4.75</td><td class="fig">6.44 · 4.54</td><td class="fig">6.40 · 4.63</td><td class="fig">4.54 graphite dark</td></tr>
+<tr><td rowspan="2"><span class="swt" style="background:#14161a"></span><code>#14161a</code> near-black</td><td>as given: the colour as its own ink</td><td class="fig">14.75 · <b class="under">1.01</b></td><td class="fig">14.78 · <b class="under">1.00</b></td><td class="fig">14.78 · <b class="under">1.03</b></td><td class="fig"><b class="under">1.00</b> graphite dark</td></tr>
+<tr><td>derived</td><td class="fig">13.56 · 4.72</td><td class="fig">13.57 · 4.52</td><td class="fig">13.59 · 4.61</td><td class="fig">4.52 graphite dark</td></tr>
+<tr><td rowspan="2"><span class="swt" style="background:#00c737"></span><code>#00c737</code> out-of-gamut green</td><td>as given: the colour as its own ink</td><td class="fig"><b class="under">2.07</b> · 6.76</td><td class="fig"><b class="under">2.07</b> · 6.28</td><td class="fig"><b class="under">2.07</b> · 6.42</td><td class="fig"><b class="under">2.07</b> kingfisher light</td></tr>
+<tr><td>derived</td><td class="fig">4.57 · 5.67</td><td class="fig">4.57 · 5.38</td><td class="fig">4.58 · 5.47</td><td class="fig">4.57 kingfisher light</td></tr>
+<tr><td rowspan="2"><span class="swt" style="background:#f97316"></span><code>#f97316</code> orange</td><td>as given: the colour as its own ink</td><td class="fig"><b class="under">2.53</b> · 5.61</td><td class="fig"><b class="under">2.53</b> · 5.20</td><td class="fig"><b class="under">2.53</b> · 5.38</td><td class="fig"><b class="under">2.53</b> kingfisher light</td></tr>
+<tr><td>derived</td><td class="fig">4.56 · 4.68</td><td class="fig">4.57 · 4.51</td><td class="fig">4.57 · 4.66</td><td class="fig">4.51 graphite dark</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">The mark: a badge's and a row's dot, the calendar's start edge (non-text, 3:1)</h3>
+  <table class="ch">
+    <thead><tr><th>Colour</th><th>Mark</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst</th></tr></thead>
+    <tbody>
+<tr><td rowspan="3"><span class="swt" style="background:#fde68a"></span><code>#fde68a</code> pale yellow</td><td>as given, against the page, a card, a popover</td><td class="fig"><b class="under">1.25</b> · 14.38</td><td class="fig"><b class="under">1.25</b> · 13.44</td><td class="fig"><b class="under">1.25</b> · 13.78</td><td class="fig"><b class="under">1.25</b> kingfisher light</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">3.08 · 12.14</td><td class="fig">3.08 · 11.60</td><td class="fig">3.09 · 11.88</td><td class="fig">3.08 graphite light</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">3.03 · 9.26</td><td class="fig">3.05 · 8.81</td><td class="fig">3.03 · 9.06</td><td class="fig">3.03 kingfisher light</td></tr>
+<tr><td rowspan="3"><span class="swt" style="background:#808080"></span><code>#808080</code> mid grey</td><td>as given, against the page, a card, a popover</td><td class="fig">3.95 · 4.54</td><td class="fig">3.95 · 4.24</td><td class="fig">3.95 · 4.35</td><td class="fig">3.95 kingfisher light</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">3.62 · 3.83</td><td class="fig">3.62 · 3.66</td><td class="fig">3.62 · 3.75</td><td class="fig">3.62 graphite light</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">3.25 · 3.39</td><td class="fig">3.25 · 3.23</td><td class="fig">3.26 · 3.31</td><td class="fig">3.23 graphite dark</td></tr>
+<tr><td rowspan="3"><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> saturated blue</td><td>as given, against the page, a card, a popover</td><td class="fig">8.59 · <b class="under">2.08</b></td><td class="fig">8.59 · <b class="under">1.95</b></td><td class="fig">8.59 · <b class="under">2.00</b></td><td class="fig"><b class="under">1.95</b> graphite dark</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">7.88 · 3.14</td><td class="fig">7.87 · 3.00</td><td class="fig">7.88 · 3.07</td><td class="fig">3.00 graphite dark</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">6.39 · 3.20</td><td class="fig">6.44 · 3.06</td><td class="fig">6.40 · 3.12</td><td class="fig">3.06 graphite dark</td></tr>
+<tr><td rowspan="3"><span class="swt" style="background:#14161a"></span><code>#14161a</code> near-black</td><td>as given, against the page, a card, a popover</td><td class="fig">18.11 · <b class="under">1.01</b></td><td class="fig">18.11 · <b class="under">1.00</b></td><td class="fig">18.11 · <b class="under">1.04</b></td><td class="fig"><b class="under">1.00</b> graphite dark</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">16.61 · 3.18</td><td class="fig">16.59 · 3.04</td><td class="fig">16.62 · 3.11</td><td class="fig">3.04 graphite dark</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">13.56 · 3.26</td><td class="fig">13.57 · 3.12</td><td class="fig">13.59 · 3.19</td><td class="fig">3.12 graphite dark</td></tr>
+<tr><td rowspan="3"><span class="swt" style="background:#00c737"></span><code>#00c737</code> out-of-gamut green</td><td>as given, against the page, a card, a popover</td><td class="fig"><b class="under">2.28</b> · 7.87</td><td class="fig"><b class="under">2.28</b> · 7.35</td><td class="fig"><b class="under">2.28</b> · 7.54</td><td class="fig"><b class="under">2.28</b> kingfisher light</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">3.29 · 6.64</td><td class="fig">3.29 · 6.35</td><td class="fig">3.29 · 6.50</td><td class="fig">3.29 graphite light</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">3.01 · 5.67</td><td class="fig">3.01 · 5.38</td><td class="fig">3.02 · 5.47</td><td class="fig">3.01 kingfisher light</td></tr>
+<tr><td rowspan="3"><span class="swt" style="background:#f97316"></span><code>#f97316</code> orange</td><td>as given, against the page, a card, a popover</td><td class="fig"><b class="under">2.80</b> · 6.39</td><td class="fig"><b class="under">2.80</b> · 5.97</td><td class="fig"><b class="under">2.80</b> · 6.12</td><td class="fig"><b class="under">2.80</b> kingfisher light</td></tr>
+<tr><td>derived, against the five grounds</td><td class="fig">3.31 · 5.39</td><td class="fig">3.30 · 5.16</td><td class="fig">3.31 · 5.28</td><td class="fig">3.30 graphite light</td></tr>
+<tr><td>derived, against its own 10% wash over them</td><td class="fig">3.00 · 4.68</td><td class="fig">3.01 · 4.51</td><td class="fig">3.01 · 4.66</td><td class="fig">3.00 kingfisher light</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">The wash, and the calendar's focus ring on it</h3>
+  <table class="ch">
+    <thead><tr><th>Colour</th><th>Pairing</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+<tr><td><span class="swt" style="background:#fde68a"></span><code>#fde68a</code> pale yellow</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.03 · 1.21–1.28</td><td class="fig">1.02 · 1.27–1.30</td><td class="fig">1.02 · 1.25–1.29</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#808080"></span><code>#808080</code> mid grey</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.12 · 1.09–1.13</td><td class="fig">1.12 · 1.12–1.13</td><td class="fig">1.12 · 1.11–1.13</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> saturated blue</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.24 · 1.01</td><td class="fig">1.23 · 1.00–1.01</td><td class="fig">1.23 · 1.00–1.01</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#14161a"></span><code>#14161a</code> near-black</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.23 · 1.00–1.01</td><td class="fig">1.23 · 1.00–1.01</td><td class="fig">1.23 · 1.00–1.01</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#00c737"></span><code>#00c737</code> out-of-gamut green</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.10 · 1.13–1.16</td><td class="fig">1.10 · 1.16–1.17</td><td class="fig">1.10 · 1.15–1.17</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#f97316"></span><code>#f97316</code> orange</td><td>the 10% wash against its ground (decoration)</td><td class="fig">1.11 · 1.11–1.14</td><td class="fig">1.11 · 1.13–1.15</td><td class="fig">1.11 · 1.12–1.14</td><td class="fig">none</td></tr>
+<tr><td><span class="swt" style="background:#fde68a"></span><code>#fde68a</code> pale yellow</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">9.10 · 9.46</td><td class="fig">9.46 · 4.98</td><td class="fig">3.22 · 5.83</td><td class="fig">3.22 noix light</td></tr>
+<tr><td><span class="swt" style="background:#808080"></span><code>#808080</code> mid grey</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">8.34 · 10.75</td><td class="fig">8.62 · 5.72</td><td class="fig"><b class="under">2.93</b> · 6.67</td><td class="fig"><b class="under">2.93</b> noix light</td></tr>
+<tr><td><span class="swt" style="background:#0000ff"></span><code>#0000ff</code> saturated blue</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">7.55 · 12.04</td><td class="fig">7.87 · 6.48</td><td class="fig"><b class="under">2.68</b> · 7.50</td><td class="fig"><b class="under">2.68</b> noix light</td></tr>
+<tr><td><span class="swt" style="background:#14161a"></span><code>#14161a</code> near-black</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">7.61 · 12.12</td><td class="fig">7.87 · 6.54</td><td class="fig"><b class="under">2.68</b> · 7.57</td><td class="fig"><b class="under">2.68</b> noix light</td></tr>
+<tr><td><span class="swt" style="background:#00c737"></span><code>#00c737</code> out-of-gamut green</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">8.49 · 10.41</td><td class="fig">8.78 · 5.52</td><td class="fig"><b class="under">2.99</b> · 6.39</td><td class="fig"><b class="under">2.99</b> noix light</td></tr>
+<tr><td><span class="swt" style="background:#f97316"></span><code>#f97316</code> orange</td><td><code>--ring</code>, inset, on the 10% wash over a card</td><td class="fig">8.43 · 10.63</td><td class="fig">8.71 · 5.62</td><td class="fig"><b class="under">2.96</b> · 6.60</td><td class="fig"><b class="under">2.96</b> noix light</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Pairings the design reuses, and their existing entries</h3>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--ring</code> against the page / a card, on a <code>--background</code> gap</td><td>a chip's remove button</td><td>existing indicators</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--foreground</code> on a card</td><td>a calendar row's title</td><td>existing pair</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a card</td><td>a calendar row's time</td><td>existing pair</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> / <code>--muted-foreground</code> on the 50% <code>--muted</code> wash over a card</td><td>a hovered calendar row</td><td>existing pairs (the calendar view's and the table row's)</td><td class="fig">13.13 graphite dark / 4.53 kingfisher light, 4.5</td></tr>
+      <tr><td>the derived mark on that hover wash</td><td>a hovered row's dot</td><td>none; by hand on the gate's maths</td><td class="fig">3.22 pale yellow, kingfisher light, 3</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code>, <code>--sidebar-foreground</code> on <code>--sidebar</code></td><td>the chosen row's and the column's own text</td><td>existing pairs</td><td class="fig">12.18 graphite dark (on <code>--muted</code>), 4.5</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Under its floor, and drawn by this design:</b> the calendar's inset <code>--ring</code> on a colour's wash over a card in <b>noix light</b>, 2.68 (the blue, the near-black), 2.93 (the grey), 2.96 (the orange), 2.99 (the green); every other theme and mode clears 3:1 (4.98 at worst). It is the same pairing the four semantic washes already record at 2.81 to 2.87 in noix light, and it travels with the owner's ring decision rather than being solved here. <b>Under its floor only as given</b>, which is what the derivation exists to prevent: every bold figure in the "as given" rows. <b>Decoration, not measured against a floor</b>: the wash against its ground, 1.00 to 1.30; the near-black's and the blue's washes are invisible in dark (1.00 to 1.01), so a bar of those colours is drawn there by its ink and its edge alone. <b>Not measured</b>: a colour badge on a hovered table row's 50% wash (a wash over a wash, as for every badge), a chip on a field box's dark <code>--input</code> wash, and any theme of the consumer's own, which passes its grounds to the derivation (decision 2).</p>
+</section>
+
+<!-- ======================= C9. API ======================= -->
+<section class="sec" id="c9">
+  <header>
+    <p class="n">Stage 12 · tones from any colour · C9</p>
+    <h2>C9 — The API, as a sketch</h2>
+    <p>The derivation lives in the tokens package beside the accent, for the accent's reason (ADR 0033): the contract and the colour maths are there, core does not depend on the tokens package, and a component package would tie it to one framework. Both component packages already import from the tokens package.</p>
+  </header>
+<pre class="clip" data-new>// @noix-dev/brix-tokens/tone (a new export; pure: no document, no state)
+export interface ToneGrounds { light: string[]; dark: string[] }   // opaque colours, any number
+/** The shipped themes' page, card, popover, --muted and --sidebar, per mode. */
+export function toneGrounds(): ToneGrounds;
+
+export interface DerivedTone {
+  colour: string;                        // as given
+  wash: string;                          // #rrggbb: the colour, brought into sRGB if it was outside
+  mapped: boolean;                       // true when chroma was reduced to get there
+  light: { ink: string; mark: string };  // #rrggbb
+  dark: { ink: string; mark: string };
+  readings: { mode: 'light' | 'dark'; part: 'ink' | 'mark'; against: string; ratio: number; min: number }[];
+}
+/** Throws a ToneColourError whose `reason` is 'unreadable' | 'translucent'. */
+export function toneFromColour(colour: string, options?: { grounds?: ToneGrounds }): DerivedTone;
+
+// @noix-dev/brix-vue and @noix-dev/brix-react: the tone a part takes
+export type CustomTone =
+  | { wash: string; ink: string }        // two custom property names, as today
+  | { colour: string }                   // NEW: any colour the maths reads
+  | DerivedTone;                         // NEW: a tone derived ahead, e.g. for a theme of one's own
+
+&lt;Badge :tone="{ colour: category.colour }" dot&gt;Rental&lt;/Badge&gt;            // Vue
+&lt;Badge tone={{ colour: category.colour }} dot&gt;Rental&lt;/Badge&gt;             // React
+&lt;Chip kind="removable" :tone="{ colour: '#f97316' }" @remove="…"&gt;Brake service&lt;/Chip&gt;
+&lt;Chip kind="removable" tone={{ colour: '#f97316' }} onRemove={…}&gt;Brake service&lt;/Chip&gt;
+events: [{ id: 7, title: 'Tyre day', start: '2026-12-16', allDay: true, tone: { colour: '#00c737' } }]
+
+// badge/index.ts, both packages (restated, held by parity:check)
+export const colourToneClasses = {
+  tone: 'bg-(color:--brix-tone-wash)/10 text-(color:--brix-tone-ink) dark:text-(color:--brix-tone-ink-dark)',
+  dot:  'bg-(color:--brix-tone-mark) dark:bg-(color:--brix-tone-mark-dark)',
+};
+// written inline from the derived tone: --brix-tone-wash, --brix-tone-ink, --brix-tone-ink-dark,
+// --brix-tone-mark, --brix-tone-mark-dark (the calendar adds --brix-tone-edge and -edge-dark)</pre>
+  <ul class="kb">
+    <li><b>Where it is resolved</b>: one private module per component package (<code>lib/toneColour.ts</code>) calls <code>toneFromColour</code> with <code>toneGrounds()</code>, keeps a small cache by colour, catches a refusal and warns once per value in development. Rendering never throws, because a throw unmounts a React root.</li>
+    <li><b>Server rendering</b>: nothing reads a document or <code>&lt;html&gt;</code>, so the Vue barrel's server and hydration suites hold (ADR 0034); the same colour gives the same five properties on the server and the client.</li>
+    <li><b>No labels</b>: a tone carries no words, so no <code>labels/</code> module changes. API data, examples and the docs page are regenerated with the slice.</li>
+    <li><b>Events</b>: none. <code>Chip</code>'s <code>tone</code> widens from <code>StateTone</code> to <code>StateTone | CustomTone</code>; <code>CalendarEvent.tone</code> and <code>Badge</code>'s <code>tone</code> already take <code>CustomTone</code> and gain the two new shapes through it.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 12 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>How an unreadable colour becomes readable.</b> <i>Decided:</i> A, derive the ink and the mark by moving OKLCH lightness to the floor, hue kept, chroma given up only where sRGB ends. It is measured, moves a colour no further than it must, works for a theme of one's own, and is the accent's rule already (ADR 0033), so one method serves both. <i>Not chosen:</i> B a fixed lightness band in CSS, C a solid fill under black or white, and D refusing, because none of them is measured or keeps the colour as close (C6 has the costs of each).</li>
+    <li><b>Which grounds the ink and the mark are derived for.</b> <i>Decided:</i> the five grounds (page, card, popover, <code>--muted</code>, <code>--sidebar</code>) of all three shipped themes at once, one result per mode, and <code>grounds</code> for a theme of one's own: no document needed, nothing re-run on a theme switch, and the union's ink at most 0.016 in OKLCH lightness from one theme's. <i>Not chosen:</i> only the three surfaces the semantic tones are gated on, because the derived ink then reads 4.18 to 4.39 on a chosen row and the column; the current theme read at run time, because it breaks the server-rendering rule.</li>
+    <li><b>How a colour reaches a component.</b> <i>Decided:</i> <code>tone: { colour }</code> (and a <code>DerivedTone</code>) inside the existing <code>CustomTone</code>. <i>Not chosen:</i> a bare string, because it shares a type with the tone names and a mistyped name is told from a colour only at run time; a helper that writes two custom properties on an element, because it needs a document and a stylesheet per colour, cannot run on a server and has to be cleared.</li>
+    <li><b>Whether the mark may move.</b> <i>Decided:</i> derive it to 3:1 like the ink; the wash still carries the exact colour. <i>Not chosen:</i> the colour itself as the dot and edge, because the pale yellow's dot reads 1.25 on a light page and the near-black's edge 1.00 on a dark one, and in a month view the dot is a timed row's only colour cue.</li>
+    <li><b>A colour outside sRGB.</b> <i>Decided:</i> map it: reduce its chroma into sRGB, lightness and hue kept, report <code>mapped</code> and warn once in development. <i>Not chosen:</i> refusing it, as <code>applyAccent</code> does, because a wide-gamut picker gives such values routinely and the category would be drawn with no colour.</li>
+    <li><b>Development warnings.</b> <i>Decided:</i> warn for every rejected tone, the existing <code>{ wash, ink }</code> pair included, once per value, never in production. <i>Not chosen:</i> warning for colour tones only, because the silent fallback is the request's complaint and the pair has the same one.</li>
+    <li><b><code>StatusDot</code>.</b> <i>Decided:</i> left on the five semantic tones: its tone names a state and prints that state's word. <i>Not chosen:</i> a colour tone, because a category colour has no word, and a dot beside a label is what the badge's <code>dot</code> already draws.</li>
+    <li><b>What the consumer measures, and the ring.</b> <i>Recorded, not a blocker (2026-12-18).</i> The near-black's and the blue's washes are invisible in dark (1.00 to 1.01 against their ground), so a bar of those colours is drawn there by its ink and its edge alone. The calendar's inset <code>--ring</code> on a colour's wash over a card reads <b>2.68 to 2.99 in noix light</b> (2.68 the blue and the near-black, 2.93 the grey, 2.96 the orange, 2.99 the green; 4.98 at worst elsewhere): recorded with the owner's ring bundle, beside the semantic washes' 2.81 to 2.87. Both are a consumer's own pair, which no <code>contract.json</code> entry can hold, so the family's documentation says the consumer measures it with the exported theme check (or the readings the derivation returns) in its own test.</li>
+  </ol>
+  <p class="ns"><b>Not part of this design.</b> A colour picker or a palette for choosing tones (the colour picker exists). <code>hsl()</code>, named colours and <code>color()</code> in the parser (a change to the shipped colour maths of its own). CSS <code>contrast-color()</code>, which picks only black or white and is not available everywhere. Gating the badge's hue tones, which stay outside the gates for the reasons recorded in <code>CLAUDE.md</code>. Making a near-black wash visible in dark (the wash is decoration; raising its share would change every tone). A word for the colour in any accessible name. <b>What I could not determine</b>: how a <code>DerivedTone</code> made for one theme of the consumer's own should behave under a shipped theme (drawn as given, it is measured for grounds it may not meet); and whether <code>parity:check</code> reads a <code>dark:</code> utility with a <code>(color:…)</code> value the same way in both packages (it should, as a class token).</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The six colours, as given and as derived for this page (C8): il/id the light and dark ink,
+  // ml/md the light and dark mark, cl/cd alternative B's band, bw alternative C's ink.
+  var C=[{"n":"pale yellow","given":"#fde68a","text":"#fde68a","mapped":false,"il":"#826d00","id":"#fde68a","ml":"#a18b2b","md":"#fde68a","cl":"#655400","cd":"#fde68a","bw":"#000000"},{"n":"mid grey","given":"#808080","text":"#808080","mapped":false,"il":"#696969","id":"#9a9a9a","ml":"#808080","md":"#808080","cl":"#555555","cd":"#bebebe","bw":"#000000"},{"n":"saturated blue","given":"#0000ff","text":"#0000ff","mapped":false,"il":"#0000ff","id":"#568aff","ml":"#0000ff","md":"#2964ff","cl":"#002fe5","cd":"#9dbdff","bw":"#ffffff"},{"n":"near-black","given":"#14161a","text":"#14161a","mapped":false,"il":"#14161a","id":"#8b8e93","ml":"#14161a","md":"#707378","cl":"#14161a","cd":"#bbbec3","bw":"#ffffff"},{"n":"out-of-gamut green","given":"#00c737","text":"oklch(0.72 0.3 145)","mapped":true,"il":"#007b1e","id":"#00c737","ml":"#009d29","md":"#00c737","cl":"#006818","cd":"#3de154","bw":"#000000"},{"n":"orange","given":"#f97316","text":"#f97316","mapped":false,"il":"#ae4c00","id":"#f97316","ml":"#dd6200","md":"#f97316","cl":"#8a3a00","cd":"#ffa475","bw":"#000000"}];
+  var NAMES=['Rental','Storage','E-bike','Frame repair','Tyres','Brake service'];
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function vars(i,v){
+    var c=C[i];
+    if(v==='raw')return '--tw:'+c.given+';--ti:'+c.given+';--ti-d:'+c.given+';--tm:'+c.given+';--tm-d:'+c.given;
+    if(v==='clamp')return '--tw:'+c.given+';--ti:'+c.cl+';--ti-d:'+c.cd+';--tm:'+c.ml+';--tm-d:'+c.md;
+    if(v==='solid')return '--tw:'+c.given+';--bw:'+c.bw;
+    return '--tw:'+c.given+';--ti:'+c.il+';--ti-d:'+c.id+';--tm:'+c.ml+';--tm-d:'+c.md;
+  }
+  function badge(i,v){return '<span class="bdg tn'+(v==='solid'?' sol':'')+'" data-slot="badge" data-tone="colour" style="'+vars(i,v)+'">'+(v==='solid'?'':'<span class="dt" aria-hidden="true"></span>')+esc(NAMES[i])+'</span>'}
+  function chip(i,o){
+    o=o||{};
+    var h='<span class="chp tn'+(o.rm?' rm':'')+(o.dis?' dis':'')+'" data-slot="chip" data-tone="colour" style="'+vars(i,'derived')+'"><span>'+esc(NAMES[i])+'</span>';
+    if(o.rm)h+='<button type="button" class="cx'+(o.foc?' foc':'')+'" tabindex="-1" aria-label="Remove '+esc(NAMES[i])+'"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>';
+    return h+'</span>';
+  }
+
+  document.querySelectorAll('[data-row]').forEach(function(el){
+    var v=el.getAttribute('data-row'), pick=el.getAttribute('data-pick');
+    var idx=pick?pick.split(',').map(Number):[0,1,2,3,4,5];
+    el.innerHTML=idx.map(function(i){return badge(i,v)}).join('');
+  });
+  document.querySelectorAll('[data-chips]').forEach(function(el){
+    var k=el.getAttribute('data-chips');
+    if(k==='static')el.innerHTML=[0,1,2,3,4,5].map(function(i){return chip(i)}).join('');
+    if(k==='removable')el.innerHTML=[0,2,3,5].map(function(i){return chip(i,{rm:true,foc:i===3})}).join('');
+    if(k==='disabled')el.innerHTML=chip(1,{rm:true})+chip(4,{rm:true})+chip(0,{rm:true,dis:true});
+    if(k==='touch')el.innerHTML=chip(5,{rm:true})+chip(2,{rm:true})+chip(0);
+  });
+  document.querySelectorAll('[data-t]').forEach(function(el){
+    el.setAttribute('style',vars(+el.getAttribute('data-t'),el.hasAttribute('data-raw')?'raw':'derived'));
+  });
+
+  // C1: the derivation strip
+  var s='<span class="h">Given</span><span class="h">Badge</span><span class="h">Chip</span><span class="h">Bar</span>';
+  C.forEach(function(c,i){
+    s+='<span class="given" style="--tw:'+c.given+'"><i aria-hidden="true"></i><code>'+esc(c.text)+'</code></span>';
+    s+='<span>'+badge(i,'derived')+'</span><span>'+chip(i)+'</span>';
+    s+='<span><span class="cbar tn" style="'+vars(i,'derived')+'"><span class="clab">'+esc(NAMES[i])+'</span></span></span>';
+  });
+  document.querySelector('[data-strip]').innerHTML=s;
+
+  // C6: the alternatives
+  var a='<span class="h"></span><span class="h">A derive</span><span class="h">B clamp</span><span class="h">C solid</span><span class="h">D refuse</span>';
+  [0,2,3].forEach(function(i){
+    a+='<span class="given" style="--tw:'+C[i].given+'"><i aria-hidden="true"></i><code>'+esc(C[i].given)+'</code></span>';
+    a+='<span>'+badge(i,'derived')+'</span><span>'+badge(i,'clamp')+'</span><span>'+badge(i,'solid')+'</span>';
+    a+='<span class="d-ref" data-i="'+i+'"></span>';
+  });
+  document.querySelector('[data-alt]').innerHTML=a;
+  // D: refused where the colour does not read as given in that mode; drawn as no tone (the hue neutral)
+  var REFUSED={0:{light:true,dark:false},2:{light:false,dark:true},3:{light:false,dark:true}};
+  function fillRefuse(pane,mode){
+    pane.querySelectorAll('.d-ref').forEach(function(el){
+      var i=+el.getAttribute('data-i');
+      el.innerHTML=REFUSED[i][mode]
+        ? '<span class="bdg" style="background:var(--muted);color:var(--muted-foreground)">'+esc(NAMES[i])+'</span> <span class="gl">refused</span>'
+        : badge(i,'raw');
+    });
+  }
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+    fillRefuse(l,'light');fillRefuse(d,'dark');
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes · tone colours as set inline';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
