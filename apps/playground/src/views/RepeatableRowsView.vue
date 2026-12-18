@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { rowErrorsFromPaths } from '@noix-dev/brix-core';
 import {
+    Button,
     FormField,
     Input,
     KeyValueRows,
     RepeatableRows,
+    SwitchField,
     type KeyValueRow,
     type RepeatableRowsColumn,
     type RowErrors,
 } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { ref, shallowRef } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -39,6 +42,34 @@ const checkParts = (rows: Part[]): (RowErrors | undefined)[] =>
             ? { fields: { qty: 'Use a whole number.' } }
             : undefined,
     );
+
+interface OrderedPart extends Part {
+    order: boolean;
+    note: string;
+}
+const ordered = ref<OrderedPart[]>([
+    { name: 'Brake pads', qty: '2', order: false, note: '' },
+    { name: 'Chain', qty: '3', order: false, note: '' },
+    {
+        name: 'Inner tube',
+        qty: '1',
+        order: true,
+        note: 'The 700c ones with the long valve, for the rear wheel.',
+    },
+]);
+const createOrdered = (): OrderedPart => ({ name: '', qty: '', order: false, note: '' });
+const orderedEmpty = (part: OrderedPart) => partEmpty(part) && !part.order && part.note === '';
+// Held in state: a new object shows the stockroom's answer again, the same one does not.
+const stockAnswer = shallowRef<Record<number, RowErrors>>({});
+function checkStock(): void {
+    stockAnswer.value = rowErrorsFromPaths(
+        {
+            'parts.1.qty': ['Only 2 in stock.'],
+            'parts.2.note': ['Keep the note under 40 characters.'],
+        },
+        'parts',
+    );
+}
 
 const duplicates = ref<KeyValueRow[]>([
     { key: 'frame size', value: '56 cm' },
@@ -130,6 +161,78 @@ const required = ref<KeyValueRow[]>([]);
                             </RepeatableRows>
                         </template>
                     </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Parts with a note and the stockroom's answer"
+                note="The `details` slot draws a line under each row's cells, as wide as its columns:
+                      here a switch and, when it is on, the fitter's note, named by
+                      `field('note', 'Fitter’s note')`. Check stock hands the stockroom's answer to
+                      `errors`, read from its flat keys by core's `rowErrorsFromPaths`. Each message
+                      stays until its row changes."
+            >
+                <div class="grid max-w-xl gap-3">
+                    <FormField label="Parts to order">
+                        <template #default="{ attrs }">
+                            <RepeatableRows
+                                v-model="ordered"
+                                :columns="PART_COLUMNS"
+                                :create="createOrdered"
+                                :is-empty="orderedEmpty"
+                                :row-label="(part: OrderedPart) => part.name"
+                                :errors="stockAnswer"
+                                :aria-labelledby="attrs['aria-labelledby']"
+                            >
+                                <template #row="{ row, update, field }">
+                                    <Input
+                                        v-bind="field('name')"
+                                        :model-value="row.name"
+                                        @update:model-value="
+                                            (name: string | number) =>
+                                                update({ ...row, name: String(name) })
+                                        "
+                                    />
+                                    <Input
+                                        v-bind="field('qty')"
+                                        :model-value="row.qty"
+                                        inputmode="numeric"
+                                        @update:model-value="
+                                            (qty: string | number) =>
+                                                update({ ...row, qty: String(qty) })
+                                        "
+                                    />
+                                </template>
+                                <template #details="{ row, update, field }">
+                                    <div class="grid gap-2">
+                                        <SwitchField
+                                            :model-value="row.order"
+                                            size="sm"
+                                            side="start"
+                                            label="Order from the supplier"
+                                            @update:model-value="
+                                                (order: boolean) => update({ ...row, order })
+                                            "
+                                        />
+                                        <Input
+                                            v-if="row.order"
+                                            v-bind="field('note', 'Fitter’s note')"
+                                            :model-value="row.note"
+                                            @update:model-value="
+                                                (note: string | number) =>
+                                                    update({ ...row, note: String(note) })
+                                            "
+                                        />
+                                    </div>
+                                </template>
+                            </RepeatableRows>
+                        </template>
+                    </FormField>
+                    <div>
+                        <Button type="button" variant="outline" size="sm" @click="checkStock">
+                            Check stock
+                        </Button>
+                    </div>
                 </div>
             </DemoBlock>
         </template>

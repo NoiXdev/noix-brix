@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { rowErrorsFromPaths } from '@noix-dev/brix-core';
 import {
+    Button,
     FormField,
     Input,
     KeyValueRows,
     RepeatableRows,
+    SwitchField,
     type KeyValueRow,
     type RepeatableRowsColumn,
     type RowErrors,
@@ -29,6 +32,20 @@ const PARTS: Part[] = [
     { name: 'Brake pads', qty: '2' },
     { name: 'Chain', qty: '1' },
 ];
+interface OrderedPart extends Part {
+    order: boolean;
+    note: string;
+}
+const ORDERED: OrderedPart[] = [
+    { name: 'Brake pads', qty: '2', order: false, note: '' },
+    { name: 'Chain', qty: '3', order: false, note: '' },
+    {
+        name: 'Inner tube',
+        qty: '1',
+        order: true,
+        note: 'The 700c ones with the long valve, for the rear wheel.',
+    },
+];
 const DUPLICATES: KeyValueRow[] = [
     { key: 'frame size', value: '56 cm' },
     { key: 'frame size', value: '58 cm' },
@@ -41,6 +58,17 @@ const checkParts = (rows: Part[]): (RowErrors | undefined)[] =>
             ? { fields: { qty: 'Use a whole number.' } }
             : undefined,
     );
+const createOrdered = (): OrderedPart => ({ name: '', qty: '', order: false, note: '' });
+const orderedEmpty = (part: OrderedPart) => partEmpty(part) && !part.order && part.note === '';
+/** The stockroom's answer, read from its flat keys. */
+const stockAnswer = () =>
+    rowErrorsFromPaths(
+        {
+            'parts.1.qty': ['Only 2 in stock.'],
+            'parts.2.note': ['Keep the note under 40 characters.'],
+        },
+        'parts',
+    );
 const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
     rows.map((row, index) =>
         row.key !== '' && rows.findIndex((other) => other.key === row.key) !== index
@@ -51,6 +79,9 @@ const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
 export function RepeatableRowsView() {
     const [specs, setSpecs] = useState(SPECS);
     const [parts, setParts] = useState(PARTS);
+    const [ordered, setOrdered] = useState(ORDERED);
+    // Held in state: a new object shows the stockroom's answer again, the same one does not.
+    const [stockErrors, setStockErrors] = useState<Record<number, RowErrors>>({});
     const [duplicates, setDuplicates] = useState(DUPLICATES);
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
     const [required, setRequired] = useState<KeyValueRow[]>([]);
@@ -128,6 +159,80 @@ export function RepeatableRowsView() {
                                     />
                                 )}
                             </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Parts with a note and the stockroom's answer"
+                        note="The `details` slot draws a line under each row's cells, as wide as its columns:
+                      here a switch and, when it is on, the fitter's note, named by
+                      `field('note', 'Fitter’s note')`. Check stock hands the stockroom's answer to
+                      `errors`, read from its flat keys by core's `rowErrorsFromPaths`. Each message
+                      stays until its row changes."
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <FormField label="Parts to order">
+                                {({ attrs }) => (
+                                    <RepeatableRows<OrderedPart>
+                                        value={ordered}
+                                        onValueChange={setOrdered}
+                                        columns={PART_COLUMNS}
+                                        create={createOrdered}
+                                        isEmpty={orderedEmpty}
+                                        rowLabel={(part) => part.name}
+                                        errors={stockErrors}
+                                        aria-labelledby={attrs['aria-labelledby']}
+                                        renderRow={(row, { update, field }) => (
+                                            <>
+                                                <Input
+                                                    {...field('name')}
+                                                    value={row.name}
+                                                    onValueChange={(name) =>
+                                                        update({ ...row, name })
+                                                    }
+                                                />
+                                                <Input
+                                                    {...field('qty')}
+                                                    value={row.qty}
+                                                    inputMode="numeric"
+                                                    onValueChange={(qty) => update({ ...row, qty })}
+                                                />
+                                            </>
+                                        )}
+                                        renderDetails={(row, { update, field }) => (
+                                            <div className="grid gap-2">
+                                                <SwitchField
+                                                    value={row.order}
+                                                    onValueChange={(order) =>
+                                                        update({ ...row, order })
+                                                    }
+                                                    size="sm"
+                                                    side="start"
+                                                    label="Order from the supplier"
+                                                />
+                                                {row.order ? (
+                                                    <Input
+                                                        {...field('note', 'Fitter’s note')}
+                                                        value={row.note}
+                                                        onValueChange={(note) =>
+                                                            update({ ...row, note })
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </div>
+                                        )}
+                                    />
+                                )}
+                            </FormField>
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setStockErrors(stockAnswer())}
+                                >
+                                    Check stock
+                                </Button>
+                            </div>
                         </div>
                     </DemoBlock>
                 </>
