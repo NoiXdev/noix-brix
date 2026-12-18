@@ -30,6 +30,7 @@ import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
 import {
     NAV_COLLAPSED,
+    NAV_DRAWER,
     NAV_COUNTS,
     NAV_COUNT_CAP,
     NAV_FOLLOWED,
@@ -363,15 +364,17 @@ export function NavSidebar({
 
     const column = (
         <NAV_COLLAPSED value={rail}>
-            <NAV_NAVIGATE value={onNavigate}>
-                <NAV_FOLLOWED value={followed}>
-                    <NAV_COUNTS value={registry}>
-                        <NAV_COUNT_CAP value={countCap}>
-                            {framed ? framedColumn() : plainColumn()}
-                        </NAV_COUNT_CAP>
-                    </NAV_COUNTS>
-                </NAV_FOLLOWED>
-            </NAV_NAVIGATE>
+            <NAV_DRAWER value={!!drawer}>
+                <NAV_NAVIGATE value={onNavigate}>
+                    <NAV_FOLLOWED value={followed}>
+                        <NAV_COUNTS value={registry}>
+                            <NAV_COUNT_CAP value={countCap}>
+                                {framed ? framedColumn() : plainColumn()}
+                            </NAV_COUNT_CAP>
+                        </NAV_COUNTS>
+                    </NAV_FOLLOWED>
+                </NAV_NAVIGATE>
+            </NAV_DRAWER>
         </NAV_COLLAPSED>
     );
 

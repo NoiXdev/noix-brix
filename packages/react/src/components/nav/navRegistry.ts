@@ -33,6 +33,12 @@ export const NAV_DEPTH = createContext(0);
 export const NAV_COLLAPSED = createContext(false);
 
 /**
+ * Whether the column is a drawer, provided by `NavSidebar` so its contents can tell the drawer from
+ * the column and the rail: the tree navigation takes no drop in a drawer. Absent reads as false.
+ */
+export const NAV_DRAWER = createContext(false);
+
+/**
  * What a row hands a primary press on its link to, so an application can route it (see
  * `NavSidebar`'s `onNavigate`). React-only, and an override of the application's link door for a
  * string `to`.

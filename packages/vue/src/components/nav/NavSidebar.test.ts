@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, inject } from 'vue';
 import { Dialog } from '../dialog';
 import NavGroup from './NavGroup.vue';
 import NavItem from './NavItem.vue';
 import NavSection from './NavSection.vue';
 import NavSidebar from './NavSidebar.vue';
 import type { NavNode } from './navNode';
+import { NAV_DRAWER } from './navRegistry';
 
 const COLUMN = '[data-slot="nav-sidebar"]';
 const ITEM = '[data-slot="nav-item"]';
@@ -309,6 +310,37 @@ describe('NavSidebar', () => {
         await flushPromises();
         expect(document.querySelector('[data-testid="own-row"]')).not.toBeNull();
         expect(seen).toBe(false);
+        drawer.unmount();
+    });
+
+    // Fails if: the column's contents cannot tell a drawer from the column. The tree navigation
+    // takes no drop in a drawer and reads it here; the rail is not a drawer either.
+    it('tells its contents whether the column is a drawer', async () => {
+        let seen: unknown;
+        const Probe = defineComponent({
+            setup() {
+                const drawer = inject(NAV_DRAWER);
+                return () => {
+                    seen = drawer?.value;
+                    return h('i', { 'data-testid': 'probe' });
+                };
+            },
+        });
+        const render = (props: Record<string, unknown>) =>
+            mount(NavSidebar, {
+                props,
+                attrs: { 'aria-label': 'Main' },
+                attachTo: document.body,
+                slots: { default: () => h(Probe) },
+            });
+        render({}).unmount();
+        expect(seen).toBe(false);
+        render({ collapsed: true }).unmount();
+        expect(seen).toBe(false);
+        const drawer = render({ drawer: true, open: true });
+        await flushPromises();
+        expect(document.querySelector('[data-testid="probe"]')).not.toBeNull();
+        expect(seen).toBe(true);
         drawer.unmount();
     });
 

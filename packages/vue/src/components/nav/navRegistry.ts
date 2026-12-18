@@ -24,6 +24,12 @@ export const NAV_DEPTH: InjectionKey<Readonly<Ref<number>>> = Symbol('nav-depth'
 export const NAV_COLLAPSED: InjectionKey<Readonly<Ref<boolean>>> = Symbol('nav-collapsed');
 
 /**
+ * Whether the column is a drawer, provided by `NavSidebar` so its contents can tell the drawer from
+ * the column and the rail: the tree navigation takes no drop in a drawer. Absent reads as false.
+ */
+export const NAV_DRAWER: InjectionKey<Readonly<Ref<boolean>>> = Symbol('nav-drawer');
+
+/**
  * What a row calls after its own handlers when a press on its link follows it in place, provided
  * by `NavSidebar` only while it is a drawer that closes on navigation; `null` otherwise, and then
  * a row binds no listener of its own.

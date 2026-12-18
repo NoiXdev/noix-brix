@@ -39,7 +39,7 @@ import {
 } from './navClasses';
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
-import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navRegistry';
+import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_DRAWER, NAV_FOLLOWED } from './navRegistry';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
 /**
@@ -261,6 +261,10 @@ function dialogName(): string | undefined {
 const openState = reactive<Record<string, boolean>>({});
 const rail = computed(() => !props.drawer && !!props.collapsed);
 provide(NAV_COLLAPSED, rail);
+provide(
+    NAV_DRAWER,
+    computed(() => !!props.drawer),
+);
 provide(
     NAV_FOLLOWED,
     computed(() =>

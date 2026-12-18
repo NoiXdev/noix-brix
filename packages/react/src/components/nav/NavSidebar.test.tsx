@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -11,6 +11,7 @@ import { NavNodes } from './NavNodes';
 import { NavSection } from './NavSection';
 import { NavSidebar } from './NavSidebar';
 import type { NavNode } from './navNode';
+import { NAV_DRAWER } from './navRegistry';
 
 installDomShims();
 
@@ -347,6 +348,36 @@ describe('NavSidebar', () => {
         );
         expect(get(document, '[data-testid="own-row"]')).not.toBeNull();
         expect(seen).toBe(false);
+    });
+
+    // Fails if: the column's contents cannot tell a drawer from the column. The tree navigation
+    // takes no drop in a drawer and reads it here; the rail is not a drawer either.
+    it('tells its contents whether the column is a drawer', () => {
+        function Probe() {
+            return <i data-testid="probe" data-drawer={String(use(NAV_DRAWER))} />;
+        }
+        const read = (root: ParentNode) =>
+            get(root, '[data-testid="probe"]')?.getAttribute('data-drawer');
+        const column = render(
+            <NavSidebar aria-label="Main">
+                <Probe />
+            </NavSidebar>,
+        );
+        expect(read(column.container)).toBe('false');
+        column.unmount();
+        const rail = render(
+            <NavSidebar collapsed aria-label="Main">
+                <Probe />
+            </NavSidebar>,
+        );
+        expect(read(rail.container)).toBe('false');
+        rail.unmount();
+        render(
+            <NavSidebar drawer open aria-label="Main">
+                <Probe />
+            </NavSidebar>,
+        );
+        expect(read(document)).toBe('true');
     });
 
     // Fails if: `onCollapsedChange` has no way to be called.
