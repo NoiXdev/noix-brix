@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "family": "task-list",
-  "title": "TaskList",
-  "group": "Other",
+  "title": "Task list",
+  "group": "Application",
   "summary": "A list of the background work an application runs: each task with a progress bar, a state and its actions, and the list's own actions.",
   "playground": {
-    "vue": null,
-    "react": null
+    "vue": "/task-list",
+    "react": "/task-list"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",

@@ -87,6 +87,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/nav', family: 'nav' },
     { path: '/tree-nav', family: 'tree-nav' },
     { path: '/notification-list', family: 'notification-list' },
+    { path: '/task-list', family: 'task-list' },
     { path: '/pagination', family: 'pagination' },
     { path: '/pin-field', family: 'pin-field' },
     { path: '/numeric-keypad', family: 'numeric-keypad' },

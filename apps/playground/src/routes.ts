@@ -85,6 +85,12 @@ export const routes = [
         component: () => import('./views/NotificationListView.vue'),
     },
     {
+        path: '/task-list',
+        name: 'task-list',
+        meta: { nav: 'Task list' },
+        component: () => import('./views/TaskListView.vue'),
+    },
+    {
         path: '/comments',
         name: 'comments',
         meta: { nav: 'Comments' },

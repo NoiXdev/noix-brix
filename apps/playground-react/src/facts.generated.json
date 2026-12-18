@@ -1106,6 +1106,18 @@
     "source": "brix",
     "tests": 2
   },
+  "task-list": {
+    "composes": {
+      "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2392, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 7,
+    "fixed": 0,
+    "lines": 1625,
+    "roles": 31,
+    "source": "brix",
+    "tests": 2
+  },
   "textarea": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],

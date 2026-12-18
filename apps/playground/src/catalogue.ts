@@ -173,6 +173,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Timer chip', 'timer-chip'),
             shipped('User menu', 'user-menu'),
             shipped('Notification list', 'notification-list'),
+            shipped('Task list', 'task-list'),
             shipped('Comments', 'comments'),
             shipped('Result window', 'result-window'),
             shipped('Build stamp', 'build-stamp'),

@@ -66,6 +66,7 @@ import { MenuView } from './views/MenuView';
 import { MorphSelectView } from './views/MorphSelectView';
 import { NavView } from './views/NavView';
 import { NotificationListView } from './views/NotificationListView';
+import { TaskListView } from './views/TaskListView';
 import { PaginationView } from './views/PaginationView';
 import { PinFieldView } from './views/PinFieldView';
 import { NumericKeypadView } from './views/NumericKeypadView';
@@ -212,6 +213,7 @@ export const routes: FamilyRoute[] = [
     { path: '/nav', family: 'nav', view: NavView },
     { path: '/tree-nav', family: 'tree-nav', view: TreeNavView },
     { path: '/notification-list', family: 'notification-list', view: NotificationListView },
+    { path: '/task-list', family: 'task-list', view: TaskListView },
     { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/numeric-keypad', family: 'numeric-keypad', view: NumericKeypadView },
