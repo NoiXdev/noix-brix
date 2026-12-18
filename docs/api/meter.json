@@ -115,10 +115,140 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "MeterList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A meter list: the meter's bar option by option, for results counted per option (answers to a question, votes, a count per kind), drawn in the order given.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "MeterItem[]",
+            "required": true,
+            "default": null,
+            "description": "The options, drawn in the order given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The list's name and the head's start, the caller's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Text on the head's end side, such as \"87 answers\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "outOf",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "What every share is taken of; the sum of the counts when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "markLeading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Marks every option with the highest count above 0.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'stacked' | 'inline'",
+            "required": false,
+            "default": "'stacked'",
+            "description": "`stacked`, a meter per option; `inline`, the options on one aligned grid.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "'both' | 'value' | 'share' | 'none'",
+            "required": false,
+            "default": "'both'",
+            "description": "What each option shows beside its bar; the value text always carries both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Written after every count, after a no-break space.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a count into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale counts and shares are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "undefined",
+            "description": "Every option's fill, unless the option names its own: one of the badge's state tones.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A custom property's name for every option's fill; wins over `tone`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws each track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { Meter } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Meter label=\"Bench hours booked this week\" :value=\"31\" :max=\"40\" unit=\"h\" />\n</template>\n"
+    "types": ["MeterItem"],
+    "example": "<script setup lang=\"ts\">\nimport { Meter, MeterList, type MeterItem } from '@noix-dev/brix-vue';\n\nconst answers: MeterItem[] = [\n    { id: 'early', label: '08:00 to 12:00', value: 41 },\n    { id: 'midday', label: '09:00 to 14:00', value: 27 },\n    { id: 'late', label: '10:00 to 16:00', value: 15 },\n    { id: 'closed', label: 'Closed on Saturdays', value: 4 },\n];\n</script>\n\n<template>\n    <Meter label=\"Bench hours booked this week\" :value=\"31\" :max=\"40\" unit=\"h\" />\n    <MeterList label=\"Saturday opening hours\" :items=\"answers\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -227,9 +357,139 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "MeterList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A meter list: the meter's bar option by option, for results counted per option (answers to a question, votes, a count per kind), drawn in the order given.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "MeterItem[]",
+            "required": true,
+            "default": null,
+            "description": "The options, drawn in the order given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's name and the head's start, the caller's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text on the head's end side, such as \"87 answers\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "outOf",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "What every share is taken of; the sum of the counts when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "markLeading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Marks every option with the highest count above 0.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'stacked' | 'inline'",
+            "required": false,
+            "default": "'stacked'",
+            "description": "`stacked`, a meter per option; `inline`, the options on one aligned grid.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "'both' | 'value' | 'share' | 'none'",
+            "required": false,
+            "default": "'both'",
+            "description": "What each option shows beside its bar; the value text always carries both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Written after every count, after a no-break space.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a count into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale counts and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": null,
+            "description": "Every option's fill, unless the option names its own: one of the badge's state tones.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A custom property's name for every option's fill; wins over `tone`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws each track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": [],
-    "example": "import { Meter } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Meter label=\"Bench hours booked this week\" value={31} max={40} unit=\"h\" />;\n}\n"
+    "types": ["MeterItem"],
+    "example": "import { Meter, MeterList, type MeterItem } from '@noix-dev/brix-react';\n\nconst answers: MeterItem[] = [\n    { id: 'early', label: '08:00 to 12:00', value: 41 },\n    { id: 'midday', label: '09:00 to 14:00', value: 27 },\n    { id: 'late', label: '10:00 to 16:00', value: 15 },\n    { id: 'closed', label: 'Closed on Saturdays', value: 4 },\n];\n\nexport function Example() {\n    return (\n        <>\n            <Meter label=\"Bench hours booked this week\" value={31} max={40} unit=\"h\" />\n            <MeterList label=\"Saturday opening hours\" items={answers} />\n        </>\n    );\n}\n"
   }
 }

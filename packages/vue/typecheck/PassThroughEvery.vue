@@ -88,6 +88,7 @@ import {
     MenuSubTrigger,
     MenuTrigger,
     Meter,
+    MeterList,
     MoneyField,
     MorphSelect,
     MultiSelect,
@@ -634,6 +635,10 @@ function noop(): void {}
     <Meter v-bind="need(Meter)" title="x" />
     <Meter v-bind="need(Meter)" @click="noop" />
     <Meter v-bind="need(Meter)" @focus="noop" />
+    <MeterList v-bind="need(MeterList)" id="x" />
+    <MeterList v-bind="need(MeterList)" title="x" />
+    <MeterList v-bind="need(MeterList)" @click="noop" />
+    <MeterList v-bind="need(MeterList)" @focus="noop" />
     <MoneyField v-bind="need(MoneyField)" id="x" />
     <MoneyField v-bind="need(MoneyField)" title="x" />
     <MoneyField v-bind="need(MoneyField)" @click="noop" />

@@ -586,12 +586,12 @@
   "meter": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 9,
     "fixed": 0,
-    "lines": 522,
-    "roles": 4,
+    "lines": 1185,
+    "roles": 8,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "money-field": {
     "composes": {},

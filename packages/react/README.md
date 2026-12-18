@@ -281,12 +281,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `steps` (`--primary` at five strengths), and a segment's `role` overrides either. `label` and
   `total` draw a head, `unit` and `format` write the values, `size` is `sm` (10px) or `md` (14px).
   With `legend={false}` the bar is an image named by its parts. It does not use the chart library.
-- `Meter`: one horizontal bar for a value out of a `max` (100 by default), with a `label` and a
-  readout of the value and its share, drawn in HTML. The track is `role="meter"`, named by the label
-  (or by `aria-label`), with the value and the share as its value text whatever `readout` shows
-  (`both`, `value`, `share`, `none`). Above the maximum the bar is full and the true value is
-  written. The fill is `--primary`, a state `tone`, or a custom property `role` such as
-  `--series-2`; `size` is `md` (8px) or `sm` (4px).
+- `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
+  `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
+  and the same bar option by option for results counted per option. The track is `role="meter"`,
+  named by the label (or by `aria-label`), with the value and the share as its value text whatever
+  `readout` shows (`both`, `value`, `share`, `none`). Above the maximum the bar is full and the true
+  value is written. The fill is `--primary`, a state `tone`, or a custom property `role` such as
+  `--series-2`; `size` is `md` (8px) or `sm` (4px). A list's shares are of the sum (adding up to
+  exactly 100 %) or of `outOf`, its `layout` is `stacked` or `inline` (aligned columns, stacked
+  again in a narrow container), and `markLeading` marks the options with the highest count.
 - `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
   `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
   named `intent`. The polite status line is always mounted.

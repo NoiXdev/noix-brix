@@ -106,6 +106,7 @@ import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import Meter from './components/meter/Meter.vue';
+import MeterList from './components/meter/MeterList.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -2205,7 +2206,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     button: 'A bare primitive element: no listener of its own, unless it is busy or disabled with a reason (GUARD_FIRST).',
     'calendar-view':
         "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
-    meter: 'A div with a head and a track and no listener of its own; a consumer listener lands on the root.',
+    meter: 'A div with a head and a track, or a list of them, and no listener of its own; a consumer listener lands on the root.',
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
@@ -2477,6 +2478,12 @@ describe('where a part has no own handler', () => {
         meter: {
             meter: () =>
                 h(Meter, { value: 14, max: 40, label: 'Inner tubes', ...onAll(NO_OWN_EVENTS) }),
+            'meter-list': () =>
+                h(MeterList, {
+                    items: [{ id: 'early', label: '08:00 to 12:00', value: 41 }],
+                    label: 'Saturday opening hours',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
         },
         'segmented-bar': {
             bar: () =>

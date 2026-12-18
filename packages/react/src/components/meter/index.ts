@@ -3,3 +3,5 @@
  * and its share.
  */
 export { Meter } from './Meter';
+export { MeterList } from './MeterList';
+export type { MeterItem } from './meterItem';
