@@ -2539,9 +2539,7 @@ it, from the suite:
   or a summary computed from the extremes, if a caller asks.
 - **A stacked chart's description counts every series, a hidden legend entry's too.** It is
   computed from the data, not from what is drawn, so a series switched off in the legend still
-  appears in each column and its total (pinned by neither suite, read from the code). The tooltip
-  shows one segment and no total, so the two never disagree on screen today; a whole-column
-  tooltip with a total of the shown series would make them differ.
+  appears in each column and its total (pinned by neither suite, read from the code).
 - **Upright toned bars were not seen in a browser.** `orientation="vertical"` and `colors` were
   checked through the options and data handed to chart.js, in both suites, and the playground
   blocks were built and rendered in jsdom only; no screen in any theme, mode or density was looked

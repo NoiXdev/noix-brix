@@ -285,6 +285,7 @@ describe('the route table', () => {
             '--muted-foreground',
             '--warning',
             '--warning-on-wash',
+            '--success',
             ...series,
         ]) {
             document.documentElement.style.setProperty(role, '#336699');
