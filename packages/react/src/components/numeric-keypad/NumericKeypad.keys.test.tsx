@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { StrictMode, useState, type ComponentProps } from 'react';
+import { StrictMode, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockingScreen } from '../blocking-screen';
 import { Dialog } from '../dialog';
@@ -289,5 +289,93 @@ describe('NumericKeypad, hardware keys', () => {
     it('never handles Escape', () => {
         pad();
         expect(type('Escape').defaultPrevented).toBe(false);
+    });
+});
+
+describe('NumericKeypad, the claim follows what the pad can do', () => {
+    it.each(['disabled', 'busy'] as const)(
+        'holds no claim while %s, so the pad before it takes the keys, and claims them after',
+        (state) => {
+            const first = recorder();
+            const later = recorder();
+            const view = render(
+                <>
+                    <Pad seen={first} />
+                    <Pad seen={later} {...{ [state]: true }} />
+                </>,
+            );
+            type('1');
+            expect([first.value, later.value]).toEqual(['1', '']);
+            view.rerender(
+                <>
+                    <Pad seen={first} />
+                    <Pad seen={later} />
+                </>,
+            );
+            type('2');
+            expect([first.value, later.value]).toEqual(['1', '2']);
+        },
+    );
+
+    it('takes nothing while it is drawn hidden', () => {
+        const seen = recorder();
+        const view = render(
+            <div hidden>
+                <Pad seen={seen} />
+            </div>,
+        );
+        expect(type('5').defaultPrevented).toBe(false);
+        expect(seen.value).toBe('');
+        view.rerender(
+            <div>
+                <Pad seen={seen} />
+            </div>,
+        );
+        expect(type('5').defaultPrevented).toBe(true);
+        expect(seen.value).toBe('5');
+    });
+
+    it('reads the render just committed for a key that lands before the passive effects', () => {
+        const changes: string[] = [];
+        /** Types a digit from a layout effect, after the pad's own layout effects in one commit. */
+        function Typist({ fire }: { fire: boolean }) {
+            useLayoutEffect(() => {
+                if (!fire) return;
+                document.body.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: '3', bubbles: true, cancelable: true }),
+                );
+            }, [fire]);
+            return null;
+        }
+        function Host() {
+            const [value, setValue] = useState('');
+            const [fire, setFire] = useState(false);
+            return (
+                <>
+                    <NumericKeypad
+                        value={value}
+                        onValueChange={(next) => {
+                            changes.push(next);
+                            setValue(next);
+                        }}
+                    />
+                    <Typist fire={fire} />
+                    <button
+                        type="button"
+                        data-testid="restore"
+                        tabIndex={-1}
+                        onClick={() => {
+                            setValue('12');
+                            setFire(true);
+                        }}
+                    />
+                </>
+            );
+        }
+        const view = render(<Host />);
+        act(() => {
+            (view.getByTestId('restore') as HTMLButtonElement).click();
+        });
+        expect(changes).toEqual(['123']);
     });
 });

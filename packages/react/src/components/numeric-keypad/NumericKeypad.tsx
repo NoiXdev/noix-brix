@@ -9,6 +9,7 @@ import {
     useEffect,
     useId,
     useImperativeHandle,
+    useLayoutEffect,
     useRef,
     useState,
     type ComponentProps,
@@ -131,9 +132,13 @@ function given(name: unknown): boolean {
  * mounted, enabled and not busy, by core's `keypadKeyOf`: a digit (a separate number pad's with
  * Num Lock on) appends and flashes its key, Backspace takes the last digit and flashes backspace,
  * Delete clears the value, and Enter presses OK when it is available. A key pressed in a field, on
- * a button or a link elsewhere, with Ctrl, Meta or Alt, while a modal the pad is not in is open,
- * or already prevented is left alone; a key the pad acts on, a refused digit included, is
- * prevented. Of several pads on a page, the one mounted (or switched on) last takes the keys.
+ * a button or a link elsewhere, on a focused widget elsewhere (a tree's row, a grid's cell, an
+ * option, a menu's row, anything in the tab order by its `tabindex`), with Ctrl, Meta or Alt,
+ * while a modal the pad is not in is open, or already prevented is left alone, and so is every key
+ * while nobody can see the pad (`hidden`, `display: none`, or out of the document); a key the pad
+ * acts on, a refused digit included, is prevented. Of several pads on a page, the one that began
+ * to take keys last takes them: mounted, switched on, enabled or no longer busy, last. A disabled
+ * or busy pad holds no claim and gives the keys back to the pad before it.
  *
  * THE ACTION. `action` is drawn in OK's cell instead of OK; the pad then calls no `onSubmit`.
  *
@@ -195,6 +200,22 @@ export function NumericKeypad({
             own.clear();
         };
     }, []);
+
+    // A press showing when the pad turns disabled or busy is let go: the pad takes no press then,
+    // and a key whose keyup went elsewhere would otherwise keep its look after it is enabled again.
+    // The look is dropped while rendering, what is held and the timers in the effect after it.
+    const blocked = disabled || busyNow;
+    const [wasBlocked, setWasBlocked] = useState(blocked);
+    if (wasBlocked !== blocked) {
+        setWasBlocked(blocked);
+        if (blocked && pressed.size > 0) setPressedKeys(new Set());
+    }
+    useEffect(() => {
+        if (!blocked) return;
+        for (const timer of timers.current.values()) clearTimeout(timer);
+        timers.current.clear();
+        held.current.clear();
+    }, [blocked]);
 
     function withPressed(key: Key, on: boolean): void {
         setPressedKeys((prev) => {
@@ -343,8 +364,7 @@ export function NumericKeypad({
     }, [current, countTemplate]);
 
     // HARDWARE KEYS. A claim and a window listener in the bubble phase, so a field's own handlers
-    // and React's run first, held while the pad is mounted with `hardwareKeys` on. The listener
-    // reads the latest render through a ref, written in an effect.
+    // and React's run first. The listener reads the latest render through a ref.
     const onWindowKeydown = (event: globalThis.KeyboardEvent): void => {
         const pad = root.current;
         if (pad === null || disabled || busyNow) return;
@@ -371,12 +391,17 @@ export function NumericKeypad({
         act(taken.digit as Key);
     };
     const latestKeydown = useRef(onWindowKeydown);
-    useEffect(() => {
+    // A layout effect, so a key that lands between a commit and the passive effects already reads
+    // the render just committed.
+    useLayoutEffect(() => {
         latestKeydown.current = onWindowKeydown;
     });
+    // The claim is held only while the pad can act on a key: `hardwareKeys` on, enabled and not
+    // busy. A pad that turns disabled or busy gives the keys back to the pad claimed before it, and
+    // claims them again, on top, when it is enabled.
     useEffect(() => {
         const pad = root.current;
-        if (!hardwareKeys || pad === null) return;
+        if (!hardwareKeys || blocked || pad === null) return;
         const unclaim = claimHardwareKeys(pad);
         const listener = (event: globalThis.KeyboardEvent) => latestKeydown.current(event);
         window.addEventListener('keydown', listener);
@@ -384,7 +409,7 @@ export function NumericKeypad({
             unclaim();
             window.removeEventListener('keydown', listener);
         };
-    }, [hardwareKeys]);
+    }, [hardwareKeys, blocked]);
 
     useImperativeHandle(
         ref,
@@ -469,6 +494,8 @@ export function NumericKeypad({
                         onPointerUp={() => release(key)}
                         onPointerCancel={() => release(key)}
                         onPointerLeave={() => release(key)}
+                        onLostPointerCapture={() => release(key)}
+                        onBlur={() => release(key)}
                         onKeyDown={(event) => onKeyDown(key, event)}
                         onKeyUp={(event) => onKeyUp(key, event)}
                         onFocus={() => setTabStop(key)}

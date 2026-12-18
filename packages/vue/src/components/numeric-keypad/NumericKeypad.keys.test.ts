@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
+import { defineComponent, h, KeepAlive, nextTick, ref, type Ref } from 'vue';
 import { BlockingScreen } from '../blocking-screen';
 import { Dialog } from '../dialog';
 import { Input } from '../input';
@@ -337,5 +337,96 @@ describe('NumericKeypad, hardware keys', () => {
     it('never handles Escape', () => {
         pad();
         expect(type('Escape').defaultPrevented).toBe(false);
+    });
+});
+
+describe('NumericKeypad, the claim follows what the pad can do', () => {
+    it.each(['disabled', 'busy'])(
+        'holds no claim while %s, so the pad before it takes the keys, and claims them after',
+        async (state) => {
+            const first = pad();
+            const flag = ref(true);
+            const model = ref('');
+            const later = mount(
+                defineComponent({
+                    render: () =>
+                        h(NumericKeypad, {
+                            modelValue: model.value,
+                            [state]: flag.value,
+                            'onUpdate:modelValue': (value: string) => (model.value = value),
+                        }),
+                }),
+                { attachTo: document.body },
+            );
+            mounted.push(later);
+            type('1');
+            await settle();
+            expect([first.model.value, model.value]).toEqual(['1', '']);
+            flag.value = false;
+            await settle();
+            type('2');
+            await settle();
+            expect([first.model.value, model.value]).toEqual(['1', '2']);
+        },
+    );
+
+    it('takes nothing while it is drawn under v-show false or hidden', async () => {
+        const shown = ref(false);
+        const model = ref('');
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h('div', { style: shown.value ? undefined : { display: 'none' } }, [
+                        h(NumericKeypad, {
+                            modelValue: model.value,
+                            'onUpdate:modelValue': (value: string) => (model.value = value),
+                        }),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        expect(type('5').defaultPrevented).toBe(false);
+        await settle();
+        expect(model.value).toBe('');
+        shown.value = true;
+        await settle();
+        expect(type('5').defaultPrevented).toBe(true);
+        await settle();
+        expect(model.value).toBe('5');
+    });
+
+    it('gives the keys back while it is cached by KeepAlive, and claims them when it returns', async () => {
+        const first = pad();
+        const shown = ref(true);
+        const model = ref('');
+        const Cached = defineComponent({
+            name: 'CachedPad',
+            render: () =>
+                h(NumericKeypad, {
+                    modelValue: model.value,
+                    'onUpdate:modelValue': (value: string) => (model.value = value),
+                }),
+        });
+        const wrapper = mount(
+            defineComponent({
+                render: () => h(KeepAlive, null, shown.value ? [h(Cached)] : []),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        type('1');
+        await settle();
+        expect([first.model.value, model.value]).toEqual(['', '1']);
+        shown.value = false;
+        await settle();
+        type('2');
+        await settle();
+        expect([first.model.value, model.value]).toEqual(['2', '1']);
+        shown.value = true;
+        await settle();
+        type('3');
+        await settle();
+        expect([first.model.value, model.value]).toEqual(['2', '13']);
     });
 });

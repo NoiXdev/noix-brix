@@ -8,7 +8,9 @@ import {
 import type { NumericKeypadLabels } from '@noix-dev/brix-core';
 import {
     computed,
+    onActivated,
     onBeforeUnmount,
+    onDeactivated,
     onMounted,
     reactive,
     ref,
@@ -74,9 +76,14 @@ import {
  * mounted, enabled and not busy, by core's `keypadKeyOf`: a digit (a separate number pad's with
  * Num Lock on) appends and flashes its key, Backspace takes the last digit and flashes backspace,
  * Delete clears the value, and Enter presses OK when it is available. A key pressed in a field, on
- * a button or a link elsewhere, with Ctrl, Meta or Alt, while a modal the pad is not in is open,
- * or already prevented is left alone; a key the pad acts on, a refused digit included, is
- * prevented. Of several pads on a page, the one mounted (or switched on) last takes the keys.
+ * a button or a link elsewhere, on a focused widget elsewhere (a tree's row, a grid's cell, an
+ * option, a menu's row, anything in the tab order by its `tabindex`), with Ctrl, Meta or Alt,
+ * while a modal the pad is not in is open, or already prevented is left alone, and so is every key
+ * while nobody can see the pad (`hidden`, `display: none`, or out of the document); a key the pad
+ * acts on, a refused digit included, is prevented. Of several pads on a page, the one that began
+ * to take keys last takes them: mounted, switched on, enabled, no longer busy or brought back
+ * from a `<KeepAlive>` cache, last. A disabled or busy pad holds no claim and gives the keys back
+ * to the pad before it.
  *
  * THE ACTION SLOT. `#action` is drawn in OK's cell instead of OK, given `{ value, ready }`
  * (`ready` once the value reaches `minLength`); the pad then emits no `submit`.
@@ -154,20 +161,32 @@ const text = computed<NumericKeypadLabels>(() => ({
 const value = computed(() => props.modelValue ?? '');
 const ready = computed(() => value.value.length >= props.minLength);
 const busyNow = computed(() => props.busy && !props.disabled);
-const hasAction = computed(() => Boolean(slots.action));
 const below = computed(() => !ready.value && !props.disabled);
 
-/** The keys the pad draws, in order: without OK when the action slot takes its cell. */
-const ownKeys = computed<Key[]>(() =>
-    hasAction.value ? KEYS.filter((key) => key !== 'submit') : [...KEYS],
-);
+/**
+ * Whether the caller fills OK's cell. Read where it is used, never cached: the slots object is
+ * not reactive outside a development build, so a computed over it would keep the first answer
+ * after an `#action` slot appears or goes.
+ */
+function hasAction(): boolean {
+    return Boolean(slots.action);
+}
 
-/** The group's attributes: the caller's, with the contract's name when the caller gives none. */
-const groupAttrs = computed(() => {
+/** The keys the pad draws, in order: without OK when the action slot takes its cell. */
+function ownKeys(): Key[] {
+    return hasAction() ? KEYS.filter((key) => key !== 'submit') : [...KEYS];
+}
+
+/**
+ * The group's attributes: the caller's, with the contract's name when the caller gives none. Read
+ * in the render, never cached: the attributes object tracks a read of one name, not the list of
+ * names, so a computed would miss an attribute given after mount.
+ */
+function groupAttrs(): Record<string, unknown> {
     const rest = Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'class'));
     const named = given(rest['aria-label']) || given(rest['aria-labelledby']);
     return named ? rest : { ...rest, 'aria-label': text.value.numericKeypadGroup };
-});
+}
 
 function given(name: unknown): boolean {
     return typeof name === 'string' && name.trim() !== '';
@@ -177,10 +196,12 @@ const reasonId = useId();
 
 // THE TAB STOP. One key is in the tab order: the one focused last, `1` at first.
 const tabStop = ref<Key>('1');
-const stop = computed<Key>(() => (ownKeys.value.includes(tabStop.value) ? tabStop.value : '1'));
+function stop(): Key {
+    return ownKeys().includes(tabStop.value) ? tabStop.value : '1';
+}
 
 function tabIndexOf(key: Key): number {
-    return !props.disabled && key === stop.value ? 0 : -1;
+    return !props.disabled && key === stop() ? 0 : -1;
 }
 
 // THE PRESS. A key's look while held, kept until PRESS_MS after it was set even when it is let go
@@ -220,16 +241,30 @@ function flash(key: Key): void {
     release(key);
 }
 
-onBeforeUnmount(() => {
+/** Lets every key go at once: the look, what is held and the timers. */
+function releaseAll(): void {
     for (const timer of timers.values()) clearTimeout(timer);
     timers.clear();
-});
+    held.clear();
+    pressed.clear();
+}
+
+// A press showing when the pad turns disabled or busy is let go: the pad takes no press then, and
+// a key whose keyup went elsewhere would otherwise keep its look after the pad is enabled again.
+watch(
+    () => props.disabled || busyNow.value,
+    (blocked) => {
+        if (blocked) releaseAll();
+    },
+);
+
+onBeforeUnmount(releaseAll);
 
 // THE VALUE.
 function act(key: Key): void {
     if (props.disabled || busyNow.value) return;
     if (key === 'submit') {
-        if (ready.value && !hasAction.value) emit('submit', value.value);
+        if (ready.value && !hasAction()) emit('submit', value.value);
         return;
     }
     if (key === 'backspace') {
@@ -267,7 +302,7 @@ function onPointerdown(key: Key, event: PointerEvent): void {
 
 // THE ARROWS. The grid as drawn, clamped at its edges.
 function target(key: Key, event: KeyboardEvent): Key | null {
-    const keys = ownKeys.value;
+    const keys = ownKeys();
     const at = KEYS.indexOf(key);
     const row = Math.floor(at / 3);
     const own = (index: number): Key | null => {
@@ -348,14 +383,14 @@ function keyClass(key: Key): string {
 const root = ref<HTMLElement | null>(null);
 
 // HARDWARE KEYS. A claim and a window listener in the bubble phase, so a field's own handlers run
-// first, held while the pad is mounted with `hardwareKeys` on.
+// first, held while the pad can act on a key (below).
 function onWindowKeydown(event: KeyboardEvent): void {
     const pad = root.value;
     if (pad === null || props.disabled || busyNow.value) return;
     const taken = keypadKeyOf(event, pad);
     if (taken === null) return;
     if (taken.kind === 'submit') {
-        if (hasAction.value || !ready.value) return;
+        if (hasAction() || !ready.value) return;
         event.preventDefault();
         flash('submit');
         emit('submit', value.value);
@@ -392,20 +427,37 @@ function giveKeysBack(): void {
     releaseClaim = null;
 }
 
-onMounted(() => {
-    if (props.hardwareKeys) takeKeys();
-});
-watch(
-    () => props.hardwareKeys,
-    (on) => (on ? takeKeys() : giveKeysBack()),
+// The claim is held only while the pad can act on a key: mounted with `hardwareKeys` on, enabled,
+// not busy, and not in a `<KeepAlive>` cache. A pad that leaves any of those gives the keys back
+// to the pad claimed before it, and claims them again, on top, when it returns.
+const mounted = ref(false);
+const active = ref(true);
+const wantsKeys = computed(
+    () => mounted.value && active.value && props.hardwareKeys && !props.disabled && !busyNow.value,
 );
-onBeforeUnmount(giveKeysBack);
+
+onMounted(() => {
+    mounted.value = true;
+    if (wantsKeys.value) takeKeys();
+});
+watch(wantsKeys, (on) => (on ? takeKeys() : giveKeysBack()));
+onActivated(() => {
+    active.value = true;
+});
+onDeactivated(() => {
+    active.value = false;
+    giveKeysBack();
+});
+onBeforeUnmount(() => {
+    mounted.value = false;
+    giveKeysBack();
+});
 
 /** Focuses the pad's tab stop. Does nothing while the pad is disabled. */
 function focus(): void {
     if (props.disabled) return;
     root.value
-        ?.querySelector<HTMLElement>(`[data-slot="numeric-keypad-key"][data-key="${stop.value}"]`)
+        ?.querySelector<HTMLElement>(`[data-slot="numeric-keypad-key"][data-key="${stop()}"]`)
         ?.focus();
 }
 
@@ -414,7 +466,7 @@ defineExpose({ focus });
 
 <template>
     <div
-        v-bind="groupAttrs"
+        v-bind="groupAttrs()"
         ref="root"
         role="group"
         dir="ltr"
@@ -424,7 +476,7 @@ defineExpose({ focus });
     >
         <template v-for="key in KEYS" :key="key">
             <div
-                v-if="key === 'submit' && hasAction"
+                v-if="key === 'submit' && hasAction()"
                 data-slot="numeric-keypad-action"
                 :class="NUMERIC_KEYPAD_ACTION"
             >
@@ -453,6 +505,8 @@ defineExpose({ focus });
                 @pointerup="release(key)"
                 @pointercancel="release(key)"
                 @pointerleave="release(key)"
+                @lostpointercapture="release(key)"
+                @blur="release(key)"
                 @keydown="onKeydown(key, $event)"
                 @keyup="onKeyup(key, $event)"
                 @focus="tabStop = key"

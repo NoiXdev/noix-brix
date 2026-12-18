@@ -428,3 +428,95 @@ describe('NumericKeypad, focus()', () => {
         expect([role, dir]).toHaveLength(2);
     });
 });
+
+describe('NumericKeypad, a press whose keyup goes elsewhere', () => {
+    it('lets a key go when it loses the focus, as when submit moves the focus on', async () => {
+        const wrapper = make({ modelValue: '1042' });
+        const ok = key(wrapper, 'submit');
+        ok.element.focus();
+        await ok.trigger('keydown', { key: 'Enter' });
+        expect(ok.attributes('data-pressed')).toBe('');
+        // The caller moves the focus in its submit handler; the keyup lands on the new focus.
+        await ok.trigger('blur');
+        vi.advanceTimersByTime(120);
+        await nextTick();
+        expect(ok.attributes('data-pressed')).toBeUndefined();
+    });
+
+    it('lets a key go when it loses its pointer capture', async () => {
+        const wrapper = make();
+        const seven = key(wrapper, '7');
+        await seven.trigger('pointerdown', { button: 0 });
+        await seven.trigger('lostpointercapture');
+        vi.advanceTimersByTime(120);
+        await nextTick();
+        expect(seven.attributes('data-pressed')).toBeUndefined();
+    });
+
+    it.each(['disabled', 'busy'])(
+        'lets every key go at once when the pad turns %s, and keeps it let go after',
+        async (state) => {
+            const wrapper = make({ modelValue: '1042' });
+            const ok = key(wrapper, 'submit');
+            await ok.trigger('keydown', { key: 'Enter' });
+            expect(ok.attributes('data-pressed')).toBe('');
+            await wrapper.setProps({ [state]: true });
+            expect(ok.attributes('data-pressed')).toBeUndefined();
+            await wrapper.setProps({ [state]: false });
+            vi.advanceTimersByTime(500);
+            await nextTick();
+            expect(ok.attributes('data-pressed')).toBeUndefined();
+        },
+    );
+});
+
+describe('NumericKeypad, what arrives after mount', () => {
+    it('draws an action slot that appears later, and drops OK for it', async () => {
+        const show = ref(false);
+        const wrapper = mount(
+            {
+                render: () =>
+                    h(
+                        NumericKeypad,
+                        { modelValue: '1' },
+                        show.value ? { action: () => h(Button, null, () => 'Start') } : {},
+                    ),
+            },
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        expect(wrapper.find('[data-key="submit"]').exists()).toBe(true);
+        show.value = true;
+        await nextTick();
+        expect(wrapper.find('[data-slot="numeric-keypad-action"]').text()).toBe('Start');
+        expect(wrapper.find('[data-key="submit"]').exists()).toBe(false);
+        show.value = false;
+        await nextTick();
+        expect(wrapper.find('[data-key="submit"]').exists()).toBe(true);
+    });
+
+    it('binds an attribute given after mount, and takes its name over the contract’s', async () => {
+        const named = ref<string | undefined>(undefined);
+        const wrapper = mount(
+            {
+                render: () =>
+                    // Absent at mount, not present and undefined: the usual pad is given none.
+                    h(NumericKeypad, {
+                        modelValue: '',
+                        ...(named.value === undefined
+                            ? {}
+                            : { 'aria-labelledby': named.value, 'data-bench': named.value }),
+                    }),
+            },
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        const group = () => wrapper.get('[data-slot="numeric-keypad"]');
+        expect(group().attributes('aria-label')).toBe('Number pad');
+        named.value = 'pin-label';
+        await nextTick();
+        expect(group().attributes('aria-labelledby')).toBe('pin-label');
+        expect(group().attributes('data-bench')).toBe('pin-label');
+        expect(group().attributes('aria-label')).toBeUndefined();
+    });
+});

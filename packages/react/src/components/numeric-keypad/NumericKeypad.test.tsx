@@ -427,3 +427,41 @@ describe('NumericKeypad, focus()', () => {
         expect([onSubmit, wrong, ref]).toHaveLength(3);
     });
 });
+
+describe('NumericKeypad, a press whose keyup goes elsewhere', () => {
+    it('lets a key go when it loses the focus, as when submit moves the focus on', () => {
+        const { container } = make({ value: '1042' });
+        const ok = key(container, 'submit');
+        act(() => ok.focus());
+        fireEvent.keyDown(ok, { key: 'Enter' });
+        expect(ok.getAttribute('data-pressed')).toBe('');
+        // The caller moves the focus in its submit handler; the keyup lands on the new focus.
+        act(() => ok.blur());
+        act(() => vi.advanceTimersByTime(120));
+        expect(ok.getAttribute('data-pressed')).toBeNull();
+    });
+
+    it('lets a key go when it loses its pointer capture', () => {
+        const { container } = make();
+        const seven = key(container, '7');
+        fireEvent.pointerDown(seven, { button: 0 });
+        fireEvent.lostPointerCapture(seven);
+        act(() => vi.advanceTimersByTime(120));
+        expect(seven.getAttribute('data-pressed')).toBeNull();
+    });
+
+    it.each(['disabled', 'busy'] as const)(
+        'lets every key go at once when the pad turns %s, and keeps it let go after',
+        (state) => {
+            const view = render(<NumericKeypad value="1042" />);
+            const ok = key(view.container, 'submit');
+            fireEvent.keyDown(ok, { key: 'Enter' });
+            expect(ok.getAttribute('data-pressed')).toBe('');
+            view.rerender(<NumericKeypad value="1042" {...{ [state]: true }} />);
+            expect(ok.getAttribute('data-pressed')).toBeNull();
+            view.rerender(<NumericKeypad value="1042" />);
+            act(() => vi.advanceTimersByTime(500));
+            expect(ok.getAttribute('data-pressed')).toBeNull();
+        },
+    );
+});
