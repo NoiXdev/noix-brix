@@ -6679,3 +6679,30 @@ list), and M7's test now models the case it names. What is left:
   table in `matchesAccept` stands in where it is empty or made up), Safari's `click()` on a
   hidden file input, and whether a repeated identical refusal line is announced again (its key
   is `${index}:${message}`, so the node is reused; an older pattern shared with the size refusal).
+
+## Numeric keypad: what no test here can show
+
+`NumericKeypad` was built in both packages without a browser or a touch screen: every suite runs in
+jsdom, which lays nothing out, has no touch, and dispatches keyboard events by hand. What follows is
+held by class names, by the cascade suites that compile the class strings, and by the key suites, and
+has not been seen:
+
+- **The pressed look and `touch-manipulation` on a real touch screen**: that two quick taps on one
+  key give two digits with no double-tap zoom in between, and that the inverted key shows around the
+  finger that hides it.
+- **A USB number pad in a real browser**, with Num Lock on (digits, which the pad takes) and off
+  (`End`, `ArrowDown` and the like, which it leaves alone). Both are read from `event.key`; only
+  the key values were dispatched.
+- **The 120ms flash under reduced motion.** The 2% settle is `motion-safe:` and drops; the colour
+  change stays. Whether 120ms is long enough to be seen on a slow panel is unseen.
+- **Right-to-left.** The grid is drawn left to right in every reading direction (`dir="ltr"` on the
+  group) and the arrows mean what they draw. Whether a reader of a right-to-left locale expects it
+  mirrored is the page's open question and the owner's.
+- **The dark hover's 50% `--input` wash** under a key's digit, which every outline button draws, is
+  no contract entry: 11.51 at worst on the page's figures (noix dark), by hand, not by the gate.
+- **A screen reader exploring the keys by touch** hears each key's digit as its name. The pad's own
+  live region says only the count; it cannot stop a reader from voicing the key under the finger.
+- **A modal that marks neither `aria-modal` nor `aria-hidden`/`inert`** on what it covers (a
+  third-party one) leaves the pad taking keys behind it. So does a brix `Dialog` opened before the
+  pad is put on the page beside it: the dialog hides what was there as it opened, writes no
+  `aria-modal`, and does not hide what arrives later. The suites pin the pad mounted first.

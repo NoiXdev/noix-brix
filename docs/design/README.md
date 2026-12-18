@@ -6820,8 +6820,8 @@ floor in a rejected option**: the leading mark C's faded fill, 2.02 to 2.46 in f
 
 ## Stage 12: numeric keypad (`stage-12-numeric-keypad.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a `NumericKeypad` family in both packages, next to `PinField`, driving one string of
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: numeric keypad, as built" below)**: a `NumericKeypad` family in both packages, next to `PinField`, driving one string of
 digits with `maxLength`, `minLength` and `submit`; keys drawn as the shipped outline button (1A);
 a press that inverts the key, `--background` on `--foreground`, settling 2% smaller (2a); 64px keys
 at the normal size and 72px with a 28px digit at the touch size, the pad 248px wide; backspace at
@@ -6844,7 +6844,8 @@ recorded and not enforced, as on every outline button; the digit names the key. 
 in rejected options**: filled `--muted` keys (1B) at 1.09 to 1.31, and the press as a `--muted`
 fill (2b) at 1.09 or a 10% `--primary` wash (2c) at 1.15.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page:** in "Stage 12: numeric keypad, as built"
+below.
 
 ## Stage 12: rich editor merge fields (`stage-12-rich-editor-merge-fields.html`, 2026-12-18)
 
@@ -7450,3 +7451,75 @@ row's name with the move; the owner may reopen it.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the change
 lands.
+
+## Stage 12: numeric keypad, as built (`stage-12-numeric-keypad.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with all of the page's recommendations, and built in
+both packages on 2026-12-18**: a new family, `numeric-keypad`, with `NumericKeypad` in the barrel of
+both packages; twelve native buttons in the phone layout (1 2 3 on top, backspace, 0 and OK at the
+foot) drawn from the shipped outline and default button recipes under a slot of the family's own
+(1A); the press inverts the key, `--background` on `--foreground`, and settles 2% smaller, for as
+long as it is held and at least 120ms (2a); 64px keys at the normal size and 72px with a 28px digit
+at the touch size (3b); backspace with no repeat, clearing left to the hardware Delete key and the
+caller (4a); one tab stop with arrows that clamp at the grid's edges (5a); hardware keys heard on the
+window while the pad is mounted, through one core function, `keypadKeyOf`, and `hardwareKeys` to
+turn it off (6a); OK `aria-disabled` with a reason below `minLength`, and the `action` slot in OK's
+place (7a); a polite "Digits entered: {count}" after each change, never the digit (8b); and the
+choose-and-repeat flow as a composition on the playground page and the docs page (9a).
+
+**The contract entries the family added** (K6), in house order, all of them the gate's own figures
+and the page's to the digit: one pair, the hundred-and-seventh of `pairs`, a digit on its key inside
+a dialog, `--foreground` on the key's ground over `--popover` (transparent in light, a 30% `--input`
+wash in dark), 19.79 15.24 17.80 12.67 17.39 12.75, enforced at 4.5:1; and three indicators, the
+hundredth to the hundred-and-second, a pressed key's shape, `--foreground` against the page (19.80
+18.96 17.80 15.29 17.39 15.95), a card and a popover (19.80 17.16 17.80 14.11 17.39 14.59 on both),
+enforced at 3:1. Every other pairing the page lists was an entry already and names the family as a
+site. Nothing new is under its floor.
+
+**What the shipped family does differently from the page** (`NumericKeypad`, both packages):
+
+- **The minimum label reads "Minimum number of digits: {min}"**, where the page writes "Enter at
+  least {min} digits": the label contract has no plural forms, so a count label is worded the same
+  for every number.
+- **The modal rule reads what the dialogs write.** The page leaves a key alone when the pad is
+  outside an open `[aria-modal="true"]`. The brix `Dialog` writes no `aria-modal` in either package;
+  it hides the rest of the page with `aria-hidden="true"` as it opens. So a key is also left alone
+  when the pad is inside an `aria-hidden="true"` or `inert` element, and the blocking screen's
+  overlay, which writes `aria-modal`, is read as the page says. A pad put on the page beside a dialog
+  after the dialog opened is not hidden by it, and still takes the keys (`docs/residuals.md`).
+- **Busy OK says nothing extra.** The page gives the busy OK "the Spinner's hidden word"; the shipped
+  `Spinner` drawn alone is `aria-hidden` and has none. OK keeps its name and carries `aria-busy`, as
+  the group does.
+- **OK's reason is a description with no tooltip.** The page draws none, and a tooltip opens on hover
+  and keyboard focus, never on a tap. The reason is a hidden element inside OK that OK's
+  `aria-describedby` names; the caller's visible copy says it for sight.
+- **The React `onSubmit` is the family's.** The page omits the element's `onSubmit` from the
+  pass-through type in both packages. The Vue pass-through type has no `onSubmit`, so the `submit`
+  emit collides with nothing there; in React the div's form event is omitted and replaced by
+  `onSubmit(value: string)`.
+- **The pad is as wide as its keys until a caller widens it.** "Takes the width it is given" is
+  drawn as a 216px pad (248px at the touch size) that a class such as `w-80` or `w-full` widens; the
+  group is `grid w-fit`, and the keys share what it is given.
+- **The pressed look is restated under `dark:` and `hover:`.** The outline variant's dark fill and
+  edge and its hover fill and ink are rules of the same reach on the same element, so the pressed
+  fill, edge and ink are restated one variant deeper; the suite that compiles the class strings
+  resolves the pressed key to the inverted look in both modes, under the pointer or not, in either
+  rule order. The fill is restated under `dark:hover:` as well: without it, a pressed key under the
+  pointer in dark meets the outline's dark hover wash at the same reach as the two one-variant
+  restatements, and wins only because the wash is emitted between them. The suite takes those two
+  away and holds the pressed fill to win alone.
+- **A busy pad keeps its arrows.** A busy key refuses a click, a middle click, Enter, Space and the
+  pointer going down, but not ArrowUp and ArrowDown, which the button's busy guard also refuses: the
+  pad's arrows move between its keys and start nothing.
+- **A third indicator for the pressed shape.** The page adds two indicator entries for it, against
+  the page and a card. A pad inside a dialog draws the same pressed key on `--popover`, the ground
+  the page's new pair names for the digit, so the shape is held there too, as the hundred-and-second
+  of `indicators`.
+- **The pad switched on last takes the keys, as well as the one mounted last.** A pad whose
+  `hardwareKeys` turns off gives them back to the pad claimed before it, and claims them again when
+  it turns back on, so it is then the last claim.
+- **The tab stop follows a pointer press**, set as the pointer goes down and as the key takes the
+  focus, and is never forced onto a key that did not take it.
+- **The choose-and-repeat flow's match line is the page's look restated** (`--success-on-wash` with
+  the tick, the PIN field's `CONFIRM_MATCH` string) in the playground's own markup, because the PIN
+  field's string is private to that family. Its "Start over" link is the caller's and is not drawn.
