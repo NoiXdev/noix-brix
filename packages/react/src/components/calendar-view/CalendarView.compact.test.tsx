@@ -1,6 +1,8 @@
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { colourToneClasses, customToneClasses } from '../badge';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import type { CalendarEvent, CalendarRange } from './calendarEvent';
 
@@ -207,6 +209,23 @@ describe('CalendarView, compact', () => {
         expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-03');
     });
 
+    it('makes the chosen day the stop again after a week turn', () => {
+        draw({}, '2026-12-09');
+        act(() => stripDay('2026-12-09').focus());
+        fireEvent.keyDown(stripDay('2026-12-09'), { key: 'ArrowRight' });
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-10');
+        expect(stripDay('2026-12-10').getAttribute('tabindex')).toBe('0');
+        fireEvent.keyDown(stripDay('2026-12-10'), { key: 'PageDown' });
+        fireEvent.keyDown(stripDay('2026-12-16'), { key: 'PageUp' });
+        // The arrows left the 10th focused in this week; the chosen 9th takes the stop back.
+        expect(pressedDay()).toBe('2026-12-09');
+        const stops = [
+            ...document.querySelectorAll('[data-slot="calendar-view-strip-day"][tabindex="0"]'),
+        ];
+        expect(stops.map((d) => d.getAttribute('data-day'))).toEqual(['2026-12-09']);
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-09');
+    });
+
     it('goes to today with Today', () => {
         const { onDateChange } = draw({}, '2026-12-17');
         fireEvent.click(button('Today'));
@@ -302,6 +321,37 @@ describe('CalendarView, compact', () => {
         expect(day.getAttribute('aria-label')).toMatch(/, events: 5$/);
     });
 
+    it("draws a colour tone's and a pair's dot in the strip and in a compact row", () => {
+        const green = toneFromColour('#00c737', { grounds: toneGrounds() });
+        const toned: CalendarEvent[] = events.map((event) =>
+            event.id === 'service'
+                ? { ...event, tone: { colour: '#00c737' } }
+                : event.id === 'wheel'
+                  ? { ...event, tone: { wash: '--rental', ink: '--rental-on-wash' } }
+                  : event,
+        );
+        draw({ events: toned }, '2026-12-09');
+        const dots = stripDay('2026-12-09').querySelectorAll<HTMLElement>(
+            '[data-slot="calendar-view-strip-dot"]',
+        );
+        for (const cls of colourToneClasses.dot.split(' '))
+            expect(dots[0]!.classList).toContain(cls);
+        expect(dots[0]!.style.getPropertyValue('--brix-tone-mark')).toBe(green.light.mark);
+        expect(dots[0]!.style.getPropertyValue('--brix-tone-mark-dark')).toBe(green.dark.mark);
+        for (const cls of customToneClasses.dot.split(' '))
+            expect(dots[1]!.classList).toContain(cls);
+        expect(dots[1]!.style.getPropertyValue('--brix-tone-wash')).toBe('var(--rental)');
+        const [service, wheel] = rows();
+        expect(service!.getAttribute('data-tone')).toBe('colour');
+        expect(wheel!.getAttribute('data-tone')).toBe('custom');
+        expect(service!.querySelector('span')!.style.getPropertyValue('--brix-tone-mark')).toBe(
+            green.light.mark,
+        );
+        expect(wheel!.querySelector('span')!.style.getPropertyValue('--brix-tone-wash')).toBe(
+            'var(--rental)',
+        );
+    });
+
     it("draws the status slot in a compact row and opens the caller's own event", () => {
         const onEventOpen = vi.fn();
         draw({ onEventOpen, eventStatus: ({ event }) => <i>{event.status}</i> }, '2026-12-09');
@@ -338,6 +388,50 @@ describe('CalendarView, compact', () => {
         act(() => outside.focus());
         layoutTo('full');
         expect(document.activeElement).toBe(outside);
+    });
+
+    it('says nothing when the layout crosses, after mount or later', () => {
+        const screen = viewport(true);
+        const { layoutTo } = draw({ layout: 'auto' });
+        expect(layout()).toBe('full');
+        screen.set(false);
+        expect(layout()).toBe('compact');
+        expect(status()).toBe('');
+        screen.set(true);
+        expect(layout()).toBe('full');
+        expect(status()).toBe('');
+        layoutTo('compact');
+        expect(status()).toBe('');
+    });
+
+    it('moves focus from the view switch to the chosen day when the layout turns compact', () => {
+        const { layoutTo } = draw({ layout: 'full' }, '2026-12-09');
+        act(() =>
+            document
+                .querySelector<HTMLElement>('[data-testid="calendar-view-switch-month"]')!
+                .focus(),
+        );
+        layoutTo('compact');
+        expect(document.activeElement?.getAttribute('data-slot')).toBe('calendar-view-strip-day');
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-09');
+    });
+
+    it('clears its pending blur check when it unmounts', () => {
+        vi.useFakeTimers();
+        try {
+            const { view } = draw({}, '2026-12-09');
+            const day = stripDay('2026-12-09');
+            act(() => day.focus());
+            const before = vi.getTimerCount();
+            act(() => day.blur());
+            const armed = vi.getTimerCount();
+            expect(armed).toBeGreaterThan(before);
+            view.unmount();
+            // The view's own check is the one timer its unmount takes away.
+            expect(vi.getTimerCount()).toBe(armed - 1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("draws event-content in a compact row's title, with kind day", () => {

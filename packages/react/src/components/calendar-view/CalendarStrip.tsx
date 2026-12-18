@@ -46,15 +46,22 @@ export function CalendarStrip({
     onPage: (n: -1 | 1) => void;
 }) {
     const root = useRef<HTMLDivElement>(null);
-    // The day the arrows last focused; the chosen day takes the stop back after a choice or a turn.
+    const first = days[0]?.day;
+    // The day the arrows last focused. Any week turn forgets it, a turn back to the same week
+    // included, so the chosen day takes the stop back after a choice or a turn (set during render,
+    // so the reset needs no effect).
     const [focused, setFocused] = useState<string | null>(null);
+    const [focusedWeek, setFocusedWeek] = useState(first);
+    if (focusedWeek !== first) {
+        setFocusedWeek(first);
+        setFocused(null);
+    }
     const stop =
-        focused !== null && days.some((d) => d.day === focused)
+        focusedWeek === first && focused !== null && days.some((d) => d.day === focused)
             ? focused
             : (days.find((d) => d.chosen)?.day ?? days[0]?.day);
 
     // A new week: focus inside the strip follows the chosen day there.
-    const first = days[0]?.day;
     useEffect(() => {
         const holder = document.activeElement;
         if (!holder || !root.current?.contains(holder)) return;

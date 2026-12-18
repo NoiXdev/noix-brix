@@ -748,16 +748,24 @@ export function CalendarView({
     }, [view, compact, shownRange.start, shownRange.end]);
 
     const shownTitle = useRef<string | null>(null);
+    const saidCompact = useRef(compact);
     useEffect(() => {
         const first = shownTitle.current === null;
         const changed = shownTitle.current !== announced;
+        // A crossing between the presentations changes what is said of the range (the week or the
+        // view's title) without the reader asking for anything, so it says nothing.
+        const crossed = saidCompact.current !== compact;
         shownTitle.current = announced;
+        saidCompact.current = compact;
         // A request is said once the title it asks for is drawn, however late the parent answers.
-        if ((!first && changed) || (awaited.current !== null && announced === awaited.current)) {
+        if (
+            (!first && changed && !crossed) ||
+            (awaited.current !== null && announced === awaited.current)
+        ) {
             awaited.current = null;
             say(announced);
         }
-    }, [announced, sayAgain, say]);
+    }, [announced, compact, sayAgain, say]);
 
     // --- the active day --------------------------------------------------------------------------
     const inRange = (day: string) => day >= range.start && day <= range.end;
@@ -1052,8 +1060,8 @@ export function CalendarView({
         'h1'
     >;
 
-    // Crossing between compact and full keeps the reader's place. Focus is tracked on the inner
-    // containers (never the root, where a consumer's handlers land): whether it is inside the
+    // Crossing between compact and full keeps the reader's place. Focus is tracked on the toolbar
+    // and the inner containers (never the root, where a consumer's handlers land): whether it is inside the
     // view, and on which event. Focus that was inside and is no longer on the page goes to the
     // same event, when the new presentation draws it, or to the active day.
     const place = useRef<{ inside: boolean; event: string | null; root: HTMLElement | null }>({
@@ -1071,6 +1079,8 @@ export function CalendarView({
             root: event.currentTarget.closest<HTMLElement>('[data-slot="calendar-view"]'),
         };
     };
+    const blurCheck = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(blurCheck.current), []);
     const trackBlur = (event: FocusEvent<HTMLElement>) => {
         const root = place.current.root;
         const next = event.relatedTarget as Node | null;
@@ -1079,8 +1089,10 @@ export function CalendarView({
             return;
         }
         // No next element: the reader left the page's controls, or the element was taken out of
-        // the page by a crossing, which refocuses before this check runs.
-        setTimeout(() => {
+        // the page by a crossing, which refocuses before this check runs. The check is cleared
+        // when the view unmounts.
+        clearTimeout(blurCheck.current);
+        blurCheck.current = setTimeout(() => {
             const holder = document.activeElement;
             if (!holder || !root?.contains(holder)) place.current.inside = false;
         }, 0);
@@ -1119,7 +1131,12 @@ export function CalendarView({
             data-layout={compact ? 'compact' : 'full'}
             className={cn(CALENDAR_ROOT, className)}
         >
-            <div data-slot="calendar-view-toolbar" className={CALENDAR_TOOLBAR}>
+            <div
+                data-slot="calendar-view-toolbar"
+                className={CALENDAR_TOOLBAR}
+                onFocus={trackFocus}
+                onBlur={trackBlur}
+            >
                 <Button type="button" variant="outline" size="sm" onClick={goToday}>
                     {labels.calendarViewTodayLabel}
                 </Button>

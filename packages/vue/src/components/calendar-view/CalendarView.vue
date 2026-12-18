@@ -474,7 +474,10 @@ function announceSoon(nextView: CalendarViewName, nextDate: string): void {
     });
 }
 
-watch(announced, (next) => {
+// A crossing between the presentations changes what is said of the range (the week or the view's
+// title) without the reader asking for anything, so it says nothing.
+watch([announced, compact], ([next, isCompact], [, wasCompact]) => {
+    if (isCompact !== wasCompact) return;
     awaited = null;
     say(next);
 });

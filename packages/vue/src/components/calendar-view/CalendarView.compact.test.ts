@@ -1,6 +1,8 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 import { h, nextTick } from 'vue';
+import { colourToneClasses, customToneClasses } from '../badge';
 import CalendarView from './CalendarView.vue';
 import type { CalendarEvent } from './calendarEvent';
 
@@ -192,6 +194,25 @@ describe('CalendarView, compact', () => {
         expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-03');
     });
 
+    it('makes the chosen day the stop again after a week turn', async () => {
+        const w = draw({ date: '2026-12-09' });
+        (stripDay(w, '2026-12-09').element as HTMLElement).focus();
+        await stripDay(w, '2026-12-09').trigger('keydown', { key: 'ArrowRight' });
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-10');
+        expect(stripDay(w, '2026-12-10').attributes('tabindex')).toBe('0');
+        await stripDay(w, '2026-12-10').trigger('keydown', { key: 'PageDown' });
+        await follow(w);
+        await stripDay(w, '2026-12-16').trigger('keydown', { key: 'PageUp' });
+        await follow(w);
+        // The arrows left the 10th focused in this week; the chosen 9th takes the stop back.
+        expect(pressedDay(w)).toBe('2026-12-09');
+        const stops = w
+            .findAll('[data-slot="calendar-view-strip-day"]')
+            .filter((d) => d.attributes('tabindex') === '0');
+        expect(stops.map((d) => d.attributes('data-day'))).toEqual(['2026-12-09']);
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-09');
+    });
+
     it('goes to today with Today', async () => {
         const w = draw({ date: '2026-12-17' });
         await button(w, 'Today').trigger('click');
@@ -285,6 +306,36 @@ describe('CalendarView, compact', () => {
         expect(day.attributes('aria-label')).toMatch(/, events: 5$/);
     });
 
+    it("draws a colour tone's and a pair's dot in the strip and in a compact row", () => {
+        const green = toneFromColour('#00c737', { grounds: toneGrounds() });
+        const toned = events.map((event) =>
+            event.id === 'service'
+                ? { ...event, tone: { colour: '#00c737' } }
+                : event.id === 'wheel'
+                  ? { ...event, tone: { wash: '--rental', ink: '--rental-on-wash' } }
+                  : event,
+        );
+        const w = draw({ events: toned, date: '2026-12-09' });
+        const dots = stripDay(w, '2026-12-09').findAll('[data-slot="calendar-view-strip-dot"]');
+        const style = (el: Element) => (el as HTMLElement).style;
+        for (const cls of colourToneClasses.dot.split(' '))
+            expect(dots[0]!.classes()).toContain(cls);
+        expect(style(dots[0]!.element).getPropertyValue('--brix-tone-mark')).toBe(green.light.mark);
+        expect(style(dots[0]!.element).getPropertyValue('--brix-tone-mark-dark')).toBe(
+            green.dark.mark,
+        );
+        for (const cls of customToneClasses.dot.split(' '))
+            expect(dots[1]!.classes()).toContain(cls);
+        expect(style(dots[1]!.element).getPropertyValue('--brix-tone-wash')).toBe('var(--rental)');
+        const [service, wheel] = rows(w);
+        expect(service!.attributes('data-tone')).toBe('colour');
+        expect(wheel!.attributes('data-tone')).toBe('custom');
+        const serviceDot = service!.element.querySelector('span')!;
+        expect(style(serviceDot).getPropertyValue('--brix-tone-mark')).toBe(green.light.mark);
+        const wheelDot = wheel!.element.querySelector('span')!;
+        expect(style(wheelDot).getPropertyValue('--brix-tone-wash')).toBe('var(--rental)');
+    });
+
     it("draws the status slot in a compact row and opens the caller's own event", async () => {
         const w = draw(
             { date: '2026-12-09' },
@@ -324,6 +375,31 @@ describe('CalendarView, compact', () => {
         await w.setProps({ layout: 'full' });
         await settle();
         expect(document.activeElement).toBe(outside);
+    });
+
+    it('says nothing when the layout crosses, after mount or later', async () => {
+        const status = (w: VueWrapper) => w.get('[data-slot="calendar-view-status"]').text();
+        const screen = viewport(false);
+        const w = draw({ layout: undefined });
+        await settle();
+        expect(layout(w)).toBe('compact');
+        expect(status(w)).toBe('');
+        screen.set(true);
+        await settle();
+        expect(layout(w)).toBe('full');
+        expect(status(w)).toBe('');
+        await w.setProps({ layout: 'compact' });
+        await settle();
+        expect(status(w)).toBe('');
+    });
+
+    it('moves focus from the view switch to the chosen day when the layout turns compact', async () => {
+        const w = draw({ date: '2026-12-09', layout: 'full' });
+        (w.get('[data-testid="calendar-view-switch-month"]').element as HTMLElement).focus();
+        await w.setProps({ layout: 'compact' });
+        await settle();
+        expect(document.activeElement?.getAttribute('data-slot')).toBe('calendar-view-strip-day');
+        expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-09');
     });
 
     it("draws event-content in a compact row's title, with kind day", () => {
