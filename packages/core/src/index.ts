@@ -12,6 +12,7 @@ export * from './cron';
 export * from './cropVariant';
 export * from './dataTable';
 export * from './dateInput';
+export * from './dragItems';
 export * from './duration';
 export * from './fileType';
 export * from './dialogFocus';

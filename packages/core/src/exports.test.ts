@@ -174,6 +174,28 @@ describe('package exports', () => {
         expect(typeof barrel.dragCopyOf).toBe('function');
     });
 
+    it('offers the native drag payload and its readers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(barrel.DRAG_ITEMS_TYPE).toBe('application/x-brix-items+json');
+        expect(barrel.DRAG_WATCHDOG_MS).toBe(1000);
+        for (const name of [
+            'writeDragItems',
+            'dragHasItems',
+            'dragHasFiles',
+            'readDragItems',
+            'dragItemCount',
+            'claimDrop',
+            'claimedDrop',
+            'dragRefusesAll',
+            'trackDragPresence',
+            'readDroppedFiles',
+            'matchesAccept',
+            'pickFiles',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+    });
+
     it('offers the reorder helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.moveItem).toBe('function');

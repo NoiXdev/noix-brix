@@ -2243,6 +2243,113 @@
         ]
       },
       {
+        "id": "drag-items",
+        "title": "Drag items",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "claimDrop",
+            "kind": "function",
+            "signature": "(event: DragEvent, name: string) => void",
+            "value": null,
+            "description": "Says that an inner target takes this drag, under the name an outer target may print (\"Drop to upload into …\"). It does not stop the event: an outer target reads the claim as the event bubbles past it, and stands back."
+          },
+          {
+            "name": "claimedDrop",
+            "kind": "function",
+            "signature": "(event: DragEvent) => { name: string; } | null",
+            "value": null,
+            "description": "The claim an inner target made on this event, or `null`."
+          },
+          {
+            "name": "DRAG_ITEMS_TYPE",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'application/x-brix-items+json'",
+            "description": "The type brix items travel under. Lower case, because engines lower-case types."
+          },
+          {
+            "name": "DRAG_WATCHDOG_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1000",
+            "description": "How long a target waits for the next dragover before it assumes the drag is gone. Engines raise a dragover every 350 ± 200 ms while the pointer rests, so 1000 ms outlasts the slowest of them."
+          },
+          {
+            "name": "dragHasFiles",
+            "kind": "function",
+            "signature": "(event: DragEvent) => boolean",
+            "value": null,
+            "description": "Whether a drag carries files and no brix items: files from the operating system."
+          },
+          {
+            "name": "dragHasItems",
+            "kind": "function",
+            "signature": "(event: DragEvent) => boolean",
+            "value": null,
+            "description": "Whether a drag carries brix items, read from its types alone, so on any drag event."
+          },
+          {
+            "name": "dragItemCount",
+            "kind": "function",
+            "signature": "(event: DragEvent) => number | null",
+            "value": null,
+            "description": "How many brix items a drag carries, by `readDragItems`'s rule, or `null`."
+          },
+          {
+            "name": "dragRefusesAll",
+            "kind": "function",
+            "signature": "(event: DragEvent, accept: string) => boolean",
+            "value": null,
+            "description": "Whether a drag can already be refused while it hovers, before the drop: every item is a file with a type, `accept` names no extension (a hover cannot read names), and no item's type matches a type token. A folder has no type, so a drag holding one is never refused here. `false` with an empty `accept`."
+          },
+          {
+            "name": "matchesAccept",
+            "kind": "function",
+            "signature": "(file: Pick<File, \"name\" | \"type\">, accept: string) => boolean",
+            "value": null,
+            "description": "Whether a file is one `accept` names, in the `<input accept>` syntax: comma-separated tokens, case-insensitive; `.ext` matches the end of the name, `type/*` the type's family and a full type exactly. A file with no type matches by its extension only. An empty `accept` takes every file."
+          },
+          {
+            "name": "pickFiles",
+            "kind": "function",
+            "signature": "(options?: { accept?: string; multiple?: boolean; folder?: boolean; }) => Promise<DroppedFiles>",
+            "value": null,
+            "description": "Opens the system's file picker and gives what was picked in the shape `readDroppedFiles` gives, so a caller's button and a drop take one path: each file's path is its relative path in a picked folder, else its name. `accept` and `multiple` are the input's; `folder` picks a folder. Call it inside a user gesture (a click), or the engine opens nothing. It resolves empty on `cancel`, and may never settle in an engine that raises no `cancel` event."
+          },
+          {
+            "name": "readDragItems",
+            "kind": "function",
+            "signature": "(event: DragEvent) => DragItems | null",
+            "value": null,
+            "description": "The brix items a drag carries, or `null`. On `drop` it parses the data and checks its shape; on any other event, where engines hide the data, it is the in-page record when the drag carries the brix type, and `null` for a drag that started in another window."
+          },
+          {
+            "name": "readDroppedFiles",
+            "kind": "function",
+            "signature": "(event: DragEvent, options?: { folders?: boolean; onProgress?: (filesRead: number) => void; }) => Promise<DroppedFiles>",
+            "value": null,
+            "description": "The files and folders of a drop. It takes every entry of the transfer before its first `await`, as an engine empties the list once the drop handler returns, then walks each folder through every batch its reader gives. Each path is `/`-separated with the dropped folder's name first; `folders` lists every folder walked. With `folders: false` a dropped folder is not read and goes to `unwalked`; a file or a folder that cannot be read goes to `unreadable` and the walk goes on. `onProgress` hears the running count of files read, after each one. Where the engine gives no entries it reads the transfer's files, each path its name. It never rejects."
+          },
+          {
+            "name": "trackDragPresence",
+            "kind": "function",
+            "signature": "(onGone: () => void, options?: { watchdogMs?: number; }) => DragPresence",
+            "value": null,
+            "description": "A target's presence count: `enter` on `dragenter`, `over` on `dragover`, `leave` on `dragleave`, and `onGone` once the last level is left, so crossing a child never ends the drag. A watchdog started on `enter` and `over` calls `onGone` when no dragover came for `watchdogMs` (default `DRAG_WATCHDOG_MS`), for an engine that loses a `dragleave`. It never reads `relatedTarget`."
+          },
+          {
+            "name": "writeDragItems",
+            "kind": "function",
+            "signature": "(event: DragEvent, payload: DragItems, options?: { preview?: Element; offset?: { x: number; y: number; }; text?: boolean; clear?: boolean; }) => void",
+            "value": null,
+            "description": "Writes a brix payload onto a starting drag: its JSON under `DRAG_ITEMS_TYPE`, a line of text per item (unless `text: false`), the move effect and, given a `preview`, the drag image, offset 8px in and half its height down unless `offset` says otherwise. It clears earlier data first unless `clear: false`. It also keeps the payload as the in-page record, which a target in this window reads before the drop, and arms one-time listeners on the document that clear it on `dragend`, `drop` or the first `pointermove`. Does nothing without a `dataTransfer`; throws a `TypeError` on an empty list of items."
+          }
+        ],
+        "types": ["DraggedItem", "DragItems", "DragPresence", "DroppedFile", "DroppedFiles"]
+      },
+      {
         "id": "duration",
         "title": "Duration",
         "family": null,
