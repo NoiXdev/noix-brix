@@ -728,6 +728,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
   `interactive={false}` draws the same boxes as a readout, and `masked` hides the digits.
+- `NumericKeypad`: an on-screen number pad, ten digits, backspace and OK. `value`, `defaultValue`
+  and `onValueChange` hold the digits as a string; `maxLength` refuses a longer value, and OK
+  calls `onSubmit` once the value reaches `minLength`. `action` puts your own control in OK's
+  cell. `busy` refuses every press and keeps the keys at full strength; `disabled` fades them.
+  While the pad is mounted it also takes digits, Backspace, Delete and Enter from a hardware
+  keyboard, unless `hardwareKeys={false}`. The pad is one tab stop, and the arrows move on it.
 - `DurationField`: a text field for hours and minutes. `value` is whole minutes or `null`, with
   `defaultValue` and `onValueChange`. It reads `1:30`, `1,5`, `1.5`, `90m` and `1h 30m` and writes
   `h:mm` on blur and on Enter; `min`, `max` and `step` are minutes, and a rounding by `step` is
