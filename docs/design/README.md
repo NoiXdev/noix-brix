@@ -6719,8 +6719,8 @@ ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. O
 
 ## Stage 12: meter (`stage-12-meter.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `meter`, with `Meter` and `MeterList` in both packages, restating the
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: meter, as built" below)**: a new family, `meter`, with `Meter` and `MeterList` in both packages, restating the
 segmented bar's head, value and share strings and calling core's share helpers; a `div` track with
 `role="meter"`, named by its label, the readout as `aria-valuetext`; `tone` with a `role` escape
 hatch, the series roles reachable through `role` and documented with their figures; the leading
@@ -6990,7 +6990,7 @@ system's own file picture by the pointer.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the families land.
 
-## Stage 12: meter (`stage-12-meter.html`, 2026-12-18)
+## Stage 12: meter, as built (`stage-12-meter.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
 built in both packages on 2026-12-18**: a new family, `meter`, with `Meter` and `MeterList` (a),
