@@ -705,10 +705,11 @@ async function loadRuntime(): Promise<void> {
     build(added);
 }
 
-// Whether the caret is in a code block, where no chip goes: the Field menu is disabled there.
+// Whether the selection sits in code, where no chip goes: the Field menu is disabled there.
 const caretInCode = computed(() => {
     void transactions.value;
-    return editor.value?.state.selection.$from.parent.type.spec.code === true;
+    const current = editor.value;
+    return current !== undefined && selectionInCode(current);
 });
 
 const active = computed(() => {
@@ -864,6 +865,21 @@ onBeforeUnmount(() => {
     editor.value = undefined;
 });
 
+/**
+ * Whether the selection sits in code, where no chip goes (decision 9): a code block, or a code mark
+ * on the text at the caret or among the marks the next character would take.
+ */
+function selectionInCode(editor: Editor): boolean {
+    const { selection, storedMarks } = editor.state;
+    const coded = (marks: readonly { type: { spec: { code?: boolean } } }[] | null) =>
+        marks?.some((mark) => mark.type.spec.code === true) === true;
+    return (
+        selection.$from.parent.type.spec.code === true ||
+        coded(storedMarks) ||
+        coded(selection.$from.marks())
+    );
+}
+
 /** The running editor, or nothing before it is built and once it is destroyed. */
 function running(): Editor | undefined {
     const current = editor.value;
@@ -941,7 +957,7 @@ function insertFiles(files: readonly File[]): void {
  * the editor and announces it, as the menu does; a token the list does not hold is inserted as an
  * unknown chip. Returns whether it inserted the chip. Refuses, and returns `false`, for a token of
  * the wrong shape, without `mergeFields`, before its run time has arrived, while the editor is not
- * editable, while the caret is in a code block, and before it is built or once destroyed.
+ * editable, while the selection sits in code, and before it is built or once destroyed.
  */
 function insertMergeField(token: string): boolean {
     const current = running();
@@ -950,7 +966,7 @@ function insertMergeField(token: string): boolean {
         current === undefined ||
         !current.isEditable ||
         current.schema.nodes.mergeField === undefined ||
-        current.state.selection.$from.parent.type.spec.code === true ||
+        selectionInCode(current) ||
         !isMergeFieldToken(token)
     ) {
         return false;

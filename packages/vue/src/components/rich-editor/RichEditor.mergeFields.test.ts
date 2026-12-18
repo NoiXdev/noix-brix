@@ -386,6 +386,40 @@ describe('RichEditor merge fields', () => {
         expect(insert('1a')).toBe(false);
     });
 
+    it('refuses insertMergeField in inline code and disables the Field menu there', async () => {
+        const wrapper = await mountFields({ modelValue: '<p>Pay <code>abcd</code> x</p>' });
+        const editor = editorOf(wrapper);
+        const insert = (wrapper.vm as unknown as { insertMergeField(token: string): boolean })
+            .insertMergeField;
+        const trigger = () => wrapper.get('[data-testid="rich-editor-fields"]');
+        // Between "ab" and "cd" inside the code span.
+        editor.commands.setTextSelection(7);
+        await settle();
+        const before = editor.getHTML();
+        expect(trigger().attributes('disabled')).toBeDefined();
+        expect(insert('total')).toBe(false);
+        expect(editor.getHTML()).toBe(before);
+
+        // An empty caret whose next character would take the code mark.
+        editor.commands.setTextSelection(2);
+        editor.commands.setMark('code');
+        await settle();
+        expect(editor.state.storedMarks?.map((mark) => mark.type.name)).toEqual(['code']);
+        expect(trigger().attributes('disabled')).toBeDefined();
+        expect(insert('total')).toBe(false);
+        expect(editor.getHTML()).toBe(before);
+    });
+
+    it('leaves a token pasted into inline code as text', async () => {
+        const wrapper = await mountFields({ modelValue: '<p>Pay <code>abcd</code> x</p>' });
+        const editor = editorOf(wrapper);
+        editor.commands.setTextSelection(7);
+        editor.view.pasteText('{{total}}', new Event('paste') as ClipboardEvent);
+        await settle();
+        expect(chips(editor)).toHaveLength(0);
+        expect(editor.getHTML()).toBe('<p>Pay <code>ab{{total}}cd</code> x</p>');
+    });
+
     it('disables the Field menu for an empty list', async () => {
         const wrapper = await mountFields({}, { fields: [], trigger: false });
         expect(

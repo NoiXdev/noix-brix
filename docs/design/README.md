@@ -8053,9 +8053,9 @@ existing entries name the new sites. Both playgrounds' rich editor and prose pag
   `aria-haspopup="menu"`, until its module arrives by `import()`. An `import()` that fails leaves
   the button disabled, is named once on the console and is not asked for again.
 - **`insertMergeField` returns whether it inserted the chip**, and refuses (`false`) where its
-  other refusals do and while the caret is in a code block; the Field menu is disabled there and
-  for an empty field list. In inline code it still inserts, and the chip splits the code span
-  (`docs/residuals.md`).
+  other refusals do and while the selection sits in code: a code block, or a code mark at the caret
+  or among its stored marks (decision 9). The Field menu is disabled there and for an empty field
+  list. The typed trigger and the typed and pasted rules refuse the same places.
 - **A chip's arrow keys follow the reading direction**: under right to left, ArrowLeft steps
   forward over the chip, as each arrow moves to its own side of the screen.
 - **`Prose` takes back only the chips it made**: they are held in a module-level `WeakSet`, and

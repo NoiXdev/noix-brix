@@ -6961,10 +6961,6 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **A focus that a toolbar menu row's `run` moves** is noted on `focusin` while `run` runs and given
   back as the menu closes, because the open menu holds the focus inside itself. A `run` that moves
   the focus later, after a `setTimeout` say, sees the text focused first.
-- **A chip inserted in inline code splits the code span.** The typed trigger and the input rule
-  refuse inline code, as they refuse a code block, but `insertMergeField` and the Field menu
-  refuse only a code block: in inline code the chip goes in between two code spans, and it reads
-  back as a chip. Whether they should refuse inline code too is the owner's.
 - **The arrows' reading direction was read in jsdom only**, from a `dir` attribute, since jsdom
   computes no `direction`. A browser's computed `direction` under a right-to-left page has not
   been seen to swap them.

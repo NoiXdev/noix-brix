@@ -39,7 +39,7 @@ export function RichEditorFieldMenu({
 }: {
     /** The running editor, or nothing before it is built and while it is read-only. */
     editor: Editor | null;
-    /** Whether the caret is in a code block, where no chip goes: the button is disabled there. */
+    /** Whether the selection sits in code, where no chip goes: the button is disabled there. */
     inCode: boolean;
     /** The fields, read live, less those whose token could not be read back. */
     fields: readonly MergeField[];

@@ -89,8 +89,8 @@ interface RichEditorHandle {
      * focuses the editor and announces it, as the menu does; a token the list does not hold is
      * inserted as an unknown chip. Returns whether it inserted the chip. Refuses, and returns
      * `false`, for a token of the wrong shape, without `mergeFields`, before its run time has
-     * arrived, while the editor is not editable, while the caret is in a code block, and before
-     * it is built or once destroyed.
+     * arrived, while the editor is not editable, while the selection sits in code, and before it
+     * is built or once destroyed.
      */
     readonly insertMergeField: (token: string) => boolean;
 }
@@ -347,6 +347,21 @@ function presetPackages(
 /** The editor, or nothing when it is not built or already destroyed. */
 function running(editor: Editor | null): Editor | null {
     return editor === null || editor.isDestroyed ? null : editor;
+}
+
+/**
+ * Whether the selection sits in code, where no chip goes (decision 9): a code block, or a code mark
+ * on the text at the caret or among the marks the next character would take.
+ */
+function selectionInCode(editor: Editor): boolean {
+    const { selection, storedMarks } = editor.state;
+    const coded = (marks: readonly { type: { spec: { code?: boolean } } }[] | null) =>
+        marks?.some((mark) => mark.type.spec.code === true) === true;
+    return (
+        selection.$from.parent.type.spec.code === true ||
+        coded(storedMarks) ||
+        coded(selection.$from.marks())
+    );
 }
 
 /**
@@ -863,7 +878,7 @@ export function RichEditor({
                     current === null ||
                     !current.isEditable ||
                     current.schema.nodes.mergeField === undefined ||
-                    current.state.selection.$from.parent.type.spec.code === true ||
+                    selectionInCode(current) ||
                     !isMergeFieldToken(token)
                 ) {
                     return false;
@@ -1095,9 +1110,7 @@ export function RichEditor({
                             ) : null}
                             <runtime.RichEditorFieldMenu
                                 editor={held ? null : editor}
-                                inCode={
-                                    editor?.state.selection.$from.parent.type.spec.code === true
-                                }
+                                inCode={editor != null && selectionInCode(editor)}
                                 fields={usable(mergeFieldsProp?.fields ?? [])}
                                 toolClass={TOOL_CLASS}
                                 onInserted={(field) => announceField(field.token, true)}
