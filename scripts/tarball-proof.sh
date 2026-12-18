@@ -22,8 +22,9 @@
 #   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
 #                                        `import()` from one private module (ADR 0036)
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
-#                                        `vue-chartjs`, and the one that reaches `@noix-dev/brix-tokens`
-#                                        at run time through its `dependencies` entry
+#                                        `vue-chartjs`, and reaches `@noix-dev/brix-tokens` at run
+#                                        time through its `dependencies` entry, as the barrel does
+#                                        through `Badge`, `Chip` and `lib/toneColour.ts`
 #   @noix-dev/brix-vue/code-editor              the two editors, one subpath each: the doors that carry the
 #   @noix-dev/brix-vue/rich-editor              fourteen editor packages (six CodeMirror and Lezer, eight tiptap),
 #   @noix-dev/brix-vue/comment-composer         the comment composer: behind a door because it IMPORTS
@@ -49,6 +50,9 @@
 #   @noix-dev/brix-tokens/accent             `accentRoles`, `accentCss` and `accentGrounds`, bundled
 #                                        in section 6's page and run there by Node on graphite's
 #                                        grounds (`applyAccent` needs a browser: not opened)
+#   @noix-dev/brix-tokens/tone               `toneFromColour` and `toneGrounds`, bundled in the same
+#                                        page and run there by Node; both barrels reach it too,
+#                                        through a Badge drawn in a colour tone
 #   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks,
 #                                        four families built on `radix-ui` (a Checkbox, a Dialog
 #                                        holding a Select, a menu with one row) and three that
@@ -59,7 +63,8 @@
 #   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
 #   @noix-dev/brix-react/qr-code             the QR code: the door that carries `uqr`, as the Vue one does
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
-#                                        reaches `@noix-dev/brix-tokens` at run time
+#                                        reaches `@noix-dev/brix-tokens` at run time, as the barrel
+#                                        does through `Badge`, `Chip` and `lib/toneColour.ts`
 #   @noix-dev/brix-react/code-editor         the two editors, one subpath each: the doors that carry
 #   @noix-dev/brix-react/rich-editor         fourteen editor packages (six CodeMirror and Lezer, eight tiptap)
 #   @noix-dev/brix-react/comment-composer    the comment composer: behind a door because it IMPORTS
@@ -673,6 +678,8 @@ createApp({
         h('div', [
             h(Button, { variant: 'brand', onClick: () => applyTableDensity('compact', 'proof') }, () => 'Go'),
             h(Badge, null, () => `contrast ${ratio}`),
+            // A colour tone: the barrel reaches `@noix-dev/brix-tokens/tone` at run time.
+            h(Badge, { tone: { colour: '#f97316' }, dot: true }, () => 'Rental'),
             h('span', labels.close),
             // Two families ported in wave 2: a switch, and a search select that draws the
             // package's own internal glyphs. Used, not only imported, for the same reason as
@@ -802,6 +809,11 @@ CSS_FILES=("$DIST"/assets/*.css)
 [ -e "${CSS_FILES[0]}" ] || fail "the build emitted no CSS"
 JS_FILES=("$DIST"/assets/*.js)
 [ -e "${JS_FILES[0]}" ] || fail "the build emitted no JavaScript"
+# The tone module's witness: a sentence only `tone.ts` writes (the error of a lightness search that
+# finds nothing), in no other file of the four packages' sources. The Badge drawn in a colour tone
+# above reaches it through the barrel's `lib/toneColour.ts`.
+grep -qF 'reads its floor against the grounds' "${JS_FILES[@]}" ||
+    fail "the vue bundle does not carry @noix-dev/brix-tokens/tone through the barrel's colour tone"
 
 # The brand button's gradient exists only inside the component package. If Tailwind never
 # scanned the package's src, the markup would ship and these rules would not.
@@ -1088,14 +1100,16 @@ HTML
 cat >"$TOKENS_APP/src/main.js" <<'JS'
 import { contrastRatio, parseColor, wash } from '@noix-dev/brix-tokens/contrast';
 import { accentCss, accentGrounds, accentRoles } from '@noix-dev/brix-tokens/accent';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 
 const over = wash('#e30117', '#ffffff', 0.1);
 const grounds = accentGrounds('graphite');
 const { report } = accentRoles('#3d6b8e', { mode: 'light', ...grounds.light });
 const sheet = accentCss('#3d6b8e', { selector: '.workshop-preview', grounds });
+const tone = toneFromColour('#f97316', { grounds: toneGrounds() });
 document.getElementById('app').textContent =
     `${parseColor(over).alpha} ${contrastRatio('#e30117', over).toFixed(2)} ` +
-    `${report.ok} ${sheet.length}`;
+    `${report.ok} ${sheet.length} ${tone.light.ink}`;
 JS
 
 (cd "$TOKENS_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
@@ -1123,6 +1137,10 @@ grep -q 'contrast' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
 # this script): the build passed and this check failed, naming the door.
 grep -qF 'an accent is derived for' "${TOKENS_JS_FILES[@]}" ||
     fail "the tokens-only bundle does not carry @noix-dev/brix-tokens/accent (no accentRoles text)"
+# The tone door's witness: a sentence only `tone.ts` writes, in the error of a lightness search
+# that finds nothing (`grep -rF` finds it in no other file of the four packages' sources).
+grep -qF 'reads its floor against the grounds' "${TOKENS_JS_FILES[@]}" ||
+    fail "the tokens-only bundle does not carry @noix-dev/brix-tokens/tone (no toneFromColour text)"
 echo "tokens-only js: $(cat "${TOKENS_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#TOKENS_JS_FILES[@]} file(s), totals across chunks, typescript not installed"
 
 # The theme check, run for real. A consumer's test runner transpiles `.ts` out of
@@ -1135,6 +1153,7 @@ import contract from '@noix-dev/brix-tokens/contract.json';
 import registry from '@noix-dev/brix-tokens/themes/registry.json';
 import { checkTheme, formatThemeReport } from '@noix-dev/brix-tokens/theme-check';
 import { accentCss, accentGrounds, accentRoles } from '@noix-dev/brix-tokens/accent';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 
 if (!Array.isArray(contract.roles) || contract.roles.length === 0) {
     throw new Error('the packed contract has no roles');
@@ -1176,6 +1195,30 @@ for (const needle of ['.workshop-preview {', '.dark .workshop-preview,', '.works
     }
 }
 console.log(`accent: 12 roles in both modes over graphite's grounds, ${sheet.split('\n').length} lines of stylesheet`);
+
+// The tone door, run: a colour's ink and mark in both modes are #rrggbb, every reading clears its
+// floor, and a translucent colour is refused by name.
+const tone = toneFromColour('#f97316', { grounds: toneGrounds() });
+for (const mode of ['light', 'dark']) {
+    for (const part of ['ink', 'mark']) {
+        if (!/^#[0-9a-f]{6}$/i.test(tone[mode][part])) {
+            throw new Error(`the packed tone drew ${tone[mode][part]} as its ${mode} ${part}`);
+        }
+    }
+}
+if (tone.readings.length === 0 || tone.readings.some((reading) => reading.ratio < reading.min)) {
+    throw new Error(`the packed tone has a reading under its floor: ${JSON.stringify(tone.readings)}`);
+}
+let refused;
+try {
+    toneFromColour('#f9731680');
+} catch (error) {
+    refused = error;
+}
+if (refused?.reason !== 'translucent') {
+    throw new Error(`the packed tone did not refuse a translucent colour: ${refused}`);
+}
+console.log(`tone: ${tone.light.ink} and ${tone.dark.ink}, ${tone.readings.length} readings clear their floors`);
 JS
 cat >"$TOKENS_APP/vite.check.config.js" <<'JS'
 export default {
@@ -1555,6 +1598,10 @@ createRoot(document.getElementById('app')).render(
     <UiLabelsProvider labels={{ close: 'Shut' }}>
         <Label />
         <Badge>neutral</Badge>
+        {/* A colour tone: the barrel reaches `@noix-dev/brix-tokens/tone` at run time. */}
+        <Badge tone={{ colour: '#f97316' }} dot>
+            Rental
+        </Badge>
         <Button variant="brand" size="xl">
             Sign in
         </Button>
@@ -1705,6 +1752,9 @@ REACT_CSS_FILES=("$REACT_APP"/dist/assets/*.css)
 [ -e "${REACT_CSS_FILES[0]}" ] || fail "the react build emitted no CSS"
 REACT_JS_FILES=("$REACT_APP"/dist/assets/*.js)
 [ -e "${REACT_JS_FILES[0]}" ] || fail "the react build emitted no JavaScript"
+# The tone module's witness, as in the Vue application: the Badge in a colour tone reaches it.
+grep -qF 'reads its floor against the grounds' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry @noix-dev/brix-tokens/tone through the barrel's colour tone"
 
 # `bg-gray-100` is the Badge's `gray` tone, written in `components/badge/index.ts` and in no
 # other file this application can see: not in the tokens, not in the other families, not in this
@@ -3741,6 +3791,10 @@ echo "     consumer's theme check resolves from the tarball and calls a complete
 echo "     same application imports the accent subpath in its page and in that Node run (PROVES:"
 echo "     ./accent resolves from the tarball, reaches the bundle, and derives twelve roles and a"
 echo "     two-rule stylesheet over graphite's grounds; it does NOT prove applyAccent in a browser)."
+echo "     It imports the tone subpath the same way (PROVES: ./tone resolves from the tarball, reaches"
+echo "     the bundle, derives a colour's ink and mark in both modes with every reading over its floor,"
+echo "     and refuses a translucent colour by name). Both barrel applications draw a Badge in a colour"
+echo "     tone and carry the tone module's own sentence (PROVES: the barrels reach ./tone at run time)."
 echo "  3. a third installs WITHOUT cropperjs and imports the root barrel. By the INSTALL it PROVES that"
 echo "     the barrel builds with the cropper absent (what a consumer who never renders one gets); it"
 echo "     would NOT catch the barrel reaching the cropper, which still builds. By the MODULE GRAPH it"
