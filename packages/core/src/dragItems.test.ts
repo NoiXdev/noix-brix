@@ -8,6 +8,7 @@ import {
     dragHasItems,
     dragItemCount,
     dragRefusesAll,
+    matchesAccept,
     readDragItems,
     trackDragPresence,
     writeDragItems,
@@ -357,6 +358,14 @@ describe('dragRefusesAll', () => {
         expect(dragRefusesAll(files('video/quicktime'), '')).toBe(false);
         expect(dragRefusesAll(files('video/quicktime'), ' , ')).toBe(false);
         expect(dragRefusesAll(files('video/quicktime'), '*/*')).toBe(false);
+    });
+
+    it('may refuse on hover a file the drop accepts by its extension', () => {
+        // The hover reads types only; the drop also reads the name. The two disagree here on
+        // purpose, and a caller never blocks a drop on the hover's verdict.
+        const sheet = { name: 'parts.csv', type: 'application/vnd.ms-excel' };
+        expect(dragRefusesAll(files(sheet.type), 'text/csv')).toBe(true);
+        expect(matchesAccept(sheet, 'text/csv')).toBe(true);
     });
 
     it('never refuses a drag that carries no file items', () => {

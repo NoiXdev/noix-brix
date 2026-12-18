@@ -98,11 +98,11 @@ function typesOf(event: DragEvent): string[] {
     return types ? Array.from(types) : [];
 }
 
-/** The tokens of an `accept` value: split by commas, trimmed, lower-cased, empty ones dropped. */
 // A token an engine honours: `.ext`, `type/subtype` or `type/*`. Anything else (`*/*`, `*`,
 // `pdf`) is ignored, as engines ignore it, so an `accept` of nothing else is no filter at all.
 const VALID_TOKEN = /^(\.[^./\s]+(\.[^./\s]+)*|[a-z0-9!#$&^_.+-]+\/([a-z0-9!#$&^_.+-]+|\*))$/;
 
+/** The tokens of an `accept` value: split by commas, trimmed, lower-cased, invalid ones dropped. */
 function acceptTokens(accept: string): string[] {
     return accept
         .split(',')
@@ -277,7 +277,9 @@ export function claimedDrop(event: DragEvent): { name: string } | null {
  * Whether a drag can already be refused while it hovers, before the drop: every item is a file
  * with a type, `accept` names no extension (a hover cannot read names), and no item's type matches
  * a type token. A folder has no type, so a drag holding one is never refused here. `false` with an
- * empty `accept`.
+ * empty `accept`. The verdict is a hint taken from the reported types only: `matchesAccept`
+ * decides the drop, and may accept by its extension a file the hover refused (a `.csv` reported
+ * as `application/vnd.ms-excel` under `text/csv`). Never block a drop on this verdict.
  */
 export function dragRefusesAll(event: DragEvent, accept: string): boolean {
     const tokens = acceptTokens(accept);

@@ -6632,6 +6632,12 @@ list), and M7's test now models the case it names. What is left:
   type check (`dragHasItems`) still holds. It belongs on the browser checklist of the drop area
   and the data table's drag (Chrome, Firefox, Safari); if it shows, ignore `pointermove` for the
   first 50 ms after the write, or clear only on one whose `buttons` is 0.
+- **The hover's refusal and the drop's verdict can disagree.** `dragRefusesAll` reads the
+  reported types only, because a hover cannot read names, while `matchesAccept` decides the drop
+  and also accepts by a common extension. So a `.csv` reported as `application/vnd.ms-excel` under
+  `accept="text/csv"` is shown refused while it hovers and is then taken on the drop. The hover's
+  verdict is a hint: a caller never blocks a drop on it. `dragItems.test.ts` pins the pair, so a
+  change to either side shows.
 - **Not seen in a browser at all**: `readEntries` batching (100 per call in one engine), the
   `File.type` an engine reports for CSV, DOCX and HEIC on each desktop system (the extension
   table in `matchesAccept` stands in where it is empty or made up), Safari's `click()` on a

@@ -2324,7 +2324,7 @@
             "kind": "function",
             "signature": "(event: DragEvent, accept: string) => boolean",
             "value": null,
-            "description": "Whether a drag can already be refused while it hovers, before the drop: every item is a file with a type, `accept` names no extension (a hover cannot read names), and no item's type matches a type token. A folder has no type, so a drag holding one is never refused here. `false` with an empty `accept`."
+            "description": "Whether a drag can already be refused while it hovers, before the drop: every item is a file with a type, `accept` names no extension (a hover cannot read names), and no item's type matches a type token. A folder has no type, so a drag holding one is never refused here. `false` with an empty `accept`. The verdict is a hint taken from the reported types only: `matchesAccept` decides the drop, and may accept by its extension a file the hover refused (a `.csv` reported as `application/vnd.ms-excel` under `text/csv`). Never block a drop on this verdict."
           },
           {
             "name": "matchesAccept",
