@@ -7600,9 +7600,10 @@ module, so nothing went into `progressBarClasses.ts` in its place.
 - **The React family exports no `ProgressBarProps`.** The plan named it for the barrel; the meter
   exports no props type either, and `parity:check` holds the family's exports equal on both sides.
   A caller types the props with `ComponentProps<typeof ProgressBar>`.
-- **A bar that has announced its end is not announced again** while it stays mounted with
-  `announce` on: `announceDue` measures from the percent at the last announcement, which is 100.
-  Switching `announce` off and on again starts from the current percent (`docs/residuals.md`).
+- **A bar that goes back is measured from where it went back to** (the fix wave): when the
+  percent falls under the one last announced, a second run or a retry, the bar takes the lower
+  percent as its last announcement and forgets the 10 s window, so the new run's quarters and end
+  are spoken. `announceDue` is unchanged; the component resets what it hands it.
 - **The 150ms width transition the page mentions is not built**; the determinate width is set.
 
 The playground pages draw the page's P1 to P3: the bars on a card and in a popover, the five tones,
@@ -7631,8 +7632,10 @@ states (settled 9); up to two actions per row by state, each drawn only for its 
 `tabindex="-1"` root when a row leaves (settled 11); the state word's tone, the readout split on
 `' · '` into unbroken parts, and the four groups in fixed order, empty ones not drawn (settled 12);
 the scrolling region and its sticky heading at `z-10` only with `grouped` (settled 13, ADR 0018);
-`clearDoneAfter`, once per id, held under the pointer and focus and restarted with at least 1000 ms,
-never for failed or cancelled tasks, cleared on unmount (settled 14); one outcome per change in the
+`clearDoneAfter`, once per id, held under the pointer and focus on a control (not on the list's own
+root, which a click on a row's text focuses) and restarted with at least 1000 ms, never for failed
+or cancelled tasks, cleared on unmount (settled 14), from core's `createTaskClearer`, which both
+packages' list and tray run; one outcome per change in the
 list's status line, nothing at mount, cancelled never spoken (settled 15); the tray's own status
 line while its panel is shut (settled 16); and the panel shut when the trigger stops being drawn
 (settled 17).
@@ -7663,6 +7666,20 @@ line while its panel is shut (settled 16); and the panel shut when the trigger s
   minimum, which `control-size-targets.test.ts` requires.
 - **Virtualisation is not built** (decision 9): the long set is capped at five rows a group with
   Show all.
+- **`clearDoneAfter` on the tray is the tray's** (the fix wave, by the controller's ruling). The plan
+  forwarded it to the list inside the panel, which exists only while the panel is open, and focus
+  stays in an open panel, so nothing ever cleared. The tray now holds the timers for as long as it is
+  mounted, and the list in its panel gets none: a shut tray clears a done task after
+  `clearDoneAfter`; while the panel is open the list's rule applies (the pointer or the focus inside
+  the panel holds every timer), and they resume, with at least 1000 ms, when it closes.
+- **The Vue list and tray notice a task changed in place** (the fix wave): they watch a signature of
+  the items' ids, states and tones, as the notification list watches its ids, so a mutated item, a
+  push and a splice are noticed as a new array is.
+- **An emptied list forgets what it said** (the fix wave): its status line and the tray's are
+  emptied when the list empties, so a task added later never brings an old outcome back.
+- **A group heading names its list with a comma** ("Needs attention, 2"): a visually hidden ", "
+  between the name and the count, so the two are not read as one word.
+- **A task's id is encoded in the ids the row builds**, so an id with a space still gives one idref.
 
 **The four new indicators** are entered as the page measured them: `--success`, `--warning` and
 `--destructive` against `--accent` and `--foreground` against it as a glyph, enforced at 3:1, 4.40 at

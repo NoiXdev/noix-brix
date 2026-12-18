@@ -6722,10 +6722,6 @@ has not been seen:
   50% wash (1.04 to 1.17): recorded on the approved page, not entered in the contract. The fill and
   the readout still read; only the empty part is lost.
 - **The 150ms width transition the page mentions is not built**, and was not decided.
-- **A restarted bar is not announced again**: after its end is spoken, a bar that stays mounted with
-  `announce` stays silent if its value starts again from 0, because `announceDue` measures from the
-  percent at the last announcement. A caller that reuses one bar for a second run toggles
-  `announce` or keys the bar on the run.
 
 ## Task list: what no screen reader and no browser has seen, and what is left
 
@@ -6744,3 +6740,8 @@ has not been seen:
   caller that docks a grouped list on a card sees a popover-coloured band under each heading (the
   shipped themes bind the two to one value today).
 - **No virtualisation**: a very long list draws every row of an expanded group.
+- **The task list's root binds its own pointer and focus observers** without `lib/consumerFirst.ts`
+  and is filed under `NO_OWN_HANDLER` in `handlerOrder.test.ts`: a consumer's listeners run first by
+  attribute order, and the observers only hold the clearing timers, which no consumer vetoes.
+- **The tray's arrow keys skip a link** a caller puts in the panel's head (`panelFocusables` reaches
+  buttons and inputs), and leave the arrows to a field, a select or an editable there.
