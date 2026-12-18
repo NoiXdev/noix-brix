@@ -7934,3 +7934,29 @@ names the family as a site.
 - **The playground declares no open state.** A hovered row is the one state the page draws that
   the contrast walk cannot reach: it drives a press, not a pointer resting on a row, and the row
   wash under the pointer is the same wash a checked row draws, which the walk reads.
+
+## Stage 12: windowed data table rows, as built (no page, 2026-12-18)
+
+`DataTable`'s `virtual` (ADR 0042), in both packages, built without a page: no new look was
+approved, and none was drawn. What a windowed table shows is the table it was, with fewer rows in
+the document.
+
+- **The rows not drawn** are two `aria-hidden` spacer rows (`data-slot="data-table-spacer"`), no
+  border, no padding, nothing to read.
+- **The box** is the table's own container, bounded by `virtualHeight` and scrolling on both axes
+  (`overflow-y-auto [overflow-anchor:none]`); a flush table keeps its top rule.
+- **The sticky header is flush-only.** A flush windowed table's head cells stick to the top of the
+  box (`sticky top-0 z-10`, layer 10 of ADR 0018) on `PINNED_CELL_WASH`, the opaque wash the
+  pinned actions head already draws, and each draws the header's rule as an inset shadow
+  (`shadow-[inset_0_-1px_0_var(--border)]`), because a collapsed row border stays with the table
+  when the cells move. The contract names the head as a site of the five entries its label, its
+  sort head's ink and ring, and the header box are read on, the sRGB 50% `--muted` wash standing in
+  for the oklab mix.
+- **The non-flush header does not stick**: it has no opaque fill to stick on.
+- **The loading row** at the end (`loadingMore`) is `TableLoadingRow`, the first load's row, in any
+  table with rows.
+- **The playground** draws it in a "Many rows" section on both data table pages.
+
+Awaiting a mockup, and not built: a non-flush sticky header, a count of the rows chosen in the
+table's own chrome, a jump to the top, skeleton rows in place of the loading row, and the cards'
+load-more line.

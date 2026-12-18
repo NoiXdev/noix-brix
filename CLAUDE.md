@@ -1934,7 +1934,8 @@ is the page while the row is at rest and a wash while the pointer is over it or 
 ring on it (invariant 3: 3.15 at worst, noix light); over the page it is not measured.
 The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-visible` true) and
 has not been checked in Safari or Firefox, nor where an opaque pinned actions cell of a `flush`
-table might cover the ring's end (`docs/residuals.md`).
+table might cover the ring's end (`docs/residuals.md`). A windowed table (`virtual`) draws the
+same constant on the rows it draws, and adds no declaration.
 
 **The eighth kind is one declaration in one family**: the diff view's fold rows
 (`DIFF_FOLD`, `diff-view/diffClasses.ts`), full-width buttons inside the diff's scrolling region on
@@ -2158,6 +2159,10 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the caret while it is shut), in both packages. `MessageList` clamps as well, in both packages,
   with the same arrivals; PageUp and PageDown move by the rows that fit and clamp, and Shift with
   any of its keys checks the range from the anchor.
+  A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
+  arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
+  that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page
+  keys are taken only under `virtual`.
   `FrameListDetail`'s separator is a one-value control and clamps the same way: ArrowLeft and
   ArrowRight in the reading direction stop at 240px and at what leaves the detail 360px, and a
   key at an end writes nothing, in both packages. It leaves an arrow, Home or End pressed with

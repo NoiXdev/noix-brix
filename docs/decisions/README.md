@@ -50,6 +50,7 @@ The repository's own files are the long version. These say _why_.
 | [0039](0039-drop-targets-are-native-drag-and-drop.md) | A drop target takes native drag and drop; a drag-out from another family matches it  |
 | [0040](0040-native-drag-payload.md)                   | Moving items onto another family is a native drag; core writes and reads its payload |
 | [0041](0041-tone-from-any-colour.md)                  | A tone from any colour: the tokens package derives its ink and mark at run time      |
+| [0042](0042-windowed-data-table.md)                   | A long flat data table draws only the rows in view, with no library                  |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

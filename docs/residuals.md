@@ -6838,3 +6838,40 @@ re-derived with `packages/tokens/src/contrast.ts` over the six colours of the ap
 - **The hover state is not walked.** The playground's contrast walk cannot rest a pointer on a
   row, so a hovered row's inks are measured by their contract entries (the row wash) and not by
   the page.
+
+## Windowed data table: what no browser has seen, and what is left
+
+`DataTable`'s `virtual` (ADR 0042) was built in both packages with every suite in jsdom, which lays
+nothing out: the box's height, the rows' and the head's boxes are stubbed in
+`DataTable.virtual.test.*`. Nothing below was run in a browser or heard with a screen reader.
+
+- **The sticky header** in Chromium, Safari and Firefox, and the actions head sticky on both axes
+  where the two meet; whether the inset rule shadow (`STICKY_HEAD_RULE`) shows under the rows that
+  scroll past; and whether `top-0` sits inside the box's 4px ring room, so the header box's focus
+  ring is not clipped at the top (measure the halo as `Table`'s docblock did).
+- **Drift.** The window is placed by the first drawn row's height. A row taller than it (a cell
+  that wraps) pushes the rows below out of place. Fractional heights accumulated over 20,000 rows
+  are unmeasured: compare the box's scroll height with `count * rowHeight` at each table density
+  and at the touch size.
+- **The height cap.** Browsers cap an element's height at some millions of pixels, so a list above
+  it cannot be scrolled to its end. Where the cap lies in each engine is unmeasured.
+- **Frozen widths** after a window resize, a column toggle and a density change: held, measured
+  again, and whether a freeze ever asks for a second (one change is meant to ask for one).
+- **A keyboard-raised click.** Whether Shift+Space on a row's box carries `shiftKey` in each
+  browser, and so sets a range, is unseen.
+- **What a screen reader says.** "Row N of M" from `aria-rowindex` and `aria-rowcount`, and the
+  loading-more row's status, are reasoned, not heard. The reload bar's row carries no
+  `aria-rowindex`.
+- **`overflow-anchor: none`** with rows appended while the reader is scrolled near the end: the
+  spacer below the window grows, and nothing should move under the reader.
+- **The playground's "Many rows" section** has not been walked with `?dev`, so its sticky head
+  cells on their wash were not read by the contrast instrument. The five contract entries that name
+  the head as a site are read by `theme:check`, the oklab wash standing in as the sRGB one.
+- **Shift ranges, Ctrl/Cmd+A and `PageUp`/`PageDown` exist only under `virtual`**, by the plan's
+  recommendation. Whether every table should take them is the owner's.
+- **The React lists are rebuilt per render.** The stops, the page keys and the key-to-index map
+  are computed on every render of a windowed table, which a scroll triggers only when the drawn
+  rows change. Memoising them over `rows` waits for a measured need.
+- **The unbounded-height warning** fires when, once measured, the box does not scroll and the rows
+  would be taller than the window; a box bounded by a layout rather than by `virtualHeight` and
+  shorter than its rows is not warned about.
