@@ -2617,6 +2617,29 @@
         "types": ["IconEntry", "IconGroup"]
       },
       {
+        "id": "keypad-keys",
+        "title": "Keypad keys",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "claimHardwareKeys",
+            "kind": "function",
+            "signature": "(pad: Element) => () => void",
+            "value": null,
+            "description": "Makes `pad` the keypad that takes hardware keys, over any claimed before it, until the returned function releases it."
+          },
+          {
+            "name": "keypadKeyOf",
+            "kind": "function",
+            "signature": "(event: KeyboardEvent, pad: Element) => KeypadKey | null",
+            "value": null,
+            "description": "What a numeric keypad does with a key pressed anywhere on the page, or `null` when it leaves the key alone."
+          }
+        ],
+        "types": ["KeypadKey"]
+      },
+      {
         "id": "json-filter",
         "title": "Json filter",
         "family": null,
@@ -3124,6 +3147,13 @@
             "description": "The labels the notification list family reads, with their English defaults."
           },
           {
+            "name": "NUMERIC_KEYPAD_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ numericKeypadGroup: string; numericKeypadBackspace: string; numericKeypadSubmit: string; numericKeypadMinimum: string; numericKeypadCount: string; }>",
+            "value": null,
+            "description": "The labels the numeric keypad family reads, with their English defaults."
+          },
+          {
             "name": "PAGINATION_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3416,6 +3446,7 @@
           "MultiSelectLabels",
           "NavLabels",
           "NotificationListLabels",
+          "NumericKeypadLabels",
           "PaginationLabels",
           "PinFieldLabels",
           "PresenceLabels",

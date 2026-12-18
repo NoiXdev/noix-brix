@@ -43,6 +43,7 @@ import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
+import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
 import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
@@ -1524,6 +1525,16 @@ export interface UiLabels {
     dropAreaTooMany: string;
     /** A dropped file or folder that could not be read; takes `{name}`. */
     dropAreaUnreadable: string;
+    /** A `NumericKeypad`'s accessible name, when the caller gives it none. */
+    numericKeypadGroup: string;
+    /** A `NumericKeypad`'s backspace key, which takes the last digit; its accessible name. */
+    numericKeypadBackspace: string;
+    /** The word on a `NumericKeypad`'s OK key. */
+    numericKeypadSubmit: string;
+    /** Why a `NumericKeypad`'s OK key is unavailable, its description; takes `{min}`. */
+    numericKeypadMinimum: string;
+    /** Said politely after a `NumericKeypad`'s value changes, never the digit; takes `{count}`. */
+    numericKeypadCount: string;
 }
 
 /**
@@ -1613,6 +1624,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...FRAMES_LABELS,
     ...TREE_NAV_LABELS,
     ...DROP_AREA_LABELS,
+    ...NUMERIC_KEYPAD_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

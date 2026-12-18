@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Number pad",
+  "numericKeypadBackspace": "Delete last digit",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Minimum number of digits: {min}",
+  "numericKeypadCount": "Digits entered: {count}"
+}

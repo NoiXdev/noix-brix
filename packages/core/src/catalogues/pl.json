@@ -730,5 +730,10 @@
   "dropAreaWrongType": "Plik „{name}” ma typ, którego nie można tu przesłać.",
   "dropAreaFolder": "Folderów nie można tu przesłać.",
   "dropAreaTooMany": "Plik „{name}” przekracza limit plików na jedno upuszczenie ({max}).",
-  "dropAreaUnreadable": "Nie udało się odczytać pliku „{name}”."
+  "dropAreaUnreadable": "Nie udało się odczytać pliku „{name}”.",
+  "numericKeypadGroup": "Klawiatura numeryczna",
+  "numericKeypadBackspace": "Usuń ostatnią cyfrę",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Minimalna liczba cyfr: {min}",
+  "numericKeypadCount": "Wprowadzone cyfry: {count}"
 }

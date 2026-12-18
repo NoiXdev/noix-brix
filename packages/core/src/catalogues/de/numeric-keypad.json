@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Ziffernblock",
+  "numericKeypadBackspace": "Letzte Ziffer löschen",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Mindestanzahl an Ziffern: {min}",
+  "numericKeypadCount": "Eingegebene Ziffern: {count}"
+}

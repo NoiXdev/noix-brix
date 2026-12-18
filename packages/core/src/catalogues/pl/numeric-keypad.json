@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Klawiatura numeryczna",
+  "numericKeypadBackspace": "Usuń ostatnią cyfrę",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Minimalna liczba cyfr: {min}",
+  "numericKeypadCount": "Wprowadzone cyfry: {count}"
+}

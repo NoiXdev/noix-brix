@@ -372,6 +372,19 @@ describe('package exports', () => {
         ]);
     });
 
+    it("offers the numeric keypad's forwarded-key rules, its claim and its labels from the barrel", async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.keypadKeyOf).toBe('function');
+        expect(typeof barrel.claimHardwareKeys).toBe('function');
+        expect(Object.keys(barrel.NUMERIC_KEYPAD_LABELS)).toEqual([
+            'numericKeypadGroup',
+            'numericKeypadBackspace',
+            'numericKeypadSubmit',
+            'numericKeypadMinimum',
+            'numericKeypadCount',
+        ]);
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

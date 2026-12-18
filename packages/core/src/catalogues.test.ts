@@ -44,6 +44,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in German as in English.',
 };
 
 /**
@@ -73,6 +74,7 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Polish as in English.',
 };
 
 // Polish values that are the German one as well. A value that is also the English one is left

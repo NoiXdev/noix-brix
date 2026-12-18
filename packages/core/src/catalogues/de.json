@@ -730,5 +730,10 @@
   "dropAreaWrongType": "„{name}“ ist kein Dateityp, der hier hochgeladen werden kann.",
   "dropAreaFolder": "Ordner können hier nicht hochgeladen werden.",
   "dropAreaTooMany": "„{name}“ liegt über der Höchstzahl an Dateien pro Ablage ({max}).",
-  "dropAreaUnreadable": "„{name}“ konnte nicht gelesen werden."
+  "dropAreaUnreadable": "„{name}“ konnte nicht gelesen werden.",
+  "numericKeypadGroup": "Ziffernblock",
+  "numericKeypadBackspace": "Letzte Ziffer löschen",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Mindestanzahl an Ziffern: {min}",
+  "numericKeypadCount": "Eingegebene Ziffern: {count}"
 }
