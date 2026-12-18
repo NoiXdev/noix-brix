@@ -6744,4 +6744,4 @@ has not been seen:
   and is filed under `NO_OWN_HANDLER` in `handlerOrder.test.ts`: a consumer's listeners run first by
   attribute order, and the observers only hold the clearing timers, which no consumer vetoes.
 - **The tray's arrow keys skip a link** a caller puts in the panel's head (`panelFocusables` reaches
-  buttons and inputs), and leave the arrows to a field, a select or an editable there.
+  buttons and inputs), and leave the arrows to a text field, a select or an editable there.

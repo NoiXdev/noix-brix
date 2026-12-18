@@ -287,6 +287,30 @@ describe('TaskTray', () => {
         expect(document.activeElement).toBe(field);
     });
 
+    it("keeps the arrows on a checkbox the caller puts in the panel's head", async () => {
+        mounted.push(
+            mount(TaskTray, {
+                props: { items: RUNNING },
+                attrs: { onCancel: () => undefined },
+                slots: {
+                    'head-action': () => h('input', { type: 'checkbox', 'data-testid': 'only' }),
+                },
+                attachTo: document.body,
+            }),
+        );
+        await openTray();
+        const box = document.querySelector<HTMLInputElement>('[data-testid="only"]')!;
+        box.focus();
+        const event = new KeyboardEvent('keydown', {
+            key: 'ArrowDown',
+            bubbles: true,
+            cancelable: true,
+        });
+        box.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).not.toBe(box);
+    });
+
     it('lands attributes on the trigger', () => {
         draw({}, { id: 'tray', class: 'ms-auto', 'data-bench': 'one' });
         expect(trigger()!.id).toBe('tray');

@@ -279,6 +279,19 @@ describe('TaskTray', () => {
         expect(document.activeElement).toBe(field);
     });
 
+    it("keeps the arrows on a checkbox the caller puts in the panel's head", async () => {
+        draw({
+            onCancel: () => undefined,
+            headAction: <input type="checkbox" data-testid="only" />,
+        });
+        await openTray();
+        const box = document.querySelector<HTMLInputElement>('[data-testid="only"]')!;
+        act(() => box.focus());
+        const allowed = fireEvent.keyDown(box, { key: 'ArrowDown' });
+        expect(allowed).toBe(false);
+        expect(document.activeElement).not.toBe(box);
+    });
+
     it('lands attributes on the trigger', () => {
         draw({ id: 'tray', className: 'ms-auto', 'data-bench': 'one' } as Props);
         expect(trigger()!.id).toBe('tray');

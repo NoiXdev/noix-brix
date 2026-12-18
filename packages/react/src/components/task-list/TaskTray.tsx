@@ -94,6 +94,16 @@ type TaskTrayProps = Omit<
     headAction?: ReactNode;
 };
 
+/** The input types that take no text, whose arrows the panel keeps. */
+const NOT_TEXT = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image']);
+
+/** A text-entry control, a select or an editable owns its arrow keys. */
+function ownsArrows(target: Element | null): boolean {
+    const field = target?.closest('input, textarea, select, [contenteditable="true"]');
+    if (!field) return false;
+    return !(field instanceof HTMLInputElement && NOT_TEXT.has(field.type));
+}
+
 const seen = (items: readonly TaskItem[]): TaskLike[] =>
     items.map(({ id, state, tone }) => ({ id, state, tone }));
 
@@ -231,7 +241,7 @@ export function TaskTray({
     function onPanelKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         const target = event.target as HTMLElement;
-        if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (ownsArrows(target)) return;
         event.preventDefault();
         movePanelFocus(panel.current, event.key === 'ArrowDown' ? 1 : -1);
     }
