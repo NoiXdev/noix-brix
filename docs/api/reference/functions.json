@@ -3025,6 +3025,13 @@
             "description": "The labels the cron field family reads, with their English defaults."
           },
           {
+            "name": "DASHBOARD_GRID_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the dashboard grid family reads, with their English defaults."
+          },
+          {
             "name": "DATA_TABLE_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3535,6 +3542,7 @@
           "ContextMenuLabels",
           "CopyLabels",
           "CronFieldLabels",
+          "DashboardGridLabels",
           "DataTableLabels",
           "DatePickerLabels",
           "DateRangePickerLabels",

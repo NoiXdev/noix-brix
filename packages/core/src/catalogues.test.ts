@@ -16,6 +16,10 @@ const polish: Record<string, string> = pl;
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     idleTimerMinutes: 'The unit abbreviation "min" is the same in German and English.',
+    dashboardGridSize:
+        'The size readout is two numbers and a multiplication sign, in every language.',
+    dashboardGridSizeLimit:
+        'The size readout at a limit is two numbers, a sign and a word filled in from another key.',
     jsonViewerModeFilter: 'The switch\'s side "Filter" is the same word in German and English.',
     proseCode: 'A scrolling code block is named "Code", the same word in German and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in German and English.',
@@ -56,6 +60,10 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Polish and English.',
+    dashboardGridSize:
+        'The size readout is two numbers and a multiplication sign, in every language.',
+    dashboardGridSizeLimit:
+        'The size readout at a limit is two numbers, a sign and a word filled in from another key.',
     idleTimerSeconds: 'The unit symbol "s" is the same in Polish and English.',
     datePlaceholderDay: 'The day placeholder "DD" is the same letters in Polish and English.',
     datePlaceholderMonth: 'The month placeholder "MM" is the same letters in Polish and English.',

@@ -29,6 +29,7 @@ export * from './labels/address-field';
 export * from './labels/appearance-picker';
 export * from './labels/blocking-screen';
 export * from './labels/board';
+export * from './labels/dashboard-grid';
 export * from './labels/breadcrumbs';
 export * from './labels/build-stamp';
 export * from './labels/calendar-view';

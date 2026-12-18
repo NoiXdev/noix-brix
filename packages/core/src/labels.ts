@@ -2,6 +2,7 @@ import { ADDRESS_FIELD_LABELS } from './labels/address-field';
 import { APPEARANCE_PICKER_LABELS } from './labels/appearance-picker';
 import { BLOCKING_SCREEN_LABELS } from './labels/blocking-screen';
 import { BOARD_LABELS } from './labels/board';
+import { DASHBOARD_GRID_LABELS } from './labels/dashboard-grid';
 import { BREADCRUMBS_LABELS } from './labels/breadcrumbs';
 import { BUILD_STAMP_LABELS } from './labels/build-stamp';
 import { CALENDAR_VIEW_LABELS } from './labels/calendar-view';
@@ -1246,6 +1247,58 @@ export interface UiLabels {
     boardInstructions: string;
     /** A board card's handle, a button that picks the card up and drops it; `{card}` its name. */
     boardHandle: string;
+    /** A widget's move handle; `{label}`, `{column}` and `{row}` from 1, `{columns}` the grid's columns. */
+    dashboardGridMoveHandle: string;
+    /** A widget's resize handle; `{label}`, `{width}` in columns, `{height}` in rows. */
+    dashboardGridResizeHandle: string;
+    /** The hidden line that describes every move handle of a dashboard grid. */
+    dashboardGridMoveInstructions: string;
+    /** The hidden line that describes every resize handle of a dashboard grid. */
+    dashboardGridResizeInstructions: string;
+    /** Announced when a widget is picked up; `{label}`, `{column}`, `{columns}`, `{row}`. */
+    dashboardGridPickedUp: string;
+    /** Announced after each step of a carried widget; `{column}`, `{columns}`, `{row}`. */
+    dashboardGridMoved: string;
+    /** Appended to a step that pushed other widgets down; `{count}` is how many. */
+    dashboardGridPushed: string;
+    /** Announced when a carried widget is put down; `{label}`, `{column}`, `{columns}`, `{row}`. */
+    dashboardGridDropped: string;
+    /** Announced when a move is cancelled; `{label}`, `{column}`, `{columns}`, `{row}`. */
+    dashboardGridCancelled: string;
+    /** Announced when a carry ends because the caller removed the carried widget; `{label}`. */
+    dashboardGridRemoved: string;
+    /** Announced when a resize begins; `{label}`, `{width}`, `{height}`. */
+    dashboardGridResizing: string;
+    /** Announced after each step of a resize; `{width}`, `{height}`. */
+    dashboardGridResized: string;
+    /** Announced when a resize ends; `{label}`, `{width}`, `{height}`. */
+    dashboardGridResizeDone: string;
+    /** Announced when a resize is cancelled; `{label}`, `{width}`, `{height}`. */
+    dashboardGridResizeCancelled: string;
+    /** Announced when a resize key passes the widest a widget may be; `{label}`, `{width}`. */
+    dashboardGridAtMostWide: string;
+    /** Announced when a resize key passes the tallest a widget may be; `{label}`, `{height}`. */
+    dashboardGridAtMostTall: string;
+    /** Announced when a resize key passes the narrowest a widget may be; `{label}`, `{width}`. */
+    dashboardGridAtLeastWide: string;
+    /** Announced when a resize key passes the lowest a widget may be; `{label}`, `{height}`. */
+    dashboardGridAtLeastTall: string;
+    /** The size readout's word while a resize is held at a widget's largest size. */
+    dashboardGridAtMost: string;
+    /** The size readout's word while a resize is held at a widget's smallest size. */
+    dashboardGridAtLeast: string;
+    /** The size readout beside a resized widget; `{width}`, `{height}`. */
+    dashboardGridSize: string;
+    /** The size readout at a limit; `{width}`, `{height}`, `{limit}` the at-most or at-least word. */
+    dashboardGridSizeLimit: string;
+    /** What an empty dashboard grid says when it gives no content of its own. */
+    dashboardGridEmpty: string;
+    /** The note above a dashboard grid in edit mode drawn in one column. */
+    dashboardGridNarrow: string;
+    /** The visible hint beside the arrow keys while a widget is resized. */
+    dashboardGridHintResize: string;
+    /** The visible hint beside the Space key while a widget is resized. */
+    dashboardGridHintDone: string;
     /** The button after a list of repeatable rows that adds one. */
     repeatableRowsAdd: string;
     /** The count beside the add button when there is a most; `{count}`, `{max}`. */
@@ -1677,6 +1730,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SORTABLE_LIST_LABELS,
     ...REPEATABLE_ROWS_LABELS,
     ...BOARD_LABELS,
+    ...DASHBOARD_GRID_LABELS,
     ...DESCRIPTION_LIST_LABELS,
     ...EMPTY_STATE_LABELS,
     ...FILE_UPLOAD_LABELS,
