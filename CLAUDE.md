@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **106** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **108** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -855,6 +855,26 @@ task list and the tray read by was an entry already and names them as a site: th
 `--ring` against `--accent` (2.90 in noix light, the owner's ring bundle). The summary bar's
 `--muted` track on the trigger's `--accent` is no entry (`docs/residuals.md`). Figures are the
 gate's own, indicator path, in all three themes and both dark preludes.
+
+**Two indicators arrived with the message list**, the hundred-and-seventh and hundred-and-eighth
+of `indicators`, both enforced at 3:1 and spelled the wash as the ink and the shape as the ground,
+as the calendar's ring entries are, because an indicator's ground is a bare role: the unread dot and
+a checked box on a hovered or checked row, `--primary` against the row's 50% `--muted` wash over the
+page (8.95 12.00 9.25 6.32 5.57 7.42 in house order, noix light the thinnest), and the flag star on
+that wash, `--warning` (4.81 9.53 4.81 8.78 4.83 9.10, kingfisher and graphite light the thinnest).
+Everything else a row reads by was an entry already and names the family as a site: the sender and
+subject in `--foreground` on the page and on the wash, the muted inks on the page and on the wash
+(4.53 at worst, kingfisher light, where the empty box's edge is the same composite held to the text
+floor), every ink of the active row turned `--foreground` on its opaque `--muted` (the neutral
+tone's entry, because `--muted-foreground` there reads 4.34 in kingfisher light), the active row's
+3px `--primary` bar, its dot and its checked box against `--muted`, the dot, the box, the empty
+box's edge and the star against the page, the star and the empty box against `--muted`, the active
+row's inset focus ring (`--ring` against `--muted`, 3.01 at worst, noix light), the buttons' outset
+ring against the page, the row rule and the thread count's `--border` ring (recorded), and the
+active fill and the skeleton's `--muted` against the page (recorded). Not measured: a face's
+initials on its gradient, which are the presence family's and measured by hand there, and the drag
+preview, which is not built. Figures are the gate's own, indicator path, in all three themes and
+both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 

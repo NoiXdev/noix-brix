@@ -195,6 +195,68 @@ describe('density CSS', () => {
         });
     });
 
+    it("draws the message list's approved values at each step, normal being the classes'", () => {
+        const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
+            selectors: splitTopLevel(prelude!.trim()),
+            declarations: Object.fromEntries(
+                body!
+                    .split(';')
+                    .map((declaration) => declaration.split(':').map((part) => part.trim()))
+                    .filter(([name]) => name!.length > 0),
+            ) as Record<string, string>,
+        }));
+        const at = (level: string, rest: string) =>
+            blocks
+                .filter((block) =>
+                    block.selectors.includes(`[data-brix-table-density='${level}'] ${rest}`),
+                )
+                .reduce<Record<string, string>>((all, b) => ({ ...all, ...b.declarations }), {});
+        const ROW = "[data-slot='message-list-row']";
+        const BODY = "[data-slot='message-list-row-body']";
+        const DATE = "[data-slot='message-list-date']";
+        const MARKS = "[data-slot='message-list-markers'] svg";
+        const LIST = "[data-slot='message-list'][data-lines='3']";
+
+        expect(at('comfortable', ROW)).toEqual({
+            'padding-block': '12px',
+            'font-size': '13.5px',
+            'line-height': '19px',
+        });
+        expect(at('comfortable', BODY)).toEqual({ gap: '2px' });
+        expect(at('comfortable', DATE)).toEqual({ 'font-size': '12.5px' });
+        expect(at('comfortable', MARKS)).toEqual({});
+        expect(at('compact', ROW)).toEqual({
+            'padding-block': '5px',
+            'font-size': '12px',
+            'line-height': '16px',
+        });
+        expect(at('compact', BODY)).toEqual({ gap: '0' });
+        expect(at('compact', DATE)).toEqual({ 'font-size': '11px' });
+        expect(at('compact', MARKS)).toEqual({ width: '13px', height: '13px' });
+        expect(at('dense', ROW)).toEqual({
+            'padding-block': '2px',
+            'font-size': '11.5px',
+            'line-height': '14.5px',
+        });
+        expect(at('dense', BODY)).toEqual({ gap: '0' });
+        expect(at('dense', DATE)).toEqual({ 'font-size': '10.5px' });
+        expect(at('dense', MARKS)).toEqual({ width: '13px', height: '13px' });
+        // Dense always draws two lines: the third line's preview gives way to the inline one.
+        expect(at('dense', `${LIST} [data-slot='message-list-preview']`)).toEqual({
+            display: 'none',
+        });
+        expect(at('dense', `${LIST} [data-slot='message-list-preview-inline']`)).toEqual({
+            display: 'inline',
+        });
+        expect(at('compact', `${LIST} [data-slot='message-list-preview']`)).toEqual({});
+        // No message list rule names the default or the bare attribute.
+        const listRules = selectors().filter((s) => s.includes("data-slot='message-list"));
+        expect(listRules.length).toBe(13);
+        for (const s of listRules) {
+            expect(s).toMatch(/^\[data-brix-table-density='(comfortable|compact|dense)'\] /);
+        }
+    });
+
     it('folds the presence chip in a table cell at compact and dense only', () => {
         // The chip's face form folds to the dot before the name; normal and comfortable keep it.
         const chip = selectors().filter((s) => s.includes("data-slot='presence-chip"));

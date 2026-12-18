@@ -6808,3 +6808,15 @@ re-derived with `packages/tokens/src/contrast.ts` over the six colours of the ap
 - **`parity:check` does not see the tone classes.** `colourToneClasses` and `customToneClasses` are
   maps read by property, which it does not read; with one of the five utilities dropped from the
   React map it stayed green (measured). Both packages' suites pin the strings instead.
+
+## Message list: what the density and the clock leave as they are
+
+- **The skeleton keeps its `lines` at `dense`.** A first load draws as many bars per skeleton row
+  as the list's `lines` asks for, three by default, while a loaded row at `dense` always draws two.
+  The skeleton row is a stand-in; matching it to the density would need a rule per bar, and the
+  rows that replace it settle the height as they arrive.
+- **Without `now`, a list drawn near midnight can differ between the server and the client.** The
+  family reads the clock once in setup, which on the server and in the browser are two moments; a
+  row dated on the day that ends in between prints a time on one side and a date on the other,
+  and the client's text replaces the server's after hydration with a mismatch warning. Pass `now`
+  where the page is rendered on a server.

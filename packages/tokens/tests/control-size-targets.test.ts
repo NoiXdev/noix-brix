@@ -264,6 +264,12 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
         why: '28 x 28, the approved box; its 48px hit target is the label row the consumer draws',
     },
+    // A message row's box is a picture of the checkbox: a press on it checks the row alone, and the
+    // row around it (the option) is the target a press on anything else in it reaches.
+    "[data-slot='message-list-check']": {
+        declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
+        why: "28 x 28, the checkbox's touch box; the row it sits in is the option's target",
+    },
     // In the sheet (below 640px for a date picker, 768px for a range picker) the panel is the
     // screen's width and a day takes its seventh: 48 from a 384px screen (7 x 48, the grid's
     // 8 x 2px spacing, the sheet's 2 x 16px padding), 46.7 at 375.
@@ -374,6 +380,7 @@ const NOT_A_TARGET = new Set([
     // on its copy button as the unwrapped one does (the case at the end).
     "[data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button'])",
     "[data-slot='checkbox-indicator'] svg",
+    "[data-slot='message-list-check'] svg",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
     `${FIELD} [data-slot='select-trigger'][data-slot]`,

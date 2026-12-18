@@ -445,6 +445,17 @@
     width: 1.125rem;
     height: 1.125rem;
 }
+/* The message list row's box is a picture of the checkbox, not one (its row is the option), and
+   takes the checkbox's touch size: the row around it is the hit target. */
+[data-brix-control-size='touch'] [data-slot='message-list-check'] {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    border-radius: 0.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='message-list-check'] svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
 
 /* ---- Switch: 56 x 32 wherever it is drawn -----------------------------------
    Its thumb is 28px, 2px in at rest and 26px further when on. Both are exact sizes, not

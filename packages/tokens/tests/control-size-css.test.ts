@@ -553,6 +553,29 @@ describe('control size CSS beside a page density', () => {
         ).toEqual({ width: '1.875rem', height: '1.875rem' });
     });
 
+    it("pins the message list box's touch rules, a part density never sets", () => {
+        // Density sets a message row's padding, type, line gap, date and marker glyphs; the touch
+        // rules set the row's box, its size and its tick. Neither names a part the other sets.
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='message-list-check']`)).toEqual({
+            'min-width': '1.75rem',
+            'min-height': '1.75rem',
+            'border-radius': '0.5rem',
+        });
+        expect(declared(`${T}[data-slot='message-list-check'] svg`)).toEqual({
+            width: '1.125rem',
+            height: '1.125rem',
+        });
+        expect(naming(['message-list-check'])).toEqual([]);
+        expect(css.includes("[data-slot='message-list-row']")).toBe(false);
+    });
+
     it("needs no twin for a data table's card parts, on which density sets only spacing", () => {
         // Density names the card and its fields, for padding and gaps (stage 10, C6); the touch
         // rules name the card's box, head line, caret, select-all row and compact column menu

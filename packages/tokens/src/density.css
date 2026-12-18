@@ -154,6 +154,62 @@
 [data-brix-table-density='dense'] [data-slot='data-table-card-fields'] {
     gap: 1px;
 }
+/* A message list's rows follow the table axis (stage 11's approved page, M1): each step sets a
+   row's block padding, its text size and line height, the gap between its lines and the date's
+   size; the two denser steps draw the markers at 13px, and 'dense' always draws two lines, the
+   preview after the subject behind its dash. 'normal' keeps the row as drawn (`py-2.25`, 13px
+   text on an 18px line, `gap-px`, the date at 12px, the markers at 14px). */
+[data-brix-table-density='comfortable'] [data-slot='message-list-row'] {
+    padding-block: 12px;
+    font-size: 13.5px;
+    line-height: 19px;
+}
+[data-brix-table-density='comfortable'] [data-slot='message-list-row-body'] {
+    gap: 2px;
+}
+[data-brix-table-density='comfortable'] [data-slot='message-list-date'] {
+    font-size: 12.5px;
+}
+[data-brix-table-density='compact'] [data-slot='message-list-row'] {
+    padding-block: 5px;
+    font-size: 12px;
+    line-height: 16px;
+}
+[data-brix-table-density='compact'] [data-slot='message-list-row-body'] {
+    gap: 0;
+}
+[data-brix-table-density='compact'] [data-slot='message-list-date'] {
+    font-size: 11px;
+}
+[data-brix-table-density='compact'] [data-slot='message-list-markers'] svg {
+    width: 13px;
+    height: 13px;
+}
+[data-brix-table-density='dense'] [data-slot='message-list-row'] {
+    padding-block: 2px;
+    font-size: 11.5px;
+    line-height: 14.5px;
+}
+[data-brix-table-density='dense'] [data-slot='message-list-row-body'] {
+    gap: 0;
+}
+[data-brix-table-density='dense'] [data-slot='message-list-date'] {
+    font-size: 10.5px;
+}
+[data-brix-table-density='dense'] [data-slot='message-list-markers'] svg {
+    width: 13px;
+    height: 13px;
+}
+[data-brix-table-density='dense']
+    [data-slot='message-list'][data-lines='3']
+    [data-slot='message-list-preview'] {
+    display: none;
+}
+[data-brix-table-density='dense']
+    [data-slot='message-list'][data-lines='3']
+    [data-slot='message-list-preview-inline'] {
+    display: inline;
+}
 
 /* Page density, set as `data-brix-page-density` on the document root. It shapes the record and
    create/edit pages that opt in: the head, status band, tab bars, overview <dl>s, the
