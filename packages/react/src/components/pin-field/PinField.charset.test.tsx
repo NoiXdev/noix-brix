@@ -318,4 +318,31 @@ describe('PinField character sets', () => {
             }
         });
     }
+
+    it('leaves a digits first box holding its digit alone when a refused character follows it', () => {
+        // The first box has no `maxLength` once `autoComplete` is on, so `5a` can stand in it.
+        // React puts a controlled input back to its value after every input event, so this pins
+        // the outcome; no test here can tell which of the two put the digit back.
+        const { root, heard } = mountPin({ autoComplete: 'one-time-code', value: '5' });
+        const box = first(root)[0]!;
+        expect(box.hasAttribute('maxlength')).toBe(false);
+        fireEvent.input(box, { target: { value: '5a' } });
+        expect(box.value).toBe('5');
+        expect(heard.updates).toEqual([]);
+    });
+
+    it("lets a consumer's autoCapitalize and autoCorrect win on the one input", () => {
+        const { container } = render(
+            <PinField
+                variant="single"
+                charset="alphanumeric"
+                uppercase
+                autoCapitalize="words"
+                autoCorrect="on"
+            />,
+        );
+        const input = container.querySelector('input')!;
+        expect(input.getAttribute('autocapitalize')).toBe('words');
+        expect(input.getAttribute('autocorrect')).toBe('on');
+    });
 });

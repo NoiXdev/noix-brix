@@ -678,12 +678,12 @@
       "icon": { "deps": [], "files": 73, "fixed": 0, "lines": 2542, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 3662,
+    "lines": 3989,
     "roles": 28,
     "source": "brix",
-    "tests": 6
+    "tests": 7
   },
   "popover-panel": {
     "composes": {},

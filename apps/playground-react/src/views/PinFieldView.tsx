@@ -32,10 +32,10 @@ export function PinFieldView() {
             family="pin-field"
             crumb="More pickers · PIN field"
             title="PIN field"
-            lead="A short code, numeric by default, one box a digit. Interactive, it takes typing, a paste across the
+            lead="A short code, numeric by default, one box a character. Interactive, it takes typing, a paste across the
               boxes, Backspace to step back and the arrow keys; read-only, it draws the same boxes
               as a readout and says in words how many are filled. Masked by default, because a PIN
-              is a secret. The model is the digits as a string."
+              is a secret. The model is the characters as a string."
             variants={
                 <>
                     <DemoBlock

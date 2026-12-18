@@ -36,30 +36,37 @@ import { Label } from '../label';
 declare const process: { env: { NODE_ENV?: string } };
 
 /**
- * A code field, one box per digit. The model is the digits as a string, dense from the left:
- * `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can
- * take, so a box beyond the first empty one is not a place to type: a digit typed there lands
- * in the first empty box, and focus follows it.
+ * A code field, one box per character: a digit by default, a letter or a digit with `charset`.
+ * The model is the characters as a string, dense from the left: `'12'` is two boxes filled and
+ * four empty, never a gap. It is the only shape the model can take, so a box beyond the first
+ * empty one is not a place to type: a character typed there lands in the first empty box, and
+ * focus follows it. Where the rest of this text says digit, a field with letters reads
+ * character.
  *
- * TWO MODES share the boxes. Interactive (the default) draws one `<input>` per digit. Not
+ * TWO MODES share the boxes. Interactive (the default) draws one `<input>` per box. Not
  * interactive, it draws plain boxes on `--muted` that only reflect the value and emit nothing,
  * for a screen where something else (an on-screen keypad) owns the input. Those boxes are
- * hidden from a screen reader, which is told instead how many digits there are, or the digits
- * themselves where the field is not masked, since a row of bullets reads as nothing.
+ * hidden from a screen reader, which is told instead how many characters there are, or the
+ * characters themselves where the field is not masked, since a row of bullets reads as nothing.
  *
- * TYPING. A digit fills its box and focus moves to the next. Backspace on a filled box takes
- * its digit out (the ones after it close up); on an empty box it only walks back one, and the
- * next Backspace takes that box's digit. Left and Right move between boxes. A paste, or
+ * TYPING. A character fills its box and focus moves to the next. Backspace on a filled box
+ * takes its character out (the ones after it close up); on an empty box it only walks back one,
+ * and the next Backspace takes that box's character. Left and Right move between boxes. A paste, or
  * several characters arriving in one box, spreads from the box it landed in and stops at the
  * last. The second is reachable only programmatically: `maxlength="1"` makes a browser cut a
  * multi-character autofill down to one, and `autocomplete="off"` keeps the platform's
  * one-time-code suggestion away, both on purpose for a PIN. Anything outside `charset` is refused and is not left standing in the
  * box. Only ONE box is in the tab order (the first empty one, or the last when the code is
- * whole), so Tab leaves the field and does not walk six boxes.
+ * whole), so Tab leaves the field and does not walk six boxes. While an input method composes
+ * (a phone's text keyboard, an East Asian input method), nothing is taken, no focus moves and
+ * nothing is written into the input; the composed text is taken once, as the composition ends.
  *
  * CHARACTERS. `charset` is `'digits'` by default, and `'alphanumeric'` takes ASCII letters and
  * digits (`A`-`Z`, `a`-`z`, `0`-`9`): a non-ASCII letter, a digit of another script, a space, a
- * dash and every other character is refused, as a non-digit is for digits. `uppercase` (off by
+ * dash and every other character is refused, as a non-digit is for digits. A paste is filtered
+ * character by character, so with letters the words around a code are kept with it: `Code:
+ * K7RX2M4Q` pasted into eight boxes fills them with `CodeK7RX` and completes with that wrong code.
+ * There is no rule for words around a pasted code. `uppercase` (off by
  * default, so a case-sensitive code keeps its case) upper-cases the kept letters as they are typed
  * or pasted, and has no effect on digits. What the boxes draw is the stored value through the same
  * filter, upper-cased with `uppercase`, by the stored-value rule below: a stored `ab-12` draws
@@ -222,13 +229,13 @@ interface PinFieldLabels {
 const props = withDefaults(
     defineProps<
         {
-            /** The digits, as a string. */
+            /** The characters, as a string. */
             modelValue?: string | null;
             /** The number of boxes, 6 by default; 4 for a four-digit PIN. */
             length?: number;
             /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
             interactive?: boolean;
-            /** Draw a bullet for a digit, and use a password input for the typed ones. */
+            /** Draw a bullet for a character, and use a password input for the typed ones. */
             masked?: boolean;
             /** Focus the first empty box on mount (interactive only). */
             autofocus?: boolean;
@@ -244,7 +251,7 @@ const props = withDefaults(
              */
             autocomplete?: string;
             /**
-             * `'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes,
+             * `'boxes'` (one input per character, the default) or `'single'` (one input under drawn boxes,
              * which a password manager can see as one field). Ignored when not interactive.
              */
             variant?: 'boxes' | 'single';
@@ -270,7 +277,8 @@ const props = withDefaults(
             /**
              * The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII
              * letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes'
-             * names follow it.
+             * names follow it. A paste is filtered character by character, so with letters the words
+             * around a code are kept: `Code: K7RX2M4Q` fills eight boxes with `CodeK7RX`.
              */
             charset?: PinFieldCharset;
             /** Upper-case letters as they are typed or pasted (alphanumeric only). Off by default. */
@@ -302,7 +310,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    /** Called with the digits the boxes show after every edit, a paste or a deletion. */
+    /** Called with the characters the boxes show after every edit, a paste or a deletion. */
     (e: 'update:modelValue', value: string): void;
     /**
      * A person finished a code by typing or pasting: called with the whole code. Never for a value
@@ -530,8 +538,58 @@ function refused(row: Row): boolean {
     return false;
 }
 
+// --- An input method's composition. ---
+
+/**
+ * An input method is composing in one of the field's inputs. A text keyboard composes Latin text
+ * on a phone, and an East Asian input method composes on any keyboard: until the composition ends
+ * the field takes nothing, moves no focus and writes nothing into the input, because writing the
+ * value of a composing input doubles or loses characters.
+ */
+let composing = false;
+/**
+ * The input a composition just ended in and the value it was left with. Safari fires a plain
+ * `input` after `compositionend` that repeats it, and that one is not taken a second time.
+ */
+let composed: { input: HTMLInputElement; value: string } | null = null;
+
+function isComposing(event: Event): boolean {
+    return composing || (event as InputEvent | KeyboardEvent).isComposing === true;
+}
+
+/** Whether an input event only repeats the composition that just ended. */
+function repeatsComposition(event: Event): boolean {
+    const last = composed;
+    composed = null;
+    const input = event.target as HTMLInputElement;
+    return last !== null && last.input === input && last.value === input.value;
+}
+
+function onCompositionStart(): void {
+    composing = true;
+    composed = null;
+}
+
+/** The composed text is taken once, by the handler an `input` would have run. */
+function onCompositionEnd(event: CompositionEvent, take: (event: Event) => void): void {
+    composing = false;
+    take(event);
+    const input = event.target as HTMLInputElement;
+    const left = { input, value: input.value };
+    composed = left;
+    // Only the event Safari fires straight after repeats it; a later keystroke is new.
+    setTimeout(() => {
+        if (composed === left) composed = null;
+    });
+}
+
+/** An input event the field leaves alone: one inside a composition, or one repeating its end. */
+function composingInput(event: Event): boolean {
+    return isComposing(event) || repeatsComposition(event);
+}
+
 function onInput(index: number, event: Event, row: Row = 'first'): void {
-    if (refused(row)) {
+    if (composingInput(event) || refused(row)) {
         return;
     }
     const held = rowDigits(row);
@@ -574,6 +632,9 @@ function onPaste(index: number, event: ClipboardEvent, row: Row = 'first'): void
 }
 
 function onKeydown(index: number, event: KeyboardEvent, row: Row = 'first'): void {
+    if (isComposing(event)) {
+        return; // The input method's own key: no focus moves while it composes.
+    }
     const deleting = event.key === 'Backspace' || event.key === 'Delete';
     if (row === 'first' ? isDisabled.value : deleting ? refused(row) : repeatDisabled.value) {
         return;
@@ -736,7 +797,7 @@ function caretToEnd(input: HTMLInputElement): void {
 
 function onSingleInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (isDisabled.value) {
+    if (isDisabled.value || composingInput(event)) {
         return;
     }
     const typed = keep(input.value).slice(0, props.length);
@@ -755,7 +816,7 @@ function onSingleInput(event: Event): void {
 }
 
 function onSingleKeydown(event: KeyboardEvent): void {
-    if (isDisabled.value) {
+    if (isDisabled.value || isComposing(event)) {
         return;
     }
     // In an empty input a Backspace fires no input event, and a stored value that draws as
@@ -799,7 +860,7 @@ function onSinglePaste(event: ClipboardEvent): void {
 /** The second one input (`confirm` with `variant="single"`): typing, as the first takes it. */
 function onRepeatSingleInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (refused('repeat')) {
+    if (composingInput(event) || refused('repeat')) {
         return;
     }
     const typed = keep(input.value).slice(0, props.length);
@@ -811,6 +872,7 @@ function onRepeatSingleInput(event: Event): void {
 }
 
 function onRepeatSingleKeydown(event: KeyboardEvent): void {
+    if (isComposing(event)) return;
     if (event.key === 'Backspace' || event.key === 'Delete') {
         refused('repeat');
     }
@@ -841,6 +903,8 @@ function onRepeatSinglePaste(event: ClipboardEvent): void {
  * places the caret after the focus event, and an arrow fires no focus at all.
  */
 function onSingleCaret(event: Event): void {
+    // A caret moved under a composition would end it or move it: it waits for the end.
+    if (isComposing(event)) return;
     caretToEnd(event.target as HTMLInputElement);
 }
 
@@ -868,8 +932,9 @@ const singleAriaLabel = computed(() => {
 
 /**
  * The one input's attributes, a consumer's listeners included: its own `input`, `keydown`,
- * `paste`, `focus`, `click`, `keyup` and `select` run after a consumer's on the same event. A function rather than a `computed`, so a
- * listener a consumer adds later is seen.
+ * `paste`, `focus`, `click`, `keyup`, `select`, `compositionstart` and `compositionend` run after
+ * a consumer's on the same event. A function rather than a `computed`, so a listener a consumer
+ * adds later is seen.
  */
 function singleAttrs(): Record<string, unknown> {
     return consumerFirst(groupAttrs.value, {
@@ -880,6 +945,9 @@ function singleAttrs(): Record<string, unknown> {
         onClick: onSingleCaret as Listener,
         onKeyup: onSingleCaret as Listener,
         onSelect: onSingleCaret as Listener,
+        onCompositionstart: onCompositionStart as Listener,
+        onCompositionend: ((event: CompositionEvent) =>
+            onCompositionEnd(event, onSingleInput)) as Listener,
     });
 }
 
@@ -1027,6 +1095,8 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @paste="onPaste(index, $event)"
                     @keydown="onKeydown(index, $event)"
                     @focus="onFocus"
+                    @compositionstart="onCompositionStart"
+                    @compositionend="onCompositionEnd($event, (end) => onInput(index, end))"
                 />
             </template>
             <template v-else>
@@ -1070,6 +1140,8 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @click="onSingleCaret"
                     @keyup="onSingleCaret"
                     @select="onSingleCaret"
+                    @compositionstart="onCompositionStart"
+                    @compositionend="onCompositionEnd($event, onRepeatSingleInput)"
                 />
                 <span
                     v-for="(_, index) in length"
@@ -1114,6 +1186,10 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
                     @paste="onPaste(index, $event, 'repeat')"
                     @keydown="onKeydown(index, $event, 'repeat')"
                     @focus="onFocus"
+                    @compositionstart="onCompositionStart"
+                    @compositionend="
+                        onCompositionEnd($event, (end) => onInput(index, end, 'repeat'))
+                    "
                 />
             </div>
             <p data-slot="pin-field-match" aria-live="polite" :class="CONFIRM_MATCH">

@@ -2,6 +2,7 @@ import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useStat
 import type {
     ClipboardEvent,
     ComponentPropsWithRef,
+    CompositionEvent,
     FocusEvent,
     FormEvent,
     InputHTMLAttributes,
@@ -50,11 +51,11 @@ export type PinFieldProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children'
 > & {
-    /** The digits, as a string. */
+    /** The characters, as a string. */
     value?: string | null;
-    /** The digits the field starts with while it keeps its own. */
+    /** The characters the field starts with while it keeps its own. */
     defaultValue?: string | null;
-    /** Called with the digits the boxes show after every edit, a paste or a deletion. */
+    /** Called with the characters the boxes show after every edit, a paste or a deletion. */
     onValueChange?: (value: string) => void;
     /**
      * A person finished a code by typing or pasting: called with the whole code. Never for a value
@@ -67,7 +68,7 @@ export type PinFieldProps = Omit<
     length?: number;
     /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
     interactive?: boolean;
-    /** Draw a bullet for a digit, and use a password input for the typed ones. */
+    /** Draw a bullet for a character, and use a password input for the typed ones. */
     masked?: boolean;
     /** Focus the first empty box on mount (interactive only). */
     autofocus?: boolean;
@@ -83,7 +84,7 @@ export type PinFieldProps = Omit<
      */
     autoComplete?: string;
     /**
-     * `'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes,
+     * `'boxes'` (one input per character, the default) or `'single'` (one input under drawn boxes,
      * which a password manager can see as one field). Ignored when not interactive.
      */
     variant?: 'boxes' | 'single';
@@ -111,7 +112,8 @@ export type PinFieldProps = Omit<
     /**
      * The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII
      * letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes'
-     * names follow it.
+     * names follow it. A paste is filtered character by character, so with letters the words
+     * around a code are kept: `Code: K7RX2M4Q` fills eight boxes with `CodeK7RX`.
      */
     charset?: PinFieldCharset;
     /** Upper-case letters as they are typed or pasted (alphanumeric only). Off by default. */
@@ -126,37 +128,44 @@ export type PinFieldProps = Omit<
 };
 
 /**
- * A code field, one box per digit. The model is the digits as a string, dense from the left:
- * `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can
- * take, so a box beyond the first empty one is not a place to type: a digit typed there lands
- * in the first empty box, and focus follows it.
+ * A code field, one box per character: a digit by default, a letter or a digit with `charset`.
+ * The model is the characters as a string, dense from the left: `'12'` is two boxes filled and
+ * four empty, never a gap. It is the only shape the model can take, so a box beyond the first
+ * empty one is not a place to type: a character typed there lands in the first empty box, and
+ * focus follows it. Where the rest of this text says digit, a field with letters reads
+ * character.
  *
- * TWO MODES share the boxes. Interactive (the default) draws one `<input>` per digit. Not
+ * TWO MODES share the boxes. Interactive (the default) draws one `<input>` per box. Not
  * interactive, it draws plain boxes on `--muted` that only reflect the value and emit nothing,
  * for a screen where something else (an on-screen keypad) owns the input. Those boxes are
- * hidden from a screen reader, which is told instead how many digits there are, or the digits
- * themselves where the field is not masked, since a row of bullets reads as nothing.
+ * hidden from a screen reader, which is told instead how many characters there are, or the
+ * characters themselves where the field is not masked, since a row of bullets reads as nothing.
  *
- * TYPING. A digit fills its box and focus moves to the next. Backspace on a filled box takes
- * its digit out (the ones after it close up); on an empty box it only walks back one, and the
- * next Backspace takes that box's digit. Left and Right move between boxes. A paste, or
+ * TYPING. A character fills its box and focus moves to the next. Backspace on a filled box
+ * takes its character out (the ones after it close up); on an empty box it only walks back one,
+ * and the next Backspace takes that box's character. Left and Right move between boxes. A paste, or
  * several characters arriving in one box, spreads from the box it landed in and stops at the
  * last. The second is reachable only programmatically: `maxlength="1"` makes a browser cut a
  * multi-character autofill down to one, and `autocomplete="off"` keeps the platform's
  * one-time-code suggestion away, both on purpose for a PIN. Anything outside `charset` is refused and is not left standing in the
  * box. Only ONE box is in the tab order (the first empty one, or the last when the code is
- * whole), so Tab leaves the field and does not walk six boxes.
+ * whole), so Tab leaves the field and does not walk six boxes. While an input method composes
+ * (a phone's text keyboard, an East Asian input method), nothing is taken, no focus moves and
+ * nothing is written into the input; the composed text is taken once, as the composition ends.
  *
  * CHARACTERS. `charset` is `'digits'` by default, and `'alphanumeric'` takes ASCII letters and
  * digits (`A`-`Z`, `a`-`z`, `0`-`9`): a non-ASCII letter, a digit of another script, a space, a
- * dash and every other character is refused, as a non-digit is for digits. `uppercase` (off by
+ * dash and every other character is refused, as a non-digit is for digits. A paste is filtered
+ * character by character, so with letters the words around a code are kept with it: `Code:
+ * K7RX2M4Q` pasted into eight boxes fills them with `CodeK7RX` and completes with that wrong code.
+ * There is no rule for words around a pasted code. `uppercase` (off by
  * default, so a case-sensitive code keeps its case) upper-cases the kept letters as they are typed
  * or pasted, and has no effect on digits. What the boxes draw is the stored value through the same
  * filter, upper-cased with `uppercase`, by the stored-value rule below: a stored `ab-12` draws
  * `AB12` and is not rewritten until a person acts. Under `confirm` the two rows are compared
  * exactly, so without `uppercase` `ab12` and `AB12` are a mismatch. A box whose typed letter is
- * kept as another (`a` as `A`) has the kept one written back, since a box that already held it
- * changes no value and nothing would re-render it. With letters every input takes
+ * kept as another (`a` as `A`) shows the kept one, because React puts a controlled input back to
+ * its value after every input. With letters every input takes
  * `inputMode="text"`, `autoCapitalize` (`characters` with `uppercase`, `off` without, so a phone
  * does not capitalise each one-character box), `autoCorrect="off"` and `spellCheck={false}`; with
  * digits none of those is written and `inputMode` stays `numeric`. The boxes are then named by
@@ -446,6 +455,23 @@ export function PinField(props: PinFieldProps) {
     // (and so changes nothing) still gets the focus moved, as the Vue twin does.
     const [focusRequest, setFocusRequest] = useState<{ at: number; row: Row } | null>(null);
 
+    // --- An input method's composition. ---
+
+    /**
+     * The input an input method is composing in, and the text it holds so far; `null` while none
+     * is. A text keyboard composes Latin text on a phone, and an East Asian input method composes
+     * on any keyboard: until the composition ends the field takes nothing, moves no focus and
+     * writes nothing into the input, because writing the value of a composing input doubles or
+     * loses characters. The composing input shows this text in place of its value: a controlled
+     * input is put back to its value after every `input`, and putting it back under a composition
+     * would end it. Keyed `first-2`, `repeat-0`, `single` or `repeat-single`. A composition event
+     * is discrete, so its update is on the page before the next event arrives.
+     */
+    const [draft, setDraft] = useState<{ input: string; text: string } | null>(null);
+    /** What the input `key` shows: the text being composed in it, or `value`. */
+    const drawn = (key: string, value: string): string =>
+        draft !== null && draft.input === key ? draft.text : value;
+
     useEffect(() => {
         if (focusRequest === null) return;
         if (focusRequest.row === 'repeat' && isSingle) {
@@ -527,8 +553,42 @@ export function PinField(props: PinFieldProps) {
         return false;
     }
 
+    function isComposing(event: SyntheticEvent): boolean {
+        // At its end the composition is over, though this render still holds the draft.
+        if (event.type === 'compositionend') return false;
+        return (
+            draft !== null || (event.nativeEvent as { isComposing?: boolean }).isComposing === true
+        );
+    }
+
+    /**
+     * An input event the field leaves alone: one inside a composition, whose text the input keeps
+     * showing. The plain `input` Safari fires after `compositionend` is taken as any other: the
+     * end's render is on the page by then (a discrete event's update is flushed before the next
+     * event), so it repeats a value the field already holds, and taking it changes nothing. The
+     * Vue twin, whose parent re-renders later, skips that event instead.
+     */
+    function composingInput(event: FormEvent<HTMLInputElement>, key: string): boolean {
+        if (!isComposing(event)) return false;
+        setDraft({ input: key, text: event.currentTarget.value });
+        return true;
+    }
+
+    function onCompositionStart(event: CompositionEvent<HTMLInputElement>, key: string): void {
+        setDraft({ input: key, text: event.currentTarget.value });
+    }
+
+    /** The composed text is taken once, by the handler an `input` would have run. */
+    function onCompositionEnd(
+        event: CompositionEvent<HTMLInputElement>,
+        take: (event: FormEvent<HTMLInputElement>) => void,
+    ): void {
+        setDraft(null);
+        take(event as unknown as FormEvent<HTMLInputElement>);
+    }
+
     function onInput(index: number, event: FormEvent<HTMLInputElement>, row: Row = 'first'): void {
-        if (refused(row)) {
+        if (composingInput(event, `${row}-${index}`) || refused(row)) {
             return;
         }
         const held = rowDigits(row);
@@ -539,11 +599,6 @@ export function PinField(props: PinFieldProps) {
             // re-renders the box, and the character would stay standing in it.
             box.value = held[index] ?? '';
             return;
-        }
-        if (typed.length === 1 && box.value !== typed) {
-            // The kept character differs from the typed one (`a` kept as `A`): write it back,
-            // since a box that already held `A` changes no value and nothing would re-render it.
-            box.value = typed;
         }
         if (typed.length > 1) {
             spread(typed, index, row);
@@ -579,6 +634,9 @@ export function PinField(props: PinFieldProps) {
         event: KeyboardEvent<HTMLInputElement>,
         row: Row = 'first',
     ): void {
+        if (isComposing(event)) {
+            return; // The input method's own key: no focus moves while it composes.
+        }
         const deleting = event.key === 'Backspace' || event.key === 'Delete';
         if (row === 'first' ? disabled : deleting ? refused(row) : repeatDisabled) {
             return;
@@ -670,8 +728,13 @@ export function PinField(props: PinFieldProps) {
 
     function onSingleInput(event: FormEvent<HTMLInputElement>): void {
         (consumer.onInput as ((event: FormEvent<HTMLInputElement>) => void) | undefined)?.(event);
+        takeSingle(event);
+    }
+
+    /** The one input's own handling of its text, after a consumer's `onInput` or at a composition's end. */
+    function takeSingle(event: FormEvent<HTMLInputElement>): void {
         const input = event.currentTarget;
-        if (disabled) {
+        if (disabled || composingInput(event, 'single')) {
             return;
         }
         const typed = keep(input.value).slice(0, length);
@@ -691,7 +754,7 @@ export function PinField(props: PinFieldProps) {
 
     function onSingleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         consumer.onKeyDown?.(event);
-        if (disabled) {
+        if (disabled || isComposing(event)) {
             return;
         }
         // In an empty input a Backspace fires no input event, and a stored value that draws as
@@ -733,7 +796,7 @@ export function PinField(props: PinFieldProps) {
     /** The second one input (`confirm` with `variant="single"`): typing, as the first takes it. */
     function onRepeatSingleInput(event: FormEvent<HTMLInputElement>): void {
         const input = event.currentTarget;
-        if (refused('repeat')) {
+        if (composingInput(event, 'repeat-single') || refused('repeat')) {
             return;
         }
         const typed = keep(input.value).slice(0, length);
@@ -745,6 +808,7 @@ export function PinField(props: PinFieldProps) {
     }
 
     function onRepeatSingleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        if (isComposing(event)) return;
         if (event.key === 'Backspace' || event.key === 'Delete') {
             refused('repeat');
         }
@@ -768,12 +832,17 @@ export function PinField(props: PinFieldProps) {
 
     /** The second one input keeps its caret at the end, as the first does. */
     function onRepeatSingleCaret(event: SyntheticEvent<HTMLInputElement>): void {
-        caretToEnd(event.currentTarget);
+        caretAfterComposition(event);
+    }
+
+    /** A caret moved under a composition would end it or move it: it waits for the end. */
+    function caretAfterComposition(event: SyntheticEvent<HTMLInputElement>): void {
+        if (!isComposing(event)) caretToEnd(event.currentTarget);
     }
 
     function onSingleFocus(event: FocusEvent<HTMLInputElement>): void {
         consumer.onFocus?.(event);
-        caretToEnd(event.currentTarget);
+        caretAfterComposition(event);
     }
 
     /*
@@ -783,17 +852,17 @@ export function PinField(props: PinFieldProps) {
      */
     function onSingleClick(event: MouseEvent<HTMLInputElement>): void {
         consumer.onClick?.(event);
-        caretToEnd(event.currentTarget);
+        caretAfterComposition(event);
     }
 
     function onSingleKeyUp(event: KeyboardEvent<HTMLInputElement>): void {
         consumer.onKeyUp?.(event);
-        caretToEnd(event.currentTarget);
+        caretAfterComposition(event);
     }
 
     function onSingleSelect(event: SyntheticEvent<HTMLInputElement>): void {
         consumer.onSelect?.(event);
-        caretToEnd(event.currentTarget);
+        caretAfterComposition(event);
     }
 
     /**
@@ -942,7 +1011,7 @@ export function PinField(props: PinFieldProps) {
                             maxLength={length}
                             autoComplete={autoComplete}
                             spellCheck={false}
-                            value={digits}
+                            value={drawn('single', digits)}
                             disabled={disabled}
                             aria-label={singleAriaLabel}
                             className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
@@ -957,6 +1026,14 @@ export function PinField(props: PinFieldProps) {
                             onClick={onSingleClick}
                             onKeyUp={onSingleKeyUp}
                             onSelect={onSingleSelect}
+                            onCompositionStart={(event) => {
+                                consumer.onCompositionStart?.(event);
+                                onCompositionStart(event, 'single');
+                            }}
+                            onCompositionEnd={(event) => {
+                                consumer.onCompositionEnd?.(event);
+                                onCompositionEnd(event, takeSingle);
+                            }}
                         />
                         {places.map((index) => (
                             <span
@@ -1018,7 +1095,7 @@ export function PinField(props: PinFieldProps) {
                                     maxLength={
                                         index === 0 && autoComplete !== 'off' ? undefined : 1
                                     }
-                                    value={digits[index] ?? ''}
+                                    value={drawn(`first-${index}`, digits[index] ?? '')}
                                     disabled={disabled}
                                     tabIndex={index === tabStop ? 0 : -1}
                                     aria-label={boxName(index)}
@@ -1036,6 +1113,12 @@ export function PinField(props: PinFieldProps) {
                                     onPaste={(event) => onPaste(index, event)}
                                     onKeyDown={(event) => onKeyDown(index, event)}
                                     onFocus={(event) => event.currentTarget.select()}
+                                    onCompositionStart={(event) =>
+                                        onCompositionStart(event, `first-${index}`)
+                                    }
+                                    onCompositionEnd={(event) =>
+                                        onCompositionEnd(event, (end) => onInput(index, end))
+                                    }
                                 />
                             ))
                         ) : (
@@ -1079,7 +1162,7 @@ export function PinField(props: PinFieldProps) {
                                     maxLength={length}
                                     autoComplete="off"
                                     spellCheck={false}
-                                    value={repeat}
+                                    value={drawn('repeat-single', repeat)}
                                     disabled={repeatDisabled}
                                     aria-invalid={mismatched ? 'true' : undefined}
                                     className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
@@ -1093,6 +1176,12 @@ export function PinField(props: PinFieldProps) {
                                     onClick={onRepeatSingleCaret}
                                     onKeyUp={onRepeatSingleCaret}
                                     onSelect={onRepeatSingleCaret}
+                                    onCompositionStart={(event) =>
+                                        onCompositionStart(event, 'repeat-single')
+                                    }
+                                    onCompositionEnd={(event) =>
+                                        onCompositionEnd(event, onRepeatSingleInput)
+                                    }
                                 />
                                 {places.map((index) => (
                                     <span
@@ -1136,7 +1225,7 @@ export function PinField(props: PinFieldProps) {
                                         inputMode={inputMode}
                                         autoComplete="off"
                                         maxLength={1}
-                                        value={repeat[index] ?? ''}
+                                        value={drawn(`repeat-${index}`, repeat[index] ?? '')}
                                         disabled={repeatDisabled}
                                         tabIndex={index === repeatTabStop ? 0 : -1}
                                         aria-label={boxName(index)}
@@ -1152,6 +1241,14 @@ export function PinField(props: PinFieldProps) {
                                         onPaste={(event) => onPaste(index, event, 'repeat')}
                                         onKeyDown={(event) => onKeyDown(index, event, 'repeat')}
                                         onFocus={(event) => event.currentTarget.select()}
+                                        onCompositionStart={(event) =>
+                                            onCompositionStart(event, `repeat-${index}`)
+                                        }
+                                        onCompositionEnd={(event) =>
+                                            onCompositionEnd(event, (end) =>
+                                                onInput(index, end, 'repeat'),
+                                            )
+                                        }
                                     />
                                 ))}
                             </div>

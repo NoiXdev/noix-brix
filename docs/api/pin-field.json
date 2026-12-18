@@ -3,7 +3,7 @@
   "family": "pin-field",
   "title": "PIN field",
   "group": "More pickers",
-  "summary": "A code field, one box per digit.",
+  "summary": "A code field, one box per character: a digit by default, a letter or a digit with `charset`.",
   "playground": {
     "vue": "/pin-field",
     "react": "/pin-field"
@@ -17,7 +17,7 @@
         "name": "PinField",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A code field, one box per digit. The model is the digits as a string, dense from the left: `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can take, so a box beyond the first empty one is not a place to type: a digit typed there lands in the first empty box, and focus follows it.",
+        "description": "A code field, one box per character: a digit by default, a letter or a digit with `charset`. The model is the characters as a string, dense from the left: `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can take, so a box beyond the first empty one is not a place to type: a character typed there lands in the first empty box, and focus follows it. Where the rest of this text says digit, a field with letters reads character.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string | null",
             "required": false,
             "default": "''",
-            "description": "The digits, as a string.",
+            "description": "The characters, as a string.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Draw a bullet for a digit, and use a password input for the typed ones.",
+            "description": "Draw a bullet for a character, and use a password input for the typed ones.",
             "kind": "prop",
             "source": "brix"
           },
@@ -106,7 +106,7 @@
             "type": "'boxes' | 'single'",
             "required": false,
             "default": "'boxes'",
-            "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
+            "description": "`'boxes'` (one input per character, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
             "kind": "prop",
             "source": "brix"
           },
@@ -142,7 +142,7 @@
             "type": "PinFieldCharset",
             "required": false,
             "default": "'digits'",
-            "description": "The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes' names follow it.",
+            "description": "The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes' names follow it. A paste is filtered character by character, so with letters the words around a code are kept: `Code: K7RX2M4Q` fills eight boxes with `CodeK7RX`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -161,7 +161,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "Called with the digits the boxes show after every edit, a paste or a deletion.",
+            "description": "Called with the characters the boxes show after every edit, a paste or a deletion.",
             "source": "brix"
           },
           {
@@ -199,7 +199,7 @@
         "name": "PinField",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A code field, one box per digit. The model is the digits as a string, dense from the left: `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can take, so a box beyond the first empty one is not a place to type: a digit typed there lands in the first empty box, and focus follows it.",
+        "description": "A code field, one box per character: a digit by default, a letter or a digit with `charset`. The model is the characters as a string, dense from the left: `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can take, so a box beyond the first empty one is not a place to type: a character typed there lands in the first empty box, and focus follows it. Where the rest of this text says digit, a field with letters reads character.",
         "domTarget": null,
         "props": [
           {
@@ -207,7 +207,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "The digits, as a string.",
+            "description": "The characters, as a string.",
             "kind": "prop",
             "source": "brix"
           },
@@ -216,7 +216,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "The digits the field starts with while it keeps its own.",
+            "description": "The characters the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -225,7 +225,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "Called with the digits the boxes show after every edit, a paste or a deletion.",
+            "description": "Called with the characters the boxes show after every edit, a paste or a deletion.",
             "kind": "callback",
             "source": "brix"
           },
@@ -270,7 +270,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Draw a bullet for a digit, and use a password input for the typed ones.",
+            "description": "Draw a bullet for a character, and use a password input for the typed ones.",
             "kind": "prop",
             "source": "brix"
           },
@@ -324,7 +324,7 @@
             "type": "'boxes' | 'single'",
             "required": false,
             "default": "'boxes'",
-            "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
+            "description": "`'boxes'` (one input per character, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
             "kind": "prop",
             "source": "brix"
           },
@@ -369,7 +369,7 @@
             "type": "PinFieldCharset",
             "required": false,
             "default": "'digits'",
-            "description": "The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes' names follow it.",
+            "description": "The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes' names follow it. A paste is filtered character by character, so with letters the words around a code are kept: `Code: K7RX2M4Q` fills eight boxes with `CodeK7RX`.",
             "kind": "prop",
             "source": "brix"
           },

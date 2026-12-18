@@ -316,4 +316,29 @@ describe('PinField character sets', () => {
             }
         });
     }
+
+    it('leaves a digits first box holding its digit alone when a refused character follows it', async () => {
+        // The first box has no `maxlength` once `autocomplete` is on, so `5a` can stand in it.
+        const { wrapper, heard } = await mountPin({
+            autocomplete: 'one-time-code',
+            modelValue: '5',
+        });
+        const box = first(wrapper)[0]!;
+        expect(box.attributes('maxlength')).toBeUndefined();
+        await box.setValue('5a');
+        await flushPromises();
+        expect(box.element.value).toBe('5');
+        expect(heard.updates).toEqual([]);
+    });
+
+    it("lets a consumer's autocapitalize and autocorrect win on the one input", async () => {
+        const wrapper = mount(PinField, {
+            props: { modelValue: '', variant: 'single', charset: 'alphanumeric', uppercase: true },
+            attrs: { autocapitalize: 'words', autocorrect: 'on' },
+        });
+        mounted.push(wrapper);
+        const input = wrapper.get('input');
+        expect(input.attributes('autocapitalize')).toBe('words');
+        expect(input.attributes('autocorrect')).toBe('on');
+    });
 });
