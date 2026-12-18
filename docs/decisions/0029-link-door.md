@@ -75,7 +75,7 @@ data destination, a string, drawn through the anchor door as the data table's ro
 in-app path (one leading `/`) is routed, by the provided door (Vue), else the registered
 `RouterLink` (Vue), or by `onNavigate`, else `LinkDoorProvider` (React); anything else is a plain
 anchor. A route object is not taken. Re-derived from the code rather than added to the count
-above: fourteen families now draw through the door, the twelve this record names, the list-detail
-frame's back control and the calendar view (`grep -rlE "useLinkDoor|useAnchorDoor"
-packages/vue/src/components` names thirteen directories, the context menu drawing its link rows
-through the row actions' menu).
+above: sixteen families now draw through the door, the twelve this record names, the list-detail
+frame's back control, the tree navigation, the linked card and the calendar view (`grep -rlE
+"useLinkDoor|useAnchorDoor" packages/vue/src/components` names fifteen directories, the context
+menu drawing its link rows through the row actions' menu).
