@@ -62,6 +62,7 @@ import {
     CALENDAR_COLUMNS,
     CALENDAR_COLUMNS_WEEKS,
     CALENDAR_DAY,
+    CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
@@ -149,8 +150,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * browser. Left and right follow the reading direction. Tab from
  * the active day walks its events, all-day first, then "+n more", then leaves; only the active
  * day's events are in the sequence. Escape on an event returns to its day. A month cell draws
- * three rows; a crowded day draws two and "+n more", which opens the day's whole list in a panel
- * and takes the focus back when it closes. A bar's title is drawn across its pieces in a week
+ * three rows (every row with `showAllEvents`); a crowded day draws two and "+n more", which
+ * opens the day's whole list in a panel and takes the focus back when it closes. A bar's title is drawn across its pieces in a week
  * row; each day's piece is a button of its own, named with the event's days, and a piece after
  * the event's first day is named as continued. A title is written as text, never as markup. In
  * the week an event before the first hour of `hours` sits at the top of the box and one after the
@@ -187,6 +188,8 @@ const props = withDefaults(
             now?: number | string;
             /** The level of the range title; day headings are one level below. */
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
+            showAllEvents?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -199,6 +202,7 @@ const props = withDefaults(
         hours: () => [0, 24],
         now: undefined,
         titleAs: 'h2',
+        showAllEvents: false,
     },
 );
 
@@ -527,7 +531,13 @@ const weekdays = computed(() =>
 const eventList = computed(() => toRaw(props.events));
 const month = computed(() =>
     view.value === 'month'
-        ? calendarMonth(date.value, weekStartDay.value, eventList.value, zone.value)
+        ? calendarMonth(
+              date.value,
+              weekStartDay.value,
+              eventList.value,
+              zone.value,
+              props.showAllEvents ? Number.POSITIVE_INFINITY : 3,
+          )
         : [],
 );
 const week = computed(() =>
@@ -721,7 +731,13 @@ const emptyText = computed(() =>
                     :aria-current="cell.day === today ? 'date' : undefined"
                     :aria-label="dayName(cell.day, cell.all.length)"
                     :tabindex="cell.day === activeDay ? 0 : -1"
-                    :class="cn(CALENDAR_DAY, col === 0 && !weekNumbers && CALENDAR_DAY_FIRST)"
+                    :class="
+                        cn(
+                            CALENDAR_DAY,
+                            showAllEvents && CALENDAR_DAY_ALL,
+                            col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
+                        )
+                    "
                     @focusin="onDayFocus(cell.day)"
                 >
                     <span

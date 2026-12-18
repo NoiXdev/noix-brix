@@ -560,7 +560,9 @@ function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda')
     const days = root.querySelectorAll('[data-slot="calendar-view-day"]');
     if (view !== 'agenda') expect(days.length).toBeGreaterThanOrEqual(7);
     for (const day of days)
-        expect(declared(day)).toEqual(new Set(view === 'month' ? ['grid-template-rows'] : []));
+        expect(declared(day)).toEqual(
+            new Set(view === 'month' ? ['grid-template-rows', 'grid-auto-rows'] : []),
+        );
     const kinds = (kind: string) =>
         root.querySelectorAll(`[data-slot="calendar-view-event"][data-kind="${kind}"]`);
     if (view !== 'week') expect(declared(one(root, '[data-slot="calendar-view"]')).size).toBe(0);

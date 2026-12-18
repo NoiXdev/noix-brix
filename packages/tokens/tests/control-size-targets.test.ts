@@ -659,6 +659,10 @@ describe('touch hit targets', () => {
             declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-template-rows'),
         ).toBe('1.5rem repeat(3, 2.125rem)');
         expect(px('2.125rem')).toBe(rows + 2);
+        // With `showAllEvents` a day draws rows past its three; they take the same slot.
+        expect(
+            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-auto-rows'),
+        ).toBe('2.125rem');
         // The cell's 24px number, three 34px slots and its 4px padding above and below: 134px.
         expect(24 + 3 * (rows + 2) + 2 * 4).toBe(134);
         for (const selector of [

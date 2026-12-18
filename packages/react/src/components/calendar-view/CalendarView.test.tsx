@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
-import { toneParts } from './calendarClasses';
+import { CALENDAR_DAY_ALL, toneParts } from './calendarClasses';
 import type { CalendarEvent } from './calendarEvent';
 
 afterEach(cleanup);
@@ -894,5 +894,55 @@ describe('toneParts', () => {
                 unmount();
             }
         });
+    });
+});
+
+describe('CalendarView, every event of a day', () => {
+    const tokens = CALENDAR_DAY_ALL.split(' ');
+    const rack: CalendarEvent = {
+        id: 'rack',
+        title: 'Rack rebuild',
+        start: '2026-12-09',
+        end: '2026-12-10',
+        allDay: true,
+    };
+    const classesOf = (element: Element) => element.className.split(/\s+/);
+
+    it('lists every event of a crowded day with showAllEvents, and draws no "+n more"', () => {
+        draw({ showAllEvents: true });
+        const day = cell('2026-12-09');
+        expect(
+            [...day.querySelectorAll('[data-slot="calendar-view-event"]')].map((e) =>
+                e.getAttribute('data-event'),
+            ),
+        ).toEqual(['service', 'wheel', 'fitting', 'pick-up']);
+        expect(document.querySelector('[data-slot="calendar-view-more"]')).toBeNull();
+        expect(classesOf(day)).toEqual(expect.arrayContaining(tokens));
+    });
+
+    it('walks every event of the active day with Tab when all are shown', () => {
+        draw({ showAllEvents: true });
+        for (const id of ['service', 'wheel', 'fitting', 'pick-up'])
+            expect(eventsOf(id).map((e) => e.getAttribute('tabindex'))).toEqual(['0']);
+        expect(eventsOf('jan').map((e) => e.getAttribute('tabindex'))).toEqual(['-1']);
+    });
+
+    it("keeps a bar's pieces in one row across days when all are shown", () => {
+        draw({ showAllEvents: true, events: [...events, rack] });
+        const pieces = eventsOf('rack');
+        expect(pieces).toHaveLength(2);
+        const rows = pieces.map((p) => p.style.gridRow);
+        expect(rows[0]).not.toBe('');
+        expect(rows[1]).toBe(rows[0]);
+        expect(
+            cell('2026-12-09').querySelectorAll('[data-slot="calendar-view-event"]'),
+        ).toHaveLength(5);
+    });
+
+    it('draws the fold exactly as before without showAllEvents', () => {
+        draw();
+        const day = cell('2026-12-09');
+        expect(day.querySelector('[data-slot="calendar-view-more"]')).not.toBeNull();
+        for (const token of tokens) expect(classesOf(day)).not.toContain(token);
     });
 });

@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, isReactive, nextTick, ref } from 'vue';
 import CalendarView from './CalendarView.vue';
+import { CALENDAR_DAY_ALL } from './calendarClasses';
 import type { CalendarEvent } from './calendarEvent';
 
 const NOW = '2026-12-09T10:40:00Z';
@@ -920,5 +921,50 @@ describe('CalendarView, after the review', () => {
                 wrapper = undefined;
             }
         });
+    });
+});
+
+describe('CalendarView, every event of a day', () => {
+    const tokens = CALENDAR_DAY_ALL.split(' ');
+    const rack: CalendarEvent = {
+        id: 'rack',
+        title: 'Rack rebuild',
+        start: '2026-12-09',
+        end: '2026-12-10',
+        allDay: true,
+    };
+
+    it('lists every event of a crowded day with showAllEvents, and draws no "+n more"', () => {
+        const w = draw({ showAllEvents: true });
+        const day = cell(w, '2026-12-09');
+        expect(
+            day.findAll('[data-slot="calendar-view-event"]').map((e) => e.attributes('data-event')),
+        ).toEqual(['service', 'wheel', 'fitting', 'pick-up']);
+        expect(w.find('[data-slot="calendar-view-more"]').exists()).toBe(false);
+        expect(day.classes()).toEqual(expect.arrayContaining(tokens));
+    });
+
+    it('walks every event of the active day with Tab when all are shown', () => {
+        const w = draw({ showAllEvents: true });
+        for (const id of ['service', 'wheel', 'fitting', 'pick-up'])
+            expect(eventsOf(w, id).map((e) => e.attributes('tabindex'))).toEqual(['0']);
+        expect(eventsOf(w, 'jan').map((e) => e.attributes('tabindex'))).toEqual(['-1']);
+    });
+
+    it("keeps a bar's pieces in one row across days when all are shown", () => {
+        const w = draw({ showAllEvents: true, events: [...events, rack] });
+        const pieces = eventsOf(w, 'rack');
+        expect(pieces).toHaveLength(2);
+        const rows = pieces.map((p) => (p.element as HTMLElement).style.gridRow);
+        expect(rows[0]).not.toBe('');
+        expect(rows[1]).toBe(rows[0]);
+        expect(cell(w, '2026-12-09').findAll('[data-slot="calendar-view-event"]')).toHaveLength(5);
+    });
+
+    it('draws the fold exactly as before without showAllEvents', () => {
+        const w = draw();
+        const day = cell(w, '2026-12-09');
+        expect(day.find('[data-slot="calendar-view-more"]').exists()).toBe(true);
+        for (const token of tokens) expect(day.classes()).not.toContain(token);
     });
 });

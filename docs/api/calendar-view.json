@@ -109,6 +109,15 @@
             "description": "The level of the range title; day headings are one level below.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "showAllEvents",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:view", "v-model:date"],
@@ -329,6 +338,15 @@
             "default": null,
             "description": "The end of an agenda row, inside its button: a node, or a function of the event. The row's name is the event's time, title and `status`, so what this draws is not read: give the event a `status` for the words, and put nothing interactive here.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "showAllEvents",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

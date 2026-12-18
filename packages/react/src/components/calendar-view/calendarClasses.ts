@@ -47,6 +47,13 @@ export const CALENDAR_DAY =
 /** The first day of a week when no week number stands before it. */
 export const CALENDAR_DAY_FIRST = 'border-s-0';
 
+/**
+ * A day with `showAllEvents`, which may draw more rows than its three. Every row past them is
+ * 20px like the three: an `auto` row would collapse to nothing where this day leaves a lane empty
+ * that a bar holds in a neighbour, and the bar's pieces would stop lining up across the week.
+ */
+export const CALENDAR_DAY_ALL = 'auto-rows-[20px]';
+
 /** The day number. */
 export const CALENDAR_DAY_NUMBER =
     'ms-0.5 inline-grid h-[22px] min-w-[22px] place-items-center justify-self-start rounded-full px-1 text-xs font-semibold tabular-nums';
