@@ -4667,8 +4667,9 @@ date picker's calendar, which carries the date libraries, and declares no peer o
 read-only month grid, week of hours or agenda of the caller's events; the caller owns the range
 (`view`, `date`, the range event on mount and on every change). Core gains `calendarView.ts`: the
 grid maths (rows, bars, lanes, week columns, the agenda's days) and the text helpers, every day
-decided in one zone. Twenty labels (`calendarView…`), in English and German, three of them from
-the fix wave (a span's days, "continued", the name of "+n more"). Three contract pairs, the 50%
+decided in one zone. Twenty-one labels (`calendarView…`), in English, German and Polish, three of
+them from the fix wave (a span's days, "continued", the name of "+n more") and one from stage 12's
+compact presentation (an empty day). Three contract pairs, the 50%
 `--muted` wash of a hovered row under its title over a card and a popover and under its time over a
 popover, and four recorded indicators from the fix wave, the inset ring on a bar's tone wash
 (2.81 to 2.87 in noix light); the other inks and indicators were entries already and their sites
@@ -6936,8 +6937,8 @@ approval); the rest none yet, recorded here as the family lands.
 
 ## Stage 12: calendar view on a phone (`stage-12-calendar-phone.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a compact presentation of `CalendarView` in both packages, not a second component: a
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: calendar view on a phone, as built" below)**: a compact presentation of `CalendarView` in both packages, not a second component: a
 strip of the week's seven days over the chosen day's list. The family takes it by itself below
 `compactBelow` (a viewport media query through `useBreakpoint`, `layout: 'auto'` by default) and a
 caller can ask for it or forbid it with `layout`; the chosen day is the existing `date` model, and
@@ -6965,7 +6966,8 @@ with no spelling, which travels with the destructive-hover decision. The weekday
 clears its floor by only 0.03 in kingfisher light. **Under the floor in a rejected option**: the date panel's ring
 on a filled chosen today, 1.03 to 3.08.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page:** see "Stage 12: calendar view on a phone,
+as built" below.
 
 ## Stage 12: tones from any colour (`stage-12-custom-tones.html`, 2026-12-18)
 
@@ -7745,3 +7747,74 @@ run time against the five grounds of the three shipped themes (ADR 0041).
   four searches), against the page's 0.2 ms; the 4,096-colour grid is a suite of its own. The
   near-black's and the blue's dark washes read 1.00 to 1.03 over every dark ground, where the
   page's 1.00 to 1.01 holds against the page alone.
+
+## Stage 12: calendar view on a phone, as built (`stage-12-calendar-phone.html`, 2026-12-18)
+
+**Status: built in both packages on 2026-12-18**: `CalendarView` takes `layout` (`'auto'`,
+`'full'` or `'compact'`, `'auto'` by default) and `compactBelow` (`'sm'` by default), and draws the
+compact presentation, a strip of the chosen day's week over that day's list, in two private parts
+per package (`CalendarStrip`, `CalendarDayList`). Core gains `calendarDayPieces` and
+`calendarPieceTime`, which the agenda takes in the same change, and one label,
+`calendarViewEmptyDay`, in English, German and Polish. `range-change` (`onRangeChange`) carries
+`layout` on every call, and `CalendarLayout` and `CalendarLayoutName` are exported from both
+packages.
+
+**The controller's ruling, as settled**: a middle day of a timed event over several days reuses
+"All day" (`calendarViewAllDay`) rather than a word of its own, and the row's name adds the event's
+days and "continued", as a bar's later piece is named. The first day prints its start until 24:00
+and the last day 00:00 until its end, in the agenda and in the compact list alike.
+
+**What the shipped parts do differently from the page** (both packages unless named):
+
+- **`compactBelow` takes a media query that states the wide side**, as `useBreakpoint` reads one:
+  a name is compact when the viewport is narrower than it, and `'(min-width: 500px)'` is compact
+  when it does not match. A name that is not a breakpoint throws.
+- **A strip day's name has no year**: it is the day's long name (`text.dayName`), "today" and the
+  count of its events, as a month cell's name is.
+- **Choosing a day in the strip says nothing**; the status line says the week's title when the
+  week turns, inside one month too (decision 9). The strip's choice goes to the `date` model
+  without the announcement Previous, Next and the page keys make.
+- **Two range events at mount under `auto`.** Vue reads the viewport on mount
+  (`useBreakpoint(…, { initial: true })`), so the server and the first client frame draw full and
+  a phone then turns compact. React reads it while rendering (`useSyncExternalStore`), so only a
+  server render and the hydration of its markup draw full first. `layout="compact"` draws compact
+  from the first frame; no suite counts its range events at mount.
+- **The class strings are the page's, with six constants added** because its rules needed a name:
+  `CALENDAR_STRIP_DOT`, `CALENDAR_DAY_LIST_HEADING` and `CALENDAR_DAY_ROW_DOT`, `_TITLE`, `_TIME`
+  and `_STATUS`. The list's heading is `CALENDAR_AGENDA_DAY` with `mx-2`, so its top margin is that
+  string's `mt-3` (12px) where the page draws 10px.
+- **The strip day takes the inset ring**: the tenth kind of
+  `ring-inset` (the calendar view's) goes from six declarations to seven, `CALENDAR_STRIP_DAY`. A
+  day row takes the outset recipe.
+- **The agenda's day parts.** A day lists its part of every event that touches it. A night job
+  (22:00 to 02:00) is listed on both days, 22:00–24:00 and 00:00–02:00; an end at the next
+  midnight is written 24:00, and a timed event from one midnight to the next reads "All day". A
+  timed event of 24 hours or more, which the agenda used to list first among its day's rows, is
+  now sorted by its minute on the day with the others.
+- **Crossing between the two presentations** (decision 13): focus that was inside the view goes to the same event
+  if the new presentation draws it, else to the chosen day, and focus outside the view is never
+  taken. Vue reads the focus in a pre-flush watcher; React tracks it on the inner containers
+  (never the root, where a consumer's handlers land) and refocuses in a layout effect, and a blur
+  with no next element is checked once the crossing has refocused.
+- **The compact row honours `event-content` (`eventContent`), `eventLabel` and `eventHref`**, as
+  the other presentations do: the content in the title's box with `kind` `'day'` (a new
+  `CalendarEventKind`) and the caller's `view`, the name through `eventLabel`, and a linked row an
+  anchor through the link door with the row's classes, emitting no `event-open`.
+- **Suites.** The compact cases live in `CalendarView.compact.test.*` beside each package's
+  `CalendarView.test.*`, and the Vue server case in `CalendarView.server.test.ts`. Two pins in each
+  `CalendarView.test.*` gained `layout: 'full'`. The playground pages' suites count the new block
+  among their calendars, which moves the later demos' indices by one. In core the helpers were
+  written ahead of their cases in Task 1, not after a failing case; every later task wrote its
+  cases first.
+- **Figures.** The gate's own readings of every entry the compact presentation names are the
+  page's C6, digit for digit: the chosen number 9.34 9.63 9.65 6.23 5.79 6.05, its fill 9.34 12.11
+  9.65 6.46 5.79 7.51, today's ring 3.04 7.91 5.69 7.80 6.08 7.28, a strip day's ring 9.34 12.11
+  9.65 6.46 3.28 7.51 at rest and 8.95 11.14 9.25 6.02 3.15 6.97 on its hover wash, a row's outset
+  ring 9.34 13.38 9.65 7.00 3.28 8.21, and a hovered row's title 18.96 15.79 17.07 13.13 16.72 13.55
+  and time 4.53 6.36 5.37 6.70 5.33 7.07 (house order). Re-derived by hand with `contrast.ts`, a
+  caller's danger badge on a hovered row reads 4.43 5.02 5.33 4.70 4.68 5.45 and the rule under the
+  strip 1.26 1.32 1.28 1.33 1.26 1.43, as the page says.
+- **Touch size.** A strip day is 68px high (`4.25rem`), its number a 34px circle (`2.125rem`), a
+  day row a 48px target (`3rem`) with 15px type (`0.9375rem`), in `tokens/src/control-size.css`'s
+  calendar view block. A strip day is under 48 by its width only; the plan's widths, 47.9px at 375
+  and 45.7 at 360, are a seventh of the compact box and were not measured in a browser.

@@ -892,7 +892,8 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
 
    **Eight production sites bind a rung, not two** (re-derived with the month navigator, which
    added one, as the presence family had before it; the calendar view's today ring had been missed
-   before that), and the command has to
+   before that, and its compact strip's outline is a second string in the same file, not a ninth),
+   and the command has to
    be able to find them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all eight. A bare `--brand`
    does **not** — a utility is written `text-brand-alt`, with no `--` in it, so the family whose
    figures this paragraph adds is absent from that output altogether. Two earlier revisions
@@ -922,7 +923,11 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      ink on a mix that reaches a rung) — `UntilDatePicker`'s open-end label named
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
-     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell, and
+     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell, and on a
+     chosen today in the compact strip an outline 2px outside the filled number
+     (`CALENDAR_STRIP_NUMBER_CHOSEN_TODAY`, `outline-brand-alt dark:outline-brand-alt-light`, a
+     utility form the grep above reaches through `brand-alt`), read against the card (3.04 at worst, kingfisher light, the date panel's `--popover` entry with a
+     new site), and
      `components/month-navigator/monthNavigatorClasses.ts` (`MONTH_NAVIGATOR_DAY_TODAY`) on its
      today day, the panel's string; against the column its light ring is recorded at 2.91-5.79
      and against the band's `--muted` at 2.78-5.58, both under 3:1 in kingfisher light only, and
@@ -1767,8 +1772,8 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fourteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-two declarations**, out of
-the **one hundred and twenty-three** lines that grep prints. One more is a declaration but not of a focus ring: the
+site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-three declarations**, out of
+the **one hundred and twenty-four** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
 edge and not this exception. The other seventy are not declarations:
 sixty-eight assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
@@ -1923,8 +1928,10 @@ tailwind-merge). Both sit on every line of a region that scrolls on both axes, s
 would clip at its edges, and both draw the code ink, which the code-surface ring indicator
 measures; `--ring` reads under 3:1 against the surface in two light themes.
 
-**The tenth kind is six declarations in one family**: the calendar view's day cell, week column,
-event row, bar, hour block and "+n more" button (`calendar-view/calendarClasses.ts`). The month
+**The tenth kind is seven declarations in one family**: the calendar view's day cell, week column,
+event row, bar, hour block, "+n more" button and, in the compact presentation, the strip day
+(`CALENDAR_STRIP_DAY`, `calendar-view/calendarClasses.ts`), whose seven days sit edge to edge in
+one row. The month
 and the week are one `grid` whose cells sit edge to edge with a 1px rule between them and whose
 events fill a cell's width, so an outset ring and its gap would land on the next cell, and the
 week scrolls on its block axis, which clips the inline one too. The ink is `--ring` over the
@@ -1974,10 +1981,10 @@ navigation's paragraph), and travels with the owner's ring bundle.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-two** lines: **fifty-two**
+`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-three** lines: **fifty-three**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's six, the eleventh's one, the twelfth's one, the thirteenth's three and the fourteenth's one), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three and the fourteenth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **sixty-six** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -2119,6 +2126,10 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   ArrowRight in the reading direction stop at 240px and at what leaves the detail 360px, and a
   key at an end writes nothing, in both packages. It leaves an arrow, Home or End pressed with
   Alt, Ctrl or Meta to the browser, as the radio families do.
+  The calendar view's compact strip clamps too, in both packages: one tab stop of seven
+  `aria-pressed` days whose ArrowLeft and ArrowRight follow the reading direction and stop at the
+  week's ends, whose Home and End go to them, and whose PageUp and PageDown turn the week rather
+  than reach an end.
   A key grid clamps on both axes: `NumericKeypad`, in both packages, is one tab stop whose arrows
   move in the drawn grid and stop at its edges, whose Home and End go to the ends of the key's row,
   with Ctrl to `1` and to the last key, and which leaves an arrow, Home or End with Alt or Meta to

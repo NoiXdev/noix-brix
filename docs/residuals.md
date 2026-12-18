@@ -5327,9 +5327,27 @@ never read as saying anything about the scripts.
   "+n more" and the bars to 32px since stage 4 ("Touch size: the parts it does not reach"). Every
   event in a crowded day is still reachable from "+n more", which is the only way to the rest of
   that day in the month, unless `showAllEvents` lists them in the cell.
-- **Phone width is not designed.** No rule switches the view or trims a month row below 640px; a
-  375px month cell is about 50px wide and draws a dot and a time with little of the title (the
-  title runs on over a bar's pieces). The mockup draws no phone state. Owner item.
+- **The compact presentation was not seen in a browser** (stage 12, 2026-12-18). The strip, its
+  dots, the filled chosen number, the outline ring 2px outside a chosen today's fill, the day list
+  and their touch sizes are read from the class strings, `control-size.css` and the suites; no
+  browser has painted them and the `?dev` instrument was not run on the "On a phone" blocks. Under
+  `layout="auto"` a Vue page draws one full frame before a phone turns compact (a React client
+  render reads the viewport at once; a hydrated page draws full until it has hydrated); that frame
+  has not been watched either.
+- **A caller's danger status badge on a hovered compact row reads 4.43 in kingfisher light**
+  (4.43 5.02 5.33 4.70 4.68 5.45 in house order): the badge's 10% `--destructive` wash over the
+  row's 50% `--muted` wash over a card, a wash over a wash with no spelling. It travels with the
+  destructive-hover decision, as the stat tile's and the table's do. Info, success and warning
+  clear.
+- **The rule under the compact strip is a row rule**, `--border` against a card, recorded at 1.26
+  1.32 1.28 1.33 1.26 1.43 and not enforced, as every row rule is; the pressed day carries the
+  choice.
+- **The weekday on a hovered strip day clears by 0.03 in kingfisher light**: `--muted-foreground`
+  on the 50% `--muted` wash over a card, 4.53 6.36 5.37 6.70 5.33 7.07, the table row's entry.
+- **No swipe between weeks** in the compact presentation: Previous, Next and PageUp and PageDown
+  turn the week, and a horizontal swipe on the strip does nothing.
+- **The React compact rows are drawn inline, not memoised**: every row is drawn again whenever the
+  calendar is, where the other presentations' events are memoised.
 - **The week does not scroll to an hour on open**, so a range that starts at midnight opens with
   the working hours and the now line below the fold.
 - **`en-US` hour labels are "12:00 AM" in the 52px hour column at 10.5px**; not seen in a browser.
@@ -5338,7 +5356,9 @@ never read as saying anything about the scripts.
   week. An owner item if the language's week should be every date family's default.
 - **A timed event across midnight shorter than 24 hours is two blocks in the week**, split at
   midnight and each named with its real start and end, and one item on its first day in the
-  month and the agenda, reversing the stream's ruling (a bar). 24 hours and longer is a bar.
+  month, reversing the stream's ruling (a bar). 24 hours and longer is a bar. The agenda and the
+  compact list list it on every day it touches since stage 12: the first day from its start until
+  24:00, the last from 00:00 until its end, a day in the middle "All day".
 - **A bar's title runs on over its pieces** (the lead piece's label takes the inline size of the
   pieces it joins; the later pieces are `static`, so the positioned lead paints its title over
   their washes). The size is computed from the cell's padding and border, not measured, and has
