@@ -400,7 +400,7 @@
       "over": "--popover",
       "mix": 0.05,
       "min": 4.5,
-      "site": "search-select/optionRowClasses.ts — the quick-create row's label on its 5% --primary wash in the option list's --popover panel, drawn by search-select/SearchSelect.vue, multi-select/MultiSelect.vue and combobox/Combobox.vue, whose list is a --popover panel too, and so by morph-select/MorphSelect.vue, whose entry is that combobox. The row is drawn only for a typed term, so the playgrounds' instrument reaches it through a declared state on each page"
+      "site": "search-select/optionRowClasses.ts — the quick-create row's label on its 5% --primary wash in the option list's --popover panel, drawn by search-select/SearchSelect.vue, multi-select/MultiSelect.vue and combobox/Combobox.vue, whose list is a --popover panel too, and so by morph-select/MorphSelect.vue, whose entry is that combobox. The row is drawn only for a typed term, so the playgrounds' instrument reaches it through a declared state on each page; recipient-field/ — the quick-create row \"Add {address}\" on its 5% --primary wash"
     },
     {
       "text": "--primary-on-wash",
@@ -495,7 +495,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "toast/ToastHost.vue; and search-select/optionRowClasses.ts — the quick-create row's label while highlighted, on its 10% --primary wash in the --popover panel, in search-select/SearchSelect.vue, multi-select/MultiSelect.vue, combobox/Combobox.vue and morph-select/MorphSelect.vue's entry"
+      "site": "toast/ToastHost.vue; and search-select/optionRowClasses.ts — the quick-create row's label while highlighted, on its 10% --primary wash in the --popover panel, in search-select/SearchSelect.vue, multi-select/MultiSelect.vue, combobox/Combobox.vue and morph-select/MorphSelect.vue's entry; recipient-field/ — the quick-create row while highlighted, on its 10% --primary wash"
     },
     {
       "text": "--primary-on-wash",
@@ -542,14 +542,14 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line"
     },
     {
       "text": "--muted-foreground",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page; recipient-field/ — the status line under the box (the duplicate's line and the count at max), on the page"
     },
     {
       "text": "--muted-foreground",
@@ -563,14 +563,14 @@
       "on": "--foreground",
       "over": "--foreground",
       "min": 4.5,
-      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel"
+      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel"
     },
     {
       "text": "--foreground",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light"
     },
     {
       "text": "--foreground",
@@ -584,7 +584,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page; cron-field/CronField.vue — the error line under the box, on the page"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page; cron-field/CronField.vue — the error line under the box, on the page; recipient-field/ — the error a FormField prints under the field, on the page"
     },
     {
       "text": "--destructive",
@@ -665,14 +665,14 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover"
     },
     {
       "text": "--accent-foreground",
       "on": "--accent",
       "over": "--accent",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md)"
+      "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md); recipient-field/ — the suggestion row the keyboard highlights, both lines, on its --accent fill"
     },
     {
       "text": "--background",
@@ -861,7 +861,7 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the placeholder and the builder button's glyph on the field's ground, over the page"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the placeholder and the builder button's glyph on the field's ground, over the page; recipient-field/ — the placeholder on the field box's ground over the page"
     },
     {
       "text": "--muted-foreground",
@@ -874,14 +874,14 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the same on a card"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the same on a card; recipient-field/ — the placeholder on the field box's ground over a card"
     },
     {
       "text": "--popover-foreground",
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover"
     },
     {
       "text": "--foreground",
@@ -1115,6 +1115,58 @@
       "enforced": false,
       "why": "A danger badge on a chosen list row reads under 4.5 in kingfisher light, graphite dark and noix light: the opaque --muted under the wash is a step darker (or lighter in dark) than the page the badge's own entry is measured on. It is the danger badge on a ground one step off the page, the shape the stat tile's hovered danger badge already has (4.43 by hand), so it travels with the owner's destructive-hover decision rather than with a darker ink chosen here.",
       "recorded": [4.26, 5.13]
+    },
+    {
+      "text": "--foreground",
+      "on": "--input",
+      "over": "--background",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark"
+    },
+    {
+      "text": "--foreground",
+      "on": "--input",
+      "over": "--card",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recipient-field/ — the typed text, and an unknown chip's label and at glyph, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark"
+    },
+    {
+      "text": "--destructive",
+      "on": "--input",
+      "over": "--background",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recipient-field/ — an invalid chip's label and alert glyph, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark"
+    },
+    {
+      "text": "--destructive",
+      "on": "--input",
+      "over": "--card",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recipient-field/ — an invalid chip's label and alert glyph, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark"
     }
   ],
   "indicators": [
@@ -1416,13 +1468,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card"
     },
     {
       "ink": "--success",
@@ -1440,13 +1492,13 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against the page"
     },
     {
       "ink": "--destructive",
@@ -1458,7 +1510,7 @@
       "ink": "--destructive",
       "against": "--background",
       "min": 3,
-      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page"
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page"
     },
     {
       "ink": "--muted-foreground",
@@ -1476,7 +1528,7 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill"
     },
     {
       "ink": "--muted-foreground",
@@ -1506,7 +1558,7 @@
       "ink": "--ring",
       "against": "--accent",
       "min": 3,
-      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on",
+      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill",
       "enforced": false,
       "why": "The command palette's chosen row takes the listbox recipe's inset `--ring` over its `--accent` fill, as every other listbox does. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. It is the same reading and the same cause as the navigation row's ring on its filled row (the `--ring` against `--sidebar-accent` entry, and the navigation-ring palette decision in CLAUDE.md's invariant 3), because noix light binds `--accent` and `--sidebar-accent` alike, so it travels with that decision rather than being closed here. The ring is a second cue on that row: the `--accent` wash and its gated `--accent-foreground` ink mark the chosen row as well.",
       "recorded": [2.9, 10.22]
@@ -1555,7 +1607,7 @@
       "ink": "--warning",
       "against": "--background",
       "min": 3,
-      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page"
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page"
     },
     {
       "ink": "--success",
@@ -1787,7 +1839,7 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card"
     },
     {
       "ink": "--ring",
@@ -1805,7 +1857,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it"
     },
     {
       "ink": "--muted",
@@ -1838,6 +1890,58 @@
       "against": "--ring",
       "min": 3,
       "site": "table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on the 50% --muted wash a hovered row takes over the page (`hover:bg-muted/50`), the list row stage 10 draws in a FrameListDetail's list pane. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 8.95 12.00 9.25 6.32 3.15 7.42 in house order, 3.15 at worst (noix light). The same ring on a chosen row's opaque --muted is the month navigator's --ring against --muted entry (3.01 at worst)"
+    },
+    {
+      "ink": "--input",
+      "alpha": 0.3,
+      "over": "--background",
+      "against": "--muted-foreground",
+      "modes": {
+        "light": {
+          "alpha": 0
+        }
+      },
+      "min": 3,
+      "site": "recipient-field/ — an unknown chip's 1px dashed --muted-foreground edge, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
+    },
+    {
+      "ink": "--input",
+      "alpha": 0.3,
+      "over": "--card",
+      "against": "--muted-foreground",
+      "modes": {
+        "light": {
+          "alpha": 0
+        }
+      },
+      "min": 3,
+      "site": "recipient-field/ — an unknown chip's 1px dashed --muted-foreground edge, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
+    },
+    {
+      "ink": "--input",
+      "alpha": 0.3,
+      "over": "--background",
+      "against": "--destructive",
+      "modes": {
+        "light": {
+          "alpha": 0
+        }
+      },
+      "min": 3,
+      "site": "recipient-field/ — an invalid chip's 1px --destructive edge, on the field box's ground over the page: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
+    },
+    {
+      "ink": "--input",
+      "alpha": 0.3,
+      "over": "--card",
+      "against": "--destructive",
+      "modes": {
+        "light": {
+          "alpha": 0
+        }
+      },
+      "min": 3,
+      "site": "recipient-field/ — an invalid chip's 1px --destructive edge, on the field box's ground over a card: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
     }
   ]
 }

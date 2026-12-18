@@ -351,6 +351,11 @@ describe('control size CSS beside a page density', () => {
             'tag-input',
             'tag-input-box',
             'tag-input-suggestion',
+            'recipient-field',
+            'recipient-field-box',
+            'recipient-field-chip',
+            'recipient-field-remove',
+            'recipient-field-suggestion',
             'search-field',
             'search-field-clear',
             'filter-bar',
@@ -409,7 +414,69 @@ describe('control size CSS beside a page density', () => {
                 ['data-rail', 'data-trigger'],
             ),
         ).toEqual([]);
-        expect(css).not.toMatch(/\[data-slot='record-avatar'\]/);
+        // The one touch rule that names the avatar is the recipient chip's face (and a recipient
+        // suggestion row's), the case below.
+        expect(
+            selectors.filter(
+                (s) =>
+                    s.includes("[data-slot='record-avatar']") &&
+                    !s.includes("[data-slot='recipient-field-"),
+            ),
+        ).toEqual([]);
+    });
+
+    it("outranks density's avatar rules on a recipient chip's face and a row's face", () => {
+        // Density's compact and dense rules size every `record-avatar` inside a page shape. The
+        // touch rules for a recipient chip's face and a suggestion row's face are as specific and
+        // come later (the wiring imports this file after density's), so at the touch size they
+        // win; under a page density alone density's rule reaches the face (docs/residuals.md).
+        const density = `[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='record-avatar']`;
+        for (const touch of [
+            `[data-brix-control-size='touch'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar']`,
+            `[data-brix-control-size='touch'] [data-slot='recipient-field-suggestion'] > [data-slot='record-avatar']`,
+        ]) {
+            expect(above(specificity(touch), specificity(density)), touch).toBeGreaterThanOrEqual(
+                0,
+            );
+        }
+        expect(wiring.indexOf("@import './control-size.css';")).toBeGreaterThan(
+            wiring.indexOf("@import './density.css';"),
+        );
+    });
+
+    it("pins the recipient chip's touch rules", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='recipient-field-chip']`)).toEqual({
+            'max-width': 'min(100%, 20rem)',
+        });
+        expect(
+            declared(`${T}[data-slot='recipient-field-chip'] > [data-slot='record-avatar']`),
+        ).toEqual({
+            width: '1.75rem',
+            height: '1.75rem',
+            'font-size': '0.6875rem',
+            'margin-inline-start': '-0.75rem',
+        });
+        expect(declared(`${T}[data-slot='recipient-field-group-glyph']`)).toEqual({
+            width: '1.125rem',
+            height: '1.125rem',
+            'margin-inline-start': '-0.375rem',
+        });
+        expect(declared(`${T}[data-slot='recipient-field-group-glyph'] svg`)).toEqual({
+            width: '1.125rem',
+            height: '1.125rem',
+        });
+        expect(
+            declared(
+                `${T}[data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])`,
+            ),
+        ).toEqual({ width: '2.125rem', height: '2.125rem', 'font-size': '0.75rem' });
     });
 
     it('needs no twin for the calendar view, on which density sets nothing', () => {

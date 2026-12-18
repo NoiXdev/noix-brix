@@ -98,6 +98,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='menu-sub-trigger']": {},
     "[data-slot='search-select'] [role='option']": {},
     "[data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])": {},
+    // A recipient chip with a remove button, which a press on the chip does not remove: the
+    // button inside it is the target, and the chip is as high as the removable chip.
+    "[data-slot='recipient-field-chip'][data-removable]": {},
     "[data-slot='tabs-trigger']": {},
     "[data-slot='copy-button']": {},
     "[data-slot='copy-field-reveal']": {},
@@ -136,6 +139,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='multi-select-option']": {},
     "[data-slot='tag-input-box']": {},
     "[data-slot='tag-input-suggestion']": {},
+    "[data-slot='recipient-field-box']": {},
+    "[data-slot='recipient-field-suggestion']": {},
     // The search field's box; its clear button is in `UNDER`.
     "[data-slot='search-field']": {},
     // The folded filter bar's Filter button; its width is its label's.
@@ -209,6 +214,10 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='chip-remove']": {
         declares: { 'min-width': '2rem', 'min-height': '2rem' },
         why: "32 x 32, the approved remove button, inside the chip's 48px",
+    },
+    "[data-slot='recipient-field-remove']": {
+        declares: { 'min-width': '2rem', 'min-height': '2rem' },
+        why: "32 x 32, the chip's remove button, inside the recipient chip's 48px",
     },
     [`${DATES} > div > button`]: {
         declares: { 'min-width': '3rem', height: 'auto', 'align-self': 'stretch' },
@@ -368,6 +377,15 @@ const NOT_A_TARGET = new Set([
     "[data-slot='chip-remove'] svg",
     "[data-slot='chip-icon'] svg",
     "[data-slot='chip-lock']",
+    // A recipient chip's width cap, its face, a group's glyph and a suggestion row's face: read
+    // inside a target, not pressed apart from it.
+    "[data-slot='recipient-field-remove'] svg",
+    "[data-slot='recipient-field-chip-icon'] svg",
+    "[data-slot='recipient-field-chip']",
+    "[data-slot='recipient-field-chip'] > [data-slot='record-avatar']",
+    "[data-slot='recipient-field-group-glyph']",
+    "[data-slot='recipient-field-group-glyph'] svg",
+    "[data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])",
     "[data-slot='switch-field'] > label",
     "[data-slot='switch-field-description']",
     "[data-slot='radio-label']",
@@ -734,6 +752,8 @@ describe('touch hit targets', () => {
             "[data-slot='multi-select-option']",
             "[data-slot='tag-input-box']",
             "[data-slot='tag-input-suggestion']",
+            "[data-slot='recipient-field-box']",
+            "[data-slot='recipient-field-suggestion']",
             "[data-slot='search-field']",
             "[data-slot='filter-bar-fold']",
             "[data-slot='nav-item']",
