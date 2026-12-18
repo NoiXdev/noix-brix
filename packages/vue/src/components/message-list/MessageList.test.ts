@@ -448,6 +448,35 @@ describe('MessageList keys', () => {
         expect(host.selected.value).toEqual(['m3', 'm4']);
     });
 
+    it('keeps its anchor under a parent that copies the selection', async () => {
+        const selected = ref<SelectionKey[]>([]);
+        const active = ref<SelectionKey | null>('m2');
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(MessageList, {
+                        label: 'Workshop',
+                        messages: MESSAGES,
+                        now: NOW,
+                        active: active.value,
+                        'onUpdate:active': (key: SelectionKey | null) => {
+                            active.value = key;
+                        },
+                        selected: selected.value,
+                        'onUpdate:selected': (keys: SelectionKey[]) => {
+                            selected.value = [...keys];
+                        },
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        await press('ArrowDown', { shiftKey: true });
+        await press('ArrowDown', { shiftKey: true });
+        expect(selected.value).toEqual(['m2', 'm3', 'm4']);
+        await press('ArrowUp', { shiftKey: true });
+        expect(selected.value).toEqual(['m2', 'm3']);
+    });
+
     it('does not count keys the parent took out in a later range', async () => {
         const host = list({ active: 'm1' });
         await press(' ');

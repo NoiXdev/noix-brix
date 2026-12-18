@@ -340,6 +340,13 @@ const allText = computed(() =>
         : formatLabel(labels.value.messageListAllShown, { total: number(props.total) }),
 );
 
+/** The same keys in the same order: a parent that copies the array it is given keeps the anchor. */
+function sameKeys(a: readonly SelectionKey[], b: readonly SelectionKey[] | null): boolean {
+    if (a === b) return true;
+    if (b === null || a.length !== b.length) return false;
+    return a.every((key, index) => key === b[index]);
+}
+
 // The anchor of a Shift range, and the selection it was set against.
 const anchor = ref<SelectionKey | null>(null);
 const base = ref<SelectionKey[]>([]);
@@ -370,7 +377,7 @@ function toggle(key: SelectionKey): void {
 
 /** The anchor a range starts from, and its base: the one set, else the active row. */
 function rangeStart(): { from: SelectionKey | null; under: SelectionKey[] } {
-    if (toRaw(selected.value) !== toRaw(written)) {
+    if (!sameKeys(toRaw(selected.value), toRaw(written))) {
         base.value = [...selected.value];
         if (selected.value.length === 0) anchor.value = null;
     }

@@ -148,6 +148,12 @@ export type MessageListProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 const EMPTY: SelectionKey[] = [];
+/** The same keys in the same order: a parent that copies the array it is given keeps the anchor. */
+function sameKeys(a: readonly SelectionKey[], b: readonly SelectionKey[] | null): boolean {
+    if (a === b) return true;
+    if (b === null || a.length !== b.length) return false;
+    return a.every((key, index) => key === b[index]);
+}
 /** The present, as a state updater: React calls it while it settles the next state. */
 const readClock = (): number => Date.now();
 const MOVES = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp']);
@@ -367,7 +373,7 @@ export function MessageList({
     }
 
     function selectRange(target: SelectionKey): void {
-        if (selected !== written.current) {
+        if (!sameKeys(selected, written.current)) {
             base.current = [...selected];
             if (selected.length === 0) anchor.current = null;
         }

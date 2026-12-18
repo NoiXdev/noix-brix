@@ -450,6 +450,32 @@ describe('MessageList keys', () => {
         expect(host.selected.value).toEqual(['m3', 'm4']);
     });
 
+    it('keeps its anchor under a parent that copies the selection', () => {
+        const seen: { selected: SelectionKey[] } = { selected: [] };
+        function Copying() {
+            const [active, setActive] = useState<SelectionKey | null>('m2');
+            const [selected, setSelected] = useState<SelectionKey[]>([]);
+            seen.selected = selected;
+            return (
+                <MessageList
+                    label="Workshop"
+                    messages={MESSAGES}
+                    now={NOW}
+                    active={active}
+                    onActiveChange={setActive}
+                    selected={selected}
+                    onSelectedChange={(keys) => setSelected([...keys])}
+                />
+            );
+        }
+        render(<Copying />);
+        press('ArrowDown', { shiftKey: true });
+        press('ArrowDown', { shiftKey: true });
+        expect(seen.selected).toEqual(['m2', 'm3', 'm4']);
+        press('ArrowUp', { shiftKey: true });
+        expect(seen.selected).toEqual(['m2', 'm3']);
+    });
+
     it('does not count keys the parent took out in a later range', () => {
         const host = list({ active: 'm1' });
         press(' ');
