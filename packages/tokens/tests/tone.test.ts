@@ -109,6 +109,23 @@ describe('toneFromColour', () => {
         expect(tone.wash).toBe('#00c737');
     });
 
+    it('clamps a lightness outside 0..1 and says so', () => {
+        const tone = toneFromColour('oklch(1.2 0.1 60)');
+        expect(tone.mapped).toBe(true);
+        expect(tone.lightness).toEqual({ given: 1.2, drawn: 1 });
+        expect(tone.wash).toMatch(/^#[0-9a-f]{6}$/);
+        const grey = toneFromColour('oklch(-0.2 0 0)');
+        expect(grey.mapped).toBe(true);
+        expect(grey.lightness).toEqual({ given: -0.2, drawn: 0 });
+        expect(grey.chroma).toBeUndefined();
+        expect(grey.wash).toBe('#000000');
+    });
+
+    it('leaves the lightness out when it lay inside 0..1', () => {
+        expect(toneFromColour('oklch(0.72 0.3 145)').lightness).toBeUndefined();
+        expect(toneFromColour('#fde68a').lightness).toBeUndefined();
+    });
+
     it.each([
         'hsl(48 96% 77%)',
         'tomato',
@@ -156,6 +173,7 @@ describe('toneFromColour', () => {
         const tone = toneFromColour(colour);
         expect(tone.mapped).toBe(false);
         expect(tone.chroma).toBeUndefined();
+        expect(tone.lightness).toBeUndefined();
         expect(tone.colour).toBe(colour);
         expect(tone.wash).toMatch(/^#[0-9a-f]{6}$/);
     });

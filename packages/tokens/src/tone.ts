@@ -57,10 +57,15 @@ export interface DerivedTone {
     colour: string;
     /** The colour, brought into sRGB if it was outside: drawn at 10%, never moved. */
     wash: string;
-    /** True when the colour's chroma was reduced to bring it into sRGB. */
+    /**
+     * True when the colour was brought into sRGB: its chroma reduced, its lightness clamped to
+     * 0..1, or both.
+     */
     mapped: boolean;
-    /** The chroma given and the chroma drawn, present when `mapped`. */
+    /** The chroma given and the chroma drawn, present when the chroma was reduced. */
     chroma?: { given: number; drawn: number };
+    /** The lightness given and the lightness drawn, present when it lay outside 0..1. */
+    lightness?: { given: number; drawn: number };
     light: { ink: string; mark: string };
     dark: { ink: string; mark: string };
     /** Every reading taken, each at or above its `min`: hold them in your own test. */
@@ -157,7 +162,7 @@ export function toneFromColour(
     colour: string,
     options: { grounds?: ToneGrounds } = {},
 ): DerivedTone {
-    const { hex, mapped, chroma } = readColour(colour);
+    const { hex, mapped, chroma, lightness } = readColour(colour);
     const grounds = checkGrounds(options.grounds ?? toneGrounds());
     const lch = lchOf(hex);
     const readings: ToneReading[] = [];
@@ -206,6 +211,7 @@ export function toneFromColour(
         wash: hex,
         mapped,
         ...(chroma === undefined ? {} : { chroma }),
+        ...(lightness === undefined ? {} : { lightness }),
         light,
         dark,
         readings,
@@ -217,6 +223,7 @@ function readColour(colour: unknown): {
     hex: string;
     mapped: boolean;
     chroma?: { given: number; drawn: number };
+    lightness?: { given: number; drawn: number };
 } {
     const given = typeof colour === 'string' ? colour : String(colour);
     if (typeof colour !== 'string') {
@@ -235,9 +242,14 @@ function readColour(colour: unknown): {
         // CSS clamps a negative chroma to none at parse time.
         const lch = { ...polar.lch, C: Math.max(0, polar.lch.C) };
         const { hex, reduced } = inGamut(lch);
-        return reduced
-            ? { hex, mapped: true, chroma: { given: lch.C, drawn: lchOf(hex).C } }
-            : { hex, mapped: false };
+        // `inGamut` clamps a lightness outside 0..1, which leaves little of the hue at either end.
+        const drawnL = Math.min(1, Math.max(0, lch.L));
+        return {
+            hex,
+            mapped: reduced || drawnL !== lch.L,
+            ...(reduced ? { chroma: { given: lch.C, drawn: lchOf(hex).C } } : {}),
+            ...(drawnL !== lch.L ? { lightness: { given: lch.L, drawn: drawnL } } : {}),
+        };
     }
     let read: ReturnType<typeof parseColor>;
     try {
