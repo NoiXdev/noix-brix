@@ -25,7 +25,10 @@ type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
      * nothing to blend with on a canvas. Name what the chart sits on.
      */
     ground?: string;
-    /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+    /**
+     * Text appended to a value in the tooltip and in the computed description, such as a
+     * unit; never on a tick. Nothing when not given.
+     */
     valueSuffix?: string;
     /**
      * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
@@ -38,13 +41,20 @@ type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
     label?: string;
     /** Replaces the computed description, which lists each bar and its value. */
     summary?: string;
-    /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+    /**
+     * Writes a value, for the value axis' ticks, the tooltip and the description. It is
+     * called while the chart renders, so it must return a string and must not throw: a throw
+     * takes the chart down with it. Without it, a value that is not a finite number is written
+     * in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.
+     */
     formatValue?: (value: number) => string;
     /** Which way the bars run: `horizontal` (the default) or upright, `vertical`. */
     orientation?: 'horizontal' | 'vertical';
     /**
      * A colour role per bar, in the order of `labels`, by the custom property's own name; a bar
-     * whose entry is missing takes `color`. A role and never a value.
+     * whose entry is missing takes `color`. A role and never a value: an entry must be a colour
+     * role the theme declares, and one it does not (a hex value included) throws while the chart
+     * renders, as `color` does. Map data to roles through a fixed table.
      */
     colors?: (string | undefined)[];
 };
@@ -54,7 +64,7 @@ type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
  *
  * `label` names the canvas and `summary` describes it, through a visually hidden element the
  * canvas points at. Left out, the description is computed from the data once the chart has a
- * `label`: each bar and its value, `"Anna 12 h, Ben 7.5 h"`. With neither, the canvas is an image
+ * `label`: each bar and its value, `"Anna: 12 h, Ben: 7.5 h"`. With neither, the canvas is an image
  * with no name, as it always was. An `aria-label` given as an attribute lands on the root.
  *
  * The bars run sideways by default; `orientation="vertical"` stands them upright, with the value
@@ -133,13 +143,24 @@ export function BarChart({
     );
 
     const summaryId = useId();
+    // A tooltip's value: without `formatValue` as it always was, `NaN` and `∞` included; with one,
+    // as the description writes it.
+    const tooltipText = useMemo(
+        () =>
+            (value: number): string =>
+                formatValue
+                    ? valueText(value)
+                    : numberFormatter.format(value) + (valueSuffix ?? ''),
+        [formatValue, numberFormatter, valueSuffix, valueText],
+    );
+
     // The canvas's description: `summary`, or each bar and its value once the chart has a name.
     const description =
         summary ??
         (label === undefined
             ? undefined
             : labels
-                  .map((category, index) => `${category} ${valueText(values[index])}`)
+                  .map((category, index) => `${category}: ${valueText(values[index])}`)
                   .join(', '));
 
     const chartData = useMemo<ChartData<'bar'>>(
@@ -182,7 +203,7 @@ export function BarChart({
                     callbacks: {
                         // A missing value is still written 0 here, as it always was.
                         label: (ctx: TooltipItem<'bar'>) =>
-                            valueText((upright ? ctx.parsed.y : ctx.parsed.x) ?? 0),
+                            tooltipText((upright ? ctx.parsed.y : ctx.parsed.x) ?? 0),
                     },
                 },
             },
@@ -190,7 +211,7 @@ export function BarChart({
                 ? { x: categoryScale, y: valueScale }
                 : { x: valueScale, y: categoryScale },
         };
-    }, [orientation, formatValue, valueText, colours]);
+    }, [orientation, formatValue, tooltipText, colours]);
 
     const canvasRef = useChartInstance(chartData, chartOptions);
 

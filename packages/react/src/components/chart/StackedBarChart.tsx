@@ -40,7 +40,10 @@ type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     datasets: StackDataset[];
     /** The opaque role the grid is composited over: name what the chart sits on. */
     ground?: string;
-    /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+    /**
+     * Text appended to a value in the tooltip and in the computed description, such as a
+     * unit; never on a tick. Nothing when not given.
+     */
     valueSuffix?: string;
     /**
      * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
@@ -51,7 +54,12 @@ type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     label?: string;
     /** Replaces the computed description, which lists each column's series and total. */
     summary?: string;
-    /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+    /**
+     * Writes a value, for the value axis' ticks, the tooltip and the description. It is
+     * called while the chart renders, so it must return a string and must not throw: a throw
+     * takes the chart down with it. Without it, a value that is not a finite number is written
+     * in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.
+     */
     formatValue?: (value: number) => string;
 };
 
@@ -139,6 +147,17 @@ export function StackedBarChart({
     );
 
     const summaryId = useId();
+    // A tooltip's value: without `formatValue` as it always was, `NaN` and `∞` included; with one,
+    // as the description writes it.
+    const tooltipText = useMemo(
+        () =>
+            (value: number): string =>
+                formatValue
+                    ? valueText(value)
+                    : numberFormatter.format(value) + (valueSuffix ?? ''),
+        [formatValue, numberFormatter, valueSuffix, valueText],
+    );
+
     // The canvas's description: `summary`, or once the chart has a name each column with every
     // series and the column's total, which adds the finite values.
     const description =
@@ -188,7 +207,7 @@ export function StackedBarChart({
                     callbacks: {
                         // A missing value is still written 0 here, as it always was.
                         label: (ctx: TooltipItem<'bar'>) =>
-                            `${ctx.dataset.label}: ${valueText(ctx.parsed.y ?? 0)}`,
+                            `${ctx.dataset.label}: ${tooltipText(ctx.parsed.y ?? 0)}`,
                     },
                 },
             },
@@ -214,7 +233,7 @@ export function StackedBarChart({
                 },
             },
         }),
-        [formatValue, valueText, colours],
+        [formatValue, tooltipText, colours],
     );
 
     const canvasRef = useChartInstance(chartData, chartOptions);

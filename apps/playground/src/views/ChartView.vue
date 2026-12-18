@@ -54,13 +54,14 @@ const uprightColors = ['--warning', '--primary', '--success'];
 
 // Parts sold on the jobs, by shelf group, in euros: a caller's formatter, held once.
 const partGroups = [...new Set(spareParts.map((part) => part.group))].sort();
-const partsSold = partGroups.map((group) =>
-    repairJobs
-        .flatMap((job) => job.parts)
-        .reduce((sum, line) => {
-            const part = spareParts.find((item) => item.sku === line.sku);
-            return part?.group === group ? sum + (part.priceCents * line.quantity) / 100 : sum;
-        }, 0),
+const partsSold = partGroups.map(
+    (group) =>
+        repairJobs
+            .flatMap((job) => job.parts)
+            .reduce((cents, line) => {
+                const part = spareParts.find((item) => item.sku === line.sku);
+                return part?.group === group ? cents + part.priceCents * line.quantity : cents;
+            }, 0) / 100,
 );
 const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format;
 
@@ -270,7 +271,7 @@ onBeforeUnmount(() => clearInterval(timer));
                       page, not on a card, says so with `ground`."
             >
                 <BarChart
-                    label="Hours booked this week"
+                    label="Hours booked this week, on the page"
                     :labels="mechanics"
                     :values="hoursBooked"
                     color="--series-3"
@@ -313,7 +314,7 @@ onBeforeUnmount(() => clearInterval(timer));
 
 &lt;BarChart label="Hours booked" :labels="names" :values="hours" value-suffix=" h" /&gt;
 &lt;BarChart label="Parts sold" :labels="groups" :values="euros" :format-value="formatEuros" /&gt;
-&lt;StackedBarChart :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;
+&lt;StackedBarChart label="Jobs ready" :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;
 &lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;</code></pre>
             </DemoBlock>
         </template>

@@ -64,7 +64,10 @@ const props = withDefaults(
             datasets: StackDataset[];
             /** The opaque role the grid is composited over: name what the chart sits on. */
             ground?: string;
-            /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+            /**
+             * Text appended to a value in the tooltip and in the computed description, such as a
+             * unit; never on a tick. Nothing when not given.
+             */
             valueSuffix?: string;
             /**
              * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
@@ -75,7 +78,12 @@ const props = withDefaults(
             label?: string;
             /** Replaces the computed description, which lists each column's series and total. */
             summary?: string;
-            /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+            /**
+             * Writes a value, for the value axis' ticks, the tooltip and the description. It is
+             * called while the chart renders, so it must return a string and must not throw: a throw
+             * takes the chart down with it. Without it, a value that is not a finite number is written
+             * in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.
+             */
             formatValue?: (value: number) => string;
             class?: string;
         } & /* @vue-ignore */ ElementPassThrough
@@ -99,6 +107,15 @@ function valueText(value: number | null | undefined): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return '–';
     const text = props.formatValue ? props.formatValue(value) : numberFormatter.value.format(value);
     return text + (props.valueSuffix ?? '');
+}
+
+/**
+ * A tooltip's value. Without `formatValue` it is written as it always was, `NaN` and `∞` included;
+ * with one, as the description writes it.
+ */
+function tooltipText(value: number): string {
+    if (props.formatValue) return valueText(value);
+    return numberFormatter.value.format(value) + (props.valueSuffix ?? '');
 }
 
 /**
@@ -200,7 +217,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
             callbacks: {
                 label: (ctx: TooltipItem<'bar'>) =>
                     // A missing value is still written 0 here, as it always was.
-                    `${ctx.dataset.label}: ${valueText(ctx.parsed.y ?? 0)}`,
+                    `${ctx.dataset.label}: ${tooltipText(ctx.parsed.y ?? 0)}`,
             },
         },
     },

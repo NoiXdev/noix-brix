@@ -246,6 +246,36 @@ describe('StackedBarChart', () => {
         });
     });
 
+    describe('a value that is not a number', () => {
+        const at = (wrapper: ReturnType<typeof mount>, y: number): string => {
+            const label = chartOptions(wrapper).plugins?.tooltip?.callbacks?.label;
+            return label?.call(
+                {} as never,
+                { dataset: { label: 'Placed' }, parsed: { y } } as never,
+            ) as string;
+        };
+
+        it("keeps today's tooltip text for NaN and Infinity when no formatValue is given", () => {
+            const props = { labels: ['Jan'], datasets: series(1), valueSuffix: ' h' };
+            const wrapper = mountChart({ ...props, locale: 'en-US' });
+
+            expect(at(wrapper, NaN)).toBe('Placed: NaN h');
+            expect(at(wrapper, Infinity)).toBe('Placed: ∞ h');
+        });
+
+        it('writes a dash for NaN and Infinity once formatValue is given', () => {
+            const wrapper = mountChart({
+                labels: ['Jan'],
+                datasets: series(1),
+                valueSuffix: ' h',
+                formatValue: (value: number) => value.toFixed(1),
+            });
+
+            expect(at(wrapper, NaN)).toBe('Placed: –');
+            expect(at(wrapper, Infinity)).toBe('Placed: –');
+        });
+    });
+
     describe('name and description', () => {
         const WEEKS = {
             labels: ['Week 1', 'Week 2'],
@@ -310,6 +340,45 @@ describe('StackedBarChart', () => {
             });
 
             expect(described(wrapper)).toBe('Week 1: Brakes 3 h, Tyres –, Total 3 h');
+        });
+
+        it('writes the description with formatValue, the total included', () => {
+            const wrapper = mountChart({
+                ...WEEKS,
+                label: 'Parts sold by week',
+                formatValue: (value: number) => `€${value.toFixed(2)}`,
+            });
+
+            expect(described(wrapper)).toBe(
+                'Week 1: Brakes €3.00, Tyres €5.00, Total €8.00; ' +
+                    'Week 2: Brakes €2.00, Tyres €1.00, Total €3.00',
+            );
+        });
+
+        it('adds zero and negative values into the total', () => {
+            const wrapper = mountChart({
+                labels: ['Week 1', 'Week 2'],
+                datasets: [
+                    { label: 'Brakes', values: [0, -2] },
+                    { label: 'Tyres', values: [0, 1] },
+                ],
+                locale: 'en-US',
+                label: 'Stock change by week',
+            });
+
+            expect(described(wrapper)).toBe(
+                'Week 1: Brakes 0, Tyres 0, Total 0; Week 2: Brakes -2, Tyres 1, Total -1',
+            );
+        });
+
+        it('keeps a series the legend hides in the description', async () => {
+            const wrapper = mountChart({ ...WEEKS, label: 'Jobs by week' });
+            chartData(wrapper).datasets[1]!.hidden = true;
+            await wrapper.setProps({ label: 'Jobs by week, tyres hidden' });
+
+            expect(described(wrapper)).toBe(
+                'Week 1: Brakes 3, Tyres 5, Total 8; Week 2: Brakes 2, Tyres 1, Total 3',
+            );
         });
 
         it("takes the total's word from the label contract", () => {

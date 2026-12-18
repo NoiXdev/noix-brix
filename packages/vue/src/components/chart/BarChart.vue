@@ -21,7 +21,7 @@ import { readRoleColor } from './chartColor';
  *
  * `label` names the canvas and `summary` describes it, through a visually hidden element the
  * canvas points at. Left out, the description is computed from the data once the chart has a
- * `label`: each bar and its value, `"Anna 12 h, Ben 7.5 h"`. With neither, the canvas is an image
+ * `label`: each bar and its value, `"Anna: 12 h, Ben: 7.5 h"`. With neither, the canvas is an image
  * with no name, as it always was. An `aria-label` given as an attribute lands on the root.
  *
  * The bars run sideways by default; `orientation="vertical"` stands them upright, with the value
@@ -49,7 +49,10 @@ const props = withDefaults(
              * nothing to blend with on a canvas. Name what the chart sits on.
              */
             ground?: string;
-            /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
+            /**
+             * Text appended to a value in the tooltip and in the computed description, such as a
+             * unit; never on a tick. Nothing when not given.
+             */
             valueSuffix?: string;
             /**
              * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
@@ -62,13 +65,20 @@ const props = withDefaults(
             label?: string;
             /** Replaces the computed description, which lists each bar and its value. */
             summary?: string;
-            /** Writes a value, for the value axis' ticks, the tooltip and the description. */
+            /**
+             * Writes a value, for the value axis' ticks, the tooltip and the description. It is
+             * called while the chart renders, so it must return a string and must not throw: a throw
+             * takes the chart down with it. Without it, a value that is not a finite number is written
+             * in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.
+             */
             formatValue?: (value: number) => string;
             /** Which way the bars run: `horizontal` (the default) or upright, `vertical`. */
             orientation?: 'horizontal' | 'vertical';
             /**
              * A colour role per bar, in the order of `labels`, by the custom property's own name;
-             * a bar whose entry is missing takes `color`. A role and never a value.
+             * a bar whose entry is missing takes `color`. A role and never a value: an entry must be
+             * a colour role the theme declares, and one it does not (a hex value included) throws
+             * while the chart renders, as `color` does. Map data to roles through a fixed table.
              */
             colors?: (string | undefined)[];
             class?: string;
@@ -96,13 +106,22 @@ function valueText(value: number | null | undefined): string {
     return text + (props.valueSuffix ?? '');
 }
 
+/**
+ * A tooltip's value. Without `formatValue` it is written as it always was, `NaN` and `∞` included;
+ * with one, as the description writes it.
+ */
+function tooltipText(value: number): string {
+    if (props.formatValue) return valueText(value);
+    return numberFormatter.value.format(value) + (props.valueSuffix ?? '');
+}
+
 const summaryId = useId();
 /** The canvas's description: `summary`, or each bar and its value once the chart has a name. */
 const description = computed(() => {
     if (props.summary !== undefined) return props.summary;
     if (props.label === undefined) return undefined;
     return props.labels
-        .map((category, index) => `${category} ${valueText(props.values[index])}`)
+        .map((category, index) => `${category}: ${valueText(props.values[index])}`)
         .join(', ');
 });
 
@@ -177,7 +196,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
                 callbacks: {
                     // A missing value is still written 0 here, as it always was.
                     label: (ctx: TooltipItem<'bar'>) =>
-                        valueText((upright ? ctx.parsed.y : ctx.parsed.x) ?? 0),
+                        tooltipText((upright ? ctx.parsed.y : ctx.parsed.x) ?? 0),
                 },
             },
         },

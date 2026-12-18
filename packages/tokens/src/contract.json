@@ -1486,7 +1486,7 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card"
     },
     {
       "ink": "--destructive",
@@ -1504,7 +1504,7 @@
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card"
     },
     {
       "ink": "--muted-foreground",

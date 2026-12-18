@@ -71,6 +71,9 @@ describe('the chart page', () => {
         const bars = page.findAllComponents(BarStub);
         expect(bars).toHaveLength(6);
         for (const bar of bars) expect(bar.attributes('aria-label')).toBeTruthy();
+        // Two images with one name cannot be told apart by ear.
+        const names = bars.map((bar) => bar.attributes('aria-label'));
+        expect(new Set(names).size).toBe(names.length);
     });
 
     it('declares no open states, so the canvas line speaks for it', async () => {

@@ -215,6 +215,37 @@ describe('BarChart', () => {
         });
     });
 
+    describe('a value that is not a number', () => {
+        const at = (wrapper: ReturnType<typeof mount>, x: number): string => {
+            const label = chartOptions(wrapper).plugins?.tooltip?.callbacks?.label;
+            return label?.call({} as never, { parsed: { x } } as never) as string;
+        };
+
+        it("keeps today's tooltip text for NaN and Infinity when no formatValue is given", () => {
+            const wrapper = mountChart({
+                labels: ['A'],
+                values: [1],
+                valueSuffix: ' h',
+                locale: 'en-US',
+            });
+
+            expect(at(wrapper, NaN)).toBe('NaN h');
+            expect(at(wrapper, Infinity)).toBe('∞ h');
+        });
+
+        it('writes a dash for NaN and Infinity once formatValue is given', () => {
+            const wrapper = mountChart({
+                labels: ['A'],
+                values: [1],
+                valueSuffix: ' h',
+                formatValue: (value: number) => value.toFixed(1),
+            });
+
+            expect(at(wrapper, NaN)).toBe('–');
+            expect(at(wrapper, Infinity)).toBe('–');
+        });
+    });
+
     describe('name and description', () => {
         function canvas(wrapper: ReturnType<typeof mount>): Element {
             return wrapper.findComponent(BarStub).element as Element;
@@ -237,7 +268,7 @@ describe('BarChart', () => {
             });
 
             expect(canvas(wrapper).getAttribute('aria-label')).toBe('Hours booked');
-            expect(described(wrapper)).toBe('Anna 12 h, Ben 7.5 h');
+            expect(described(wrapper)).toBe('Anna: 12 h, Ben: 7.5 h');
         });
 
         it('lets a summary replace the computed description', () => {
@@ -280,7 +311,7 @@ describe('BarChart', () => {
                 label: 'Hours booked',
             });
 
-            expect(described(wrapper)).toBe('Anna 3 h, Ben –');
+            expect(described(wrapper)).toBe('Anna: 3 h, Ben: –');
         });
     });
 
@@ -301,7 +332,7 @@ describe('BarChart', () => {
             expect(label?.call({} as never, { parsed: { x: 1234.5 } } as never)).toBe('€1234.50');
             expect((options.scales?.x as Ticks).ticks.callback?.(3)).toBe('€3.00');
             const id = wrapper.findComponent(BarStub).attributes('aria-describedby');
-            expect(wrapper.element.querySelector(`[id="${id}"]`)?.textContent).toBe('Anna €3.00');
+            expect(wrapper.element.querySelector(`[id="${id}"]`)?.textContent).toBe('Anna: €3.00');
         });
 
         it("keeps chart.js's own tick text when no formatValue is given", () => {

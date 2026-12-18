@@ -3248,24 +3248,33 @@ As built, in both packages, inside the shipped `chart` door:
   and `aria-label` is written only for a `label`. An `aria-label` given as an attribute still lands
   on the root. With none of the new props the markup is today's, pinned in both suites (the Vue
   root carries the anchor comment of a `v-if` that draws nothing).
-- **The computed description lists the data.** `BarChart` writes "{category} {value}" per bar,
-  joined with ", ". `StackedBarChart` writes "{column}: {values}" per column, joined with "; ",
+- **The computed description lists the data.** `BarChart` writes "{category}: {value}" per bar,
+  joined with ", ", so a category that ends in a number stays apart from its value ("Week 1: 3";
+  controller's ruling, the owner may change it; the plan wrote it without the colon).
+  `StackedBarChart` writes "{column}: {values}" per column, joined with "; ",
   where `{values}` is every series as "{series} {value}" and then "{Total} {sum}": the word is the
   one new label key, `stackedBarChartTotal` (Total, Summe, Suma). The column's colon and the joins
-  are written in the code, as the bar chart's are, because they hold no word to translate. It
-  covers every series, a hidden legend entry's included: it describes the data, not the view.
+  are written in the code, as the bar chart's are, because they hold no word to translate, so the
+  plan's second key, `stackedBarChartColumn`, was not added (controller's ruling, ratified after
+  review). It covers every series, a hidden legend entry's included: it describes the data, not the view.
 - **A value** is `formatValue(v)` when given, else `Intl.NumberFormat(locale)`, then `valueSuffix`
   as before. A missing value is "–" with no suffix in a description; the tooltip still writes 0
-  for one, as it always did. A tick takes `formatValue` and no suffix, as the line chart's do; with
+  for one, as it always did. A value that is not a finite number (`NaN`, `Infinity`) is a dash in
+  a description, and in a tooltip only when `formatValue` is given: without it the tooltip writes
+  it as `Intl.NumberFormat` does, suffix included ("NaN h", "∞ h"), as before. `formatValue` runs
+  while the chart renders, so it must return a string and must not throw. A tick takes `formatValue` and no suffix, as the line chart's do; with
   no formatter no tick callback is set, and chart.js writes its own tick text (the stacked chart
   keeps `precision: 0` either way).
 - **`orientation`** defaults to `horizontal`, whose options are unchanged. `vertical` sets
   `indexAxis: 'x'`, puts the value axis on `y` with `beginAtZero` and the grid, and the tooltip
   reads the parsed `y`.
 - **`colors`** names one role per bar in the order of `labels`; an entry left out takes `color`.
-  Each distinct role is read once, a role no theme declares is refused by name as `color` is, and
-  without `colors` the fill stays one colour. No contract entry: a bar's fill is a role the caller
-  names, the default stays `--primary`, and the sparkline's rule applies.
+  Each distinct role is read once, a role no theme declares (a hex value included) throws while the
+  chart renders, by name, as `color` does, and without `colors` the fill stays one colour. No new
+  contract entry: a bar's fill is a role the caller names, the default stays `--primary`, and the
+  sparkline's rule applies. The playground's upright bars paint `--warning` and `--success` on a
+  card, which are the sparkline's and the copy tick's entries against `--card`; those entries now
+  name the bar chart as a site.
 
 **Left out, needs a mockup.**
 

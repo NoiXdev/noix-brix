@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -97,7 +97,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": "undefined",
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "(string | undefined)[]",
             "required": false,
             "default": "undefined",
-            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value.",
+            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value: an entry must be a colour role the theme declares, and one it does not (a hex value included) throws while the chart renders, as `color` does. Map data to roles through a fixed table.",
             "kind": "prop",
             "source": "brix"
           }
@@ -164,7 +164,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -200,7 +200,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": "undefined",
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
             "kind": "prop",
             "source": "brix"
           }
@@ -428,7 +428,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -464,7 +464,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": null,
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
             "kind": "prop",
             "source": "brix"
           },
@@ -482,7 +482,7 @@
             "type": "(string | undefined)[]",
             "required": false,
             "default": null,
-            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value.",
+            "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value: an entry must be a colour role the theme declares, and one it does not (a hex value included) throws while the chart renders, as `color` does. Map data to roles through a fixed table.",
             "kind": "prop",
             "source": "brix"
           }
@@ -531,7 +531,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -567,7 +567,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": null,
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description.",
+            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
             "kind": "prop",
             "source": "brix"
           }

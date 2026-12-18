@@ -2539,7 +2539,15 @@ it, from the suite:
   or a summary computed from the extremes, if a caller asks.
 - **A stacked chart's description counts every series, a hidden legend entry's too.** It is
   computed from the data, not from what is drawn, so a series switched off in the legend still
-  appears in each column and its total (pinned by neither suite, read from the code).
+  appears in each column and its total. Pinned in both suites, by a dataset marked hidden on the
+  chart's data and a render after it.
+- **A Vue bar chart's markup gains a comment node.** The description element is drawn with
+  `v-if`, which leaves Vue's `<!--v-if-->` anchor after the canvas when there is no description
+  (`chart/BarChart.vue`, `chart/StackedBarChart.vue`). A chart given none of the new props
+  therefore renders one more node than before: no element, nothing a reader or a style can reach,
+  but a consumer's DOM snapshot of a page with a chart changes on upgrade. The React charts render
+  no such node. Both Vue suites pin the markup with that one comment taken out. **Repair:** none
+  planned; a release note says it.
 - **Upright toned bars were not seen in a browser.** `orientation="vertical"` and `colors` were
   checked through the options and data handed to chart.js, in both suites, and the playground
   blocks were built and rendered in jsdom only; no screen in any theme, mode or density was looked
