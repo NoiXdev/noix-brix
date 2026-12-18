@@ -2990,7 +2990,7 @@
           {
             "name": "PIN_FIELD_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ pinFieldGroup: string; pinFieldDigit: string; pinFieldFilled: string; pinFieldRepeat: string; pinFieldMatch: string; pinFieldMismatch: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the PIN field family reads, with their English defaults."
           },
@@ -3717,6 +3717,29 @@
           }
         ],
         "types": ["PageSize", "PerPageChoice"]
+      },
+      {
+        "id": "pin-code",
+        "title": "Pin code",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "filterPinFieldText",
+            "kind": "function",
+            "signature": "(raw: string, options?: PinFieldCharsetOptions) => string",
+            "value": null,
+            "description": "Keeps the characters a PIN field takes, in order, closed up, upper-cased if asked. Only ASCII is kept (`0`-`9`, and with `'alphanumeric'` `A`-`Z` and `a`-`z`), so upper-casing never lengthens a character."
+          },
+          {
+            "name": "pinFieldCharacterPattern",
+            "kind": "function",
+            "signature": "(options?: PinFieldCharsetOptions) => string",
+            "value": null,
+            "description": "The native `pattern` for one character of a PIN field (`\\d` for digits). With `'alphanumeric'` it is `[A-Za-z0-9]`, or `[A-Z0-9]` with `uppercase`."
+          }
+        ],
+        "types": ["PinFieldCharset", "PinFieldCharsetOptions"]
       },
       {
         "id": "panel-focus",

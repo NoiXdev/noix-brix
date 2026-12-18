@@ -114,6 +114,7 @@ export * from './pageButtons';
 export * from './navCount';
 export * from './numberFormat';
 export * from './pageSize';
+export * from './pinCode';
 export * from './panelFocus';
 export * from './pointerDrag';
 export * from './portalTarget';

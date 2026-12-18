@@ -90,6 +90,12 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it("offers the PIN field's character sets from the barrel", async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.filterPinFieldText).toBe('function');
+        expect(typeof barrel.pinFieldCharacterPattern).toBe('function');
+    });
+
     it('offers the cron helpers from the barrel', async () => {
         const barrel = await import('./index');
         for (const name of [

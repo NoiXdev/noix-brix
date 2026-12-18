@@ -4,5 +4,7 @@
   "pinFieldFilled": "Wprowadzone cyfry: {filled} z {total}",
   "pinFieldRepeat": "Powtórz PIN",
   "pinFieldMatch": "Kody PIN są zgodne",
-  "pinFieldMismatch": "Kody PIN nie są zgodne. Wprowadź PIN ponownie."
+  "pinFieldMismatch": "Kody PIN nie są zgodne. Wprowadź PIN ponownie.",
+  "pinFieldCharacter": "Znak {position} z {total}",
+  "pinFieldCharactersFilled": "Wprowadzone znaki: {filled} z {total}"
 }

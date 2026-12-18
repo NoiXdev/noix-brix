@@ -922,6 +922,10 @@ export interface UiLabels {
     pinFieldMatch: string;
     /** The message under the second row when the two codes differ; the row is cleared and an alert reads it once. */
     pinFieldMismatch: string;
+    /** The accessible name of one PIN box when the field takes letters as well as digits; `{position}` is its place (from 1) and `{total}` the number of boxes. */
+    pinFieldCharacter: string;
+    /** What the read-only PIN field announces in place of masked characters when it takes letters; `{filled}` of `{total}`. */
+    pinFieldCharactersFilled: string;
     /** The address field's name, for its heading and its dialog, used when the field is given no label of its own. */
     addressFieldTitle: string;
     /** What the address field says in place of an address that has not been entered. */

@@ -204,6 +204,8 @@
   "pinFieldRepeat": "PIN wiederholen",
   "pinFieldMatch": "Die PINs stimmen überein",
   "pinFieldMismatch": "Die PINs stimmen nicht überein. Gib sie noch einmal ein.",
+  "pinFieldCharacter": "Zeichen {position} von {total}",
+  "pinFieldCharactersFilled": "Eingegebene Zeichen: {filled} von {total}",
   "addressFieldTitle": "Adresse",
   "addressFieldEmpty": "Noch keine Adresse",
   "addressFieldEdit": "Ändern",
