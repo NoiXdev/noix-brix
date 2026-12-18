@@ -4760,6 +4760,10 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   over plain data and belong in core beside `rowDrafts`; moving them is a later refactor.
 - **The playground's supplier switch shows the row in its visible label** ("Order from the
   supplier, row 2"), the name `field` gives, so each row's switch is named apart.
+- **Two things the fix wave's suites do not prove** (scoped re-review). The server-render case
+  passes with and without the wave's change to the server path, so it pins the markup and not the
+  fix. And no case holds that `class`, `style` and `id` given to the Vue `KeyValueRows` land on
+  its root element.
 
 ## File upload: the stored file and uploading (stage 3d)
 
