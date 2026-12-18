@@ -3343,6 +3343,13 @@
             "description": "The labels the tag input family reads, with their English defaults."
           },
           {
+            "name": "TASK_LIST_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the task list family reads, with their English defaults."
+          },
+          {
             "name": "TEXTAREA_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ textLimitReached: string; textLimitOver: string; }>",
@@ -3481,6 +3488,7 @@
           "StepperLabels",
           "TableLabels",
           "TagInputLabels",
+          "TaskListLabels",
           "TextareaLabels",
           "TimelineLabels",
           "TimePickerLabels",
@@ -4866,6 +4874,64 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "tasks",
+        "title": "Tasks",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "groupTasks",
+            "kind": "function",
+            "signature": "<T extends TaskLike>(items: readonly T[]) => { group: TaskGroup; items: T[]; }[]",
+            "value": null,
+            "description": "The tasks by group, in the fixed group order, each keeping the caller's order; no empty group."
+          },
+          {
+            "name": "TASK_GROUPS",
+            "kind": "constant",
+            "signature": "readonly TaskGroup[]",
+            "value": null,
+            "description": "The groups a task list draws, in their fixed order: the failed first."
+          },
+          {
+            "name": "taskActions",
+            "kind": "function",
+            "signature": "(state: TaskState, pausable?: boolean) => TaskAction[]",
+            "value": null,
+            "description": "The actions a task in this state offers, in the order they are drawn."
+          },
+          {
+            "name": "taskGroup",
+            "kind": "function",
+            "signature": "(state: TaskState) => TaskGroup",
+            "value": null,
+            "description": "The group a task in this state is drawn in: queued and paused wait, done and cancelled finish."
+          },
+          {
+            "name": "taskOutcome",
+            "kind": "function",
+            "signature": "(before: readonly TaskLike[], after: readonly TaskLike[]) => { kind: \"failed\" | \"done\" | \"all-done\"; id?: string; } | null",
+            "value": null,
+            "description": "The one outcome a change of a task list is announced by, or `null`."
+          },
+          {
+            "name": "taskSummary",
+            "kind": "function",
+            "signature": "(items: readonly TaskLike[]) => { unfinished: number; running: number; failed: number; tone: TaskTone | null; }",
+            "value": null,
+            "description": "The counts a task tray summarises, and its bar's tone once nothing is left."
+          },
+          {
+            "name": "taskTone",
+            "kind": "function",
+            "signature": "(task: Pick<TaskLike, \"state\" | \"tone\">) => TaskTone | null",
+            "value": null,
+            "description": "The tone a task's bar and state word take: the task's own `tone`, else its state's (paused and cancelled neutral, done success, failed danger), else `null`, the primary fill, for queued and running."
+          }
+        ],
+        "types": ["TaskAction", "TaskGroup", "TaskLike", "TaskState", "TaskTone"]
       },
       {
         "id": "timeline",

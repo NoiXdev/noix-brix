@@ -64,6 +64,7 @@ import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
+import { TASK_LIST_LABELS } from './labels/task-list';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
@@ -306,6 +307,60 @@ export interface UiLabels {
     progressBarAnnounce: string;
     /** A progress bar's opt-in announcement at the end; `{label}`. */
     progressBarDone: string;
+    /** A task list's name, and its head's title, when the caller gives no `label`. */
+    taskListName: string;
+    /** A task list's status line when it holds no task. */
+    taskListEmpty: string;
+    /** The state word of a queued task. */
+    taskListQueued: string;
+    /** The state word of a paused task. */
+    taskListPaused: string;
+    /** The state word of a done task. */
+    taskListDone: string;
+    /** The state word of a failed task. */
+    taskListFailed: string;
+    /** The state word of a cancelled task. */
+    taskListCancelled: string;
+    /** A task's cancel button. */
+    taskListCancel: string;
+    /** A task's pause button. */
+    taskListPause: string;
+    /** A task's resume button. */
+    taskListResume: string;
+    /** A failed or cancelled task's retry button. */
+    taskListRetry: string;
+    /** A done task's open button. */
+    taskListOpen: string;
+    /** A finished task's button that takes it off the list. */
+    taskListRemove: string;
+    /** The task list's head action that cancels every unfinished task. */
+    taskListCancelAll: string;
+    /** The task list's head action that removes every done and cancelled task. */
+    taskListClearFinished: string;
+    /** The heading of the failed tasks' group. */
+    taskListGroupFailed: string;
+    /** The heading of the running tasks' group. */
+    taskListGroupRunning: string;
+    /** The heading of the queued and paused tasks' group. */
+    taskListGroupWaiting: string;
+    /** The heading of the done and cancelled tasks' group. */
+    taskListGroupFinished: string;
+    /** A capped group's button that shows every row; `{count}` the group's tasks. */
+    taskListShowAll: string;
+    /** An open group's button that caps it again. */
+    taskListShowFewer: string;
+    /** A task tray's summary while work is left; `{count}` the unfinished tasks. */
+    taskListSummary: string;
+    /** A task tray's failure count; `{count}` the failed tasks. */
+    taskListSummaryFailed: string;
+    /** A task tray's summary, and an announcement, once every task is finished. */
+    taskListAllDone: string;
+    /** A task tray trigger's name with failures; `{summary}`, `{failed}` (the failure count). */
+    taskTrayName: string;
+    /** The announcement of a task that finished; `{name}` the task's name. */
+    taskListAnnounceDone: string;
+    /** The announcement of a task that failed; `{name}` the task's name. */
+    taskListAnnounceFailed: string;
     /** The calendar view's Today button, and the badge on today's agenda heading. */
     calendarViewTodayLabel: string;
     /** Read in a day's name on today, between the date and the count, in the calendar view and the month navigator. */
@@ -1623,6 +1678,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEGMENTED_BAR_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
+    ...TASK_LIST_LABELS,
     ...STAT_TILE_LABELS,
     ...TIMER_CHIP_LABELS,
     ...TIMELINE_LABELS,
