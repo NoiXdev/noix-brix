@@ -18,6 +18,7 @@
       "@tiptap/extension-table",
       "@tiptap/pm",
       "@tiptap/starter-kit",
+      "@tiptap/suggestion",
       "@tiptap/vue-3"
     ],
     "components": [
@@ -455,6 +456,7 @@
           "@tiptap/extension-table",
           "@tiptap/pm",
           "@tiptap/starter-kit",
+          "@tiptap/suggestion",
           "@tiptap/vue-3"
         ],
         "description": "The box a comment is written in: the editor, a footer carrying who will be able to read it, and the one button that posts it.",
@@ -609,7 +611,8 @@
       "@tiptap/extension-mention",
       "@tiptap/extension-table",
       "@tiptap/pm",
-      "@tiptap/starter-kit"
+      "@tiptap/starter-kit",
+      "@tiptap/suggestion"
     ],
     "components": [
       {
@@ -1097,7 +1100,8 @@
           "@tiptap/extension-mention",
           "@tiptap/extension-table",
           "@tiptap/pm",
-          "@tiptap/starter-kit"
+          "@tiptap/starter-kit",
+          "@tiptap/suggestion"
         ],
         "description": "The box a comment is written in: the editor, a footer carrying who will be able to read it, and the one button that posts it.",
         "domTarget": null,

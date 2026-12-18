@@ -18,6 +18,7 @@
       "@tiptap/extension-table",
       "@tiptap/pm",
       "@tiptap/starter-kit",
+      "@tiptap/suggestion",
       "@tiptap/vue-3"
     ],
     "components": [
@@ -31,6 +32,7 @@
           "@tiptap/extension-table",
           "@tiptap/pm",
           "@tiptap/starter-kit",
+          "@tiptap/suggestion",
           "@tiptap/vue-3"
         ],
         "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
@@ -256,7 +258,8 @@
       "@tiptap/extension-mention",
       "@tiptap/extension-table",
       "@tiptap/pm",
-      "@tiptap/starter-kit"
+      "@tiptap/starter-kit",
+      "@tiptap/suggestion"
     ],
     "components": [
       {
@@ -269,7 +272,8 @@
           "@tiptap/extension-mention",
           "@tiptap/extension-table",
           "@tiptap/pm",
-          "@tiptap/starter-kit"
+          "@tiptap/starter-kit",
+          "@tiptap/suggestion"
         ],
         "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value` as HTML.",
         "domTarget": null,

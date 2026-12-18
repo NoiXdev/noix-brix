@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/vue-3';
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RichEditor from './RichEditor.vue';
 
 /**
@@ -10,8 +10,29 @@ import RichEditor from './RichEditor.vue';
 vi.mock('@tiptap/extension-table', () => {
     throw new Error('Cannot find package @tiptap/extension-table');
 });
+// The suggestion library stands for one that is not installed as well, and so does the mention
+// library, which needs it: the merge fields' typed trigger cannot be loaded, and with the mention
+// preset beside it the mention's failure is the one that decides.
+vi.mock('@tiptap/suggestion', () => {
+    throw new Error('Cannot find package @tiptap/suggestion');
+});
+vi.mock('@tiptap/extension-mention', () => {
+    throw new Error('Cannot find package @tiptap/suggestion');
+});
 
 const mounted: VueWrapper[] = [];
+
+/** jsdom lays nothing out, so a `Range` has no rectangles; the library asks for them. */
+beforeEach(() => {
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    return () => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    };
+});
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -109,5 +130,74 @@ describe('RichEditor with a preset that cannot be loaded', () => {
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
         editor.commands.insertContent('x');
         expect(wrapper.emitted('update:modelValue')).toHaveLength(1);
+    });
+
+    describe('the merge fields, whose typed trigger cannot be loaded', () => {
+        const FIELDS = [{ token: 'total', label: 'Total', group: 'Job' }];
+
+        it('keeps the chips, the menu and the typed braces, says so once and stays editable', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const wrapper = mount(RichEditor, {
+                props: { modelValue: '<p>Pay {{total}}</p>', mergeFields: { fields: FIELDS } },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+                await settle();
+            }
+            await settle();
+            const editor = editorOf(wrapper)!;
+            expect(editor.isEditable).toBe(true);
+            expect(editor.view.dom.querySelectorAll('[data-type="merge-field"]')).toHaveLength(1);
+            expect(wrapper.find('[data-testid="rich-editor-fields"]').exists()).toBe(true);
+            expect(error).toHaveBeenCalledTimes(1);
+            expect(String(error.mock.calls[0]?.[0])).toContain('@tiptap/suggestion');
+            expect(String(error.mock.calls[0]?.[0])).toContain('@tiptap/pm');
+            expect(wrapper.emitted('preset-error')).toHaveLength(1);
+
+            editor.commands.focus('end');
+            editor.commands.insertContent(' {{to');
+            await settle();
+            expect(
+                document.body.querySelector('[data-slot="rich-editor-mention-list"]'),
+            ).toBeNull();
+            expect(editor.view.dom.querySelectorAll('[data-type="merge-field"]')).toHaveLength(1);
+            const { view } = editor;
+            for (const character of 'tal}}') {
+                const from = view.state.selection.from;
+                const handled = view.someProp('handleTextInput', (handle) =>
+                    handle(view, from, from, character, () =>
+                        view.state.tr.insertText(character, from, from),
+                    ),
+                );
+                if (handled !== true)
+                    view.dispatch(view.state.tr.insertText(character, from, from));
+            }
+            expect(editor.view.dom.querySelectorAll('[data-type="merge-field"]')).toHaveLength(2);
+            expect(editor.getHTML()).toBe('<p>Pay {{total}} {{total}}</p>');
+        });
+
+        it('keeps the existing rule with the mention preset beside it', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const wrapper = mount(RichEditor, {
+                props: {
+                    modelValue: '<p>Pay {{total}}</p>',
+                    mergeFields: { fields: FIELDS },
+                    mentions: { items: async () => [] },
+                },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+                await settle();
+            }
+            await settle();
+            const editor = editorOf(wrapper)!;
+            expect(Object.keys(editor.schema.nodes)).not.toContain('mergeField');
+            expect(editor.isEditable).toBe(true);
+            expect(editor.getHTML()).toBe('<p>Pay {{total}}</p>');
+            expect(wrapper.emitted('preset-error')).toHaveLength(1);
+            expect(wrapper.find('[data-testid="rich-editor-fields"]').exists()).toBe(false);
+        });
     });
 });

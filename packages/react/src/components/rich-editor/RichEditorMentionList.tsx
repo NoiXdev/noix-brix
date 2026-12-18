@@ -5,8 +5,16 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
+import { BracesIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import { initialsOf, type MentionBridge, optionId } from './presets';
+
+/**
+ * The field list's tile: `--muted` with its ink at rest, `--background` with `--foreground` on
+ * the highlighted row, as the approved page draws it.
+ */
+const FIELD_TILE =
+    'bg-muted text-muted-foreground group-data-highlighted/item:bg-background group-data-highlighted/item:text-foreground grid size-[22px] shrink-0 place-items-center rounded-md [&_svg]:size-3';
 
 /**
  * The rich editor's mention list, private to the family: the menu panel under the caret while a
@@ -31,15 +39,23 @@ import { initialsOf, type MentionBridge, optionId } from './presets';
  *
  * The count is announced through `announce`, once when the list opens and again when its count
  * changes, never per row.
+ *
+ * The merge fields' list is this list with `glyph="field"`: each row draws a braces tile in place of
+ * the avatar, its second line is the `{{token}}` in a monospace hint, and the option is named
+ * "Total, {{total}}" (the label, then the token).
  */
 export function RichEditorMentionList({
     bridge,
     announce,
+    glyph = 'avatar',
 }: {
     bridge: MentionBridge;
     /** Says a line through the family's polite region. */
     announce: (text: string) => void;
+    /** What a row draws before its label: an avatar (mentions) or a braces tile (merge fields). */
+    glyph?: 'avatar' | 'field';
 }) {
+    const fieldRows = glyph === 'field';
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const state = useSyncExternalStore(bridge.subscribe, bridge.state, bridge.state);
     const count = state.open ? state.items.length : 0;
@@ -91,22 +107,41 @@ export function RichEditorMentionList({
                         key={item.id}
                         role="option"
                         aria-selected={index === state.active ? 'true' : 'false'}
+                        aria-label={
+                            fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined
+                        }
                         data-highlighted={index === state.active ? '' : undefined}
                         className={cn(menuRowClass, 'gap-2.5 whitespace-nowrap')}
                         onMouseDown={(event) => event.preventDefault()}
                         onPointerMove={() => bridge.highlight(index)}
                         onClick={() => bridge.choose(index)}
                     >
-                        <RecordAvatar
-                            shape="round"
-                            src={item.avatarUrl}
-                            initials={initialsOf(item.label)}
-                            className="size-[22px] text-[9px]"
-                        />
+                        {fieldRows ? (
+                            <span
+                                data-slot="rich-editor-field-tile"
+                                aria-hidden="true"
+                                className={FIELD_TILE}
+                            >
+                                <BracesIcon />
+                            </span>
+                        ) : (
+                            <RecordAvatar
+                                shape="round"
+                                src={item.avatarUrl}
+                                initials={initialsOf(item.label)}
+                                className="size-[22px] text-[9px]"
+                            />
+                        )}
                         <span className="grid min-w-0 gap-px">
                             <span className="truncate">{item.label}</span>
                             {item.secondary ? (
-                                <small className={cn(menuItemHintClass, 'truncate')}>
+                                <small
+                                    className={cn(
+                                        menuItemHintClass,
+                                        fieldRows && 'font-mono',
+                                        'truncate',
+                                    )}
+                                >
                                     {item.secondary}
                                 </small>
                             ) : null}

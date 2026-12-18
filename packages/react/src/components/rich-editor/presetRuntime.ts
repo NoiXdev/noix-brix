@@ -1,6 +1,12 @@
 import { isAllowedUri } from '@tiptap/extension-link';
 import type { AnyExtension, Editor } from '@tiptap/core';
-import { type MergeFieldInputs, type MergeFieldLibrary, mergeFieldNode } from './mergeFieldRuntime';
+import {
+    type MergeFieldInputs,
+    type MergeFieldLibrary,
+    mergeFieldNode,
+    mergeFieldTrigger,
+    type SuggestionFactory,
+} from './mergeFieldRuntime';
 import {
     clampSpan,
     createMentionBridge,
@@ -74,6 +80,11 @@ export interface LoadedPresetExtensions {
     extensions: AnyExtension[];
     /** Draws every merge field chip again from the current list and words; with `mergeFields`. */
     refreshFields?: () => void;
+    /**
+     * Why the merge fields' typed trigger could not be loaded: the editor is built with the rest of
+     * the presets, the chips, their rules and the menu included, and without the trigger.
+     */
+    triggerError?: unknown;
 }
 
 /** The utilities a dotted query wears while the list is open, on the plugin's own decoration. */
@@ -233,16 +244,6 @@ export async function loadPresets(
                     // text and the list closes it, as the plugin does by default.
                 },
             }),
-            Extension.create({
-                name: 'brixMentionAria',
-                addProseMirrorPlugins() {
-                    return [
-                        new pm.state.Plugin({
-                            props: { attributes: () => bridge.attributes() },
-                        }),
-                    ];
-                },
-            }),
         );
     }
 
@@ -361,11 +362,79 @@ export async function loadPresets(
         );
     }
 
+    let triggerError: unknown;
+    let listPm = pm;
+    let fieldBridge: ReturnType<typeof createMentionBridge> | undefined;
     if (inputs.mergeFields !== undefined) {
-        const node = mergeFieldNode(library, inputs.mergeFields);
+        const fieldInputs = inputs.mergeFields;
+        const node = mergeFieldNode(library, fieldInputs);
         added.push(node.extension);
         refreshFields = node.refresh;
+        const { trigger, bridge } = fieldInputs;
+        if (trigger !== undefined && trigger !== '' && bridge !== undefined) {
+            // Its own load: a trigger that cannot be loaded leaves the chips, the rules and the
+            // menu working (the approved page's decision 6).
+            try {
+                const triggerPm = pm ?? (await loadPm());
+                const { Suggestion } = (await import(
+                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+                    // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+                    '@tiptap/suggestion'
+                )) as unknown as { Suggestion: SuggestionFactory };
+                const pluginKey = new triggerPm.state.PluginKey('brixMergeField');
+                bridge.setPluginKey(pluginKey);
+                added.push(
+                    mergeFieldTrigger(
+                        library,
+                        Suggestion,
+                        pluginKey,
+                        { ...fieldInputs, trigger, bridge },
+                        { decorationClass: mentionQueryClass, middleware: [keepInViewport()] },
+                    ),
+                );
+                listPm = triggerPm;
+                fieldBridge = bridge;
+            } catch (error) {
+                triggerError = error;
+            }
+        }
     }
 
-    return { extensions: added, refreshFields };
+    // One combobox attribute plugin for both lists: the library keeps the first value two plugins
+    // give an attribute, so a closed list's `aria-expanded="false"` would hide the other's open
+    // one. The open list's attributes win; typing one trigger closes the other list.
+    const lists = [
+        ...(inputs.mentions !== undefined && pm !== undefined && inputs.mentionBridge !== undefined
+            ? [inputs.mentionBridge]
+            : []),
+        ...(fieldBridge === undefined ? [] : [fieldBridge]),
+    ];
+    if (lists.length > 0 && listPm !== undefined) {
+        const statePm = listPm.state;
+        for (const list of lists) {
+            list.subscribe(() => {
+                if (!list.state().open) return;
+                for (const other of lists) if (other !== list) other.dismiss();
+            });
+        }
+        added.push(
+            Extension.create({
+                name: 'brixListAria',
+                addProseMirrorPlugins() {
+                    return [
+                        new statePm.Plugin({
+                            props: {
+                                attributes: () =>
+                                    (
+                                        lists.find((list) => list.state().open) ?? lists[0]!
+                                    ).attributes(),
+                            },
+                        }),
+                    ];
+                },
+            }),
+        );
+    }
+
+    return { extensions: added, refreshFields, triggerError };
 }

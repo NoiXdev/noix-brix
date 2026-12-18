@@ -399,7 +399,7 @@ function editorProps() {
 /** Escape and Ctrl/Cmd+Enter, reported; true only where the key is the editor's to cancel. */
 function reportKey(view: { composing: boolean }, event: KeyboardEvent): boolean {
     if (event.isComposing || view.composing) return false;
-    const listOpen = mentionBridge?.state().open === true;
+    const listOpen = anyListOpen();
     if (event.key === 'Escape') {
         if (!listOpen && !linkOpen.value) emit('escape', event);
         return false;
@@ -511,14 +511,27 @@ function announce(text: string): void {
     });
 }
 
-// Re-reads the editable's attributes, which carry the mention list's combobox state.
-const mentionBridge =
-    mentions === undefined
+/** Re-reads the editable's attributes, which carry the open list's combobox state. */
+function refreshListAria(): void {
+    const current = running();
+    current?.view.dispatch(current.state.tr.setMeta('brixListAria', true));
+}
+const mentionBridge = mentions === undefined ? undefined : createMentionBridge(refreshListAria);
+/** The characters that open the field list; none without the preset or with `trigger` off. */
+const fieldTrigger =
+    mergeFields === undefined
         ? undefined
-        : createMentionBridge(() => {
-              const current = running();
-              current?.view.dispatch(current.state.tr.setMeta('brixMentionAria', true));
-          });
+        : mergeFields.trigger === undefined
+          ? '{{'
+          : mergeFields.trigger === false || mergeFields.trigger === ''
+            ? undefined
+            : mergeFields.trigger;
+const fieldBridge = fieldTrigger === undefined ? undefined : createMentionBridge(refreshListAria);
+// Cleared when the trigger's libraries cannot be loaded: the field list is then not drawn.
+const fieldListOn = ref(fieldBridge !== undefined);
+/** Whether the mention list or the field list is open. */
+const anyListOpen = () =>
+    mentionBridge?.state().open === true || fieldBridge?.state().open === true;
 // Made from the run time once it has arrived.
 let uploads: UploadController | undefined;
 
@@ -577,7 +590,10 @@ function presetPackages(): string[] {
         ...(mentions === undefined ? [] : ['@tiptap/extension-mention', '@tiptap/suggestion']),
         ...(tables ? ['@tiptap/extension-table'] : []),
         ...(upload === undefined ? [] : ['@tiptap/extension-image']),
-        ...(mentions !== undefined || upload !== undefined ? ['@tiptap/pm'] : []),
+        ...(mentions !== undefined || upload !== undefined || fieldTrigger !== undefined
+            ? ['@tiptap/pm']
+            : []),
+        ...(mentions === undefined && fieldTrigger !== undefined ? ['@tiptap/suggestion'] : []),
     ];
 }
 
@@ -606,12 +622,29 @@ async function loadRuntime(): Promise<void> {
                 mergeFields:
                     mergeFields === undefined
                         ? undefined
-                        : { fields: fieldList, words: fieldWords, announce: announceField },
+                        : {
+                              fields: fieldList,
+                              words: fieldWords,
+                              announce: announceField,
+                              ...(fieldTrigger === undefined || fieldBridge === undefined
+                                  ? {}
+                                  : { trigger: fieldTrigger, bridge: fieldBridge }),
+                          },
             },
             { Extension, Node: EditorNode, InputRule, PasteRule },
         );
         added = result.extensions;
         refreshFields = result.refreshFields;
+        if (result.triggerError !== undefined) {
+            fieldListOn.value = false;
+            console.error(
+                "`RichEditor` could not load the merge fields' typed trigger, and is drawn " +
+                    'without it; the chips and the Field menu work. Install @tiptap/suggestion, ' +
+                    '@tiptap/pm beside the editor.',
+                result.triggerError,
+            );
+            emit('preset-error', result.triggerError);
+        }
         if (mergeFields !== undefined) prepare = loaded.prepareMergeFields;
         uploads = made;
     } catch (error) {
@@ -761,25 +794,25 @@ watch(
 );
 
 /**
- * A held Escape repeats, and the repeats after the one that closed the mention list would close a
+ * A held Escape repeats, and the repeats after the one that closed a list (the mention's or the
+ * field's) would close a
  * dialog around the editor next: they are cancelled until the key is let go. The list's own
  * Escape is the suggestion plugin's, which cancels it before the dialog hears it.
  */
 let escapeHeld = false;
 function holdEscape(event: KeyboardEvent): void {
     const host = editor.value?.view.dom.parentElement;
-    if (event.key !== 'Escape' || mentionBridge === undefined || !(event.target instanceof Node)) {
-        return;
-    }
+    const listed = mentionBridge !== undefined || fieldBridge !== undefined;
+    if (event.key !== 'Escape' || !listed || !(event.target instanceof Node)) return;
     if (host == null || !host.contains(event.target)) return;
-    if (mentionBridge.state().open) escapeHeld = true;
+    if (anyListOpen()) escapeHeld = true;
     else if (escapeHeld && event.repeat) event.preventDefault();
     else escapeHeld = false;
 }
 function releaseEscape(event: KeyboardEvent): void {
     if (event.key === 'Escape') escapeHeld = false;
 }
-if (mentionBridge !== undefined) {
+if (mentionBridge !== undefined || fieldBridge !== undefined) {
     onMounted(() => {
         window.addEventListener('keydown', holdEscape, { capture: true });
         window.addEventListener('keyup', releaseEscape, { capture: true });
@@ -1026,6 +1059,13 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
             v-if="mentionBridge && runtime"
             :bridge="mentionBridge"
             :announce="announce"
+        />
+        <component
+            :is="runtime.RichEditorMentionList"
+            v-if="fieldBridge && fieldListOn && runtime"
+            :bridge="fieldBridge"
+            :announce="announce"
+            glyph="field"
         />
         <div v-if="presets" role="status" aria-live="polite" class="sr-only">
             {{ announcement }}

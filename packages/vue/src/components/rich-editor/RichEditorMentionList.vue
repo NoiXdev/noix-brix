@@ -5,6 +5,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
+import { BracesIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import { initialsOf, type MentionBridge, type MentionListState, optionId } from './presets';
 
@@ -32,13 +33,28 @@ import { initialsOf, type MentionBridge, type MentionListState, optionId } from 
  *
  * The count is announced through `announce`, once when the list opens and again when its count
  * changes, never per row.
+ *
+ * The merge fields' list is this list with `glyph="field"`: each row draws a braces tile in place of
+ * the avatar, its second line is the `{{token}}` in a monospace hint, and the option is named
+ * "Total, {{total}}" (the label, then the token).
  */
+
+/**
+ * The field list's tile: `--muted` with its ink at rest, `--background` with `--foreground` on
+ * the highlighted row, as the approved page draws it.
+ */
+const FIELD_TILE =
+    'bg-muted text-muted-foreground group-data-highlighted/item:bg-background group-data-highlighted/item:text-foreground grid size-[22px] shrink-0 place-items-center rounded-md [&_svg]:size-3';
 
 const props = defineProps<{
     bridge: MentionBridge;
     /** Says a line through the family's polite region. */
     announce: (text: string) => void;
+    /** What a row draws before its label: an avatar (mentions) or a braces tile (merge fields). */
+    glyph?: 'avatar' | 'field';
 }>();
+
+const fieldRows = computed(() => props.glyph === 'field');
 
 const labels = useFamilyLabels(RICH_EDITOR_LABELS);
 // The application's portal target, where one is provided; `body` otherwise.
@@ -97,13 +113,22 @@ function place(element: unknown): void {
                     :key="item.id"
                     role="option"
                     :aria-selected="index === state.active ? 'true' : 'false'"
+                    :aria-label="fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined"
                     :data-highlighted="index === state.active ? '' : undefined"
                     :class="cn(menuRowClass, 'gap-2.5 whitespace-nowrap')"
                     @mousedown.prevent
                     @pointermove="props.bridge.highlight(index)"
                     @click="props.bridge.choose(index)"
                 >
+                    <span
+                        v-if="fieldRows"
+                        data-slot="rich-editor-field-tile"
+                        aria-hidden="true"
+                        :class="FIELD_TILE"
+                        ><BracesIcon
+                    /></span>
                     <RecordAvatar
+                        v-else
                         shape="round"
                         :src="item.avatarUrl"
                         :initials="initialsOf(item.label)"
@@ -111,9 +136,11 @@ function place(element: unknown): void {
                     />
                     <span class="grid min-w-0 gap-px">
                         <span class="truncate">{{ item.label }}</span>
-                        <small v-if="item.secondary" :class="cn(menuItemHintClass, 'truncate')">{{
-                            item.secondary
-                        }}</small>
+                        <small
+                            v-if="item.secondary"
+                            :class="cn(menuItemHintClass, fieldRows && 'font-mono', 'truncate')"
+                            >{{ item.secondary }}</small
+                        >
                     </span>
                 </div>
             </div>

@@ -1,7 +1,8 @@
 import type { Editor } from '@tiptap/vue-3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, ref, shallowRef } from 'vue';
+import { Dialog } from '../dialog';
 import { RICH_MERGE_FIELD_RULES } from '../prose/contentRules';
 import RichEditor from './RichEditor.vue';
 import type { RichEditorMergeFields } from './presets';
@@ -360,5 +361,202 @@ describe('RichEditor merge fields', () => {
         loaded.clear();
         await mountFields();
         expect([...loaded]).toEqual([]);
+    });
+});
+
+describe('RichEditor merge fields: the typed trigger', () => {
+    async function type(editor: Editor, text: string) {
+        editor.commands.focus('end');
+        editor.commands.insertContent(text);
+        await flushPromises();
+        await settle();
+    }
+    const list = () =>
+        document.body.querySelector<HTMLElement>('[data-slot="rich-editor-mention-list"]');
+    const lists = () => document.body.querySelectorAll('[data-slot="rich-editor-mention-list"]');
+    const options = () => [...document.body.querySelectorAll<HTMLElement>('[role="option"]')];
+    const withTrigger = (extra: Partial<RichEditorMergeFields> = {}) => ({
+        fields: FIELDS,
+        ...extra,
+    });
+
+    it('opens on {{to with Total first and highlighted', async () => {
+        const wrapper = await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        const editor = editorOf(wrapper);
+        await type(editor, '{{to');
+        expect(list()).not.toBeNull();
+        expect(options()[0]?.textContent).toContain('Total');
+        expect(options()[0]?.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('makes the text a combobox that names the list and the active option', async () => {
+        const wrapper = await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        const editor = editorOf(wrapper);
+        await type(editor, '{{to');
+        const listbox = document.body.querySelector('[role="listbox"]')!;
+        expect(editor.view.dom.getAttribute('aria-controls')).toBe(listbox.id);
+        expect(editor.view.dom.getAttribute('aria-expanded')).toBe('true');
+        expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(options()[0]?.id);
+        expect(options()[0]?.getAttribute('aria-label')).toBe('Total, {{total}}');
+        const tile = options()[0]?.querySelector('[data-slot="rich-editor-field-tile"]');
+        expect(tile?.getAttribute('aria-hidden')).toBe('true');
+        expect(options()[0]?.querySelector('.font-mono')?.textContent).toBe('{{total}}');
+    });
+
+    it('moves with the arrows and clamps at both ends', async () => {
+        const wrapper = await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        const editor = editorOf(wrapper);
+        await type(editor, '{{name');
+        expect(options()).toHaveLength(3);
+        await key(editor, 'ArrowUp');
+        expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(options()[0]?.id);
+        for (let step = 0; step < 4; step += 1) await key(editor, 'ArrowDown');
+        expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(options()[2]?.id);
+    });
+
+    for (const how of ['Enter', 'Tab', 'press'] as const) {
+        it(`inserts the chip over {{to with ${how}, and says so`, async () => {
+            const wrapper = await mountFields({ modelValue: '<p>Pay </p>' }, withTrigger());
+            const editor = editorOf(wrapper);
+            await type(editor, ' {{to');
+            if (how === 'press') options()[0]!.click();
+            else await key(editor, how);
+            await flushPromises();
+            await settle();
+            expect(editor.getHTML()).toBe('<p>Pay {{total}}</p>');
+            expect(list()).toBeNull();
+            expect(said(wrapper)).toBe('Field Total inserted');
+        });
+    }
+
+    it('closes on Escape, leaves {{to as text and reports no escape', async () => {
+        const wrapper = await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        const editor = editorOf(wrapper);
+        await type(editor, '{{to');
+        await key(editor, 'Escape');
+        expect(list()).toBeNull();
+        expect(editor.getHTML()).toBe('<p>{{to</p>');
+        expect(wrapper.emitted('escape')).toBeUndefined();
+    });
+
+    it('opens after any character, and not on a query nothing matches', async () => {
+        const wrapper = await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        const editor = editorOf(wrapper);
+        await type(editor, '(frame {{');
+        expect(list()).not.toBeNull();
+        expect(options()).toHaveLength(FIELDS.length);
+        await type(editor, 'frame');
+        expect(list()).toBeNull();
+    });
+
+    it('never opens with trigger: false, and opens on a trigger of its own', async () => {
+        const off = await mountFields({ modelValue: '<p></p>' }, withTrigger({ trigger: false }));
+        await type(editorOf(off), '{{to');
+        expect(list()).toBeNull();
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+
+        const own = await mountFields({ modelValue: '<p></p>' }, withTrigger({ trigger: '[[' }));
+        await type(editorOf(own), '{{to');
+        expect(list()).toBeNull();
+        await type(editorOf(own), ' [[to');
+        expect(options()[0]?.textContent).toContain('Total');
+    });
+
+    it('opens the mention list on @ and the field list on {{, never both', async () => {
+        const wrapper = await mountFields(
+            {
+                modelValue: '<p></p>',
+                mentions: { items: async () => [{ id: 'jb', label: 'Jonas Brandt' }] },
+            },
+            withTrigger(),
+        );
+        const editor = editorOf(wrapper);
+        await type(editor, '@jo');
+        expect(lists()).toHaveLength(1);
+        expect(options()[0]?.textContent).toContain('Jonas Brandt');
+        expect(editor.view.dom.getAttribute('aria-expanded')).toBe('true');
+        await type(editor, ' {{to');
+        expect(lists()).toHaveLength(1);
+        expect(options()[0]?.textContent).toContain('Total');
+        expect(editor.view.dom.getAttribute('aria-expanded')).toBe('true');
+        expect(editor.view.dom.getAttribute('aria-controls')).toBe(
+            document.body.querySelector('[role="listbox"]')?.id,
+        );
+        await key(editor, 'Escape');
+        expect(lists()).toHaveLength(0);
+        expect(editor.view.dom.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('opens nothing in inline code, in a code block or while read-only', async () => {
+        const code = await mountFields({ modelValue: '<p><code>x</code></p>' }, withTrigger());
+        editorOf(code).commands.setTextSelection(2);
+        editorOf(code).commands.insertContent('{{to');
+        await settle();
+        expect(list()).toBeNull();
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+
+        const block = await mountFields({ modelValue: '<pre><code>x</code></pre>' }, withTrigger());
+        await type(editorOf(block), '{{to');
+        expect(list()).toBeNull();
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+
+        const held = await mountFields({ modelValue: '<p></p>', readonly: true }, withTrigger());
+        await type(editorOf(held), '{{to');
+        expect(list()).toBeNull();
+    });
+
+    // The recorder sees a library's first load in this file only, and the cases above the trigger's
+    // load none: the trigger's own cases are what brought it in.
+    it('loads the suggestion library for the trigger', async () => {
+        await mountFields({ modelValue: '<p></p>' }, withTrigger());
+        expect(loaded.has('@tiptap/suggestion')).toBe(true);
+    });
+
+    describe('inside a modal Dialog', () => {
+        it('closes the list and keeps the dialog on one Escape, and closes it on the next', async () => {
+            const open = ref(true);
+            const inner = shallowRef<{ editor: Editor | undefined } | null>(null);
+            const Host = defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Job 1042',
+                            'onUpdate:open': (next: boolean) => (open.value = next),
+                        },
+                        () =>
+                            h(RichEditor, {
+                                ref: inner,
+                                modelValue: '<p></p>',
+                                mergeFields: { fields: FIELDS },
+                            }),
+                    ),
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            for (let tries = 0; tries < 40 && inner.value?.editor === undefined; tries += 1) {
+                await settle();
+            }
+            const editor = inner.value!.editor!;
+            await type(editor, '{{to');
+            expect(list()).not.toBeNull();
+            const escape = () =>
+                editor.view.dom.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: 'Escape',
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            escape();
+            await flushPromises();
+            await settle();
+            expect(list()).toBeNull();
+            expect(open.value).toBe(true);
+            escape();
+            await flushPromises();
+            await settle();
+            expect(open.value).toBe(false);
+        });
     });
 });

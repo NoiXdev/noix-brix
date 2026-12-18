@@ -327,12 +327,18 @@ function holder<T>(initial: T): { get: () => T; set: (next: T) => void } {
 const noSubscription = () => () => {};
 
 /** The packages each given preset needs, for the console line a failed load writes. */
-function presetPackages(mentions: boolean, tables: boolean, upload: boolean): string[] {
+function presetPackages(
+    mentions: boolean,
+    tables: boolean,
+    upload: boolean,
+    fieldTrigger: boolean,
+): string[] {
     return [
         ...(mentions ? ['@tiptap/extension-mention', '@tiptap/suggestion'] : []),
         ...(tables ? ['@tiptap/extension-table'] : []),
         ...(upload ? ['@tiptap/extension-image'] : []),
-        ...(mentions || upload ? ['@tiptap/pm'] : []),
+        ...(mentions || upload || fieldTrigger ? ['@tiptap/pm'] : []),
+        ...(!mentions && fieldTrigger ? ['@tiptap/suggestion'] : []),
     ];
 }
 
@@ -580,24 +586,46 @@ export function RichEditor({
     );
     // Draws every chip again from the current list and words; set once the run time arrives.
     const [refresh] = useState(() => holder<(() => void) | undefined>(undefined));
+    // Re-reads the editable's attributes, which carry the open list's combobox state.
+    const [refreshListAria] = useState(() => () => {
+        const current = live.get().running();
+        current?.view.dispatch(current.state.tr.setMeta('brixListAria', true));
+    });
     const [mentionBridge] = useState(() =>
-        mentions === undefined
-            ? undefined
-            : createMentionBridge(() => {
-                  // Re-reads the editable's attributes, which carry the list's combobox state.
-                  const current = live.get().running();
-                  current?.view.dispatch(current.state.tr.setMeta('brixMentionAria', true));
-              }),
+        mentions === undefined ? undefined : createMentionBridge(refreshListAria),
     );
+    // The characters that open the field list; none without the preset or with `trigger` off.
+    const [fieldTrigger] = useState(() =>
+        mergeFields === undefined
+            ? undefined
+            : mergeFields.trigger === undefined
+              ? '{{'
+              : mergeFields.trigger === false || mergeFields.trigger === ''
+                ? undefined
+                : mergeFields.trigger,
+    );
+    const [fieldBridge] = useState(() =>
+        fieldTrigger === undefined ? undefined : createMentionBridge(refreshListAria),
+    );
+    // Cleared when the trigger's libraries cannot be loaded: the field list is then not drawn.
+    const [fieldListOn, setFieldListOn] = useState(fieldBridge !== undefined);
     // Made from the run time once it has arrived, by the load the editor is built with.
     const [uploads] = useState(() => holder<UploadController | undefined>(undefined));
     useEffect(() => () => uploads.get()?.destroy(), [uploads]);
-    // Whether the mention list is open, for the guard that keeps its Escape from a dialog.
+    // Whether a list is open, for the guard that keeps its Escape from a dialog.
     const mentionOpen = useSyncExternalStore(
         mentionBridge?.subscribe ?? noSubscription,
         () => mentionBridge?.state().open ?? false,
         () => false,
     );
+    const fieldOpen = useSyncExternalStore(
+        fieldBridge?.subscribe ?? noSubscription,
+        () => fieldBridge?.state().open ?? false,
+        () => false,
+    );
+    /** Whether the mention list or the field list is open, read when a key arrives. */
+    const anyListOpen = () =>
+        mentionBridge?.state().open === true || fieldBridge?.state().open === true;
 
     const { hostRef, editorRef, editor, transactions } = useEditorInstance({
         value,
@@ -608,7 +636,7 @@ export function RichEditor({
         // Escape and Ctrl/Cmd+Enter, reported; true only where the key is the editor's to cancel.
         onKeyDown: (view, event) => {
             if (event.isComposing || view.composing) return false;
-            const listOpen = mentionBridge?.state().open === true;
+            const listOpen = anyListOpen();
             if (event.key === 'Escape') {
                 if (!listOpen && !linkOpen) onEscape?.(event);
                 return false;
@@ -658,10 +686,14 @@ export function RichEditor({
                                             unknown: live.get().labels.mergeFieldUnknown,
                                         }),
                                         announce: announceField,
+                                        ...(fieldTrigger === undefined || fieldBridge === undefined
+                                            ? {}
+                                            : { trigger: fieldTrigger, bridge: fieldBridge }),
                                     },
                       },
                       { Extension, Node: EditorNode, InputRule, PasteRule },
                   );
+                  const { triggerError } = result;
                   return {
                       extensions: result.extensions,
                       ...(mergeFields === undefined ? {} : { prepare: loaded.prepareMergeFields }),
@@ -669,6 +701,17 @@ export function RichEditor({
                           uploads.set(made);
                           refresh.set(result.refreshFields);
                           setRuntime(loaded);
+                          if (triggerError !== undefined) {
+                              setFieldListOn(false);
+                              console.error(
+                                  "`RichEditor` could not load the merge fields' typed trigger, " +
+                                      'and is drawn without it; the chips and the Field menu ' +
+                                      'work. Install @tiptap/suggestion, @tiptap/pm beside the ' +
+                                      'editor.',
+                                  triggerError,
+                              );
+                              onPresetError?.(triggerError);
+                          }
                       },
                       discard: () => made?.destroy(),
                   };
@@ -681,7 +724,7 @@ export function RichEditor({
                         ? '. '
                         : ', read-only, because its value holds what the editor without them ' +
                           'would drop. ') +
-                    `Install ${presetPackages(mentions !== undefined, tables, upload !== undefined).join(', ')} ` +
+                    `Install ${presetPackages(mentions !== undefined, tables, upload !== undefined, fieldTrigger !== undefined).join(', ')} ` +
                     'beside the editor.',
                 error,
             );
@@ -721,30 +764,31 @@ export function RichEditor({
     // cost: while the list is open, a consumer's own handler in the editor sees that Escape
     // already cancelled.
     useEffect(() => {
-        if (!mentionOpen || mentionBridge === undefined) return undefined;
-        const bridge = mentionBridge;
+        const bridge = mentionOpen ? mentionBridge : fieldOpen ? fieldBridge : undefined;
+        if (bridge === undefined) return undefined;
         function closeList(event: KeyboardEvent): void {
             const host = hostRef.current;
             if (event.key !== 'Escape' || host === null || !(event.target instanceof Node)) return;
             if (!host.contains(event.target)) return;
             event.preventDefault();
-            bridge.dismiss();
+            bridge!.dismiss();
         }
         window.addEventListener('keydown', closeList, { capture: true });
         return () => window.removeEventListener('keydown', closeList, { capture: true });
-    }, [mentionOpen, mentionBridge, hostRef]);
+    }, [mentionOpen, mentionBridge, fieldOpen, fieldBridge, hostRef]);
 
     // A held Escape repeats, and the repeats after the one that closed the list would close a
     // dialog around the editor next: they are cancelled until the key is let go.
     useEffect(() => {
-        if (mentionBridge === undefined) return undefined;
-        const bridge = mentionBridge;
+        if (mentionBridge === undefined && fieldBridge === undefined) return undefined;
+        const open = () =>
+            mentionBridge?.state().open === true || fieldBridge?.state().open === true;
         let held = false;
         function down(event: KeyboardEvent): void {
             const host = hostRef.current;
             if (event.key !== 'Escape' || host === null || !(event.target instanceof Node)) return;
             if (!host.contains(event.target)) return;
-            if (bridge.state().open) held = true;
+            if (open()) held = true;
             else if (held && event.repeat) event.preventDefault();
             else held = false;
         }
@@ -757,7 +801,7 @@ export function RichEditor({
             window.removeEventListener('keydown', down, { capture: true });
             window.removeEventListener('keyup', up, { capture: true });
         };
-    }, [mentionBridge, hostRef]);
+    }, [mentionBridge, fieldBridge, hostRef]);
 
     // Read at call time, so the handle is stable and never holds a destroyed editor.
     useImperativeHandle(
@@ -1043,6 +1087,13 @@ export function RichEditor({
             <div ref={hostRef} data-testid="rich-editor-content" />
             {mentionBridge === undefined || runtime === undefined ? null : (
                 <runtime.RichEditorMentionList bridge={mentionBridge} announce={announce} />
+            )}
+            {fieldBridge === undefined || !fieldListOn || runtime === undefined ? null : (
+                <runtime.RichEditorMentionList
+                    bridge={fieldBridge}
+                    announce={announce}
+                    glyph="field"
+                />
             )}
             {presets ? (
                 <div role="status" aria-live="polite" className="sr-only">

@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { RichEditor } from './RichEditor';
 
@@ -12,6 +12,15 @@ import { RichEditor } from './RichEditor';
 vi.mock('@tiptap/extension-table', () => {
     throw new Error('Cannot find package @tiptap/extension-table');
 });
+// The suggestion library stands for one that is not installed as well, and so does the mention
+// library, which needs it: the merge fields' typed trigger cannot be loaded, and with the mention
+// preset beside it the mention's failure is the one that decides.
+vi.mock('@tiptap/suggestion', () => {
+    throw new Error('Cannot find package @tiptap/suggestion');
+});
+vi.mock('@tiptap/extension-mention', () => {
+    throw new Error('Cannot find package @tiptap/suggestion');
+});
 
 installDomShims();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,6 +29,18 @@ afterEach(() => {
     vi.restoreAllMocks();
     cleanup();
     document.body.innerHTML = '';
+});
+
+/** jsdom lays nothing out, so a `Range` has no rectangles; the library asks for them. */
+beforeEach(() => {
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    return () => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    };
 });
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 15)));
@@ -129,5 +150,78 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             editor.commands.insertContent('x');
         });
         expect(onValueChange).toHaveBeenCalledTimes(1);
+    });
+
+    describe('the merge fields, whose typed trigger cannot be loaded', () => {
+        const FIELDS = [{ token: 'total', label: 'Total', group: 'Job' }];
+
+        async function mountFields(extra: Record<string, unknown> = {}) {
+            const onPresetError = vi.fn();
+            const handle: { current: { editor: Editor | null } | null } = { current: null };
+            const view = render(
+                <RichEditor
+                    ref={handle as never}
+                    defaultValue="<p>Pay {{total}}</p>"
+                    mergeFields={{ fields: FIELDS }}
+                    onPresetError={onPresetError}
+                    {...extra}
+                />,
+            );
+            for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+                await settle();
+            }
+            await settle();
+            return { ...view, onPresetError, editor: handle.current!.editor! };
+        }
+
+        it('keeps the chips, the menu and the typed braces, says so once and stays editable', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const { container, editor, onPresetError } = await mountFields();
+            expect(editor.isEditable).toBe(true);
+            expect(editor.view.dom.querySelectorAll('[data-type="merge-field"]')).toHaveLength(1);
+            expect(container.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
+            const said = error.mock.calls.filter(([first]) => String(first).includes('RichEditor'));
+            expect(said).toHaveLength(1);
+            expect(String(said[0]?.[0])).toContain('@tiptap/suggestion');
+            expect(String(said[0]?.[0])).toContain('@tiptap/pm');
+            expect(onPresetError).toHaveBeenCalledTimes(1);
+
+            await act(async () => {
+                editor.commands.focus('end');
+                editor.commands.insertContent(' {{to');
+            });
+            await settle();
+            expect(
+                document.body.querySelector('[data-slot="rich-editor-mention-list"]'),
+            ).toBeNull();
+            await act(async () => {
+                const { view } = editor;
+                for (const character of 'tal}}') {
+                    const from = view.state.selection.from;
+                    const handled = view.someProp('handleTextInput', (handle) =>
+                        handle(view, from, from, character, () =>
+                            view.state.tr.insertText(character, from, from),
+                        ),
+                    );
+                    if (handled !== true) {
+                        view.dispatch(view.state.tr.insertText(character, from, from));
+                    }
+                }
+            });
+            expect(editor.view.dom.querySelectorAll('[data-type="merge-field"]')).toHaveLength(2);
+            expect(editor.getHTML()).toBe('<p>Pay {{total}} {{total}}</p>');
+        });
+
+        it('keeps the existing rule with the mention preset beside it', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const { container, editor, onPresetError } = await mountFields({
+                mentions: { items: async () => [] },
+            });
+            expect(Object.keys(editor.schema.nodes)).not.toContain('mergeField');
+            expect(editor.isEditable).toBe(true);
+            expect(editor.getHTML()).toBe('<p>Pay {{total}}</p>');
+            expect(onPresetError).toHaveBeenCalledTimes(1);
+            expect(container.querySelector('[data-testid="rich-editor-fields"]')).toBeNull();
+        });
     });
 });

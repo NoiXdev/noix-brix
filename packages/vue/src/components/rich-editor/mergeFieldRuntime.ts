@@ -8,6 +8,7 @@ import {
     wrapMergeFields,
 } from '@noix-dev/brix-core';
 import type { AnyExtension } from '@tiptap/vue-3';
+import type { createMentionBridge, RichEditorMentionItem } from './presets';
 
 /**
  * The merge-field preset at run time, private to the family and reached only through
@@ -32,7 +33,14 @@ export interface MergeFieldInputs {
     words: () => MergeFieldWords;
     /** Says that a field was inserted by typing its closing braces; `known` is whether the list holds it. */
     announce: (token: string, known: boolean) => void;
+    /** The characters that open the list under the caret; none for no typed trigger. */
+    trigger?: string;
+    /** The list's bridge, with the trigger. */
+    bridge?: ReturnType<typeof createMentionBridge>;
 }
+
+/** The suggestion plugin's factory, as far as the trigger calls it. */
+export type SuggestionFactory = (options: Record<string, unknown>) => unknown;
 
 /** The editor library's parts this file builds from, handed in by the editor. */
 export interface MergeFieldLibrary {
@@ -340,4 +348,84 @@ export function mergeFieldNode(
             for (const [dom, token] of views) draw(dom, token);
         },
     };
+}
+
+/** What a suggestion hands its `command` and its `allow`, as far as the trigger reads it. */
+interface TriggerProps {
+    editor: {
+        isEditable: boolean;
+        chain(): {
+            focus(): {
+                insertContentAt(
+                    range: { from: number; to: number },
+                    content: unknown,
+                ): { run(): boolean };
+            };
+        };
+    };
+    state: RuleProps['state'];
+    range: { from: number; to: number };
+    props: { id: string; label: string };
+}
+
+/**
+ * The typed trigger: while `trigger` and a query are typed outside code, the list under the
+ * caret offers the fields whose label or token holds the query, ignoring case, in the list's
+ * order. Choosing one replaces the trigger and the query with its chip and says so. It opens
+ * after any character, not only after a space (`allowedPrefixes: null`), so `(frame {{` opens it.
+ */
+export function mergeFieldTrigger(
+    library: { Extension: { create: (config: Record<string, unknown>) => AnyExtension } },
+    Suggestion: SuggestionFactory,
+    pluginKey: unknown,
+    inputs: MergeFieldInputs & { trigger: string; bridge: ReturnType<typeof createMentionBridge> },
+    options: { decorationClass: string; middleware: readonly unknown[] },
+): AnyExtension {
+    const { fields, announce, trigger, bridge } = inputs;
+    return library.Extension.create({
+        name: 'brixMergeFieldTrigger',
+        addProseMirrorPlugins(this: { editor: unknown }) {
+            return [
+                Suggestion({
+                    editor: this.editor,
+                    char: trigger,
+                    pluginKey,
+                    allowedPrefixes: null,
+                    decorationClass: options.decorationClass,
+                    items: ({ query }: { query: string }): RichEditorMentionItem[] => {
+                        const wanted = query.toLowerCase();
+                        return fields()
+                            .filter(
+                                (field) =>
+                                    field.label.toLowerCase().includes(wanted) ||
+                                    field.token.toLowerCase().includes(wanted),
+                            )
+                            .map((field) => ({
+                                id: field.token,
+                                label: field.label,
+                                secondary: formatMergeField(field.token),
+                            }));
+                    },
+                    command: ({ editor, range, props }: TriggerProps) => {
+                        editor
+                            .chain()
+                            .focus()
+                            .insertContentAt(range, {
+                                type: 'mergeField',
+                                attrs: { token: props.id },
+                            })
+                            .run();
+                        announce(
+                            props.id,
+                            fields().some((field) => field.token === props.id),
+                        );
+                    },
+                    allow: ({ editor, state, range }: TriggerProps) =>
+                        editor.isEditable && !inCode(state.doc, range.from),
+                    render: bridge.renderer,
+                    floatingUi: { middleware: [...options.middleware] },
+                }),
+            ];
+        },
+    });
 }
