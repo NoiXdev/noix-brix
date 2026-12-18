@@ -6639,3 +6639,63 @@ indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new i
   figures: over the page 4.73 7.04 5.60 6.95 5.54 7.23 and over a card 4.73 6.14 5.60 6.46 5.54
   6.65, in house order, where the page printed 4.74 7.07 and 4.74 6.16 for the first two of each.
   Every other figure of R8 is the gate's to the digit.
+
+## Card as a link (no mockup: the stat tile's look, 2026-12-18)
+
+**Status: built in both packages on 2026-12-18 without a mockup**, because a linked card draws no
+look the system does not already draw: it reuses the interactive `StatTile`'s strings, token for
+token, on the same element (the card's own border box). `Card` takes `to` and `href`; `to` goes
+through the link door (ADR 0029), `href` through core's `safeHref` as a plain anchor, and `to` wins.
+React's `Card` also takes `onNavigate`, for a string `to` only.
+
+What is drawn, from `card/cardLink.ts` in each package (`CARD_LINKED`, `CARD_LINK`,
+`CARD_ACTION_LINKED`):
+
+- **The hover ground** is the first token of the stat tile's `INTERACTIVE`,
+  `hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]`, on the card root. A test in each
+  package compares the two `hover:` tokens on mounted components, so they cannot drift apart.
+- **The focus ring** is the control-state recipe's outset ring with its gap, `ring-2 ring-ring
+ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. Only the variant
+  differs: `has-[[data-slot=card-link]:focus-visible]:` in place of `focus-visible:`, because focus
+  sits on the link inside the title, not on the root. It cannot go on the link's stretched
+  pseudo-element instead: `Card` is `overflow-hidden`, which would clip an outset ring drawn inside
+  it. What is painted is the recipe's ring, 3.28-13.38 against the page.
+- **The link draws nothing of its own**: `text-inherit no-underline outline-none`, plus
+  `after:absolute after:inset-0`, the stretched cover; the root takes `relative` for it. The title
+  keeps its ink, size, weight, element, `id` and slot. At rest a linked card is the card of today
+  plus those classes.
+- **The claim.** The link is drawn by the title that holds the card's existing title claim
+  (`cardRegion.ts`), or by every title while nobody holds it: in a server render and the first
+  client render every title of a linked card draws it (normally there is one); once mounted, the
+  claiming title keeps it and a second drops it; when the first title leaves, the next one claims
+  and draws it. Every card provides its link, `null` or not, so a nested unlinked card's title
+  draws none.
+- **`CardAction` is lifted** (`relative`), so a control in it is painted above the cover. Content
+  and the footer are not positioned, so they stay part of the press target; a control a consumer
+  puts there needs `relative` of its own (the docblock says so).
+
+**The controller's rulings on the plan's open points** (the owner may change each):
+
+- **O1, a linked card's footer under the pointer: controller's ruling, the owner may change it.**
+  Built as planned: the footer is not redesigned and its figure under hover is recorded in
+  `docs/residuals.md` ("A card as a link"), travelling with the destructive-hover decision.
+- **O2, no `target`, no `download`, no new-tab wording: controller's ruling, the owner may change
+  it.** The card takes neither prop and draws no ", opens in a new tab" label.
+- **O3, the stretched link costs text selection: controller's ruling, the owner may change it.**
+  Recorded in `docs/residuals.md`, not worked around.
+- **The (B) list is not built: controller's ruling, the owner may change it.** No arrow glyph of
+  the family's own (the playground pages draw their own arrow inside the title, as a consumer
+  would; the icon family is not in the barrel, so the page draws an inline glyph rather than
+  `ArrowRightIcon`), no hover or focus cue on the title itself, and no changed footer look.
+
+**Deviations from the plan:**
+
+- The Vue `plainLink` builds its anchor through a new private `plainAnchor(href)` in
+  `lib/routerLink.ts` rather than writing `{ is: 'a', … }` inline: `parity:check` reads a
+  same-directory function whose result a class position names, and the literal `'a'` counted as a
+  Vue-only class token.
+- The React `SettingsCard` omits `to`, `href` and `onNavigate` from its props: it spreads its
+  props onto `Card`, draws no `CardTitle` and holds controls, so the three would otherwise have
+  joined its documented API with nothing to draw.
+- The server render is pinned in its own suite, `card/Card.server.test.ts`, under the node
+  environment (no `document` at all), rather than inside the jsdom suite.

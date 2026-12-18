@@ -220,6 +220,48 @@ provides the region context, opted in or not, and in React the claim is state, s
 a title renders once more after mount whether or not it is a region. A second title takes the name over
 when the first is removed.
 
+### A card as a link
+
+`Card` with `to` or `href` (both packages) draws the stretched-link pattern: the title holds the
+link, and its pseudo-element covers the card. The record of what is drawn is
+`docs/design/README.md`, "Card as a link". Left open:
+
+- **The footer under the pointer reads under 4.5 in kingfisher light.** `CardFooter` is a 50%
+  `--muted` wash; on a hovered linked card it composites over the hover ground, a wash over a wash
+  that no entry can spell (the hover ground is a `color-mix()`, which the gate refuses). By hand,
+  with the gate's maths (`packages/tokens/src/contrast.ts`; the oklab midpoint of `--muted` and
+  `--card` for the hover ground, then the gate's gamma-sRGB 50% wash of `--muted` over it), its
+  `--muted-foreground` reads **4.42** 6.14 5.26 6.46 5.19 6.82 in house order (kingfisher light,
+  kingfisher dark, graphite light, graphite dark, noix light, noix dark), against 4.53 6.36 5.37
+  6.70 5.33 7.07 at rest. The same method reproduces the stat tile's published hover figures
+  exactly (the description's 4.53 6.43 5.35 6.72 5.30 7.13 and the title's 18.96 15.97 17.02 13.18
+  16.61 13.68), which is how it was checked. It travels with the hovered stat tile's danger badge
+  (4.43) and the destructive-hover decision (controller's ruling O1). **Repair:** a footer that
+  keeps its rest ground under the pointer, or a linked card that takes no footer, which is a look to
+  draw first.
+- **Text in a linked card cannot be selected with the pointer**: the cover takes the drag
+  (controller's ruling O3). **Repair:** none planned; the pattern is what was asked for.
+- **A control in the content or the footer is under the cover** unless the consumer gives it
+  `relative`; only `CardAction` is lifted by the family. The docblocks say so.
+- **The hover ground also shows while the pointer is over the lifted action**, since the action is
+  inside the card's box.
+- **A linked card inside a linked card rings the outer card** for the inner link's focus: the
+  `has-[…]` selector reaches any descendant link. The docblock says not to nest them.
+- **The ring depends on `:has()`.** A browser without it draws no ring on the card; the link still
+  takes focus and still works.
+- **A card with `to` or `href` and no `CardTitle` draws no link but still takes the linked root
+  classes** (the hover ground and `relative`), because the root decides from the destination, not
+  from a mounted title, so that the server's HTML and the first client render agree. A hover
+  ground with nothing to press is misleading; the docblock tells the consumer to give the title.
+- **Nothing of this was seen in a browser** in the implementing lane: the press target over the
+  whole card, the ring on the card's edge with its gap, and whether the header's
+  `@container/card-header` (a size container) leaves the card, not the header, as the box the
+  cover is positioned against (by the current containment rules a size container applies no layout
+  containment, so it should). The built CSS was checked to carry the `:has(…:focus-visible)` rule,
+  the `color-mix()` ground and the `after:` cover.
+- **No `target`, no `download`, no new-tab wording** (controller's ruling O2). A later request adds
+  a prop and a label.
+
 ### Row selection leaves nine things open
 
 `packages/vue/src/components/data-table/DataTable.vue` draws the box column when `selectedKeys` is

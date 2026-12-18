@@ -318,7 +318,10 @@ mix with `--card`. A toned value (`valueTone`) on that ground, measured the same
 7.61 9.37 7.60 9.64 in `--warning-on-wash`, 5.28 5.81 6.29 5.45 5.44 6.43 in `--destructive-on-wash`,
 7.36 10.94 7.35 10.26 7.34 10.56 in `--success-on-wash`, 8.95 11.27 9.23 6.04 5.53 7.04 in
 `--primary-on-wash` and, muted under a neutral state, the 4.53 above: all over 4.5, though the 28px
-bold value is large text and held to 3:1 only.
+bold value is large text and held to 3:1 only. A linked `Card` (`to`, `href`) draws the same ground under the
+pointer, with the same figures for its description and its title; its footer's 50% `--muted` wash
+over that ground reads 4.42 6.14 5.26 6.46 5.19 6.82, **under 4.5 in kingfisher light**, and travels
+with the destructive-hover decision too (`docs/residuals.md`).
 
 **Four pairs arrived with the timer chip**, the thirty-sixth to the thirty-ninth of `pairs`: the resting ground of a chip, a
 40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink
@@ -2471,7 +2474,8 @@ code:
   anchor. With no door the Vue families draw the registered `RouterLink` as before, and the
   React ones a plain anchor. `NavSidebar` (and a lone `NavItem`), `Breadcrumbs`, `StatTile`,
   `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`), `FrameListDetail` (its back
-  control, `backTo`), `TreeNav` and `ToastHost` also take
+  control, `backTo`), `TreeNav`, `ToastHost` and `Card` (for a string `to`, never for `href`) also
+  take
   `onNavigate(to, event)` in React, an override of the door for a string `to`: called for a
   primary press without modifier keys on a link with `to` and no `target` other than `_self`,
   after the consumer's own `onClick` and not when that prevented the default. The consumer cancels
