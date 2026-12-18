@@ -16,6 +16,7 @@ import { CardView } from './views/CardView';
 import { ChartView } from './views/ChartView';
 import { SegmentedBarView } from './views/SegmentedBarView';
 import { MeterView } from './views/MeterView';
+import { ProgressBarView } from './views/ProgressBarView';
 import { SparklineView } from './views/SparklineView';
 import { StatTileView } from './views/StatTileView';
 import { JsonViewerView } from './views/JsonViewerView';
@@ -155,6 +156,7 @@ export const routes: FamilyRoute[] = [
     { path: '/chart', family: 'chart', view: ChartView },
     { path: '/segmented-bar', family: 'segmented-bar', view: SegmentedBarView },
     { path: '/meter', family: 'meter', view: MeterView },
+    { path: '/progress-bar', family: 'progress-bar', view: ProgressBarView },
     { path: '/sparkline', family: 'sparkline', view: SparklineView },
     { path: '/stat-tile', family: 'stat-tile', view: StatTileView },
     { path: '/json-viewer', family: 'json-viewer', view: JsonViewerView },

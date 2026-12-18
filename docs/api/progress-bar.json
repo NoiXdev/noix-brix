@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "family": "progress-bar",
-  "title": "ProgressBar",
-  "group": "Other",
+  "title": "Progress bar",
+  "group": "Display",
   "summary": "A progress bar for work that is under way: determinate or indeterminate, named, with a readout the caller formats.",
   "playground": {
-    "vue": null,
-    "react": null
+    "vue": "/progress-bar",
+    "react": "/progress-bar"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -229,7 +229,7 @@
         "exposed": []
       }
     ],
-    "types": ["ProgressBarProps"],
+    "types": [],
     "example": "import { Card, CardContent, ProgressBar } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Card>\n            <CardContent>\n                <ProgressBar\n                    label=\"Uploading photos for job 1042\"\n                    value={31}\n                    readout=\"9.6 MB of 31 MB\"\n                    share=\"31%\"\n                    detail=\"rear-hub-close-up.jpg\"\n                />\n                <ProgressBar label=\"Importing the parts catalogue\" readout=\"Reading the file…\" />\n                <ProgressBar label=\"Backing up the job archive\" value={100} tone=\"success\" />\n            </CardContent>\n        </Card>\n    );\n}\n"
   }
 }

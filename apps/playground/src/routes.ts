@@ -445,6 +445,12 @@ export const routes = [
         component: () => import('./views/ChartView.vue'),
     },
     {
+        path: '/progress-bar',
+        name: 'progress-bar',
+        meta: { nav: 'Progress bar' },
+        component: () => import('./views/ProgressBarView.vue'),
+    },
+    {
         path: '/meter',
         name: 'meter',
         meta: { nav: 'Meter' },

@@ -83,6 +83,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('QR code', 'qr-code'),
             shipped('Relative time', 'relative-time'),
             shipped('Spinner', 'spinner'),
+            shipped('Progress bar', 'progress-bar'),
             shipped('Timeline', 'timeline'),
         ],
     },
