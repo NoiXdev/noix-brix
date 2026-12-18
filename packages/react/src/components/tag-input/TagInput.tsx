@@ -1,5 +1,5 @@
 import { TAG_INPUT_LABELS, formatLabel, matchesOption } from '@noix-dev/brix-core';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
     ChangeEvent,
     ClipboardEvent,
@@ -11,6 +11,7 @@ import type {
     MouseEvent,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { isChord, useChipEntry, type ChipJudgement } from '../../lib/useChipEntry';
 import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
@@ -126,10 +127,6 @@ export type TagInputProps = Omit<
 };
 
 const GAP = 4;
-/** How long the duplicate's chip stays marked. */
-const MARK_MS = 1200;
-/** The most tags one paste adds; what follows is not read, and that is said. */
-const PASTE_MAX = 200;
 const DEFAULT_SEPARATORS = [','];
 
 interface Placed {
@@ -137,37 +134,6 @@ interface Placed {
     top: number;
     width: number;
 }
-
-/** A change handed to `commit`, and what reporting or refusing it does. */
-interface Write {
-    next: string[];
-    change: { added: string[]; removed: string[] };
-    /** What is said, and the refusal's message failing one of the caller's, on a refusal. */
-    words: string;
-    /** Reports the change as today, after the value: `waited` when the caller's promise did. */
-    done: (waited: boolean) => void;
-    /** The tag a removal takes; its chip draws the spinner while the commit waits. */
-    removing?: string;
-    /** Runs after a refusal. */
-    refused?: () => void;
-}
-
-/** The message of a refusal's error, when it has one to give. */
-function messageOf(error: unknown): string | undefined {
-    const message = (error as { message?: unknown } | null | undefined)?.message;
-    return typeof message === 'string' && message !== '' ? message : undefined;
-}
-
-function isThenable(value: unknown): value is PromiseLike<void | string> {
-    return typeof (value as PromiseLike<unknown> | null | undefined)?.then === 'function';
-}
-
-type Outcome =
-    | { kind: 'added'; tag: string }
-    | { kind: 'empty' }
-    | { kind: 'refused'; message: string }
-    | { kind: 'duplicate'; tag: string }
-    | { kind: 'full' };
 
 function hasParts(option: SearchSelectOption): boolean {
     return Boolean(option.description) || Boolean(option.hint);
@@ -308,50 +274,72 @@ export function TagInput({
         [ref],
     );
     const panelRef = useRef<HTMLDivElement | null>(null);
-    const [term, setTerm] = useState('');
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
-    const [announcement, setAnnouncement] = useState('');
-    const [status, setStatus] = useState('');
-    // The duplicate's mark: the compared form of the tag it points at, so it stays on that tag.
-    const [marked, setMarked] = useState<string | null>(null);
-    const refusal = useRef<string | null>(null);
-    /** Whether the refusal standing was left by a commit, which a commit that resolves may clear. */
-    const refusalByCommit = useRef(false);
-    const [refused, setRefused] = useState(false);
-    // The place among the removable tags whose button takes focus after a removal, and the tags
-    // it was taken from: a render that still draws those tags (a parent that refused) drops it.
-    const pendingFocus = useRef<{ place: number; from: string[] } | null>(null);
-    // While an input method composes, and through the task of its `compositionend`.
-    const composing = useRef(false);
-    const justComposed = useRef(false);
-    // True through the task of a Tab that judged the text or a suggestion and added nothing, so
-    // the blur that Tab causes does not judge again (one refusal, one announcement per keystroke).
-    const tabJudged = useRef(false);
-    // A commit the caller's promise holds: `removing` names the tag a removal takes. The ref
-    // answers within one task, before the state is drawn.
-    const [busy, setBusy] = useState<{ removing?: string } | null>(null);
-    const busyRef = useRef(false);
-    const alive = useRef(true);
-    useEffect(() => {
-        alive.current = true;
-        return () => {
-            alive.current = false;
-        };
-    }, []);
-    const markTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(
-        () => () => {
-            clearTimeout(markTimer.current);
-            clearTimeout(announceTimer.current);
-        },
-        [],
+
+    const locked = (tag: string): boolean => isLocked?.(tag) === true;
+    /** The form two tags are compared in: as written with `caseSensitive`, else lowercased. */
+    const compared = useCallback(
+        (tag: string): string => (caseSensitive ? tag : tag.toLowerCase()),
+        [caseSensitive],
     );
 
-    const atMax = max !== undefined && tags.length >= max;
-    const removable = !disabled && !readonly;
-    const shut = disabled || readonly || atMax;
+    function splitParts(text: string): string[] {
+        let parts = text.split(/\r?\n/);
+        for (const separator of separators) {
+            if (separator === '') continue;
+            parts = parts.flatMap((part) => part.split(separator));
+        }
+        return parts;
+    }
+    function holdsSeparator(text: string): boolean {
+        return /[\r\n]/.test(text) || separators.some((s) => s !== '' && text.includes(s));
+    }
+
+    /** Trims, normalises and validates one text; the duplicate and full checks are the hook's. */
+    function judgeTag(text: string): ChipJudgement<string> {
+        let tag = text.trim();
+        if (tag === '') return { kind: 'empty' };
+        if (normalise) tag = normalise(tag).trim();
+        if (tag === '') return { kind: 'empty' };
+        const message = validate?.(tag);
+        if (message !== undefined) return { kind: 'refused', message };
+        return { kind: 'item', item: tag };
+    }
+
+    const entry = useChipEntry<string>({
+        value: () => tags,
+        key: compared,
+        judge: judgeTag,
+        split: splitParts,
+        holdsSeparator,
+        separatorKey: (event) => separators.includes(event.key),
+        keepRefused: (parts) => parts[0] ?? '',
+        keepsDuplicates: true,
+        fullIsUnread: false,
+        max: () => max,
+        disabled: () => disabled,
+        readonly: () => readonly,
+        locked,
+        commit: () => commitChange,
+        words: () => ({
+            added: (tag) => formatLabel(labels.tagInputAdded, { tag }),
+            removed: (tag) => formatLabel(labels.tagInputRemoved, { tag }),
+            duplicate: (tag) => formatLabel(labels.tagInputDuplicate, { tag }),
+            notAdded: (tag) => formatLabel(labels.tagInputNotAdded, { tag }),
+            notRemoved: (tag) => formatLabel(labels.tagInputNotRemoved, { tag }),
+            notSaved: () => labels.tagInputNotSaved,
+            pasted: (added, refused) => formatLabel(labels.tagInputPasted, { added, refused }),
+            pasteDropped: (count, limit) =>
+                formatLabel(labels.tagInputPasteDropped, { count, max: limit }),
+        }),
+        emitValue: setTags,
+        emitRefusal: (message) => onRefusalChange?.(message),
+        closePanel: () => closeMenu(),
+    });
+    const { term, setTerm, busy, status, announcement, marked, atMax, removable, shut, taken } =
+        entry;
+    const refused = entry.refusal !== null;
     const hasSuggestions = suggestions !== undefined;
 
     const listName = formatLabel(labels.multiSelectListName, {
@@ -362,15 +350,6 @@ export function TagInput({
         atMax && !disabled && !readonly
             ? formatLabel(labels.tagInputCount, { count: tags.length, max: max! })
             : placeholder;
-
-    const locked = (tag: string): boolean => isLocked?.(tag) === true;
-    /** The form two tags are compared in: as written with `caseSensitive`, else lowercased. */
-    const compared = useCallback(
-        (tag: string): string => (caseSensitive ? tag : tag.toLowerCase()),
-        [caseSensitive],
-    );
-    // The compared form of every tag, so a duplicate is found without a scan.
-    const taken = useMemo(() => new Set(tags.map(compared)), [tags, compared]);
 
     const shown = useMemo(() => {
         const list = suggestions ?? [];
@@ -385,306 +364,16 @@ export function TagInput({
     const active = activeIndex < rowCount ? activeIndex : -1;
     const activeDescendant = panelOpen && active >= 0 ? rowId(active) : undefined;
 
-    /** Says something in the live region; cleared first, so the same words are said again. */
-    function announce(text: string): void {
-        setAnnouncement('');
-        clearTimeout(announceTimer.current);
-        announceTimer.current = setTimeout(() => setAnnouncement(text), 0);
-    }
-
-    function setRefusal(message: string | null, byCommit = false): void {
-        refusalByCommit.current = byCommit && message !== null;
-        if (refusal.current === message) return;
-        refusal.current = message;
-        setRefused(message !== null);
-        onRefusalChange?.(message);
-    }
-
-    function markDuplicate(tag: string): void {
-        clearTimeout(markTimer.current);
-        setMarked(compared(tag));
-        markTimer.current = setTimeout(() => setMarked(null), MARK_MS);
-    }
-
-    /** Judges one piece of text against `count` tags whose compared forms are `keys`. */
-    function judge(text: string, keys: ReadonlySet<string>, count: number): Outcome {
-        let tag = text.trim();
-        if (tag === '') return { kind: 'empty' };
-        if (normalise) tag = normalise(tag).trim();
-        if (tag === '') return { kind: 'empty' };
-        const message = validate?.(tag);
-        if (message !== undefined) return { kind: 'refused', message };
-        if (keys.has(compared(tag))) return { kind: 'duplicate', tag };
-        if (max !== undefined && count >= max) return { kind: 'full' };
-        return { kind: 'added', tag };
-    }
-
-    /** Refuses a change the caller turned down: the message, else the words said. */
-    function refuse(message: string | undefined, write: Write): void {
-        setRefusal(message ?? write.words, true);
-        announce(write.words);
-        write.refused?.();
-    }
-
-    /**
-     * Hands a change to `commit` and reports it, at once or once the caller's promise resolves.
-     * Answers `'done'` when it was reported, `'pending'` while it waits, and `'refused'` when
-     * `commit` threw. The promise is adopted with `Promise.resolve`, so a thenable whose `then`
-     * throws refuses and one that calls back twice reports once.
-     */
-    function write(change: Write): 'done' | 'pending' | 'refused' {
-        let result: unknown;
-        try {
-            result = commitChange?.(change.next, change.change);
-        } catch (error) {
-            refuse(messageOf(error), change);
-            return 'refused';
-        }
-        if (!isThenable(result)) {
-            setTags(change.next);
-            change.done(false);
-            return 'done';
-        }
-        busyRef.current = true;
-        setBusy({ removing: change.removing });
-        closeMenu();
-        const settle = (): boolean => {
-            if (!alive.current) return false;
-            busyRef.current = false;
-            setBusy(null);
-            return true;
-        };
-        Promise.resolve(result).then(
-            (value) => {
-                if (!settle()) return;
-                if (typeof value === 'string') {
-                    refuse(value === '' ? undefined : value, change);
-                    return;
-                }
-                // A retry that succeeds clears the refusal the last attempt left, and only that
-                // one: a refusal of `validate` stands while its text is in the input.
-                if (refusalByCommit.current) setRefusal(null);
-                setTags(change.next);
-                change.done(true);
-            },
-            (error: unknown) => {
-                if (settle()) refuse(messageOf(error), change);
-            },
-        );
-        return 'pending';
-    }
-
-    /**
-     * Commits `text` as one tag; `added` runs once it is reported. Answers `'added'` when it was,
-     * `'pending'` while the caller's commit waits, else `false`.
-     */
-    function commitOne(text: string, added: () => void): 'added' | 'pending' | false {
-        if (shut || busyRef.current) return false;
-        const outcome = judge(text, taken, tags.length);
-        switch (outcome.kind) {
-            case 'added': {
-                const tag = outcome.tag;
-                const result = write({
-                    next: [...tags, tag],
-                    change: { added: [tag], removed: [] },
-                    words: formatLabel(labels.tagInputNotAdded, { tag }),
-                    done: () => {
-                        announce(formatLabel(labels.tagInputAdded, { tag }));
-                        added();
-                    },
-                });
-                if (result === 'refused') return false;
-                return result === 'done' ? 'added' : 'pending';
-            }
-            case 'refused':
-                setRefusal(outcome.message);
-                return false;
-            case 'duplicate': {
-                const said = formatLabel(labels.tagInputDuplicate, { tag: outcome.tag });
-                setStatus(said);
-                markDuplicate(outcome.tag);
-                announce(said);
-                return false;
-            }
-            default:
-                return false;
-        }
-    }
-
     function closeMenu(): void {
         setOpen(false);
         setActiveIndex(-1);
     }
 
     function commitText(text: string): void {
-        commitOne(text, () => {
+        entry.commitText(text, () => {
             setTerm('');
             closeMenu();
         });
-    }
-
-    function splitParts(text: string): string[] {
-        let parts = text.split(/\r?\n/);
-        for (const separator of separators) {
-            if (separator === '') continue;
-            parts = parts.flatMap((part) => part.split(separator));
-        }
-        return parts;
-    }
-    function holdsSeparator(text: string): boolean {
-        return /[\r\n]/.test(text) || separators.some((s) => s !== '' && text.includes(s));
-    }
-
-    /**
-     * Splits `text` on the separators and newlines, committing every part in order, and hands
-     * `place` the text left in the input: the first part refused, else nothing. One part is
-     * committed as the keys commit it, with the same announcement; the count is for two or more.
-     * At most `PASTE_MAX` parts are added, and the parts after that are not read, which is
-     * announced. While the caller's commit waits the input shows one part as it was typed, and
-     * two or more as `before`, the text it held before them; a refusal leaves it so.
-     */
-    function commitMany(text: string, before: string, place: (kept: string) => void): void {
-        if (busyRef.current) return;
-        if (shut) {
-            place(text);
-            return;
-        }
-        const parts = splitParts(text).filter((part) => part.trim() !== '');
-        if (parts.length === 1) {
-            const part = parts[0]!;
-            closeMenu();
-            const result = commitOne(part, () => place(''));
-            if (result === false) place(part.trim());
-            else if (result === 'pending') setTerm(part.trim());
-            return;
-        }
-        const next = [...tags];
-        const keys = new Set(taken);
-        let added = 0;
-        let refusedCount = 0;
-        let dropped = 0;
-        let kept: string | undefined;
-        let first: Outcome | undefined;
-        for (const part of parts) {
-            if (added === PASTE_MAX) {
-                dropped++;
-                continue;
-            }
-            const outcome = judge(part, keys, next.length);
-            if (outcome.kind === 'added') {
-                next.push(outcome.tag);
-                keys.add(compared(outcome.tag));
-                added++;
-                continue;
-            }
-            refusedCount++;
-            if (kept === undefined) {
-                kept = part.trim();
-                first = outcome;
-            }
-        }
-        const report = (): void => {
-            if (first?.kind === 'refused') setRefusal(first.message);
-            if (first?.kind === 'duplicate') {
-                setStatus(formatLabel(labels.tagInputDuplicate, { tag: first.tag }));
-                markDuplicate(first.tag);
-            }
-            if (added + refusedCount > 0) {
-                const pasted = formatLabel(labels.tagInputPasted, { added, refused: refusedCount });
-                const unread = formatLabel(labels.tagInputPasteDropped, {
-                    count: dropped,
-                    max: PASTE_MAX,
-                });
-                announce(dropped > 0 ? `${pasted}. ${unread}` : pasted);
-            }
-            place(kept ?? '');
-        };
-        if (added > 0) {
-            const fresh = next.slice(tags.length);
-            const result = write({
-                next,
-                change: { added: fresh, removed: [] },
-                words:
-                    fresh.length === 1
-                        ? formatLabel(labels.tagInputNotAdded, { tag: fresh[0]! })
-                        : labels.tagInputNotSaved,
-                done: report,
-            });
-            if (result !== 'done') setTerm(before);
-        } else {
-            report();
-        }
-        closeMenu();
-    }
-
-    /**
-     * Removes the tag at `index`; `removed` runs once it is reported, `refused` after a refusal.
-     * Answers whether a removal was asked for.
-     */
-    function removeAt(
-        index: number,
-        removed?: (waited: boolean) => void,
-        refused?: () => void,
-    ): boolean {
-        if (busyRef.current) return false;
-        const tag = tags[index];
-        if (tag === undefined || locked(tag)) return false;
-        write({
-            next: tags.filter((_, i) => i !== index),
-            change: { added: [], removed: [tag] },
-            words: formatLabel(labels.tagInputNotRemoved, { tag }),
-            removing: tag,
-            done: (waited) => {
-                announce(formatLabel(labels.tagInputRemoved, { tag }));
-                removed?.(waited);
-            },
-            refused,
-        });
-        return true;
-    }
-
-    function removeFromChip(index: number): void {
-        if (!removable || busyRef.current) return;
-        const place = tags.slice(0, index).filter((tag) => !locked(tag)).length;
-        const from = tags;
-        const button = chipsRef.current
-            ?.querySelectorAll('li')
-            [index]?.querySelector<HTMLButtonElement>('button');
-        // Once the caller's commit has waited, focus moves on only from where it was left: the
-        // chip's button, or nowhere.
-        const held = (): boolean => {
-            const active = document.activeElement;
-            return active === null || active === document.body || active === button;
-        };
-        removeAt(
-            index,
-            (waited) => {
-                if (!waited || held()) pendingFocus.current = { place, from };
-            },
-            () => {
-                if (held()) button?.focus();
-            },
-        );
-    }
-
-    // A chip went by its remove button: once the list is drawn without it, focus the remove
-    // button of the tag now at its place among the removable tags (a locked tag has none), else
-    // the previous one, else the input. A render that still draws the old tags drops the request.
-    useLayoutEffect(() => {
-        const pending = pendingFocus.current;
-        if (pending === null) return;
-        pendingFocus.current = null;
-        const unchanged =
-            pending.from.length === tags.length && pending.from.every((tag, i) => tag === tags[i]);
-        if (unchanged) return;
-        const buttons = chipsRef.current?.querySelectorAll<HTMLButtonElement>('li button');
-        const next = buttons?.[pending.place] ?? buttons?.[pending.place - 1];
-        if (next !== undefined) next.focus();
-        else inputRef.current?.focus();
-    });
-
-    function boxButtons(): HTMLButtonElement[] {
-        return Array.from(boxRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
     }
 
     // A search still waiting when the panel closed, or for text that has changed, is dropped, as
@@ -762,47 +451,34 @@ export function TagInput({
         if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
             return false;
         }
-        if (shut || busyRef.current) return false;
+        if (shut || entry.isBusy()) return false;
         const option = panelOpen && active >= 0 ? shown[active] : undefined;
         const text = option !== undefined ? String(option.value) : term;
         if (option === undefined && text.trim() === '') return false;
         if (option?.disabled) return false;
-        const result = commitOne(text, () => {
+        const result = entry.commitText(text, () => {
             setTerm('');
             closeMenu();
         });
         if (result === 'added') return true;
         // A commit that waits lets the Tab move on; it settles all the same.
         if (result === 'pending') return false;
-        tabJudged.current = true;
-        setTimeout(() => {
-            tabJudged.current = false;
-        }, 0);
+        entry.markTabJudged();
         return false;
-    }
-
-    /** The next keystroke clears a refusal and the duplicate's line. */
-    function clearNotes(): void {
-        setRefusal(null);
-        setStatus('');
-    }
-
-    /** A key pressed with Ctrl (not AltGr, which sets Ctrl and Alt) or Meta: a shortcut. */
-    function isChord(event: KeyboardEvent<HTMLInputElement>): boolean {
-        return event.metaKey || (event.ctrlKey && !event.altKey);
     }
 
     function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         onKeyDown?.(event);
         const input = event.currentTarget;
-        // An input method owns its keys: while it composes (Safari reports that by `keyCode` 229
-        // only), and in the task of its `compositionend`, where Safari sends the confirming Enter.
-        const native = event.nativeEvent;
-        if (native.isComposing || native.keyCode === 229 || composing.current) return;
-        if (justComposed.current) return;
-        if (separators.includes(event.key) && !isChord(event)) {
-            event.preventDefault();
-            if (!readonly) commitText(term);
+        // An input method owns its keys: while it composes, and in the task of its
+        // `compositionend`, where Safari sends the confirming Enter.
+        if (entry.composing(event)) return;
+        if (
+            entry.takeSeparator(event, () => {
+                setTerm('');
+                closeMenu();
+            })
+        ) {
             return;
         }
         switch (event.key) {
@@ -817,7 +493,7 @@ export function TagInput({
                     return;
                 }
                 // While a commit waits, an Enter neither adds nor submits.
-                if (busyRef.current) {
+                if (entry.isBusy()) {
                     event.preventDefault();
                     return;
                 }
@@ -835,7 +511,7 @@ export function TagInput({
             }
             case 'ArrowDown':
             case 'ArrowUp': {
-                if (!hasSuggestions || shut || busyRef.current) return;
+                if (!hasSuggestions || shut || entry.isBusy()) return;
                 event.preventDefault();
                 setOpen(true);
                 const down = event.key === 'ArrowDown';
@@ -854,20 +530,14 @@ export function TagInput({
                 if (commitOnTab && commitTab(event)) event.preventDefault();
                 if (open) closeMenu();
                 break;
-            case 'Backspace': {
-                if (input.value !== '' || !removable) return;
-                let last = tags.length - 1;
-                while (last >= 0 && locked(tags[last]!)) last--;
-                if (last < 0) return;
-                event.preventDefault();
-                // A held Backspace that cleared the text does not run on into the tags.
-                if (event.repeat) return;
-                removeAt(last);
+            case 'Backspace':
+                entry.onBackspace(event, input);
                 break;
-            }
             case 'ArrowLeft': {
                 if (input.value !== '' || input.selectionStart !== 0) return;
-                const button = boxButtons().at(-1);
+                const button = Array.from(
+                    boxRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+                ).at(-1);
                 if (button === undefined) return;
                 event.preventDefault();
                 // Focus leaves the combobox, so its panel closes, as in `MultiSelect`.
@@ -881,12 +551,12 @@ export function TagInput({
     function onInputChange(event: ChangeEvent<HTMLInputElement>): void {
         onChange?.(event);
         // The input is read only while a commit waits; its text is kept.
-        if (busyRef.current) return;
-        clearNotes();
+        if (entry.isBusy()) return;
+        entry.clearNotes();
         const next = event.target.value;
         // While an input method composes, the text is the method's: it is kept as it is, and
         // split once the composition ends.
-        if (composing.current) {
+        if (entry.inComposition()) {
             setTerm(next);
             return;
         }
@@ -895,13 +565,13 @@ export function TagInput({
 
     /** Takes the input's text: splits it where a separator arrived without its key. */
     function takeText(next: string): void {
-        if (busyRef.current) return;
+        if (entry.isBusy()) return;
         // A separator that reached the text without its key (a phone keyboard, an IME): split.
         if (holdsSeparator(next)) {
             const parts = splitParts(next);
             const tail = parts.pop() ?? '';
             // What follows the last separator is still being typed; a refused part, if any, wins.
-            commitMany(parts.join('\n'), term, (kept) => setTerm(kept === '' ? tail : kept));
+            entry.commitMany(parts.join('\n'), term, (kept) => setTerm(kept === '' ? tail : kept));
             return;
         }
         setTerm(next);
@@ -912,54 +582,38 @@ export function TagInput({
 
     function onInputCompositionStart(event: CompositionEvent<HTMLInputElement>): void {
         onCompositionStart?.(event);
-        composing.current = true;
+        entry.onCompositionStart();
     }
 
     function onInputCompositionEnd(event: CompositionEvent<HTMLInputElement>): void {
         onCompositionEnd?.(event);
-        composing.current = false;
-        justComposed.current = true;
-        setTimeout(() => {
-            justComposed.current = false;
-        }, 0);
+        entry.onCompositionEnd();
         takeText(event.currentTarget.value);
     }
 
     function onInputPaste(event: ClipboardEvent<HTMLInputElement>): void {
         onPaste?.(event);
         const text = event.clipboardData?.getData('text') ?? '';
-        if (busyRef.current) {
+        if (entry.isBusy()) {
             event.preventDefault();
             return;
         }
         if (!holdsSeparator(text) || shut) return;
         event.preventDefault();
-        clearNotes();
-        commitMany(`${term}${text}`, term, setTerm);
+        entry.clearNotes();
+        entry.commitMany(`${term}${text}`, term, setTerm);
     }
 
     function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
         onBlur?.(event);
         // The Tab that caused this blur already judged the text; it is not judged twice.
-        if (tabJudged.current) {
-            tabJudged.current = false;
-            return;
-        }
+        if (entry.takeTabJudged()) return;
         if (commitOnBlur && !readonly && term.trim() !== '') commitText(term);
     }
 
     /** Arrow keys between the box's buttons; ArrowRight from the last one goes to the input. */
     function onBoxKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-        const target = event.target as HTMLElement;
-        if (target.tagName !== 'BUTTON') return;
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        const buttons = boxButtons();
-        const at = buttons.indexOf(target as HTMLButtonElement);
-        if (at < 0) return;
-        event.preventDefault();
-        if (event.key === 'ArrowLeft') buttons[Math.max(0, at - 1)]?.focus();
-        else if (at === buttons.length - 1) inputRef.current?.focus();
-        else buttons[at + 1]?.focus();
+        entry.onBoxKeyDown(event, boxRef.current, inputRef.current);
     }
 
     /** A press on the box outside its buttons puts the caret in the input. */
@@ -1019,11 +673,17 @@ export function TagInput({
                                         locked={locked(tag)}
                                         lockedReason={locked(tag) ? lockedReason?.(tag) : undefined}
                                         removeLabel={formatLabel(labels.tagInputRemove, { tag })}
-                                        busy={busy?.removing === tag ? true : undefined}
+                                        busy={busy?.removing === compared(tag) ? true : undefined}
                                         className={
                                             compared(tag) === marked ? TAG_DUPLICATE : undefined
                                         }
-                                        onRemove={() => removeFromChip(index)}
+                                        onRemove={() =>
+                                            entry.removeFromChip(
+                                                index,
+                                                chipsRef.current,
+                                                inputRef.current,
+                                            )
+                                        }
                                     />
                                 </li>
                             ))}
