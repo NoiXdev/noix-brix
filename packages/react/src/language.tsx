@@ -20,13 +20,13 @@ const LanguageContext: Context<string | undefined> = (store[LANGUAGE_KEY] ??= cr
  * `createUiLanguage` plugin and `provideUiLanguage`: `<UiLanguageProvider language="de-CH">`. The
  * families that write dates, times, numbers, money or time zones (the date components, the
  * calendar view, the money field, the time zone select, the cron field, the relative time, the
- * timeline, the sparkline, the timer chip, the segmented bar, the filter check menu and the text
- * limit counter) read it when they are given no `locale` of their own. A provider further down
- * names a subtree's own language and wins over an outer one.
+ * timeline, the sparkline, the timer chip, the segmented bar, the meter, the filter check menu and
+ * the text limit counter) read it when they are given no `locale` of their own. A provider further
+ * down names a subtree's own language and wins over an outer one.
  *
  * Without it a family reads the document's `lang` where it read it before, and the segmented bar,
- * the filter check menu and the text limit counter keep the runtime's own language. It touches no
- * `window` or `document`.
+ * the meter, the filter check menu and the text limit counter keep the runtime's own language. It
+ * touches no `window` or `document`.
  */
 export function UiLanguageProvider({
     language,

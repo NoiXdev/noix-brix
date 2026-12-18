@@ -96,6 +96,7 @@ describe('the root barrel', () => {
             'MenuSubContent',
             'MenuSubTrigger',
             'MenuTrigger',
+            'Meter',
             'MoneyField',
             'MorphSelect',
             'MultiSelect',

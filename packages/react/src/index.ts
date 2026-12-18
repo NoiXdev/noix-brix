@@ -80,6 +80,7 @@ export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export { SegmentedBar } from './components/segmented-bar';
 export type { BarSegment } from './components/segmented-bar';
+export { Meter } from './components/meter';
 export { Spinner } from './components/spinner';
 export { SearchField } from './components/search-field';
 export { ActiveFilters, FilterBar, ResultCount } from './components/filter-bar';

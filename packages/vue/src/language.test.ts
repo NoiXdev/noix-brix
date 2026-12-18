@@ -19,6 +19,7 @@ import CalendarPanel from './components/date-picker/CalendarPanel.vue';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
 import { SegmentedBar } from './components/segmented-bar';
+import { Meter } from './components/meter';
 import { Sparkline } from './components/sparkline';
 import { TextLimitCounter } from './components/textarea';
 import { TimeZoneSelect } from './components/time-zone-select';
@@ -382,6 +383,21 @@ const GROUPED: {
                     }),
             ),
         // The legend writes each value and its share.
+        read: (container) => container.textContent ?? '',
+        written: (locale) => [
+            grouped(12345, locale),
+            new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(
+                0.617,
+            ),
+        ],
+    },
+    {
+        name: 'Meter',
+        draw: (locale) =>
+            defineComponent(
+                () => () => h(Meter, { value: 12345, max: 20000, label: 'Spokes', locale }),
+            ),
+        // The readout writes the value and its share.
         read: (container) => container.textContent ?? '',
         written: (locale) => [
             grouped(12345, locale),

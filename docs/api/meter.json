@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "family": "meter",
+  "title": "Meter",
+  "group": "Other",
+  "summary": "A meter: one horizontal bar for a value out of a maximum, with a label and a readout of the value and its share.",
+  "playground": {
+    "vue": null,
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Meter",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A meter: one horizontal bar for a value out of a maximum, with a label and a readout of the value and its share, drawn in HTML with the width as an inline percentage.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "The value; below 0 or not finite reads as 0, above `max` is written as it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The maximum; 0 or below draws the empty track and writes no share.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The name and the head's start; without it a caller names the meter with `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "'both' | 'value' | 'share' | 'none'",
+            "required": false,
+            "default": "'both'",
+            "description": "What the head's end shows; the value text always carries both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Written after the value, after a no-break space (`h`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns the value into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale the value and the share are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "undefined",
+            "description": "The fill: one of the badge's state tones; `--primary` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A custom property's name for the fill (`--series-2`); wins over `tone`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws the track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Meter } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Meter label=\"Bench hours booked this week\" :value=\"31\" :max=\"40\" unit=\"h\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Meter",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A meter: one horizontal bar for a value out of a maximum, with a label and a readout of the value and its share, drawn in HTML with the width as an inline percentage.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "The value; below 0 or not finite reads as 0, above `max` is written as it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The maximum; 0 or below draws the empty track and writes no share.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name and the head's start; without it a caller names the meter with `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "'both' | 'value' | 'share' | 'none'",
+            "required": false,
+            "default": "'both'",
+            "description": "What the head's end shows; the value text always carries both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Written after the value, after a no-break space (`h`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns the value into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the value and the share are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": null,
+            "description": "The fill: one of the badge's state tones; `--primary` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A custom property's name for the fill (`--series-2`); wins over `tone`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws the track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Meter } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Meter label=\"Bench hours booked this week\" value={31} max={40} unit=\"h\" />;\n}\n"
+  }
+}

@@ -11,6 +11,7 @@ import { FilterCheckMenu } from './components/filter-check-menu';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
 import { SegmentedBar } from './components/segmented-bar';
+import { Meter } from './components/meter';
 import { Sparkline } from './components/sparkline';
 import { TextLimitCounter } from './components/textarea';
 import { TimeZoneSelect } from './components/time-zone-select';
@@ -343,6 +344,17 @@ const FAMILIES: Family[] = [
         before: literal(grouped(12345)),
     },
     {
+        name: 'Meter',
+        draw: (locale) => <Meter value={12345} max={20000} label="Spokes" locale={locale} />,
+        ownLocale: true,
+        // The readout writes the value.
+        read: (container) => container.textContent ?? '',
+        de: literal(grouped(12345, 'de')),
+        fr: literal(grouped(12345, 'fr')),
+        en: literal(grouped(12345, EN)),
+        before: literal(grouped(12345)),
+    },
+    {
         name: 'FilterCheckMenu',
         draw: (locale) => (
             <FilterCheckMenu
@@ -416,7 +428,7 @@ describe.each(FAMILIES)('$name and the language', (family) => {
 });
 
 describe('the families that format', () => {
-    it('are fifteen, the Vue package’s list', () => {
-        expect(FAMILIES.map((family) => family.name)).toHaveLength(15);
+    it('are sixteen, the Vue package’s list', () => {
+        expect(FAMILIES.map((family) => family.name)).toHaveLength(16);
     });
 });
