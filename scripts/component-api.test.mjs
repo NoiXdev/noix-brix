@@ -1000,6 +1000,8 @@ describe('the committed API files', () => {
             '@tiptap/extension-table',
             '@tiptap/pm',
             '@tiptap/starter-kit',
+            // Reached by the merge fields' typed trigger itself, not only through the mention.
+            '@tiptap/suggestion',
             '@tiptap/vue-3',
         ]);
         assert.deepEqual(peers('chart'), ['chart.js', 'vue-chartjs']);
