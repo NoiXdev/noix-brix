@@ -32,6 +32,7 @@ import {
     MESSAGE_LIST,
     MESSAGE_LIST_BODY,
     MESSAGE_LIST_BOX,
+    MESSAGE_LIST_BOX_FOCUS,
     MESSAGE_LIST_CHECK,
     MESSAGE_LIST_CHECK_GLYPH,
     MESSAGE_LIST_CHECK_GLYPH_OFF,
@@ -114,9 +115,15 @@ export type MessageListProps = Omit<ComponentProps<'div'>, 'children'> & {
     emptyTitle?: string;
     /** The empty state's description; the empty state's own when not given. */
     emptyText?: string;
-    /** The present the dates are read against. Left out: the clock, read at render and mount. */
+    /**
+     * The present the dates are read against. Left out: the clock, read at the first render and
+     * when the rows change.
+     */
     now?: Date | number | string;
-    /** BCP 47 tag. Left out: the provided language, else the page's, else the runtime's. */
+    /**
+     * BCP 47 tag. Left out: the provided language, else the page's `<html lang>`, else the
+     * runtime's.
+     */
     locale?: string;
     /** IANA zone the calendar day is read in. Left out: the runtime's. */
     timeZone?: string;
@@ -221,7 +228,13 @@ export function MessageList({
 }: MessageListProps) {
     const labels = useFamilyLabels(MESSAGE_LIST_LABELS);
     const provided = useUiLanguage();
-    const locale = localeProp || provided || new Intl.DateTimeFormat().resolvedOptions().locale;
+    // The prop, the provided language, the page's `<html lang>`, the runtime's: a concrete tag, as
+    // `formatDate`'s context needs one. Read while rendering, as the package promises no server.
+    const locale =
+        localeProp ||
+        provided ||
+        (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
+        new Intl.DateTimeFormat().resolvedOptions().locale;
     const uid = useId();
     const rowId = (index: number) => `message-list-${uid}-row-${index}`;
     const previewId = (index: number) => `message-list-${uid}-preview-${index}`;
@@ -324,6 +337,10 @@ export function MessageList({
     // The anchor of a Shift range, and the selection it was set against.
     const anchor = useRef<SelectionKey | null>(null);
     const base = useRef<SelectionKey[]>([]);
+    // The selection the family last wrote while setting the anchor. Anything else that changed it
+    // since (Escape, Ctrl or Cmd+A, the head box, the bar's clear button, the parent) makes the
+    // anchor's base stale, and the range is taken over what is checked now.
+    const written = useRef<SelectionKey[] | null>(null);
 
     function setActive(key: SelectionKey): void {
         if (active !== key) setActiveState(key);
@@ -344,11 +361,16 @@ export function MessageList({
     function toggle(key: SelectionKey): void {
         const next = withRowSelected(selected, key, !checked.has(key));
         setSelected(next);
+        written.current = next;
         anchor.current = key;
         base.current = next;
     }
 
     function selectRange(target: SelectionKey): void {
+        if (selected !== written.current) {
+            base.current = [...selected];
+            if (selected.length === 0) anchor.current = null;
+        }
         let from: SelectionKey | null;
         if (anchor.current !== null && keys.includes(anchor.current)) {
             from = anchor.current;
@@ -357,7 +379,9 @@ export function MessageList({
             anchor.current = from;
             base.current = [...selected];
         }
-        setSelected(messageRangeSelection(base.current, keys, from, target));
+        const next = messageRangeSelection(base.current, keys, from, target);
+        setSelected(next);
+        written.current = next;
     }
 
     function pageRows(): number {
@@ -384,8 +408,13 @@ export function MessageList({
             event.preventDefault();
             const key = keys[target]!;
             if (event.shiftKey) selectRange(key);
-            setActive(key);
-            revealRow(target);
+            if (target === activeIndex) {
+                // A clamp draws nothing new, so no effect would run: bring the row back now.
+                document.getElementById(rowId(target))?.scrollIntoView?.({ block: 'nearest' });
+            } else {
+                setActive(key);
+                revealRow(target);
+            }
             return;
         }
         if (event.key === ' ' || event.key === 'Spacebar') {
@@ -513,10 +542,12 @@ export function MessageList({
         );
         observer.observe(end);
         return () => observer.disconnect();
-    }, [autoLoad, end, askForMore]);
+        // Observed afresh for new rows too: the fresh first entry decides, never a stale
+        // `endInView` from the rows before.
+    }, [autoLoad, end, askForMore, keySignature]);
     useEffect(() => {
         askForMore();
-    }, [messages.length, hasMore, loadingMore, loadError, askForMore]);
+    }, [hasMore, loadingMore, loadError, askForMore]);
 
     // New rows: an append moves nothing; a new list keeps the active row in view, or goes to the
     // top.
@@ -524,6 +555,8 @@ export function MessageList({
     useEffect(() => {
         const before = previous.current;
         previous.current = keys;
+        // A list that is not an append is a new list, asked for again.
+        if (before !== null && !isAppendedList(before, keys)) askedAt.current = -1;
         if (before === null || isAppendedList(before, keys)) return;
         if (activeIndex >= 0) {
             document.getElementById(rowId(activeIndex))?.scrollIntoView?.({ block: 'nearest' });
@@ -579,12 +612,7 @@ export function MessageList({
                         />
                     )
                 ) : skeleton ? (
-                    <div
-                        role="listbox"
-                        aria-busy="true"
-                        aria-label={label}
-                        className={MESSAGE_LIST_BOX}
-                    >
+                    <div className={MESSAGE_LIST_BOX}>
                         {Array.from({ length: skeletonRows }, (_, row) => (
                             <div
                                 key={row}
@@ -622,7 +650,7 @@ export function MessageList({
                                 activeIndex >= 0 ? rowId(activeIndex) : undefined
                             }
                             aria-busy={busy ? 'true' : undefined}
-                            className={MESSAGE_LIST_BOX}
+                            className={cn(MESSAGE_LIST_BOX, MESSAGE_LIST_BOX_FOCUS)}
                             onKeyDown={onKeyDown}
                         >
                             {messages.map((message, index) => {

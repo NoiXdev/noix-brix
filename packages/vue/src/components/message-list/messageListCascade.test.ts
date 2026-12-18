@@ -280,6 +280,19 @@ describe('the message list rows, compiled', () => {
         expectBoth(list, scene(box, checked, { focused: true }), '--tw-ring-shadow', undefined);
     });
 
+    it('rings the listbox itself while it shows focus and no row is active', async () => {
+        const { box, active, checked } = rendered();
+        const list = rules(await compiledCss([box, active, checked]));
+        const bare = scene(box, checked, { focused: true }).parentElement!;
+        expectBoth(list, bare, '--tw-ring-shadow', /calc\(2px/);
+        expectBoth(list, bare, '--tw-ring-inset', /inset/);
+        expectBoth(list, bare, '--tw-ring-color', /var\(--color-ring\)/);
+        const held = scene(box, active, { active: true, focused: true }).parentElement!;
+        expectBoth(list, held, '--tw-ring-shadow', undefined);
+        const resting = scene(box, checked, {}).parentElement!;
+        expectBoth(list, resting, '--tw-ring-shadow', undefined);
+    });
+
     it('writes the narrow rules inside the list container under 400px', async () => {
         for (const lines of [2, 3] as const) {
             const { preview, inline } = rendered(lines);

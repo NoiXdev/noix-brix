@@ -7879,8 +7879,13 @@ names the family as a site.
     skeleton row's, clamped to 1-20.
 11. **Attributes** land on the root in every branch; the family's listeners are on the listbox
     inside it, so a consumer's runs after them (`ANCESTOR` in `handlerOrder.test.ts`).
-12. **Escape** that clears a selection is cancelled and stopped; one with nothing to clear is not
-    touched. Rows replaced so that the active key is gone emit nothing.
+12. **Escape** that clears a selection is cancelled; one with nothing to clear is not touched.
+    The two packages differ here: Vue cancels the key and stops it on the listbox, so a listener on
+    the list's root never hears it; React cancels it from the window's capture phase and does not
+    stop it, so a consumer's `onKeyDown` on the list hears it, already cancelled, after the
+    selection is cleared (the package's consumer-first order is kept). The guard is scoped to the
+    listbox: Escape on the head's box or the bar's clear button clears nothing. Rows replaced so
+    that the active key is gone emit nothing.
 
 **What the shipped parts do differently from the page** (both packages):
 
@@ -7910,6 +7915,22 @@ names the family as a site.
   `onRetry` is given); the slots `head`, `selectionActions`, `selectionNote` and `empty` are props.
   The Escape guard is a window listener in the capture phase, so it cancels the key before a
   consumer's `onKeyDown` on the list sees it.
+- **The listbox draws its own inset ring** while it holds keyboard focus and no row is active
+  (`MESSAGE_LIST_BOX_FOCUS`, `focus-visible:not-has-data-active:`), the row ring's ink; focusing
+  the list makes no row active, so without it the first Tab onto a list with no active row showed
+  nothing (the fix wave).
+- **The first load draws no listbox.** The skeleton rows sit in a plain wrapper with no role, name
+  or `aria-busy`, so a screen reader is not told of an empty listbox; the status line says
+  "Loading messages", and the listbox appears with the rows.
+- **A Shift range is taken over what is checked now.** The family remembers the selection it wrote
+  while setting the anchor; when Escape, Ctrl or Cmd+A, the head box, the bar's clear button or the
+  parent changed it since, the range's base is what is checked now, and an empty selection drops
+  the anchor, so cleared or removed rows never come back.
+- **`autoLoad` observes the end afresh** whenever the rows change or the prop is turned on, so an
+  append asks again only when the end is seen again, and a new list (not an append, even of the
+  same length) is asked for again.
+- **React reads `<html lang>`** after `locale` and the provided language, for the dates and the
+  counts, as the Vue family does, and brings the active row back into view on a key that clamps.
 - **The playground declares no open state.** A hovered row is the one state the page draws that
   the contrast walk cannot reach: it drives a press, not a pointer resting on a row, and the row
   wash under the pointer is the same wash a checked row draws, which the walk reads.

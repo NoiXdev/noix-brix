@@ -70,7 +70,10 @@ interface Host {
 
 type Extra = Partial<MessageListProps>;
 
-function list(props: Extra = {}): Host & { rerender: (next: Extra) => void } {
+function list(
+    props: Extra = {},
+): Host & { rerender: (next: Extra) => void; select: (keys: SelectionKey[]) => void } {
+    let set: ((keys: SelectionKey[]) => void) | undefined;
     const host: Host = {
         active: { value: props.active ?? null },
         selected: { value: props.selected ?? [] },
@@ -79,6 +82,7 @@ function list(props: Extra = {}): Host & { rerender: (next: Extra) => void } {
     function Root({ extra }: { extra: Extra }) {
         const [active, setActive] = useState<SelectionKey | null>(extra.active ?? null);
         const [selected, setSelected] = useState<SelectionKey[]>(extra.selected ?? []);
+        set = setSelected;
         host.active.value = active;
         host.selected.value = selected;
         return (
@@ -105,7 +109,11 @@ function list(props: Extra = {}): Host & { rerender: (next: Extra) => void } {
         );
     }
     const view = render(<Root extra={props} />);
-    return { ...host, rerender: (next) => view.rerender(<Root extra={{ ...props, ...next }} />) };
+    return {
+        ...host,
+        rerender: (next) => view.rerender(<Root extra={{ ...props, ...next }} />),
+        select: (keys) => act(() => set!(keys)),
+    };
 }
 
 const $ = <T extends Element = HTMLElement>(selector: string) =>
@@ -426,6 +434,70 @@ describe('MessageList keys', () => {
         expect(asked).toEqual([false]);
     });
 
+    it('takes a range over what is checked now after Escape cleared it', () => {
+        const host = list({ active: 'm1' });
+        press(' ');
+        press('ArrowDown');
+        press('ArrowDown');
+        press(' ');
+        expect(host.selected.value).toEqual(['m1', 'm3']);
+        press('Escape');
+        act(() => {
+            window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        });
+        expect(host.selected.value).toEqual([]);
+        press('ArrowDown', { shiftKey: true });
+        expect(host.selected.value).toEqual(['m3', 'm4']);
+    });
+
+    it('does not count keys the parent took out in a later range', () => {
+        const host = list({ active: 'm1' });
+        press(' ');
+        press('ArrowDown');
+        press(' ');
+        expect(host.selected.value).toEqual(['m1', 'm2']);
+        host.select(['m2']);
+        expect(host.selected.value).toEqual(['m2']);
+        press('ArrowDown', { shiftKey: true });
+        expect(host.selected.value).toEqual(['m2', 'm3']);
+    });
+
+    it('brings the active row back into view on a key that clamps', () => {
+        const scrolled: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this.id);
+        };
+        try {
+            list({ active: 'm5' });
+            press('ArrowDown');
+            expect(scrolled).toEqual([rows()[4]!.id]);
+            press('End');
+            expect(scrolled).toEqual([rows()[4]!.id, rows()[4]!.id]);
+        } finally {
+            delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+        }
+    });
+
+    it("takes the document's lang when no locale is given", () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().locale).not.toMatch(/^de/);
+        document.documentElement.lang = 'de-DE';
+        try {
+            render(
+                <MessageList
+                    label="Werkstatt"
+                    messages={MESSAGES}
+                    now={NOW}
+                    timeZone="Europe/Berlin"
+                    total={1240}
+                />,
+            );
+            expect($$('[data-slot="message-list-date"]')[2]!.textContent).toBe('17. Dez.');
+            expect($('[data-slot="message-list-end"]')!.textContent).toContain('1.240');
+        } finally {
+            document.documentElement.lang = '';
+        }
+    });
+
     it('leaves an arrow pressed with Alt, Ctrl or Meta to the browser', () => {
         const host = list({ active: 'm1' });
         for (const init of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
@@ -690,14 +762,39 @@ describe('MessageList autoLoad', () => {
         );
     }
 
-    it('asks once per page as the end comes into view, and again after an append', () => {
+    it('asks once per page as the end comes into view, and after an append only when it is seen again', () => {
         stubObserver();
         const host = list({ messages: MESSAGES.slice(0, 3), hasMore: true, autoLoad: true });
+        const asked = () => host.events.filter((e) => e.name === 'load-more');
         act(() => fire!(true));
+        act(() => fire!(true));
+        expect(asked()).toHaveLength(1);
+        host.rerender({ messages: MESSAGES });
+        expect(asked()).toHaveLength(1);
+        act(() => fire!(true));
+        expect(asked()).toHaveLength(2);
+    });
+
+    it('asks again for a new list of the same length', () => {
+        stubObserver();
+        const host = list({ messages: MESSAGES.slice(0, 3), hasMore: true, autoLoad: true });
+        const asked = () => host.events.filter((e) => e.name === 'load-more');
+        act(() => fire!(true));
+        expect(asked()).toHaveLength(1);
+        host.rerender({ messages: MESSAGES.slice(2, 5) });
+        expect(asked()).toHaveLength(1);
+        act(() => fire!(true));
+        expect(asked()).toHaveLength(2);
+    });
+
+    it('observes once autoLoad is turned on after mount', () => {
+        stubObserver();
+        const host = list({ hasMore: true });
+        expect(made).toBe(0);
+        host.rerender({ autoLoad: true });
+        expect(made).toBe(1);
         act(() => fire!(true));
         expect(host.events.filter((e) => e.name === 'load-more')).toHaveLength(1);
-        host.rerender({ messages: MESSAGES });
-        expect(host.events.filter((e) => e.name === 'load-more')).toHaveLength(2);
     });
 
     it('never asks while busy or failed', () => {
@@ -723,10 +820,13 @@ describe('MessageList autoLoad', () => {
 });
 
 describe('MessageList states', () => {
-    it('draws eight skeleton rows on the first load, busy, and says so', () => {
+    it('draws eight skeleton rows on the first load, no empty listbox, and says so', () => {
         list({ messages: [], loading: true });
         expect($$('[data-slot="message-list-skeleton-row"]')).toHaveLength(8);
-        expect(box().getAttribute('aria-busy')).toBe('true');
+        expect($('[role="listbox"]')).toBeNull();
+        const holder = $('[data-slot="message-list-skeleton-row"]')!.parentElement!;
+        expect(holder.hasAttribute('aria-label')).toBe(false);
+        expect(holder.hasAttribute('aria-busy')).toBe(false);
         expect($('[role="status"]')!.textContent).toBe('Loading messages');
         expect(rows()).toHaveLength(0);
     });

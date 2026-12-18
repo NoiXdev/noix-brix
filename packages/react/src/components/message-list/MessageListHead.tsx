@@ -47,7 +47,10 @@ export type MessageListHeadProps = Omit<ComponentProps<'div'>, 'children'> & {
     loading?: boolean;
     /** Whether the list is narrow (under 400px of its own width); handed to `selectionActions`. */
     narrow?: boolean;
-    /** BCP 47 tag for the count. Left out: the provided language, else the runtime's. */
+    /**
+     * BCP 47 tag for the count. Left out: the provided language, else the page's `<html lang>`,
+     * else the runtime's.
+     */
     locale?: string;
     /** The caller's head: a filter, a count, a sort. Hidden while rows are checked. */
     head?: ReactNode;
@@ -105,7 +108,12 @@ export function MessageListHead({
     const count = labelParts(
         labels.messageListSelected,
         'count',
-        new Intl.NumberFormat(locale || provided || undefined).format(bar.count),
+        new Intl.NumberFormat(
+            locale ||
+                provided ||
+                (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
+                undefined,
+        ).format(bar.count),
     );
     const showNote =
         bar.note &&

@@ -1792,11 +1792,11 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fifteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-four declarations**, out of
-the **one hundred and twenty-six** lines that grep prints. One more is a declaration but not of a focus ring: the
+site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-five declarations**, out of
+the **one hundred and twenty-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other seventy-one are not declarations:
-sixty-nine assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other seventy-two are not declarations:
+seventy assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -1812,8 +1812,8 @@ suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSele
 and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
 `SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
-one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, and one on the message
-list's active row ring in `messageListCascade.test.ts`)
+one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, and two in
+`messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1999,31 +1999,34 @@ column and on a hovered or current row's `--sidebar-accent` fill. A drop-marked 
 the drop wash, a recorded entry at **2.71** in noix light, under 3:1 (invariant 3, the tree
 navigation's paragraph), and travels with the owner's ring bundle.
 
-**The fifteenth kind is one declaration in one family**: the message list's active row
+**The fifteenth kind is two declarations in one family**: the message list's active row
 (`MESSAGE_LIST_ROW_FOCUS`, `message-list/messageListClasses.ts`), drawn while the listbox holds
-keyboard focus. The listbox is one tab stop that names its active row by
+keyboard focus, and the listbox itself (`MESSAGE_LIST_BOX_FOCUS`), drawn while it holds keyboard
+focus and no row is active (`focus-visible:not-has-data-active:`), so that a focus with nothing
+active to show is still seen; focusing the list makes no row active. The listbox is one tab stop that names its active row by
 `aria-activedescendant`, so the ring is a group variant on the row
 (`group-focus-visible/message-listbox:data-active:`) rather than the row's own `focus-visible`, and
 the rows sit in a scroller, where an outset ring and its gap would clip. Its ground is always the
 active row's opaque `--muted` (`--ring` against `--muted`, the month navigator's entry, 3.01 at
 worst, noix light, whose site names the row). `messageListCascade.test.ts` (and its React twin)
-compiles the strings and resolves the ring in both rule orders.
+compiles the strings and resolves both rings in both rule orders. The listbox's ring is drawn on
+the page or the card the list sits on, the recipe's figures above (3.28 at worst, noix light).
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-five** lines: **fifty-four**
+`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-seven** lines: **fifty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's one), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's two), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixty-seven** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx` and one in `messageListCascade.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx` and two in `messageListCascade.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

@@ -824,6 +824,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   replaces while rows are checked. The end counts what is shown and calls `onLoadMore`, by its
   button or with `autoLoad`; `loading`, `error` (with `onRetry`) and `empty` draw the other states.
   With `externalHead` the list draws no head and the caller places `MessageListHead` itself.
+  Escape on the list clears a selection: the key is cancelled but not stopped, so your
+  `onKeyDown` on the list still hears it, already cancelled (the Vue family stops it). The guard
+  is the listbox's alone, so Escape on the head's box or the clear button clears nothing.
 - `SearchField`: a search input in the field box, with a clear button while there is text. `value`
   with `defaultValue` and `onValueChange`; `onSearch` gets the query a quarter of a second after
   the last key (`debounce`), at once on Enter, and `''` at once when the text is cleared, by the

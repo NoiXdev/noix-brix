@@ -22,6 +22,7 @@ import {
     onMounted,
     provide,
     ref,
+    toRaw,
     useAttrs,
     useId,
     watch,
@@ -45,6 +46,7 @@ import {
     MESSAGE_LIST,
     MESSAGE_LIST_BODY,
     MESSAGE_LIST_BOX,
+    MESSAGE_LIST_BOX_FOCUS,
     MESSAGE_LIST_CHECK,
     MESSAGE_LIST_CHECK_GLYPH,
     MESSAGE_LIST_CHECK_GLYPH_OFF,
@@ -341,6 +343,10 @@ const allText = computed(() =>
 // The anchor of a Shift range, and the selection it was set against.
 const anchor = ref<SelectionKey | null>(null);
 const base = ref<SelectionKey[]>([]);
+// The selection the family last wrote while setting the anchor. Anything else that changed it
+// since (Escape, Ctrl or Cmd+A, the head box, the bar's clear button, the parent) makes the anchor's
+// base stale, and the range is taken over what is checked now.
+let written: SelectionKey[] | null = null;
 
 function setActive(key: SelectionKey): void {
     if (active.value !== key) active.value = key;
@@ -357,12 +363,17 @@ function revealRow(index: number): void {
 function toggle(key: SelectionKey): void {
     const next = withRowSelected(selected.value, key, !checked.value.has(key));
     selected.value = next;
+    written = next;
     anchor.value = key;
     base.value = next;
 }
 
 /** The anchor a range starts from, and its base: the one set, else the active row. */
 function rangeStart(): { from: SelectionKey | null; under: SelectionKey[] } {
+    if (toRaw(selected.value) !== toRaw(written)) {
+        base.value = [...selected.value];
+        if (selected.value.length === 0) anchor.value = null;
+    }
     if (anchor.value !== null && keys.value.includes(anchor.value)) {
         return { from: anchor.value, under: base.value };
     }
@@ -374,7 +385,9 @@ function rangeStart(): { from: SelectionKey | null; under: SelectionKey[] } {
 
 function selectRange(target: SelectionKey): void {
     const { from, under } = rangeStart();
-    selected.value = messageRangeSelection(under, keys.value, from, target);
+    const next = messageRangeSelection(under, keys.value, from, target);
+    selected.value = next;
+    written = next;
 }
 
 function pageRows(): number {
@@ -499,10 +512,20 @@ function askForMore(): void {
     emit('load-more');
 }
 
+// Observed afresh whenever the end, the rows or `autoLoad` change: the fresh first entry decides,
+// never a stale `endInView` from the rows before.
 function observeEnd(element: HTMLElement | null): void {
     intersectionObserver?.disconnect();
     endInView = false;
-    if (!element || !intersectionObserver) return;
+    if (!element || !props.autoLoad || typeof IntersectionObserver === 'undefined') return;
+    intersectionObserver ??= new IntersectionObserver(
+        (entries) => {
+            const entry = entries[entries.length - 1];
+            endInView = entry?.isIntersecting ?? false;
+            askForMore();
+        },
+        { root: body.value },
+    );
     intersectionObserver.observe(element);
 }
 
@@ -516,17 +539,7 @@ onMounted(() => {
         });
         resizeObserver.observe(root.value);
     }
-    if (props.autoLoad && typeof IntersectionObserver !== 'undefined') {
-        intersectionObserver = new IntersectionObserver(
-            (entries) => {
-                const entry = entries[entries.length - 1];
-                endInView = entry?.isIntersecting ?? false;
-                askForMore();
-            },
-            { root: body.value },
-        );
-        observeEnd(end.value);
-    }
+    observeEnd(end.value);
 });
 
 onBeforeUnmount(() => {
@@ -536,8 +549,21 @@ onBeforeUnmount(() => {
 
 watch(end, (element) => observeEnd(element), { flush: 'post' });
 watch(
-    () => [props.messages.length, props.hasMore, props.loadingMore, loadError.value] as const,
-    () => askForMore(),
+    () => props.autoLoad,
+    () => observeEnd(end.value),
+    { flush: 'post' },
+);
+// New rows are observed afresh; a list that is not an append is a new list, asked for again.
+watch(
+    () => [keys.value, props.hasMore, props.loadingMore, loadError.value] as const,
+    ([after], [before]) => {
+        if (after !== before) {
+            if (!isAppendedList(before, after)) askedAt = -1;
+            observeEnd(end.value);
+            return;
+        }
+        askForMore();
+    },
     { flush: 'post' },
 );
 watch(skeleton, (now) => {
@@ -606,13 +632,7 @@ const emptySlot = () => hasContent(slots.empty as Slot | undefined);
                     :description="emptyText"
                 />
             </template>
-            <div
-                v-else-if="skeleton"
-                role="listbox"
-                aria-busy="true"
-                :aria-label="label"
-                :class="MESSAGE_LIST_BOX"
-            >
+            <div v-else-if="skeleton" :class="MESSAGE_LIST_BOX">
                 <div
                     v-for="row in skeletonRows"
                     :key="row"
@@ -645,7 +665,7 @@ const emptySlot = () => hasContent(slots.empty as Slot | undefined);
                     :aria-label="label"
                     :aria-activedescendant="activeIndex >= 0 ? rowId(activeIndex) : undefined"
                     :aria-busy="busy ? 'true' : undefined"
-                    :class="MESSAGE_LIST_BOX"
+                    :class="cn(MESSAGE_LIST_BOX, MESSAGE_LIST_BOX_FOCUS)"
                     @keydown="onKeydown"
                 >
                     <div

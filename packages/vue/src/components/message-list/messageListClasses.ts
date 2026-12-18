@@ -26,6 +26,9 @@ export const MESSAGE_LIST_NOTE = 'basis-full ps-10 text-[12.5px] text-muted-fore
 export const MESSAGE_LIST_BODY = 'relative min-h-0 flex-1 overflow-y-auto';
 /** The listbox: the one tab stop, whose focus the active row shows. */
 export const MESSAGE_LIST_BOX = 'group/message-listbox outline-none';
+/** The listbox's own inset ring, while it holds keyboard focus and no row is active to show it. */
+export const MESSAGE_LIST_BOX_FOCUS =
+    'focus-visible:not-has-data-active:ring-2 focus-visible:not-has-data-active:ring-inset focus-visible:not-has-data-active:ring-ring';
 /** A row: the table row's rule, never the browser's text selection. */
 export const MESSAGE_LIST_ROW =
     'group/message-row relative flex cursor-default gap-2.5 border-b py-2.25 ps-2 pe-3 text-[13px] leading-[18px] select-none';

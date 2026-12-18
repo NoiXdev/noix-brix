@@ -434,6 +434,32 @@ describe('MessageList keys', () => {
         expect(open.value).toBe(false);
     });
 
+    it('takes a range over what is checked now after Escape cleared it', async () => {
+        const host = list({ active: 'm1' });
+        await press(' ');
+        await press('ArrowDown');
+        await press('ArrowDown');
+        await press(' ');
+        expect(host.selected.value).toEqual(['m1', 'm3']);
+        await press('Escape');
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        expect(host.selected.value).toEqual([]);
+        await press('ArrowDown', { shiftKey: true });
+        expect(host.selected.value).toEqual(['m3', 'm4']);
+    });
+
+    it('does not count keys the parent took out in a later range', async () => {
+        const host = list({ active: 'm1' });
+        await press(' ');
+        await press('ArrowDown');
+        await press(' ');
+        expect(host.selected.value).toEqual(['m1', 'm2']);
+        host.selected.value = ['m2'];
+        await flushPromises();
+        await press('ArrowDown', { shiftKey: true });
+        expect(host.selected.value).toEqual(['m2', 'm3']);
+    });
+
     it('leaves an arrow pressed with Alt, Ctrl or Meta to the browser', async () => {
         const host = list({ active: 'm1' });
         for (const init of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
@@ -696,7 +722,7 @@ describe('MessageList autoLoad', () => {
         );
     }
 
-    it('asks once per page as the end comes into view, and again after an append', async () => {
+    it('asks once per page as the end comes into view, and after an append only when it is seen again', async () => {
         stubObserver();
         const messages = ref(MESSAGES.slice(0, 3));
         const events: string[] = [];
@@ -720,7 +746,64 @@ describe('MessageList autoLoad', () => {
         expect(events).toHaveLength(1);
         messages.value = MESSAGES;
         await flushPromises();
+        expect(events).toHaveLength(1);
+        fire!(true);
         expect(events).toHaveLength(2);
+    });
+
+    it('asks again for a new list of the same length', async () => {
+        stubObserver();
+        const messages = ref(MESSAGES.slice(0, 3));
+        const events: string[] = [];
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(MessageList, {
+                        label: 'Workshop',
+                        messages: messages.value,
+                        hasMore: true,
+                        autoLoad: true,
+                        now: NOW,
+                        onLoadMore: () => events.push('load-more'),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        await flushPromises();
+        fire!(true);
+        expect(events).toHaveLength(1);
+        messages.value = MESSAGES.slice(2, 5);
+        await flushPromises();
+        expect(events).toHaveLength(1);
+        fire!(true);
+        expect(events).toHaveLength(2);
+    });
+
+    it('observes once autoLoad is turned on after mount', async () => {
+        stubObserver();
+        const autoLoad = ref(false);
+        const events: string[] = [];
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(MessageList, {
+                        label: 'Workshop',
+                        messages: MESSAGES,
+                        hasMore: true,
+                        autoLoad: autoLoad.value,
+                        now: NOW,
+                        onLoadMore: () => events.push('load-more'),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        await flushPromises();
+        expect(made).toBe(0);
+        autoLoad.value = true;
+        await flushPromises();
+        expect(made).toBe(1);
+        fire!(true);
+        expect(events).toEqual(['load-more']);
     });
 
     it('never asks while busy or failed', async () => {
@@ -750,10 +833,13 @@ describe('MessageList autoLoad', () => {
 });
 
 describe('MessageList states', () => {
-    it('draws eight skeleton rows on the first load, busy, and says so', async () => {
+    it('draws eight skeleton rows on the first load, no empty listbox, and says so', async () => {
         list({ messages: [], loading: true });
         expect($$('[data-slot="message-list-skeleton-row"]')).toHaveLength(8);
-        expect(box().getAttribute('aria-busy')).toBe('true');
+        expect($('[role="listbox"]')).toBeNull();
+        const holder = $('[data-slot="message-list-skeleton-row"]')!.parentElement!;
+        expect(holder.hasAttribute('aria-label')).toBe(false);
+        expect(holder.hasAttribute('aria-busy')).toBe(false);
         expect($('[role="status"]')!.textContent).toBe('Loading messages');
         expect(rows()).toHaveLength(0);
     });

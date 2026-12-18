@@ -567,7 +567,7 @@
             "type": "Date | number | string",
             "required": false,
             "default": null,
-            "description": "The present the dates are read against. Left out: the clock, read at render and mount.",
+            "description": "The present the dates are read against. Left out: the clock, read at the first render and when the rows change.",
             "kind": "prop",
             "source": "brix"
           },
@@ -576,7 +576,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "BCP 47 tag. Left out: the provided language, else the page's, else the runtime's.",
+            "description": "BCP 47 tag. Left out: the provided language, else the page's `<html lang>`, else the runtime's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -760,7 +760,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "BCP 47 tag for the count. Left out: the provided language, else the runtime's.",
+            "description": "BCP 47 tag for the count. Left out: the provided language, else the page's `<html lang>`, else the runtime's.",
             "kind": "prop",
             "source": "brix"
           },
