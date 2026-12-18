@@ -52,3 +52,33 @@ export interface CalendarEventScope {
     day: string;
     kind: CalendarEventKind;
 }
+
+/** One day of the compact presentation's strip, as the calendar hands it to its private strip. */
+export interface CalendarStripDay {
+    day: string;
+    /** The short weekday: "Wed". */
+    weekday: string;
+    /** The day's number in the language's digits. */
+    number: string;
+    /** The day's accessible name: its date, today, and how many events it holds. */
+    name: string;
+    today: boolean;
+    chosen: boolean;
+    /** Up to three dots, in list order: the tone's dot class and, for a tone that owns one, its style. */
+    dots: { key: string; dot: string; style?: Record<string, string> }[];
+}
+
+/** One row of the compact presentation's day list: an event's part of the chosen day. */
+export interface CalendarDayListRow {
+    key: string;
+    /** The caller's own event object. */
+    event: CalendarEvent;
+    /** The row's accessible name: the part's time, the title, the days and the status. */
+    name: string;
+    /** The part's time, as `calendarPieceTime` prints it. */
+    time: string;
+    /** The tone's name (`data-tone`), its dot class and, for a tone that owns one, its style. */
+    tone: string;
+    dot: string;
+    style?: Record<string, string>;
+}

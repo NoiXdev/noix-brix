@@ -254,6 +254,56 @@ export const CALENDAR_AGENDA_ROW =
 export const CALENDAR_AGENDA_TIME = 'text-xs text-muted-foreground tabular-nums';
 export const CALENDAR_AGENDA_DOT = 'size-2 rounded-full';
 
+/** The compact presentation's week strip: seven days over the day list, the rule between them. */
+export const CALENDAR_STRIP = 'grid grid-cols-7 border-b border-border p-1';
+
+/**
+ * A day of the strip. The days touch, so focus is the inset ring: an outset ring would land on the
+ * neighbours.
+ */
+export const CALENDAR_STRIP_DAY =
+    'grid h-16 min-w-0 content-start justify-items-center gap-0.5 rounded-lg pt-1.5 text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** The weekday of a strip day: the month head's ink. */
+export const CALENDAR_STRIP_WEEKDAY =
+    'text-[11.5px] leading-[15px] font-semibold text-muted-foreground';
+
+/** The number of a strip day, in a 30px circle. */
+export const CALENDAR_STRIP_NUMBER =
+    'inline-grid size-[30px] place-items-center rounded-full text-[15px] font-semibold tabular-nums';
+
+/** The chosen day's circle: the month navigator's selected fill. */
+export const CALENDAR_STRIP_NUMBER_CHOSEN = 'bg-primary font-bold text-primary-foreground';
+
+/** Today when it is chosen: the today ring as an outline 2px outside the fill, on the card. */
+export const CALENDAR_STRIP_NUMBER_CHOSEN_TODAY =
+    'outline-[1.5px] outline-offset-2 outline-brand-alt dark:outline-brand-alt-light';
+
+/** The row of up to three dots under a strip day's number. */
+export const CALENDAR_STRIP_DOTS = 'mt-[3px] flex h-1.5 gap-[3px]';
+
+/** One 6px dot; the tone's dot class follows it. */
+export const CALENDAR_STRIP_DOT = 'size-1.5 shrink-0 rounded-full';
+
+/** The chosen day's list under the strip. */
+export const CALENDAR_DAY_LIST = 'px-2 pt-0.5 pb-2.5';
+
+/** The day list's heading, after CALENDAR_AGENDA_DAY: in line with the rows' text. */
+export const CALENDAR_DAY_LIST_HEADING = 'mx-2';
+
+/**
+ * A row of the day list: two lines, the title over the time. It does not touch a neighbour, so it
+ * takes the recipe's outset ring.
+ */
+export const CALENDAR_DAY_ROW =
+    'grid w-full grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-md px-2 py-1.5 text-start text-[13px] text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** The row's dot (after CALENDAR_AGENDA_DOT), its title, its time (after CALENDAR_AGENDA_TIME) and the status slot. */
+export const CALENDAR_DAY_ROW_DOT = 'row-span-2';
+export const CALENDAR_DAY_ROW_TITLE = 'col-start-2 min-w-0 truncate font-medium';
+export const CALENDAR_DAY_ROW_TIME = 'col-start-2 row-start-2';
+export const CALENDAR_DAY_ROW_STATUS = 'col-start-3 row-span-2 row-start-1';
+
 /** The polite line that repeats the title when the range changes. */
 export const CALENDAR_STATUS = 'sr-only';
 
