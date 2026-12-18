@@ -21,8 +21,8 @@
 
 import { contrastRatio, formatHex, parseColor, wash } from './contrast';
 import contractJson from './contract.json';
-import { oklabOf } from './perceptual';
 import { accentGrounds } from './accentGrounds';
+import { inGamut, lchOf, searchLightness, type Lch } from './lightness';
 import {
     contractIndicators,
     contractPairs,
@@ -89,18 +89,6 @@ const INDICATOR_FLOOR = 3;
 
 /** The share of the colour in the wash the on-wash ink is read on, and in the tint. */
 const WASH_SHARE = 0.1;
-
-/** The lightness step of the floor search: no coarser than the brief's 0.005. */
-const LIGHTNESS_STEP = 0.005;
-
-/** How finely the gamut search narrows chroma; far below what an 8-bit channel can show. */
-const CHROMA_PRECISION = 1e-5;
-
-interface Lch {
-    L: number;
-    C: number;
-    h: number;
-}
 
 /** A ground, with the label a reading names it by. */
 interface Ground {
@@ -658,7 +646,13 @@ function reach(
             all.push(entry);
         }
     }
-    const found = search(primary, lch, mode, all) ?? search(primary, lch, mode, own);
+    const clearsAll =
+        (targets: Target[]) =>
+        (value: string): boolean =>
+            targets.every((target) => target.ratio(value) >= target.min);
+    const found =
+        searchLightness(primary, lch, mode, clearsAll(all)) ??
+        searchLightness(primary, lch, mode, clearsAll(own));
     if (found === null) {
         // Unreachable for opaque grounds, and kept as a guard: each direction ends at L 0 or 1,
         // where chroma has collapsed to black or white, and the higher of black and white reads
@@ -670,27 +664,6 @@ function reach(
         );
     }
     return { value: found, targets: all };
-}
-
-function search(primary: string, lch: Lch, mode: AccentMode, targets: Target[]): string | null {
-    const clears = (value: string): boolean =>
-        targets.every((target) => target.ratio(value) >= target.min);
-    if (clears(primary)) {
-        return primary;
-    }
-    const first = mode === 'light' ? -1 : 1;
-    for (const direction of [first, -first]) {
-        const end = direction < 0 ? 0 : 1;
-        const steps = Math.ceil(Math.abs(end - lch.L) / LIGHTNESS_STEP);
-        for (let step = 1; step <= steps; step++) {
-            const lightness = step === steps ? end : lch.L + direction * step * LIGHTNESS_STEP;
-            const moved = inGamut({ L: lightness, C: lch.C, h: lch.h }).hex;
-            if (clears(moved)) {
-                return moved;
-            }
-        }
-    }
-    return null;
 }
 
 function readingsOf(found: { value: string; targets: Target[] }): AccentRoleReport['readings'] {
@@ -797,43 +770,6 @@ function entryTargets(
         );
     }
     return targets.filter((target): target is Target => target !== null);
-}
-
-/**
- * The colour at this lightness and hue, with the smallest chroma reduction that brings it
- * inside sRGB, as hex. `parseColor` refusing an `oklch()` value is the gamut test.
- */
-function inGamut(lch: Lch): { hex: string; reduced: boolean } {
-    const L = Math.min(1, Math.max(0, lch.L));
-    const fits = (chroma: number): string | null => {
-        try {
-            return formatHex(parseColor(`oklch(${L} ${chroma} ${lch.h})`));
-        } catch {
-            return null;
-        }
-    };
-    const whole = fits(lch.C);
-    if (whole !== null) {
-        return { hex: whole, reduced: false };
-    }
-    let low = 0;
-    let high = lch.C;
-    while (high - low > CHROMA_PRECISION) {
-        const middle = (low + high) / 2;
-        if (fits(middle) === null) {
-            high = middle;
-        } else {
-            low = middle;
-        }
-    }
-    return { hex: fits(low)!, reduced: true };
-}
-
-function lchOf(value: string): Lch {
-    const { L, a, b } = oklabOf(value);
-    const C = Math.hypot(a, b);
-    const h = C < 1e-9 ? 0 : ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
-    return { L, C, h };
 }
 
 function opaqueHex(value: string, what: string): string {
