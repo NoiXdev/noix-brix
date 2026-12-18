@@ -91,6 +91,18 @@
             "payload": "value: T[]",
             "description": "The whole layout, in the model's order, after a drop or a resize that changed it.",
             "source": "brix"
+          },
+          {
+            "name": "move",
+            "payload": "move: { id: string; from: DashboardCell; to: DashboardCell }",
+            "description": "A widget moved: its id, the cell it left and the cell it was put down on.",
+            "source": "brix"
+          },
+          {
+            "name": "resize",
+            "payload": "resize: { id: string; from: DashboardSize; to: DashboardSize }",
+            "description": "A widget resized: its id, its size before and after.",
+            "source": "brix"
           }
         ],
         "slots": [
