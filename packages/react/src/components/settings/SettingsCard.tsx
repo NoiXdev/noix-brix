@@ -3,7 +3,11 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Card } from '../card';
 
-export type SettingsCardProps = Omit<ComponentProps<typeof Card>, 'title'> & {
+// A settings card holds controls and draws no `CardTitle`, so it is never a link.
+export type SettingsCardProps = Omit<
+    ComponentProps<typeof Card>,
+    'title' | 'to' | 'href' | 'onNavigate'
+> & {
     /** The card's heading. */
     title: string;
     /** The heading's element. */

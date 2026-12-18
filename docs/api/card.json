@@ -37,6 +37,24 @@
             "description": "Makes the card a region named by its title.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "LinkTarget",
+            "required": false,
+            "default": "undefined",
+            "description": "Makes the card a link to this destination, a path or a route object, drawn in its title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Makes the card a plain link to this address, drawn in its title; `to` wins over it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -54,7 +72,7 @@
         "name": "CardAction",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A control placed at the end of a card's header, beside the title.",
+        "description": "A control placed at the end of a card's header, beside the title. In a linked card it is positioned, so a control in it is painted above the link's cover and stays pressable.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -210,6 +228,33 @@
             "description": "Makes the card a region named by its title.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "LinkTarget",
+            "required": false,
+            "default": null,
+            "description": "Makes the card a link to this destination, a path or a route object, drawn in its title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the card a plain link to this address, drawn in its title; `to` wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on the link of a string `to`, not when the press was cancelled before it. Cancel the event and route. It overrides the application's link door for this card. React-only.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -221,7 +266,7 @@
         "name": "CardAction",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A control placed at the end of a card's header, beside the title.",
+        "description": "A control placed at the end of a card's header, beside the title. In a linked card it is positioned, so a control in it is painted above the link's cover and stays pressable.",
         "domTarget": null,
         "props": [],
         "models": [],

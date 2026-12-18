@@ -1,5 +1,6 @@
-import { use, useLayoutEffect, useState, type ComponentProps } from 'react';
+import { use, useLayoutEffect, useState, type ComponentProps, type MouseEvent } from 'react';
 import { cn } from '../../lib/cn';
+import { CARD_LINK, CardLinkContext } from './cardLink';
 import { CardRegionContext } from './cardRegion';
 import { cardTitleVariants, type CardTitleVariants } from './index';
 
@@ -27,6 +28,11 @@ export type CardTitleProps = ComponentProps<'div'> & {
  * generated one when you give none, and the card points `aria-labelledby` at it. A second title
  * in the same card names nothing until the first is removed, and then names it. A real heading
  * level suits a title that names a region.
+ *
+ * IN A LINKED CARD. The title holds the card's link around its words, keeping its own element,
+ * `id` and slot. A second title draws none while the first is mounted, and takes the link when the
+ * first is removed. In a server render and the first client render every title of a linked card
+ * draws it, as no title has claimed yet.
  */
 export function CardTitle({
     size = 'auto',
@@ -36,6 +42,7 @@ export function CardTitle({
     ...rest
 }: CardTitleProps) {
     const region = use(CardRegionContext);
+    const link = use(CardLinkContext);
     const ownId = typeof rest.id === 'string' && rest.id !== '' ? rest.id : undefined;
     const [token] = useState(() => ({}));
     const holds = region?.holder === token;
@@ -50,6 +57,8 @@ export function CardTitle({
         const release = claim(token, ownId ?? regionId);
         return () => release?.();
     }, [claim, regionId, ownId, token, open]);
+    // The card's link, drawn by the title that holds the claim, or by every title before one does.
+    const Link = link && open ? link.as : null;
     return (
         <Tag
             {...rest}
@@ -58,7 +67,20 @@ export function CardTitle({
             data-size={size}
             className={cn(cardTitleVariants({ size }), className)}
         >
-            {children}
+            {Link ? (
+                <Link
+                    {...link!.props}
+                    data-slot="card-link"
+                    className={CARD_LINK}
+                    onClick={(event: MouseEvent<HTMLElement>) => {
+                        link!.follow(event);
+                    }}
+                >
+                    {children}
+                </Link>
+            ) : (
+                children
+            )}
         </Tag>
     );
 }

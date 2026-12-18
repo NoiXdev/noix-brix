@@ -1,7 +1,9 @@
-import { cleanup, render } from '@testing-library/react';
-import { createRef, StrictMode, useId, type ComponentType } from 'react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { createRef, StrictMode, useId, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LinkDoorProvider, type LinkDoor } from '../../linkDoor';
+import { StatTile } from '../stat-tile/StatTile';
 import { Card } from './Card';
 import { CardAction } from './CardAction';
 import { CardContent } from './CardContent';
@@ -9,6 +11,7 @@ import { CardDescription } from './CardDescription';
 import { CardFooter } from './CardFooter';
 import { CardHeader } from './CardHeader';
 import { CardTitle } from './CardTitle';
+import { CARD_LINK, CARD_LINKED } from './cardLink';
 
 afterEach(cleanup);
 
@@ -359,5 +362,259 @@ describe('Card, region', () => {
         );
         const ids = (html: string) => [...html.matchAll(/<i id="([^"]+)"/g)].map((m) => m[1]);
         expect(ids(withCard)).toEqual(ids(without));
+    });
+});
+
+describe('Card, link', () => {
+    // Fails if: a card given neither `to` nor `href` draws anything it did not draw before.
+    it('changes nothing without to or href', () => {
+        const { container } = render(
+            <Card>
+                <CardHeader>
+                    <CardTitle as="h3">Parts on the shelf</CardTitle>
+                    <CardDescription>Tubes, chains and brake pads</CardDescription>
+                    <CardAction>Edit</CardAction>
+                </CardHeader>
+                <CardContent>Forty items</CardContent>
+                <CardFooter>Counted Monday</CardFooter>
+            </Card>,
+        );
+        expect(container.innerHTML).toMatchInlineSnapshot(
+            `"<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col"><div data-slot="card-header" class="gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]"><h3 data-slot="card-title" data-size="auto" class="font-heading leading-snug font-medium text-base group-data-[size=sm]/card:text-sm">Parts on the shelf</h3><div data-slot="card-description" class="text-muted-foreground text-sm">Tubes, chains and brake pads</div><div data-slot="card-action" class="col-start-2 row-span-2 row-start-1 self-start justify-self-end">Edit</div></div><div data-slot="card-content" class="px-4 group-data-[size=sm]/card:px-3">Forty items</div><div data-slot="card-footer" class="bg-muted/50 rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3 flex items-center">Counted Monday</div></div>"`,
+        );
+        expect(container.querySelector('[data-slot="card-link"]')).toBeNull();
+    });
+
+    const tokens = (value: string): string[] => value.split(/\s+/).filter(Boolean);
+    const LINK = '[data-slot="card-link"]';
+    const rootOf = (container: Element) => container.querySelector('[data-slot="card"]')!;
+
+    /** A linked card, under a door when one is given, its title holding the shelf's words. */
+    function linked(
+        props: Record<string, unknown>,
+        options: { door?: LinkDoor; body?: ReactNode } = {},
+    ) {
+        const body = options.body ?? (
+            <CardHeader>
+                <CardTitle as="h3">Parts on the shelf</CardTitle>
+                <CardDescription>Tubes, chains and brake pads</CardDescription>
+            </CardHeader>
+        );
+        const card = <Card {...props}>{body}</Card>;
+        return render(
+            options.door ? <LinkDoorProvider door={options.door}>{card}</LinkDoorProvider> : card,
+        );
+    }
+
+    // Fails if: an href is drawn anywhere but around the title's words, or the link takes a look.
+    it("draws an href as a plain anchor around the title's words", () => {
+        const { container } = linked({ href: '/parts' });
+        const title = container.querySelector('h3')!;
+        const anchors = title.querySelectorAll(LINK);
+        expect(anchors).toHaveLength(1);
+        const anchor = anchors[0]!;
+        expect(anchor.tagName).toBe('A');
+        expect(anchor.getAttribute('href')).toBe('/parts');
+        expect(anchor.textContent).toBe('Parts on the shelf');
+        expect(title.getAttribute('data-slot')).toBe('card-title');
+        expect(tokens(anchor.className)).toEqual(tokens(CARD_LINK));
+    });
+
+    // Fails if: an address core refuses is drawn, or its card still takes the linked look.
+    it("refuses an href core's rule refuses", () => {
+        const { container } = linked({ href: 'javascript:alert(1)' });
+        expect(container.querySelector(LINK)).toBeNull();
+        const root = tokens(rootOf(container).className);
+        for (const token of tokens(CARD_LINKED)) expect(root).not.toContain(token);
+    });
+
+    // Fails if: a string `to` needs a door to be drawn at all.
+    it('draws a string to as an anchor with no door', () => {
+        const { container } = linked({ to: '/jobs' });
+        expect(container.querySelector(LINK)!.getAttribute('href')).toBe('/jobs');
+    });
+
+    // Fails if: a route object nobody can turn into an address draws a dead link or the look.
+    it('draws nothing for a route object no link can be drawn for', () => {
+        const { container } = linked({ to: { name: 'jobs' } });
+        expect(container.querySelector(LINK)).toBeNull();
+        expect(tokens(rootOf(container).className)).not.toContain('relative');
+    });
+
+    // Fails if: the door's component is not used, or loses the link's slot and classes.
+    it("draws to through a door's component", () => {
+        const FakeLink = ({ to, ...rest }: { to: string; [key: string]: unknown }) => (
+            <a data-to={to} {...rest} />
+        );
+        const { container } = linked(
+            { to: '/jobs' },
+            { door: { component: FakeLink, prop: 'to' } },
+        );
+        const anchor = container.querySelector(LINK)!;
+        expect(anchor.getAttribute('data-to')).toBe('/jobs');
+        expect(tokens(anchor.className)).toEqual(tokens(CARD_LINK));
+    });
+
+    // Fails if: a plain press is not routed through the door, or a modified one is.
+    it("routes a plain press through a door's navigate, and leaves a modified one", () => {
+        const navigate = vi.fn();
+        const { container } = linked({ to: '/jobs' }, { door: { navigate } });
+        const anchor = container.querySelector(LINK)!;
+        const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        fireEvent(anchor, plain);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs');
+        expect(plain.defaultPrevented).toBe(true);
+        fireEvent.click(anchor, { button: 0, ctrlKey: true });
+        expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: `href` wins over `to` when both are given.
+    it('prefers to over href', () => {
+        const { container } = linked({ to: '/jobs', href: '/parts' });
+        expect(container.querySelector(LINK)!.getAttribute('href')).toBe('/jobs');
+    });
+
+    // Fails if: the linked card's hover ground drifts from the interactive stat tile's.
+    it("takes the stat tile's hover ground and focus ring on a linked root", () => {
+        const { container } = linked({ href: '/parts' });
+        const root = tokens(rootOf(container).className);
+        for (const token of tokens(CARD_LINKED)) expect(root).toContain(token);
+        const tile = render(<StatTile label="Open jobs" value={23} to="/jobs" />);
+        const tileRoot = tile.container.querySelector('[data-slot="stat-tile"]')!;
+        const hover = (classes: string[]) => classes.filter((token) => token.startsWith('hover:'));
+        expect(hover(root)).toEqual(hover(tokens(tileRoot.className)));
+        expect(hover(root)).toHaveLength(1);
+    });
+
+    // Fails if: the action is not lifted above the link's cover, or is lifted on a plain card.
+    it('lifts the action above the cover only in a linked card', () => {
+        const body = (
+            <CardHeader>
+                <CardTitle>Parts</CardTitle>
+                <CardAction>Edit</CardAction>
+            </CardHeader>
+        );
+        const action = (container: Element) =>
+            tokens(container.querySelector('[data-slot="card-action"]')!.className);
+        expect(action(linked({ href: '/parts' }, { body }).container)).toContain('relative');
+        cleanup();
+        expect(action(linked({}, { body }).container)).not.toContain('relative');
+    });
+
+    // Fails if: a second title draws a second link once the first has claimed.
+    it('draws the link in the first of two titles only, once mounted', () => {
+        const { container } = linked(
+            { href: '/parts' },
+            {
+                body: (
+                    <>
+                        <CardTitle>First</CardTitle>
+                        <CardTitle>Second</CardTitle>
+                    </>
+                ),
+            },
+        );
+        const anchors = container.querySelectorAll(LINK);
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0]!.textContent).toBe('First');
+    });
+
+    // Fails if: a card whose first title leaves is left with no link.
+    it('hands the link to the remaining title when the first is removed', () => {
+        const body = (first: boolean) => (
+            <Card href="/parts">
+                {first ? <CardTitle>First</CardTitle> : null}
+                <CardTitle>Second</CardTitle>
+            </Card>
+        );
+        const { container, rerender } = render(body(true));
+        rerender(body(false));
+        const anchors = container.querySelectorAll(LINK);
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0]!.textContent).toBe('Second');
+    });
+
+    // Fails if: an unlinked card inside a linked one takes the outer card's link.
+    it("keeps the link out of a nested card's title", () => {
+        const { container } = linked(
+            { href: '/parts' },
+            {
+                body: (
+                    <>
+                        <CardTitle>Outer</CardTitle>
+                        <Card>
+                            <CardTitle>Inner</CardTitle>
+                        </Card>
+                    </>
+                ),
+            },
+        );
+        const inner = container.querySelectorAll('[data-slot="card"]')[1]!;
+        expect(inner.querySelector(LINK)).toBeNull();
+        expect(container.querySelectorAll(LINK)).toHaveLength(1);
+    });
+
+    // Fails if: the title that names the region is not the one that holds the link.
+    it('names a region by the title that holds the link', () => {
+        const { container } = linked({ region: true, href: '/parts' });
+        const named = document.getElementById(rootOf(container).getAttribute('aria-labelledby')!);
+        expect(named).not.toBeNull();
+        expect(named!.querySelector(LINK)).not.toBeNull();
+    });
+
+    // Fails if: the link is missing from the markup a server would send.
+    it('draws the link in a server render', () => {
+        const html = renderToString(
+            <Card href="/parts">
+                <CardTitle>Parts on the shelf</CardTitle>
+            </Card>,
+        );
+        expect(html).toContain('data-slot="card-link"');
+        expect(html).toContain('href="/parts"');
+    });
+
+    // Fails if: `onNavigate` misses a plain press, takes a modified one, or loses to the door.
+    it('hands a plain press on a string to to onNavigate', () => {
+        const onNavigate = vi.fn();
+        const navigate = vi.fn();
+        const { container } = linked({ to: '/jobs', onNavigate }, { door: { navigate } });
+        const anchor = container.querySelector(LINK)!;
+        fireEvent.click(anchor, { button: 0 });
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/jobs');
+        expect(onNavigate.mock.calls[0]![1]).toHaveProperty('type', 'click');
+        fireEvent.click(anchor, { button: 0, metaKey: true });
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
+    // Fails if: an href is ever handed to `onNavigate`.
+    it('never hands an href to onNavigate', () => {
+        const onNavigate = vi.fn();
+        const { container } = linked({ href: '/parts', onNavigate });
+        fireEvent.click(container.querySelector(LINK)!, { button: 0 });
+        expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    // Fails if: `onNavigate` lands on the root div as an unknown attribute.
+    it('keeps onNavigate off the root', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const { container } = linked({ to: '/jobs', onNavigate: () => undefined });
+        expect(rootOf(container).hasAttribute('onnavigate')).toBe(false);
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
+    });
+
+    // Fails if: a consumer's click on the card runs before the link has acted.
+    it("runs a consumer's onClick on the card after the link has acted", () => {
+        const order: string[] = [];
+        const { container } = linked({
+            to: '/jobs',
+            onNavigate: () => order.push('navigate'),
+            onClick: () => order.push('click'),
+        });
+        fireEvent.click(container.querySelector(LINK)!, { button: 0 });
+        expect(order).toEqual(['navigate', 'click']);
     });
 });

@@ -141,6 +141,7 @@ import BlockingScreen from './components/blocking-screen/BlockingScreen.vue';
 import BuildStamp from './components/build-stamp/BuildStamp.vue';
 import Button from './components/button/Button.vue';
 import Card from './components/card/Card.vue';
+import CardTitle from './components/card/CardTitle.vue';
 import Box from './components/containers/Box.vue';
 import Section from './components/containers/Section.vue';
 import FilePreview from './components/file-preview/FilePreview.vue';
@@ -1725,6 +1726,16 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'card',
+        part: "the title's link given a link door with navigate",
+        mount: () =>
+            h(DoorHost, null, () =>
+                h(Card, { to: '/jobs', ...on('click') }, () => h(CardTitle, () => 'Jobs')),
+            ),
+        acting: (root) => $(root, '[data-slot="card-link"]'),
+        event: 'click',
+    },
+    {
         family: 'timer-chip',
         part: 'the stop button',
         mount: () =>
@@ -2090,6 +2101,7 @@ const ANCESTOR: Record<string, string> = {
     breadcrumbs:
         "The more button acts, a press on it runs the trigger's own first; a consumer listener lands on the nav around the list.",
     callout: 'The dismiss control acts; a consumer listener lands on the callout around it.',
+    card: "The title's link acts; a consumer listener lands on the card around it.",
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
@@ -2192,7 +2204,6 @@ const NO_OWN_HANDLER: Record<string, string> = {
     button: 'A bare primitive element: no listener of its own, unless it is busy or disabled with a reason (GUARD_FIRST).',
     'calendar-view':
         "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
-    card: 'A bare div: no listener of its own, in the card or its parts.',
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
@@ -2379,7 +2390,6 @@ describe('where a part has no own handler', () => {
         },
         'build-stamp': { stamp: () => h(BuildStamp, onAll(NO_OWN_EVENTS)) },
         button: { button: () => h(Button, onAll(NO_OWN_EVENTS), () => 'x') },
-        card: { card: () => h(Card, onAll(NO_OWN_EVENTS), () => 'x') },
         'description-list': {
             list: () =>
                 h(DescriptionList, {
@@ -2803,6 +2813,7 @@ describe('the families', () => {
             'board',
             'breadcrumbs',
             'callout',
+            'card',
             'change-diff',
             'chart',
             'chip',
@@ -2873,7 +2884,6 @@ describe('the families', () => {
             'build-stamp',
             'button',
             'calendar-view',
-            'card',
             'containers',
             'description-list',
             'detail-layout',

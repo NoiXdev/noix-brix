@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref, useId } from 'vue';
+import type { VNode } from 'vue';
+import { provideLinkDoor, type LinkDoor } from '../../linkDoor';
+import StatTile from '../stat-tile/StatTile.vue';
 import Card from './Card.vue';
 import CardAction from './CardAction.vue';
 import CardContent from './CardContent.vue';
@@ -8,6 +11,7 @@ import CardDescription from './CardDescription.vue';
 import CardFooter from './CardFooter.vue';
 import CardHeader from './CardHeader.vue';
 import CardTitle from './CardTitle.vue';
+import { CARD_LINK, CARD_LINKED } from './cardLink';
 
 describe('Card', () => {
     it('composes header, title, description, action, content, and footer', () => {
@@ -333,5 +337,248 @@ describe('Card, region', () => {
             return ids;
         };
         expect(await probeIds(true)).toEqual(await probeIds(false));
+    });
+});
+
+describe('Card, link', () => {
+    // Fails if: a card given neither `to` nor `href` draws anything it did not draw before.
+    it('changes nothing without to or href', async () => {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, () => [
+                        h(CardHeader, () => [
+                            h(CardTitle, { as: 'h3' }, () => 'Parts on the shelf'),
+                            h(CardDescription, () => 'Tubes, chains and brake pads'),
+                            h(CardAction, () => 'Edit'),
+                        ]),
+                        h(CardContent, () => 'Forty items'),
+                        h(CardFooter, () => 'Counted Monday'),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        expect(wrapper.html()).toMatchInlineSnapshot(`
+          "<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col">
+            <div data-slot="card-header" class="gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]">
+              <h3 data-slot="card-title" data-size="auto" class="font-heading leading-snug font-medium text-base group-data-[size=sm]/card:text-sm">Parts on the shelf</h3>
+              <div data-slot="card-description" class="text-muted-foreground text-sm">Tubes, chains and brake pads</div>
+              <div data-slot="card-action" class="col-start-2 row-span-2 row-start-1 self-start justify-self-end">Edit</div>
+            </div>
+            <div data-slot="card-content" class="px-4 group-data-[size=sm]/card:px-3">Forty items</div>
+            <div data-slot="card-footer" class="bg-muted/50 rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3 flex items-center">Counted Monday</div>
+          </div>"
+        `);
+        expect(wrapper.find('[data-slot="card-link"]').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    const tokens = (value: string): string[] => value.split(/\s+/).filter(Boolean);
+    const LINK = '[data-slot="card-link"]';
+
+    /** A linked card under an optional door, its title holding `text`. */
+    async function linked(
+        props: Record<string, unknown>,
+        options: { door?: LinkDoor; body?: () => VNode[] } = {},
+    ) {
+        const body =
+            options.body ??
+            (() => [
+                h(CardHeader, () => [
+                    h(CardTitle, { as: 'h3' }, () => 'Parts on the shelf'),
+                    h(CardDescription, () => 'Tubes, chains and brake pads'),
+                ]),
+            ]);
+        const wrapper = mount(
+            defineComponent({
+                setup() {
+                    if (options.door) provideLinkDoor(options.door);
+                    return () => h(Card, props, body);
+                },
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        return wrapper;
+    }
+
+    // Fails if: an href is drawn anywhere but around the title's words, or the link takes a look.
+    it("draws an href as a plain anchor around the title's words", async () => {
+        const wrapper = await linked({ href: '/parts' });
+        const title = wrapper.get('h3');
+        const anchors = title.findAll(LINK);
+        expect(anchors).toHaveLength(1);
+        const anchor = anchors[0]!.element as HTMLAnchorElement;
+        expect(anchor.tagName).toBe('A');
+        expect(anchor.getAttribute('href')).toBe('/parts');
+        expect(anchor.textContent).toBe('Parts on the shelf');
+        expect(title.attributes('data-slot')).toBe('card-title');
+        expect(tokens(anchor.className)).toEqual(tokens(CARD_LINK));
+        wrapper.unmount();
+    });
+
+    // Fails if: an address core refuses is drawn, or its card still takes the linked look.
+    it("refuses an href core's rule refuses", async () => {
+        const wrapper = await linked({ href: 'javascript:alert(1)' });
+        expect(wrapper.find(LINK).exists()).toBe(false);
+        const root = tokens(wrapper.element.className);
+        for (const token of tokens(CARD_LINKED)) expect(root).not.toContain(token);
+        wrapper.unmount();
+    });
+
+    // Fails if: a string `to` needs a door or a router to be drawn at all.
+    it('draws a string to as an anchor with no door and no router', async () => {
+        const wrapper = await linked({ to: '/jobs' });
+        expect(wrapper.get(LINK).attributes('href')).toBe('/jobs');
+        wrapper.unmount();
+    });
+
+    // Fails if: a route object nobody can turn into an address draws a dead link or the look.
+    it('draws nothing for a route object no link can be drawn for', async () => {
+        const wrapper = await linked({ to: { name: 'jobs' } });
+        expect(wrapper.find(LINK).exists()).toBe(false);
+        expect(tokens(wrapper.element.className)).not.toContain('relative');
+        wrapper.unmount();
+    });
+
+    // Fails if: the door's component is not used, or loses the link's slot and classes.
+    it("draws to through a door's component", async () => {
+        const FakeLink = defineComponent({
+            props: { to: { type: String, default: '' } },
+            setup:
+                (props, { slots }) =>
+                () =>
+                    h('a', { 'data-to': props.to }, slots.default?.()),
+        });
+        const wrapper = await linked(
+            { to: '/jobs' },
+            { door: { component: FakeLink, prop: 'to' } },
+        );
+        const anchor = wrapper.get(LINK);
+        expect(anchor.attributes('data-to')).toBe('/jobs');
+        expect(tokens(anchor.classes().join(' '))).toEqual(tokens(CARD_LINK));
+        wrapper.unmount();
+    });
+
+    // Fails if: a plain press is not routed through the door, or a modified one is.
+    it("routes a plain press through a door's navigate, and leaves a modified one", async () => {
+        const navigate = vi.fn();
+        const wrapper = await linked({ to: '/jobs' }, { door: { navigate } });
+        const anchor = wrapper.get(LINK).element;
+        const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        anchor.dispatchEvent(plain);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs');
+        expect(plain.defaultPrevented).toBe(true);
+        const modified = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            ctrlKey: true,
+        });
+        anchor.dispatchEvent(modified);
+        expect(navigate).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    // Fails if: `href` wins over `to` when both are given.
+    it('prefers to over href', async () => {
+        const wrapper = await linked({ to: '/jobs', href: '/parts' });
+        expect(wrapper.get(LINK).attributes('href')).toBe('/jobs');
+        wrapper.unmount();
+    });
+
+    // Fails if: the linked card's hover ground drifts from the interactive stat tile's.
+    it("takes the stat tile's hover ground and focus ring on a linked root", async () => {
+        const wrapper = await linked({ href: '/parts' });
+        const root = tokens(wrapper.element.className);
+        for (const token of tokens(CARD_LINKED)) expect(root).toContain(token);
+        const tile = mount(StatTile, {
+            attachTo: document.body,
+            props: { label: 'Open jobs', value: 23, to: '/jobs' },
+        });
+        const hover = (classes: string[]) => classes.filter((token) => token.startsWith('hover:'));
+        expect(hover(root)).toEqual(hover(tokens(tile.element.className)));
+        expect(hover(root)).toHaveLength(1);
+        tile.unmount();
+        wrapper.unmount();
+    });
+
+    // Fails if: the action is not lifted above the link's cover, or is lifted on a plain card.
+    it('lifts the action above the cover only in a linked card', async () => {
+        const body = () => [
+            h(CardHeader, () => [h(CardTitle, () => 'Parts'), h(CardAction, () => 'Edit')]),
+        ];
+        const withLink = await linked({ href: '/parts' }, { body });
+        expect(withLink.get('[data-slot="card-action"]').classes()).toContain('relative');
+        withLink.unmount();
+        const without = await linked({}, { body });
+        expect(without.get('[data-slot="card-action"]').classes()).not.toContain('relative');
+        without.unmount();
+    });
+
+    // Fails if: a second title draws a second link once the first has claimed.
+    it('draws the link in the first of two titles only, once mounted', async () => {
+        const wrapper = await linked(
+            { href: '/parts' },
+            { body: () => [h(CardTitle, () => 'First'), h(CardTitle, () => 'Second')] },
+        );
+        await nextTick();
+        const anchors = wrapper.findAll(LINK);
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0]!.text()).toBe('First');
+        wrapper.unmount();
+    });
+
+    // Fails if: a card whose first title leaves is left with no link.
+    it('hands the link to the remaining title when the first is removed', async () => {
+        const first = ref(true);
+        const wrapper = await linked(
+            { href: '/parts' },
+            {
+                body: () =>
+                    [
+                        first.value ? h(CardTitle, () => 'First') : null,
+                        h(CardTitle, () => 'Second'),
+                    ] as VNode[],
+            },
+        );
+        await nextTick();
+        first.value = false;
+        await nextTick();
+        await nextTick();
+        const anchors = wrapper.findAll(LINK);
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0]!.text()).toBe('Second');
+        wrapper.unmount();
+    });
+
+    // Fails if: an unlinked card inside a linked one takes the outer card's link.
+    it("keeps the link out of a nested card's title", async () => {
+        const wrapper = await linked(
+            { href: '/parts' },
+            {
+                body: () => [
+                    h(CardTitle, () => 'Outer'),
+                    h(Card, () => [h(CardTitle, () => 'Inner')]),
+                ],
+            },
+        );
+        await nextTick();
+        const inner = wrapper.findAll('[data-slot="card"]')[1]!;
+        expect(inner.find(LINK).exists()).toBe(false);
+        expect(wrapper.findAll(LINK)).toHaveLength(1);
+        wrapper.unmount();
+    });
+
+    // Fails if: the title that names the region is not the one that holds the link.
+    it('names a region by the title that holds the link', async () => {
+        const wrapper = await linked({ region: true, href: '/parts' });
+        await nextTick();
+        const named = document.getElementById(wrapper.attributes('aria-labelledby')!);
+        expect(named).not.toBeNull();
+        expect(named!.querySelector(LINK)).not.toBeNull();
+        wrapper.unmount();
     });
 });

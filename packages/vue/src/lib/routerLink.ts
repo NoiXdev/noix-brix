@@ -111,6 +111,16 @@ export function useLinkDoor(): (
     };
 }
 
+/**
+ * A plain anchor to `href`, drawn without the door and never routed: for an address that is data
+ * and has already passed core's `safeHref`.
+ *
+ * Private to the package: it is in no barrel and no `exports` entry.
+ */
+export function plainAnchor(href: string): DrawnLink {
+    return { is: 'a', bind: { href }, on: {}, router: false };
+}
+
 /** What a link needs beside its destination: another browsing context, or a file to save. */
 export type AnchorOptions = LinkAnchorOptions;
 

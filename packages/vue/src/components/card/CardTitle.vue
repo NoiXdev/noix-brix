@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import type { CardTitleVariants } from '.';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { cardTitleVariants } from '.';
+import { CARD_LINK, cardLinkKey } from './cardLink';
 import { cardRegionKey } from './cardRegion';
 
 /**
@@ -14,6 +15,11 @@ import { cardRegionKey } from './cardRegion';
  * generated one when you give none, and the card points `aria-labelledby` at it. A second title
  * in the same card names nothing until the first is removed, and then names it. A real heading
  * level suits a title that names a region.
+ *
+ * IN A LINKED CARD. The title holds the card's link around its words, keeping its own element,
+ * `id` and slot. A second title draws none while the first is mounted, and takes the link when the
+ * first is removed. In a server render and the first client render every title of a linked card
+ * draws it, as no title has claimed yet.
  *
  * @slot default - - The title text.
  */
@@ -42,6 +48,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const region = inject(cardRegionKey, null);
+const link = inject(cardLinkKey, null);
 /** The consumer's own id, if any. */
 const ownId = (): string | undefined =>
     typeof attrs.id === 'string' && attrs.id !== '' ? attrs.id : undefined;
@@ -79,6 +86,10 @@ onBeforeUnmount(() => {
     release?.();
     release = null;
 });
+/** The card's link when this title draws it: it holds the card's claim, or nobody does yet. */
+const drawn = computed(() =>
+    link?.value && (holds.value || region?.claimed.value === null) ? link.value : null,
+);
 </script>
 
 <template>
@@ -89,6 +100,14 @@ onBeforeUnmount(() => {
         :data-size="props.size"
         :class="cn(cardTitleVariants({ size: props.size }), props.class)"
     >
-        <slot />
+        <component
+            :is="drawn.is"
+            v-if="drawn"
+            v-bind="{ ...drawn.bind, ...drawn.on }"
+            data-slot="card-link"
+            :class="CARD_LINK"
+            ><slot
+        /></component>
+        <slot v-else />
     </component>
 </template>
