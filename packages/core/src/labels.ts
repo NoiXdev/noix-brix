@@ -60,6 +60,7 @@ import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
+import { METER_LABELS } from './labels/meter';
 import { SELECT_LABELS } from './labels/select';
 import { SESSION_LABELS } from './labels/session';
 import { SORTABLE_LIST_LABELS } from './labels/sortable-list';
@@ -294,6 +295,10 @@ export interface UiLabels {
     stackedBarChartTotal: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
     segmentedBarPart: string;
+    /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
+    meterValueText: string;
+    /** The word on a meter list's leading option, read in that option's name as well. */
+    meterLeading: string;
     /** The calendar view's Today button, and the badge on today's agenda heading. */
     calendarViewTodayLabel: string;
     /** Read in a day's name on today, between the date and the count, in the calendar view and the month navigator. */
@@ -1560,6 +1565,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHART_LABELS,
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
+    ...METER_LABELS,
     ...STAT_TILE_LABELS,
     ...TIMER_CHIP_LABELS,
     ...TIMELINE_LABELS,

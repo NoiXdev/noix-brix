@@ -2939,6 +2939,13 @@
             "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
           },
           {
+            "name": "METER_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<{ meterValueText: string; meterLeading: string; }>",
+            "value": null,
+            "description": "The labels the meter family reads, with their English defaults."
+          },
+          {
             "name": "MONEY_FIELD_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ moneyFieldNegative: string; moneyFieldAtMost: string; moneyFieldAtLeast: string; moneyFieldUnreadable: string; }>",
@@ -3265,6 +3272,7 @@
           "ImageUploadUiLabels",
           "JsonViewerLabels",
           "LogViewerLabels",
+          "MeterLabels",
           "MoneyFieldLabels",
           "MonthNavigatorLabels",
           "MorphSelectLabels",
@@ -4622,6 +4630,36 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "meter",
+        "title": "Meter",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "leadingIndexes",
+            "kind": "function",
+            "signature": "(values: readonly number[]) => number[]",
+            "value": null,
+            "description": "The indexes of every value equal to the highest, when that is above 0; else none."
+          },
+          {
+            "name": "meterShares",
+            "kind": "function",
+            "signature": "(values: readonly number[], outOf?: number) => (number | null)[]",
+            "value": null,
+            "description": "The shares of a meter or of a meter list's options, in tenths of a percent. Without `outOf`, the shares of the sum (`segmentShares`: they add up to exactly 1 000). With `outOf`, each value over `outOf` on its own, rounded to a tenth, a value above 0 never under 1; `null` for every value when `outOf` is not a finite number above 0. A negative or non-finite value counts as 0."
+          },
+          {
+            "name": "readMeter",
+            "kind": "function",
+            "signature": "(input: MeterReadingInput) => MeterReading",
+            "value": null,
+            "description": "One bar's numbers and words, so both packages draw and name it alike."
+          }
+        ],
+        "types": ["MeterReading", "MeterReadingInput"]
       },
       {
         "id": "timeline",

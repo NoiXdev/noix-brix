@@ -262,6 +262,14 @@ describe('package exports', () => {
         expect(typeof barrel.formatShare).toBe('function');
     });
 
+    it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.METER_LABELS).sort()).toEqual(['meterLeading', 'meterValueText']);
+    });
+
     it('offers the calendar grid maths from the barrel', async () => {
         const barrel = await import('./index');
         for (const name of [
