@@ -98,9 +98,9 @@ describe('Meter', () => {
         }
     });
 
-    it('with a maximum of 0 or below writes the value only', () => {
+    it('with a maximum of 0 or below writes the value only, on a range of 0 to 1', () => {
         const root = draw({ value: 5, max: 0 });
-        expect(track(root).getAttribute('aria-valuemax')).toBe('0');
+        expect(track(root).getAttribute('aria-valuemax')).toBe('1');
         expect(track(root).getAttribute('aria-valuenow')).toBe('0');
         expect(valueText(root)).toBe('5');
         const readout = slot(root, 'meter-readout')!;
@@ -212,5 +212,12 @@ describe('Meter', () => {
         cleanup();
         const runtime = new Intl.NumberFormat().format(1234.5);
         expect(valueText(under('en_US'))?.startsWith(runtime)).toBe(true);
+    });
+
+    it('names the track by its label even when a caller gives aria-labelledby', () => {
+        const root = draw({ 'aria-labelledby': 'elsewhere' });
+        const label = slot(root, 'meter-label')!;
+        expect(track(root).getAttribute('aria-labelledby')).toBe(label.getAttribute('id'));
+        expect(slot(root, 'meter')!.getAttribute('aria-labelledby')).toBeNull();
     });
 });

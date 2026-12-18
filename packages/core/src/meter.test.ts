@@ -50,6 +50,7 @@ describe('readMeter', () => {
             value: 14,
             max: 40,
             now: 14,
+            rangeMax: 40,
             width: 35,
             drawn: true,
             valueText: '14',
@@ -86,6 +87,7 @@ describe('readMeter', () => {
             value: 5,
             max: 0,
             now: 0,
+            rangeMax: 1,
             width: 0,
             drawn: false,
             valueText: '5',
@@ -104,6 +106,32 @@ describe('readMeter', () => {
         expect(formatted.valueText).toBe('14 of 40');
         const unit = readMeter({ value: 3.2, max: 5, share: 640, unit: 'GB', locale: 'en' });
         expect(unit.valueText).toBe('3.2\u00a0GB');
+    });
+
+    it('readMeter makes one value format per locale and still follows the locale', () => {
+        const Real = Intl.NumberFormat;
+        let made = 0;
+        class Counting extends Real {
+            constructor(...args: ConstructorParameters<typeof Real>) {
+                super(...args);
+                made += 1;
+            }
+        }
+        Intl.NumberFormat = Counting as typeof Intl.NumberFormat;
+        try {
+            for (let at = 0; at < 5; at += 1) {
+                readMeter({ value: at, max: 10, share: null, locale: 'fr-CA' });
+            }
+            expect(made).toBe(1);
+        } finally {
+            Intl.NumberFormat = Real;
+        }
+        expect(readMeter({ value: 1234.5, max: 1, share: null, locale: 'de' }).valueText).toBe(
+            '1.234,5',
+        );
+        expect(readMeter({ value: 1234.5, max: 1, share: null, locale: 'en' }).valueText).toBe(
+            '1,234.5',
+        );
     });
 
     it('readMeter reads a negative or non-finite value as 0', () => {

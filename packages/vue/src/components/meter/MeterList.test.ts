@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
+import { provideUiLabels } from '../../labels';
 import { provideUiLanguage } from '../../language';
 import MeterList from './MeterList.vue';
 import {
@@ -129,6 +130,11 @@ describe('MeterList', () => {
         expect(all(wrapper, 'meter-leading')).toHaveLength(0);
         expect(valueTexts(wrapper)).toEqual(['0, 0%', '0, 0%', '0, 0%']);
         expect(all(wrapper, 'meter-fill')).toHaveLength(0);
+        for (const track of tracks(wrapper)) {
+            expect(track.attributes('aria-valuemin')).toBe('0');
+            expect(track.attributes('aria-valuemax')).toBe('1');
+            expect(track.attributes('aria-valuenow')).toBe('0');
+        }
     });
 
     it('marks nothing without markLeading', () => {
@@ -280,5 +286,68 @@ describe('MeterList', () => {
                 .attributes('aria-valuetext')
                 ?.startsWith(new Intl.NumberFormat('de').format(1234)),
         ).toBe(true);
+    });
+
+    it("an item's unknown tone or role is ignored, and the list's fill stands", () => {
+        const items = [
+            { ...survey[0]!, tone: 'teal' as never },
+            { ...survey[1]!, role: 'red' },
+        ];
+        for (const fill of all(draw({ items, tone: 'success' }), 'meter-fill')) {
+            expect(fill.classes()).toContain('bg-success');
+            expect(fill.classes()).not.toContain('bg-primary');
+        }
+        for (const fill of all(draw({ items, role: '--series-2' }), 'meter-fill')) {
+            expect(fill.attributes('style')).toContain('background-color: var(--series-2)');
+            expect(fill.classes()).not.toContain('bg-primary');
+        }
+    });
+
+    it('an inline row with readout share and no share written writes the value', () => {
+        const wrapper = draw({ items: services, outOf: 0, layout: 'inline', readout: 'share' });
+        expect(all(wrapper, 'meter-value').map((cell) => cell.text())).toEqual([
+            '52',
+            '38',
+            '17',
+            '6',
+        ]);
+        for (const cell of all(wrapper, 'meter-share')) expect(cell.text()).toBe('');
+    });
+
+    it('reads the leading word from the label overrides', () => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({ meterLeading: 'Most picked' });
+                return () => h(MeterList, { items: evenings, markLeading: true, locale: 'en' });
+            },
+        });
+        const marks = mount(Host).findAll('[data-slot="meter-leading"]');
+        expect(marks.map((mark) => mark.text())).toEqual(['Most picked', 'Most picked']);
+    });
+
+    it('names the list by its label even when a caller gives aria-labelledby', () => {
+        const wrapper = draw({}, { 'aria-labelledby': 'elsewhere' });
+        const name = one(wrapper, 'meter-list-head').find('span');
+        expect(one(wrapper, 'meter-list-items').attributes('aria-labelledby')).toBe(
+            name.attributes('id'),
+        );
+        expect(one(wrapper, 'meter-list').attributes('aria-labelledby')).toBeUndefined();
+    });
+
+    it('takes an attribute that arrives after mounting, when it mounted with none', async () => {
+        const extra = ref<Record<string, string>>({});
+        const Host = defineComponent({
+            setup() {
+                return () => h(MeterList, { items: survey, locale: 'en', ...extra.value });
+            },
+        });
+        const wrapper = mount(Host);
+        extra.value = { 'data-x': 'y', 'aria-label': 'Saturday opening hours' };
+        await nextTick();
+        expect(wrapper.get('[data-slot="meter-list"]').attributes('data-x')).toBe('y');
+        expect(wrapper.get('[data-slot="meter-list"]').attributes('aria-label')).toBeUndefined();
+        expect(wrapper.get('[data-slot="meter-list-items"]').attributes('aria-label')).toBe(
+            'Saturday opening hours',
+        );
     });
 });

@@ -54,6 +54,11 @@ export interface MeterReading {
     max: number;
     /** `aria-valuenow`: the value clamped to 0..max. */
     now: number;
+    /**
+     * `aria-valuemax`: the maximum, or 1 when it is 0, so the range a reader is given is never
+     * empty (`now` is then 0).
+     */
+    rangeMax: number;
     /** The fill's width in percent, 0 to 100: the share, capped. */
     width: number;
     /** Whether a fill is drawn: a value above 0 with a width above 0. */
@@ -64,19 +69,31 @@ export interface MeterReading {
     shareText: string | null;
 }
 
+const valueFormats = new Map<string, Intl.NumberFormat>();
+
+/** The value's number format in `locale`, made once per locale as `formatShare` makes its own. */
+function valueFormat(locale?: string): Intl.NumberFormat {
+    const key = locale ?? '';
+    let format = valueFormats.get(key);
+    if (format === undefined) {
+        format = createNumberFormat(locale);
+        valueFormats.set(key, format);
+    }
+    return format;
+}
+
 /** One bar's numbers and words, so both packages draw and name it alike. */
 export function readMeter(input: MeterReadingInput): MeterReading {
     const value = counted(input.value);
     const max = counted(input.max);
     const share = input.share;
     const width = share === null ? 0 : Math.min(Math.max(share, 0), 1000) / 10;
-    const written = input.format
-        ? input.format(value)
-        : createNumberFormat(input.locale).format(value);
+    const written = input.format ? input.format(value) : valueFormat(input.locale).format(value);
     return {
         value,
         max,
         now: Math.min(value, max),
+        rangeMax: max > 0 ? max : 1,
         width,
         drawn: value > 0 && width > 0,
         valueText: input.unit ? `${written}\u00a0${input.unit}` : written,

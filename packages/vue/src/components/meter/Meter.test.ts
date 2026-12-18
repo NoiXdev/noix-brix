@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { provideUiLabels } from '../../labels';
 import { provideUiLanguage } from '../../language';
@@ -99,9 +99,9 @@ describe('Meter', () => {
         }
     });
 
-    it('with a maximum of 0 or below writes the value only', () => {
+    it('with a maximum of 0 or below writes the value only, on a range of 0 to 1', () => {
         const wrapper = draw({ value: 5, max: 0 });
-        expect(track(wrapper).attributes('aria-valuemax')).toBe('0');
+        expect(track(wrapper).attributes('aria-valuemax')).toBe('1');
         expect(track(wrapper).attributes('aria-valuenow')).toBe('0');
         expect(valueText(wrapper)).toBe('5');
         const readout = slot(wrapper, 'meter-readout');
@@ -217,5 +217,31 @@ describe('Meter', () => {
         const runtime = new Intl.NumberFormat().format(1234.5);
         const malformed = mount(Host('en_US')).get('[data-slot="meter-track"]');
         expect(malformed.attributes('aria-valuetext')?.startsWith(runtime)).toBe(true);
+    });
+
+    it('names the track by its label even when a caller gives aria-labelledby', () => {
+        const wrapper = draw({}, { 'aria-labelledby': 'elsewhere' });
+        const label = slot(wrapper, 'meter-label');
+        expect(track(wrapper).attributes('aria-labelledby')).toBe(label.attributes('id'));
+        expect(slot(wrapper, 'meter').attributes('aria-labelledby')).toBeUndefined();
+    });
+
+    it('takes an attribute that arrives after mounting, when it mounted with none', async () => {
+        const extra = ref<Record<string, string>>({});
+        const Host = defineComponent({
+            setup() {
+                return () => h(Meter, { value: 14, max: 40, label: 'Tubes', ...extra.value });
+            },
+        });
+        const wrapper = mount(Host);
+        expect(wrapper.get('[data-slot="meter"]').attributes('data-x')).toBeUndefined();
+        extra.value = { 'data-x': 'y', 'aria-label': 'Tubes on the shelf' };
+        await nextTick();
+        const root = wrapper.get('[data-slot="meter"]');
+        expect(root.attributes('data-x')).toBe('y');
+        expect(root.attributes('aria-label')).toBeUndefined();
+        expect(wrapper.get('[data-slot="meter-track"]').attributes('aria-label')).toBe(
+            'Tubes on the shelf',
+        );
     });
 });

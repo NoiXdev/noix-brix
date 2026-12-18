@@ -9,7 +9,7 @@ import { useId, type ComponentPropsWithRef } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
-import type { StateTone } from '../badge';
+import { stateToneDotClasses, type StateTone } from '../badge';
 import {
     METER_BAR_FILL,
     METER_BAR_HEAD,
@@ -75,6 +75,10 @@ const ROLE = /^--[\w-]+$/;
 const validRole = (role: string | undefined): string | null =>
     role !== undefined && ROLE.test(role) ? role : null;
 
+/** An item's tone when it is one of the five names; anything else is ignored, as a bad role is. */
+const validTone = (tone: StateTone | undefined): StateTone | undefined =>
+    typeof tone === 'string' && Object.hasOwn(stateToneDotClasses, tone) ? tone : undefined;
+
 /**
  * A meter list: the meter's bar option by option, for results counted per option (answers to a
  * question, votes, a count per kind), drawn in the order given.
@@ -93,11 +97,15 @@ const validRole = (role: string | undefined): string | null =>
  * word `meterLeading`, which is in that option's name as well. One fill for the list (`tone`, or a
  * custom property `role`, which wins), or an item's own `tone` or `role`, which wins over the
  * list's; `--primary` by default. A role the caller names is theirs to measure against the
- * `--muted` track: `--series-1` reads under 3:1 there in dark and `--series-5` in every light mode
- * (the meter's docblock gives the figures).
+ * `--muted` track: `--series-1` reads under 3:1 there in graphite dark and noix dark and
+ * `--series-5` in every light mode (the meter's docblock gives the figures). An item's `tone` or
+ * `role` that is not a state tone or a custom property's name is ignored, and the list's fill
+ * stands. A tone's meaning is carried by its colour alone, so the caller says it in words.
  *
  * The list is a `ul` with `role="list"`, named by `label`, or by a caller's `aria-label` or
- * `aria-labelledby`, which name the list rather than the root; the root takes no ARIA role. Each
+ * `aria-labelledby`, which name the list rather than the root; the root takes no ARIA role. A
+ * `label` wins over a caller's `aria-labelledby`; with none of the three the list has no name.
+ * With nothing counted (and with an `outOf` of 0 or below) each track's `aria-valuemax` is 1. Each
  * item's track is `role="meter"`, named by its label (and the badge's word), with the value and the
  * share as its value text whatever `readout` shows; the visible numbers are hidden from assistive
  * technology. Nothing takes focus and nothing moves. `className` and every other attribute land on
@@ -144,7 +152,8 @@ export function MeterList({
             locale: language,
         });
         const itemRole = validRole(item.role);
-        const fillRole = itemRole ?? (item.tone !== undefined ? null : listRole);
+        const itemTone = validTone(item.tone);
+        const fillRole = itemRole ?? (itemTone !== undefined ? null : listRole);
         const labelId = `${baseId}-label-${index}`;
         const leadId = `${baseId}-leading-${index}`;
         const leads = leading.has(index);
@@ -164,7 +173,7 @@ export function MeterList({
                       }),
             fillClass: cn(
                 METER_BAR_FILL,
-                fillRole ? undefined : meterBarFillClass(item.tone ?? tone),
+                fillRole ? undefined : meterBarFillClass(itemTone ?? tone),
             ),
             style: {
                 width: `${reading.width}%`,
@@ -232,7 +241,7 @@ export function MeterList({
                                   className={cn(meterBarTrackClass(size), METER_ROW_TRACK)}
                                   aria-labelledby={row.named}
                                   aria-valuemin={0}
-                                  aria-valuemax={row.reading.max}
+                                  aria-valuemax={row.reading.rangeMax}
                                   aria-valuenow={row.reading.now}
                                   aria-valuetext={row.spoken}
                               >
@@ -308,7 +317,7 @@ export function MeterList({
                                   className={meterBarTrackClass(size)}
                                   aria-labelledby={row.named}
                                   aria-valuemin={0}
-                                  aria-valuemax={row.reading.max}
+                                  aria-valuemax={row.reading.rangeMax}
                                   aria-valuenow={row.reading.now}
                                   aria-valuetext={row.spoken}
                               >

@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
 import { UiLanguageProvider } from '../../language';
 import { MeterList, type MeterListProps } from './MeterList';
 import {
@@ -275,5 +276,62 @@ describe('MeterList', () => {
         expect(valueTexts(container)[0]?.startsWith(new Intl.NumberFormat('de').format(1234))).toBe(
             true,
         );
+    });
+
+    it('pins a nothing-counted list to a range of 0 to 1', () => {
+        const root = draw({ items: pickUp });
+        for (const track of tracks(root)) {
+            expect(track.getAttribute('aria-valuemin')).toBe('0');
+            expect(track.getAttribute('aria-valuemax')).toBe('1');
+            expect(track.getAttribute('aria-valuenow')).toBe('0');
+        }
+    });
+
+    it("an item's unknown tone or role is ignored, and the list's fill stands", () => {
+        const items = [
+            { ...survey[0]!, tone: 'teal' as never },
+            { ...survey[1]!, role: 'red' },
+        ];
+        for (const fill of all(draw({ items, tone: 'success' }), 'meter-fill')) {
+            expect(classes(fill)).toContain('bg-success');
+            expect(classes(fill)).not.toContain('bg-primary');
+        }
+        cleanup();
+        for (const fill of all(draw({ items, role: '--series-2' }), 'meter-fill')) {
+            expect(fill.getAttribute('style')).toContain('background-color: var(--series-2)');
+            expect(classes(fill)).not.toContain('bg-primary');
+        }
+    });
+
+    it('an inline row with readout share and no share written writes the value', () => {
+        const root = draw({ items: services, outOf: 0, layout: 'inline', readout: 'share' });
+        expect(all(root, 'meter-value').map((cell) => cell.textContent)).toEqual([
+            '52',
+            '38',
+            '17',
+            '6',
+        ]);
+        for (const cell of all(root, 'meter-share')) expect(cell.textContent).toBe('');
+    });
+
+    it('reads the leading word from the label overrides', () => {
+        const { container } = render(
+            <UiLabelsProvider labels={{ meterLeading: 'Most picked' }}>
+                <MeterList items={evenings} markLeading locale="en" />
+            </UiLabelsProvider>,
+        );
+        expect(all(container, 'meter-leading').map((mark) => mark.textContent)).toEqual([
+            'Most picked',
+            'Most picked',
+        ]);
+    });
+
+    it('names the list by its label even when a caller gives aria-labelledby', () => {
+        const root = draw({ 'aria-labelledby': 'elsewhere' });
+        const name = one(root, 'meter-list-head')!.querySelector('span')!;
+        expect(one(root, 'meter-list-items')!.getAttribute('aria-labelledby')).toBe(
+            name.getAttribute('id'),
+        );
+        expect(one(root, 'meter-list')!.getAttribute('aria-labelledby')).toBeNull();
     });
 });

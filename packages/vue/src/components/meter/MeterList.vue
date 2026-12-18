@@ -12,7 +12,7 @@ import type { HTMLAttributes } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
-import type { StateTone } from '../badge';
+import { stateToneDotClasses, type StateTone } from '../badge';
 import {
     METER_BAR_FILL,
     METER_BAR_HEAD,
@@ -59,11 +59,15 @@ import type { MeterItem } from './meterItem';
  * word `meterLeading`, which is in that option's name as well. One fill for the list (`tone`, or a
  * custom property `role`, which wins), or an item's own `tone` or `role`, which wins over the
  * list's; `--primary` by default. A role the caller names is theirs to measure against the
- * `--muted` track: `--series-1` reads under 3:1 there in dark and `--series-5` in every light mode
- * (the meter's docblock gives the figures).
+ * `--muted` track: `--series-1` reads under 3:1 there in graphite dark and noix dark and
+ * `--series-5` in every light mode (the meter's docblock gives the figures). An item's `tone` or
+ * `role` that is not a state tone or a custom property's name is ignored, and the list's fill
+ * stands. A tone's meaning is carried by its colour alone, so the caller says it in words.
  *
  * The list is a `ul` with `role="list"`, named by `label`, or by a caller's `aria-label` or
- * `aria-labelledby`, which name the list rather than the root; the root takes no ARIA role. Each
+ * `aria-labelledby`, which name the list rather than the root; the root takes no ARIA role. A
+ * `label` wins over a caller's `aria-labelledby`; with none of the three the list has no name.
+ * With nothing counted (and with an `outOf` of 0 or below) each track's `aria-valuemax` is 1. Each
  * item's track is `role="meter"`, named by its label (and the badge's word), with the value and the
  * share as its value text whatever `readout` shows; the visible numbers are hidden from assistive
  * technology. Nothing takes focus and nothing moves. `class` and every other attribute land on the
@@ -132,14 +136,18 @@ const language = useUiLanguage();
 const baseId = `meter-list-${useId()}`;
 const headId = `${baseId}-head`;
 
-/** Every attribute but the two that name the list. */
-const rootAttrs = computed(() => {
+/**
+ * Every attribute but the two that name the list. A function the render calls rather than a
+ * `computed`: spreading `attrs` reads no key, so a computed that first ran on no attributes would
+ * track nothing and keep that empty object when attributes arrive later.
+ */
+const rootAttrs = (): Record<string, unknown> => {
     const rest: Record<string, unknown> = { ...attrs };
     for (const key of ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby']) {
         delete rest[key];
     }
     return rest;
-});
+};
 
 const callerLabel = computed(() => (attrs['aria-label'] ?? attrs.ariaLabel) as string | undefined);
 const callerLabelledBy = computed(
@@ -148,6 +156,10 @@ const callerLabelledBy = computed(
 
 const validRole = (role: string | undefined): string | null =>
     role !== undefined && ROLE.test(role) ? role : null;
+
+/** An item's tone when it is one of the five names; anything else is ignored, as a bad role is. */
+const validTone = (tone: StateTone | undefined): StateTone | undefined =>
+    typeof tone === 'string' && Object.hasOwn(stateToneDotClasses, tone) ? tone : undefined;
 
 const rows = computed(() => {
     const values = props.items.map((item) => item.value);
@@ -168,7 +180,8 @@ const rows = computed(() => {
             locale,
         });
         const itemRole = validRole(item.role);
-        const role = itemRole ?? (item.tone !== undefined ? null : listRole);
+        const itemTone = validTone(item.tone);
+        const role = itemRole ?? (itemTone !== undefined ? null : listRole);
         const labelId = `${baseId}-label-${index}`;
         const leadId = `${baseId}-leading-${index}`;
         const leads = leading.has(index);
@@ -188,7 +201,7 @@ const rows = computed(() => {
                       }),
             fillClass: cn(
                 METER_BAR_FILL,
-                role ? undefined : meterBarFillClass(item.tone ?? props.tone),
+                role ? undefined : meterBarFillClass(itemTone ?? props.tone),
             ),
             style: {
                 width: `${reading.width}%`,
@@ -213,7 +226,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-    <div v-bind="rootAttrs" data-slot="meter-list" :class="cn(METER_LIST_ROOT, props.class)">
+    <div v-bind="rootAttrs()" data-slot="meter-list" :class="cn(METER_LIST_ROOT, props.class)">
         <div v-if="props.label || props.total" data-slot="meter-list-head" :class="METER_LIST_HEAD">
             <span v-if="props.label" :id="headId" :class="METER_LIST_LABEL">{{ props.label }}</span>
             <span v-if="props.total" data-slot="meter-list-total" :class="METER_LIST_TOTAL">{{
@@ -255,7 +268,7 @@ const rows = computed(() => {
                         :class="cn(meterBarTrackClass(props.size), METER_ROW_TRACK)"
                         :aria-labelledby="row.named"
                         aria-valuemin="0"
-                        :aria-valuemax="row.reading.max"
+                        :aria-valuemax="row.reading.rangeMax"
                         :aria-valuenow="row.reading.now"
                         :aria-valuetext="row.spoken"
                     >
@@ -318,7 +331,7 @@ const rows = computed(() => {
                         :class="meterBarTrackClass(props.size)"
                         :aria-labelledby="row.named"
                         aria-valuemin="0"
-                        :aria-valuemax="row.reading.max"
+                        :aria-valuemax="row.reading.rangeMax"
                         :aria-valuenow="row.reading.now"
                         :aria-valuetext="row.spoken"
                     >

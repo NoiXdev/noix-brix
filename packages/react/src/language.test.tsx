@@ -127,6 +127,11 @@ interface Family {
 
 /** 12345 grouped in `locale`, the runtime's own when it is `undefined`. */
 const grouped = (n: number, locale?: string) => new Intl.NumberFormat(locale).format(n);
+/** A value of 12345 and its share of 20000 (61.7%), as a meter's readout writes them, side by side. */
+const meterRead = (locale?: string) =>
+    literal(
+        `${grouped(12345, locale)}${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(0.617)}`,
+    );
 const literal = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 const inputValue = (container: HTMLElement) => container.querySelector('input')?.value ?? '';
@@ -347,12 +352,12 @@ const FAMILIES: Family[] = [
         name: 'Meter',
         draw: (locale) => <Meter value={12345} max={20000} label="Spokes" locale={locale} />,
         ownLocale: true,
-        // The readout writes the value.
+        // The readout writes the value and its share.
         read: (container) => container.textContent ?? '',
-        de: literal(grouped(12345, 'de')),
-        fr: literal(grouped(12345, 'fr')),
-        en: literal(grouped(12345, EN)),
-        before: literal(grouped(12345)),
+        de: meterRead('de'),
+        fr: meterRead('fr'),
+        en: meterRead(EN),
+        before: meterRead(),
     },
     {
         name: 'MeterList',
@@ -366,12 +371,12 @@ const FAMILIES: Family[] = [
             />
         ),
         ownLocale: true,
-        // Each item's readout writes its count.
+        // Each item's readout writes its count and its share.
         read: (container) => container.textContent ?? '',
-        de: literal(grouped(12345, 'de')),
-        fr: literal(grouped(12345, 'fr')),
-        en: literal(grouped(12345, EN)),
-        before: literal(grouped(12345)),
+        de: meterRead('de'),
+        fr: meterRead('fr'),
+        en: meterRead(EN),
+        before: meterRead(),
     },
     {
         name: 'FilterCheckMenu',

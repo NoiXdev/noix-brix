@@ -31,17 +31,22 @@ import {
  * as 0; at 0 no fill is drawn. A `max` of 0 or below draws the empty track and writes no share.
  * Above the maximum the fill stops at the whole track, `aria-valuenow` is clamped to `max`, and
  * the value text and the readout write the true value and share ("44 h, 110%"); the tone stays the
- * caller's.
+ * caller's. With a `max` of 0 or below the track's `aria-valuemax` is 1 and `aria-valuenow` 0, so
+ * the range a reader is given is never empty.
  *
  * The fill is `--primary`, or the badge's dot fill of a state `tone`. `role` names a custom
  * property instead (`--series-2`), wins over `tone`, and is taken only when it is `--` and word
  * characters: anything else is ignored. A role the caller names is theirs to measure against the
- * `--muted` track. Two series roles are under 3:1 there: `--series-1` in dark (2.92 at worst,
- * graphite dark; 2.99 noix dark, 3.05 kingfisher dark) and `--series-5` in every light mode (2.77).
- * The readout writes every value, so the fill is never the only cue.
+ * `--muted` track. Two series roles are under 3:1 there: `--series-1` in graphite dark (2.92) and
+ * noix dark (2.99), while kingfisher dark clears it at 3.05, and `--series-5` in every light mode
+ * (2.77). The readout writes every value, so the fill is never the only cue for the value. A tone's
+ * meaning (that 44 of 40 h is too many, say) is carried by its colour alone, so the caller says it
+ * in words, in the label or in the text around the meter.
  *
  * The track is `role="meter"`, named by `label`; without one, a caller's `aria-label` or
- * `aria-labelledby` names the track rather than the root, which takes no ARIA role. Its
+ * `aria-labelledby` names the track rather than the root, which takes no ARIA role. A meter needs
+ * one of the three: with none it has no accessible name. A `label` wins over a caller's
+ * `aria-labelledby`. Without a label the head still holds the readout unless `readout` is `none`. Its
  * `aria-valuetext` is the value and the share (`meterValueText`) whatever `readout` shows, and
  * the visible readout is hidden from assistive technology so nothing is read twice. Nothing moves:
  * a caller who wants a transition puts one on the fill through a class. `class` and every other
@@ -100,14 +105,18 @@ const labels = useFamilyLabels(METER_LABELS);
 const language = useUiLanguage();
 const labelId = `meter-${useId()}`;
 
-/** Every attribute but the two that name the track. */
-const rootAttrs = computed(() => {
+/**
+ * Every attribute but the two that name the track. A function the render calls rather than a
+ * `computed`: spreading `attrs` reads no key, so a computed that first ran on no attributes would
+ * track nothing and keep that empty object when attributes arrive later.
+ */
+const rootAttrs = (): Record<string, unknown> => {
     const rest: Record<string, unknown> = { ...attrs };
     for (const key of ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby']) {
         delete rest[key];
     }
     return rest;
-});
+};
 
 const callerLabel = computed(() => (attrs['aria-label'] ?? attrs.ariaLabel) as string | undefined);
 const callerLabelledBy = computed(
@@ -140,7 +149,7 @@ const role = computed(() =>
 </script>
 
 <template>
-    <div v-bind="rootAttrs" data-slot="meter" :class="cn(METER_BAR_ROOT, props.class)">
+    <div v-bind="rootAttrs()" data-slot="meter" :class="cn(METER_BAR_ROOT, props.class)">
         <div
             v-if="props.label || props.readout !== 'none'"
             data-slot="meter-head"
@@ -179,7 +188,7 @@ const role = computed(() =>
             :aria-labelledby="props.label ? labelId : callerLabelledBy"
             :aria-label="callerLabel"
             aria-valuemin="0"
-            :aria-valuemax="reading.max"
+            :aria-valuemax="reading.rangeMax"
             :aria-valuenow="reading.now"
             :aria-valuetext="spoken"
         >

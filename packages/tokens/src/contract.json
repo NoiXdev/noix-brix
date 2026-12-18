@@ -572,14 +572,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light; meter/ — the label and the value, on the page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light; meter/ — the label and the value, which take the host's ink and so draw --foreground on the page"
     },
     {
       "text": "--foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card; meter/ — the label and the value, on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card"
     },
     {
       "text": "--destructive",
@@ -600,7 +600,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card; file-upload/FileUpload.vue — a stored file's name, on its card row"
+      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card; file-upload/FileUpload.vue — a stored file's name, on its card row; meter/ — the label and the value, which take the host's ink: a card's own --card-foreground"
     },
     {
       "text": "--primary-on-wash",
@@ -883,7 +883,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground"
     },
     {
       "text": "--foreground",
@@ -1026,7 +1026,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; meter/ — the label and the value, on a popover"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue"
     },
     {
       "text": "--foreground",
