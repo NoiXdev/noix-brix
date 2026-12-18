@@ -92,8 +92,14 @@ export interface ProseTableEnhancement {
 }
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
-/** The mark on a chip this module made, so that only those are drawn again or taken back. */
+/**
+ * The mark on a chip this module made: a hook for a selector, never trusted on its own. Stored HTML
+ * can carry the attribute on any element, so only an element in `MADE_CHIPS` is drawn again or
+ * taken back.
+ */
 const MADE = 'data-prose-made';
+/** Every chip this module made, so that a stored element carrying `MADE` is never taken for one. */
+const MADE_CHIPS = new WeakSet<Element>();
 /** The words a chip falls back to when none are given. */
 const NO_WORDS: MergeFieldWords = { name: '{label}', unknown: '{token}' };
 const STOP_ATTRIBUTES = ['tabindex', 'role', 'aria-label'] as const;
@@ -238,7 +244,13 @@ export function enhanceProse(root: HTMLElement, options: ProseOptions): ProseEnh
             current.mergeFieldWords ?? NO_WORDS,
         );
         made.setAttribute(MADE, '');
+        MADE_CHIPS.add(made);
         return made;
+    }
+
+    /** The chips in the box that this module made. */
+    function madeChips(): Element[] {
+        return [...root.querySelectorAll(`[${MADE}]`)].filter((element) => MADE_CHIPS.has(element));
     }
 
     /**
@@ -246,7 +258,7 @@ export function enhanceProse(root: HTMLElement, options: ProseOptions): ProseEnh
      * pass over chips already right changes nothing and wakes no other pass; then the new tokens.
      */
     function drawFields(fields: readonly MergeField[] | true): void {
-        for (const element of root.querySelectorAll(`[${MADE}]`)) {
+        for (const element of madeChips()) {
             const next = chip(element.getAttribute('data-token') ?? '', fields);
             if (!next.isEqualNode(element)) element.replaceWith(next);
         }
@@ -255,7 +267,7 @@ export function enhanceProse(root: HTMLElement, options: ProseOptions): ProseEnh
 
     /** Turns every chip made here back into the text it was read from. */
     function undrawFields(): void {
-        for (const element of root.querySelectorAll(`[${MADE}]`)) {
+        for (const element of madeChips()) {
             const token = element.getAttribute('data-token') ?? '';
             element.replaceWith(root.ownerDocument.createTextNode(formatMergeField(token)));
         }

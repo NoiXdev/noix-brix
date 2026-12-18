@@ -412,6 +412,23 @@ describe('enhanceProse', () => {
             expect(chips()[0]?.getAttribute('data-token')).toBe('own');
         });
 
+        it('keeps the content of a stored element that carries the mark of a made chip', () => {
+            // The mark is a hook, not a proof: only a chip this module made is drawn again or
+            // taken back, so stored HTML that carries it on an ordinary element keeps its words.
+            const stored =
+                '<p><span data-prose-made="" data-token="bike">Pick up on Friday</span></p>' +
+                '<p><strong data-prose-made="">Paid</strong></p>';
+            root.innerHTML = stored;
+            enhancement = enhanceProse(root, {
+                ...HTML,
+                mergeFields: FIELDS,
+                mergeFieldWords: WORDS,
+            });
+            expect(root.innerHTML).toBe(stored);
+            enhancement.update({ ...HTML });
+            expect(root.innerHTML).toBe(stored);
+        });
+
         it('wraps a token that arrives after mount, and a second pass makes nothing', async () => {
             root.innerHTML = NOTICE;
             enhancement = enhanceProse(root, {
