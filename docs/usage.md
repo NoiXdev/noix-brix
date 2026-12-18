@@ -352,6 +352,7 @@ draws no other family's words is not listed.
 | `image-upload`                   | `dialog`, `file-upload`, `image-crop-dialog`      |
 | `json-viewer`                    | `copy`                                            |
 | `log-viewer`                     | `chip`, `copy`                                    |
+| `message-list`                   | `empty-state`                                     |
 | `morph-select`                   | `combobox`                                        |
 | `multi-select`                   | `chip`                                            |
 | `nav`                            | `dialog`                                          |

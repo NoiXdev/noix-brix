@@ -6526,8 +6526,8 @@ list-detail frame"); the badge on a hovered row is a wash over a wash and is in
 
 ## Stage 11: message list (`stage-11-message-list.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `MessageList`, in the barrel of both packages, with its words in a core
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-18; as built below)**: a new family, `MessageList`, in the barrel of both packages, with its words in a core
 label module; fixed fields (sender, subject, preview, date, the unread, flagged, attachment, answered
 or forwarded markers, a thread count and an optional face) rather than a row slot, so every row's
 height is known per density and line count; a "load more" end with `autoLoad`, windowing left for
@@ -6552,7 +6552,7 @@ flag star, `--warning` against that wash, 4.81 9.53 4.81 8.78 4.83 9.10. Every o
 existing entry. The thinnest it leans on are the active row's focus ring, `--ring` against `--muted`
 at 3.01 (noix light), and the muted ink on the row wash at 4.53 (kingfisher light).
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page:** in "Stage 11: message list, as built" below.
 
 ## Stage 11: tree navigation (`stage-11-tree-nav.html`, 2026-12-18)
 
@@ -7149,8 +7149,8 @@ tone were re-checked in `badge/index.ts` before the leading mark restated them, 
 
 ## Stage 13: availability grid (`stage-13-availability-grid.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-18; as built below)**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
 per person or resource across the hours of one or more days, the caller supplying every block and
 any suggestion, in the barrel with its time maths from core only, importing no date library; a
 block drawn in its tone's dot fill at full strength (A); busy in the neutral tone (A); the meeting range's 10% wash in the head band only, across the rows two 2px `--primary` edges
@@ -7285,8 +7285,8 @@ lands.
 
 ## Stage 13: chat (`stage-13-chat.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-18; as built below)**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
 `ChatStream` and `ChatMessage` in the barrel, `ChatComposer` behind its own door, `chat-composer`,
 because it is a rich editor (1); own messages as rows marked by a 3px `--primary` edge and the
 delivery state, not bubbles (2A); `role="log"` with `aria-live="off"` and one polite status the
@@ -7373,8 +7373,8 @@ land.
 
 ## Stage 13: message reader (`stage-13-message-reader.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `message-reader`, in both packages, exporting `MessageHeader` and
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-18; as built below)**: a new family, `message-reader`, in both packages, exporting `MessageHeader` and
 `MessageBody` with no wrapper (1). The body draws a message's HTML or plain text in a frame
 sandboxed with `allow-same-origin` alone, which runs nothing, with no prop to change the flags;
 links are caught and opened by the page with `noopener,noreferrer` after the caller has seen them,
@@ -7403,8 +7403,8 @@ lands.
 
 ## Stage 13: recurrence field (`stage-13-recurrence-field.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-18; as built below)**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
 its own door because its last date is a `DatePicker`, editing a subset of the RFC 5545 repeat rule.
 A select of presets that follow from the start, composed from the select's parts, with "Custom…"
 opening the builder in a dialog, a sheet below `md` (1A); the rule read, written and described in
@@ -7834,3 +7834,82 @@ and the last day 00:00 until its end, in the agenda and in the compact list alik
   day row a 48px target (`3rem`) with 15px type (`0.9375rem`), in `tokens/src/control-size.css`'s
   calendar view block. A strip day is under 48 by its width only; the plan's widths, 47.9px at 375
   and 45.7 at 360, are a seventh of the compact box and were not measured in a browser.
+
+## Stage 11: message list, as built (`stage-11-message-list.html`, 2026-12-18)
+
+**Status: built in both packages on 2026-12-18**: `MessageList` and `MessageListHead`, with the
+type `MessageListItem`, in the barrel of both packages; the words in core's
+`labels/message-list.ts`; the date, key, range and selection helpers in core; the rows' density
+and touch rules in `density.css` and `control-size.css`; two indicators in `contract.json` (the
+unread dot and a checked box, 5.57 at worst, noix light, and the flag star, 4.81 at worst,
+kingfisher and graphite light, both on the row wash), every other pairing an existing entry that
+names the family as a site.
+
+**The twelve decisions the page left open**, as the plan made them and the family ships them:
+
+1. **The head is its own component.** `externalHead` on `MessageList` draws no head; the caller
+   places `MessageListHead` with the same `messages`, `selected` model, `hasMore`, `total` and
+   `loading`, and its slots, wherever it wants (the playground puts it in a `FrameListDetail`'s
+   list head). Without it the list draws `MessageListHead` itself.
+2. **The selection bar does not fold the caller's actions.** The `selection-actions` slot (React:
+   the `selectionActions` prop, a node or a function) receives `{ selected, narrow }`, `narrow`
+   being the list's own width under 400px by a `ResizeObserver`, `false` on the server, before the
+   first measure and without the observer. The playground folds into an icon button and a
+   `Dropdown` named "More actions", the caller's words.
+3. **`label` is required** and is the listbox's `aria-label`.
+4. **Dates**: `now`, `locale` and `timeZone`; today a time, this year a day and month, otherwise
+   with the year, a future date by the same rule; `formatDate(date, { now, locale, timeZone })`
+   replaces the text and `datetime` stays ISO. Without `now` the clock is read at setup and at
+   mount and again whenever the rows' keys change, and never ticks. React reads it at the first
+   render and, for new keys, while rendering (React's pattern for state that follows a prop),
+   because the package promises no server render.
+5. **Load-more counts** come from `pageSize`: "Load {count} more" with the busy and failed forms
+   counted, never more than are left when `total` is known; the uncounted wordings without it.
+   "Showing {shown} of {total}" needs `total` and `hasMore`, "All {total} shown." `total` alone,
+   and with neither the end is not drawn.
+6. **Count wordings are number-neutral**: "{count} selected", "{count} in the thread", "Load
+   {count} more", "Attachments: {count}".
+7. **Fields**: `attachments` (0 draws nothing), `threadCount` drawn above 1, `face` read only with
+   `faces`, every row then drawing a decorative small `Avatar` named by the sender.
+8. **Pointer**: Shift, Ctrl or Cmd and a press on the box never move the active row. The anchor is
+   the last row checked by Space, the box or Ctrl or Cmd; else the active row; else the target.
+9. **States**, in order: `loading` with no rows the skeleton, `error` the failed state whatever the
+   rows, no rows the empty state, else the rows. `error` and `loadMoreError` take a string.
+10. **Skeleton**: eight rows on the server and the first render, then the body's height over a
+    skeleton row's, clamped to 1-20.
+11. **Attributes** land on the root in every branch; the family's listeners are on the listbox
+    inside it, so a consumer's runs after them (`ANCESTOR` in `handlerOrder.test.ts`).
+12. **Escape** that clears a selection is cancelled and stopped; one with nothing to clear is not
+    touched. Rows replaced so that the active key is gone emit nothing.
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **The thread count is outlined with an inset shadow**
+  (`shadow-[inset_0_0_0_1px_var(--border)]`), not a ring or a border, so it takes no layout and
+  keeps its 16px line on the row; on the active row's `--muted` the edge is decoration and the
+  number carries the count.
+- **At `dense` a three-line list draws two lines**: the preview moves after the subject behind its
+  dash, as `lines={2}` draws it (`density.css`). Under 400px of the list's own width it still
+  wraps to its own two lines, so dense and narrow together draw the narrow form. The skeleton keeps
+  its line count (`docs/residuals.md`).
+- **The focus ring is a group variant on the active row**
+  (`group-focus-visible/message-listbox:data-active:`), the fifteenth inset kind in `CLAUDE.md`,
+  because the listbox holds the focus and names the row by `aria-activedescendant`.
+- **Strings the page did not name**: the bar's wrapper is `display: contents`
+  (`MESSAGE_LIST_SELECTION`), so its count and actions lay out in the head's own row; the head's
+  box sits in a lead span of its own (`MESSAGE_LIST_HEAD_LEAD`) that the swap leaves in place, so
+  it keeps its focus while the bar comes and goes; the tick is drawn always and made `invisible`
+  while the box is empty, so a row keeps its height; the skeleton's bars, widths and box, the busy
+  end's spinner row, the error ink and the status region are constants of their own.
+- **Clear puts the focus on the listbox**, or, in a `MessageListHead` drawn apart, on its own box.
+- **Escape is held until the key comes up** (Vue `takeListEscape`, React `useEscapeGuard`), so a
+  held key that cleared the selection does not go on to close a dialog round the list; the next
+  fresh press is the dialog's.
+- **React**: the models are `active` and `selected` with `onActiveChange`, `onSelectedChange` and
+  their defaults; the events `onOpen`, `onLoadMore` and `onRetry` (Try again drawn while
+  `onRetry` is given); the slots `head`, `selectionActions`, `selectionNote` and `empty` are props.
+  The Escape guard is a window listener in the capture phase, so it cancels the key before a
+  consumer's `onKeyDown` on the list sees it.
+- **The playground declares no open state.** A hovered row is the one state the page draws that
+  the contrast walk cannot reach: it drives a press, not a pointer resting on a row, and the row
+  wash under the pointer is the same wash a checked row draws, which the walk reads.

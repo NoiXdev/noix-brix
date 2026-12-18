@@ -6820,3 +6820,21 @@ re-derived with `packages/tokens/src/contrast.ts` over the six colours of the ap
   row dated on the day that ends in between prints a time on one side and a date on the other,
   and the client's text replaces the server's after hydration with a mismatch warning. Pass `now`
   where the page is rendered on a server.
+
+## Message list: what no screen reader and no browser has seen
+
+- **`aria-setsize` with a large `total` is unheard.** A folder of 1,240 with 50 rows loaded gives
+  every row `aria-setsize="1240"` and its position; no screen reader has read that here, nor the
+  `-1` an unknown total writes.
+- **Row heights are not measured in a browser.** The density steps and the touch size were read
+  from `density.css` and `control-size.css` and in jsdom only; PageUp and PageDown move by the rows
+  that fit, which depends on those heights.
+- **The group focus variant is seen in Chromium only.** The active row's ring is drawn by
+  `group-focus-visible/message-listbox:data-active:`; Safari's and Firefox's paint of it has not
+  been checked.
+- **Without `now`, the list does not cross midnight.** The clock is read at mount and when the rows'
+  keys change and never ticks, so a list left open past midnight keeps printing yesterday's
+  messages as times until its rows change. A caller that needs the day to turn passes `now`.
+- **The hover state is not walked.** The playground's contrast walk cannot rest a pointer on a
+  row, so a hovered row's inks are measured by their contract entries (the row wash) and not by
+  the page.
