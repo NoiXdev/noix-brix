@@ -34,7 +34,7 @@ for (const name of [
 
 interface Handle {
     readonly editor: Editor | null;
-    readonly insertMergeField: (token: string) => void;
+    readonly insertMergeField: (token: string) => boolean;
 }
 
 beforeEach(() => {
@@ -238,6 +238,23 @@ describe('RichEditor merge fields', () => {
         expect(editor.getHTML()).toBe('<p>A  B</p>');
     });
 
+    it('steps over a chip on its own side of the screen when the text reads right to left', async () => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            const { editor } = await mountFields({ value: '<p>A {{bike}} B</p>' });
+            // Right before the chip in the document, which is to its right on the screen.
+            await act(async () => {
+                editor.commands.setTextSelection(3);
+            });
+            await key(editor, 'ArrowLeft');
+            expect(editor.state.selection.from).toBe(4);
+            await key(editor, 'ArrowRight');
+            expect(editor.state.selection.from).toBe(3);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
     it('copies a chip as its {{token}} text', async () => {
         const { editor } = await mountFields({ value: '<p>A {{bike}} B</p>' });
         await act(async () => {
@@ -350,8 +367,78 @@ describe('RichEditor merge fields', () => {
         expect(onValueChange).not.toHaveBeenCalled();
     });
 
+    it('keeps a selected chip marked when the list changes under it', async () => {
+        const { editor, redraw } = await mountFields({ value: '<p>A {{bike}} B</p>' });
+        await act(async () => {
+            editor.commands.setNodeSelection(3);
+        });
+        expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+        redraw(
+            {},
+            {
+                fields: FIELDS.map((field) =>
+                    field.token === 'bike' ? { ...field, label: 'Bicycle' } : field,
+                ),
+                trigger: false,
+            },
+        );
+        await settle();
+        expect(shown(chips(editor)[0])).toBe('Bicycle');
+        expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+    });
+
+    it('refuses insertMergeField in code and disables the Field menu there', async () => {
+        const { editor, handle } = await mountFields({
+            value: '<p>Pay</p><pre><code>x</code></pre>',
+        });
+        const trigger = () =>
+            document.body.querySelector<HTMLButtonElement>('[data-testid="rich-editor-fields"]')!;
+        await act(async () => {
+            editor.commands.setTextSelection(7);
+        });
+        await settle();
+        // The library adds a paragraph after a closing code block at the first transaction.
+        const before = editor.getHTML();
+        expect(editor.state.selection.$from.parent.type.name).toBe('codeBlock');
+        expect(trigger().disabled).toBe(true);
+        let inserted: boolean | undefined;
+        await act(async () => {
+            inserted = handle.insertMergeField('total');
+        });
+        expect(inserted).toBe(false);
+        expect(editor.getHTML()).toBe(before);
+
+        await act(async () => {
+            editor.commands.setTextSelection(4);
+        });
+        await settle();
+        expect(trigger().disabled).toBe(false);
+        await act(async () => {
+            inserted = handle.insertMergeField('total');
+        });
+        expect(inserted).toBe(true);
+        expect(editor.getHTML()).toBe(before.replace('Pay', 'Pay{{total}}'));
+        await act(async () => {
+            inserted = handle.insertMergeField('1a');
+        });
+        expect(inserted).toBe(false);
+    });
+
+    it('disables the Field menu for an empty list', async () => {
+        await mountFields({}, { fields: [], trigger: false });
+        expect(
+            document.body.querySelector<HTMLButtonElement>('[data-testid="rich-editor-fields"]')
+                ?.disabled,
+        ).toBe(true);
+    });
+
     it('names a token of the wrong shape once in development, and leaves it out', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        // Whether the warning was given from inside a render, which React's development build
+        // names on the stack: it never is, it comes from an effect after the commit.
+        const inRender: boolean[] = [];
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+            inRender.push(/renderWithHooks/.test(new Error().stack ?? ''));
+        });
         const { editor } = await mountFields(
             { value: '<p>{{bike}}</p>' },
             { fields: [...FIELDS, { token: 'frame size', label: 'Frame size' }], trigger: false },
@@ -363,6 +450,18 @@ describe('RichEditor merge fields', () => {
         await settle();
         const named = warn.mock.calls.filter((call) => String(call[0]).includes('frame size'));
         expect(named).toHaveLength(1);
+
+        // A list that gains a bad token once the editor is drawn: the render that draws the
+        // Field menu reads it first.
+        const later = await mountFields({ value: '<p>{{bike}}</p>' });
+        later.redraw(
+            {},
+            { fields: [...FIELDS, { token: 'wheel size', label: 'Wheel size' }], trigger: false },
+        );
+        await settle();
+        const again = warn.mock.calls.filter((call) => String(call[0]).includes('wheel size'));
+        expect(again).toHaveLength(1);
+        expect(inRender).toEqual([false, false]);
     });
 
     it('draws chips at full strength while read-only, and runs no input rule', async () => {

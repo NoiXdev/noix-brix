@@ -32,12 +32,15 @@ import { groupMergeFields } from './fieldMenu';
  */
 export function RichEditorFieldMenu({
     editor,
+    inCode,
     fields,
     toolClass,
     onInserted,
 }: {
     /** The running editor, or nothing before it is built and while it is read-only. */
     editor: Editor | null;
+    /** Whether the caret is in code, where no chip goes: the button is disabled there. */
+    inCode: boolean;
     /** The fields, read live, less those whose token could not be read back. */
     fields: readonly MergeField[];
     /** The toolbar button's look, the family's. */
@@ -69,7 +72,7 @@ export function RichEditorFieldMenu({
                     className={toolClass}
                     data-testid="rich-editor-fields"
                     aria-label={labels.editorMergeField}
-                    disabled={editor == null}
+                    disabled={editor == null || inCode || groups.length === 0}
                 >
                     <BracesIcon />
                     <span>{labels.editorMergeFieldButton}</span>

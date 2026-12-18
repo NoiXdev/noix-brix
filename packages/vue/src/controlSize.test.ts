@@ -2319,6 +2319,7 @@ describe('the touch size reaches the rich editor', () => {
                 () =>
                     h(RichEditorFieldMenu, {
                         editor: editor as never,
+                        inCode: false,
                         fields: [{ token: 'bike', label: 'Bike', group: 'Job' }],
                         toolClass: '',
                     }),

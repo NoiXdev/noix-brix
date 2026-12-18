@@ -22,6 +22,11 @@ vi.mock('@tiptap/extension-mention', () => {
     throw new Error('Cannot find package @tiptap/suggestion');
 });
 
+// The menu a toolbar action with `items` opens stands for a chunk that could not be fetched.
+vi.mock('./RichEditorActionMenu', () => {
+    throw new Error('Failed to fetch dynamically imported module');
+});
+
 installDomShims();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -223,5 +228,31 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             expect(onPresetError).toHaveBeenCalledTimes(1);
             expect(container.querySelector('[data-testid="rich-editor-fields"]')).toBeNull();
         });
+    });
+});
+
+describe('RichEditor with a toolbar menu that cannot be loaded', () => {
+    it('keeps the action disabled and says so once', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const action = {
+            key: 'snippets',
+            label: 'Snippets',
+            icon: null,
+            items: [{ key: 'hours', label: 'Opening hours paragraph', run: () => undefined }],
+        };
+        const { rerender } = render(
+            <RichEditor defaultValue="<p>Bench 3</p>" toolbarActions={[action]} />,
+        );
+        for (let tries = 0; tries < 10; tries += 1) await settle();
+        // A new list that still wants the menu asks for nothing again and says nothing again.
+        rerender(<RichEditor defaultValue="<p>Bench 3</p>" toolbarActions={[{ ...action }]} />);
+        for (let tries = 0; tries < 5; tries += 1) await settle();
+        const button = document.body.querySelector<HTMLButtonElement>(
+            '[data-testid="rich-editor-action"]',
+        )!;
+        expect(button.disabled).toBe(true);
+        expect(button.getAttribute('aria-haspopup')).toBe('menu');
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(String(error.mock.calls[0]?.[0])).toContain('toolbar actions with `items`');
     });
 });

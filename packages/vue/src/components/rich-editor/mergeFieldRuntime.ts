@@ -101,6 +101,17 @@ interface KeyEditor {
         setTextSelection(position: number): boolean;
         deleteRange(range: { from: number; to: number }): boolean;
     };
+    view: { dom: HTMLElement };
+}
+
+/**
+ * Whether the editor reads right to left. The computed `direction` decides; the nearest `dir`
+ * attribute is read only when that is empty (jsdom).
+ */
+function readsRtl(element: HTMLElement): boolean {
+    const computed = element.ownerDocument.defaultView?.getComputedStyle(element).direction ?? '';
+    const dir = computed === '' ? element.closest('[dir]')?.getAttribute('dir') : computed;
+    return dir === 'rtl';
 }
 
 /** The chip beside an empty selection, in `direction`, with where it starts; none when there is none. */
@@ -219,7 +230,11 @@ export function mergeFieldNode(
             inputs.fields(),
             inputs.words(),
         );
-        for (const name of dom.getAttributeNames()) dom.removeAttribute(name);
+        // Only the chip's own attributes are replaced: the class the library writes on a selected
+        // chip (`ProseMirror-selectednode`) has to outlive a refresh, or its ring goes.
+        for (const name of dom.getAttributeNames()) {
+            if (name !== 'class' && !next.hasAttribute(name)) dom.removeAttribute(name);
+        }
         for (const name of next.getAttributeNames()) {
             dom.setAttribute(name, next.getAttribute(name) ?? '');
         }
@@ -302,9 +317,13 @@ export function mergeFieldNode(
                 const chip = chipBeside(editor, direction);
                 return chip !== undefined ? editor.commands.deleteRange(chip) : false;
             };
+            // An arrow steps over the chip on its own side of the screen: under a right-to-left
+            // reading direction ArrowLeft moves forward in the document.
+            const visual = (side: -1 | 1) =>
+                step(readsRtl(editor.view.dom) ? (-side as -1 | 1) : side);
             return {
-                ArrowLeft: () => step(-1),
-                ArrowRight: () => step(1),
+                ArrowLeft: () => visual(-1),
+                ArrowRight: () => visual(1),
                 Backspace: () => remove(-1),
                 Delete: () => remove(1),
             };

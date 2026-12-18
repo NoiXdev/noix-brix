@@ -548,14 +548,27 @@ const actions = computed(() => props.toolbarActions ?? []);
 
 // The menu an action with `items` opens, loaded by `import()` the first time one is given, so an
 // editor without one bundles none of it and none of the menu family.
+let actionMenuFailed = false;
 const actionMenu = shallowRef<typeof import('./RichEditorActionMenu.vue').default | undefined>();
 watch(
     () => actions.value.some(isMenuAction),
     (wanted) => {
-        if (!wanted || actionMenu.value !== undefined) return;
-        void import('./RichEditorActionMenu.vue').then((loaded) => {
-            if (!unmounted) actionMenu.value = loaded.default;
-        });
+        if (!wanted || actionMenu.value !== undefined || actionMenuFailed) return;
+        void import('./RichEditorActionMenu.vue').then(
+            (loaded) => {
+                if (!unmounted) actionMenu.value = loaded.default;
+            },
+            // Its buttons stay drawn and disabled; the reason is named once, as a preset's is.
+            (error: unknown) => {
+                if (unmounted || actionMenuFailed) return;
+                actionMenuFailed = true;
+                console.error(
+                    '`RichEditor` could not load the menu of its toolbar actions with `items`, ' +
+                        'and draws their buttons disabled.',
+                    error,
+                );
+            },
+        );
     },
     { immediate: true },
 );
@@ -650,7 +663,7 @@ async function loadRuntime(): Promise<void> {
         );
         added = result.extensions;
         refreshFields = result.refreshFields;
-        if (result.triggerError !== undefined) {
+        if (result.triggerError !== undefined && !unmounted) {
             fieldListOn.value = false;
             console.error(
                 "`RichEditor` could not load the merge fields' typed trigger, and is drawn " +
@@ -691,6 +704,12 @@ async function loadRuntime(): Promise<void> {
     runtime.value = loaded;
     build(added);
 }
+
+// Whether the caret is in code, where a chip is never inserted: the Field menu is disabled there.
+const caretInCode = computed(() => {
+    void transactions.value;
+    return editor.value?.state.selection.$from.parent.type.spec.code === true;
+});
 
 const active = computed(() => {
     // Read so the computed is invalidated by a transaction, and by the editor arriving.
@@ -920,25 +939,34 @@ function insertFiles(files: readonly File[]): void {
 /**
  * Inserts a merge field's chip for `token` over the selection, leaves the caret after it, focuses
  * the editor and announces it, as the menu does; a token the list does not hold is inserted as an
- * unknown chip. Does nothing for a token of the wrong shape, without `mergeFields`, before its run
- * time has arrived, while the editor is not editable, and before it is built or once destroyed.
+ * unknown chip. Returns whether it inserted the chip. Refuses, and returns `false`, for a token of
+ * the wrong shape, without `mergeFields`, before its run time has arrived, while the editor is not
+ * editable, while the caret is in code, and before it is built or once destroyed.
  */
-function insertMergeField(token: string): void {
+function insertMergeField(token: string): boolean {
     const current = running();
     if (
         mergeFields === undefined ||
         current === undefined ||
         !current.isEditable ||
         current.schema.nodes.mergeField === undefined ||
+        current.state.selection.$from.parent.type.spec.code === true ||
         !isMergeFieldToken(token)
     ) {
-        return;
+        return false;
     }
-    current.chain().focus().insertContent({ type: 'mergeField', attrs: { token } }).run();
-    announceField(
-        token,
-        fieldList().some((field) => field.token === token),
-    );
+    const inserted = current
+        .chain()
+        .focus()
+        .insertContent({ type: 'mergeField', attrs: { token } })
+        .run();
+    if (inserted) {
+        announceField(
+            token,
+            fieldList().some((field) => field.token === token),
+        );
+    }
+    return inserted;
 }
 
 defineExpose({ editor, insertText, insertFiles, insertMergeField });
@@ -1040,6 +1068,7 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                 <component
                     :is="runtime.RichEditorFieldMenu"
                     :editor="held ? undefined : editor"
+                    :in-code="caretInCode"
                     :fields="fieldList()"
                     :tool-class="TOOL_CLASS"
                     @inserted="(field: MergeField) => announceField(field.token, true)"

@@ -882,12 +882,12 @@
       "@tiptap/starter-kit",
       "@tiptap/suggestion"
     ],
-    "files": 28,
+    "files": 29,
     "fixed": 0,
-    "lines": 9831,
+    "lines": 10096,
     "roles": 48,
     "source": "brix",
-    "tests": 11
+    "tests": 12
   },
   "row-actions": {
     "composes": {},

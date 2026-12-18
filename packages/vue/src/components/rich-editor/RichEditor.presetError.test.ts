@@ -20,6 +20,11 @@ vi.mock('@tiptap/extension-mention', () => {
     throw new Error('Cannot find package @tiptap/suggestion');
 });
 
+// The menu a toolbar action with `items` opens stands for a chunk that could not be fetched.
+vi.mock('./RichEditorActionMenu.vue', () => {
+    throw new Error('Failed to fetch dynamically imported module');
+});
+
 const mounted: VueWrapper[] = [];
 
 /** jsdom lays nothing out, so a `Range` has no rectangles; the library asks for them. */
@@ -177,6 +182,18 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             expect(editor.getHTML()).toBe('<p>Pay {{total}} {{total}}</p>');
         });
 
+        it('says nothing and emits nothing once unmounted before the failure arrives', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const wrapper = mount(RichEditor, {
+                props: { modelValue: '<p>Pay {{total}}</p>', mergeFields: { fields: FIELDS } },
+                attachTo: document.body,
+            });
+            wrapper.unmount();
+            for (let tries = 0; tries < 10; tries += 1) await settle();
+            expect(error).not.toHaveBeenCalled();
+            expect(wrapper.emitted('preset-error')).toBeUndefined();
+        });
+
         it('keeps the existing rule with the mention preset beside it', async () => {
             vi.spyOn(console, 'error').mockImplementation(() => {});
             const wrapper = mount(RichEditor, {
@@ -199,5 +216,31 @@ describe('RichEditor with a preset that cannot be loaded', () => {
             expect(wrapper.emitted('preset-error')).toHaveLength(1);
             expect(wrapper.find('[data-testid="rich-editor-fields"]').exists()).toBe(false);
         });
+    });
+});
+
+describe('RichEditor with a toolbar menu that cannot be loaded', () => {
+    it('keeps the action disabled and says so once', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const action = {
+            key: 'snippets',
+            label: 'Snippets',
+            icon: { render: () => null },
+            items: [{ key: 'hours', label: 'Opening hours paragraph', run: () => undefined }],
+        };
+        const wrapper = mount(RichEditor, {
+            props: { modelValue: '<p>Bench 3</p>', toolbarActions: [action] },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        for (let tries = 0; tries < 10; tries += 1) await settle();
+        // A new list that still wants the menu asks for nothing again and says nothing again.
+        await wrapper.setProps({ toolbarActions: [{ ...action }] });
+        for (let tries = 0; tries < 5; tries += 1) await settle();
+        const button = wrapper.get('[data-testid="rich-editor-action"]');
+        expect(button.attributes('disabled')).toBeDefined();
+        expect(button.attributes('aria-haspopup')).toBe('menu');
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(String(error.mock.calls[0]?.[0])).toContain('toolbar actions with `items`');
     });
 });

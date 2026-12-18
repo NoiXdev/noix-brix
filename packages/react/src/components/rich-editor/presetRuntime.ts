@@ -411,15 +411,28 @@ export async function loadPresets(
     ];
     if (lists.length > 0 && listPm !== undefined) {
         const statePm = listPm.state;
-        for (const list of lists) {
-            list.subscribe(() => {
-                if (!list.state().open) return;
-                for (const other of lists) if (other !== list) other.dismiss();
-            });
-        }
+        // Held for one editor: taken when it is created and given back when it is destroyed, so a
+        // destroyed or rebuilt editor leaves no listener behind to dismiss the other list.
+        let releases: (() => void)[] = [];
+        const release = () => {
+            for (const stop of releases) stop();
+            releases = [];
+        };
         added.push(
             Extension.create({
                 name: 'brixListAria',
+                onCreate() {
+                    release();
+                    releases = lists.map((list) =>
+                        list.subscribe(() => {
+                            if (!list.state().open) return;
+                            for (const other of lists) if (other !== list) other.dismiss();
+                        }),
+                    );
+                },
+                onDestroy() {
+                    release();
+                },
                 addProseMirrorPlugins() {
                     return [
                         new statePm.Plugin({

@@ -195,6 +195,22 @@ describe('RichEditor merge fields', () => {
         expect(editor.getHTML()).toBe('<p>A  B</p>');
     });
 
+    it('steps over a chip on its own side of the screen when the text reads right to left', async () => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            const wrapper = await mountFields({ modelValue: '<p>A {{bike}} B</p>' });
+            const editor = editorOf(wrapper);
+            // Right before the chip in the document, which is to its right on the screen.
+            editor.commands.setTextSelection(3);
+            await key(editor, 'ArrowLeft');
+            expect(editor.state.selection.from).toBe(4);
+            await key(editor, 'ArrowRight');
+            expect(editor.state.selection.from).toBe(3);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
     it('copies a chip as its {{token}} text', async () => {
         const wrapper = await mountFields({ modelValue: '<p>A {{bike}} B</p>' });
         const editor = editorOf(wrapper);
@@ -311,6 +327,63 @@ describe('RichEditor merge fields', () => {
         expect(chips(editor).map(shown)).toEqual(['Bicycle', 'Frame size']);
         expect(chips(editor)[1]?.hasAttribute('data-unknown')).toBe(false);
         expect(inner.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('keeps a selected chip marked when the list changes under it', async () => {
+        const fields = ref<RichEditorMergeFields['fields']>(FIELDS);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(RichEditor, {
+                    modelValue: '<p>A {{bike}} B</p>',
+                    mergeFields: { fields: fields.value, trigger: false },
+                }),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const inner = wrapper.findComponent(RichEditor);
+        for (let tries = 0; tries < 40 && editorOf(inner) === undefined; tries += 1) {
+            await settle();
+        }
+        const editor = editorOf(inner);
+        editor.commands.setNodeSelection(3);
+        await settle();
+        expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+        fields.value = FIELDS.map((field) =>
+            field.token === 'bike' ? { ...field, label: 'Bicycle' } : field,
+        );
+        await settle();
+        expect(shown(chips(editor)[0])).toBe('Bicycle');
+        expect(chips(editor)[0]?.classList.contains('ProseMirror-selectednode')).toBe(true);
+    });
+
+    it('refuses insertMergeField in code and disables the Field menu there', async () => {
+        const wrapper = await mountFields({ modelValue: '<p>Pay</p><pre><code>x</code></pre>' });
+        const editor = editorOf(wrapper);
+        const insert = (wrapper.vm as unknown as { insertMergeField(token: string): boolean })
+            .insertMergeField;
+        const trigger = () => wrapper.get('[data-testid="rich-editor-fields"]');
+        editor.commands.setTextSelection(7);
+        await settle();
+        // The library adds a paragraph after a closing code block at the first transaction.
+        const before = editor.getHTML();
+        expect(editor.state.selection.$from.parent.type.name).toBe('codeBlock');
+        expect(trigger().attributes('disabled')).toBeDefined();
+        expect(insert('total')).toBe(false);
+        expect(editor.getHTML()).toBe(before);
+
+        editor.commands.setTextSelection(4);
+        await settle();
+        expect(trigger().attributes('disabled')).toBeUndefined();
+        expect(insert('total')).toBe(true);
+        expect(editor.getHTML()).toBe(before.replace('Pay', 'Pay{{total}}'));
+        expect(insert('1a')).toBe(false);
+    });
+
+    it('disables the Field menu for an empty list', async () => {
+        const wrapper = await mountFields({}, { fields: [], trigger: false });
+        expect(
+            wrapper.get('[data-testid="rich-editor-fields"]').attributes('disabled'),
+        ).toBeDefined();
     });
 
     it('names a token of the wrong shape once in development, and leaves it out', async () => {

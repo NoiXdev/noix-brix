@@ -33,6 +33,8 @@ import { groupMergeFields } from './fieldMenu';
 const props = defineProps<{
     /** The running editor, or nothing before it is built and while it is read-only. */
     editor: Editor | undefined;
+    /** Whether the caret is in code, where no chip goes: the button is disabled there. */
+    inCode: boolean;
     /** The fields, read live, less those whose token could not be read back. */
     fields: readonly MergeField[];
     /** The toolbar button's look, the family's. */
@@ -78,7 +80,7 @@ function returnFocus(event: Event): void {
                 :class="props.toolClass"
                 data-testid="rich-editor-fields"
                 :aria-label="labels.editorMergeField"
-                :disabled="props.editor === undefined"
+                :disabled="props.editor === undefined || props.inCode || groups.length === 0"
             >
                 <BracesIcon />
                 <span>{{ labels.editorMergeFieldButton }}</span>

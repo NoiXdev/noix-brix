@@ -26,6 +26,7 @@ import {
     useImperativeHandle,
     useLayoutEffect,
     useMemo,
+    useRef,
     useState,
     useSyncExternalStore,
 } from 'react';
@@ -86,11 +87,12 @@ interface RichEditorHandle {
     /**
      * Inserts a merge field's chip for `token` over the selection, leaves the caret after it,
      * focuses the editor and announces it, as the menu does; a token the list does not hold is
-     * inserted as an unknown chip. Does nothing for a token of the wrong shape, without
-     * `mergeFields`, before its run time has arrived, while the editor is not editable, and before
-     * it is built or once destroyed.
+     * inserted as an unknown chip. Returns whether it inserted the chip. Refuses, and returns
+     * `false`, for a token of the wrong shape, without `mergeFields`, before its run time has
+     * arrived, while the editor is not editable, while the caret is in code, and before it is
+     * built or once destroyed.
      */
-    readonly insertMergeField: (token: string) => void;
+    readonly insertMergeField: (token: string) => boolean;
 }
 
 /**
@@ -496,12 +498,28 @@ export function RichEditor({
         typeof import('./RichEditorActionMenu').RichEditorActionMenu | undefined
     >(undefined);
     const wantsActionMenu = actions.some(isMenuAction);
+    // Set once the menu failed to load, so a further render neither asks again nor says it twice.
+    const actionMenuFailed = useRef(false);
     useEffect(() => {
-        if (!wantsActionMenu || ActionMenu !== undefined) return undefined;
+        if (!wantsActionMenu || ActionMenu !== undefined || actionMenuFailed.current) {
+            return undefined;
+        }
         let live = true;
-        void import('./RichEditorActionMenu').then((loaded) => {
-            if (live) setActionMenu(() => loaded.RichEditorActionMenu);
-        });
+        void import('./RichEditorActionMenu').then(
+            (loaded) => {
+                if (live) setActionMenu(() => loaded.RichEditorActionMenu);
+            },
+            // Its buttons stay drawn and disabled; the reason is named once, as a preset's is.
+            (error: unknown) => {
+                if (!live || actionMenuFailed.current) return;
+                actionMenuFailed.current = true;
+                console.error(
+                    '`RichEditor` could not load the menu of its toolbar actions with `items`, ' +
+                        'and draws their buttons disabled.',
+                    error,
+                );
+            },
+        );
         return () => {
             live = false;
         };
@@ -568,23 +586,26 @@ export function RichEditor({
     );
     // The tokens already named on the console for their shape, so each is named once.
     const [badTokens] = useState(() => new Set<string>());
-    // The given fields less those whose token could not be read back: each of those is named
-    // once on the console in development.
+    // The given fields less those whose token could not be read back. Pure, so a render may ask.
     const usable = useCallback(
         (all: readonly MergeField[]): readonly MergeField[] =>
-            all.filter((field) => {
-                if (isMergeFieldToken(field.token)) return true;
-                if (process.env.NODE_ENV !== 'production' && !badTokens.has(field.token)) {
-                    badTokens.add(field.token);
-                    console.warn(
-                        `\`RichEditor\` left out the merge field \`${field.token}\`: a token starts ` +
-                            'with a letter or `_` and holds letters, digits, `_` and `.`.',
-                    );
-                }
-                return false;
-            }),
-        [badTokens],
+            all.filter((field) => isMergeFieldToken(field.token)),
+        [],
     );
+    // Each left-out token is named once on the console in development, after the commit that gave
+    // it rather than during a render.
+    const givenFields = mergeFieldsProp?.fields;
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production' || givenFields === undefined) return;
+        for (const field of givenFields) {
+            if (isMergeFieldToken(field.token) || badTokens.has(field.token)) continue;
+            badTokens.add(field.token);
+            console.warn(
+                `\`RichEditor\` left out the merge field \`${field.token}\`: a token starts ` +
+                    'with a letter or `_` and holds letters, digits, `_` and `.`.',
+            );
+        }
+    }, [givenFields, badTokens]);
     // The caller's fields as the last commit gave them, for the presets' callbacks.
     const fieldList = useCallback(() => usable(live.get().fields), [usable, live]);
     // Says that a field was inserted, or that a typed token is not one the list holds.
@@ -842,19 +863,23 @@ export function RichEditor({
                     current === null ||
                     !current.isEditable ||
                     current.schema.nodes.mergeField === undefined ||
+                    current.state.selection.$from.parent.type.spec.code === true ||
                     !isMergeFieldToken(token)
                 ) {
-                    return;
+                    return false;
                 }
-                current
+                const inserted = current
                     .chain()
                     .focus()
                     .insertContent({ type: 'mergeField', attrs: { token } })
                     .run();
-                announceField(
-                    token,
-                    fieldList().some((field) => field.token === token),
-                );
+                if (inserted) {
+                    announceField(
+                        token,
+                        fieldList().some((field) => field.token === token),
+                    );
+                }
+                return inserted;
             },
         }),
         [editorRef, uploads, mergeFields, announceField, fieldList],
@@ -1070,6 +1095,9 @@ export function RichEditor({
                             ) : null}
                             <runtime.RichEditorFieldMenu
                                 editor={held ? null : editor}
+                                inCode={
+                                    editor?.state.selection.$from.parent.type.spec.code === true
+                                }
                                 fields={usable(mergeFieldsProp?.fields ?? [])}
                                 toolClass={TOOL_CLASS}
                                 onInserted={(field) => announceField(field.token, true)}
