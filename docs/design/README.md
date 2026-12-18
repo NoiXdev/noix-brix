@@ -6696,6 +6696,8 @@ ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. O
   Vue-only class token.
 - The React `SettingsCard` omits `to`, `href` and `onNavigate` from its props: it spreads its
   props onto `Card`, draws no `CardTitle` and holds controls, so the three would otherwise have
-  joined its documented API with nothing to draw.
+  joined its documented API with nothing to draw. The Vue `SettingsCard`, whose type never had
+  them, drops `to` and `href` from the attributes it hands its card (`inheritAttrs: false`), so a
+  non-strict consumer's `to` cannot give it a link's hover ground either.
 - The server render is pinned in its own suite, `card/Card.server.test.ts`, under the node
   environment (no `document` at all), rather than inside the jsdom suite.

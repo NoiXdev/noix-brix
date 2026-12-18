@@ -247,8 +247,11 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   inside the card's box.
 - **A linked card inside a linked card rings the outer card** for the inner link's focus: the
   `has-[…]` selector reaches any descendant link. The docblock says not to nest them.
-- **The ring depends on `:has()`.** A browser without it draws no ring on the card; the link still
-  takes focus and still works.
+- **The focus indicator depends on `:has()`.** The link draws `outline-none` and the card's ring
+  is its only replacement, so a browser without `:has()` shows keyboard focus nowhere at all
+  (WCAG 2.4.7), though the link still takes focus and still works. Every current engine ships
+  `:has()`. **Repair:** keep the link's own outline where `:has()` is not supported, which adds
+  tokens to both packages and is the owner's call.
 - **A card with `to` or `href` and no `CardTitle` draws no link but still takes the linked root
   classes** (the hover ground and `relative`), because the root decides from the destination, not
   from a mounted title, so that the server's HTML and the first client render agree. A hover
@@ -259,11 +262,6 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   cover is positioned against (by the current containment rules a size container applies no layout
   containment, so it should). The built CSS was checked to carry the `:has(…:focus-visible)` rule,
   the `color-mix()` ground and the `after:` cover.
-- **The Vue `SettingsCard` passes a consumer's `to` or `href` on to its `Card`**, as a fallthrough
-  attribute that is now a `Card` prop: the card then takes the linked root classes and draws no
-  link, as it draws no `CardTitle`. The React `SettingsCard` omits the three props from its type;
-  the Vue one is not guarded. **Repair:** declare and drop them in the Vue `SettingsCard`, or stop
-  its attributes falling through to the card.
 - **No `target`, no `download`, no new-tab wording** (controller's ruling O2). A later request adds
   a prop and a label.
 
