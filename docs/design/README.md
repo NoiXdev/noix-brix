@@ -7523,3 +7523,29 @@ site. Nothing new is under its floor.
 - **The choose-and-repeat flow's match line is the page's look restated** (`--success-on-wash` with
   the tick, the PIN field's `CONFIRM_MATCH` string) in the playground's own markup, because the PIN
   field's string is private to that family. Its "Start over" link is the caller's and is not drawn.
+
+**The fix wave after the whole-range review** (2026-12-18) changed what the pad does, and the page
+says none of it:
+
+- **A focused widget elsewhere keeps its keys.** The page leaves a key alone on a field, a button or
+  a link. Core's `keypadKeyOf` also leaves it alone when the focused element, outside the pad and
+  not holding it, has a widget's role (a tree's, a grid's or a list's row or cell, an option, a
+  menu's row, a tab, a checkbox, a slider, a switch and the like) or a `tabindex` of 0 or more, and
+  on a `summary`. So Enter on a focused `TreeNav` row selects the row and does not also submit the
+  pad, and Backspace there leaves the pad's value alone. A heading focused with `tabindex="-1"`, as
+  the playground's choose-and-repeat flow moves the focus, still hands its keys to the pad, and so
+  does a focusable element that holds the pad, such as a tab panel in the tab order. The rule reads
+  the focused element alone, never its ancestors. Core's suite pins each role and both exceptions.
+- **A pad nobody can see takes no key**: not in the document, `hidden`, `display: none` (`v-show`),
+  or inside either, read with `checkVisibility` where the browser has it. The Vue pad gives its
+  claim back while a `<KeepAlive>` caches it and claims again, on top, when it returns.
+- **A disabled or busy pad holds no claim.** It gives the keys back to the pad claimed before it and
+  claims them again, on top, once it is enabled and no longer busy, so the docblock's "mounted,
+  enabled and not busy" is what the claim follows.
+- **Shadow roots.** The key's target is the first element of the event's composed path, and the
+  ancestor tests (the pad's own keys, `aria-hidden`, `inert`, `hidden`, `display: none`) cross a
+  shadow root to its host. An `aria-modal` element is looked for in the document and in every
+  shadow root the pad is in. A digit typed in a field inside a shadow root is the field's alone.
+- **A press is let go when its key loses the focus or its pointer capture**, and every press is let
+  go at once when the pad turns disabled or busy, so a key whose keyup lands elsewhere (a submit
+  handler that moves the focus, say) does not keep its inverted look.
