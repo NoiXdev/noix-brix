@@ -755,8 +755,8 @@ export function calendarDayPieces<E extends CalendarEventLike>(
 
 /**
  * A day's part of an event as the compact list and the agenda print it: the all-day word for an
- * all-day event and for a part that covers the whole day (a middle day, or a part from midnight to
- * the next), its start to the end of the day on a first day ("14:00–24:00"), the start of the day
+ * all-day event and for a part that covers the whole day (a middle day, a first day that starts at
+ * midnight, or a part from midnight to the next), its start to the end of the day on a first day ("14:00–24:00"), the start of the day
  * to its end on a last day ("00:00–11:00"), and otherwise what `calendarEventTime` prints. An end
  * at exactly the next midnight is written as the end of the day ("22:00–24:00"), in the language's
  * way (`CalendarText.dayEnd`, else "24:00").

@@ -854,6 +854,65 @@ describe('calendarPieceTime', () => {
     });
 });
 
+describe("a day's parts at the edges", () => {
+    const text = calendarText('en-GB', BERLIN);
+    const timeOn = (day: string, event: Ev) =>
+        calendarDayPieces(day, [event], BERLIN).map((p) => calendarPieceTime(p, text, 'All day'));
+    const ids = (day: string, events: Ev[], zone = BERLIN) =>
+        calendarDayPieces(day, events, zone).map((p) => p.event.id);
+
+    it('sorts a 25-hour day by the wall clock, and writes 24:00 for an end across the change', () => {
+        // Sunday 25 October 2026: Berlin's clocks go back from 03:00 CEST to 02:00 CET.
+        const first = ev('first', '2026-10-25T02:30:00+02:00', '2026-10-25T03:00:00+02:00');
+        const repeat = ev('repeat', '2026-10-25T02:15:00+01:00', '2026-10-25T02:45:00+01:00');
+        // The later instant reads the earlier wall time, and the wall clock decides.
+        expect(ids('2026-10-25', [first, repeat])).toEqual(['repeat', 'first']);
+        const over = ev('over', '2026-10-24T22:00:00+02:00', '2026-10-26T00:00:00+01:00');
+        expect(timeOn('2026-10-24', over)).toEqual(['22:00–24:00']);
+        expect(timeOn('2026-10-25', over)).toEqual(['All day']);
+        expect(timeOn('2026-10-26', over)).toEqual([]);
+    });
+
+    it('writes 24:00 for an end at the midnight after a 23-hour day', () => {
+        // Sunday 29 March 2026: Berlin's clocks go forward from 02:00 CET to 03:00 CEST.
+        const spring = ev('spring', '2026-03-29T01:00:00+01:00', '2026-03-30T00:00:00+02:00');
+        expect(timeOn('2026-03-29', spring)).toEqual(['01:00–24:00']);
+        expect(timeOn('2026-03-30', spring)).toEqual([]);
+        const early = ev('early', '2026-03-29T04:00:00+02:00', '2026-03-29T05:00:00+02:00');
+        expect(ids('2026-03-29', [early, spring])).toEqual(['spring', 'early']);
+    });
+
+    it('keeps an event with no end, or an end not after its start, on its first day', () => {
+        const open = ev('open', '2026-12-09T23:30:00+01:00');
+        const back = ev('back', '2026-12-09T23:30:00+01:00', '2026-12-09T22:00:00+01:00');
+        for (const event of [open, back]) {
+            const [piece] = calendarDayPieces('2026-12-09', [event], BERLIN);
+            expect(piece).toMatchObject({ startsBefore: false, endsAfter: false });
+            expect(ids('2026-12-10', [event])).toEqual([]);
+        }
+    });
+
+    it('reads a first day that starts at midnight as the all-day word', () => {
+        const strip = ev('strip', '2026-12-08T00:00:00+01:00', '2026-12-09T11:00:00+01:00');
+        expect(timeOn('2026-12-08', strip)).toEqual(['All day']);
+        expect(timeOn('2026-12-09', strip)).toEqual(['00:00–11:00']);
+    });
+
+    it("lists a Sunday-first agenda week's parts within its own days", () => {
+        // Sunday 6 to Saturday 12 December 2026; the job crosses into Sunday 13.
+        const late = ev('late', '2026-12-12T22:00:00Z', '2026-12-13T02:00:00Z');
+        const sunday = ev('sunday', '2026-12-06T09:00:00Z', '2026-12-06T10:00:00Z');
+        const next = ev('next', '2026-12-13T09:00:00Z', '2026-12-13T10:00:00Z');
+        const days = calendarAgenda('2026-12-09', 0, [late, sunday, next], UTC);
+        expect(days.map((d) => d.day)).toEqual(['2026-12-06', '2026-12-12']);
+        expect(days.map((d) => ids(d.day, [late, sunday, next], UTC))).toEqual([
+            ['sunday'],
+            ['late'],
+        ]);
+        expect(ids('2026-12-13', [late, sunday, next], UTC)).toEqual(['late', 'next']);
+    });
+});
+
 describe('the end of a day', () => {
     it('writes the end of a day as 24:00 in a 24-hour language and as its own midnight in a 12-hour one', () => {
         for (const locale of ['en-GB', 'de-DE', 'pl-PL']) {

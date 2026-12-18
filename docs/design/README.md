@@ -7788,9 +7788,13 @@ and the last day 00:00 until its end, in the agenda and in the compact list alik
   day row takes the outset recipe.
 - **The agenda's day parts.** A day lists its part of every event that touches it. A night job
   (22:00 to 02:00) is listed on both days, 22:00–24:00 and 00:00–02:00; an end at the next
-  midnight is written 24:00, and a timed event from one midnight to the next reads "All day". A
-  timed event of 24 hours or more, which the agenda used to list first among its day's rows, is
-  now sorted by its minute on the day with the others.
+  midnight is written 24:00, and a timed event from one midnight to the next reads "All day", as
+  does the first day of one that starts at 00:00 and runs on (beyond plan step 4, which would have
+  printed 00:00–24:00; it is the whole day). A timed event of 24 hours or more, which the agenda
+  used to list first among its day's rows, is now sorted by the minute its part starts on the day
+  (00:00 on a later day) with the others, and both components' docblocks say so; the week still
+  draws such an event in its all-day lane, so the two order it differently. On a day the clocks go
+  back, two readings of the repeated hour are sorted by the wall clock.
 - **Crossing between the two presentations** (decision 13): focus that was inside the view goes to the same event
   if the new presentation draws it, else to the chosen day, and focus outside the view is never
   taken. Vue reads the focus in a pre-flush watcher; React tracks it on the inner containers
@@ -7814,6 +7818,18 @@ and the last day 00:00 until its end, in the agenda and in the compact list alik
   and time 4.53 6.36 5.37 6.70 5.33 7.07 (house order). Re-derived by hand with `contrast.ts`, a
   caller's danger badge on a hovered row reads 4.43 5.02 5.33 4.70 4.68 5.45 and the rule under the
   strip 1.26 1.32 1.28 1.33 1.26 1.43, as the page says.
+- **Today's ring on the strip day's hover wash** (fix wave, by hand with `contrast.ts`, no
+  entry): a strip day under the pointer takes `hover:bg-muted/50`, so a chosen today's outline,
+  and an unchosen today's inset ring, which draws the same colour, read against that wash: 2.91
+  7.28 5.45 7.26 5.84 6.76 in house order, **under 3:1 in kingfisher light only**, against the
+  card's 3.04 7.91 5.69 7.80 6.08 7.28. The day's name and `aria-current` carry today; it travels
+  with the rung decisions (`docs/residuals.md`).
+- **Fix wave.** The React strip forgets the day the arrows last focused on any week turn, so the
+  chosen day is the stop again after a turn back, as in Vue. A crossing between the presentations
+  says nothing on the status line in either package (Vue said the week once a phone turned
+  compact after mount). React tracks focus on the toolbar too, so focus on the view switch goes
+  to the chosen day on a crossing, and clears its blur check's timer on unmount. The compact
+  suites pin a colour tone's and a pair's dot in the strip and in a row.
 - **Touch size.** A strip day is 68px high (`4.25rem`), its number a 34px circle (`2.125rem`), a
   day row a 48px target (`3rem`) with 15px type (`0.9375rem`), in `tokens/src/control-size.css`'s
   calendar view block. A strip day is under 48 by its width only; the plan's widths, 47.9px at 375

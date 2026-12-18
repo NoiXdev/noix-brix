@@ -1767,6 +1767,31 @@ describe("CalendarView, a day's parts in the agenda", () => {
         expect(rowsOn(w, '2026-12-10')[0]!.get('span').text()).toBe('00:00–00:15');
     });
 
+    it('places a timed job over several days by its time on each day, not with the all-day rows', () => {
+        const bleed: CalendarEvent = {
+            id: 'bleed',
+            title: 'Brake bleed',
+            start: '2026-12-08T10:00:00+01:00',
+            end: '2026-12-08T11:00:00+01:00',
+        };
+        const truing: CalendarEvent = {
+            id: 'truing',
+            title: 'Wheel truing',
+            start: '2026-12-10T09:00:00+01:00',
+            end: '2026-12-10T10:00:00+01:00',
+        };
+        const w = draw({
+            view: 'agenda',
+            events: [respray, bleed, truing],
+            timeZone: 'Europe/Berlin',
+        });
+        const ids = (day: string) => rowsOn(w, day).map((row) => row.attributes('data-event'));
+        // On its first day the respray starts at 14:00, after the 10:00 bleed; on its last day
+        // its part starts at 00:00, ahead of the 09:00 truing.
+        expect(ids('2026-12-08')).toEqual(['bleed', 'respray']);
+        expect(ids('2026-12-10')).toEqual(['respray', 'truing']);
+    });
+
     it("keeps the agenda's all-day rows first and its other rows as before", () => {
         const w = draw({ view: 'agenda' });
         expect(rowsOn(w, '2026-12-09').map((row) => row.attributes('data-event'))).toEqual([

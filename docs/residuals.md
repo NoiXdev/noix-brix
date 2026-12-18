@@ -5344,6 +5344,14 @@ never read as saying anything about the scripts.
   choice.
 - **The weekday on a hovered strip day clears by 0.03 in kingfisher light**: `--muted-foreground`
   on the 50% `--muted` wash over a card, 4.53 6.36 5.37 6.70 5.33 7.07, the table row's entry.
+- **Today's ring on a hovered strip day reads 2.91 in kingfisher light**, under 3:1: `--brand-alt`
+  against the 50% `--muted` wash over a card (2.91 7.28 5.45 7.26 5.84 6.76 in house order, by hand
+  with `contrast.ts`), for a chosen today's outline and an unchosen today's inset ring alike. The
+  day's name and `aria-current` carry today, so it travels with the rung decisions beside the
+  date fields' ring.
+- **The agenda and the week order a timed job over several days differently.** The agenda places
+  it among the day's timed rows by the minute its part starts; the week draws it in its all-day
+  lane, above the hour blocks. Owner item if the two should agree.
 - **No swipe between weeks** in the compact presentation: Previous, Next and PageUp and PageDown
   turn the week, and a horizontal swipe on the strip does nothing.
 - **The React compact rows are drawn inline, not memoised**: every row is drawn again whenever the

@@ -182,8 +182,10 @@ declare const process: { env: { NODE_ENV?: string } };
  * of buttons, with the `event-status` slot at the end of each row, or the empty state. A day lists
  * its part of every event that touches it: the first day of a timed event over several days
  * prints its start until 24:00, the last day from 00:00 until its end, and a day in the middle of
- * a longer event reads as all day; an end at the next midnight is written 24:00. The slot is
- * drawn INSIDE the row's button, whose name is the event's time, title and `status`: what the
+ * a longer event reads as all day; an end at the next midnight is written 24:00. A timed event
+ * over several days is placed among the day's timed rows by the minute its part starts (00:00 on
+ * a later day), not first with the all-day events, where the week's all-day lane draws it. The
+ * slot is drawn INSIDE the row's button, whose name is the event's time, title and `status`: what the
  * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
  * in it.
  *
