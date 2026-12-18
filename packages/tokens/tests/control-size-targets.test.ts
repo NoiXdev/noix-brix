@@ -228,6 +228,18 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
 const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; why: string }> = {
+    "[data-slot='dashboard-grid-move']": {
+        declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },
+        why: "the approved page's 44px, so the strip fits a 3-column widget on a tablet (whether it should be 48 is recorded in docs/residuals.md)",
+    },
+    "[data-slot='dashboard-grid-chrome'] > :is(button, a)": {
+        declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },
+        why: "the approved page's 44px, so the strip fits a 3-column widget on a tablet (whether it should be 48 is recorded in docs/residuals.md)",
+    },
+    "[data-slot='dashboard-grid-resize']": {
+        declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },
+        why: "the approved page's 44px, so the strip fits a 3-column widget on a tablet (whether it should be 48 is recorded in docs/residuals.md)",
+    },
     "[data-slot='chip-remove']": {
         declares: { 'min-width': '2rem', 'min-height': '2rem' },
         why: "32 x 32, the approved remove button, inside the chip's 48px",
@@ -508,6 +520,13 @@ const NOT_A_TARGET = new Set([
     "[data-slot='month-navigator-title']",
     "[data-slot='month-navigator-mark']",
     "[data-slot='month-navigator-number']",
+    // A dashboard grid's widget in edit mode, which sets the strip's row, the strip itself and the
+    // glyphs of its handles and of a caller's control: read inside a target, not pressed apart.
+    "[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip'])",
+    "[data-slot='dashboard-grid-strip']",
+    "[data-slot='dashboard-grid-move'] svg",
+    "[data-slot='dashboard-grid-chrome'] > :is(button, a) svg",
+    "[data-slot='dashboard-grid-resize'] svg",
     // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
     // is pressed on its own.
     "[data-slot='numeric-keypad']",

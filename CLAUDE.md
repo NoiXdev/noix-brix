@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **108** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **111** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -875,6 +875,24 @@ active fill and the skeleton's `--muted` against the page (recorded). Not measur
 initials on its gradient, which are the presence family's and measured by hand there, and the drag
 preview, which is not built. Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
+
+**Three indicators arrived with the dashboard grid**, the hundred-and-ninth to the
+hundred-and-eleventh of `indicators`, all read on the column guides its edit mode draws: a 40%
+`--muted` wash over the page, the board tray's, spelled the wash as the ink and the edge as the
+ground, as the calendar's ring entries are, because a ground is a bare role. The first is the
+guide itself against the page, 1.03 1.08 1.03 1.08 1.04 1.08 in house order, recorded at 1.03-1.08
+and not enforced: a guide is a faint tint of the page by design, and the slot, the lifted edge and
+the handles carry every cue. The second is the lifted widget's 2px `--primary` edge and the drop
+slot's dashed edge where they cross a guide, enforced at 3:1, 9.03 12.34 9.32 6.46 5.58 7.59,
+graphite dark the thinnest. The third is a handle's outset focus ring where it reaches past the
+widget onto a guide, `--ring`, enforced at 3:1, 9.03 12.34 9.32 6.46 3.16 7.59, noix light the
+thinnest with 0.16 to spare, the `--ring` of the owner's ring bundle. No pair arrived: the edit
+strip keeps the panel's `--popover` ground, whose pairings were entries already, and everything else
+the grid reads by names it as a site (the lifted edge and the slot against the page and a card,
+the grip against `--popover`, the resize glyph against a card, the rings against the page, a card
+and a popover, the hint bar's keycaps, the size readout, the muted words on the page and on the
+guides' wash, and the empty box's recorded `--border` edge). Figures are the gate's own, indicator
+path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 

@@ -111,6 +111,59 @@ describe('control size CSS', () => {
         }
     });
 
+    it("grows the dashboard grid's edit strip and its controls, and nothing else of it", () => {
+        const of = (needle: string) =>
+            rules
+                .filter((rule) => rule.prelude.includes(needle))
+                .map((rule) => ({
+                    selectors: rule.selectors,
+                    declarations: rule.declarations.map(
+                        ({ property, value }) => `${property}: ${value}`,
+                    ),
+                }));
+        const T = "[data-brix-control-size='touch'] ";
+        expect(of('dashboard-grid')).toEqual([
+            {
+                selectors: [
+                    `${T}[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip'])`,
+                ],
+                declarations: ['grid-template-rows: 3rem minmax(0, 1fr)'],
+            },
+            {
+                selectors: [`${T}[data-slot='dashboard-grid-strip']`],
+                declarations: ['border-radius: 0.75rem'],
+            },
+            {
+                selectors: [
+                    `${T}[data-slot='dashboard-grid-move']`,
+                    `${T}[data-slot='dashboard-grid-chrome'] > :is(button, a)`,
+                    `${T}[data-slot='dashboard-grid-resize']`,
+                ],
+                declarations: [
+                    'min-width: 2.75rem',
+                    'min-height: 2.75rem',
+                    'border-radius: 0.625rem',
+                ],
+            },
+            {
+                selectors: [`${T}[data-slot='dashboard-grid-resize']`],
+                declarations: ['inset-inline-end: 0', 'bottom: 0'],
+            },
+            {
+                selectors: [`${T}[data-slot='dashboard-grid-move'] svg`],
+                declarations: ['width: 1.25rem', 'height: 1.25rem'],
+            },
+            {
+                selectors: [`${T}[data-slot='dashboard-grid-chrome'] > :is(button, a) svg`],
+                declarations: ['width: 1.125rem', 'height: 1.125rem'],
+            },
+            {
+                selectors: [`${T}[data-slot='dashboard-grid-resize'] svg`],
+                declarations: ['width: 1rem', 'height: 1rem'],
+            },
+        ]);
+    });
+
     it('changes one colour only: the resting toggle chip edge, to a field edge role', () => {
         const coloured = rules.flatMap((rule) =>
             rule.declarations

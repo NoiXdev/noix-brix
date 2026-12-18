@@ -21,7 +21,8 @@
    stays larger, except three exact sizes: the switch (56 x 32) and its thumb (28px),
    whose travel is computed from them, and a radio circle (28px). Not every reached part
    is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
-   a segmented option and a nested navigation row (44 high), a date field's icon buttons, the
+   a segmented option and a nested navigation row (44 high), a dashboard grid's move
+   and resize handles and a control in its edit strip (44 x 44), a date field's icon buttons, the
    combobox's clear button, the time picker's clock, the search select's clear button and the
    search field's clear button (46 high), the calendar view's events (32 high) and a calendar
    day in the phone sheet (the sheet's seventh, 46.7 wide on a 375px screen) stay under it,
@@ -39,7 +40,9 @@
    clock), `> label` and `> [data-slot='switch']`
    inside a SwitchField, `[role='option']` for the search select's rows, `> span:first-child`
    for the dot of a calendar view's row, `svg` and `> svg` for a glyph inside a slotted part,
-   `> [data-slot='record-avatar']` for a recipient chip's face, and
+   `> [data-slot='record-avatar']` for a recipient chip's face,
+   `:has(> [data-slot='dashboard-grid-strip'])` for a dashboard grid's widget in edit mode and
+   `[data-slot='dashboard-grid-chrome'] > :is(button, a)` for a caller's control in its strip, and
    for the colour picker's custom row `div:has(> [data-slot='colour-picker-well'])` up from the
    well, `+ span` for the divider after it and `~ input` for the hex field, and `> button:first-child`
    and `> button:not(:first-child)` for a notification row's open button and its actions. The
@@ -1160,6 +1163,41 @@
     padding-inline: 0.875rem;
     font-size: 1.125rem;
     border-radius: 0.75rem;
+}
+
+/* ---- The dashboard grid in edit mode: a 48px strip holding 44px controls -------
+   The strip grows from 32px to 48px, so a widget's content is 16px shorter again; the move handle,
+   a caller's control in the strip and the resize handle are 44 x 44, the approved page's figure, so
+   the strip fits a three-column widget on a tablet. */
+[data-brix-control-size='touch']
+    [data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip']) {
+    grid-template-rows: 3rem minmax(0, 1fr);
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-strip'] {
+    border-radius: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-move'],
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-chrome'] > :is(button, a),
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-resize'] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 0.625rem;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-resize'] {
+    inset-inline-end: 0;
+    bottom: 0;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-move'] svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-chrome'] > :is(button, a) svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-resize'] svg {
+    width: 1rem;
+    height: 1rem;
 }
 
 /* ---- Beside a page density: touch wins the size ------------------------------
