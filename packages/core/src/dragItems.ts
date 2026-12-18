@@ -99,11 +99,50 @@ function typesOf(event: DragEvent): string[] {
 }
 
 /** The tokens of an `accept` value: split by commas, trimmed, lower-cased, empty ones dropped. */
+// A token an engine honours: `.ext`, `type/subtype` or `type/*`. Anything else (`*/*`, `*`,
+// `pdf`) is ignored, as engines ignore it, so an `accept` of nothing else is no filter at all.
+const VALID_TOKEN = /^(\.[^./\s]+(\.[^./\s]+)*|[a-z0-9!#$&^_.+-]+\/([a-z0-9!#$&^_.+-]+|\*))$/;
+
 function acceptTokens(accept: string): string[] {
     return accept
         .split(',')
         .map((token) => token.trim().toLowerCase())
-        .filter((token) => token !== '');
+        .filter((token) => VALID_TOKEN.test(token));
+}
+
+// The MIME types a common extension stands for, for a file whose engine reported no type or one
+// the operating system made up (a `.csv` reported as `application/vnd.ms-excel` on a machine with
+// a spreadsheet program). Short on purpose: an extension it does not hold matches by `.ext` only.
+const EXTENSION_TYPES: Readonly<Record<string, readonly string[]>> = {
+    png: ['image/png'],
+    jpg: ['image/jpeg'],
+    jpeg: ['image/jpeg'],
+    gif: ['image/gif'],
+    webp: ['image/webp'],
+    svg: ['image/svg+xml'],
+    avif: ['image/avif'],
+    heic: ['image/heic'],
+    heif: ['image/heif'],
+    pdf: ['application/pdf'],
+    csv: ['text/csv'],
+    txt: ['text/plain'],
+    json: ['application/json'],
+    xml: ['application/xml', 'text/xml'],
+    zip: ['application/zip'],
+    mp3: ['audio/mpeg'],
+    mp4: ['video/mp4'],
+    doc: ['application/msword'],
+    docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    xls: ['application/vnd.ms-excel'],
+    xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    ppt: ['application/vnd.ms-powerpoint'],
+    pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+};
+
+/** The MIME types the table gives a file name's extension, or none. */
+function typesOfName(name: string): readonly string[] {
+    const dot = name.lastIndexOf('.');
+    return dot > 0 ? (EXTENSION_TYPES[name.slice(dot + 1)] ?? []) : [];
 }
 
 /** Whether a non-empty MIME type matches a type token (`image/*` or `application/pdf`). */
@@ -260,6 +299,11 @@ export function dragRefusesAll(event: DragEvent, accept: string): boolean {
  * and `onGone` once the last level is left, so crossing a child never ends the drag. A watchdog
  * started on `enter` and `over` calls `onGone` when no dragover came for `watchdogMs` (default
  * `DRAG_WATCHDOG_MS`), for an engine that loses a `dragleave`. It never reads `relatedTarget`.
+ * `onGone` is called at most once per presence: a `leave` outside does nothing, and an `over`
+ * outside (a lost `dragenter`, or a drag back after the watchdog) starts a new presence as an
+ * `enter` does. The HTML order, `dragenter` on the next element before `dragleave` on the last,
+ * keeps the depth above 0 while the pointer crosses a child. The caller calls `reset()` when it
+ * unmounts, or a pending watchdog calls `onGone` afterwards.
  */
 export function trackDragPresence(
     onGone: () => void,
@@ -272,6 +316,7 @@ export function trackDragPresence(
         if (timer !== null) clearTimeout(timer);
         timer = null;
     };
+    // Called only while inside (depth above 0), and leaves depth at 0: one call per presence.
     const gone = (): void => {
         stop();
         depth = 0;
@@ -281,16 +326,21 @@ export function trackDragPresence(
         stop();
         timer = setTimeout(gone, watchdogMs);
     };
+    const enter = (): void => {
+        depth += 1;
+        arm();
+    };
     return {
-        enter() {
-            depth += 1;
-            arm();
-        },
+        enter,
         over() {
-            arm();
+            // A dragover while outside means the drag is here although its dragenter was lost
+            // or the watchdog already ended it: it starts a presence, so the next leave ends it.
+            if (depth === 0) enter();
+            else arm();
         },
         leave() {
-            depth = Math.max(0, depth - 1);
+            if (depth === 0) return;
+            depth -= 1;
             if (depth === 0) gone();
         },
         reset() {
@@ -336,8 +386,10 @@ const pathOf = (entry: Entry): string =>
  * every batch its reader gives. Each path is `/`-separated with the dropped folder's name first;
  * `folders` lists every folder walked. With `folders: false` a dropped folder is not read and goes
  * to `unwalked`; a file or a folder that cannot be read goes to `unreadable` and the walk goes on.
- * `onProgress` hears the running count of files read, after each one. Where the engine gives no
- * entries it reads the transfer's files, each path its name. It never rejects.
+ * `onProgress` hears the running count of files read, after each one; a callback that throws is
+ * ignored and the file stays read. An item the engine gives neither an entry nor a file for goes
+ * to `unreadable` as `''`. Where the engine gives no entries it reads the transfer's files, each
+ * path its name. It never rejects.
  */
 export async function readDroppedFiles(
     event: DragEvent,
@@ -358,6 +410,8 @@ export async function readDroppedFiles(
             const file = entry ? null : (item.getAsFile?.() ?? null);
             if (entry) taken.push(entry);
             else if (file) taken.push(file);
+            // An item the engine gives neither form of has no name: it is counted, unnamed.
+            else result.unreadable.push('');
         }
     } else {
         taken.push(...Array.from((transfer.files ?? []) as ArrayLike<File>));
@@ -365,7 +419,11 @@ export async function readDroppedFiles(
 
     const add = (file: File, path: string): void => {
         result.files.push({ file, path });
-        options.onProgress?.(result.files.length);
+        try {
+            options.onProgress?.(result.files.length);
+        } catch {
+            // The caller's callback failing says nothing about the file, which was read.
+        }
     };
 
     const walk = async (entry: Entry, top: boolean): Promise<void> => {
@@ -405,8 +463,9 @@ export async function readDroppedFiles(
 
     try {
         for (const item of taken) {
-            if (item instanceof File) add(item, item.name);
-            else await walk(item, true);
+            // An entry, not `instanceof File`: a file from another realm (a frame) is no `File` here.
+            if ('isFile' in item) await walk(item, true);
+            else add(item, item.name);
         }
     } catch {
         // Never rejects: what was read so far is the answer.
@@ -417,35 +476,43 @@ export async function readDroppedFiles(
 /**
  * Whether a file is one `accept` names, in the `<input accept>` syntax: comma-separated tokens,
  * case-insensitive; `.ext` matches the end of the name, `type/*` the type's family and a full type
- * exactly. A file with no type matches by its extension only. An empty `accept` takes every file.
+ * exactly. A file whose type is empty, or matches no type token, still matches when its extension
+ * is a common one whose type the token names (`report.csv` reported as `application/vnd.ms-excel`
+ * matches `text/csv`): a short table in core maps png, jpg, jpeg, gif, webp, svg, avif, heic,
+ * heif, pdf, csv, txt, json, xml, zip, mp3, mp4, doc, docx, xls, xlsx, ppt and pptx. A file with
+ * no type and any other extension is refused by an `accept` of type tokens only, so list its
+ * `.ext` beside them. A token that is none of the three forms (`*`, `pdf`) is ignored, and an
+ * `accept` with no valid token, or an empty one, takes every file.
  */
 export function matchesAccept(file: Pick<File, 'name' | 'type'>, accept: string): boolean {
     const tokens = acceptTokens(accept);
     if (tokens.length === 0) return true;
     const name = file.name.toLowerCase();
     const type = file.type.trim().toLowerCase();
+    const byName = typesOfName(name);
     return tokens.some((token) =>
-        token.startsWith('.') ? name.endsWith(token) : typeMatches(type, token),
+        token.startsWith('.')
+            ? name.endsWith(token)
+            : typeMatches(type, token) || byName.some((named) => typeMatches(named, token)),
     );
 }
 
 /** Every folder a list of `/`-separated file paths lies in, outermost first, each once. */
 function foldersOf(paths: readonly string[]): string[] {
-    const folders: string[] = [];
+    const folders = new Set<string>();
     for (const path of paths) {
         const parts = path.split('/');
-        for (let end = 1; end < parts.length; end += 1) {
-            const folder = parts.slice(0, end).join('/');
-            if (!folders.includes(folder)) folders.push(folder);
-        }
+        for (let end = 1; end < parts.length; end += 1) folders.add(parts.slice(0, end).join('/'));
     }
-    return folders;
+    return [...folders];
 }
 
 /**
  * Opens the system's file picker and gives what was picked in the shape `readDroppedFiles` gives,
  * so a caller's button and a drop take one path: each file's path is its relative path in a
  * picked folder, else its name. `accept` and `multiple` are the input's; `folder` picks a folder.
+ * Its `folders` are the ones its files lie in: an empty folder inside a picked one is not listed,
+ * because a picker hands on files only.
  * Call it inside a user gesture (a click), or the engine opens nothing. It resolves empty on
  * `cancel`, and may never settle in an engine that raises no `cancel` event.
  */

@@ -204,6 +204,33 @@ describe('readDroppedFiles', () => {
         expect(seen).toEqual([1, 2, 3, 4, 5, 6]);
     });
 
+    it('keeps a file read when the progress callback throws', async () => {
+        const result = await readDroppedFiles(dropOf([entryItem(fileEntry('/chain.jpg'))]), {
+            onProgress: () => {
+                throw new Error('caller failed');
+            },
+        });
+        expect(result.files.map((dropped) => dropped.path)).toEqual(['chain.jpg']);
+        expect(result.unreadable).toEqual([]);
+    });
+
+    it('counts an item that gives neither an entry nor a file as unreadable', async () => {
+        const result = await readDroppedFiles(
+            dropOf([
+                { kind: 'file', type: '', webkitGetAsEntry: () => null, getAsFile: () => null },
+                entryItem(fileEntry('/chain.jpg')),
+            ]),
+        );
+        expect(result.unreadable).toEqual(['']);
+        expect(result.files.map((dropped) => dropped.path)).toEqual(['chain.jpg']);
+    });
+
+    it('takes a file from another realm, which is no File here', async () => {
+        const foreign = { name: 'invoice.pdf', type: 'application/pdf', size: 1 } as File;
+        const result = await readDroppedFiles(dropOf([{ kind: 'file', type: '' }], [foreign]));
+        expect(result.files).toEqual([{ file: foreign, path: 'invoice.pdf' }]);
+    });
+
     it('reads an empty shape from a drop with no transfer', async () => {
         const event = new Event('drop') as DragEvent;
         expect(await readDroppedFiles(event)).toEqual({
@@ -239,10 +266,45 @@ describe('matchesAccept', () => {
         expect(matchesAccept(photo, 'application/pdf, image/*')).toBe(true);
     });
 
-    it('matches a file with no type only by its extension', () => {
-        expect(matchesAccept(untyped, 'text/csv')).toBe(false);
-        expect(matchesAccept(untyped, 'text/*')).toBe(false);
+    it('matches a file with no type by a common extension the table maps', () => {
+        expect(matchesAccept(untyped, 'text/csv')).toBe(true);
         expect(matchesAccept(untyped, '.csv')).toBe(true);
+        expect(matchesAccept({ name: 'Job 1042.DOCX', type: '' }, 'application/msword')).toBe(
+            false,
+        );
+    });
+
+    it('matches through a type family by the table', () => {
+        expect(matchesAccept(untyped, 'text/*')).toBe(true);
+        expect(matchesAccept({ name: 'front-wheel.HEIC', type: '' }, 'image/*')).toBe(true);
+        expect(matchesAccept({ name: 'front-wheel.heic', type: '' }, 'video/*')).toBe(false);
+    });
+
+    it('matches a file the system typed otherwise by its extension', () => {
+        // A spreadsheet program on one desktop system reports every CSV as its own type.
+        const sheet = { name: 'parts.csv', type: 'application/vnd.ms-excel' };
+        expect(matchesAccept(sheet, 'text/csv')).toBe(true);
+        expect(matchesAccept(sheet, 'application/pdf')).toBe(false);
+    });
+
+    it('refuses a file with no type and an extension the table does not map', () => {
+        const notes = { name: 'workshop-notes.md', type: '' };
+        expect(matchesAccept(notes, 'text/plain')).toBe(false);
+        expect(matchesAccept(notes, 'text/*')).toBe(false);
+        expect(matchesAccept(notes, 'text/plain, .md')).toBe(true);
+        expect(matchesAccept({ name: 'README', type: '' }, 'text/plain')).toBe(false);
+    });
+
+    it('ignores tokens of none of the three forms', () => {
+        expect(matchesAccept(photo, 'pdf, application/pdf')).toBe(false);
+        expect(matchesAccept(pdf, 'pdf, application/pdf')).toBe(true);
+    });
+
+    it('takes every file when accept holds no valid token', () => {
+        for (const accept of ['*/*', '*', 'pdf', 'image', '*/*, pdf']) {
+            expect(matchesAccept(photo, accept), accept).toBe(true);
+            expect(matchesAccept(untyped, accept), accept).toBe(true);
+        }
     });
 
     it('takes every file with an empty accept', () => {

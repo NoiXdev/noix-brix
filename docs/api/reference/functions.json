@@ -2331,14 +2331,14 @@
             "kind": "function",
             "signature": "(file: Pick<File, \"name\" | \"type\">, accept: string) => boolean",
             "value": null,
-            "description": "Whether a file is one `accept` names, in the `<input accept>` syntax: comma-separated tokens, case-insensitive; `.ext` matches the end of the name, `type/*` the type's family and a full type exactly. A file with no type matches by its extension only. An empty `accept` takes every file."
+            "description": "Whether a file is one `accept` names, in the `<input accept>` syntax: comma-separated tokens, case-insensitive; `.ext` matches the end of the name, `type/*` the type's family and a full type exactly. A file whose type is empty, or matches no type token, still matches when its extension is a common one whose type the token names (`report.csv` reported as `application/vnd.ms-excel` matches `text/csv`): a short table in core maps png, jpg, jpeg, gif, webp, svg, avif, heic, heif, pdf, csv, txt, json, xml, zip, mp3, mp4, doc, docx, xls, xlsx, ppt and pptx. A file with no type and any other extension is refused by an `accept` of type tokens only, so list its `.ext` beside them. A token that is none of the three forms (`*`, `pdf`) is ignored, and an `accept` with no valid token, or an empty one, takes every file."
           },
           {
             "name": "pickFiles",
             "kind": "function",
             "signature": "(options?: { accept?: string; multiple?: boolean; folder?: boolean; }) => Promise<DroppedFiles>",
             "value": null,
-            "description": "Opens the system's file picker and gives what was picked in the shape `readDroppedFiles` gives, so a caller's button and a drop take one path: each file's path is its relative path in a picked folder, else its name. `accept` and `multiple` are the input's; `folder` picks a folder. Call it inside a user gesture (a click), or the engine opens nothing. It resolves empty on `cancel`, and may never settle in an engine that raises no `cancel` event."
+            "description": "Opens the system's file picker and gives what was picked in the shape `readDroppedFiles` gives, so a caller's button and a drop take one path: each file's path is its relative path in a picked folder, else its name. `accept` and `multiple` are the input's; `folder` picks a folder. Its `folders` are the ones its files lie in: an empty folder inside a picked one is not listed, because a picker hands on files only. Call it inside a user gesture (a click), or the engine opens nothing. It resolves empty on `cancel`, and may never settle in an engine that raises no `cancel` event."
           },
           {
             "name": "readDragItems",
@@ -2352,14 +2352,14 @@
             "kind": "function",
             "signature": "(event: DragEvent, options?: { folders?: boolean; onProgress?: (filesRead: number) => void; }) => Promise<DroppedFiles>",
             "value": null,
-            "description": "The files and folders of a drop. It takes every entry of the transfer before its first `await`, as an engine empties the list once the drop handler returns, then walks each folder through every batch its reader gives. Each path is `/`-separated with the dropped folder's name first; `folders` lists every folder walked. With `folders: false` a dropped folder is not read and goes to `unwalked`; a file or a folder that cannot be read goes to `unreadable` and the walk goes on. `onProgress` hears the running count of files read, after each one. Where the engine gives no entries it reads the transfer's files, each path its name. It never rejects."
+            "description": "The files and folders of a drop. It takes every entry of the transfer before its first `await`, as an engine empties the list once the drop handler returns, then walks each folder through every batch its reader gives. Each path is `/`-separated with the dropped folder's name first; `folders` lists every folder walked. With `folders: false` a dropped folder is not read and goes to `unwalked`; a file or a folder that cannot be read goes to `unreadable` and the walk goes on. `onProgress` hears the running count of files read, after each one; a callback that throws is ignored and the file stays read. An item the engine gives neither an entry nor a file for goes to `unreadable` as `''`. Where the engine gives no entries it reads the transfer's files, each path its name. It never rejects."
           },
           {
             "name": "trackDragPresence",
             "kind": "function",
             "signature": "(onGone: () => void, options?: { watchdogMs?: number; }) => DragPresence",
             "value": null,
-            "description": "A target's presence count: `enter` on `dragenter`, `over` on `dragover`, `leave` on `dragleave`, and `onGone` once the last level is left, so crossing a child never ends the drag. A watchdog started on `enter` and `over` calls `onGone` when no dragover came for `watchdogMs` (default `DRAG_WATCHDOG_MS`), for an engine that loses a `dragleave`. It never reads `relatedTarget`."
+            "description": "A target's presence count: `enter` on `dragenter`, `over` on `dragover`, `leave` on `dragleave`, and `onGone` once the last level is left, so crossing a child never ends the drag. A watchdog started on `enter` and `over` calls `onGone` when no dragover came for `watchdogMs` (default `DRAG_WATCHDOG_MS`), for an engine that loses a `dragleave`. It never reads `relatedTarget`. `onGone` is called at most once per presence: a `leave` outside does nothing, and an `over` outside (a lost `dragenter`, or a drag back after the watchdog) starts a new presence as an `enter` does. The HTML order, `dragenter` on the next element before `dragleave` on the last, keeps the depth above 0 while the pointer crosses a child. The caller calls `reset()` when it unmounts, or a pending watchdog calls `onGone` afterwards."
           },
           {
             "name": "writeDragItems",

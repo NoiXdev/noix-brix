@@ -262,8 +262,13 @@ describe('the in-page record', () => {
         source.dispatchEvent(start);
         writeDragItems(start as DragEvent, PAYLOAD);
 
+        // The row is moved away mid-drag: its own dragend fires on a detached node and never
+        // reaches the document, and the drop lands in another window.
         source.remove();
-        target.dispatchEvent(new Event('drop', { bubbles: true }));
+        source.dispatchEvent(new Event('dragend', { bubbles: true }));
+        expect(readDragItems(overFromPage())).toEqual(PAYLOAD);
+        // Back in this window, the first pointer move ends it.
+        target.dispatchEvent(new Event('pointermove', { bubbles: true }));
         expect(readDragItems(overFromPage())).toBeNull();
     });
 
@@ -351,6 +356,7 @@ describe('dragRefusesAll', () => {
     it('never refuses with an empty accept', () => {
         expect(dragRefusesAll(files('video/quicktime'), '')).toBe(false);
         expect(dragRefusesAll(files('video/quicktime'), ' , ')).toBe(false);
+        expect(dragRefusesAll(files('video/quicktime'), '*/*')).toBe(false);
     });
 
     it('never refuses a drag that carries no file items', () => {
@@ -427,6 +433,76 @@ describe('trackDragPresence', () => {
     it('arms no timer until a drag enters', () => {
         vi.useFakeTimers();
         trackDragPresence(vi.fn());
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('stays when dragenter on the next child comes before dragleave on the last', () => {
+        const gone = vi.fn();
+        const presence = trackDragPresence(gone);
+        presence.enter(); // the target
+        presence.enter(); // child A
+        presence.enter(); // child B, entered before A is left, as HTML orders it
+        presence.leave(); // child A
+        presence.leave(); // child B to the target
+        expect(gone).not.toHaveBeenCalled();
+        expect(presence.depth).toBe(1);
+        presence.leave();
+        expect(gone).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing on a leave outside, after the last leave or the watchdog', () => {
+        vi.useFakeTimers();
+        const gone = vi.fn();
+        const presence = trackDragPresence(gone);
+        presence.leave();
+        expect(gone).not.toHaveBeenCalled();
+        presence.enter();
+        vi.advanceTimersByTime(1000);
+        expect(gone).toHaveBeenCalledTimes(1);
+        presence.leave();
+        presence.leave();
+        expect(gone).toHaveBeenCalledTimes(1);
+        expect(presence.depth).toBe(0);
+    });
+
+    it('calls onGone once per presence, however the presence ends', () => {
+        vi.useFakeTimers();
+        const gone = vi.fn();
+        const presence = trackDragPresence(gone);
+        presence.enter();
+        presence.leave();
+        vi.advanceTimersByTime(5000);
+        expect(gone).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes a dragover after the watchdog as the drag coming back', () => {
+        vi.useFakeTimers();
+        const gone = vi.fn();
+        const presence = trackDragPresence(gone);
+        presence.enter();
+        vi.advanceTimersByTime(1000);
+        expect(gone).toHaveBeenCalledTimes(1);
+
+        presence.over();
+        expect(presence.depth).toBe(1);
+        // Crossing a child keeps it, and the last leave ends this second presence once.
+        presence.enter();
+        presence.leave();
+        expect(gone).toHaveBeenCalledTimes(1);
+        presence.leave();
+        expect(gone).toHaveBeenCalledTimes(2);
+        vi.advanceTimersByTime(5000);
+        expect(gone).toHaveBeenCalledTimes(2);
+    });
+
+    it('calls nothing after a reset on unmount, with a watchdog pending', () => {
+        vi.useFakeTimers();
+        const gone = vi.fn();
+        const presence = trackDragPresence(gone);
+        presence.over();
+        presence.reset();
+        vi.advanceTimersByTime(5000);
+        expect(gone).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
     });
 });
