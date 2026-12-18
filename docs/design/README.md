@@ -6329,18 +6329,20 @@ always and a tooltip only while it is cut; the optional `*` key; and the tree re
 "Keyboard ends" pattern in the family's commit. The page's banner now says so; its section tags still
 read "proposed", as the page was drawn.
 
-**The contract entries the family added** (the page's contrast record, now the hundred-and-fifth and
-hundred-and-sixth of `pairs` and the ninety-fifth to the ninety-ninth of `indicators`), in house order. Pairs,
-enforced at 4.5:1: a drop-marked row's name, `--sidebar-foreground` on 10% `--primary` over
-`--sidebar`, 16.09 13.88 14.23 12.02 14.35 12.35; the current row while drop-marked,
-`--primary-on-wash` on that wash, 7.59 9.80 7.71 5.50 4.78 6.36. Indicators, enforced at 3:1: the
-drop line, the lifted ring and the dashed edge's outer side, `--primary` against `--sidebar`, 8.95
-12.11 9.07 6.46 5.51 7.51; the dashed edge on the wash it encloses, spelled the wash as the ink, 7.59
-9.80 7.71 5.50 4.78 6.36; `--primary` against `--sidebar-accent`, 8.56 10.22 8.29 5.58 5.11 6.47.
-Recorded: the drop wash alone against the column, 1.15-1.24; the focus ring on a drop-marked row,
-2.71-9.80, **2.71 in noix light, under 3:1**, which joins the owner's ring bundle; and the neutral
-count's `--muted` fill on a filled row, 1.00-1.07. The inline-rename pair is not added, rename being
-the caller's dialog.
+**The contract entries the first slice added** (the page's contrast record, now the
+hundred-and-fifth and hundred-and-sixth of `pairs` and the ninety-fifth to the ninety-ninth of
+`indicators`: two pairs and five indicators), in house order. Pairs, enforced at 4.5:1: a
+drop-marked row's name, `--sidebar-foreground` on 10% `--primary` over `--sidebar`, 16.09 13.88
+14.23 12.02 14.35 12.35; the current row while drop-marked, `--primary-on-wash` on that wash, 7.59
+9.80 7.71 5.50 4.78 6.36. Indicators, enforced at 3:1: the dashed edge's outer side, `--primary`
+against `--sidebar`, 8.95 12.11 9.07 6.46 5.51 7.51; the dashed edge on the wash it encloses, spelled
+the wash as the ink, 7.59 9.80 7.71 5.50 4.78 6.36. Recorded: the drop wash alone against the
+column, 1.15-1.24; the focus ring on a drop-marked row, 2.71-9.80, **2.71 in noix light, under
+3:1**, which joins the owner's ring bundle; and the neutral count's `--muted` fill on a filled row,
+1.00-1.07. The second slice, which moves rows, will add what the page records for it: the drop line
+and the lifted ring as sites of `--primary` against `--sidebar`, and `--primary` against
+`--sidebar-accent`, 8.56 10.22 8.29 5.58 5.11 6.47. The inline-rename pair is not added, rename
+being the caller's dialog.
 
 **What the shipped parts do differently from the page** (`TreeNav` and `TreeNavSection`, both
 packages):
@@ -6349,11 +6351,31 @@ packages):
 - **`countCap`** falls back to the column's cap (`NavSidebar`'s `countCap`), then 99.
 - **A shut folder's spoken sum** is the family's sentence with the number (`treeNavSum`, "In this
   folder and its sub-folders: 5"), never the caller's `countLabel` wording, which names one row's
-  count only. The section's sum is `treeNavSectionSum` and is drawn uncapped.
+  count only. The section's sum is `treeNavSectionSum`, which says the full number.
+- **The section's sum takes the column's cap** (`countCap`, else 99), as every row's pill does, so a
+  shut account with 1,240 waiting draws `99+` and the screen-reader sentence says 1240. This is the
+  controller's ruling in the fix wave, not the page's (the page drew no sum that large); the owner
+  may change it.
 - **The tooltip of a cut-short name is a description**, so while it is open a screen reader hears
   the name twice, once as the row's name and once as its description.
 - **Drop targets take native drag and drop only** (ADR 0039). The 700 ms hover-open applies to any
   shut folder with children, and auto-scroll while dragging is the browser's.
+- **Moving rows is not in this slice.** A drag that starts on one of the tree's own rows (a link row
+  is a native drag source) is not a drop from elsewhere: the tree watches `dragstart` on its root and
+  ignores that drag until it ends, so it asks `canDrop` nothing, draws no mark, opens no folder and
+  emits no `drop`. The second slice's `movable` is what will take such a drag.
+- **A drag leaves the tree a task after its last `dragleave`**, unless a `dragenter` or `dragover`
+  inside the tree comes first: an engine that reports no `relatedTarget` on a crossing between two
+  of the tree's elements would otherwise end the drag at every crossing (`docs/residuals.md`).
+- **A focused row that leaves the rows hands the focus on**, to its next drawn sibling, else the one
+  before it, else its parent, else the first row (core's `treeNavRefocus`), and only while the tree
+  held the focus; a row a shut folder hides hands it to that folder.
+- **`*` with no shut sibling does nothing** and starts no type-ahead prefix.
+- **`handlerOrder.test.ts` has no `drop` row.** `drop` is the family's emit, so a consumer's `@drop`
+  on `TreeNav` is the family's event and never a native listener on the root that could run first
+  (React: `onDrop` is the family's callback). A consumer reaches the native `drop` through a
+  listener on the element, which is the DOM's order and not the family's to state. The root's
+  `keydown` and `dragover` rows stand for the drop path's own listener order.
 - **A disabled row is a `div`**: it stays focusable, opens and shuts, keeps its menu, and takes no
   drop and selects nothing.
 - **A shut section keeps its tree mounted and hidden**, so its counts still reach the heading and
