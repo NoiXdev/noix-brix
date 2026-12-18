@@ -10,6 +10,7 @@ import { DatePicker } from '@noix-dev/brix-react/date-picker';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { benchCalendar, benchNow } from '../../../playground/src/fixtures/benchCalendar';
+import { categoryCalendar } from '../../../playground/src/fixtures/jobCategories';
 
 const zone = 'Europe/Berlin';
 
@@ -43,6 +44,9 @@ export function CalendarViewView() {
     const [opened, setOpened] = useState('none yet');
     const [linkedDate, setLinkedDate] = useState('2026-12-09');
     const [lastRoute, setLastRoute] = useState('none yet');
+    const [colourMonthDate, setColourMonthDate] = useState('2026-12-14');
+    const [colourWeekDate, setColourWeekDate] = useState('2026-12-14');
+    const [colourWeekView, setColourWeekView] = useState<CalendarViewName>('week');
     // A page of this application, which the reference shows below instead of routing.
     const route = useCallback((to: string, event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
@@ -205,9 +209,41 @@ export function CalendarViewView() {
                 </DemoBlock>
             }
             usage={
-                <DemoBlock title="Usage">
-                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
-                        <code>{`import { CalendarView, type CalendarEvent } from '@noix-dev/brix-react/calendar-view';
+                <>
+                    <DemoBlock
+                        title="Colour tones"
+                        note="Each booking in its job category's colour, `tone: { colour }`, with the
+                      category's word in `status`, read in the event's name. A timed row draws the
+                      derived mark as its dot; a bar and a block draw the 10% wash, the derived ink
+                      and a start edge in the mark, each with its own value in dark."
+                    >
+                        <div className="grid gap-4" data-testid="calendar-colour-tones">
+                            <CalendarView
+                                date={colourMonthDate}
+                                onDateChange={setColourMonthDate}
+                                events={categoryCalendar}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                data-testid="calendar-colour-month"
+                            />
+                            <CalendarView
+                                date={colourWeekDate}
+                                onDateChange={setColourWeekDate}
+                                view={colourWeekView}
+                                onViewChange={setColourWeekView}
+                                events={categoryCalendar}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                hours={[8, 16]}
+                                data-testid="calendar-colour-week"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock title="Usage">
+                        <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                            <code>{`import { CalendarView, type CalendarEvent } from '@noix-dev/brix-react/calendar-view';
 
 <CalendarView date={date} onDateChange={setDate} view={view} onViewChange={setView}
     events={events} timeZone="Europe/Berlin" onRangeChange={load} onEventOpen={open} />
@@ -216,8 +252,9 @@ export function CalendarViewView() {
 first and last day on mount and on every change, so the caller loads only what is shown.
 It is a door: the week start comes from the date fields' calendar, so install
 \`react-aria\`, \`react-stately\` and \`@internationalized/date\` as for the date fields.`}</code>
-                    </pre>
-                </DemoBlock>
+                        </pre>
+                    </DemoBlock>
+                </>
             }
         />
     );

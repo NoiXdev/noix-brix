@@ -1,8 +1,13 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { jobCategories } from '../../../playground/src/fixtures/jobCategories';
 import { ChipView } from './ChipView';
 
 afterEach(cleanup);
+
+// The package says a mapped colour once per process, so the whole file's warnings are kept.
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warn.mockRestore());
 
 describe('the chip page', () => {
     it('renders its sections and the family it takes its facts from', () => {
@@ -11,7 +16,7 @@ describe('the chip page', () => {
         // `FamilyPage` throws for a family with no generated facts, so rendering at all proves
         // the page names a family the facts file knows.
         const text = container.textContent ?? '';
-        for (const title of ['Five tones', 'Icon and count', 'Removable', 'Toggle'])
+        for (const title of ['Five tones', 'Colour tones', 'Icon and count', 'Removable', 'Toggle'])
             expect(text).toContain(title);
         expect(text).toContain('Locked and disabled');
         expect(text).toContain('Tags under a field');
@@ -48,5 +53,26 @@ describe('the chip page', () => {
         expect(group.getAttribute('role')).toBe('group');
         expect(group.getAttribute('aria-label')).toBe('Job type');
         expect(group.querySelectorAll('[data-kind="toggle"]').length).toBeGreaterThan(1);
+    });
+
+    it('draws static, removable and a disabled chip in colour tones, and says only the mapped one', () => {
+        const { container, getByRole } = render(<ChipView />);
+        const section = container.querySelector('[data-testid="chip-colour-tones"]')!;
+        const chips = [...section.querySelectorAll('[data-slot="chip"]')];
+        expect(chips.slice(0, 6).map((c) => c.textContent)).toEqual(
+            jobCategories.map((c) => c.name),
+        );
+        for (const chip of chips) expect(chip.getAttribute('data-tone')).toBe('colour');
+        const disabled = [...section.querySelectorAll('[data-kind="removable"]')].filter((c) =>
+            c.classList.contains('opacity-50'),
+        );
+        expect(disabled.map((c) => c.textContent)).toEqual(['Rental']);
+        fireEvent.click(getByRole('button', { name: 'Remove E-bike' }));
+        expect(section.querySelector('[aria-label="Remove E-bike"]')).toBeNull();
+        const said = warn.mock.calls
+            .map((call: unknown[]) => String(call[0]))
+            .filter((message) => message.startsWith('[brix]'));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toContain('"oklch(0.72 0.3 145)" is outside sRGB');
     });
 });

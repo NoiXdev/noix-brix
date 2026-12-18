@@ -12,6 +12,7 @@ import {
 } from '@noix-dev/brix-vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { jobCategories } from '../fixtures/jobCategories';
 import { repairJobs, spareParts, stageLabels, stageTones } from '../fixtures/workshop';
 
 const tones: Tone[] = ['neutral', 'gray', 'blue', 'teal', 'orange', 'purple', 'green', 'red'];
@@ -50,6 +51,23 @@ const maintenanceVars = {
 };
 
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
+
+/** The five grounds a colour tone is derived for, each drawn as its own strip. */
+const colourGrounds = [
+    { key: 'page', label: 'On the page', class: 'p-1' },
+    { key: 'card', label: 'On a card', class: 'bg-card text-card-foreground rounded-lg p-3' },
+    {
+        key: 'popover',
+        label: 'In a popover',
+        class: 'bg-popover text-popover-foreground ring-foreground/10 rounded-md p-3 ring-1',
+    },
+    { key: 'muted', label: 'On a chosen table row', class: 'bg-muted rounded-md p-3' },
+    {
+        key: 'sidebar',
+        label: 'In the navigation column',
+        class: 'bg-sidebar text-sidebar-foreground rounded-md p-3',
+    },
+];
 </script>
 
 <template>
@@ -90,6 +108,37 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                         <Badge :tone="{ wash: '--maintenance', ink: '--maintenance-on-wash' }" dot>
                             Maintenance
                         </Badge>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Colour tones"
+                note="The workshop's job categories, each a colour a person picked:
+                      `tone: { colour }`. The wash is the colour at 10%; the ink and the dot
+                      are derived from it for every ground below, in both modes, hue kept. The green
+                      is outside sRGB and is drawn mapped, said once in development."
+            >
+                <div class="grid gap-3" data-testid="badge-colour-tones">
+                    <div
+                        v-for="ground in colourGrounds"
+                        :key="ground.key"
+                        :class="ground.class"
+                        :data-ground="ground.key"
+                    >
+                        <span class="mb-1.5 block text-xs font-semibold">
+                            {{ ground.label }}
+                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Badge
+                                v-for="category in jobCategories"
+                                :key="category.name"
+                                :tone="{ colour: category.colour }"
+                                dot
+                            >
+                                {{ category.name }}
+                            </Badge>
+                        </div>
                     </div>
                 </div>
             </DemoBlock>

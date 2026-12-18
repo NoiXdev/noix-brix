@@ -1,9 +1,13 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import CalendarViewView from './CalendarViewView.vue';
 
 enableAutoUnmount(afterEach);
+
+// The package says a mapped colour once per process, so the whole file's warnings are kept.
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warn.mockRestore());
 
 class Observer {
     observe(): void {}
@@ -34,6 +38,7 @@ describe('the calendar view page', () => {
             'An empty week',
             'Sunday first',
             'Beside a date field',
+            'Colour tones',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -47,7 +52,17 @@ describe('the calendar view page', () => {
         const views = page
             .findAll('[data-slot="calendar-view"]')
             .map((v) => v.attributes('data-view'));
-        expect(views).toEqual(['month', 'week', 'agenda', 'month', 'agenda', 'month', 'month']);
+        expect(views).toEqual([
+            'month',
+            'week',
+            'agenda',
+            'month',
+            'agenda',
+            'month',
+            'month',
+            'month',
+            'week',
+        ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
         const sunday = page.findAll('[data-slot="calendar-view"]')[5]!;
@@ -84,5 +99,29 @@ describe('the calendar view page', () => {
         expect(
             linked.findAll('[data-day="2026-12-09"] [data-slot="calendar-view-event"]'),
         ).toHaveLength(4);
+    });
+
+    it('draws the job categories in colour tones in a month and a week', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const month = page.get('[data-testid="calendar-colour-month"]');
+        const week = page.get('[data-testid="calendar-colour-week"]');
+        expect(month.attributes('data-view')).toBe('month');
+        expect(week.attributes('data-view')).toBe('week');
+        for (const view of [month, week]) {
+            const drawn = view.findAll('[data-slot="calendar-view-event"]');
+            expect(drawn.length).toBeGreaterThan(0);
+            for (const event of drawn) expect(event.attributes('data-tone')).toBe('colour');
+        }
+        // The frame repair runs from Tuesday into Wednesday, its edge on the first day.
+        const frame = month.findAll('[data-event="cat-frame"]');
+        expect(frame).toHaveLength(2);
+        expect(frame[0]!.classes()).toContain('dark:border-s-(color:--brix-tone-edge-dark)');
+        expect(week.findAll('[data-kind="block"]').length).toBe(4);
+        const said = warn.mock.calls
+            .map((call) => String(call[0]))
+            .filter((message) => message.startsWith('[brix]'));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toContain('"oklch(0.72 0.3 145)" is outside sRGB');
     });
 });

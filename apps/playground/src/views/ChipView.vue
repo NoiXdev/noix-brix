@@ -14,6 +14,7 @@ import {
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { jobCategories } from '../fixtures/jobCategories';
 
 const tones: { label: string; tone: StateTone }[] = [
     { label: 'Draft', tone: 'neutral' },
@@ -39,6 +40,12 @@ const filters = [
 const chosen = ref('all');
 
 const GLYPH = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
+
+/** The removable colour chips, a live list as the tags above are. */
+const COLOUR_START = ['Rental', 'E-bike', 'Frame repair', 'Brake service'];
+const colourTags = ref([...COLOUR_START]);
+const colourOf = (name: string): string =>
+    jobCategories.find((category) => category.name === name)!.colour;
 </script>
 
 <template>
@@ -71,6 +78,61 @@ const GLYPH = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                                 :key="t.label"
                                 :label="t.label"
                                 :tone="t.tone"
+                            />
+                        </CardContent>
+                    </Card>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Colour tones"
+                note="A static or removable chip takes a colour as the badge does, `tone: { colour }`:
+                      the wash is the colour at 10%, the ink derived from it for every ground in both
+                      modes, hue kept. A toggle ignores any tone. The disabled chip on the card fades
+                      whole, its ink with it."
+            >
+                <div class="grid gap-4" data-testid="chip-colour-tones">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Chip
+                            v-for="category in jobCategories"
+                            :key="category.name"
+                            :label="category.name"
+                            :tone="{ colour: category.colour }"
+                        />
+                    </div>
+                    <div class="flex min-h-7 flex-wrap items-center gap-2">
+                        <Chip
+                            v-for="name in colourTags"
+                            :key="name"
+                            :label="name"
+                            kind="removable"
+                            :tone="{ colour: colourOf(name) }"
+                            @remove="colourTags = colourTags.filter((t) => t !== name)"
+                        />
+                        <Button variant="outline" size="sm" @click="colourTags = [...COLOUR_START]"
+                            >Put them back</Button
+                        >
+                    </div>
+                    <Card class="max-w-xl">
+                        <CardHeader>
+                            <CardTitle>On a card, one disabled</CardTitle>
+                        </CardHeader>
+                        <CardContent class="flex flex-wrap items-center gap-2">
+                            <Chip
+                                label="Storage"
+                                kind="removable"
+                                :tone="{ colour: colourOf('Storage') }"
+                            />
+                            <Chip
+                                label="Tyres"
+                                kind="removable"
+                                :tone="{ colour: colourOf('Tyres') }"
+                            />
+                            <Chip
+                                label="Rental"
+                                kind="removable"
+                                :tone="{ colour: colourOf('Rental') }"
+                                disabled
                             />
                         </CardContent>
                     </Card>

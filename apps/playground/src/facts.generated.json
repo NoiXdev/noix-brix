@@ -36,12 +36,12 @@
   "badge": {
     "composes": {},
     "deps": ["class-variance-authority"],
-    "files": 3,
+    "files": 5,
     "fixed": 20,
-    "lines": 574,
+    "lines": 875,
     "roles": 30,
     "source": "brix",
-    "tests": 1
+    "tests": 3
   },
   "blocking-screen": {
     "composes": {
@@ -104,12 +104,12 @@
       "icon": { "deps": [], "files": 74, "fixed": 0, "lines": 2575, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 7,
+    "files": 8,
     "fixed": 0,
-    "lines": 3363,
+    "lines": 3653,
     "roles": 40,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "callout": {
     "composes": {
@@ -174,7 +174,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 809,
+    "lines": 947,
     "roles": 11,
     "source": "brix",
     "tests": 2

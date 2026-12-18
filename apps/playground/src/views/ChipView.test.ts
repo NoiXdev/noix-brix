@@ -1,9 +1,14 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
+import { jobCategories } from '../fixtures/jobCategories';
 import ChipView from './ChipView.vue';
 
 enableAutoUnmount(afterEach);
+
+// The package says a mapped colour once per process, so the whole file's warnings are kept.
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warn.mockRestore());
 
 describe('the chip page', () => {
     it('renders its sections and the family it takes its facts from', async () => {
@@ -12,7 +17,7 @@ describe('the chip page', () => {
 
         expect(page.findComponent(FamilyPage).props('family')).toBe('chip');
         const text = page.text();
-        for (const title of ['Five tones', 'Icon and count', 'Removable', 'Toggle'])
+        for (const title of ['Five tones', 'Colour tones', 'Icon and count', 'Removable', 'Toggle'])
             expect(text).toContain(title);
         expect(text).toContain('Locked and disabled');
         expect(text).toContain('Tags under a field');
@@ -51,5 +56,26 @@ describe('the chip page', () => {
         expect(group.attributes('role')).toBe('group');
         expect(group.attributes('aria-label')).toBe('Job type');
         expect(group.findAll('[data-kind="toggle"]').length).toBeGreaterThan(1);
+    });
+
+    it('draws static, removable and a disabled chip in colour tones, and says only the mapped one', async () => {
+        const page = mount(ChipView, { attachTo: document.body });
+        await flushPromises();
+        const section = page.get('[data-testid="chip-colour-tones"]');
+        const chips = section.findAll('[data-slot="chip"]');
+        expect(chips.slice(0, 6).map((c) => c.text())).toEqual(jobCategories.map((c) => c.name));
+        for (const chip of chips) expect(chip.attributes('data-tone')).toBe('colour');
+        expect(section.findAll('[data-kind="removable"]').length).toBeGreaterThan(0);
+        const disabled = section
+            .findAll('[data-kind="removable"]')
+            .filter((c) => c.classes().includes('opacity-50'));
+        expect(disabled.map((c) => c.text())).toEqual(['Rental']);
+        await section.get('[aria-label="Remove E-bike"]').trigger('click');
+        expect(section.find('[aria-label="Remove E-bike"]').exists()).toBe(false);
+        const said = warn.mock.calls
+            .map((call) => String(call[0]))
+            .filter((message) => message.startsWith('[brix]'));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toContain('"oklch(0.72 0.3 145)" is outside sRGB');
     });
 });

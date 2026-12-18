@@ -13,6 +13,7 @@ import {
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import { jobCategories } from '../../../playground/src/fixtures/jobCategories';
 import {
     repairJobs,
     spareParts,
@@ -56,6 +57,23 @@ const maintenanceVars = {
 } as CSSProperties;
 
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
+
+/** The five grounds a colour tone is derived for, each drawn as its own strip. */
+const colourGrounds = [
+    { key: 'page', label: 'On the page', className: 'p-1' },
+    { key: 'card', label: 'On a card', className: 'bg-card text-card-foreground rounded-lg p-3' },
+    {
+        key: 'popover',
+        label: 'In a popover',
+        className: 'bg-popover text-popover-foreground ring-foreground/10 rounded-md p-3 ring-1',
+    },
+    { key: 'muted', label: 'On a chosen table row', className: 'bg-muted rounded-md p-3' },
+    {
+        key: 'sidebar',
+        label: 'In the navigation column',
+        className: 'bg-sidebar text-sidebar-foreground rounded-md p-3',
+    },
+];
 
 export function BadgeView() {
     return (
@@ -102,6 +120,39 @@ export function BadgeView() {
                                     Maintenance
                                 </Badge>
                             </div>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Colour tones"
+                        note="The workshop's job categories, each a colour a person picked:
+                      `tone: { colour }`. The wash is the colour at 10%; the ink and the dot
+                      are derived from it for every ground below, in both modes, hue kept. The green
+                      is outside sRGB and is drawn mapped, said once in development."
+                    >
+                        <div className="grid gap-3" data-testid="badge-colour-tones">
+                            {colourGrounds.map((ground) => (
+                                <div
+                                    key={ground.key}
+                                    className={ground.className}
+                                    data-ground={ground.key}
+                                >
+                                    <span className="mb-1.5 block text-xs font-semibold">
+                                        {ground.label}
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {jobCategories.map((category) => (
+                                            <Badge
+                                                key={category.name}
+                                                tone={{ colour: category.colour }}
+                                                dot
+                                            >
+                                                {category.name}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </DemoBlock>
 

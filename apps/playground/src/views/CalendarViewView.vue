@@ -10,6 +10,7 @@ import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { benchCalendar, benchNow } from '../fixtures/benchCalendar';
+import { categoryCalendar } from '../fixtures/jobCategories';
 
 const zone = 'Europe/Berlin';
 const monthDate = ref('2026-12-09');
@@ -24,6 +25,9 @@ const sundayView = ref<CalendarViewName>('month');
 const opened = ref('none yet');
 const jumpDate = ref('2026-12-09');
 const linkedDate = ref('2026-12-09');
+const colourMonthDate = ref('2026-12-14');
+const colourWeekDate = ref('2026-12-14');
+const colourWeekView = ref<CalendarViewName>('week');
 
 /** The bench a booking is on, read by its id: the calendar's events carry no such field. */
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
@@ -179,6 +183,35 @@ const linkedHref = (event: CalendarEvent) =>
         </template>
 
         <template #usage>
+            <DemoBlock
+                title="Colour tones"
+                note="Each booking in its job category's colour, `tone: { colour }`, with the
+                      category's word in `status`, read in the event's name. A timed row draws the
+                      derived mark as its dot; a bar and a block draw the 10% wash, the derived ink
+                      and a start edge in the mark, each with its own value in dark."
+            >
+                <div class="grid gap-4" data-testid="calendar-colour-tones">
+                    <CalendarView
+                        v-model:date="colourMonthDate"
+                        :events="categoryCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        data-testid="calendar-colour-month"
+                    />
+                    <CalendarView
+                        v-model:date="colourWeekDate"
+                        v-model:view="colourWeekView"
+                        :events="categoryCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        :hours="[8, 16]"
+                        data-testid="calendar-colour-week"
+                    />
+                </div>
+            </DemoBlock>
+
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"

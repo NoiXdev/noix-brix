@@ -1,6 +1,10 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarViewView } from './CalendarViewView';
+
+// The package says a mapped colour once per process, so the whole file's warnings are kept.
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warn.mockRestore());
 
 class Observer {
     observe(): void {}
@@ -32,6 +36,7 @@ describe('the calendar view page', () => {
             'An empty week',
             'Sunday first',
             'Beside a date field',
+            'Colour tones',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -49,6 +54,8 @@ describe('the calendar view page', () => {
             'agenda',
             'month',
             'month',
+            'month',
+            'week',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -85,5 +92,28 @@ describe('the calendar view page', () => {
         ).toHaveLength(4);
         fireEvent.click(job);
         expect(linked.parentElement!.textContent).toContain('Last route: /jobs/w-1042');
+    });
+
+    it('draws the job categories in colour tones in a month and a week', () => {
+        const { container } = render(<CalendarViewView />);
+        const month = container.querySelector('[data-testid="calendar-colour-month"]')!;
+        const week = container.querySelector('[data-testid="calendar-colour-week"]')!;
+        expect(month.getAttribute('data-view')).toBe('month');
+        expect(week.getAttribute('data-view')).toBe('week');
+        for (const view of [month, week]) {
+            const drawn = [...view.querySelectorAll('[data-slot="calendar-view-event"]')];
+            expect(drawn.length).toBeGreaterThan(0);
+            for (const event of drawn) expect(event.getAttribute('data-tone')).toBe('colour');
+        }
+        // The frame repair runs from Tuesday into Wednesday, its edge on the first day.
+        const frame = month.querySelectorAll('[data-event="cat-frame"]');
+        expect(frame).toHaveLength(2);
+        expect(frame[0]!.classList).toContain('dark:border-s-(color:--brix-tone-edge-dark)');
+        expect(week.querySelectorAll('[data-kind="block"]')).toHaveLength(4);
+        const said = warn.mock.calls
+            .map((call: unknown[]) => String(call[0]))
+            .filter((message) => message.startsWith('[brix]'));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toContain('"oklch(0.72 0.3 145)" is outside sRGB');
     });
 });
