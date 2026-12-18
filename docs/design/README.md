@@ -6311,7 +6311,7 @@ at 3.01 (noix light), and the muted ink on the row wash at 4.53 (kingfisher ligh
 ## Stage 11: tree navigation (`stage-11-tree-nav.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with all eighteen of the page's recommendations, and
-not built yet**: a new family, `tree-nav`, with `TreeNav` and `TreeNavSection` in the barrel, put in
+built in both packages on 2026-12-18, the first slice (no moving rows)**: a new family, `tree-nav`, with `TreeNav` and `TreeNavSection` in the barrel, put in
 `NavSidebar`'s slot and importing nav's class constants; flat rows with `parentKey`, as the data
 table's tree; the open folders a caller's model (`v-model:open`), the current row's shut ancestors
 opened once and no storage in the family; a shut folder showing the sum of what it hides in the same
@@ -6329,7 +6329,8 @@ always and a tooltip only while it is cut; the optional `*` key; and the tree re
 "Keyboard ends" pattern in the family's commit. The page's banner now says so; its section tags still
 read "proposed", as the page was drawn.
 
-**The contract entries the family will add** (the page's contrast record), in house order. Pairs,
+**The contract entries the family added** (the page's contrast record, now the hundred-and-fifth and
+hundred-and-sixth of `pairs` and the ninety-fifth to the ninety-ninth of `indicators`), in house order. Pairs,
 enforced at 4.5:1: a drop-marked row's name, `--sidebar-foreground` on 10% `--primary` over
 `--sidebar`, 16.09 13.88 14.23 12.02 14.35 12.35; the current row while drop-marked,
 `--primary-on-wash` on that wash, 7.59 9.80 7.71 5.50 4.78 6.36. Indicators, enforced at 3:1: the
@@ -6341,7 +6342,36 @@ Recorded: the drop wash alone against the column, 1.15-1.24; the focus ring on a
 count's `--muted` fill on a filled row, 1.00-1.07. The inline-rename pair is not added, rename being
 the caller's dialog.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family lands.
+**What the shipped parts do differently from the page** (`TreeNav` and `TreeNavSection`, both
+packages):
+
+- **`current` is the caller's key**, not the route's match (T8): the family reads no router.
+- **`countCap`** falls back to the column's cap (`NavSidebar`'s `countCap`), then 99.
+- **A shut folder's spoken sum** is the family's sentence with the number (`treeNavSum`, "In this
+  folder and its sub-folders: 5"), never the caller's `countLabel` wording, which names one row's
+  count only. The section's sum is `treeNavSectionSum` and is drawn uncapped.
+- **The tooltip of a cut-short name is a description**, so while it is open a screen reader hears
+  the name twice, once as the row's name and once as its description.
+- **Drop targets take native drag and drop only** (ADR 0039). The 700 ms hover-open applies to any
+  shut folder with children, and auto-scroll while dragging is the browser's.
+- **A disabled row is a `div`**: it stays focusable, opens and shuts, keeps its menu, and takes no
+  drop and selects nothing.
+- **A shut section keeps its tree mounted and hidden**, so its counts still reach the heading and
+  the column.
+- **The chevron's pointer labels the page drew are not added**: the chevron is `aria-hidden`.
+- **The rail with an `icon` slot** (React: the `icon` prop) draws every top row, since each has a
+  glyph then; the page's rule, the top rows that carry an icon, holds for the `icon` field.
+- **A right-click on a link row opens the row menu.** Core's `keepsBrowserMenu` and
+  `registerMenuTarget` gained `ownLink`: a target that is itself a link no longer keeps the
+  browser's menu by being one, while a link, image or field inside it still does.
+- **Type-ahead does not cycle on a repeated letter** (`docs/residuals.md`).
+- **The column says whether it is a drawer** through a private `NAV_DRAWER`, keyed on
+  `NavSidebar`'s `drawer` prop, not on whether `open` is given as the plan wrote.
+- **The focus ring on a drop-marked row** reads 2.71 in noix light against the drop wash, under 3:1,
+  and is recorded, not fixed: it is an open point of the owner's ring bundle.
+- **React**: the model is `open`, `onOpenChange` and `defaultOpen`; the events `onSelect` and
+  `onDrop`, whose `event` is the native `DragEvent`; the slot an `icon` render prop; and
+  `onNavigate` overrides the column's for a string `to`, as on `NavItem`.
 
 ## Stage 11: recipient field (`stage-11-recipient-field.html`, 2026-12-18)
 

@@ -193,7 +193,8 @@ ink unchanged is a real case and is exactly what all three do in dark, where the
 are one value; each of the two carries a `site` saying which of the two cases it is. All five
 clear 4.5:1 in every theme and both modes, the heading's narrowly at 4.53 and the nineteenth's
 worst reading at 12.18. Those are the five labels this count names; the sixth, which a shut
-group prints, is counted apart from them.
+group prints, is counted apart from them. The tree navigation's rows are the navigation row, drawn
+from the same constants, and print the same five, so those entries name `tree-nav` as a site too.
 
 The **seventeenth** is that sixth label: `--primary-on-wash` on bare `--sidebar`, the name a
 shut group prints on the column itself rather than on a row tint. It reads 5.51 at worst,
@@ -1703,12 +1704,12 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Thirteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty-eight declarations**, out of
-the **one hundred and eighteen** lines that grep prints. One more is a declaration but not of a focus ring: the
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fourteen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-nine declarations**, out of
+the **one hundred and twenty** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other sixty-nine are not declarations:
-sixty-seven assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other seventy are not declarations:
+sixty-eight assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -1723,7 +1724,8 @@ assertion on the retry button's ring, in its panel suite, and the base
 suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
 and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
-`SearchSelect.actions.test.ts`, and one on a flush card's inset ring in `DataTable.cards.test.ts`)
+`SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
+and one on the collapsible tree heading's ring in `TreeNavSection.test.ts`)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1819,7 +1821,8 @@ ships two different "unavailable" looks; an earlier port carried upstream's
 `disabled:text-muted-foreground` and no focus style across untouched.
 
 **The sixth kind is one declaration in one family**: the navigation row
-(`nav/navClasses.ts`, the row's base string), drawn by every row and group trigger of `nav`. It
+(`nav/navClasses.ts`, the row's base string), drawn by every row and group trigger of `nav` and
+by every row of `tree-nav`, which adds no declaration. It
 stays inset because an outset ring clips at the list's edge and the active row's bar hangs
 outside its start edge; its figures, against the column and against a filled row, are in
 invariant 3 above. Earlier revisions of this section counted five kinds, twenty-eight and
@@ -1889,21 +1892,31 @@ worst, noix light); against the column it is the navigation row's entry. A selec
 `focus-visible:ring-primary-foreground`, as the date fields' selected day does, which is enforced
 against `--primary` (5.79 at worst, noix light).
 
+**The fourteenth kind is one declaration in one family**: the collapsible heading of a
+`TreeNavSection` (`TREE_NAV_SECTION_BUTTON`, `tree-nav/treeNavClasses.ts`), a full-width button
+flush in the navigation column, which takes the navigation row's inset ring for the navigation
+row's reason: an outset ring and its gap clip at the column's edge. Its ground is `--sidebar`, and
+its figures are the navigation row's against the column (3.12 at worst, noix light). The tree's own
+rows add no declaration: they draw `navRowClass`, the sixth kind's string, and its figures, on the
+column and on a hovered or current row's `--sidebar-accent` fill. A drop-marked row's ring is read on
+the drop wash, a recorded entry at **2.71** in noix light, under 3:1 (invariant 3, the tree
+navigation's paragraph), and travels with the owner's ring bundle.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and seventeen** lines: **forty-eight**
+`grep -rn ring-inset packages/react/src` prints **one hundred and nineteen** lines: **forty-nine**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's sixteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's six, the eleventh's one, the twelfth's one and the thirteenth's three), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's six, the eleventh's one, the twelfth's one, the thirteenth's three and the fourteenth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixty-five** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **sixty-six** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx` and one in `DataTable.cards.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx` and one in `TreeNavSection.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -2013,9 +2026,10 @@ assistive technology reads it, and the bordered wrapper, because that is where i
 
 ### Keyboard ends
 
-Three patterns, and which one a control takes follows from its shape rather than from taste.
+Four patterns, and which one a control takes follows from its shape rather than from taste.
 The first two move **inside one list**, and the end of that list is the whole question. The
-third has a second axis that moves **between lists**, and that axis has no end to reach:
+third has a second axis that moves **between lists**, and that axis has no end to reach. The
+fourth is a tree drawn in place, whose second axis moves **up and down its levels**:
 
 - **A listbox-shaped control clamps.** At the last row ArrowDown stays put; at the first,
   ArrowUp does. `Combobox` and `SearchSelect` both clamp, because a user moves between the
@@ -2083,7 +2097,22 @@ third has a second axis that moves **between lists**, and that axis has no end t
   asks it at the same link: Radix answers Escape only from the innermost open panel's layer, and
   the panel calls the chain's `closeAll` from there.
 
-**A carried item is not a fourth pattern but the listbox rule with a lift around it**, and every
+- **A tree view clamps on its vertical axis, and its horizontal axis opens, enters, shuts or
+  climbs.** `TreeNav` is the first, in both packages. The tree is one tab stop (the current row,
+  else the row focused last, else the first) with a roving `tabindex`, not
+  `aria-activedescendant`. ArrowUp and ArrowDown walk the drawn rows and clamp by the listbox
+  rule; Home and End go to the first and the last drawn row. ArrowRight in the reading direction
+  opens a shut folder and enters an open one, and does nothing at a leaf; ArrowLeft shuts an open
+  folder and otherwise climbs to the parent, and does nothing on a shut top row. A key at an end or
+  a no-op is still the tree's (its default is prevented), and an arrow, Home or End with Alt, Ctrl
+  or Meta is the browser's. `*` opens every shut sibling. A held key moves but never opens or
+  shuts. A printable key is type-ahead over the drawn names for 500 ms (Space only inside a running
+  prefix), wrapping once. Enter follows a link row (or selects a row without one) and closes
+  nothing; Escape does nothing; Shift+F10 and the ContextMenu key open the row's menu. Shutting a
+  folder that holds the focus hands it to the folder. It is not the flyout chain above (no panel,
+  nothing to close) and not the in-place `NavGroup`, whose arrows are the browser's.
+
+**A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle
 of `RepeatableRows` and the column menu's handle with `reorder` (whose Tab drops and then closes
 the panel, as Tab always does there), in both packages. Space or Enter on the handle (a board card is its own
@@ -2334,7 +2363,7 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow, the React search field's clear button and the React filter bar's Filter button, where the Vue twins draw a `Button` with props, so neither side's variant or size is compared; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages; and the `OPTION_*` row strings from `../search-select/optionRowClasses`, used by multi-select, tag-input and recipient-field in both packages, and `OPTION_CREATE` and `OPTION_CREATE_ACTIVE` by combobox and recipient-field in both, where the strings are compared in `search-select` but their use in the four families is not, so an `OPTION_ROW_ACTIVE` dropped from one side passes; and `RICH_CONTENT_RULES`, `RICH_MENTION_RULES` and `RICH_IMAGE_RULES` from `../prose/contentRules`, used by rich-editor in both packages, which are compared in `prose`, where `Prose` draws them, but whose use by the editor is not: the editor's pins hold that); a constant whose initialiser is another constant's bare name (`const A = B`) reads as nothing, where `[B].join(' ')` or `cn(B)` is read; the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow, the React search field's clear button and the React filter bar's Filter button, where the Vue twins draw a `Button` with props, so neither side's variant or size is compared; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages; and the `OPTION_*` row strings from `../search-select/optionRowClasses`, used by multi-select, tag-input and recipient-field in both packages, and `OPTION_CREATE` and `OPTION_CREATE_ACTIVE` by combobox and recipient-field in both, where the strings are compared in `search-select` but their use in the four families is not, so an `OPTION_ROW_ACTIVE` dropped from one side passes; and `RICH_CONTENT_RULES`, `RICH_MENTION_RULES` and `RICH_IMAGE_RULES` from `../prose/contentRules`, used by rich-editor in both packages, which are compared in `prose`, where `Prose` draws them, but whose use by the editor is not: the editor's pins hold that; and nav's row, count, icon, rail and section constants (`navRowClass`, `navRowDepthClass`, `navKidsClass`, `navCountClass`, `navCountToneClass`, `navIconClass`, `navSectionHeadClass`, `navSectionTitleClass` and the rest) from `../nav/navClasses`, used by tree-nav in both packages, which are compared in `nav` but whose use by the tree is not); a constant whose initialiser is another constant's bare name (`const A = B`) reads as nothing, where `[B].join(' ')` or `cn(B)` is read; the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition, and a Vue model is such a constant (`defineModel('shut')` used as `shut ? A : B` in a class position adds `shut`, which is why `TreeNavSection` passes its model to a function); a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **A family behind a Vue door is ported behind the same door.** Its React door is an `exports`
   entry under the Vue name, its optional peer is declared as the Vue package declares it, it stays
@@ -2439,7 +2468,7 @@ code:
   anchor. With no door the Vue families draw the registered `RouterLink` as before, and the
   React ones a plain anchor. `NavSidebar` (and a lone `NavItem`), `Breadcrumbs`, `StatTile`,
   `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`), `FrameListDetail` (its back
-  control, `backTo`) and `ToastHost` also take
+  control, `backTo`), `TreeNav` and `ToastHost` also take
   `onNavigate(to, event)` in React, an override of the door for a string `to`: called for a
   primary press without modifier keys on a link with `to` and no `target` other than `_self`,
   after the consumer's own `onClick` and not when that prevented the default. The consumer cancels

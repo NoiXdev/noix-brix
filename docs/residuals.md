@@ -6362,3 +6362,48 @@ grounds is left without a spelling. One reading the page made is not an entry:
   decoration beside `aria-expanded` there, and no entry records it. It is a
   finding about the shipped column, measured by the tree's design record; the tree's own chevron
   is `--muted-foreground` at full strength, an existing entry.
+
+## Tree navigation: what no browser has seen
+
+`TreeNav` and `TreeNavSection` were built in both packages without a browser: every suite runs in
+jsdom, which lays nothing out, has no `:focus-visible` of its own and drives drag and drop with
+synthetic events. What follows is held by class names and by the suites, and has not been looked at:
+
+- **Native drag and drop in a real browser.** `dragenter`, `dragover`, `dragleave` and `drop` are
+  dispatched by hand in the suites. Whether Safari and Firefox raise `dragleave` with the
+  `relatedTarget` the tree reads to tell a move between its rows from leaving it, and whether a
+  drop on a link row is the tree's and not the anchor's, is unseen. Auto-scroll of the column
+  while dragging is the browser's and untried.
+- **The drop mark's paint.** The dashed edge is an `outline` with a negative offset inside the
+  row; whether the column's scroll clip cuts it at the first or the last row is unseen.
+- **The kebab where there is no hover**, drawn on the current row by `[@media(hover:none)]:grid`,
+  and the long press that opens the row menu where the platform raises `contextmenu`. iOS raises
+  none for a long press, so there the drawn kebab on the current row is the only way to a menu.
+- **`:focus-visible` after an arrow key.** The kebab and the count read their focused state from
+  `group-focus-visible/tree-nav-row`; whether every browser reports `:focus-visible` on a row the
+  arrows focused by script is unseen.
+- **A cut-short name's tooltip.** The cut is measured on hover and focus (`scrollWidth` against
+  `clientWidth`); jsdom has neither, so the suites stub them.
+- **The touch size's kebab**, whose look under `data-brix-control-size="touch"` is not drawn by
+  the approved page.
+
+## Tree navigation: left for later, and what the owner holds
+
+- **The drop-marked row's focus ring** reads 2.71 against the drop wash in noix light, under 3:1,
+  a recorded entry. It is in the owner's ring bundle (CLAUDE.md), not fixed.
+- **A drag-out from the message list.** That approved page plans its drag on core's pointer
+  engine, which raises no native `dragover`, so the tree would not hear it (ADR 0039). When that
+  slice is planned, its rows also become natively `draggable` for a mouse, or core gains a
+  drop-target registry and `canDrop`'s second argument is widened.
+- **No touch drop.** The drawer takes none, and native drag and drop has none on most touch
+  screens.
+- **The second slice** the approved page names: moving rows by drag and by the keyboard's carry
+  (`movable`), and its "Move" menu row. Rename stays the caller's dialog.
+- **The chevron's own labels** the page drew for a pointer ("Open", "Shut") are not added: the
+  chevron is `aria-hidden`, and the row's `aria-expanded` says the state.
+- **A repeated letter does not cycle** through the names that start with it: core's
+  `treeNavTypeAhead` reads "ss" as a two-letter prefix, so a second press of the same letter looks
+  for that prefix.
+- **A React consumer's `onDrop` is the family's event.** `TreeNav` takes `onDrop` as its drop
+  payload, so a consumer who wants the element's own drop listener puts it on the element through
+  the ref. `onDragEnter`, `onDragOver` and `onDragLeave` run before the tree's own.
