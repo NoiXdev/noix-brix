@@ -2,13 +2,14 @@
 import {
     CALENDAR_VIEW_LABELS,
     addDays,
-    calendarAgenda,
     calendarDate,
+    calendarDayPieces,
     calendarEventName,
     calendarEventTime,
     calendarGridKey,
     calendarLocale,
     calendarMonth,
+    calendarPieceTime,
     calendarRange,
     calendarStep,
     calendarText,
@@ -18,6 +19,7 @@ import {
     isoWeek,
     zonedDay,
     zonedMinutes,
+    type CalendarDayPiece,
     type WeekStart,
 } from '@noix-dev/brix-core';
 import {
@@ -134,9 +136,9 @@ declare const process: { env: { NODE_ENV?: string } };
  * covers two days in every zone but UTC (the 8th and 9th in Los Angeles, the 9th and 10th in Berlin).
  * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
  * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
- * one item on its first day in the month and the agenda and two blocks in the week, split at
- * midnight; one that began before the range shows its part in range in all three. One of 24
- * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
+ * one item on its first day in the month, two blocks in the week, split at midnight, and a part on
+ * each of its days in the agenda, until 24:00 and from 00:00; one that began before the range
+ * shows its part in range in all three. One of 24 hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
  * `locale`, else the date defaults', else the provided language (`createUiLanguage`), else the
  * document's `lang` once the calendar has mounted, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
@@ -170,7 +172,10 @@ declare const process: { env: { NODE_ENV?: string } };
  * last at its foot, at least 14px high either way.
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
- * of buttons, with the `event-status` slot at the end of each row, or the empty state. The slot is
+ * of buttons, with the `event-status` slot at the end of each row, or the empty state. A day lists
+ * its part of every event that touches it: the first day of a timed event over several days
+ * prints its start until 24:00, the last day from 00:00 until its end, and a day in the middle of
+ * a longer event reads as all day; an end at the next midnight is written 24:00. The slot is
  * drawn INSIDE the row's button, whose name is the event's time, title and `status`: what the
  * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
  * in it.
@@ -560,12 +565,20 @@ const weekNumberOf = (day: string) => text.value.number(isoWeek(addDays(day, 3))
 
 // --- names ------------------------------------------------------------------------------------
 
-/** An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it. */
-function eventName(event: CalendarEvent, day?: string): string {
+/**
+ * An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it; with a
+ * day's `piece`, the name says that part's time.
+ */
+function eventName(
+    event: CalendarEvent,
+    day?: string,
+    piece?: CalendarDayPiece<CalendarEvent>,
+): string {
     const name = calendarEventName(event, text.value, labels.value.calendarViewAllDay, {
         span: labels.value.calendarViewSpan,
         continued: labels.value.calendarViewContinued,
         day,
+        piece,
     });
     const given = props.eventLabel?.({ event, day: day ?? '', name });
     return typeof given === 'string' && given !== '' ? given : name;
@@ -626,11 +639,14 @@ const runOnTitles = computed(() =>
             }),
     ),
 );
-const agenda = computed(() =>
-    view.value === 'agenda'
-        ? calendarAgenda(date.value, weekStartDay.value, eventList.value, zone.value)
-        : [],
-);
+/** The agenda's days that have events, each with its part of every event that touches it. */
+const agenda = computed(() => {
+    if (view.value !== 'agenda') return [];
+    const { start } = calendarRange('agenda', date.value, weekStartDay.value);
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i))
+        .map((day) => ({ day, pieces: calendarDayPieces(day, eventList.value, zone.value) }))
+        .filter((entry) => entry.pieces.length > 0);
+});
 
 const firstHour = computed(() => Math.max(0, Math.min(23, Math.floor(props.hours[0]))));
 const lastHour = computed(() =>
@@ -1112,25 +1128,25 @@ const emptyText = computed(() =>
                     }}</Badge></component
                 >
                 <ol :class="CALENDAR_AGENDA_LIST">
-                    <li v-for="event in entry.events" :key="String(event.id)">
+                    <li v-for="piece in entry.pieces" :key="String(piece.event.id)">
                         <component
-                            :is="rowOf(event, openEvent).is"
-                            v-bind="rowOf(event, openEvent).bind"
+                            :is="rowOf(piece.event, openEvent).is"
+                            v-bind="rowOf(piece.event, openEvent).bind"
                             data-slot="calendar-view-event"
                             data-kind="agenda"
-                            :data-tone="toneParts(event.tone).name"
-                            :data-event="String(event.id)"
-                            :aria-label="eventName(event, entry.day)"
+                            :data-tone="toneParts(piece.event.tone).name"
+                            :data-event="String(piece.event.id)"
+                            :aria-label="eventName(piece.event, entry.day, piece)"
                             :class="CALENDAR_AGENDA_ROW"
                         >
                             <span :class="CALENDAR_AGENDA_TIME">{{
-                                calendarEventTime(event, text, labels.calendarViewAllDay)
+                                calendarPieceTime(piece, text, labels.calendarViewAllDay)
                             }}</span>
                             <span
-                                :class="cn(CALENDAR_AGENDA_DOT, toneParts(event.tone).dot)"
+                                :class="cn(CALENDAR_AGENDA_DOT, toneParts(piece.event.tone).dot)"
                                 :style="
-                                    ownsStyle(toneParts(event.tone).name)
-                                        ? toneParts(event.tone).style
+                                    ownsStyle(toneParts(piece.event.tone).name)
+                                        ? toneParts(piece.event.tone).style
                                         : undefined
                                 "
                             />
@@ -1138,15 +1154,15 @@ const emptyText = computed(() =>
                                 ><Content
                                     v-if="$slots['event-content']"
                                     :scope="{
-                                        event,
+                                        event: piece.event,
                                         view: 'agenda',
                                         day: entry.day,
                                         kind: 'agenda',
                                     }"
-                                /><template v-else>{{ event.title }}</template></span
+                                /><template v-else>{{ piece.event.title }}</template></span
                             >
                             <span v-if="$slots['event-status']"
-                                ><slot name="event-status" :event="event"
+                                ><slot name="event-status" :event="piece.event"
                             /></span>
                         </component>
                     </li>

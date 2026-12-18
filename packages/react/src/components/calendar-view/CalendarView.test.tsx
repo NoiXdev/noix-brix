@@ -1533,3 +1533,56 @@ describe('CalendarView colour tones', () => {
         }
     });
 });
+
+describe("CalendarView, a day's parts in the agenda", () => {
+    const respray: CalendarEvent = {
+        id: 'respray',
+        title: 'Frame respray #1038',
+        start: '2026-12-08T14:00:00+01:00',
+        end: '2026-12-10T11:00:00+01:00',
+    };
+    const rowsOn = (day: string) => [
+        ...document.querySelectorAll<HTMLElement>(
+            `[data-slot="calendar-view-agenda-day"][data-day="${day}"] [data-slot="calendar-view-event"]`,
+        ),
+    ];
+    const timeOf = (row: HTMLElement) => row.querySelector('span')!.textContent;
+
+    it("prints each day's part of a multi-day job in the agenda", () => {
+        draw({ view: 'agenda', events: [respray], timeZone: 'Europe/Berlin' });
+        const rows = ['2026-12-08', '2026-12-09', '2026-12-10'].map((day) => rowsOn(day)[0]!);
+        expect(rows.map(timeOf)).toEqual(['14:00–24:00', 'All day', '00:00–11:00']);
+        expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
+            '14:00–24:00, Frame respray #1038, 8 December to 10 December',
+            'All day, Frame respray #1038, 8 December to 10 December, continued',
+            '00:00–11:00, Frame respray #1038, 8 December to 10 December, continued',
+        ]);
+    });
+
+    it('lists a short night job on both of its days in the agenda', () => {
+        const night: CalendarEvent = {
+            id: 'night',
+            title: 'Night soak',
+            start: '2026-12-09T23:30:00+01:00',
+            end: '2026-12-10T00:15:00+01:00',
+        };
+        draw({ view: 'agenda', events: [night], timeZone: 'Europe/Berlin' });
+        expect(timeOf(rowsOn('2026-12-09')[0]!)).toBe('23:30–24:00');
+        expect(timeOf(rowsOn('2026-12-10')[0]!)).toBe('00:00–00:15');
+    });
+
+    it("keeps the agenda's all-day rows first and its other rows as before", () => {
+        draw({ view: 'agenda' });
+        expect(rowsOn('2026-12-09').map((row) => row.getAttribute('data-event'))).toEqual([
+            'service',
+            'wheel',
+            'fitting',
+            'pick-up',
+        ]);
+        expect(timeOf(rowsOn('2026-12-09')[1]!)).toBe('11:30–13:00');
+        expect(rowsOn('2026-12-12').map((row) => row.getAttribute('data-event'))).toEqual([
+            'bench',
+        ]);
+        expect(timeOf(rowsOn('2026-12-11')[0]!)).toBe('All day');
+    });
+});

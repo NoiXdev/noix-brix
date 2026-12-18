@@ -1,13 +1,14 @@
 import {
     CALENDAR_VIEW_LABELS,
     addDays,
-    calendarAgenda,
     calendarDate,
+    calendarDayPieces,
     calendarEventName,
     calendarEventTime,
     calendarGridKey,
     calendarLocale,
     calendarMonth,
+    calendarPieceTime,
     calendarRange,
     calendarStep,
     calendarText,
@@ -17,6 +18,7 @@ import {
     isoWeek,
     zonedDay,
     zonedMinutes,
+    type CalendarDayPiece,
     type CalendarText,
     type WeekStart,
 } from '@noix-dev/brix-core';
@@ -485,9 +487,9 @@ function ListRow({
  * covers two days in every zone but UTC (the 8th and 9th in Los Angeles, the 9th and 10th in Berlin).
  * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
  * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
- * one item on its first day in the month and the agenda and two blocks in the week, split at
- * midnight; one that began before the range shows its part in range in all three. One of 24
- * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
+ * one item on its first day in the month, two blocks in the week, split at midnight, and a part on
+ * each of its days in the agenda, until 24:00 and from 00:00; one that began before the range
+ * shows its part in range in all three. One of 24 hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
  * `locale`, else the date defaults', else the provided language (`UiLanguageProvider`), else the
  * document's `lang`, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
@@ -525,6 +527,9 @@ function ListRow({
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
  * of buttons, with `eventStatus` at the end of each row, inside its button, or the empty state. A
+ * day lists its part of every event that touches it: the first day of a timed event over several
+ * days prints its start until 24:00, the last day from 00:00 until its end, and a day in the
+ * middle of a longer event reads as all day; an end at the next midnight is written 24:00. A
  * consumer's `ref` and props land on the root.
  *
  * `eventContent` takes the place of an event's title wherever it is drawn, inside the title's own
@@ -796,9 +801,16 @@ export function CalendarView({
     const allDay = labels.calendarViewAllDay;
     const span = labels.calendarViewSpan;
     const continued = labels.calendarViewContinued;
-    /** An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it. */
-    const eventName = (event: CalendarEvent, day?: string) => {
-        const name = calendarEventName(event, text, allDay, { span, continued, day });
+    /**
+     * An event's name on `day`, the day its piece is drawn on, as `eventLabel` extends it; with a
+     * day's `piece`, the name says that part's time.
+     */
+    const eventName = (
+        event: CalendarEvent,
+        day?: string,
+        piece?: CalendarDayPiece<CalendarEvent>,
+    ) => {
+        const name = calendarEventName(event, text, allDay, { span, continued, day, piece });
         const given: unknown = eventLabel?.({ event, day: day ?? '', name });
         return typeof given === 'string' && given !== '' ? given : name;
     };
@@ -859,9 +871,15 @@ export function CalendarView({
         () => (view === 'week' ? calendarWeek(weekKey, weekStartDay, events, zone) : null),
         [view, weekKey, weekStartDay, events, zone],
     );
+    // The agenda's days that have events, each with its part of every event that touches it.
     const agenda = useMemo(
-        () => (view === 'agenda' ? calendarAgenda(weekKey, weekStartDay, events, zone) : []),
-        [view, weekKey, weekStartDay, events, zone],
+        () =>
+            view === 'agenda'
+                ? Array.from({ length: 7 }, (_, i) => addDays(weekKey, i))
+                      .map((day) => ({ day, pieces: calendarDayPieces(day, events, zone) }))
+                      .filter((entry) => entry.pieces.length > 0)
+                : [],
+        [view, weekKey, events, zone],
     );
 
     const firstHour = Math.max(0, Math.min(23, Math.floor(hours[0])));
@@ -1342,7 +1360,8 @@ export function CalendarView({
                                 ) : null}
                             </SubHeading>
                             <ol className={CALENDAR_AGENDA_LIST}>
-                                {entry.events.map((event) => {
+                                {entry.pieces.map((piece) => {
+                                    const { event } = piece;
                                     const tone = toneParts(event.tone);
                                     const href = hrefOf(event);
                                     const link =
@@ -1364,11 +1383,11 @@ export function CalendarView({
                                                 data-kind="agenda"
                                                 data-tone={tone.name}
                                                 data-event={String(event.id)}
-                                                aria-label={eventName(event, entry.day)}
+                                                aria-label={eventName(event, entry.day, piece)}
                                                 className={CALENDAR_AGENDA_ROW}
                                             >
                                                 <span className={CALENDAR_AGENDA_TIME}>
-                                                    {calendarEventTime(event, text, allDay)}
+                                                    {calendarPieceTime(piece, text, allDay)}
                                                 </span>
                                                 <span
                                                     className={cn(CALENDAR_AGENDA_DOT, tone.dot)}
