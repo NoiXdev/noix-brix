@@ -88,7 +88,7 @@
             "type": "Partial<PinFieldLabels>",
             "required": false,
             "default": "undefined",
-            "description": "Overrides the six phrases below member by member; the rest keep the contract's.",
+            "description": "Overrides the eight phrases below member by member; the rest keep the contract's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -124,7 +124,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "The browser's own check: every box is `required` (an empty box fails the form) and takes a one-digit `pattern`; with `variant=\"single\"` the one input is `required`, with a `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of `confirm` is never required, its own mismatch message being its check. Off by default.",
+            "description": "The browser's own check: every box is `required` (an empty box fails the form) and takes a one-character `pattern` of `charset`; with `variant=\"single\"` the one input is `required`, with a `pattern` of `length` such characters and `minlength` equal to `length`. The repeat row of `confirm` is never required, its own mismatch message being its check. Off by default.",
             "kind": "prop",
             "source": "brix"
           },
@@ -133,7 +133,25 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "With `variant=\"single\"`, the one input's `pattern`, with or without `required`; with it, it replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.",
+            "description": "With `variant=\"single\"`, the one input's `pattern`, with or without `required`; with it, it replaces the pattern built from `length`. Ignored with boxes, which keep their one character.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "charset",
+            "type": "PinFieldCharset",
+            "required": false,
+            "default": "'digits'",
+            "description": "The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes' names follow it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "uppercase",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Upper-case letters as they are typed or pasted (alphanumeric only). Off by default.",
             "kind": "prop",
             "source": "brix"
           }

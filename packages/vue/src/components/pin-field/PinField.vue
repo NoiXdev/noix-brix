@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { PIN_FIELD_LABELS, formatLabel } from '@noix-dev/brix-core';
+import {
+    PIN_FIELD_LABELS,
+    filterPinFieldText,
+    formatLabel,
+    pinFieldCharacterPattern,
+} from '@noix-dev/brix-core';
+import type { PinFieldCharset } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
@@ -47,9 +53,24 @@ declare const process: { env: { NODE_ENV?: string } };
  * several characters arriving in one box, spreads from the box it landed in and stops at the
  * last. The second is reachable only programmatically: `maxlength="1"` makes a browser cut a
  * multi-character autofill down to one, and `autocomplete="off"` keeps the platform's
- * one-time-code suggestion away, both on purpose for a PIN. Anything that is not a digit is refused and is not left standing in the
+ * one-time-code suggestion away, both on purpose for a PIN. Anything outside `charset` is refused and is not left standing in the
  * box. Only ONE box is in the tab order (the first empty one, or the last when the code is
  * whole), so Tab leaves the field and does not walk six boxes.
+ *
+ * CHARACTERS. `charset` is `'digits'` by default, and `'alphanumeric'` takes ASCII letters and
+ * digits (`A`-`Z`, `a`-`z`, `0`-`9`): a non-ASCII letter, a digit of another script, a space, a
+ * dash and every other character is refused, as a non-digit is for digits. `uppercase` (off by
+ * default, so a case-sensitive code keeps its case) upper-cases the kept letters as they are typed
+ * or pasted, and has no effect on digits. What the boxes draw is the stored value through the same
+ * filter, upper-cased with `uppercase`, by the stored-value rule below: a stored `ab-12` draws
+ * `AB12` and is not rewritten until a person acts. Under `confirm` the two rows are compared
+ * exactly, so without `uppercase` `ab12` and `AB12` are a mismatch. A box whose typed letter is
+ * kept as another (`a` as `A`) has the kept one written back, since a box that already held it
+ * changes no model and nothing would re-render it. With letters every input takes
+ * `inputmode="text"`, `autocapitalize` (`characters` with `uppercase`, `off` without, so a phone
+ * does not capitalise each one-character box), `autocorrect="off"` and `spellcheck="false"`; with
+ * digits none of those is written and `inputmode` stays `numeric`. The boxes are then named by
+ * `pinFieldCharacter` and the readout counts with `pinFieldCharactersFilled`.
  *
  * `complete` is for a person finishing a code, and ONLY for that: it fires from the typing and
  * pasting paths, never from the model changing from outside, so a form that is seeded or reset
@@ -120,8 +141,10 @@ declare const process: { env: { NODE_ENV?: string } };
  * Whether a given password manager offers to fill it has not been verified.
  *
  * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`,
- * and for `confirm` `pinFieldRepeat`, `pinFieldMatch` and `pinFieldMismatch`); `labels` overrides
- * member by member and the rest keep the contract's. With a `label`, the group is named after it
+ * for `charset="alphanumeric"` `pinFieldCharacter` and `pinFieldCharactersFilled` in place of the
+ * two before them, and for `confirm` `pinFieldRepeat`, `pinFieldMatch` and `pinFieldMismatch`);
+ * the three `confirm` phrases say "PIN", and a caller whose code is not one overrides them.
+ * `labels` overrides member by member and the rest keep the contract's. With a `label`, the group is named after it
  * and `pinFieldGroup` is not used.
  *
  * ASKING TWICE. `confirm` (off by default, interactive only) draws a second row of the same boxes
@@ -169,13 +192,15 @@ declare const process: { env: { NODE_ENV?: string } };
  * not throw, while the field is disabled or not interactive.
  *
  * NATIVE VALIDATION is opt-in. With `required` every box of the first row is `required` (an empty
- * box fails the form's own check) and takes `pattern="\d"`; with `variant="single"` the one input
- * is `required`, with a `pattern` of `length` digits (`\d{6}` for six) and `minlength` equal to
- * `length` beside its `maxlength`. A consumer's `pattern` stands in for the built one on the one
- * input; boxes keep theirs. The pattern and the lengths come ONLY with `required`, so a field
- * without it draws exactly what it drew. The field accepts digits only, so the pattern names
- * digits only. The group's `aria-required` is what it was (a `FormField`'s, or a consumer's), and
- * the repeat row of `confirm` is never required: its own mismatch message is its check.
+ * box fails the form's own check) and takes a one-character `pattern` (`\d` for digits,
+ * `[A-Za-z0-9]` for letters and digits, `[A-Z0-9]` with `uppercase`); with `variant="single"` the
+ * one input is `required`, with a `pattern` of `length` such characters (`\d{6}` for six digits)
+ * and `minlength` equal to `length` beside its `maxlength`. A consumer's `pattern` stands in for
+ * the built one on the one input; boxes keep theirs. The pattern and the lengths come ONLY with
+ * `required`, so a field without it draws exactly what it drew. The pattern names the characters
+ * `charset` takes and nothing else. The group's `aria-required` is what it was (a `FormField`'s,
+ * or a consumer's), and the repeat row of `confirm` is never required: its own mismatch message is
+ * its check.
  *
  * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
  * `variant="single"`, where `name` and `form` reach the input too); `class` and `style` on the
@@ -190,6 +215,8 @@ interface PinFieldLabels {
     pinFieldRepeat: string;
     pinFieldMatch: string;
     pinFieldMismatch: string;
+    pinFieldCharacter: string;
+    pinFieldCharactersFilled: string;
 }
 
 const props = withDefaults(
@@ -209,7 +236,7 @@ const props = withDefaults(
             disabled?: boolean;
             /** The visible label above the boxes, which names the field. */
             label?: string;
-            /** Overrides the six phrases below member by member; the rest keep the contract's. */
+            /** Overrides the eight phrases below member by member; the rest keep the contract's. */
             labels?: Partial<PinFieldLabels>;
             /**
              * The `autocomplete` of the first box (or of the one input with `variant="single"`); the
@@ -228,16 +255,26 @@ const props = withDefaults(
             confirm?: boolean;
             /**
              * The browser's own check: every box is `required` (an empty box fails the form) and takes
-             * a one-digit `pattern`; with `variant="single"` the one input is `required`, with a
-             * `pattern` of `length` digits and `minlength` equal to `length`. The repeat row of
-             * `confirm` is never required, its own mismatch message being its check. Off by default.
+             * a one-character `pattern` of `charset`; with `variant="single"` the one input is
+             * `required`, with a `pattern` of `length` such characters and `minlength` equal to
+             * `length`. The repeat row of `confirm` is never required, its own mismatch message
+             * being its check. Off by default.
              */
             required?: boolean;
             /**
-             * With `variant="single"`, the one input's `pattern`, with or without `required`; with it, it
-             * replaces the pattern built from `length`. Ignored with boxes, which keep their one digit.
+             * With `variant="single"`, the one input's `pattern`, with or without `required`; with it,
+             * it replaces the pattern built from `length`. Ignored with boxes, which keep their one
+             * character.
              */
             pattern?: string;
+            /**
+             * The characters the boxes take: `'digits'` (the default) or `'alphanumeric'`, ASCII
+             * letters and digits. `inputmode`, the native `pattern`, the paste filter and the boxes'
+             * names follow it.
+             */
+            charset?: PinFieldCharset;
+            /** Upper-case letters as they are typed or pasted (alphanumeric only). Off by default. */
+            uppercase?: boolean;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ ElementPassThrough &
             // `name` and `form` reach the one input with `variant="single"`; the group of boxes
@@ -258,6 +295,8 @@ const props = withDefaults(
         confirm: false,
         required: false,
         pattern: undefined,
+        charset: 'digits',
+        uppercase: false,
         class: undefined,
     },
 );
@@ -301,6 +340,8 @@ const text = computed<PinFieldLabels>(() => ({
     pinFieldRepeat: contract.value.pinFieldRepeat,
     pinFieldMatch: contract.value.pinFieldMatch,
     pinFieldMismatch: contract.value.pinFieldMismatch,
+    pinFieldCharacter: contract.value.pinFieldCharacter,
+    pinFieldCharactersFilled: contract.value.pinFieldCharactersFilled,
     // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
     ...Object.fromEntries(Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined)),
 }));
@@ -313,22 +354,56 @@ const repeatInputId = useId();
 /** One input under the boxes: only for a field a person types into. */
 const isSingle = computed(() => props.interactive && props.variant === 'single');
 
-const onlyDigits = (raw: string): string => raw.replace(/[^0-9]/g, '');
+/** The field takes letters as well as digits. */
+const alphanumeric = computed(() => props.charset === 'alphanumeric');
+/** What `charset` and `uppercase` keep of a typed, pasted or stored text: the one judge. */
+const keep = (raw: string): string =>
+    filterPinFieldText(raw, { charset: props.charset, uppercase: props.uppercase });
+/** A phone's keyboard: the number pad for digits, a text keyboard for letters. */
+const inputMode = computed(() => (alphanumeric.value ? 'text' : 'numeric'));
+/**
+ * With letters, every input is kept from capitalising (or made to, with `uppercase`) and from
+ * correcting a one-character box. Empty for digits, so the markup is what it was.
+ */
+const letterAttrs = computed((): Record<string, string> => {
+    if (!alphanumeric.value) return {};
+    return {
+        autocapitalize: props.uppercase ? 'characters' : 'off',
+        autocorrect: 'off',
+        spellcheck: 'false',
+    };
+});
+/** The one-character native pattern of the field's `charset`. */
+const characterPattern = computed(() =>
+    pinFieldCharacterPattern({ charset: props.charset, uppercase: props.uppercase }),
+);
+/** A box's accessible name: a digit's, or a character's when the field takes letters. */
+const boxName = (index: number): string =>
+    formatLabel(alphanumeric.value ? text.value.pinFieldCharacter : text.value.pinFieldDigit, {
+        position: index + 1,
+        total: props.length,
+    });
 
 /** The model as it was stored, whatever it is. */
 const stored = computed(() => props.modelValue ?? '');
-/** The digits the boxes can show: the stored digits, closed up, as many as there are boxes. */
-const digits = computed(() => onlyDigits(stored.value).slice(0, props.length));
+/**
+ * The characters the boxes can show: the stored characters `charset` keeps, closed up (and
+ * upper-cased with `uppercase`), as many as there are boxes.
+ */
+const digits = computed(() => keep(stored.value).slice(0, props.length));
 /** The one box in the tab order: the first empty one, or the last when the code is whole. */
 const tabStop = computed(() => Math.min(digits.value.length, props.length - 1));
 
 const readout = computed(() =>
     !props.masked && digits.value
         ? digits.value
-        : formatLabel(text.value.pinFieldFilled, {
-              filled: digits.value.length,
-              total: props.length,
-          }),
+        : formatLabel(
+              alphanumeric.value ? text.value.pinFieldCharactersFilled : text.value.pinFieldFilled,
+              {
+                  filled: digits.value.length,
+                  total: props.length,
+              },
+          ),
 );
 
 const inputs: (HTMLInputElement | null)[] = [];
@@ -461,12 +536,17 @@ function onInput(index: number, event: Event, row: Row = 'first'): void {
     }
     const held = rowDigits(row);
     const box = event.target as HTMLInputElement;
-    const typed = onlyDigits(box.value);
+    const typed = keep(box.value);
     if (box.value !== '' && typed === '') {
-        // Not a digit: put back what the box held. The model did not change, so nothing
-        // re-renders the box, and the letter would stay standing in it.
+        // Outside `charset`: put back what the box held. The model did not change, so nothing
+        // re-renders the box, and the character would stay standing in it.
         box.value = held[index] ?? '';
         return;
+    }
+    if (typed.length === 1 && box.value !== typed) {
+        // The kept character differs from the typed one (`a` kept as `A`): write it back, since a
+        // box that already held `A` changes no model and nothing would re-render it.
+        box.value = typed;
     }
     if (typed.length > 1) {
         spread(typed, index, row);
@@ -487,7 +567,7 @@ function onPaste(index: number, event: ClipboardEvent, row: Row = 'first'): void
         return;
     }
     event.preventDefault();
-    const pasted = onlyDigits(event.clipboardData?.getData('text') ?? '');
+    const pasted = keep(event.clipboardData?.getData('text') ?? '');
     if (pasted !== '') {
         spread(pasted, index, row);
     }
@@ -638,14 +718,14 @@ const singleValidity = computed<Record<string, unknown>>(() => {
     if (!props.required) return props.pattern === undefined ? {} : { pattern: props.pattern };
     return {
         required: true,
-        pattern: props.pattern ?? `\\d{${props.length}}`,
+        pattern: props.pattern ?? `${characterPattern.value}{${props.length}}`,
         minlength: props.length,
     };
 });
 
-/** The browser's own check on each box of the first row: one digit, and none left empty. */
+/** The browser's own check on each box of the first row: one character, and none left empty. */
 const boxValidity = computed<Record<string, unknown>>(() =>
-    props.required ? { required: true, pattern: '\\d' } : {},
+    props.required ? { required: true, pattern: characterPattern.value } : {},
 );
 
 /** The caret stays at the end, where the next digit lands. */
@@ -659,9 +739,9 @@ function onSingleInput(event: Event): void {
     if (isDisabled.value) {
         return;
     }
-    const typed = onlyDigits(input.value).slice(0, props.length);
-    // Anything that is not a digit is put back: the model may not change, and then nothing
-    // re-renders the input.
+    const typed = keep(input.value).slice(0, props.length);
+    // Anything outside `charset` is put back, and a kept letter upper-cased: the model may not
+    // change, and then nothing re-renders the input.
     if (input.value !== typed) {
         input.value = typed;
     }
@@ -701,7 +781,7 @@ function onSinglePaste(event: ClipboardEvent): void {
     }
     event.preventDefault();
     const input = event.target as HTMLInputElement;
-    const pasted = onlyDigits(event.clipboardData?.getData('text') ?? '');
+    const pasted = keep(event.clipboardData?.getData('text') ?? '');
     const next = (pasted.length >= props.length ? pasted : digits.value + pasted).slice(
         0,
         props.length,
@@ -722,7 +802,7 @@ function onRepeatSingleInput(event: Event): void {
     if (refused('repeat')) {
         return;
     }
-    const typed = onlyDigits(input.value).slice(0, props.length);
+    const typed = keep(input.value).slice(0, props.length);
     if (input.value !== typed) {
         input.value = typed;
     }
@@ -743,7 +823,7 @@ function onRepeatSinglePaste(event: ClipboardEvent): void {
     }
     event.preventDefault();
     const input = event.target as HTMLInputElement;
-    const pasted = onlyDigits(event.clipboardData?.getData('text') ?? '');
+    const pasted = keep(event.clipboardData?.getData('text') ?? '');
     const next = (pasted.length >= props.length ? pasted : repeat.value + pasted).slice(
         0,
         props.length,
@@ -865,11 +945,16 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
         >
         <div v-if="isSingle" class="relative flex w-fit gap-2">
             <input
-                v-bind="{ ...singleAttrs(), ...fieldControlAttrs(true), ...singleValidity }"
+                v-bind="{
+                    ...letterAttrs,
+                    ...singleAttrs(),
+                    ...fieldControlAttrs(true),
+                    ...singleValidity,
+                }"
                 :id="singleId"
                 ref="singleInput"
                 :type="props.masked ? 'password' : 'text'"
-                inputmode="numeric"
+                :inputmode="inputMode"
                 :maxlength="props.length"
                 :autocomplete="props.autocomplete"
                 spellcheck="false"
@@ -919,20 +1004,18 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             <template v-if="props.interactive">
                 <input
                     v-for="(_, index) in length"
-                    v-bind="{ ...fieldBoxAttrs(index), ...boxValidity }"
+                    v-bind="{ ...letterAttrs, ...fieldBoxAttrs(index), ...boxValidity }"
                     :key="index"
                     :ref="(el) => (inputs[index] = el as HTMLInputElement | null)"
                     data-slot="input"
                     :type="props.masked ? 'password' : 'text'"
-                    inputmode="numeric"
+                    :inputmode="inputMode"
                     :autocomplete="index === 0 ? props.autocomplete : 'off'"
                     :maxlength="index === 0 && props.autocomplete !== 'off' ? undefined : 1"
                     :value="digits[index] ?? ''"
                     :disabled="isDisabled"
                     :tabindex="index === tabStop ? 0 : -1"
-                    :aria-label="
-                        formatLabel(text.pinFieldDigit, { position: index + 1, total: length })
-                    "
+                    :aria-label="boxName(index)"
                     :class="
                         cn(
                             BOX_INPUT,
@@ -968,11 +1051,11 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             }}</Label>
             <div v-if="isSingle" class="relative flex w-fit gap-2">
                 <input
-                    v-bind="repeatDataAttrs"
+                    v-bind="{ ...letterAttrs, ...repeatDataAttrs }"
                     :id="repeatInputId"
                     :ref="(el) => (repeatSingle.el = el as HTMLInputElement | null)"
                     :type="props.masked ? 'password' : 'text'"
-                    inputmode="numeric"
+                    :inputmode="inputMode"
                     :maxlength="props.length"
                     autocomplete="off"
                     spellcheck="false"
@@ -1013,20 +1096,18 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             <div v-else role="group" :aria-labelledby="repeatLabelId" class="flex gap-2">
                 <input
                     v-for="(_, index) in length"
-                    v-bind="repeatDataAttrs"
+                    v-bind="{ ...letterAttrs, ...repeatDataAttrs }"
                     :key="index"
                     :ref="(el) => (repeatInputs[index] = el as HTMLInputElement | null)"
                     data-slot="input"
                     :type="props.masked ? 'password' : 'text'"
-                    inputmode="numeric"
+                    :inputmode="inputMode"
                     autocomplete="off"
                     maxlength="1"
                     :value="repeat[index] ?? ''"
                     :disabled="repeatDisabled"
                     :tabindex="index === repeatTabStop ? 0 : -1"
-                    :aria-label="
-                        formatLabel(text.pinFieldDigit, { position: index + 1, total: length })
-                    "
+                    :aria-label="boxName(index)"
                     :aria-invalid="mismatched ? 'true' : undefined"
                     :class="cn(BOX_INPUT, FIELD_INVALID_BOX, FIELD_INVALID_FOCUS)"
                     @input="onInput(index, $event, 'repeat')"
