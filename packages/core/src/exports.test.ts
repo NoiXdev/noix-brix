@@ -169,6 +169,14 @@ describe('package exports', () => {
         expect(typeof barrel.isRowDraggable).toBe('function');
         expect(typeof barrel.dragKeys).toBe('function');
         expect(typeof barrel.defaultDragItems).toBe('function');
+        expect(typeof barrel.withRangeSelected).toBe('function');
+        expect(typeof barrel.virtualWindow).toBe('function');
+        expect(typeof barrel.scrollTopFor).toBe('function');
+        expect(typeof barrel.pageRows).toBe('function');
+        expect(typeof barrel.reachesEnd).toBe('function');
+        expect(typeof barrel.virtualRowCount).toBe('function');
+        expect(typeof barrel.frozenWidthsReady).toBe('function');
+        expect(barrel.VIRTUAL_OVERSCAN).toBe(8);
     });
 
     it('offers the pointer drag engine from the barrel', async () => {

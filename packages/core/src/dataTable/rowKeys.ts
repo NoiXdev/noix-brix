@@ -15,7 +15,10 @@ export type RowKeyAction =
  *
  * `ArrowDown` and `ArrowUp` ask for the next and the previous row and stay on the first and the
  * last (the listbox rule: a table does not wrap); `Home` and `End` ask for the first and the last;
- * `Enter` asks to activate the row. `Space` and every other key are `null`, and so is any key
+ * `Enter` asks to activate the row. With a `page` size, `PageDown` and `PageUp` move that many
+ * rows and stay on the last and the first; without one (every table that is not windowed) they
+ * are `null`, so the page scrolls as it always has. `Space` and every other key are `null`, and
+ * so is any key
  * pressed with `Alt`, `Control`, `Meta` or `Shift` held, which belongs to the browser or the
  * application, and an `Enter` that is an auto-repeat (`event.repeat`): holding the key opens the
  * row once, where the arrows keep moving while they are held.
@@ -41,6 +44,7 @@ export function rowKeyAction(
     },
     index: number,
     count: number,
+    page?: number,
 ): RowKeyAction | null {
     if (
         event.target === null ||
@@ -65,6 +69,12 @@ export function rowKeyAction(
             return { type: 'focus', index: 0 };
         case 'End':
             return { type: 'focus', index: last };
+        case 'PageDown':
+            return page === undefined
+                ? null
+                : { type: 'focus', index: Math.min(index + page, last) };
+        case 'PageUp':
+            return page === undefined ? null : { type: 'focus', index: Math.max(index - page, 0) };
         default:
             return null;
     }

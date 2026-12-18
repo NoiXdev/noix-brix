@@ -10,6 +10,23 @@ function press(key: string, extra: Partial<Parameters<typeof rowKeyAction>[0]> =
 }
 
 describe('rowKeyAction', () => {
+    it('PageDown and PageUp move by the page size, clamped', () => {
+        expect(rowKeyAction(press('PageDown'), 3, 100, 18)).toEqual({ type: 'focus', index: 21 });
+        expect(rowKeyAction(press('PageUp'), 3, 100, 18)).toEqual({ type: 'focus', index: 0 });
+        expect(rowKeyAction(press('PageDown'), 95, 100, 18)).toEqual({ type: 'focus', index: 99 });
+    });
+
+    it('PageUp and PageDown are null without a page size', () => {
+        expect(rowKeyAction(press('PageDown'), 3, 100)).toBeNull();
+        expect(rowKeyAction(press('PageUp'), 3, 100)).toBeNull();
+    });
+
+    it('PageDown with a modifier is null', () => {
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+            expect(rowKeyAction(press('PageDown', { [modifier]: true }), 3, 100, 18)).toBeNull();
+        }
+    });
+
     it('asks to activate on Enter', () => {
         expect(rowKeyAction(press('Enter'), 1, 3)).toEqual({ type: 'activate' });
     });

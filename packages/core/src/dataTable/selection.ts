@@ -75,3 +75,25 @@ export function withPageSelected(
     }
     return [...selected, ...added];
 }
+
+/**
+ * The list after a Shift-press on a row's box: every page key from the anchor to `key`, inclusive,
+ * set to `on`. Keys the range adds go at the end in row order, as the header box adds them; a key
+ * outside the page is never touched. Without an anchor, or with one or `key` no longer on the page,
+ * it is a plain press on `key` (`withRowSelected`).
+ */
+export function withRangeSelected(
+    selected: readonly SelectionKey[],
+    pageKeys: readonly SelectionKey[],
+    anchor: SelectionKey | null,
+    key: SelectionKey,
+    on: boolean,
+): SelectionKey[] {
+    const from = anchor === null ? -1 : pageKeys.indexOf(anchor);
+    const to = pageKeys.indexOf(key);
+    if (from < 0 || to < 0) {
+        return withRowSelected(selected, key, on);
+    }
+    const range = pageKeys.slice(Math.min(from, to), Math.max(from, to) + 1);
+    return withPageSelected(selected, range, on);
+}

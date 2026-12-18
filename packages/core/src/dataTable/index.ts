@@ -8,3 +8,4 @@ export * from './selection';
 export * from './sort';
 export * from './tree';
 export * from './types';
+export * from './virtual';

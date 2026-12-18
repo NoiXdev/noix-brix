@@ -2006,6 +2006,13 @@
             "description": "The keys a drag from this row carries: the selection in its order when the row is chosen, else the row. The selection is taken whole, keys on no page the table shows included."
           },
           {
+            "name": "frozenWidthsReady",
+            "kind": "function",
+            "signature": "(widths: readonly number[]) => boolean",
+            "value": null,
+            "description": "Whether measured head widths may be frozen: every width is a finite number above 0."
+          },
+          {
             "name": "headSelection",
             "kind": "function",
             "signature": "(pageKeys: readonly SelectionKey[], selected: readonly SelectionKey[]) => { checked: boolean | \"indeterminate\"; disabled: boolean; }",
@@ -2062,6 +2069,20 @@
             "description": "Which columns a table draws, in which order. `'columns'` keeps the definition order and draws a column that is `alwaysVisible` or named in `visibleKeys`, as a table always has. `'visibleKeys'` draws the named columns in the order of the keys, a key naming no column skipped and a repeated key counted once (the first), with every `alwaysVisible` column the keys do not name drawn before them, in definition order. Pure, so a table built by hand orders by the same rule."
           },
           {
+            "name": "pageRows",
+            "kind": "function",
+            "signature": "(viewportHeight: number, stickyHeight: number, rowHeight: number) => number",
+            "value": null,
+            "description": "How many rows PageUp and PageDown move: the rows that fit under the sticky header, at least 1."
+          },
+          {
+            "name": "reachesEnd",
+            "kind": "function",
+            "signature": "(end: number, count: number, threshold: number) => boolean",
+            "value": null,
+            "description": "Whether a window reaches within `threshold` rows of the last row."
+          },
+          {
             "name": "rowKeyAction",
             "kind": "function",
             "signature": null,
@@ -2088,6 +2109,13 @@
             "signature": "<K>(stops: readonly K[], last: K | null) => K | null",
             "value": null,
             "description": "The roving tab stop of a table's body rows: `last` when it is among `stops`, else the first stop, else `null`. `stops` are the keys of the drawn rows that take focus, in order, and `last` is the key of the row that held focus last, or `null`."
+          },
+          {
+            "name": "scrollTopFor",
+            "kind": "function",
+            "signature": "(input: { index: number; rowHeight: number; scrollTop: number; viewportHeight: number; offset: number; stickyHeight: number; }) => number",
+            "value": null,
+            "description": "The scrollTop that shows row `index` whole below a sticky header, moving as little as possible."
           },
           {
             "name": "sortEntries",
@@ -2118,11 +2146,53 @@
             "description": "The rows of a tree in the order a table draws them: each row followed by its children, in the order the rows are given, and nothing under a row that is not open. Every row carries its level (from 1), its position among its siblings and their count, whether it has children and whether it is open, which is what `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded` say."
           },
           {
+            "name": "VIRTUAL_ESTIMATED_ROW_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "32",
+            "description": "The row height assumed before one is measured: the normal density's text row, rounded up."
+          },
+          {
+            "name": "VIRTUAL_INITIAL_ROWS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "30",
+            "description": "The rows a windowed table draws before anything is measured (the server and the first client render)."
+          },
+          {
+            "name": "VIRTUAL_OVERSCAN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "8",
+            "description": "How many rows a windowed table draws beyond each edge of its view."
+          },
+          {
+            "name": "virtualRowCount",
+            "kind": "function",
+            "signature": "(input: { rows: number; rowCount?: number; loadingMore: boolean; footer: boolean; }) => number",
+            "value": null,
+            "description": "The `aria-rowcount` of a windowed table: the header row, the body rows (`rowCount` when the caller knows the whole list is longer than the rows it has), the loading row while more are loading, and the footer row. Never fewer than the rows that carry an index."
+          },
+          {
+            "name": "virtualWindow",
+            "kind": "function",
+            "signature": "(input: VirtualWindowInput) => VirtualWindow",
+            "value": null,
+            "description": "The rows a windowed table draws for a scroll position: every row whose box meets the view, extended by the overscan on each side, plus every kept index, with a gap for each stretch that is not drawn. A scroll position past the end is read as the furthest one the list allows. The gaps and the rows together are always `count * rowHeight` tall, and no gap is 0 high."
+          },
+          {
             "name": "withPageSelected",
             "kind": "function",
             "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], on: boolean) => SelectionKey[]",
             "value": null,
             "description": "The list after a press on the header box: every missing page key added at the end, in row order (a key the page lists twice is added once), or every page key removed. A caller passes `on` as the box's next value, which is `true` from unchecked and from indeterminate and `false` from checked."
+          },
+          {
+            "name": "withRangeSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], anchor: SelectionKey | null, key: SelectionKey, on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a Shift-press on a row's box: every page key from the anchor to `key`, inclusive, set to `on`. Keys the range adds go at the end in row order, as the header box adds them; a key outside the page is never touched. Without an anchor, or with one or `key` no longer on the page, it is a plain press on `key` (`withRowSelected`)."
           },
           {
             "name": "withRowSelected",
@@ -2144,7 +2214,10 @@
           "SortCycle",
           "TableSort",
           "TreeKeyAction",
-          "TreeRow"
+          "TreeRow",
+          "VirtualSegment",
+          "VirtualWindow",
+          "VirtualWindowInput"
         ]
       },
       {

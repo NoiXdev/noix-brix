@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { headSelection, withPageSelected, withRowSelected, type SelectionKey } from './selection';
+import {
+    headSelection,
+    withPageSelected,
+    withRangeSelected,
+    withRowSelected,
+    type SelectionKey,
+} from './selection';
 
 describe('headSelection', () => {
     it('is disabled and unchecked on a page with no key to pick', () => {
@@ -51,6 +57,38 @@ describe('withPageSelected', () => {
     it('adds a page key once when the page lists it twice', () => {
         expect(withPageSelected([], ['a', 'a'], true)).toEqual(['a']);
         expect(withPageSelected(['z'], ['a', 'a'], true)).toEqual(['z', 'a']);
+    });
+});
+
+describe('withRangeSelected', () => {
+    const page: SelectionKey[] = [1, 2, 3, 4, 5];
+
+    it('adds every page key between the anchor and the key, in row order', () => {
+        expect(withRangeSelected([9], page, 2, 4, true)).toEqual([9, 2, 3, 4]);
+        expect(withRangeSelected([9], page, 4, 2, true)).toEqual([9, 2, 3, 4]);
+    });
+
+    it('removes the range when the pressed box turns off', () => {
+        expect(withRangeSelected([1, 2, 3, 4, 5], page, 2, 4, false)).toEqual([1, 5]);
+    });
+
+    it('touches no key outside the page', () => {
+        // 7 is a refused row's key between 2 and 4 on screen; it is not a page key.
+        const withRefused: SelectionKey[] = [1, 2, 4, 5];
+        expect(withRangeSelected([9, 7], withRefused, 2, 4, true)).toEqual([9, 7, 2, 4]);
+        expect(withRangeSelected([9, 7, 2, 4], withRefused, 4, 2, false)).toEqual([9, 7]);
+    });
+
+    it('acts on the key alone without an anchor', () => {
+        expect(withRangeSelected([9], page, null, 4, true)).toEqual(withRowSelected([9], 4, true));
+    });
+
+    it('acts on the key alone when the anchor left the page', () => {
+        expect(withRangeSelected([9], page, 7, 4, true)).toEqual(withRowSelected([9], 4, true));
+    });
+
+    it('does not repeat a key', () => {
+        expect(withRangeSelected([3], page, 2, 4, true)).toEqual([3, 2, 4]);
     });
 });
 
