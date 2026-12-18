@@ -4,6 +4,7 @@ import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { Dialog } from '../dialog';
 import { DashboardGrid, type DashboardGridProps } from './DashboardGrid';
+import { dashboardGridCollapse } from './dashboardGridClasses';
 
 const BASE: DashboardItem[] = [
     { id: 'A', label: 'On the bench', x: 0, y: 0, w: 3, h: 2, minW: 2, maxW: 4, minH: 2, maxH: 3 },
@@ -15,10 +16,14 @@ const BASE: DashboardItem[] = [
 ];
 
 let layout: MockInstance | null = null;
+/** Whether `layOut` lays the columns out from the right, as a grid under `dir="rtl"` is. */
+let rightToLeft = false;
 afterEach(() => {
     cleanup();
     layout?.mockRestore();
     layout = null;
+    rightToLeft = false;
+    vi.unstubAllGlobals();
     document.body.innerHTML = '';
 });
 
@@ -35,7 +40,7 @@ const span = (value: string) => value.split('/').map((part) => Number(part.repla
 /**
  * jsdom lays nothing out: the page's figures, a 1188px grid from the top-left corner with 12
  * columns of 88px, 56px rows and a 12px gap, so a column step is 100px and a row step 68px; each
- * widget where its custom properties put it.
+ * widget where its custom properties put it, its first column at the right under `rightToLeft`.
  */
 function layOut() {
     layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
@@ -46,7 +51,10 @@ function layOut() {
         if (slot === 'dashboard-grid-item') {
             const [column, w] = span(element.style.getPropertyValue('--dashboard-grid-column'));
             const [row, h] = span(element.style.getPropertyValue('--dashboard-grid-row'));
-            return rect((column! - 1) * 100, (row! - 1) * 68, w! * 100 - 12, h! * 68 - 12);
+            const width = w! * 100 - 12;
+            const start = (column! - 1) * 100;
+            const left = rightToLeft ? 1188 - start - width : start;
+            return rect(left, (row! - 1) * 68, width, h! * 68 - 12);
         }
         if (slot === 'dashboard-grid-grid' || slot === 'dashboard-grid') {
             return rect(0, 0, 1188, 8 * 68 - 12);
@@ -455,5 +463,109 @@ describe('DashboardGrid by pointer', () => {
         expect(ledger.open()).toBe(0);
         expect(document.documentElement.style.userSelect).toBe('');
         ledger.restore();
+    });
+
+    /** The grid's width from here on, as a ResizeObserver reports it; the last observer is the grid's. */
+    function stubObserver() {
+        const observers: ResizeObserverCallback[] = [];
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: ResizeObserverCallback) {
+                    observers.push(callback);
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        return async (width: number) => {
+            await act(async () =>
+                observers.at(-1)!([{ contentRect: { width } } as ResizeObserverEntry], {} as never),
+            );
+            await wait();
+        };
+    }
+
+    it('cancels a drag, and says so, when the grid turns narrow under it', async () => {
+        const report = stubObserver();
+        await make();
+        await report(1188);
+        const ledger = listenerLedger();
+        await pressAt(moveOf('F'), 810, 150);
+        await moveTo(806, 150);
+        await moveTo(10, 150);
+        expect(slot()).not.toBeNull();
+        await report(700);
+        expect(liveText()).toBe('Cancelled. Due today is back at column 9 of 12, row 3.');
+        expect(copy()).toBeNull();
+        expect(slot()).toBeNull();
+        // A cancel with the button still down watches for its release, to swallow that click.
+        await releaseAt(10, 150);
+        await wait();
+        expect(written).toEqual([]);
+        expect(moves).toEqual([]);
+        expect(ledger.open()).toBe(0);
+        ledger.restore();
+    });
+
+    it('cancels a drag, and says so, when edit mode ends under it', async () => {
+        const view = await make();
+        const ledger = listenerLedger();
+        await pressAt(moveOf('F'), 810, 150);
+        await moveTo(806, 150);
+        await moveTo(10, 150);
+        view.rerender(<Host editing={false} />);
+        await wait();
+        expect(liveText()).toBe('Cancelled. Due today is back at column 9 of 12, row 3.');
+        expect(copy()).toBeNull();
+        expect(slot()).toBeNull();
+        await releaseAt(10, 150);
+        await wait();
+        expect(written).toEqual([]);
+        expect(moves).toEqual([]);
+        expect(ledger.open()).toBe(0);
+        ledger.restore();
+    });
+
+    it('draws the slot full width wherever the grid collapses, as every widget is', async () => {
+        await make();
+        await pressAt(moveOf('F'), 810, 150);
+        await moveTo(806, 150);
+        await moveTo(10, 150);
+        const tokens = slot()!.className.split(' ');
+        for (const token of dashboardGridCollapse('md').wide.split(' ')) {
+            expect(tokens).toContain(token);
+        }
+        await releaseAt(10, 150);
+    });
+
+    async function makeRtl() {
+        rightToLeft = true;
+        await make(
+            <div dir="rtl">
+                <Host />
+            </div>,
+        );
+    }
+
+    it('moves a widget in the reading direction under rtl', async () => {
+        await makeRtl();
+        await pressAt(moveOf('F'), 378, 150);
+        await moveTo(374, 150);
+        await moveTo(1178, 150);
+        expect(columnOf(slot()!)).toBe('1 / span 4');
+        await releaseAt(1178, 150);
+        expect(written).toHaveLength(1);
+        expect(moves).toEqual([{ id: 'F', from: { x: 8, y: 2 }, to: { x: 0, y: 2 } }]);
+    });
+
+    it('resizes a widget by its corner in the reading direction under rtl', async () => {
+        await makeRtl();
+        await pressAt(resizeOf('C'), 308, 118);
+        await moveTo(308, 122);
+        await moveTo(208, 186);
+        expect(readout()?.textContent).toBe('4 × 3');
+        await releaseAt(208, 186);
+        expect(resizes).toEqual([{ id: 'C', from: { w: 3, h: 2 }, to: { w: 4, h: 3 } }]);
     });
 });

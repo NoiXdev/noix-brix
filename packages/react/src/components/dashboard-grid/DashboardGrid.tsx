@@ -69,7 +69,10 @@ export type DashboardGridProps<T extends DashboardItem> = Omit<
     ComponentPropsWithRef<'div'>,
     'children' | 'defaultValue' | 'onChange' | 'onResize'
 > & {
-    /** The widgets and their places, when the caller owns the layout. */
+    /**
+     * The widgets and their places, when the caller owns the layout. Ids are unique within a
+     * grid; nothing checks it.
+     */
     value?: T[];
     /** The first layout, when the grid owns it. */
     defaultValue?: T[];
@@ -274,11 +277,13 @@ export function DashboardGrid<T extends DashboardItem>({
                 : formatLabel(labels.dashboardGridResizeCancelled, size(back)),
         );
     }
-    // Edit mode ending at rest takes the last line away, and the live region with it.
+    // Edit mode ending takes the last line away, and the live region with it, whatever `narrow`
+    // is. A carried widget is put back and said as a cancel; one removed in the same update has
+    // ended its carry above, and its line goes too.
     const [wasEditing, setWasEditing] = useState(editing);
     if (wasEditing !== editing) {
         setWasEditing(editing);
-        if (!editing && carryState === null) setAnnouncement('');
+        if (!editing && (carryState === null || carriedItem === undefined)) setAnnouncement('');
     }
     const carry = carriedItem === undefined || !editing || narrow ? null : carryState;
     const carryRef = useRef(carry);
@@ -361,19 +366,39 @@ export function DashboardGrid<T extends DashboardItem>({
     };
     useEffect(() => stopRest, []);
 
+    const ignoringClick = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    /** The next click on a handle is a modified key's, not a screen reader's activation. */
+    const ignoreNextClick = () => {
+        clearTimeout(ignoringClick.current);
+        // A Space's click comes on its keyup; a second is long enough for either key's.
+        ignoringClick.current = setTimeout(() => (ignoringClick.current = undefined), 1000);
+    };
+    useEffect(() => () => clearTimeout(ignoringClick.current), []);
+
     /** The pushed-down words for a step, when anything was. */
     const pushed = (after: readonly DashboardItem[], id: string) => {
         const count = pushedCount(settled, after, id);
         return count > 0 ? ` ${formatLabel(labels.dashboardGridPushed, { count })}` : '';
     };
 
+    /**
+     * A widget's element: a child of this grid only, never a widget of a grid a widget holds,
+     * which draws the same slots inside it.
+     */
     const itemOf = (id: string) =>
-        [
-            ...(root.current?.querySelectorAll<HTMLElement>('[data-slot="dashboard-grid-item"]') ??
-                []),
-        ].find((element) => element.dataset.item === id);
+        [...(grid.current?.children ?? [])].find(
+            (element): element is HTMLElement =>
+                element instanceof HTMLElement &&
+                element.dataset.slot === 'dashboard-grid-item' &&
+                element.dataset.item === id,
+        );
+    /** A widget's own handle: the move handle in its strip, the resize handle beside its content. */
     const handleOf = (id: string, mode: Mode) =>
-        itemOf(id)?.querySelector<HTMLElement>(`[data-slot="dashboard-grid-${mode}"]`) ?? null;
+        itemOf(id)?.querySelector<HTMLElement>(
+            mode === 'move'
+                ? ':scope > [data-slot="dashboard-grid-strip"] > [data-slot="dashboard-grid-move"]'
+                : ':scope > [data-slot="dashboard-grid-resize"]',
+        ) ?? null;
 
     // Puts the focus back where a step or a drop left it, after the widgets have moved around it.
     const pendingFocus = useRef<{ id: string; mode: Mode } | null>(null);
@@ -572,8 +597,13 @@ export function DashboardGrid<T extends DashboardItem>({
         // Escape while carrying never reaches the handle: the guard takes it in the window's
         // capture phase and stops it there.
         if (action === null || action === 'cancel') return;
-        // A key held with a modifier is the browser's or the system's; Tab is the grid's.
-        if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) return;
+        // A key held with a modifier is the browser's or the system's; Tab is the grid's. A button
+        // still turns that Space or Enter into a click with no pointer behind it, which must not
+        // act.
+        if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) {
+            if (event.key === ' ' || event.key === 'Enter') ignoreNextClick();
+            return;
+        }
         switch (action) {
             case 'lift':
                 // A button would turn Enter into a click; the key already acted.
@@ -608,6 +638,11 @@ export function DashboardGrid<T extends DashboardItem>({
      * Space does, so the keyboard way stays reachable from a virtual cursor.
      */
     const onHandleClick = (event: MouseEvent<HTMLButtonElement>, entry: T, mode: Mode) => {
+        if (ignoringClick.current !== undefined) {
+            clearTimeout(ignoringClick.current);
+            ignoringClick.current = undefined;
+            return;
+        }
         if (event.detail !== 0 || carry?.by === 'pointer') return;
         if (carry?.id === entry.id && carry.mode === mode) {
             commit(carry, true);
@@ -945,7 +980,7 @@ export function DashboardGrid<T extends DashboardItem>({
                     <div
                         data-slot="dashboard-grid-slot"
                         aria-hidden="true"
-                        className={DASHBOARD_GRID_SLOT}
+                        className={cn(DASHBOARD_GRID_SLOT, collapse?.wide)}
                         style={itemStyle(landing)}
                     />
                 ) : null}

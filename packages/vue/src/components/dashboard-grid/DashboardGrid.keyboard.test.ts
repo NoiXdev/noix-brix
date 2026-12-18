@@ -1,6 +1,6 @@
 import type { DashboardItem } from '@noix-dev/brix-core';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import DashboardGrid from './DashboardGrid.vue';
@@ -17,8 +17,29 @@ const BASE: DashboardItem[] = [
 const mounted: VueWrapper[] = [];
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    vi.unstubAllGlobals();
     document.body.innerHTML = '';
 });
+
+/** The grid's width from here on, as a ResizeObserver reports it; the last observer is the grid's. */
+function stubObserver() {
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            constructor(callback: ResizeObserverCallback) {
+                observers.push(callback);
+            }
+            observe() {}
+            disconnect() {}
+        },
+    );
+    return async (width: number) => {
+        observers.at(-1)!([{ contentRect: { width } } as ResizeObserverEntry], {} as never);
+        await flushPromises();
+    };
+}
+const live = () => document.querySelector('[data-slot="dashboard-grid-live"]');
 
 /** Vue drops an event dispatched in the render's own tick, so every press waits on a real timer. */
 const wait = (ms = 5) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -449,5 +470,135 @@ describe('DashboardGrid by keyboard', () => {
         const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
         document.body.dispatchEvent(escape);
         expect(escape.defaultPrevented).toBe(false);
+    });
+
+    it('cancels, and says so, when the grid turns narrow during a carry', async () => {
+        const report = stubObserver();
+        await make();
+        await report(1188);
+        moveOf('D').focus();
+        await keys(' ', 'ArrowDown');
+        await report(700);
+        expect(hint()).toBeNull();
+        expect(liveText()).toBe('Cancelled. Average turnaround is back at column 10 of 12, row 1.');
+        expect(written).toHaveLength(0);
+        expect(moves).toHaveLength(0);
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        document.body.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
+    });
+
+    it('takes the click a modified Space or Enter makes as nothing', async () => {
+        await make();
+        for (const key of [' ', 'Enter']) {
+            for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+                const handle = moveOf('D');
+                handle.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key,
+                        [modifier]: true,
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+                handle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+                await flushPromises();
+                expect(hint()).toBeNull();
+            }
+        }
+        // The next activation with no key behind it still picks up.
+        moveOf('D').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+        await flushPromises();
+        expect(hint()).not.toBeNull();
+    });
+
+    it('resizes in the reading direction under rtl: ArrowLeft widens', async () => {
+        reset();
+        const wrapper = mount(
+            defineComponent({ setup: () => () => h('div', { dir: 'rtl' }, [h(Host)]) }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        resizeOf('A').focus();
+        await keys(' ', 'ArrowLeft');
+        expect(readout()?.textContent).toBe('4 × 2');
+        await keys('ArrowRight', 'ArrowRight');
+        expect(readout()?.textContent).toBe('2 × 2');
+        await keys('Enter');
+        expect(resizes).toEqual([{ id: 'A', from: { w: 3, h: 2 }, to: { w: 2, h: 2 } }]);
+    });
+
+    it('takes the last line away when edit mode ends, also on a narrow grid', async () => {
+        const report = stubObserver();
+        const wrapper = await make();
+        await report(1188);
+        moveOf('D').focus();
+        await keys(' ', 'ArrowDown', 'Enter');
+        expect(live()).not.toBeNull();
+        await report(700);
+        await wrapper.setProps({ gridProps: { editing: false } });
+        await flushPromises();
+        expect(live()).toBeNull();
+    });
+
+    it('takes the last line away when edit mode ends as the carried widget is removed', async () => {
+        reset();
+        const layout = ref(BASE.slice());
+        const editing = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(DashboardGrid, {
+                        modelValue: layout.value,
+                        label: 'Workshop overview',
+                        editing: editing.value,
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        moveOf('D').focus();
+        await keys(' ', 'ArrowDown');
+        layout.value = layout.value.filter((item) => item.id !== 'D');
+        editing.value = false;
+        await flushPromises();
+        await wait();
+        expect(live()).toBeNull();
+    });
+
+    it('finds its own widgets, never those of a grid a widget holds', async () => {
+        reset();
+        const inner = [{ id: 'D', label: 'Spokes in stock', x: 0, y: 0, w: 2, h: 1 }];
+        const wrapper = mount(Host, {
+            props: { start: BASE },
+            slots: {
+                item: ({ item }: { item: DashboardItem }) =>
+                    item.id === 'A'
+                        ? h(DashboardGrid, {
+                              modelValue: inner,
+                              label: 'Spoke shelf',
+                              editing: true,
+                          })
+                        : item.label,
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        const outer = document.querySelector<HTMLElement>(
+            '[data-slot="dashboard-grid-item"][data-item="D"]:not([data-slot="dashboard-grid-item"] *)',
+        )!;
+        const handle = outer.querySelector<HTMLElement>('[data-slot="dashboard-grid-move"]')!;
+        expect(itemOf('D')).not.toBe(outer);
+        handle.focus();
+        await keys(' ', 'ArrowDown');
+        await flushPromises();
+        expect(document.activeElement).toBe(handle);
+        expect(hint()).not.toBeNull();
+        await keys('Enter');
+        expect(moves).toEqual([{ id: 'D', from: { x: 9, y: 0 }, to: { x: 9, y: 1 } }]);
+        expect(document.activeElement).toBe(handle);
     });
 });

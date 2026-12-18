@@ -23,8 +23,15 @@ export function Example() {
                 label="Workshop overview"
                 item={(item) => <StatTile label={item.label} value={item.value} />}
                 chrome={(item) => (
-                    <Button variant="ghost" size="xs" onClick={() => remove(item.id)}>
-                        Remove {item.label}
+                    <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Remove ${item.label}`}
+                        onClick={() => remove(item.id)}
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" />
+                        </svg>
                     </Button>
                 )}
             />

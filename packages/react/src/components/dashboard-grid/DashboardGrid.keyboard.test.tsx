@@ -1,7 +1,7 @@
 import type { DashboardItem } from '@noix-dev/brix-core';
 import { act, cleanup, render } from '@testing-library/react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from '../dialog';
 import { DashboardGrid, type DashboardGridProps } from './DashboardGrid';
 
@@ -16,8 +16,31 @@ const BASE: DashboardItem[] = [
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     document.body.innerHTML = '';
 });
+
+/** The grid's width from here on, as a ResizeObserver reports it; the last observer is the grid's. */
+function stubObserver() {
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            constructor(callback: ResizeObserverCallback) {
+                observers.push(callback);
+            }
+            observe() {}
+            disconnect() {}
+        },
+    );
+    return async (width: number) => {
+        await act(async () =>
+            observers.at(-1)!([{ contentRect: { width } } as ResizeObserverEntry], {} as never),
+        );
+        await settle();
+    };
+}
+const live = () => document.querySelector('[data-slot="dashboard-grid-live"]');
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
@@ -437,5 +460,128 @@ describe('DashboardGrid by keyboard', () => {
         expect(rowOf('F')).toBe('3 / span 4');
         await keys(' ', 'ArrowDown', ' ');
         expect(written).toHaveLength(1);
+    });
+
+    it('cancels, and says so, when the grid turns narrow during a carry', async () => {
+        const report = stubObserver();
+        await make();
+        await report(1188);
+        await focus(moveOf('D'));
+        await keys(' ', 'ArrowDown');
+        await report(700);
+        expect(hint()).toBeNull();
+        expect(liveText()).toBe('Cancelled. Average turnaround is back at column 10 of 12, row 1.');
+        expect(written).toHaveLength(0);
+        expect(moves).toHaveLength(0);
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        document.body.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
+    });
+
+    it('takes the click a modified Space or Enter makes as nothing', async () => {
+        await make();
+        for (const key of [' ', 'Enter']) {
+            for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+                const handle = moveOf('D');
+                await act(async () => {
+                    handle.dispatchEvent(
+                        new KeyboardEvent('keydown', {
+                            key,
+                            [modifier]: true,
+                            bubbles: true,
+                            cancelable: true,
+                        }),
+                    );
+                    handle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+                });
+                expect(hint()).toBeNull();
+            }
+        }
+        // The next activation with no key behind it still picks up.
+        await act(async () => {
+            moveOf('D').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+        });
+        expect(hint()).not.toBeNull();
+    });
+
+    it('resizes in the reading direction under rtl: ArrowLeft widens', async () => {
+        await make(
+            <div dir="rtl">
+                <Host />
+            </div>,
+        );
+        await focus(resizeOf('A'));
+        await keys(' ', 'ArrowLeft');
+        expect(readout()?.textContent).toBe('4 × 2');
+        await keys('ArrowRight', 'ArrowRight');
+        expect(readout()?.textContent).toBe('2 × 2');
+        await keys('Enter');
+        expect(resizes).toEqual([{ id: 'A', from: { w: 3, h: 2 }, to: { w: 2, h: 2 } }]);
+    });
+
+    it('takes the last line away when edit mode ends, also on a narrow grid', async () => {
+        const report = stubObserver();
+        const view = await make();
+        await report(1188);
+        await focus(moveOf('D'));
+        await keys(' ', 'ArrowDown', 'Enter');
+        expect(live()).not.toBeNull();
+        await report(700);
+        view.rerender(<Host editing={false} />);
+        await settle();
+        expect(live()).toBeNull();
+    });
+
+    it('takes the last line away when edit mode ends as the carried widget is removed', async () => {
+        const caller: { end: (id: string) => void } = { end: () => {} };
+        const expose = (end: (id: string) => void) => {
+            caller.end = end;
+        };
+        function Ending() {
+            const [layout, setLayout] = useState(BASE);
+            const [editing, setEditing] = useState(true);
+            useEffect(
+                () =>
+                    expose((id) => {
+                        setLayout((was) => was.filter((item) => item.id !== id));
+                        setEditing(false);
+                    }),
+                [],
+            );
+            return <DashboardGrid value={layout} label="Workshop overview" editing={editing} />;
+        }
+        await make(<Ending />);
+        await focus(moveOf('D'));
+        await keys(' ', 'ArrowDown');
+        await act(async () => caller.end('D'));
+        await settle();
+        expect(live()).toBeNull();
+    });
+
+    it('finds its own widgets, never those of a grid a widget holds', async () => {
+        const inner = [{ id: 'D', label: 'Spokes in stock', x: 0, y: 0, w: 2, h: 1 }];
+        await make(
+            <Host
+                item={(item) =>
+                    item.id === 'A' ? (
+                        <DashboardGrid value={inner} label="Spoke shelf" editing />
+                    ) : (
+                        item.label
+                    )
+                }
+            />,
+        );
+        const outer = document.querySelector<HTMLElement>(
+            '[data-slot="dashboard-grid-item"][data-item="D"]:not([data-slot="dashboard-grid-item"] *)',
+        )!;
+        const handle = outer.querySelector<HTMLElement>('[data-slot="dashboard-grid-move"]')!;
+        expect(itemOf('D')).not.toBe(outer);
+        await focus(handle);
+        await keys(' ', 'ArrowDown');
+        expect(document.activeElement).toBe(handle);
+        expect(hint()).not.toBeNull();
+        await keys('Enter');
+        expect(moves).toEqual([{ id: 'D', from: { x: 9, y: 0 }, to: { x: 9, y: 1 } }]);
+        expect(document.activeElement).toBe(handle);
     });
 });

@@ -8,6 +8,7 @@ import { reorderKeyAction, type ReorderKeyAction } from './reorder';
 
 /** A widget on a dashboard grid: its start cell and its size, in columns and rows. */
 export interface DashboardItem {
+    /** Names the widget from one layout to the next. Ids are unique within a grid; nothing checks it. */
     id: string;
     /** The start column, from 0. */
     x: number;

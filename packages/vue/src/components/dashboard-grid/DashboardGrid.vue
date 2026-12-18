@@ -106,7 +106,10 @@ import {
 const props = withDefaults(
     defineProps<
         {
-            /** The widgets and their places. The caller owns it and takes the new layout back. */
+            /**
+             * The widgets and their places. The caller owns it and takes the new layout back. Ids are
+             * unique within a grid; nothing checks it.
+             */
             modelValue: T[];
             /** The number of columns. */
             columns?: number;
@@ -159,6 +162,7 @@ const labels = computed<DashboardGridLabels>(() => ({
 }));
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
+const grid = ref<HTMLElement | null>(null);
 
 type Mode = 'move' | 'resize';
 
@@ -335,12 +339,24 @@ function pushed(after: readonly DashboardItem[], id: string): string {
     return count > 0 ? ` ${formatLabel(labels.value.dashboardGridPushed, { count })}` : '';
 }
 
+/**
+ * A widget's element: a child of this grid only, never a widget of a grid a widget holds, which
+ * draws the same slots inside it.
+ */
 const itemOf = (id: string) =>
-    [
-        ...(root.value?.querySelectorAll<HTMLElement>('[data-slot="dashboard-grid-item"]') ?? []),
-    ].find((element) => element.dataset.item === id);
+    [...(grid.value?.children ?? [])].find(
+        (element): element is HTMLElement =>
+            element instanceof HTMLElement &&
+            element.dataset.slot === 'dashboard-grid-item' &&
+            element.dataset.item === id,
+    );
+/** A widget's own handle: the move handle in its strip, the resize handle beside its content. */
 const handleOf = (id: string, mode: Mode) =>
-    itemOf(id)?.querySelector<HTMLElement>(`[data-slot="dashboard-grid-${mode}"]`) ?? null;
+    itemOf(id)?.querySelector<HTMLElement>(
+        mode === 'move'
+            ? ':scope > [data-slot="dashboard-grid-strip"] > [data-slot="dashboard-grid-move"]'
+            : ':scope > [data-slot="dashboard-grid-resize"]',
+    ) ?? null;
 
 /** Puts the focus back on a handle after the widgets have moved around it. */
 function refocus(id: string, mode: Mode): void {
@@ -508,8 +524,12 @@ function onHandleKeydown(event: KeyboardEvent, item: T, mode: Mode): void {
     // Escape while carrying never reaches the handle: the guard below takes it in the window's
     // capture phase and stops it there.
     if (action === null || action === 'cancel') return;
-    // A key held with a modifier is the browser's or the system's; Tab is the grid's.
-    if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) return;
+    // A key held with a modifier is the browser's or the system's; Tab is the grid's. A button
+    // still turns that Space or Enter into a click with no pointer behind it, which must not act.
+    if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) {
+        if (event.key === ' ' || event.key === 'Enter') ignoreNextClick();
+        return;
+    }
     switch (action) {
         case 'lift':
             // A button would turn Enter into a click; the key already acted.
@@ -543,7 +563,20 @@ function onHandleKeyup(event: KeyboardEvent): void {
  * (`detail` 0, a screen reader's own activation, which sends no key) picks up and drops as Space
  * does, so the keyboard way stays reachable from a virtual cursor.
  */
+let ignoringClick: ReturnType<typeof setTimeout> | undefined;
+/** The next click on a handle is a modified key's, not a screen reader's activation. */
+function ignoreNextClick(): void {
+    clearTimeout(ignoringClick);
+    // A Space's click comes on its keyup; a second is long enough for either key's.
+    ignoringClick = setTimeout(() => (ignoringClick = undefined), 1000);
+}
+
 function onHandleClick(event: MouseEvent, item: T, mode: Mode): void {
+    if (ignoringClick !== undefined) {
+        clearTimeout(ignoringClick);
+        ignoringClick = undefined;
+        return;
+    }
     if (event.detail !== 0 || carry.value?.by === 'pointer') return;
     if (carry.value?.id === item.id && carry.value.mode === mode) {
         commit(true);
@@ -583,6 +616,7 @@ watch(
 onBeforeUnmount(() => {
     guard.dispose();
     stopRest();
+    clearTimeout(ignoringClick);
 });
 
 // The carried widget leaving the caller's model ends the carry, and says so.
@@ -614,19 +648,24 @@ function focusAfterRemoval(id: string, order: string[]): void {
     });
 }
 
-// Edit mode ending or the grid turning narrow puts a carried widget back, said as a cancel.
+// Edit mode ending puts a carried widget back, said as a cancel; with nothing carried it takes
+// the last line away, and the live region with it, whatever `narrow` is. A widget removed in the
+// same update has already ended its carry (the watch above), so its line goes too.
 watch(
-    () => props.editing && !narrow.value,
-    (able) => {
-        if (able) return;
+    () => props.editing,
+    (editing) => {
+        if (editing) return;
         if (carry.value !== null) cancel(false);
-        else if (!props.editing) announcement.value = '';
+        else announcement.value = '';
     },
 );
+// The grid turning narrow puts a carried widget back, said as a cancel.
+watch(narrow, (isNarrow) => {
+    if (isNarrow && carry.value !== null) cancel(false);
+});
 
 /** The grid's gap in px, `gap-3`: core's `cellAt` steps by a cell and a gap. */
 const GAP = 12;
-const grid = ref<HTMLElement | null>(null);
 
 /** A pointer drag has begun: it picks the widget up, as Space does, and its handle takes the focus. */
 function pickUpByPointer(id: string, mode: Mode): void {
@@ -901,7 +940,7 @@ function readout(current: NonNullable<typeof carry.value>): string {
                 v-if="landing !== null"
                 data-slot="dashboard-grid-slot"
                 aria-hidden="true"
-                :class="DASHBOARD_GRID_SLOT"
+                :class="cn(DASHBOARD_GRID_SLOT, collapse?.wide)"
                 :style="itemStyle(landing)"
             />
             <div
