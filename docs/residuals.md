@@ -6905,6 +6905,14 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   the pick-up, each step with its pushed-down count, the limits' words, the drop, a cancel and a
   removal, nor whether a click with `detail === 0` from a virtual cursor arrives as the suites
   send it.
+- **Tab drops, and the widgets are re-sorted in the document before the browser's Tab moves
+  on.** The drop is committed in the keydown, so the carried widget's element can move in the
+  document order before the default action runs; which control the Tab then reaches has not been
+  seen in any browser. The suites assert the drop and that the Tab is not prevented, and jsdom
+  moves no focus on Tab, so neither suite can say where it lands.
+- **A modified Space or Enter is left to the browser, and the click its button makes is
+  ignored for a second**: the suites send the keydown and a `detail: 0` click; which browsers
+  send that click at all, and on which key's up or down, has not been seen.
 
 ## Dashboard grid: left for later, and what the owner holds
 
