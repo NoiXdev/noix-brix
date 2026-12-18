@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "family": "progress-bar",
+  "title": "ProgressBar",
+  "group": "Other",
+  "summary": "A progress bar for work that is under way: determinate or indeterminate, named, with a readout the caller formats.",
+  "playground": {
+    "vue": null,
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ProgressBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A progress bar for work that is under way: determinate or indeterminate, named, with a readout the caller formats.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": "null",
+            "description": "How far the work is, out of `max`; `null` (the default) is indeterminate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The amount of the whole work; 0 or below draws the empty track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The name, drawn above the bar; without it name the bar with `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The caller's readout (`9.6 MB of 31 MB`); the percent when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "share",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Written after the readout in the muted ink (`31%`), and in the value text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readoutPosition",
+            "type": "'head' | 'end' | 'none'",
+            "required": false,
+            "default": "'head'",
+            "description": "Where the readout is shown: after the label, after the bar, or not at all.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A second line under the bar, cut to one line with its whole text in `title`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "undefined",
+            "description": "The fill: one of the badge's state tones; `--primary` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws the track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "announce",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Speaks the progress at each quarter, at most every ten seconds, and at the end.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Card, CardContent, ProgressBar } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Card>\n        <CardContent>\n            <ProgressBar\n                label=\"Uploading photos for job 1042\"\n                :value=\"31\"\n                readout=\"9.6 MB of 31 MB\"\n                share=\"31%\"\n                detail=\"rear-hub-close-up.jpg\"\n            />\n            <ProgressBar label=\"Importing the parts catalogue\" readout=\"Reading the file…\" />\n            <ProgressBar label=\"Backing up the job archive\" :value=\"100\" tone=\"success\" />\n        </CardContent>\n    </Card>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ProgressBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A progress bar for work that is under way: determinate or indeterminate, named, with a readout the caller formats.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": "null",
+            "description": "How far the work is, out of `max`; `null` (the default) is indeterminate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "100",
+            "description": "The amount of the whole work; 0 or below draws the empty track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name, drawn above the bar; without it name the bar with `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readout",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The caller's readout (`9.6 MB of 31 MB`); the percent when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "share",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Written after the readout in the muted ink (`31%`), and in the value text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readoutPosition",
+            "type": "'head' | 'end' | 'none'",
+            "required": false,
+            "default": "'head'",
+            "description": "Where the readout is shown: after the label, after the bar, or not at all.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A second line under the bar, cut to one line with its whole text in `title`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": null,
+            "description": "The fill: one of the badge's state tones; `--primary` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "MeterBarSize",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` draws the track 8px tall, `sm` 4px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "announce",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Speaks the progress at each quarter, at most every ten seconds, and at the end.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ProgressBarProps"],
+    "example": "import { Card, CardContent, ProgressBar } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Card>\n            <CardContent>\n                <ProgressBar\n                    label=\"Uploading photos for job 1042\"\n                    value={31}\n                    readout=\"9.6 MB of 31 MB\"\n                    share=\"31%\"\n                    detail=\"rear-hub-close-up.jpg\"\n                />\n                <ProgressBar label=\"Importing the parts catalogue\" readout=\"Reading the file…\" />\n                <ProgressBar label=\"Backing up the job archive\" value={100} tone=\"success\" />\n            </CardContent>\n        </Card>\n    );\n}\n"
+  }
+}

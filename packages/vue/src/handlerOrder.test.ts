@@ -108,6 +108,7 @@ import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
+import ProgressBar from './components/progress-bar/ProgressBar.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -2216,6 +2217,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'calendar-view':
         "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches. An event link's own click is the link door's, on an internal element no consumer listener reaches.",
     meter: 'A div with a head and a track, or a list of them, and no listener of its own; a consumer listener lands on the root.',
+    'progress-bar':
+        'A bar, a head and a status line with no listener of its own; a consumer listener lands on the root.',
     'month-navigator':
         "The root is a bare div: a consumer listener lands there alone. The chevrons' click, the grid's keydown and the days' and week numbers' click and focus are on internal elements no consumer listener reaches.",
     containers: 'Box and Section are bare divs: no listener of their own.',
@@ -2491,6 +2494,10 @@ describe('where a part has no own handler', () => {
                     timeZone: 'UTC',
                     ...onAll(NO_OWN_EVENTS),
                 }),
+        },
+        'progress-bar': {
+            'progress-bar': () =>
+                h(ProgressBar, { value: 31, label: 'Photos', ...onAll(NO_OWN_EVENTS) }),
         },
         meter: {
             meter: () =>
@@ -2927,6 +2934,7 @@ describe('the families', () => {
             'meter',
             'month-navigator',
             'page-header',
+            'progress-bar',
             'prose',
             'qr-code',
             'record-avatar',

@@ -290,6 +290,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `--series-2`; `size` is `md` (8px) or `sm` (4px). A list's shares are of the sum (adding up to
   exactly 100 %) or of `outOf`, its `layout` is `stacked` or `inline` (aligned columns, stacked
   again in a narrow container), and `markLeading` marks the options with the highest count.
+- `ProgressBar`: a bar for work that is under way, determinate (`value` out of `max`) or
+  indeterminate (no value, a sweep that stands still under reduced motion). The track is
+  `role="progressbar"`, named by `label` (or by `aria-label` or `aria-labelledby`), with the whole
+  percent as `aria-valuenow` and the caller's `readout` and `share` as its value text. The readout
+  sits after the label, after the bar (`readoutPosition="end"`) or nowhere; `detail` is a second
+  line, `tone` a state fill, `size` is `md` or `sm`, and `announce` speaks each quarter and the end.
 - `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
   `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
   named `intent`. The polite status line is always mounted.

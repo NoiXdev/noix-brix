@@ -118,6 +118,7 @@ describe('the root barrel', () => {
             'PopoverPanel',
             'PortalTargetProvider',
             'PresenceChip',
+            'ProgressBar',
             'Prose',
             'ProseTable',
             'RadioGroup',

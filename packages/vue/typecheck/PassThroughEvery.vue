@@ -104,6 +104,7 @@ import {
     PinField,
     PopoverPanel,
     PresenceChip,
+    ProgressBar,
     Prose,
     ProseTable,
     RadioGroup,
@@ -722,6 +723,10 @@ function noop(): void {}
     <PresenceChip v-bind="need(PresenceChip)" title="x" />
     <PresenceChip v-bind="need(PresenceChip)" @click="noop" />
     <PresenceChip v-bind="need(PresenceChip)" @focus="noop" />
+    <ProgressBar v-bind="need(ProgressBar)" id="x" />
+    <ProgressBar v-bind="need(ProgressBar)" title="x" />
+    <ProgressBar v-bind="need(ProgressBar)" @click="noop" />
+    <ProgressBar v-bind="need(ProgressBar)" @focus="noop" />
     <Prose v-bind="need(Prose)" id="x" />
     <Prose v-bind="need(Prose)" title="x" />
     <Prose v-bind="need(Prose)" @click="noop" />
