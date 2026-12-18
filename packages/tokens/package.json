@@ -20,6 +20,7 @@
     "./canvasColor": "./src/canvasColor.ts",
     "./perceptual": "./src/perceptual.ts",
     "./accent": "./src/accent.ts",
+    "./tone": "./src/tone.ts",
     "./package.json": "./package.json"
   },
   "files": [
