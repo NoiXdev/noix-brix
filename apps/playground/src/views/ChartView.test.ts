@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Bar as BarStub } from 'vue-chartjs';
 import FamilyPage from '../components/FamilyPage.vue';
 import { devView } from '../lib/devView';
 import ChartView from './ChartView.vue';
@@ -32,6 +33,7 @@ const ROLES = [
     '--series-5',
     '--warning',
     '--warning-on-wash',
+    '--success',
 ];
 beforeEach(() => {
     for (const role of ROLES) document.documentElement.style.setProperty(role, '#336699');
@@ -56,9 +58,19 @@ describe('the chart page', () => {
         expect(text).toContain('Jobs by stage');
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
-        // One canvas per chart drawn: the bar charts' four (two on cards, one on the page ground,
+        // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
         // one by the form field) and three line charts; the empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(7);
+        expect(page.findAll('canvas')).toHaveLength(9);
+    });
+
+    it('names every bar chart', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+
+        // The bar charts' canvases are the `Bar` stubs; a line chart names its plot instead.
+        const bars = page.findAllComponents(BarStub);
+        expect(bars).toHaveLength(6);
+        for (const bar of bars) expect(bar.attributes('aria-label')).toBeTruthy();
     });
 
     it('declares no open states, so the canvas line speaks for it', async () => {
@@ -66,6 +78,6 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('7 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('9 canvases');
     });
 });

@@ -53,6 +53,7 @@ const ROLES = [
     '--series-5',
     '--warning',
     '--warning-on-wash',
+    '--success',
 ];
 
 installDomShims();
@@ -84,9 +85,9 @@ describe('the chart page', () => {
         expect(text).toContain('Jobs by stage');
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
-        // One canvas per chart drawn: the bar charts' four (two on cards, one on the page ground,
+        // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
         // one by the form field) and three line charts; the empty line chart draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(7);
+        expect(container.querySelectorAll('canvas')).toHaveLength(9);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -95,6 +96,8 @@ describe('the chart page', () => {
         const at = [
             'One series',
             'Five series, stacked',
+            'Upright bars, one tone each',
+            'Parts sold, in euros',
             'Line chart',
             'Past five series',
             'Live',
@@ -108,13 +111,24 @@ describe('the chart page', () => {
         expect([...at].sort((a, b) => a - b)).toEqual(at);
     });
 
+    it('names every bar chart', () => {
+        const { container } = render(<ChartView />);
+
+        // A line chart names its plot, not its canvas: every other canvas is a bar chart's.
+        const bars = [...container.querySelectorAll('canvas')].filter(
+            (canvas) => canvas.closest('[data-slot="line-chart"]') === null,
+        );
+        expect(bars).toHaveLength(6);
+        for (const bar of bars) expect(bar.getAttribute('aria-label')).toBeTruthy();
+    });
+
     it('declares no open states, so the canvas line speaks for it', async () => {
         render(<ChartView />);
 
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '7 canvases',
+                '9 canvases',
             ),
         );
     });

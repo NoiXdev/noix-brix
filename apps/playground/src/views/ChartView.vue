@@ -21,7 +21,7 @@ import {
     nextCount,
     sevenBenches,
 } from '../fixtures/benchDay';
-import { type JobStage, repairJobs, stageLabels } from '../fixtures/workshop';
+import { type JobStage, repairJobs, spareParts, stageLabels } from '../fixtures/workshop';
 
 /**
  * Both charts paint to a canvas, which the contrast walk cannot read: the page's job is to show
@@ -43,6 +43,26 @@ const jobsByStage = stages.map((stage) => ({
         (name) => repairJobs.filter((job) => job.mechanic === name && job.stage === stage).length,
     ),
 }));
+
+// Upright bars, one tone each: the jobs in three stages, the stage named and toned.
+const uprightStages: JobStage[] = ['waiting-for-part', 'in-workshop', 'ready'];
+const uprightLabels = ['Waiting for parts', 'On the bench', 'Ready for pickup'];
+const uprightValues = uprightStages.map(
+    (stage) => repairJobs.filter((job) => job.stage === stage).length,
+);
+const uprightColors = ['--warning', '--primary', '--success'];
+
+// Parts sold on the jobs, by shelf group, in euros: a caller's formatter, held once.
+const partGroups = [...new Set(spareParts.map((part) => part.group))].sort();
+const partsSold = partGroups.map((group) =>
+    repairJobs
+        .flatMap((job) => job.parts)
+        .reduce((sum, line) => {
+            const part = spareParts.find((item) => item.sku === line.sku);
+            return part?.group === group ? sum + (part.priceCents * line.quantity) / 100 : sum;
+        }, 0),
+);
+const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format;
 
 const week = ref('Week 47');
 
@@ -94,7 +114,12 @@ onBeforeUnmount(() => clearInterval(timer));
                         >
                     </CardHeader>
                     <CardContent>
-                        <BarChart :labels="mechanics" :values="hoursBooked" value-suffix=" h" />
+                        <BarChart
+                            label="Hours booked this week"
+                            :labels="mechanics"
+                            :values="hoursBooked"
+                            value-suffix=" h"
+                        />
                     </CardContent>
                 </Card>
             </DemoBlock>
@@ -111,7 +136,52 @@ onBeforeUnmount(() => clearInterval(timer));
                         <CardDescription>Every job in the workshop, by mechanic.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <StackedBarChart :labels="mechanics" :datasets="jobsByStage" />
+                        <StackedBarChart
+                            label="Jobs by stage"
+                            :labels="mechanics"
+                            :datasets="jobsByStage"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Upright bars, one tone each"
+                note="Upright bars take the stacked chart's column look, and each bar names a role of its own. The category names carry the state; the tone is the second cue."
+            >
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Jobs waiting, on the bench and ready</CardTitle>
+                        <CardDescription>Every job in three stages.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <BarChart
+                            label="Jobs waiting, on the bench and ready"
+                            orientation="vertical"
+                            :labels="uprightLabels"
+                            :values="uprightValues"
+                            :colors="uprightColors"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Parts sold, in euros"
+                note="The value axis' ticks, the tooltip and the description the canvas carries all use the caller's formatter."
+            >
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Parts sold, in euros</CardTitle>
+                        <CardDescription>Parts fitted on the jobs, by shelf group.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <BarChart
+                            label="Parts sold, in euros"
+                            :labels="partGroups"
+                            :values="partsSold"
+                            :format-value="euros"
+                        />
                     </CardContent>
                 </Card>
             </DemoBlock>
@@ -200,6 +270,7 @@ onBeforeUnmount(() => clearInterval(timer));
                       page, not on a card, says so with `ground`."
             >
                 <BarChart
+                    label="Hours booked this week"
                     :labels="mechanics"
                     :values="hoursBooked"
                     color="--series-3"
@@ -222,6 +293,7 @@ onBeforeUnmount(() => clearInterval(timer));
                     <Card>
                         <CardContent>
                             <BarChart
+                                label="Hours booked in the chosen week"
                                 :labels="mechanics"
                                 :values="hoursBooked"
                                 value-suffix=" h"
@@ -239,7 +311,8 @@ onBeforeUnmount(() => clearInterval(timer));
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
                 ><code>import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 
-&lt;BarChart :labels="names" :values="hours" value-suffix=" h" /&gt;
+&lt;BarChart label="Hours booked" :labels="names" :values="hours" value-suffix=" h" /&gt;
+&lt;BarChart label="Parts sold" :labels="groups" :values="euros" :format-value="formatEuros" /&gt;
 &lt;StackedBarChart :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;
 &lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;</code></pre>
             </DemoBlock>
