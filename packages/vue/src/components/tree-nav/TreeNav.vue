@@ -5,6 +5,7 @@ import {
     TREE_NAV_TYPEAHEAD_MS,
     formatLabel,
     holdKeyContextmenu,
+    isNavCount,
     keepsBrowserMenu,
     navCountTotal,
     registerMenuTarget,
@@ -13,6 +14,7 @@ import {
     treeNavCounts,
     treeNavEntry,
     treeNavKey,
+    treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
     type TreeNavCountTone,
@@ -254,24 +256,32 @@ onActivated(() => {
 });
 
 // The section's heading: the tree's total, danger if any count is.
-const total = computed<TreeNavTotal>(() => {
-    let count = 0;
-    let danger = false;
-    for (const row of props.rows) {
-        if (typeof row.count === 'number' && Number.isFinite(row.count) && row.count > 0) {
-            count += row.count;
-            danger ||= row.countTone === 'danger';
-        }
-    }
-    return { count, tone: danger ? 'danger' : 'neutral' };
+const total = computed<TreeNavTotal>(() => ({
+    count: counted.value,
+    tone: props.rows.some((row) => isNavCount(row.count) && row.countTone === 'danger')
+        ? 'danger'
+        : 'neutral',
+}));
+let untotal: (() => void) | undefined = section?.register(total);
+function untotalTree(): void {
+    untotal?.();
+    untotal = undefined;
+}
+onBeforeUnmount(untotalTree);
+onDeactivated(untotalTree);
+onActivated(() => {
+    untotal ??= section?.register(total);
 });
-const untotal = section?.register(total);
-onBeforeUnmount(() => untotal?.());
 
-// The current row's folders open once, when it is named.
+// The current row's folders open once, when it is named, and again only when the rows first
+// place it under folders they did not name before (rows that arrive after the key).
 watch(
-    () => props.current,
-    (key) => {
+    () =>
+        props.current === undefined
+            ? undefined
+            : [props.current, ...treeNavAncestors(props.rows, props.current)].join('\n'),
+    () => {
+        const key = props.current;
         if (key === undefined) return;
         const have = new Set(open.value);
         const missing = treeNavAncestors(props.rows, key).filter((folder) => !have.has(folder));
@@ -301,20 +311,19 @@ function focusRow(key: string): void {
 const lastFocused = ref<string>();
 const entry = computed(() => treeNavEntry(visible.value, props.current, lastFocused.value));
 
-// A row that held the focus and is no longer drawn (a folder above it shut) hands it to its
-// nearest drawn folder.
+// A row that held the focus and is no longer drawn hands it on: to its nearest drawn folder when
+// a folder above it shut, to a sibling or its parent when it left the rows (core's
+// treeNavRefocus). Only while the tree holds the focus.
 watch(
-    open,
-    () => {
+    visible,
+    (_now, before) => {
         if (typeof document === 'undefined') return;
         const active = document.activeElement;
         const key = active instanceof Element ? keyOf(active) : undefined;
         if (key === undefined) return;
         void nextTick(() => {
-            if (visibleKeys.value.has(key)) return;
-            const up = treeNavAncestors(props.rows, key).reverse();
-            const to = up.find((folder) => visibleKeys.value.has(folder));
-            if (to !== undefined) focusRow(to);
+            const to = treeNavRefocus(before, props.rows, visibleKeys.value, key);
+            if (to !== undefined && to !== key) focusRow(to);
         });
     },
     { flush: 'pre' },
@@ -384,6 +393,9 @@ function syncTargets(): void {
 }
 onMounted(syncTargets);
 onUpdated(syncTargets);
+// The rows are drawn by a component of their own, so a change only they draw (the tree's own
+// open state) does not update this one.
+watch(visible, syncTargets, { flush: 'post' });
 onBeforeUnmount(() => {
     for (const release of registered.values()) release();
     registered.clear();
@@ -460,8 +472,8 @@ function onKeydown(event: Event): void {
         apply(move, event.repeat);
         return;
     }
-    if (NAV_KEYS.has(event.key)) {
-        // An end, a leaf or a shut top row: the key is the tree's and does nothing.
+    if (NAV_KEYS.has(event.key) || event.key === '*') {
+        // An end, a leaf, a shut top row or no shut sibling: the key is the tree's and does nothing.
         event.preventDefault();
         return;
     }
@@ -492,6 +504,10 @@ let underDrag: string | undefined;
 let dragTimer: ReturnType<typeof setTimeout> | undefined;
 const dragOpened = new Set<string>();
 let watchingEnd = false;
+/** The deferred end of a `dragleave`, which a `dragenter` or `dragover` inside the tree cancels. */
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+/** A drag that started on one of the tree's own rows: not a drop from elsewhere, so ignored. */
+let ownDrag = false;
 
 function dropOn(): boolean {
     return props.canDrop !== undefined && !collapsed.value && !drawer.value;
@@ -502,6 +518,8 @@ function stopTimer(): void {
 }
 function endDrag(keepOpened: boolean): void {
     stopTimer();
+    clearTimeout(leaveTimer);
+    leaveTimer = undefined;
     marked.value = undefined;
     underDrag = undefined;
     if (!keepOpened && dragOpened.size > 0) {
@@ -516,9 +534,20 @@ function endDrag(keepOpened: boolean): void {
 function onDragend(): void {
     endDrag(false);
 }
+function onOwnDragEnd(): void {
+    ownDrag = false;
+    document.removeEventListener('dragend', onOwnDragEnd);
+}
+function onDragstart(event: Event): void {
+    if (rowAt(event.target) === null || ownDrag) return;
+    ownDrag = true;
+    document.addEventListener('dragend', onOwnDragEnd);
+}
 
 function onDragOver(event: Event): void {
-    if (!dropOn()) return;
+    if (!dropOn() || ownDrag) return;
+    clearTimeout(leaveTimer);
+    leaveTimer = undefined;
     const drag = event as DragEvent;
     if (!watchingEnd) {
         watchingEnd = true;
@@ -553,14 +582,17 @@ function onDragOver(event: Event): void {
         if (drag.dataTransfer) drag.dataTransfer.dropEffect = 'none';
     }
 }
+// Leaving is decided a task later: an engine that names no `relatedTarget` on a crossing between
+// two elements of the tree follows it with a `dragenter` inside, which cancels the end.
 function onDragleave(event: Event): void {
-    if (!dropOn()) return;
+    if (!dropOn() || ownDrag) return;
     const to = (event as DragEvent).relatedTarget;
     if (to instanceof Node && root.value?.contains(to)) return;
-    endDrag(false);
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => endDrag(false), 0);
 }
 function onDrop(event: Event): void {
-    if (!dropOn()) return;
+    if (!dropOn() || ownDrag) return;
     const key = marked.value;
     if (key === undefined) {
         endDrag(false);
@@ -573,7 +605,9 @@ function onDrop(event: Event): void {
 onBeforeUnmount(() => {
     stopTimer();
     clearTimeout(prefixTimer);
+    clearTimeout(leaveTimer);
     if (watchingEnd) document.removeEventListener('dragend', onDragend);
+    if (ownDrag) onOwnDragEnd();
 });
 
 // ---- Cut names ---------------------------------------------------------------------------------
@@ -607,6 +641,7 @@ function rootAttrs(): Record<string, unknown> {
         onKeydown,
         onFocusin,
         onContextmenu,
+        onDragstart,
         onDragenter: onDragOver,
         onDragover: onDragOver,
         onDragleave,
@@ -672,7 +707,11 @@ function iconOf(row: TreeNavRow, current: boolean): VNode | null {
 function toggleOf(tree: TreeRow<TreeNavRow>): VNode | null {
     if (collapsed.value || !anyFolder.value) return null;
     if (!tree.hasChildren) {
-        return h('span', { 'aria-hidden': 'true', class: TREE_NAV_TOGGLE_SPACER });
+        return h('span', {
+            'aria-hidden': 'true',
+            'data-slot': 'tree-nav-toggle-spacer',
+            class: TREE_NAV_TOGGLE_SPACER,
+        });
     }
     const key = tree.row.key;
     return h(

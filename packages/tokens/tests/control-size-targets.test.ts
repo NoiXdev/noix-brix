@@ -419,6 +419,7 @@ const NOT_A_TARGET = new Set([
     "[data-slot='tree-nav-icon']",
     "[data-slot='tree-nav-icon'] > svg",
     "[data-slot='tree-nav-toggle']",
+    "[data-slot='tree-nav-toggle-spacer']",
     "[data-slot='tree-nav-section-head']",
     "[data-slot='tree-nav-section-title']",
     "[data-rail] [data-slot='tree-nav-row']::before",

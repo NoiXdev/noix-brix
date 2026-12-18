@@ -750,7 +750,8 @@
    Stage 11's approved page names them and draws none. A tree row (`tree-nav-row`) takes the
    navigation row's 48px, 18px type, 12px gap and 10px of inline padding; a row inside an open
    folder (`tree-nav-group`) takes the nested row's 44px; the current row's bar keeps 10px clear;
-   the icon, its svg and the chevron's box (`tree-nav-toggle`) are 20px; a section's heading takes
+   the icon, its svg, the chevron's box (`tree-nav-toggle`) and the box a leaf keeps in its place
+   (`tree-nav-toggle-spacer`) are 20px, so the names still line up; a section's heading takes
    the navigation heading's room and type. In the rail a tree row is the 48 x 48 cell. The count
    and the kebab are read or pressed inside the row and keep their size. */
 [data-brix-control-size='touch'] [data-slot='tree-nav-row'] {
@@ -768,7 +769,8 @@
 }
 [data-brix-control-size='touch'] [data-slot='tree-nav-icon'],
 [data-brix-control-size='touch'] [data-slot='tree-nav-icon'] > svg,
-[data-brix-control-size='touch'] [data-slot='tree-nav-toggle'] {
+[data-brix-control-size='touch'] [data-slot='tree-nav-toggle'],
+[data-brix-control-size='touch'] [data-slot='tree-nav-toggle-spacer'] {
     width: 1.25rem;
     height: 1.25rem;
 }

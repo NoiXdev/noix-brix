@@ -1,10 +1,27 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, provide, ref } from 'vue';
+import { defineComponent, h, nextTick, provide, ref, shallowReactive } from 'vue';
 import { createLinkDoor } from '../../linkDoor';
 import type { RowMenuAction } from '../row-actions/rowActions';
 import { NAV_COLLAPSED, NAV_COUNTS, NAV_DRAWER } from '../nav/navRegistry';
 import TreeNav from './TreeNav.vue';
+
+// Every element core's menu registry holds, so a suite can see a row registered and withdrawn.
+const menuTargets = vi.hoisted(() => new Set<Element>());
+vi.mock('@noix-dev/brix-core', async (importOriginal) => {
+    const core = await importOriginal<typeof import('@noix-dev/brix-core')>();
+    return {
+        ...core,
+        registerMenuTarget: (...args: Parameters<typeof core.registerMenuTarget>) => {
+            const release = core.registerMenuTarget(...args);
+            menuTargets.add(args[0]);
+            return () => {
+                menuTargets.delete(args[0]);
+                release();
+            };
+        },
+    };
+});
 import type { TreeNavRow } from './types';
 
 const Glyph = defineComponent({ render: () => h('svg', { 'data-testid': 'glyph' }) });
@@ -174,7 +191,9 @@ describe('TreeNav', () => {
             row('Drafts').querySelector('[data-slot="tree-nav-label"]')!.className,
         ).not.toContain('font-bold');
         // A leaf beside folders keeps the chevron's box, empty, so the names line up.
-        expect(row('Sent').firstElementChild!.getAttribute('data-slot')).toBeNull();
+        expect(row('Sent').firstElementChild!.getAttribute('data-slot')).toBe(
+            'tree-nav-toggle-spacer',
+        );
         expect(row('Sent').firstElementChild!.className).toContain('size-[15px]');
         expect(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')).not.toBeNull();
     });
@@ -515,6 +534,7 @@ describe('TreeNav', () => {
         vi.advanceTimersByTime(1);
         expect(open.value).toEqual(['suppliers']);
         drag('dragleave', row('Suppliers'), document.body);
+        vi.advanceTimersByTime(1);
         expect(open.value).toEqual([]);
         drag('dragenter', row('Customers'));
         vi.advanceTimersByTime(700);
@@ -599,5 +619,155 @@ describe('TreeNav', () => {
         expect(row('Inbox').querySelector('[data-slot="tree-nav-icon"]')!.textContent).toBe(
             'inbox',
         );
+    });
+    // Fails if: `*` with nothing to open starts a type-ahead prefix that swallows the next letter.
+    it('does nothing on * when no sibling is shut, and starts no prefix', () => {
+        vi.useFakeTimers();
+        draw({ props: { open: ['suppliers', 'frames'] } });
+        row('Tyres').focus();
+        expect(press(row('Tyres'), '*').defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(row('Tyres'));
+        press(row('Tyres'), 'b');
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+    });
+
+    // Fails if: a focused row that leaves the data drops the focus to the page.
+    it('hands the focus of a removed row to its next sibling, else the one before, else its parent', async () => {
+        const props = shallowReactive<Record<string, unknown>>({
+            rows: FRONT_DESK,
+            open: ['suppliers', 'customers'],
+        });
+        draw({ props });
+        const without = (...gone: string[]) =>
+            (props.rows as TreeNavRow[]).filter((each) => !gone.includes(each.key));
+        row('Brakes and cables').focus();
+        props.rows = without('brakes');
+        await settle();
+        expect(document.activeElement).toBe(row('Frame builders'));
+        props.rows = without('frames', 'lugs');
+        await settle();
+        expect(document.activeElement).toBe(row('Tyres'));
+        props.rows = without('tyres');
+        await settle();
+        expect(document.activeElement).toBe(row('Suppliers'));
+        props.rows = without('suppliers');
+        await settle();
+        expect(document.activeElement).toBe(row('Customers'));
+        // Not when the focus is elsewhere.
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        outside.focus();
+        props.rows = without('customers', 'warranty', 'w2026');
+        await settle();
+        expect(document.activeElement).toBe(outside);
+    });
+
+    // Fails if: the current row stays hidden when the rows arrive after it is named.
+    it('opens the current row’s folders when the rows arrive later', async () => {
+        const props = shallowReactive<Record<string, unknown>>({ rows: [], current: 'lugs' });
+        const { open } = draw({ props });
+        await settle();
+        expect(open.value).toEqual([]);
+        props.rows = FRONT_DESK;
+        await settle();
+        expect(open.value).toEqual(['suppliers', 'frames']);
+        // Once: a folder shut afterwards stays shut through a new copy of the same rows.
+        click(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')!);
+        await settle();
+        props.rows = [...FRONT_DESK];
+        await settle();
+        expect(open.value).toEqual(['frames']);
+    });
+
+    // Fails if: a row drawn by the tree's own open change is not a menu target, or a gone one is.
+    it('registers the rows an uncontrolled open change draws as menu targets, and withdraws them', async () => {
+        const wrapper = mount(TreeNav, {
+            props: {
+                rows: FRONT_DESK,
+                'aria-label': 'Front desk',
+                actions: () => [{ label: 'Rename', handler: vi.fn() }],
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper as VueWrapper);
+        await settle();
+        expect(menuTargets.has(row('Inbox'))).toBe(true);
+        click(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')!);
+        await settle();
+        const tyres = row('Tyres');
+        expect(menuTargets.has(tyres)).toBe(true);
+        click(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')!);
+        await settle();
+        expect(tyres.isConnected).toBe(false);
+        expect(menuTargets.has(tyres)).toBe(false);
+    });
+
+    // Fails if: an engine that reports no relatedTarget inside the tree ends the drag there.
+    it('keeps the mark, the open timer and the opened folders through inner crossings', async () => {
+        vi.useFakeTimers();
+        const { open } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        vi.advanceTimersByTime(700);
+        expect(open.value).toEqual(['suppliers']);
+        await nextTick();
+        // Into the opened folder, the engine naming no element.
+        drag('dragleave', row('Suppliers'));
+        drag('dragenter', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        vi.advanceTimersByTime(1);
+        expect(open.value).toEqual(['suppliers']);
+        // Across a row's own parts: the timer runs on.
+        drag('dragenter', row('Customers'));
+        vi.advanceTimersByTime(400);
+        drag('dragleave', row('Customers'));
+        drag('dragenter', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        vi.advanceTimersByTime(300);
+        expect(open.value).toEqual(['suppliers', 'customers']);
+        await vi.runOnlyPendingTimersAsync();
+        expect(row('Customers').className).toContain('outline-dashed');
+        // Out of the tree, the engine again naming nothing: everything ends.
+        drag('dragleave', row('Customers'));
+        vi.advanceTimersByTime(1);
+        expect(open.value).toEqual([]);
+        await vi.runOnlyPendingTimersAsync();
+        expect(document.querySelector('.outline-dashed')).toBeNull();
+    });
+
+    // Fails if: a cancelled drag (Escape, or a drop elsewhere) keeps what it opened.
+    it('shuts what a drag opened when it ends anywhere else, and keeps it on a drop', async () => {
+        vi.useFakeTimers();
+        const { open, tree } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        vi.advanceTimersByTime(700);
+        expect(open.value).toEqual(['suppliers']);
+        document.dispatchEvent(new Event('dragend'));
+        expect(open.value).toEqual([]);
+        drag('dragenter', row('Suppliers'));
+        vi.advanceTimersByTime(700);
+        await nextTick();
+        drag('dragleave', row('Suppliers'));
+        drag('dragover', row('Tyres'));
+        drag('drop', row('Tyres'));
+        vi.advanceTimersByTime(1);
+        expect(open.value).toEqual(['suppliers']);
+        expect(tree.emitted('drop')![0]![0]).toMatchObject({ key: 'tyres' });
+    });
+
+    // Fails if: a row of the tree dragged over the tree is taken as a drop from elsewhere.
+    it('ignores a drag that starts on one of its own rows', () => {
+        vi.useFakeTimers();
+        const canDrop = vi.fn(() => true);
+        const { open, tree } = draw({ props: { canDrop } });
+        drag('dragstart', row('Drafts'));
+        expect(drag('dragenter', row('Suppliers')).defaultPrevented).toBe(false);
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(false);
+        vi.advanceTimersByTime(700);
+        expect(open.value).toEqual([]);
+        expect(drag('drop', row('Inbox')).defaultPrevented).toBe(false);
+        expect(canDrop).not.toHaveBeenCalled();
+        expect(tree.emitted('drop')).toBeUndefined();
+        drag('dragend', row('Drafts'));
+        // A drag from elsewhere afterwards is taken again.
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(true);
+        expect(canDrop).toHaveBeenCalledTimes(1);
     });
 });

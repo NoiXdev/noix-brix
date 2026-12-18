@@ -1549,6 +1549,10 @@ describe('the touch size reaches', () => {
         expect(declared(one(column, '[data-slot="tree-nav-toggle"]'))).toEqual(
             new Set(['width', 'height']),
         );
+        // A leaf's spacer keeps the toggle's box, so the names still line up.
+        expect(declared(one(column, '[data-slot="tree-nav-toggle-spacer"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
         expect(declared(one(column, '[data-slot="tree-nav-section-head"]'))).toEqual(
             new Set(['padding']),
         );

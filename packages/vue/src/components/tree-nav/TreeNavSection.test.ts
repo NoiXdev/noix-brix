@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, provide, ref } from 'vue';
-import { NAV_COLLAPSED } from '../nav/navRegistry';
+import { NAV_COLLAPSED, NAV_COUNT_CAP } from '../nav/navRegistry';
 import TreeNav from './TreeNav.vue';
 import TreeNavSection from './TreeNavSection.vue';
 import type { TreeNavRow } from './types';
@@ -27,11 +27,17 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
-function draw(props: Record<string, unknown> = {}, rail = false) {
+function draw(
+    props: Record<string, unknown> = {},
+    rail = false,
+    rows: TreeNavRow[] = FRONT_DESK,
+    cap?: number,
+) {
     const shut = ref(false);
     const Host = defineComponent({
         setup() {
             provide(NAV_COLLAPSED, ref(rail));
+            if (cap !== undefined) provide(NAV_COUNT_CAP, ref(cap));
             return () =>
                 h(
                     TreeNavSection,
@@ -43,7 +49,7 @@ function draw(props: Record<string, unknown> = {}, rail = false) {
                             shut.value = next;
                         },
                     },
-                    () => h(TreeNav, { rows: FRONT_DESK }),
+                    () => h(TreeNav, { rows }),
                 );
         },
     });
@@ -102,5 +108,25 @@ describe('TreeNavSection', () => {
         expect(q('[data-slot="nav-section-rail-sep"]')).not.toBeNull();
         expect(q('[data-slot="tree-nav"]')!.getAttribute('aria-label')).toBe('Front desk');
         expect(q('[data-slot="tree-nav-section-body"]')!.hidden).toBe(false);
+    });
+
+    // Fails if: a shut section's sum outgrows the cap every row pill keeps, or the full figure is lost.
+    it('caps a shut section’s sum as the column caps a row, and says the full sum', async () => {
+        const many: TreeNavRow[] = [
+            { key: 'inbox', label: 'Inbox', count: 1200 },
+            { key: 'drafts', label: 'Drafts', count: 40 },
+        ];
+        draw({ collapsible: true }, false, many);
+        q('[data-slot="tree-nav-section-head"]')!.click();
+        await nextTick();
+        expect(q('[data-slot="tree-nav-section-count"]')!.textContent).toBe('99+');
+        expect(
+            q('[data-slot="tree-nav-section-head"]')!.querySelector('.sr-only')!.textContent,
+        ).toBe('In this section: 1240');
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        draw({ collapsible: true }, false, many, 999);
+        q('[data-slot="tree-nav-section-head"]')!.click();
+        await nextTick();
+        expect(q('[data-slot="tree-nav-section-count"]')!.textContent).toBe('999+');
     });
 });

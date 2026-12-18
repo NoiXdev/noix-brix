@@ -425,7 +425,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 // A paste of dropped duplicates only: the live region says what the status line does.
                 if (firstDuplicate !== undefined && !options.keepsDuplicates)
                     announce(words.duplicate(firstDuplicate));
-            } else if (added + refused > 0 || unread > 0) {
+            } else {
                 const said = [words.pasted(added, refused)];
                 if (unread > 0 && max !== undefined && words.full)
                     said.push(words.full(unread, max));

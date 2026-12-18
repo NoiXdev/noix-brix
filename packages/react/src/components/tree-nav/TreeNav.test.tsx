@@ -206,7 +206,9 @@ describe('TreeNav', () => {
             row('Drafts').querySelector('[data-slot="tree-nav-label"]')!.className,
         ).not.toContain('font-bold');
         // A leaf beside folders keeps the chevron's box, empty, so the names line up.
-        expect(row('Sent').firstElementChild!.getAttribute('data-slot')).toBeNull();
+        expect(row('Sent').firstElementChild!.getAttribute('data-slot')).toBe(
+            'tree-nav-toggle-spacer',
+        );
         expect(row('Sent').firstElementChild!.className).toContain('size-[15px]');
         expect(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')).not.toBeNull();
     });
@@ -552,6 +554,7 @@ describe('TreeNav', () => {
         advance(1);
         expect(open.value).toEqual(['suppliers']);
         drag('dragleave', row('Suppliers'), document.body);
+        advance(1);
         expect(open.value).toEqual([]);
         drag('dragenter', row('Customers'));
         advance(700);
@@ -671,5 +674,165 @@ describe('TreeNav', () => {
         expect(row('Inbox').querySelector('[data-slot="tree-nav-icon"]')!.textContent).toBe(
             'inbox',
         );
+    });
+    // Fails if: the parent shutting a folder that holds the focus leaves it on nothing.
+    it('hands the focus to a folder the parent shuts over it', async () => {
+        const { setOpen } = draw({ props: { open: ['suppliers'] } });
+        focus(row('Tyres'));
+        setOpen([]);
+        await settle();
+        expect(document.activeElement).toBe(row('Suppliers'));
+    });
+
+    // Fails if: `*` with nothing to open starts a type-ahead prefix that swallows the next letter.
+    it('does nothing on * when no sibling is shut, and starts no prefix', () => {
+        vi.useFakeTimers();
+        draw({ props: { open: ['suppliers', 'frames'] } });
+        focus(row('Tyres'));
+        expect(press(row('Tyres'), '*').defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(row('Tyres'));
+        press(row('Tyres'), 'b');
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+    });
+
+    /** A tree whose rows the case changes, uncontrolled open. */
+    function drawRows(first: TreeNavRow[], props: Partial<TreeNavProps> = {}) {
+        let setRows: (next: TreeNavRow[]) => void = () => undefined;
+        let latest = first;
+        const open = { value: [] as string[] };
+        function Host() {
+            const [rows, set] = useState(first);
+            setRows = set;
+            return (
+                <TreeNav
+                    aria-label="Front desk"
+                    {...props}
+                    rows={rows}
+                    onOpenChange={(next) => {
+                        open.value = next;
+                    }}
+                />
+            );
+        }
+        render(<Host />);
+        return {
+            open,
+            setRows: (next: TreeNavRow[]) => {
+                latest = next;
+                act(() => setRows(next));
+            },
+            without: (...gone: string[]) => latest.filter((each) => !gone.includes(each.key)),
+        };
+    }
+
+    // Fails if: a focused row that leaves the data drops the focus to the page.
+    it('hands the focus of a removed row to its next sibling, else the one before, else its parent', async () => {
+        const { setRows, without } = drawRows(FRONT_DESK, {
+            defaultOpen: ['suppliers', 'customers'],
+        });
+        focus(row('Brakes and cables'));
+        setRows(without('brakes'));
+        await settle();
+        expect(document.activeElement).toBe(row('Frame builders'));
+        setRows(without('frames', 'lugs'));
+        await settle();
+        expect(document.activeElement).toBe(row('Tyres'));
+        setRows(without('tyres'));
+        await settle();
+        expect(document.activeElement).toBe(row('Suppliers'));
+        setRows(without('suppliers'));
+        await settle();
+        expect(document.activeElement).toBe(row('Customers'));
+        // Not when the focus is elsewhere.
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        focus(outside);
+        setRows(without('customers', 'warranty', 'w2026'));
+        await settle();
+        expect(document.activeElement).toBe(outside);
+    });
+
+    // Fails if: the current row stays hidden when the rows arrive after it is named.
+    it('opens the current row’s folders when the rows arrive later', async () => {
+        const { open, setRows } = drawRows([], { current: 'lugs' });
+        await settle();
+        expect(open.value).toEqual([]);
+        setRows(FRONT_DESK);
+        await settle();
+        expect(open.value).toEqual(['suppliers', 'frames']);
+        expect(row('Lugs').getAttribute('aria-current')).toBe('page');
+        // Once: a folder shut afterwards stays shut through a new copy of the same rows.
+        click(row('Suppliers').querySelector('[data-slot="tree-nav-toggle"]')!);
+        await settle();
+        setRows([...FRONT_DESK]);
+        await settle();
+        expect(open.value).toEqual(['frames']);
+    });
+
+    // Fails if: an engine that reports no relatedTarget inside the tree ends the drag there.
+    it('keeps the mark, the open timer and the opened folders through inner crossings', () => {
+        vi.useFakeTimers();
+        const { open } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        advance(700);
+        expect(open.value).toEqual(['suppliers']);
+        // Into the opened folder, the engine naming no element.
+        drag('dragleave', row('Suppliers'));
+        drag('dragenter', row('Tyres').querySelector('[data-slot="tree-nav-label"]')!);
+        advance(1);
+        expect(open.value).toEqual(['suppliers']);
+        // Across a row's own parts: the timer runs on.
+        drag('dragenter', row('Customers'));
+        advance(400);
+        drag('dragleave', row('Customers'));
+        drag('dragenter', row('Customers').querySelector('[data-slot="tree-nav-label"]')!);
+        advance(300);
+        expect(open.value).toEqual(['suppliers', 'customers']);
+        expect(row('Customers').className).toContain('outline-dashed');
+        // Out of the tree, the engine again naming nothing: everything ends.
+        drag('dragleave', row('Customers'));
+        advance(1);
+        expect(open.value).toEqual([]);
+        expect(document.querySelector('.outline-dashed')).toBeNull();
+    });
+
+    // Fails if: a cancelled drag (Escape, or a drop elsewhere) keeps what it opened.
+    it('shuts what a drag opened when it ends anywhere else, and keeps it on a drop', () => {
+        vi.useFakeTimers();
+        const { open, onDrop } = draw({ props: { canDrop: () => true } });
+        drag('dragenter', row('Suppliers'));
+        advance(700);
+        expect(open.value).toEqual(['suppliers']);
+        act(() => {
+            document.dispatchEvent(new Event('dragend'));
+        });
+        expect(open.value).toEqual([]);
+        drag('dragenter', row('Suppliers'));
+        advance(700);
+        drag('dragleave', row('Suppliers'));
+        drag('dragover', row('Tyres'));
+        drag('drop', row('Tyres'));
+        advance(1);
+        expect(open.value).toEqual(['suppliers']);
+        expect(onDrop.mock.calls[0]![0]).toMatchObject({ key: 'tyres' });
+    });
+
+    // Fails if: a row of the tree dragged over the tree is taken as a drop from elsewhere.
+    it('ignores a drag that starts on one of its own rows', () => {
+        vi.useFakeTimers();
+        const canDrop = vi.fn(() => true);
+        const { open, onDrop } = draw({ props: { canDrop } });
+        drag('dragstart', row('Drafts'));
+        expect(drag('dragenter', row('Suppliers')).defaultPrevented).toBe(false);
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(false);
+        advance(700);
+        expect(open.value).toEqual([]);
+        expect(drag('drop', row('Inbox')).defaultPrevented).toBe(false);
+        expect(canDrop).not.toHaveBeenCalled();
+        expect(onDrop).not.toHaveBeenCalled();
+        drag('dragend', row('Drafts'));
+        // A drag from elsewhere afterwards is taken again.
+        expect(drag('dragover', row('Inbox')).defaultPrevented).toBe(true);
+        expect(canDrop).toHaveBeenCalledTimes(1);
     });
 });

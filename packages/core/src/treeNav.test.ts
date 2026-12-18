@@ -6,6 +6,7 @@ import {
     treeNavCounts,
     treeNavEntry,
     treeNavKey,
+    treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
     type TreeNavNode,
@@ -168,6 +169,48 @@ describe('treeNavEntry', () => {
         expect(treeNavEntry(visible, 'lugs', 'sent')).toBe('sent');
         expect(treeNavEntry(visible, undefined, 'lugs')).toBe('inbox');
         expect(treeNavEntry([], 'inbox', 'sent')).toBeUndefined();
+    });
+});
+
+describe('treeNavRefocus', () => {
+    const before = treeNavVisible(FRONT_DESK, ['suppliers', 'customers']);
+    const without = (...gone: string[]) => FRONT_DESK.filter((row) => !gone.includes(row.key));
+    const now = (rows: TreeNavNode[], open: string[]) =>
+        new Set(treeNavVisible(rows, open).map((row) => row.row.key));
+
+    it('keeps a row that is still drawn', () => {
+        const drawn = now(FRONT_DESK, ['suppliers', 'customers']);
+        expect(treeNavRefocus(before, FRONT_DESK, drawn, 'brakes')).toBe('brakes');
+    });
+
+    it('hands a row a folder hides to its nearest drawn folder', () => {
+        expect(treeNavRefocus(before, FRONT_DESK, now(FRONT_DESK, []), 'brakes')).toBe('suppliers');
+        const deep = treeNavVisible(FRONT_DESK, ['customers', 'warranty']);
+        expect(treeNavRefocus(deep, FRONT_DESK, now(FRONT_DESK, ['customers']), 'w2026')).toBe(
+            'warranty',
+        );
+    });
+
+    it('moves from a removed row to its next sibling, else the one before, else its parent', () => {
+        const open = ['suppliers', 'customers'];
+        expect(
+            treeNavRefocus(before, without('brakes'), now(without('brakes'), open), 'brakes'),
+        ).toBe('frames');
+        const lastGone = without('frames', 'lugs');
+        expect(treeNavRefocus(before, lastGone, now(lastGone, open), 'frames')).toBe('brakes');
+        const onlyGone = without('warranty', 'w2026');
+        expect(treeNavRefocus(before, onlyGone, now(onlyGone, open), 'warranty')).toBe('customers');
+        const topGone = without('bench', 'wheels');
+        expect(treeNavRefocus(before, topGone, now(topGone, open), 'bench')).toBe('customers');
+    });
+
+    it('skips siblings that left with it, and falls back to the first row', () => {
+        const open = ['suppliers', 'customers'];
+        const two = without('tyres', 'brakes');
+        expect(treeNavRefocus(before, two, now(two, open), 'tyres')).toBe('frames');
+        const one = [{ key: 'only', label: 'Only' }];
+        expect(treeNavRefocus(before, one, now(one, []), 'bench')).toBe('only');
+        expect(treeNavRefocus(before, [], new Set(), 'bench')).toBeUndefined();
     });
 });
 

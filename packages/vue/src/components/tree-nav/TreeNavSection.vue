@@ -13,7 +13,7 @@ import {
     navSectionHeadClass,
     navSectionTitleClass,
 } from '../nav/navClasses';
-import { NAV_COLLAPSED } from '../nav/navRegistry';
+import { NAV_COLLAPSED, NAV_COUNT_CAP } from '../nav/navRegistry';
 import {
     TREE_NAV_SECTION_BUTTON,
     TREE_NAV_SECTION_CARET,
@@ -29,7 +29,8 @@ import { TREE_NAV_SECTION, type TreeNavTotal } from './treeNavContext';
  * One tree under its heading, one per account: the navigation section's band, whose title names
  * the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, the
  * caller's model), says so with `aria-expanded`, and while the section is shut draws the sum of
- * every count in its tree, which a screen reader hears with the `treeNavSectionSum` label. A shut
+ * every count in its tree, capped as a row's count is by the column's `countCap` (else 99), which a
+ * screen reader hears in full with the `treeNavSectionSum` label. A shut
  * section keeps its tree mounted and hidden, so its counts still reach the heading and the column.
  *
  * It is drawn as a `NavSection`, so the rail's separator between bands and an accent hold: in the
@@ -54,6 +55,7 @@ const shut = defineModel<boolean>('shut', { default: false });
 
 const labels = useFamilyLabels(TREE_NAV_LABELS);
 const collapsed = inject(NAV_COLLAPSED, ref(false));
+const columnCap = inject(NAV_COUNT_CAP, ref(undefined));
 const id = useId();
 const headingId = `${id}-head`;
 const bodyId = `${id}-body`;
@@ -71,6 +73,11 @@ const total = computed<TreeNavTotal>(() => {
     }
     return { count, tone: danger ? 'danger' : 'neutral' };
 });
+
+const cap = computed(() => columnCap.value ?? 99);
+const shownSum = computed(() =>
+    total.value.count > cap.value ? `${cap.value}+` : String(total.value.count),
+);
 
 provide(TREE_NAV_SECTION, {
     headingId: computed(() => (collapsed.value ? undefined : headingId)),
@@ -126,7 +133,7 @@ function toggle(): void {
                         aria-hidden="true"
                         data-slot="tree-nav-section-count"
                         :class="cn(navCountClass, navCountToneClass[total.tone])"
-                        >{{ total.count }}</span
+                        >{{ shownSum }}</span
                     >
                     <span class="sr-only">{{
                         formatLabel(labels.treeNavSectionSum, { count: total.count })

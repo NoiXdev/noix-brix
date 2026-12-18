@@ -68,4 +68,32 @@ describe('the tree navigation page', () => {
         await trash.trigger('click');
         expect(page.text()).toContain('Last row selected: trash');
     });
+
+    // Reddened by dropping a state: a surface silently unmeasured is the defect the walk exists
+    // to prevent.
+    it('declares the drop mark and the row menu, and drives each open and shut', async () => {
+        const page = await draw();
+        const states = page.findComponent(FamilyPage).props('openStates') ?? [];
+        expect(states.map((state) => state.name)).toEqual([
+            'a row marked under a drag',
+            "a row's menu open, from Shift+F10",
+        ]);
+        for (const state of states) {
+            await state.open();
+            await state.close();
+        }
+        expect(document.querySelector('.outline-dashed')).toBeNull();
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+
+    it('offers a part to drag, which carries its name as text', async () => {
+        const page = await draw();
+        const chip = page.get('[data-testid="tree-nav-chip"]');
+        expect(chip.attributes('draggable')).toBe('true');
+        const setData = vi.fn();
+        const event = new Event('dragstart', { bubbles: true });
+        Object.defineProperty(event, 'dataTransfer', { value: { setData } });
+        chip.element.dispatchEvent(event);
+        expect(setData).toHaveBeenCalledWith('text/plain', 'Rim tape');
+    });
 });

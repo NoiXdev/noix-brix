@@ -4,6 +4,7 @@ import {
     TREE_NAV_TYPEAHEAD_MS,
     formatLabel,
     holdKeyContextmenu,
+    isNavCount,
     keepsBrowserMenu,
     navCountTotal,
     registerMenuTarget,
@@ -12,6 +13,7 @@ import {
     treeNavCounts,
     treeNavEntry,
     treeNavKey,
+    treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
     type TreeNavMove,
@@ -213,7 +215,9 @@ export function TreeNav({
     className,
     onKeyDown,
     onFocus,
+    onBlur,
     onContextMenu,
+    onDragStart,
     onDragEnter,
     onDragOver,
     onDragLeave,
@@ -245,8 +249,8 @@ export function TreeNav({
     /** The rows' elements, by key, while they are drawn. */
     const rowEls = useRef(new Map<string, HTMLElement>());
     const rootEl = useRef<HTMLUListElement | null>(null);
-    /** A row that held the focus when the open folders changed. */
-    const handoff = useRef<string | undefined>(undefined);
+    /** The row that holds the focus, kept until the focus leaves the tree for an element. */
+    const focusedRow = useRef<string | undefined>(undefined);
 
     const keyOf = useCallback((el: Element): string | undefined => {
         for (const [key, row] of rowEls.current) if (row === el) return key;
@@ -254,8 +258,6 @@ export function TreeNav({
     }, []);
 
     const changeOpen = (next: string[]) => {
-        const active = typeof document === 'undefined' ? null : document.activeElement;
-        handoff.current = active instanceof Element ? keyOf(active) : undefined;
         openNow.current = next;
         setOpenList(next);
     };
@@ -309,43 +311,48 @@ export function TreeNav({
     );
 
     // The section's heading: the tree's total, danger if any count is.
-    let totalCount = 0;
-    let danger = false;
-    for (const row of rows) {
-        if (typeof row.count === 'number' && Number.isFinite(row.count) && row.count > 0) {
-            totalCount += row.count;
-            danger ||= row.countTone === 'danger';
-        }
-    }
-    const totalTone = danger ? 'danger' : 'neutral';
+    const totalTone = rows.some((row) => isNavCount(row.count) && row.countTone === 'danger')
+        ? 'danger'
+        : 'neutral';
     useLayoutEffect(
-        () => section?.register({ count: totalCount, tone: totalTone }),
-        [section, totalCount, totalTone],
+        () => section?.register({ count: counted, tone: totalTone }),
+        [section, counted, totalTone],
     );
 
-    // The current row's folders open once, when it is named.
-    useEffect(() => {
+    // The current row's folders open once, when it is named, and again only when the rows first
+    // place it under folders they did not name before (rows that arrive after the key). In a
+    // layout effect, so the shut folders are never painted.
+    const currentChain =
+        current === undefined
+            ? undefined
+            : [current, ...treeNavAncestors(rows, current)].join('\n');
+    useLayoutEffect(() => {
         if (current === undefined) return;
         const have = new Set(openNow.current);
         const missing = treeNavAncestors(rows, current).filter((folder) => !have.has(folder));
         if (missing.length > 0) changeOpen([...openNow.current, ...missing]);
-        // Only a new `current` opens its folders; a change of rows alone does not.
+        // The chain names `current` and its folders; a new copy of the same rows changes nothing.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [current]);
+    }, [currentChain]);
 
-    // A row that held the focus and is no longer drawn (a folder above it shut) hands it to its
-    // nearest drawn folder.
+    // A row that held the focus and is no longer drawn hands it on: to its nearest drawn folder
+    // when a folder above it shut, to a sibling or its parent when it left the rows (core's
+    // treeNavRefocus). Only while the tree holds the focus: the row itself, or nothing at all
+    // once the row's element is gone.
+    const drawnBefore = useRef(visible);
     useLayoutEffect(() => {
-        const key = handoff.current;
-        handoff.current = undefined;
-        if (key === undefined) return;
+        const before = drawnBefore.current;
+        drawnBefore.current = visible;
+        const key = focusedRow.current;
+        if (key === undefined || before === visible) return;
+        const active = document.activeElement;
+        const holds =
+            active === null || active === document.body || active === rowEls.current.get(key);
+        if (!holds) return;
         const drawn = new Set(visible.map((row) => row.row.key));
-        if (drawn.has(key)) return;
-        const to = treeNavAncestors(rows, key)
-            .reverse()
-            .find((folder) => drawn.has(folder));
-        if (to !== undefined) rowEls.current.get(to)?.focus();
-    });
+        const to = treeNavRefocus(before, rows, drawn, key);
+        if (to !== undefined && to !== key) rowEls.current.get(to)?.focus();
+    }, [visible, rows]);
 
     const [lastFocused, setLastFocused] = useState<string>();
     const entry = treeNavEntry(visible, current, lastFocused);
@@ -484,8 +491,9 @@ export function TreeNav({
             apply(move, event.repeat);
             return;
         }
-        if (NAV_KEYS.has(event.key)) {
-            // An end, a leaf or a shut top row: the key is the tree's and does nothing.
+        if (NAV_KEYS.has(event.key) || event.key === '*') {
+            // An end, a leaf, a shut top row or no shut sibling: the key is the tree's and does
+            // nothing.
             event.preventDefault();
             return;
         }
@@ -509,12 +517,29 @@ export function TreeNav({
         });
     }
 
+    // Focus that moves to an element outside the tree ends the hold at once; focus that goes to
+    // nothing ends it a task later, so a row removed while it holds the focus still hands it on.
+    const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     function handleFocus(event: FocusEvent<HTMLUListElement>) {
         onFocus?.(event);
         const el = rowAt(event.target);
         if (el === null) return;
-        setLastFocused(keyOf(el));
+        clearTimeout(blurTimer.current);
+        focusedRow.current = keyOf(el);
+        setLastFocused(focusedRow.current);
         measure(el);
+    }
+
+    function handleBlur(event: FocusEvent<HTMLUListElement>) {
+        onBlur?.(event);
+        const to = event.relatedTarget;
+        if (to instanceof Node && rootEl.current?.contains(to)) return;
+        clearTimeout(blurTimer.current);
+        if (to !== null) focusedRow.current = undefined;
+        else
+            blurTimer.current = setTimeout(() => {
+                focusedRow.current = undefined;
+            }, 0);
     }
 
     function handleContextMenu(event: MouseEvent<HTMLUListElement>) {
@@ -536,6 +561,10 @@ export function TreeNav({
     const dragTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const dragOpened = useRef(new Set<string>());
     const onDragend = useRef<(() => void) | null>(null);
+    /** The deferred end of a `dragleave`, which a `dragenter` or `dragover` inside cancels. */
+    const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    /** A drag that started on one of the tree's own rows: not a drop from elsewhere, so ignored. */
+    const ownDragEnd = useRef<(() => void) | null>(null);
 
     const dropOn = canDrop !== undefined && !collapsed && !drawer;
     const mark = (key: string | undefined) => {
@@ -548,6 +577,8 @@ export function TreeNav({
     };
     function endDrag(keepOpened: boolean) {
         stopTimer();
+        clearTimeout(leaveTimer.current);
+        leaveTimer.current = undefined;
         mark(undefined);
         underDrag.current = undefined;
         if (!keepOpened && dragOpened.current.size > 0) {
@@ -565,10 +596,23 @@ export function TreeNav({
         latestEnd.current = endDrag;
     });
 
+    function handleDragStart(event: ReactDragEvent<HTMLUListElement>) {
+        onDragStart?.(event);
+        if (rowAt(event.target) === null || ownDragEnd.current !== null) return;
+        const end = () => {
+            document.removeEventListener('dragend', end);
+            ownDragEnd.current = null;
+        };
+        ownDragEnd.current = end;
+        document.addEventListener('dragend', end);
+    }
+
     function handleDragOver(event: ReactDragEvent<HTMLUListElement>) {
         if (event.type === 'dragenter') onDragEnter?.(event);
         else onDragOver?.(event);
-        if (!dropOn) return;
+        if (!dropOn || ownDragEnd.current !== null) return;
+        clearTimeout(leaveTimer.current);
+        leaveTimer.current = undefined;
         if (onDragend.current === null) {
             onDragend.current = () => latestEnd.current(false);
             document.addEventListener('dragend', onDragend.current);
@@ -604,15 +648,18 @@ export function TreeNav({
     }
     function handleDragLeave(event: ReactDragEvent<HTMLUListElement>) {
         onDragLeave?.(event);
-        if (!dropOn) return;
+        if (!dropOn || ownDragEnd.current !== null) return;
+        // Leaving is decided a task later: an engine that names no `relatedTarget` on a crossing
+        // between two elements of the tree follows it with a `dragenter` inside, which cancels it.
         const to = event.relatedTarget;
         if (to instanceof Node && rootEl.current?.contains(to)) return;
-        endDrag(false);
+        clearTimeout(leaveTimer.current);
+        leaveTimer.current = setTimeout(() => latestEnd.current(false), 0);
     }
     function handleDrop(event: ReactDragEvent<HTMLUListElement>) {
         // The consumer's own `onDrop` is the family's event, so a native drop listener of the
         // consumer's goes on the element through a ref.
-        if (!dropOn) return;
+        if (!dropOn || ownDragEnd.current !== null) return;
         const key = markedNow.current;
         if (key === undefined) {
             endDrag(false);
@@ -626,9 +673,12 @@ export function TreeNav({
         () => () => {
             clearTimeout(dragTimer.current);
             clearTimeout(prefixTimer.current);
+            clearTimeout(leaveTimer.current);
+            clearTimeout(blurTimer.current);
             if (onDragend.current !== null) {
                 document.removeEventListener('dragend', onDragend.current);
             }
+            ownDragEnd.current?.();
         },
         [],
     );
@@ -684,7 +734,13 @@ export function TreeNav({
     function toggleOf(tree: TreeRow<TreeNavRow>): ReactNode {
         if (collapsed || !anyFolder) return null;
         if (!tree.hasChildren) {
-            return <span aria-hidden="true" className={TREE_NAV_TOGGLE_SPACER} />;
+            return (
+                <span
+                    aria-hidden="true"
+                    data-slot="tree-nav-toggle-spacer"
+                    className={TREE_NAV_TOGGLE_SPACER}
+                />
+            );
         }
         const key = tree.row.key;
         return (
@@ -878,7 +934,9 @@ export function TreeNav({
                 className={cn(TREE_NAV, className)}
                 onKeyDown={handleKeyDown}
                 onFocus={handleFocus}
+                onBlur={handleBlur}
                 onContextMenu={handleContextMenu}
+                onDragStart={handleDragStart}
                 onDragEnter={handleDragOver}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}

@@ -12,7 +12,7 @@ import {
     navSectionHeadClass,
     navSectionTitleClass,
 } from '../nav/navClasses';
-import { NAV_COLLAPSED } from '../nav/navRegistry';
+import { NAV_COLLAPSED, NAV_COUNT_CAP } from '../nav/navRegistry';
 import {
     TREE_NAV_SECTION_BUTTON,
     TREE_NAV_SECTION_CARET,
@@ -43,8 +43,8 @@ export type TreeNavSectionProps = Omit<ComponentProps<'div'>, 'title' | 'childre
  * One tree under its heading, one per account: the navigation section's band, whose title names
  * the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`,
  * `onShutChange` and `defaultShut`), says so with `aria-expanded`, and while the section is shut
- * draws the sum of every count in its tree, which a screen reader hears with the
- * `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still
+ * draws the sum of every count in its tree, capped as a row's count is by the column's `countCap`
+ * (else 99), which a screen reader hears in full with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still
  * reach the heading and the column.
  *
  * It is drawn as a `NavSection`, so the rail's separator between bands and an accent hold: in the
@@ -62,6 +62,7 @@ export function TreeNavSection({
 }: TreeNavSectionProps) {
     const labels = useFamilyLabels(TREE_NAV_LABELS);
     const collapsed = use(NAV_COLLAPSED);
+    const cap = use(NAV_COUNT_CAP) ?? 99;
     const id = useId();
     const headingId = `${id}-head`;
     const bodyId = `${id}-body`;
@@ -132,7 +133,7 @@ export function TreeNavSection({
                                 data-slot="tree-nav-section-count"
                                 className={cn(navCountClass, navCountToneClass[tone])}
                             >
-                                {count}
+                                {count > cap ? `${cap}+` : count}
                             </span>
                             <span className="sr-only">
                                 {formatLabel(labels.treeNavSectionSum, { count })}

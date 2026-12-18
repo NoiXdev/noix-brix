@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { NAV_COLLAPSED } from '../nav/navRegistry';
+import { NAV_COLLAPSED, NAV_COUNT_CAP } from '../nav/navRegistry';
 import { TreeNav } from './TreeNav';
 import { TreeNavSection } from './TreeNavSection';
 import type { TreeNavRow } from './types';
@@ -24,17 +24,24 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
-function draw(props: { collapsible?: boolean } = {}, rail = false) {
+function draw(
+    props: { collapsible?: boolean } = {},
+    rail = false,
+    rows: TreeNavRow[] = FRONT_DESK,
+    cap?: number,
+) {
     const shut = { value: false };
     function Host() {
         const [value, set] = useState(false);
         shut.value = value;
         return (
-            <NAV_COLLAPSED value={rail}>
-                <TreeNavSection title="Front desk" {...props} shut={value} onShutChange={set}>
-                    <TreeNav rows={FRONT_DESK} />
-                </TreeNavSection>
-            </NAV_COLLAPSED>
+            <NAV_COUNT_CAP value={cap}>
+                <NAV_COLLAPSED value={rail}>
+                    <TreeNavSection title="Front desk" {...props} shut={value} onShutChange={set}>
+                        <TreeNav rows={rows} />
+                    </TreeNavSection>
+                </NAV_COLLAPSED>
+            </NAV_COUNT_CAP>
         );
     }
     render(<Host />);
@@ -88,5 +95,23 @@ describe('TreeNavSection', () => {
         expect(q('[data-slot="nav-section-rail-sep"]')).not.toBeNull();
         expect(q('[data-slot="tree-nav"]')!.getAttribute('aria-label')).toBe('Front desk');
         expect(q('[data-slot="tree-nav-section-body"]')!.hidden).toBe(false);
+    });
+
+    // Fails if: a shut section's sum outgrows the cap every row pill keeps, or the full figure is lost.
+    it('caps a shut section’s sum as the column caps a row, and says the full sum', () => {
+        const many: TreeNavRow[] = [
+            { key: 'inbox', label: 'Inbox', count: 1200 },
+            { key: 'drafts', label: 'Drafts', count: 40 },
+        ];
+        draw({ collapsible: true }, false, many);
+        act(() => q('[data-slot="tree-nav-section-head"]')!.click());
+        expect(q('[data-slot="tree-nav-section-count"]')!.textContent).toBe('99+');
+        expect(
+            q('[data-slot="tree-nav-section-head"]')!.querySelector('.sr-only')!.textContent,
+        ).toBe('In this section: 1240');
+        cleanup();
+        draw({ collapsible: true }, false, many, 999);
+        act(() => q('[data-slot="tree-nav-section-head"]')!.click());
+        expect(q('[data-slot="tree-nav-section-count"]')!.textContent).toBe('999+');
     });
 });

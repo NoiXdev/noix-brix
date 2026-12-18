@@ -10,6 +10,7 @@ import {
 import { defineComponent, h, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { treeNavOpenStates } from '../lib/treeNavDrive';
 
 /**
  * The tree navigation's page: one mailbox's folders in a column, the same column as a rail, two
@@ -17,9 +18,10 @@ import FamilyPage from '../components/FamilyPage.vue';
  * a capped count). Every column is a real `NavSidebar`, because the rows read the column's rail,
  * drawer and count cap from it.
  *
- * Nothing here is on the page only while something opens it, apart from the row menu, which opens
- * from a right-click, Shift+F10 or the kebab of a hovered row and is the row actions' own menu:
- * its surfaces are measured on that family's page.
+ * Two surfaces are on the page only while something opens them, and the page declares both for
+ * the contrast walk (`treeNavDrive.ts`): a row's drop mark under a drag, and a row's menu, which
+ * opens from a right-click, Shift+F10 or the kebab of a hovered row. The chip beside the states'
+ * tree is something to drag: it carries its name as `text/plain`.
  */
 
 const glyph = (d: string) =>
@@ -118,8 +120,12 @@ const states: TreeNavRow[] = [
         to: '/tree-nav?folder=locked',
         disabled: true,
     },
+    { key: 'returns', label: 'Returns', to: '/tree-nav?folder=returns' },
     { key: 'trash-2', label: 'Trash', icon: TrashIcon },
 ];
+function carry(event: DragEvent): void {
+    event.dataTransfer?.setData('text/plain', 'Rim tape');
+}
 const statesOpen = ref<string[]>([]);
 const dropped = ref('nothing yet');
 
@@ -136,6 +142,7 @@ const actions = (row: TreeNavRow) => [
         family="tree-nav"
         crumb="Structure & overlays · Tree navigation"
         title="Tree navigation"
+        :open-states="treeNavOpenStates"
         lead="Folders of any depth for the navigation column: a count on each row, one tab stop for
               the tree, a row menu and rows that take something dragged onto them."
     >
@@ -179,8 +186,8 @@ const actions = (row: TreeNavRow) => [
             <DemoBlock
                 title="Disabled, capped and taking a drop"
                 note="Counts past 99 read 99+. A disabled row cannot be followed or dropped on.
-                      Drag a file over a row: it is marked, a shut folder opens after a moment, and
-                      a drop on Trash is refused."
+                      Drag the part over a row: it is marked, a shut folder opens after a moment,
+                      and a drop on Trash is refused."
             >
                 <div class="flex items-start gap-6">
                     <NavSidebar aria-label="Archive" data-testid="tree-nav-states">
@@ -192,7 +199,16 @@ const actions = (row: TreeNavRow) => [
                             @drop="({ key }) => (dropped = key)"
                         />
                     </NavSidebar>
-                    <p class="text-muted-foreground text-sm">Last drop: {{ dropped }}</p>
+                    <div class="grid gap-2">
+                        <span
+                            draggable="true"
+                            data-testid="tree-nav-chip"
+                            class="border-border bg-card text-foreground w-fit cursor-grab rounded-full border px-3 py-1 text-sm"
+                            @dragstart="carry"
+                            >Rim tape</span
+                        >
+                        <p class="text-muted-foreground text-sm">Last drop: {{ dropped }}</p>
+                    </div>
                 </div>
             </DemoBlock>
         </template>

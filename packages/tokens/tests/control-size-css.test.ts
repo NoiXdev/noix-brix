@@ -414,6 +414,7 @@ describe('control size CSS beside a page density', () => {
                     'tree-nav-group',
                     'tree-nav-icon',
                     'tree-nav-toggle',
+                    'tree-nav-toggle-spacer',
                     'tree-nav-section-head',
                     'tree-nav-section-title',
                     'user-menu-trigger',

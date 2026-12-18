@@ -10,6 +10,7 @@ import {
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { followRow, hrefFor } from '../lib/navigation';
+import { treeNavOpenStates } from '../../../playground/src/lib/treeNavDrive';
 
 /**
  * The tree navigation's page: the Vue page's blocks, in its order. Every column is a real
@@ -17,9 +18,9 @@ import { followRow, hrefFor } from '../lib/navigation';
  * row's `to` carries the base path the playground is served under (`hrefFor`), which `followRow`
  * takes off again.
  *
- * Nothing here is on the page only while something opens it, apart from the row menu, which opens
- * from a right-click, Shift+F10 or the kebab of a hovered row and is the row actions' own menu:
- * its surfaces are measured on that family's page.
+ * Two surfaces are on the page only while something opens them, and the page declares the Vue
+ * page's states for both (`treeNavDrive.ts`): a row's drop mark under a drag, and a row's menu.
+ * The chip beside the states' tree is something to drag: it carries its name as `text/plain`.
  */
 
 const glyph = (d: string) => (
@@ -75,6 +76,7 @@ const states: TreeNavRow[] = [
     { key: 'archive', label: 'Archive', to: folder('archive'), count: 240 },
     { key: 'old', parentKey: 'archive', label: 'Last season', to: folder('old'), count: 180 },
     { key: 'locked', label: 'Shared with the front desk', to: folder('locked'), disabled: true },
+    { key: 'returns', label: 'Returns', to: folder('returns') },
     { key: 'trash-2', label: 'Trash', icon: trashIcon },
 ];
 
@@ -99,6 +101,7 @@ export function TreeNavView() {
             family="tree-nav"
             crumb="Structure & overlays · Tree navigation"
             title="Tree navigation"
+            openStates={treeNavOpenStates}
             lead="Folders of any depth for the navigation column: a count on each row, one tab stop for
               the tree, a row menu and rows that take something dragged onto them."
             variants={
@@ -157,8 +160,8 @@ export function TreeNavView() {
                 <DemoBlock
                     title="Disabled, capped and taking a drop"
                     note="Counts past 99 read 99+. A disabled row cannot be followed or dropped on.
-                      Drag a file over a row: it is marked, a shut folder opens after a moment, and
-                      a drop on Trash is refused."
+                      Drag the part over a row: it is marked, a shut folder opens after a moment,
+                      and a drop on Trash is refused."
                 >
                     <div className="flex items-start gap-6">
                         <NavSidebar
@@ -175,7 +178,19 @@ export function TreeNavView() {
                                 onDrop={({ key }) => setDropped(key)}
                             />
                         </NavSidebar>
-                        <p className="text-muted-foreground text-sm">Last drop: {dropped}</p>
+                        <div className="grid gap-2">
+                            <span
+                                draggable="true"
+                                data-testid="tree-nav-chip"
+                                className="border-border bg-card text-foreground w-fit cursor-grab rounded-full border px-3 py-1 text-sm"
+                                onDragStart={(event) =>
+                                    event.dataTransfer.setData('text/plain', 'Rim tape')
+                                }
+                            >
+                                Rim tape
+                            </span>
+                            <p className="text-muted-foreground text-sm">Last drop: {dropped}</p>
+                        </div>
                     </div>
                 </DemoBlock>
             }

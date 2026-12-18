@@ -4834,6 +4834,13 @@
             "description": "What a key pressed on the row `at` asks for, or `null`: the tree view pattern's keys. ArrowDown and ArrowUp move to the next and the previous drawn row and clamp at the ends; Home and End go to the first and the last. ArrowRight opens a shut folder and enters an open one, ArrowLeft shuts an open folder and otherwise climbs to the parent (both follow `dir`, as `treeKeyAction`), and neither does anything at a leaf or a shut top row. `*` opens every shut sibling of `at` that has children. Every other key is `null`; the caller leaves a key with Alt, Ctrl or Meta alone before asking."
           },
           {
+            "name": "treeNavRefocus",
+            "kind": "function",
+            "signature": "(before: readonly TreeRow<TreeNavNode>[], rows: readonly TreeNavNode[], drawn: ReadonlySet<string>, key: string) => string | undefined",
+            "value": null,
+            "description": "Where the focus goes when the row that held it, `key`, is no longer drawn. A row still in `rows` that a shut folder hides hands it to its nearest drawn folder. A row that left the data hands it to its next drawn sibling, else the drawn sibling before it, else its parent, read from `before`, the rows drawn until then; failing those, the first drawn row. `drawn` holds the keys drawn now, in order. `undefined` when nothing is drawn; `key` itself while it is still drawn."
+          },
+          {
             "name": "treeNavTypeAhead",
             "kind": "function",
             "signature": "(labels: readonly string[], from: number, prefix: string) => number",

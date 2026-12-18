@@ -465,7 +465,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): ChipEntry<T> {
                 if (firstDuplicate !== undefined && !o.keepsDuplicates) {
                     announce(words.duplicate(firstDuplicate));
                 }
-            } else if (added + refusedCount > 0 || unread > 0) {
+            } else {
                 const said = [words.pasted(added, refusedCount)];
                 if (unread > 0 && limit !== undefined && words.full) {
                     said.push(words.full(unread, limit));

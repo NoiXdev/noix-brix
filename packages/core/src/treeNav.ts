@@ -141,6 +141,44 @@ export function treeNavEntry(
     return visible[0]?.row.key;
 }
 
+/**
+ * Where the focus goes when the row that held it, `key`, is no longer drawn. A row still in `rows`
+ * that a shut folder hides hands it to its nearest drawn folder. A row that left the data hands it
+ * to its next drawn sibling, else the drawn sibling before it, else its parent, read from `before`,
+ * the rows drawn until then; failing those, the first drawn row. `drawn` holds the keys drawn now,
+ * in order. `undefined` when nothing is drawn; `key` itself while it is still drawn.
+ */
+export function treeNavRefocus(
+    before: readonly TreeRow<TreeNavNode>[],
+    rows: readonly TreeNavNode[],
+    drawn: ReadonlySet<string>,
+    key: string,
+): string | undefined {
+    if (drawn.has(key)) return key;
+    if (rows.some((row) => row.key === key)) {
+        const folder = treeNavAncestors(rows, key)
+            .reverse()
+            .find((up) => drawn.has(up));
+        if (folder !== undefined) return folder;
+    } else {
+        const index = before.findIndex((row) => row.row.key === key);
+        const gone = before[index];
+        if (gone !== undefined) {
+            const sibling = (row: TreeRow<TreeNavNode>) =>
+                row.parent === gone.parent && drawn.has(row.row.key);
+            for (let i = index + 1; i < before.length && before[i]!.level >= gone.level; i += 1) {
+                if (sibling(before[i]!)) return before[i]!.row.key;
+            }
+            for (let i = index - 1; i >= 0 && before[i]!.level >= gone.level; i -= 1) {
+                if (sibling(before[i]!)) return before[i]!.row.key;
+            }
+            if (gone.parent !== null && drawn.has(String(gone.parent))) return String(gone.parent);
+        }
+    }
+    for (const first of drawn) return first;
+    return undefined;
+}
+
 /** What a key on a tree row asks for. */
 export type TreeNavMove =
     | { kind: 'focus'; key: string }

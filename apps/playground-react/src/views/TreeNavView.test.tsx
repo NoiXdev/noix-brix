@@ -1,5 +1,22 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import type { FamilyPageProps } from '../components/FamilyPage';
+
+// The page declares its open states beside the component, so the only way to reach them is
+// through what it hands `FamilyPage`; the real page is rendered around them.
+const declared: { current: OpenState[] | undefined } = { current: undefined };
+vi.mock('../components/FamilyPage', async (importOriginal) => {
+    const real = await importOriginal<typeof import('../components/FamilyPage')>();
+    return {
+        ...real,
+        FamilyPage: (props: FamilyPageProps) => {
+            declared.current = props.openStates;
+            return real.FamilyPage(props);
+        },
+    };
+});
+
 import { TreeNavView } from './TreeNavView';
 
 class Observer {
@@ -17,6 +34,22 @@ afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
 });
+
+/**
+ * Runs a state the way the instrument does, outside any `act`: the state dispatches an event and
+ * then polls the page, so React has to be free to render between the two, which an `act` around
+ * the whole call would defer until it returned.
+ */
+async function drive(run: () => void | Promise<void>): Promise<void> {
+    const flags = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = flags.IS_REACT_ACT_ENVIRONMENT;
+    flags.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+        await run();
+    } finally {
+        flags.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+}
 
 describe('the tree navigation page', () => {
     it('renders its sections and the family it takes its facts from', () => {
@@ -57,5 +90,34 @@ describe('the tree navigation page', () => {
         ].find((row) => row.textContent?.includes('Trash'))!;
         act(() => trash.click());
         expect(container.textContent).toContain('Last row selected: trash');
+    });
+
+    // Reddened by dropping a state: a surface silently unmeasured is the defect the walk exists
+    // to prevent.
+    it('declares the drop mark and the row menu, and drives each open and shut', async () => {
+        render(<TreeNavView />);
+        expect(declared.current?.map((state) => state.name)).toEqual([
+            'a row marked under a drag',
+            "a row's menu open, from Shift+F10",
+        ]);
+        for (const state of declared.current ?? []) {
+            await drive(state.open);
+            await drive(state.close);
+        }
+        expect(document.querySelector('.outline-dashed')).toBeNull();
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+
+    it('offers a part to drag, which carries its name as text', () => {
+        const { container } = render(<TreeNavView />);
+        const chip = container.querySelector('[data-testid="tree-nav-chip"]')!;
+        expect(chip.getAttribute('draggable')).toBe('true');
+        const setData = vi.fn();
+        const event = new Event('dragstart', { bubbles: true });
+        Object.defineProperty(event, 'dataTransfer', { value: { setData } });
+        act(() => {
+            chip.dispatchEvent(event);
+        });
+        expect(setData).toHaveBeenCalledWith('text/plain', 'Rim tape');
     });
 });

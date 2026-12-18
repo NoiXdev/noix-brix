@@ -118,7 +118,7 @@
         "name": "TreeNavSection",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "One tree under its heading, one per account: the navigation section's band, whose title names the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, the caller's model), says so with `aria-expanded`, and while the section is shut draws the sum of every count in its tree, which a screen reader hears with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still reach the heading and the column.",
+        "description": "One tree under its heading, one per account: the navigation section's band, whose title names the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, the caller's model), says so with `aria-expanded`, and while the section is shut draws the sum of every count in its tree, capped as a row's count is by the column's `countCap` (else 99), which a screen reader hears in full with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still reach the heading and the column.",
         "domTarget": null,
         "props": [
           {
@@ -319,7 +319,7 @@
         "name": "TreeNavSection",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "One tree under its heading, one per account: the navigation section's band, whose title names the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, `onShutChange` and `defaultShut`), says so with `aria-expanded`, and while the section is shut draws the sum of every count in its tree, which a screen reader hears with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still reach the heading and the column.",
+        "description": "One tree under its heading, one per account: the navigation section's band, whose title names the tree. With `collapsible` the heading is a button that shuts and opens the tree (`shut`, `onShutChange` and `defaultShut`), says so with `aria-expanded`, and while the section is shut draws the sum of every count in its tree, capped as a row's count is by the column's `countCap` (else 99), which a screen reader hears in full with the `treeNavSectionSum` label. A shut section keeps its tree mounted and hidden, so its counts still reach the heading and the column.",
         "domTarget": null,
         "props": [
           {
