@@ -6706,3 +6706,7 @@ has not been seen:
   third-party one) leaves the pad taking keys behind it. So does a brix `Dialog` opened before the
   pad is put on the page beside it: the dialog hides what was there as it opened, writes no
   `aria-modal`, and does not hide what arrives later. The suites pin the pad mounted first.
+- **A React pad kept alive off-screen holds its claim.** React has no equivalent of the Vue
+  `KeepAlive`'s `onDeactivated`, where the Vue pad gives the keys back, so a React pad kept mounted
+  while hidden relies on the out-of-sight rule only (`isOutOfSight` in core's `keypadKeys.ts`): it
+  passes the keys on, but keeps its place among the claims.
