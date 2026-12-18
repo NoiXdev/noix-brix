@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, a message reader</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — a message reader (working family name `message-reader`):
+   a header block for one received message (subject, sender, date, To, Cc and
+   Bcc that fold to "and N more", an attachment count, the caller's actions)
+   and a body that draws the message's HTML, or its plain text, inside a
+   sandboxed frame sized to its content. Approved by the owner on 2026-12-18,
+   with every recommendation; nothing here is built yet.
+
+   Every colour here is a role; no ramp rung is named. The two exceptions are
+   named where it occurs: the stand-in mail's OWN colours (`--mail-*`, the
+   sender's stylesheet, which no gate can see). The light "paper" a coloured
+   mail is drawn on in dark mode carries the current theme's LIGHT role
+   values, which the script copies from the (light) document root onto each
+   paper element as inline custom properties, as the family would write
+   resolved values into the frame.
+
+   The shipped parts are restated from their class strings:
+   `frames/listDetailClasses.ts` (DETAIL_PANE, PANE_HEAD, DETAIL_BODY, the rule
+   between the panes), the approved message list of `stage-11-message-list.html`
+   (its row, active row and bar, restated briefly in the list pane),
+   `presence/presenceClasses.ts` (AVATAR_ROOT, AVATAR_MD `size-[34px] text-xs`,
+   AVATAR_FACE's gradient), `callout/Callout.vue` (the `banner` variant:
+   `items-center rounded-none border-x-0 border-t-0 px-4 py-[9px]`, the
+   `neutral` tone `bg-muted text-foreground border-border`, a link in it
+   `text-current` and underlined), `file-upload/readout.ts` (READOUT_LINK, the
+   link-styled button), `comments/CommentAttachment.vue` and
+   `CommentAttachments.vue` (the attachment boxes), `button/index.ts` (outline
+   and ghost, size sm, icon-sm), `empty-state/Skeleton.vue` (PULSE `bg-muted`),
+   and the touch rules of `control-size.css` (a button's 48px minimum and its
+   20px glyph).
+
+   THE BODY IS A STATIC STAND-IN. The page holds no <iframe>, no <img> and no
+   address that could be fetched: every "frame" below is a div drawn the way
+   the frame's document would look, with a dashed review outline naming it.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover and
+   focus are drawn statically. No web font is loaded: the page falls back to
+   the theme's font stack as the system has it.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:72ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* every table can scroll sideways on its own, so the page never does at 1024px */
+table.ch{display:block;overflow-x:auto;width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.n{white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;white-space:pre}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* a statically drawn focus-visible ring: ring-2 ring-ring ring-offset-2 ring-offset-background */
+.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new, and where the frame is ---------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .fr{outline:1.5px dashed color-mix(in oklab,var(--muted-foreground) 70%,transparent);outline-offset:-1px}
+.frtag{display:none}
+body.mark .frtag{display:inline-block;position:absolute;top:-9px;inset-inline-end:10px;padding:0 6px;border-radius:4px;background:var(--background);color:var(--muted-foreground);font:600 10px/16px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.vr{display:grid;gap:10px;min-width:0;align-content:start}
+.vr>.lab{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.cols.narrow{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}
+/* a reader alone: the detail pane's page ground, its edge a stand-in for the pane */
+.box{border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.box.vis{overflow:visible}
+
+/* ======================= THE LIST–DETAIL FRAME (approved, restated) ========== */
+.app{display:flex;height:640px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.lp{display:flex;flex-direction:column;flex:none;width:300px;min-width:0;border-inline-end:1px solid var(--border)}
+.dp{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.phd{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:8px 16px;border-bottom:1px solid var(--border)}
+.phd .pt{font-size:14px;font-weight:650}
+.phd .ps{font-size:12px;color:var(--muted-foreground)}
+.scr{flex:1;min-height:0;overflow:hidden;position:relative}
+.scr::after{content:"";position:absolute;top:8px;inset-inline-end:3px;width:4px;height:34%;border-radius:4px;background:color-mix(in oklab,var(--foreground) 22%,transparent)}
+/* the message list's row, restated from stage 11 (normal density, three lines) */
+.mr{position:relative;display:flex;gap:10px;padding:9px 12px 9px 8px;border-bottom:1px solid var(--border);font-size:13px;line-height:18px}
+.mr .dot{width:8px;height:8px;margin-top:5px;flex:none;border-radius:99px}
+.mr.un .dot{background:var(--primary)}
+.mr .bd{flex:1;min-width:0;display:grid;gap:1px}
+.mr .l1{display:flex;gap:8px;align-items:baseline}
+.mr .snd,.mr .sub,.mr .l3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .snd{font-weight:500}
+.mr .dtm{margin-inline-start:auto;flex:none;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.mr .l3{color:var(--muted-foreground)}
+.mr.un .snd,.mr.un .sub{font-weight:700}
+.mr.act{background:var(--muted)}
+.mr.act::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--primary)}
+.mr.act .l3,.mr.act .dtm{color:var(--foreground)}
+.dbody{flex:1;min-height:0;overflow:hidden;position:relative}
+
+/* ======================= THE HEADER (new) ==================================== */
+/* MessageHeader: the subject row, the sender row, the recipients, the attachment count. */
+.mh{display:grid;gap:12px;padding:16px 20px 14px;border-bottom:1px solid var(--border);background:var(--background);color:var(--foreground);font-size:13px}
+.mh .top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px}
+.mh .subj{flex:1 1 22ch;min-width:0;margin:0;font-family:var(--font-heading);font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.mh .subj.none{color:var(--muted-foreground);font-weight:600;font-style:italic}
+.mh .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto}
+.mh .from{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.mh .who{flex:1;min-width:0;display:grid;gap:1px}
+.mh .nm{font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+.mh .ad{color:var(--muted-foreground);font-size:12.5px;overflow-wrap:anywhere}
+.mh .dt{flex:none;margin-inline-start:auto;padding-top:1px;color:var(--muted-foreground);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* the recipients: a description list, indented to the sender's name */
+.rcp{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 10px;margin:0;padding-inline-start:44px;font-size:12.5px;line-height:18px}
+.rcp dt{color:var(--muted-foreground)}
+.rcp dd{margin:0;min-width:0;color:var(--foreground);overflow-wrap:anywhere}
+.rcp dd .a{color:var(--muted-foreground)}
+.rcp dd .me{font-weight:600}
+.mh .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding-inline-start:44px;font-size:12.5px;color:var(--muted-foreground)}
+.mh .meta .ic{width:14px;height:14px}
+.mh .meta span{display:inline-flex;align-items:center;gap:5px}
+/* READOUT_LINK: a button drawn as a link, --primary-on-wash, underlined, outset ring */
+.more{display:inline;padding:0;border:0;border-radius:3px;background:none;color:var(--primary-on-wash);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+/* the presence family's face, AVATAR_MD: 34px, initials on AVATAR_FACE's gradient */
+.av{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:99px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:12px;font-weight:700;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+
+/* ---- Button: outline and ghost, size sm and icon-sm ------------------------ */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.bt.o{background:var(--background);border-color:var(--border)}
+.dark .bt.o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.bt.hov{background:var(--accent);color:var(--accent-foreground)}
+.bt .ic{width:14px;height:14px}
+.bt.i{width:28px;padding:0}
+.bt.dis{opacity:.5}
+/* the touch control size: a 48px minimum and a 20px glyph (control-size.css) */
+.touch .bt{min-height:48px;padding:0 14px;gap:10px;border-radius:12px}
+.touch .bt.i{min-width:48px;padding:0}
+.touch .bt .ic{width:20px;height:20px}
+.touch .more{display:inline-flex;align-items:center;min-height:48px}
+
+/* ======================= THE BANNER: Callout, banner variant, neutral ======== */
+.cl{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--border);background:var(--muted);color:var(--foreground);font-size:13px;line-height:1.45}
+.cl>.ic{width:18px;height:18px}
+.cl .ct{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.cl .ct b{font-weight:700}
+.cl .ca{display:flex;flex-wrap:wrap;gap:6px}
+.cl .cl-a{color:currentColor;font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:3px;white-space:nowrap}
+/* the rejected tones, drawn once each for comparison (decision 4) */
+.cl.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,var(--background));color:var(--info-on-wash,var(--primary-on-wash));border-color:color-mix(in srgb,var(--info,var(--primary)) 40%,var(--background))}
+.cl.warn{background:color-mix(in srgb,var(--warning) 10%,var(--background));color:var(--warning-on-wash);border-color:color-mix(in srgb,var(--warning) 40%,var(--background))}
+
+/* ======================= THE BODY FRAME (new), drawn as a stand-in ========== */
+/* `.fr` is the <iframe>: no border, full width, height set to the measured content. */
+.fr{position:relative;display:block;width:100%;min-width:0}
+/* the frame's document in FOLLOW: the injected base, every colour a resolved role */
+.doc{padding:16px 20px 20px;font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--foreground);background:transparent;overflow-wrap:break-word}
+.doc p{margin:0 0 10px}
+.doc .a{color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;border-radius:2px}
+.doc .q{margin:12px 0 0;padding-inline-start:12px;border-inline-start:2px solid var(--border);color:var(--muted-foreground)}
+.doc.txt{white-space:pre-wrap;font:13.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+/* a remote image the family took out: a box of its declared size, the alt text in it */
+.blk{display:inline-grid;place-items:center;gap:2px;max-width:100%;margin:2px 0 10px;padding:8px;border:1px dashed var(--muted-foreground);border-radius:4px;background:color-mix(in srgb,var(--muted) 40%,var(--background));color:var(--muted-foreground);font-size:12px;line-height:1.35;text-align:center;vertical-align:top}
+.blk .ic{width:16px;height:16px}
+/* "shown": the stand-in pictures are drawn as tinted blocks, never fetched */
+.pic{display:block;max-width:100%;margin:2px 0 10px;border-radius:4px;background:linear-gradient(135deg,var(--mail-a),var(--mail-b))}
+/* the stand-in mail's OWN stylesheet: the sender's colours, not roles, measured by nothing */
+.mail{--mail-a:#1f4f6e;--mail-b:#4f8aa6;--mail-ink:#20262b;--mail-band:#1f4f6e;--mail-band-ink:#ffffff;--mail-sheet:#ffffff;--mail-line:#d9dee2;--mail-link:#1d5fa8}
+.mail .sheet{max-width:600px;background:var(--mail-sheet);color:var(--mail-ink)}
+.mail .band{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--mail-band);color:var(--mail-band-ink);font-weight:700;letter-spacing:.02em}
+.mail .inner{padding:14px 16px 6px}
+.mail table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:13px}
+.mail td,.mail th{padding:6px 8px;border-bottom:1px solid var(--mail-line);text-align:start}
+.mail .ml{color:var(--mail-link);text-decoration:underline}
+/* PAPER: in dark mode a mail with colours of its own is drawn on the theme's light ground,
+   every role re-bound to its light value by the script (inline custom properties) */
+.paper{border-radius:8px;background:var(--background);color:var(--foreground);color-scheme:light}
+.wide{overflow-x:auto}
+.wide .sheet{width:600px;max-width:none}
+/* the in-frame inline scrollbar, drawn */
+.hbar{height:4px;margin:0 20px 10px;border-radius:4px;background:linear-gradient(90deg,color-mix(in oklab,var(--foreground) 22%,transparent) 0 55%,transparent 55%)}
+
+/* ---- Skeleton (PULSE `bg-muted`) and the empty line -------------------------- */
+.skb{display:grid;gap:9px;padding:18px 20px 22px}
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.emp{padding:16px 20px 22px;font-size:13px;color:var(--muted-foreground)}
+
+/* ======================= ATTACHMENTS: CommentAttachments, restated =========== */
+.atts{display:grid;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--border)}
+.atts .h{font-size:12.5px;color:var(--muted-foreground)}
+.atts .h b{color:var(--foreground);font-weight:600}
+.atl{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.att{display:flex;align-items:center;gap:8px;max-width:280px;padding:6px 10px 6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12.5px}
+.att .th{flex:none;width:28px;height:28px;margin-block:-2px;border-radius:4px;background:linear-gradient(135deg,var(--muted),color-mix(in oklab,var(--muted-foreground) 40%,var(--muted)))}
+.att .ic{color:var(--muted-foreground)}
+.att .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:3px}
+.att .s{flex:none;color:var(--muted-foreground);font-size:11px;font-variant-numeric:tabular-nums}
+
+/* ---- the phone ------------------------------------------------------------- */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:24px 28px;justify-content:start}
+.phone{position:relative;display:flex;flex-direction:column;width:360px;max-width:100%;height:720px;border-radius:30px;overflow:hidden;background:var(--background);color:var(--foreground);font-size:13px;box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .notch{flex:none;height:26px}
+.phone .ttl{display:flex;align-items:center;gap:8px;flex:none;height:48px;padding:0 8px;border-bottom:1px solid var(--border);font-weight:700}
+.phone .mh{padding:14px 16px 12px}
+.phone .mh .subj{font-size:18px}
+.phone .rcp,.phone .mh .meta{padding-inline-start:0}
+.phone .doc{padding:14px 16px 16px}
+
+/* ---- the frame's construction, drawn ---------------------------------------- */
+.layers{display:grid;gap:0;max-width:760px;margin-top:var(--s3);font-size:12.5px}
+.layers>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:9px 12px;border:1px solid var(--border);border-bottom:0}
+.layers>div:last-child{border-bottom:1px solid var(--border)}
+.layers>div>b{font-weight:600}
+.layers>div>span{color:var(--muted-foreground)}
+@media(max-width:700px){.layers>div{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="i-replyall" viewBox="0 0 24 24"><path d="M7 14 2 9l5-5"/><path d="M12 14 7 9l5-5"/><path d="M7 9h8a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v4"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10V19H3z"/><path d="m12 14h6m-2.5-2.5L18 14l-2.5 2.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+  <symbol id="i-image-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M21 15V5H9M3 7v12h14"/><path d="m3 16 5-5 3 3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts and the frame</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — a message reader</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: one family, <code>message-reader</code>, with <code>MessageHeader</code> and <code>MessageBody</code>; a frame sandboxed with <code>allow-same-origin</code> alone, links caught and opened by the page; the family removing what breaks the frame's promise and cleaning nothing; a neutral <code>Callout</code> banner above the frame; dark mode as far as the mail allows, with <code>scheme</code> to force; the frame sized to its content, a wide mail scrolling inline, with the loop guard; recipients as names with one toggle; actions as data; and <code>CommentAttachments</code> composed by the caller. The decisions below state each outcome. A new family, working name <b><code>message-reader</code></b>, in both packages, with two parts. <b><code>MessageHeader</code></b> draws what is known about one received message: the subject as the heading, the sender with a face, the date, the To, Cc and Bcc lists that fold to "and 3 more" and open, an attachment count, and the caller's actions (reply, reply all, forward, move, delete, more). <b><code>MessageBody</code></b> draws the message's HTML, or its plain text, inside an <code>&lt;iframe sandbox&gt;</code> that runs nothing, fetches nothing until the reader allows remote images, opens links only through the page, and is sized to its content so the page scrolls once and not twice.</p>
+<p class="lede">The body is the point of the request: a received message is HTML written by a stranger, so it cannot go through <code>Prose</code>, which draws trusted or cleaned HTML in the page. The frame is a <b>security boundary</b>, and this page makes each of its choices a numbered decision and says, in one table (B5), what the design system promises and what it leaves to the caller. <b>Cleaning the HTML stays the caller's</b>, as the request asks; the frame promises isolation and sizing, and is meant as the second line behind a cleaner, never the only one.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline; the frame's edge is drawn as a grey dashed outline with its name, and the review bar turns both off. Each pane is drawn once in light and once in dark; the review bar switches the theme. The body is a static stand-in: the page holds no frame, no picture and no address it could fetch. Names and data come from the bicycle workshop: a customer writes about a repair, and a parts supplier sends an order notice with pictures.</p>
+<p class="toc"><a class="lk" href="#b1">B1 The reader in the frame</a><a class="lk" href="#b2">B2 The header</a><a class="lk" href="#b3">B3 The body and remote images</a><a class="lk" href="#b4">B4 Dark mode, plain text, wide mail, states</a><a class="lk" href="#b5">B5 The boundary</a><a class="lk" href="#b6">B6 Phone and touch</a><a class="lk" href="#b7">B7 Keyboard and screen reader</a><a class="lk" href="#b8">B8 Contrast</a><a class="lk" href="#b9">B9 API sketch</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= B1. ASSEMBLED ======================= -->
+<section class="sec" id="b1">
+  <header>
+    <p class="n">Stage 13 · message-reader · B1</p>
+    <h2>B1 — The reader in the list–detail frame <span class="prop">approved</span></h2>
+    <p>The approved message list on the left, the two new parts in the detail pane, and the caller's attachment strip under the body. The frame's detail body is the one scroller: the header, the banner, the frame and the strip scroll together, and the frame has no scrollbar of its own (decision 6).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="app">
+      <div class="lp">
+        <div class="phd"><span class="pt">Inbox</span><span class="ps">4 unread</span></div>
+        <div class="scr">
+          <div class="mr act"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Mara Linden</span><time class="dtm">09:42</time></span><span class="sub">Gravel bike: chain still skipping</span><span class="l3">Picked it up on Tuesday and on the first climb the chain jumped twice…</span></span></div>
+          <div class="mr un"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Ridgeway Parts</span><time class="dtm">08:30</time></span><span class="sub">Your order 4471 has shipped</span><span class="l3">Hub bearing sets, 2 × long-cage rear derailleur, cable kits…</span></span></div>
+          <div class="mr un"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Tomás Oyelaran</span><time class="dtm">08:15</time></span><span class="sub">Re: Rear derailleur on back order</span><span class="l3">Thursday works for me. If the long cage arrives earlier, just call…</span></span></div>
+          <div class="mr"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Hannah Voss</span><time class="dtm">17 Dec</time></span><span class="sub">Cargo bike collection on Tuesday</span><span class="l3">Thanks for the call. My partner will collect it, she has the job slip…</span></span></div>
+          <div class="mr"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Samuel Okonkwo</span><time class="dtm">17 Dec</time></span><span class="sub">Lights and cables: the bill, itemised</span><span class="l3">Could you send the bill itemised? I claim it as a work expense…</span></span></div>
+          <div class="mr"><span class="dot"></span><span class="bd"><span class="l1"><span class="snd">Pavel Idris</span><time class="dtm">16 Dec</time></span><span class="sub">Photos of the frame scratch</span><span class="l3">Three photos of the scratch on the top tube I mentioned at the counter…</span></span></div>
+        </div>
+      </div>
+      <div class="dp">
+        <div class="dbody">
+          <div class="mh" data-new>
+            <div class="top">
+              <h2 class="subj">Gravel bike: chain still skipping</h2>
+              <div class="acts"><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-replyall"/></svg>Reply all</span><span class="bt o"><svg class="ic"><use href="#i-fwd"/></svg>Forward</span><span class="bt i" aria-label="Move"><svg class="ic"><use href="#i-move"/></svg></span><span class="bt i" aria-label="Delete"><svg class="ic"><use href="#i-trash"/></svg></span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div>
+            </div>
+            <div class="from"><span class="av">ML</span><span class="who"><span class="nm">Mara Linden</span><span class="ad">mara.linden@example.com</span></span><time class="dt">Wed 18 Dec 2026, 09:42</time></div>
+            <dl class="rcp"><dt>To</dt><dd>Workshop bench</dd><dt>Cc</dt><dd>Jonas Brecht, Hannah Voss <button type="button" class="more">and 3 more</button></dd></dl>
+            <div class="meta"><span><svg class="ic"><use href="#i-clip"/></svg>3 attachments</span></div>
+          </div>
+          <div class="fr" data-new><span class="frtag">iframe sandbox · follow</span>
+            <div class="doc">
+              <p>Hello,</p>
+              <p>I picked the gravel bike up on Tuesday, and on the first climb the chain jumped twice under load, both times on the two largest sprockets. On the flat it is quiet.</p>
+              <p>I have attached three photos of the cassette and the derailleur hanger, taken this morning. Can I bring it back this week? Thursday morning would suit me best.</p>
+              <p>The <span class="a">job slip from last time</span> says the chain was replaced, so maybe the cassette is worn as well?</p>
+              <p>Thanks,<br>Mara</p>
+            </div>
+          </div>
+          <div class="atts"><span class="h"><b>3 attachments</b> · 7.4 MB</span>
+            <ul class="atl"><li class="att"><span class="th"></span><span class="n">cassette-closeup.jpg</span><span class="s">2.6 MB</span></li><li class="att"><span class="th"></span><span class="n">hanger-side.jpg</span><span class="s">2.4 MB</span></li><li class="att"><svg class="ic"><use href="#i-file"/></svg><span class="n">job-slip-2207.pdf</span><span class="s">2.4 MB</span></li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="lab">The header sits at the top of the detail pane's body and scrolls with the message; it is not sticky (decision 6 says why). The attachment strip is the shipped <code>CommentAttachments</code>, composed by the caller under the body (decision 9). A plain mail from a customer has no remote content, so no banner is drawn.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= B2. THE HEADER ======================= -->
+<section class="sec" id="b2">
+  <header>
+    <p class="n">Stage 13 · message-reader · B2</p>
+    <h2>B2 — The header, folded and open, and its edge cases <span class="prop">approved</span></h2>
+    <p>Four rows: the subject with the actions at its end, the sender with the date at its end, the recipients, and a meta line. The recipients fold to the first <code>collapseAfter</code> names per list (3 by default) and one link-styled button opens every list at once, with each address beside its name.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">1 · Folded <span>· the default, "and 3 more" under keyboard focus</span></p>
+        <div class="box vis"><div class="mh" data-new>
+          <div class="top"><h2 class="subj">Gravel bike: chain still skipping</h2><div class="acts"><span class="bt o hov"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-replyall"/></svg>Reply all</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div></div>
+          <div class="from"><span class="av">ML</span><span class="who"><span class="nm">Mara Linden</span><span class="ad">mara.linden@example.com</span></span><time class="dt">Wed 18 Dec 2026, 09:42</time></div>
+          <dl class="rcp"><dt>To</dt><dd><span class="me">me</span></dd><dt>Cc</dt><dd>Jonas Brecht, Hannah Voss, Lena Hartwig <button type="button" class="more foc" aria-expanded="false">and 3 more</button></dd></dl>
+          <div class="meta"><span><svg class="ic"><use href="#i-clip"/></svg>3 attachments</span></div>
+        </div></div>
+        <p class="lab">"Reply" under the pointer (an outline button's <code>--accent</code> hover). "and 3 more" has keyboard focus: READOUT_LINK's look, <code>--primary-on-wash</code> plain on the page, with the recipe's outset ring. "me" is the caller's word for the reader's own address (<code>self</code>), set at weight 600; the family only draws it.</p>
+      </div>
+      <div class="vr"><p class="colh">2 · Open <span>· every list, every address</span></p>
+        <div class="box vis"><div class="mh" data-new>
+          <div class="top"><h2 class="subj">Gravel bike: chain still skipping</h2><div class="acts"><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-replyall"/></svg>Reply all</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div></div>
+          <div class="from"><span class="av">ML</span><span class="who"><span class="nm">Mara Linden</span><span class="ad">mara.linden@example.com</span></span><time class="dt">Wed 18 Dec 2026, 09:42</time></div>
+          <dl class="rcp"><dt>To</dt><dd><span class="me">me</span> <span class="a">&lt;bench@workshop.example&gt;</span></dd><dt>Cc</dt><dd>Jonas Brecht <span class="a">&lt;j.brecht@example.com&gt;</span>, Hannah Voss <span class="a">&lt;hannah.voss@example.net&gt;</span>, Lena Hartwig <span class="a">&lt;lena@example.org&gt;</span>, Pavel Idris <span class="a">&lt;pavel.idris@example.com&gt;</span>, Ingrid Sorokin <span class="a">&lt;ingrid.s@example.net&gt;</span>, <span class="a">tandem.club@example.org</span> <button type="button" class="more" aria-expanded="true">Show fewer</button></dd></dl>
+          <div class="meta"><span><svg class="ic"><use href="#i-clip"/></svg>3 attachments</span></div>
+        </div></div>
+        <p class="lab">One toggle for all three lists, at the end of the last list that folded. A recipient with no name is drawn as its address alone. Addresses are <code>--muted-foreground</code>, in angle brackets, and are text, not links: writing to someone is the caller's action.</p>
+      </div>
+      <div class="vr"><p class="colh">3 · A sent message <span>· Bcc is drawn when given</span></p>
+        <div class="box vis"><div class="mh" data-new>
+          <div class="top"><h2 class="subj">Collection times over the holidays</h2><div class="acts"><span class="bt o"><svg class="ic"><use href="#i-fwd"/></svg>Forward</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div></div>
+          <div class="from"><span class="av">WB</span><span class="who"><span class="nm">Workshop bench</span><span class="ad">bench@workshop.example</span></span><time class="dt">Mon 16 Dec 2026, 17:05</time></div>
+          <dl class="rcp"><dt>To</dt><dd>Hannah Voss, Jonas Brecht</dd><dt>Bcc</dt><dd>Mara Linden, Tomás Oyelaran, Samuel Okonkwo <button type="button" class="more">and 14 more</button></dd></dl>
+        </div></div>
+        <p class="lab">No attachments, so no meta line. The family does not know the folder: the caller gives <code>bcc</code> only where the reader may see it.</p>
+      </div>
+      <div class="vr"><p class="colh">4 · No subject, a long sender, no face <span>· and the actions wrap under the subject</span></p>
+        <div class="box vis" style="max-width:460px"><div class="mh" data-new>
+          <div class="top"><h2 class="subj none">(no subject)</h2><div class="acts"><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-replyall"/></svg>Reply all</span><span class="bt o"><svg class="ic"><use href="#i-fwd"/></svg>Forward</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div></div>
+          <div class="from"><span class="av">?</span><span class="who"><span class="nm">no-reply.shipping-notifications.regional-depot@parts-wholesale.example</span></span><time class="dt">12 Dec 2026, 06:01</time></div>
+          <dl class="rcp"><dt>To</dt><dd><span class="me">me</span></dd></dl>
+        </div></div>
+        <p class="lab">An empty subject is the label contract's "(no subject)" in <code>--muted-foreground</code> at 600, italic, so it never reads as a real subject. A sender with no name is its address, which wraps anywhere rather than pushing the date out. A face with no initials and no picture is the presence face's "?". Below about 480px of header width the actions wrap under the subject, right-aligned; decision 8 asks whether they also fold into "More".</p>
+      </div>
+      <div class="vr"><p class="colh">5 · An action that is not available <span>· disabled, <code>opacity-50</code></span></p>
+        <div class="box vis"><div class="mh" data-new>
+          <div class="top"><h2 class="subj">Your order 4471 has shipped</h2><div class="acts"><span class="bt o dis"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-fwd"/></svg>Forward</span><span class="bt i" aria-label="Move"><svg class="ic"><use href="#i-move"/></svg></span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div></div>
+          <div class="from"><span class="av">RP</span><span class="who"><span class="nm">Ridgeway Parts</span><span class="ad">orders@ridgeway-parts.example</span></span><time class="dt">08:30 · today</time></div>
+          <dl class="rcp"><dt>To</dt><dd><span class="me">me</span></dd></dl>
+          <div class="meta"><span><svg class="ic"><use href="#i-shield"/></svg>Remote images blocked</span></div>
+        </div></div>
+        <p class="lab">A no-reply sender: the caller disables Reply, and with a reason it stays focusable and says why (the shipped <code>disabledReason</code>, drawn here only as the fade). The meta line can carry a second caller item; here the body's blocked state, repeated for a reader who has scrolled past the banner (decision 4).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The subject is the heading</b>, <code>h2</code> by default, <code>headingLevel</code> 1 to 6, drawn the same at every level (20px, the heading font, 700). It wraps anywhere; it is never cut, because a reader opened the message to read it.</li>
+    <li><b>The sender</b>: the presence family's <code>Avatar</code> at <code>md</code> (34px), the name at 600 and the address under it in <code>--muted-foreground</code>. No presence badge: whether the sender is available is not the reader's business here. The face's initials are the presence family's hand-measured pairing, held by no entry.</li>
+    <li><b>The date</b> is a <code>&lt;time datetime&gt;</code>, written in full ("Wed 18 Dec 2026, 09:42") through <code>Intl</code> in the provider's language, with <code>now</code> as the message list has it (its decision 5), so today's message can read "08:30 · today". A caller's <code>formatDate</code> replaces it.</li>
+    <li><b>The recipients</b> are a <code>&lt;dl&gt;</code> of To, Cc and Bcc, each list drawn only when given. Folded, each list shows its first <code>collapseAfter</code> names; one button, "and N more" (the hidden count over every list), opens all of them, and "Show fewer" folds them again. Names, not chips: chips are for a field the reader edits (decision 7).</li>
+    <li><b>The meta line</b> holds the attachment count ("3 attachments", a clip glyph, <code>aria-hidden</code>) and the caller's <code>meta</code> slot. The count is text, not a link: the strip is directly below the body.</li>
+    <li><b>The actions</b> are outline and ghost buttons at size <code>sm</code>; Delete is a ghost icon button, never <code>variant="destructive"</code>, whose hover is the parked failure in CLAUDE.md (3.83 in kingfisher light). Decision 8 asks whether they are data or a slot.</li>
+  </ul>
+</section>
+
+<!-- ======================= B3. THE BODY ======================= -->
+<section class="sec" id="b3">
+  <header>
+    <p class="n">Stage 13 · message-reader · B3</p>
+    <h2>B3 — The body, with remote images blocked and shown <span class="prop">approved</span></h2>
+    <p>A supplier's HTML order notice with three pictures on its server. By default nothing is fetched: the family takes each remote picture's address out before the mail is written into the frame and leaves a box of the picture's declared size with its alt text, and the banner says so. "Show them" writes the mail again, unchanged, with the frame's policy relaxed for images only.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">1 · Blocked <span>· the default; the banner is the shipped <code>Callout</code>, <code>variant="banner"</code>, <code>tone="neutral"</code></span></p>
+        <div class="box">
+          <div class="cl" data-new><svg class="ic"><use href="#i-image-off"/></svg><span class="ct"><span><b>Remote images were blocked.</b> 3 images on another server.</span><span class="ca"><span class="bt o foc">Show them</span><span class="bt o">Always for this sender</span></span></span></div>
+          <div class="fr" data-new><span class="frtag">iframe sandbox · paper · images blocked</span>
+            <div class="doc mail"><div class="sheet">
+              <div class="band"><span class="blk" style="width:28px;height:28px;padding:0;margin:0;border-color:currentColor;background:transparent;color:inherit"><svg class="ic"><use href="#i-image-off"/></svg></span>RIDGEWAY PARTS</div>
+              <div class="inner">
+                <p>Your order <b>4471</b> left our depot this morning.</p>
+                <span class="blk" style="width:100%;height:120px"><svg class="ic"><use href="#i-image-off"/></svg>Parcel on the van</span>
+                <table><tr><th>Part</th><th>Qty</th></tr><tr><td>Hub bearing set, 6902</td><td>4</td></tr><tr><td>Rear derailleur, long cage</td><td>2</td></tr><tr><td>Brake cable kit</td><td>10</td></tr></table>
+                <p><span class="ml">Track the parcel</span> · <span class="ml">Your account</span></p>
+              </div>
+            </div></div>
+          </div>
+        </div>
+        <p class="lab">The banner sits above the frame, in the page, so the mail cannot draw over it; a mail that imitates it can only do so inside its own rectangle, below the real one. "Show them" has keyboard focus. The boxes are drawn by the family's base style in the frame: a 1px dashed <code>--muted-foreground</code> edge on a 40% <code>--muted</code> wash, the alt text in <code>--muted-foreground</code>, at the width and height the mail declared (the logo's 28px, the picture's full width and 120px). A picture with no declared size gets 24px.</p>
+      </div>
+      <div class="vr"><p class="colh">2 · Shown <span>· after "Show them"; the mail as its sender drew it</span></p>
+        <div class="box">
+          <div class="fr" data-new><span class="frtag">iframe sandbox · paper · images allowed</span>
+            <div class="doc mail"><div class="sheet">
+              <div class="band"><span class="pic" style="width:28px;height:28px;margin:0;border-radius:6px;background:var(--mail-band-ink)"></span>RIDGEWAY PARTS</div>
+              <div class="inner">
+                <p>Your order <b>4471</b> left our depot this morning.</p>
+                <span class="pic" style="width:100%;height:120px"></span>
+                <table><tr><th>Part</th><th>Qty</th></tr><tr><td>Hub bearing set, 6902</td><td>4</td></tr><tr><td>Rear derailleur, long cage</td><td>2</td></tr><tr><td>Brake cable kit</td><td>10</td></tr></table>
+                <p><span class="ml">Track the parcel</span> · <span class="ml">Your account</span></p>
+              </div>
+            </div></div>
+          </div>
+        </div>
+        <p class="lab">No banner once the images are shown, and nothing to undo them in this view: the caller decides whether a later visit starts blocked again (it does unless the caller passes <code>remoteContent</code>). The tinted blocks stand in for the supplier's pictures; this page fetches nothing.</p>
+      </div>
+      <div class="vr"><p class="colh">3 · The tones the banner could take <span>· drawn for decision 4, not chosen</span></p>
+        <div class="box">
+          <div class="cl info"><svg class="ic"><use href="#i-image-off"/></svg><span class="ct"><span><b>Remote images were blocked.</b></span><span class="ca"><span class="bt o foc">Show them</span></span></span></div>
+          <div class="cl warn"><svg class="ic"><use href="#i-image-off"/></svg><span class="ct"><span><b>Remote images were blocked.</b></span><span class="ca"><span class="bt o foc">Show them</span></span></span></div>
+        </div>
+        <p class="lab"><code>info</code> and <code>warning</code>. Both inks clear 4.5, but the focus ring's outer side lands on the tone's wash, where it reads <b>2.85</b> (info) and <b>2.87</b> (warning) in noix light, under 3:1, and no entry measures either. On the neutral banner the same ring reads 3.01 against <code>--muted</code>, an enforced entry. And blocking is the normal, safe state, which a warning would make look like a fault.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Blocked by default</b>: <code>remoteContent</code> is <code>false</code> unless the caller passes <code>true</code>. Two layers, so neither has to be perfect: the family removes every remote address a picture would load (<code>src</code>, <code>srcset</code>, <code>background</code>, and <code>url(…)</code> in a <code>style</code> attribute or a <code>&lt;style&gt;</code>), and the frame's policy allows no remote fetch at all (B5). Pictures given as <code>data:</code>, <code>blob:</code> or mapped <code>cid:</code> addresses are not remote and are drawn.</li>
+    <li><b>The banner</b> is drawn only when the family took something out, and says how many ("3 images on another server"). Its words come from the label contract; "Remote images were blocked." is a proposal, the request's own wording ("External images…") works as well.</li>
+    <li><b>"Show them"</b> emits <code>show-remote</code> with <code>{ always: false }</code> and <b>"Always for this sender"</b> with <code>{ always: true }</code>. The family does neither by itself: the caller sets <code>remoteContent</code>, and remembers the sender if it wants to. A caller that does not offer "always" leaves out <code>allowAlways</code>, and the second button is not drawn.</li>
+    <li><b>Showing re-writes the frame</b> with the original mail and a policy that allows <code>https:</code> images only, because a policy written in the frame cannot be relaxed after it loads. The frame keeps its measured height while it reloads, so the page does not jump.</li>
+    <li><b>Links</b> in the mail are reported, never followed by the frame: a press is caught by the page, emitted as <code>link</code> (the address and the original event), and, unless the caller cancels it, opened in a new tab with <code>noopener</code> and <code>noreferrer</code>. Decision 2 gives the alternatives.</li>
+  </ul>
+</section>
+
+<!-- ======================= B4. MODES AND STATES ======================= -->
+<section class="sec" id="b4">
+  <header>
+    <p class="n">Stage 13 · message-reader · B4</p>
+    <h2>B4 — Dark mode, plain text, a wide mail, loading and empty <span class="prop">approved</span></h2>
+    <p>A frame is a separate document: the page's roles do not reach it. The family writes a small base style into the frame with each role it needs as a resolved colour, and writes it again when the theme or the mode changes. How far the mail follows the dark mode is decision 5; approved is "as far as the mail allows": a mail that sets no colours follows, and a mail that sets its own is drawn on a light paper.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols narrow">
+      <div class="vr"><p class="colh">1 · An HTML mail with no colours of its own <span>· follows</span></p>
+        <div class="box"><div class="fr" data-new><span class="frtag">iframe · follow</span><div class="doc">
+          <p>Hi, quick one: the cork bar tape I ordered, can you swap it for the black one if the cork is still out of stock? No need to wait for it.</p>
+          <p class="q">On 11 Dec, Workshop bench wrote:<br>The cork tape is on back order until January.</p>
+        </div></div></div>
+        <p class="lab">The base style's <code>--foreground</code>, <code>--primary-on-wash</code> for links and <code>--muted-foreground</code> for a quote, resolved for the current theme and mode; the frame's ground is transparent, so it is the pane's.</p>
+      </div>
+      <div class="vr"><p class="colh">2 · An HTML mail with colours of its own <span>· the paper in dark, as authored in light</span></p>
+        <div class="box"><div class="fr" data-new data-paper><span class="frtag">iframe · paper</span><div class="doc mail"><div class="sheet">
+          <div class="band">RIDGEWAY PARTS</div>
+          <div class="inner"><p>Your order <b>4471</b> left our depot this morning.</p><p><span class="ml">Track the parcel</span></p></div>
+        </div></div></div></div>
+        <p class="lab">In light the paper is the page itself. In dark the frame is drawn on the theme's <b>light</b> <code>--background</code> (white in all three shipped themes) with an 8px radius inside the body's padding, its base style takes the light roles, and the mail keeps the colours its sender chose against white. Nothing is inverted. A mail that declares it handles dark itself (<code>color-scheme: light dark</code>) follows instead and gets its own dark rules.</p>
+      </div>
+      <div class="vr"><p class="colh">3 · Plain text <span>· the fallback, in the same frame, always follows</span></p>
+        <div class="box"><div class="fr" data-new><span class="frtag">iframe · text</span><div class="doc txt">Hello,
+
+the creak is back, only under power and only on
+the left pedal. Same bike as last time.
+
+&gt; The bottom bracket is greased and torqued,
+&gt; it should be quiet now.
+
+Mara</div></div></div>
+        <p class="lab"><code>text</code> in place of <code>html</code>: escaped by the family and set with <code>white-space: pre-wrap</code>, in the frame so that both kinds share one boundary, one height rule and one link rule. Addresses in the text are not turned into links in this design.</p>
+      </div>
+      <div class="vr"><p class="colh">4 · A mail wider than the pane <span>· scrolls inline, inside the frame</span></p>
+        <div class="box" style="max-width:420px"><div class="fr" data-new><span class="frtag">iframe · 600px table</span><div class="doc mail wide"><div class="sheet">
+          <div class="band">RIDGEWAY PARTS · DECEMBER PRICE LIST</div>
+          <div class="inner"><table><tr><th>Part</th><th>Code</th><th>Each</th><th>From 10</th><th>Stock</th></tr><tr><td>Hub bearing set</td><td>6902-2RS</td><td>4.20</td><td>3.70</td><td>In stock</td></tr></table></div>
+        </div></div><div class="hbar"></div></div></div>
+        <p class="lab">The frame is never wider than its pane. A fixed-width mail scrolls sideways in the frame's own document, as <code>Prose</code> scrolls a wide table in its box; the page never does. Scaling the mail down to fit is the alternative in decision 6.</p>
+      </div>
+      <div class="vr"><p class="colh">5 · Loading <span>· until the frame has loaded and been measured once</span></p>
+        <div class="box" aria-busy="true"><div class="skb" data-new><span class="sk" style="width:62%"></span><span class="sk" style="width:88%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:46%"></span></div></div>
+        <p class="lab">Four skeleton lines at the body's padding while the frame is hidden and measured. The caller's own loading (the message is still being fetched) is the same <code>loading</code> prop.</p>
+      </div>
+      <div class="vr"><p class="colh">6 · Empty <span>· neither <code>html</code> nor <code>text</code> has content</span></p>
+        <div class="box"><p class="emp" data-new>This message has no content.</p></div>
+        <p class="lab">One line in <code>--muted-foreground</code>, the label contract's words; no frame is drawn. A message that failed to load is the caller's to show (an <code>EmptyState</code> or a <code>Callout</code> in the pane).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The base style</b> is written first in the frame's head, at the lowest specificity (<code>:where()</code>), so anything the mail says wins: the text colour, the link colour, a quote's edge, the focus ring of a link, the blocked-picture box, <code>img { max-width: 100% }</code> and the body's padding. The font is the system stack, because the frame loads no font; a mail's own fonts fall back to the system the same way.</li>
+    <li><b>The frame element and its document carry the same <code>color-scheme</code></b>: <code>dark</code> when following in dark, <code>light</code> on paper. A frame whose document disagrees with its element is painted on an opaque canvas by the browser, and a mail's own <code>prefers-color-scheme</code> rules read the frame element's scheme, so this one value decides both.</li>
+    <li><b>"Has colours of its own"</b> is read from the mail by the family, conservatively: any colour or background in a <code>style</code> attribute, a <code>&lt;style&gt;</code>, or a <code>bgcolor</code>, <code>color</code> or <code>text</code> attribute puts the mail on paper. A caller can force either (<code>scheme="follow"</code> or <code>"paper"</code>).</li>
+    <li><b>Colours inside the mail are measured by nothing</b>, here or in any gate: they are the sender's. The paper exists so that a mail written as dark ink on white never ends up as dark ink on a dark page. What the family draws on paper (a link with no colour of its own, a blocked box, a focus ring) takes the light roles, so the light columns of B8 are its figures.</li>
+  </ul>
+</section>
+
+<!-- ======================= B5. THE BOUNDARY ======================= -->
+<section class="sec" id="b5">
+  <header>
+    <p class="n">Stage 13 · message-reader · B5</p>
+    <h2>B5 — The boundary: what the frame promises, and what it leaves to the caller <span class="prop">approved</span></h2>
+    <p>The frame is drawn as three layers, each of which would hold if another failed: the sandbox attribute, a policy written at the top of the frame's document, and a short pass over the mail before it is written. None of them cleans the mail; they keep whatever the mail is from acting.</p>
+  </header>
+  <div class="layers">
+    <div><b>The frame element</b><span><code>&lt;iframe sandbox="allow-same-origin" title="…"&gt;</code>, its content given as <code>srcdoc</code>. <b>No <code>allow-scripts</code>, ever, and never together with <code>allow-same-origin</code></b>: that pair lets the mail remove its own sandbox. No <code>allow-forms</code>, <code>allow-popups</code>, <code>allow-top-navigation</code>, <code>allow-modals</code> or <code>allow-downloads</code>. There is no <code>sandbox</code> prop: the flags are not the caller's to widen.</span></div>
+    <div><b>The policy in its head</b><span>Two <code>&lt;meta&gt;</code> elements written first. <code>&lt;meta name="referrer" content="no-referrer"&gt;</code>, because a <code>srcdoc</code> document takes the page as its referrer and an allowed picture would otherwise send the reader application's address (the frame element's <code>referrerpolicy</code> covers only a navigation, and a <code>srcdoc</code> frame makes none). And <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code>: <code>default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'</code>, with <code>https:</code> added to <code>img-src</code> only while <code>remoteContent</code> is true. Nothing else is ever fetched: no stylesheet, font, frame, media or object from anywhere.</span></div>
+    <div><b>The pass before writing</b><span>The family reads the mail with <code>DOMParser</code>, which runs and fetches nothing, and takes out what would break its own promises (decision 3): every <code>&lt;meta&gt;</code> of the mail's (a refresh would navigate the frame to a remote page, and a later referrer <code>&lt;meta&gt;</code> would override the family's; the sandbox may already block a declarative refresh, which is to be verified, so this is defence in depth), a <code>&lt;base&gt;</code>, every <code>&lt;link&gt;</code> (a prefetch hint can reach the network outside the policy in some engines), and, while blocked, every remote picture address. It also counts what it took, for the banner, and looks for colours, for the paper.</span></div>
+    <div><b>The page around it</b><span>Same origin without scripts lets the page, and only the page, reach into the frame: it measures the height, catches link presses, writes the base style again on a theme or mode change, and sees a navigation of the frame (which the pass should have made impossible) and resets it.</span></div>
+  </div>
+  <table class="ch">
+    <thead><tr><th>Concern</th><th>The design system promises</th><th>Left to the caller</th></tr></thead>
+    <tbody>
+      <tr><td>Scripts</td><td>Nothing in the mail runs: no <code>&lt;script&gt;</code>, no <code>on…</code> attribute, no <code>javascript:</code> address. The sandbox has no <code>allow-scripts</code> and the policy no <code>script-src</code>.</td><td>Removing them anyway (cleaning): what a cleaner removes is never drawn, and a mail shown outside this frame, in a preview or a print view, has only the cleaner.</td></tr>
+      <tr><td>Network</td><td>No request from the body while <code>remoteContent</code> is false. With it true, <code>https:</code> pictures only. No referrer is sent.</td><td>Whether to allow it, per message or per sender, and remembering "always". Removing tracking pictures and rewriting tracked links, if wanted.</td></tr>
+      <tr><td>Inline pictures (<code>cid:</code>)</td><td>Each <code>cid:</code> reference found in <code>inlineImages</code> is replaced with its address before the mail is written; a <code>data:</code> or <code>blob:</code> picture is drawn; an unmapped <code>cid:</code> draws the blocked box.</td><td>Building the map from the message's parts (<code>blob:</code> or <code>data:</code> addresses), and revoking its <code>blob:</code> addresses when the message closes.</td></tr>
+      <tr><td>The page's own policy</td><td>Nothing: a <code>srcdoc</code> frame is also bound by the policy of the page around it, and policies only add up, so the frame's cannot loosen the page's.</td><td><b>A page policy that lets the frame work</b>: <code>style-src 'unsafe-inline'</code> (or the mail is drawn unstyled, base style included), and <code>img-src data: blob:</code>, plus <code>https:</code> for "Show them". A caller whose policy forbids these gets a plainer mail, never a less safe one.</td></tr>
+      <tr><td>Links</td><td>The frame follows none. Each press is emitted as <code>link</code>; if not cancelled, <code>http:</code> and <code>https:</code> addresses open in a new tab with <code>noopener</code> and <code>noreferrer</code>; <code>mailto:</code> is emitted only; anything else is dropped. An in-mail <code>#anchor</code> scrolls the page to its target.</td><td>Warning about a link whose text shows another address, opening <code>mailto:</code> in its own composer, and any allow list.</td></tr>
+      <tr><td>Forms, popups, navigation</td><td>No form submits, no window opens from the mail, the mail cannot navigate the page or itself.</td><td>Nothing.</td></tr>
+      <tr><td>Styles</td><td>The mail's styles stay in the frame and the page's do not reach it, except the base style. The mail can draw anything inside its own rectangle, but nothing outside it; the banner and the actions are always outside.</td><td>Nothing; a caller that wants the mail plainer cleans its styles.</td></tr>
+      <tr><td>Size</td><td>The frame is as tall as its content and never wider than its pane; the page scrolls once.</td><td>Nothing.</td></tr>
+      <tr><td>Decoding</td><td>Nothing: the parts take strings.</td><td>The MIME structure, the character set, choosing the HTML or the text part, and the attachments list.</td></tr>
+      <tr><td>Cleaning</td><td><b>Nothing.</b> The frame is not a cleaner and the documentation will say so in its first paragraph, as <code>Prose</code>'s does.</td><td><b>Cleaning the HTML</b>, with an allow list, before it is passed in. Recommended even though the frame holds without it.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">The height, and the one loop it has to break</h3>
+  <ul class="kb">
+    <li>The page watches the frame document's root with a <code>ResizeObserver</code> (pictures that load late, a font fallback, a narrower pane) and sets the frame's height to the content's. The frame's root is <code>overflow-y: hidden; overflow-x: auto</code>, so it never has a vertical scrollbar.</li>
+    <li><b>The loop</b>: a mail that sizes itself to its window (<code>min-height: 100vh</code>, or a <code>height: 100%</code> chain with padding) grows the frame, which grows the window it is sized to, without end. The base style sets the root's height to <code>auto</code>; if the height still grows on three measurements in a row by the same step, the family stops, keeps the last height, and the frame scrolls on its own in that one case. It is the only case with a second scroller, and the mail is the cause.</li>
+    <li><b>Not sticky</b>: the header scrolls away with the message. A sticky header over a frame that is as tall as its content covers the body's top on every anchor jump, and the actions repeat in the list's selection bar.</li>
+  </ul>
+</section>
+
+<!-- ======================= B6. PHONE AND TOUCH ======================= -->
+<section class="sec" id="b6">
+  <header>
+    <p class="n">Stage 13 · message-reader · B6</p>
+    <h2>B6 — At phone width, and at the touch control size <span class="prop">approved</span></h2>
+    <p>In the frame's one-column layout the detail pane shows the reader alone, with the frame's back control. The header's indent goes, the actions fold to the first one and "More", and every control takes the touch size's 48px.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="phones">
+      <div class="vr"><p class="colh">360px · normal control size</p>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="ttl"><span class="bt i" aria-label="Back to Inbox"><svg class="ic"><use href="#i-left"/></svg></span>Inbox</div>
+          <div style="flex:1;min-height:0;overflow:hidden">
+            <div class="mh" data-new>
+              <div class="top"><h2 class="subj">Your order 4471 has shipped</h2></div>
+              <div class="from"><span class="av sm">RP</span><span class="who"><span class="nm">Ridgeway Parts</span><span class="ad">orders@ridgeway-parts.example</span></span><time class="dt">08:30</time></div>
+              <dl class="rcp"><dt>To</dt><dd><span class="me">me</span></dd><dt>Cc</dt><dd>Jonas Brecht <button type="button" class="more">and 2 more</button></dd></dl>
+              <div class="acts" style="margin:0"><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div>
+            </div>
+            <div class="cl" data-new><svg class="ic"><use href="#i-image-off"/></svg><span class="ct"><span><b>Remote images were blocked.</b></span><span class="ca"><span class="bt o">Show them</span><span class="bt o">Always for this sender</span></span></span></div>
+            <div class="fr" data-new><span class="frtag">iframe · paper</span><div class="doc mail wide" style="padding:12px 16px 4px"><div class="sheet">
+              <div class="band">RIDGEWAY PARTS · ORDER 4471</div>
+              <div class="inner"><p>Your order left our depot this morning.</p><span class="blk" style="width:568px;height:96px"><svg class="ic"><use href="#i-image-off"/></svg>Parcel on the van</span></div>
+            </div></div><div class="hbar"></div></div>
+          </div>
+        </div>
+        <p class="lab">The face drops to <code>sm</code> (28px). The actions move under the recipients, left-aligned, and fold to the first and "More" below 480px of header width (decision 8). The banner keeps both buttons and wraps them under its words; the family never drops one the caller asked for.</p>
+      </div>
+      <div class="vr touch"><p class="colh">360px · <code>data-brix-control-size="touch"</code></p>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="ttl"><span class="bt i" aria-label="Back to Inbox"><svg class="ic"><use href="#i-left"/></svg></span>Inbox</div>
+          <div style="flex:1;min-height:0;overflow:hidden">
+            <div class="mh" data-new>
+              <div class="top"><h2 class="subj">Your order 4471 has shipped</h2></div>
+              <div class="from"><span class="av sm">RP</span><span class="who"><span class="nm">Ridgeway Parts</span><span class="ad">orders@ridgeway-parts.example</span></span><time class="dt">08:30</time></div>
+              <dl class="rcp"><dt>To</dt><dd><span class="me">me</span></dd><dt>Cc</dt><dd>Jonas Brecht <button type="button" class="more">and 2 more</button></dd></dl>
+              <div class="acts" style="margin:0"><span class="bt o"><svg class="ic"><use href="#i-reply"/></svg>Reply</span><span class="bt o"><svg class="ic"><use href="#i-fwd"/></svg>Forward</span><span class="bt i" aria-label="More actions"><svg class="ic"><use href="#i-more"/></svg></span></div>
+            </div>
+            <div class="cl" data-new><svg class="ic"><use href="#i-image-off"/></svg><span class="ct"><span><b>Remote images were blocked.</b></span><span class="ca"><span class="bt o">Show them</span><span class="bt o">Always for this sender</span></span></span></div>
+          </div>
+        </div>
+        <p class="lab">Every button 48px high (icon buttons 48 × 48) with a 20px glyph, by the shipped <code>[data-slot='button']</code> rule. "and 2 more" is text inside a line, not a control of its own size: it gets a 48px hit area through its slot's touch rule, which is new (<code>message-header-more</code>), and the line grows with it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= B7. KEYBOARD AND SCREEN READER ======================= -->
+<section class="sec" id="b7">
+  <header>
+    <p class="n">Stage 13 · message-reader · B7</p>
+    <h2>B7 — Keyboard and screen reader <span class="prop">approved</span></h2>
+    <p>The reader is a reading surface, not a widget: it adds no key of its own. Everything is reached with Tab in document order, and the frame's links take part in that order like the page's.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Keys</th><th>Role and name</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>The subject</td><td>none (a heading)</td><td><code>h2</code> by default, <code>headingLevel</code>; "(no subject)" when empty</td><td>"Gravel bike: chain still skipping, heading level 2"</td></tr>
+      <tr><td>The actions</td><td>Tab to each; Enter or Space presses; on "More", Enter, Space or ArrowDown opens the menu (the menu family's keys)</td><td>buttons named by their label, icon buttons by <code>aria-label</code>; "More actions" with <code>aria-haspopup="menu"</code></td><td>the button's name; a disabled one with a reason is announced with it</td></tr>
+      <tr><td>The sender</td><td>none</td><td>text; the face is <code>aria-hidden</code></td><td>"Mara Linden, mara.linden@example.com"</td></tr>
+      <tr><td>The date</td><td>none</td><td><code>&lt;time datetime="2026-12-18T09:42"&gt;</code></td><td>its text</td></tr>
+      <tr><td>The recipients</td><td>none</td><td><code>&lt;dl&gt;</code>: "To", "Cc", "Bcc" as terms; folded, each list ends in a visually hidden ", and 3 more" so the list is not read as complete</td><td>"Cc, Jonas Brecht, Hannah Voss, Lena Hartwig, and 3 more"</td></tr>
+      <tr><td>"and 3 more" / "Show fewer"</td><td>Tab; Enter or Space toggles; focus stays on it (its text changes)</td><td><code>button</code> named by its visible text, <code>aria-expanded</code>, <code>aria-controls</code> naming the lists</td><td>"and 3 more, collapsed, button"; "Show fewer, expanded, button". The visible words are the whole name, so a speech user can say what they see</td></tr>
+      <tr><td>The banner</td><td>Tab to "Show them", then "Always for this sender"</td><td>the callout's own: no role; buttons. Drawn with the body, so not a live region</td><td>read in document order before the body; after "Show them" the banner is gone, a polite status says "Images shown", and focus moves to the body's wrapper (<code>tabindex="-1"</code>), never into the mail, whose first focusable element a stranger chose</td></tr>
+      <tr><td>The frame</td><td>Tab enters the frame's document and walks its links; Shift+Tab leaves backwards; Space and PageDown scroll the page (see "Not determined")</td><td><code>iframe</code> with <code>title</code> = "Message: {subject}" (label contract)</td><td>the frame's title as it is entered, then the mail as a document: its own headings, lists and tables</td></tr>
+      <tr><td>A link in the mail</td><td>Enter; Ctrl/Cmd+Enter and a middle press too, all caught by the page</td><td>the mail's <code>a</code>; the base style gives it the recipe's outset ring</td><td>its text and "link"; the new tab is the browser's</td></tr>
+      <tr><td>A blocked picture</td><td>none</td><td>its box carries <code>role="img"</code> and the mail's alt text, or "Blocked image" with none</td><td>"Parcel on the van, image"</td></tr>
+      <tr><td>The attachments</td><td>Tab to each link</td><td><code>CommentAttachments</code>' list; each link named "{name}, {size}"</td><td>"cassette-closeup.jpg, 2.6 MB, link"</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Focus rings: every control in the header and the banner draws the outset recipe (<code>ring-2 ring-ring ring-offset-2 ring-offset-background</code>); the header has 16px of padding and the banner's buttons sit in its 9px block padding and 16px inline padding, so nothing clips. Inside the frame the base style draws the same ring on a link (<code>outline: 2px solid</code> the resolved <code>--ring</code>, <code>outline-offset: 2px</code>) and the body's 16px padding keeps it off the frame's edge; a link the mail styles itself keeps that ring, because it is set with <code>:where(a):focus-visible</code> and only a mail that sets <code>outline</code> on links overrides it.</p>
+</section>
+
+<!-- ======================= B8. CONTRAST ======================= -->
+<section class="sec" id="b8">
+  <header>
+    <p class="n">Stage 13 · message-reader · B8</p>
+    <h2>B8 — Every pairing the reader draws</h2>
+    <p>Figures in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes. Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground (<code>wash()</code> for a share, and for kingfisher dark's translucent <code>--border</code>); every existing figure below matches its entry.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where the reader draws it</th><th>Entry</th><th>Figures</th><th>Floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page</td><td>subject, sender's name, recipients' names, "me"; the body's text when it follows</td><td>pairs, 30th</td><td class="n">19.79 18.96 17.80 15.29 17.39 15.95</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page</td><td>sender's address, the date, To/Cc/Bcc, addresses when open, the meta line, "(no subject)", the empty line; a quote in a following body</td><td>pairs, 27th</td><td class="n">4.73 7.63 5.60 7.80 5.54 8.32</td><td>4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> plain on the page</td><td>"and 3 more" and "Show fewer"; a link in a following body; the attachment links</td><td>pairs, 42nd</td><td class="n">9.34 13.38 9.65 7.00 5.79 8.21</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the neutral banner's words, and a link in it (<code>text-current</code>)</td><td>pairs, 26th</td><td class="n">18.15 14.48 16.31 12.18 15.96 12.58</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 40% <code>--muted</code> wash over the page</td><td>a blocked picture's alt text in its box, in a following body</td><td>pairs, 36th</td><td class="n">4.57 7.04 5.41 7.20 5.34 7.69</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--accent</code></td><td>an outline or ghost button under the pointer</td><td>pairs, 40th</td><td class="n">18.15 14.48 15.58 11.22 15.35 11.50</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code>, <code>--muted-foreground</code>, <code>--primary-on-wash</code> on <code>--card</code></td><td>the same inks when a caller puts the reader on a card</td><td>pairs, 31st, 28th, 35th</td><td class="n">14.11 · 4.73 · 5.79 at worst</td><td>4.5</td></tr>
+      <tr><td><code>--ring</code> against the page</td><td>the outset ring of every header and banner control, and of a link inside a following frame</td><td>indicators, 86th</td><td class="n">9.34 13.38 9.65 7.00 <b>3.28</b> 8.21</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against <code>--muted</code></td><td>the outer side of that ring on the neutral banner</td><td>indicators, 85th</td><td class="n">8.56 10.22 8.84 5.58 <b>3.01</b> 6.47</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against the page</td><td>the clip and shield glyphs of the meta line; a blocked box's dashed edge seen from outside</td><td>indicators, 40th</td><td class="n">4.73 7.63 5.60 7.80 5.54 8.32</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against a 40% <code>--muted</code> wash over the page</td><td>the blocked box's dashed edge against its own fill, and its glyph</td><td>none needed: the same composite as pairs 36th, held to 4.5, which a site can name</td><td class="n">4.57 7.04 5.41 7.20 5.34 7.69</td><td>3</td></tr>
+      <tr><td><code>--foreground</code> against <code>--muted</code></td><td>the banner's glyph</td><td>the 26th pair's composite</td><td class="n">18.15 14.48 16.31 12.18 15.96 12.58</td><td>3</td></tr>
+      <tr><td><code>--border</code> against the page</td><td>the rule under the header, an attachment box's edge, the rule above the strip</td><td>indicators, 3rd, recorded</td><td class="n">1.26 1.26 1.28 1.44 1.26 1.57</td><td>3, not enforced</td></tr>
+      <tr><td><code>--border</code> against <code>--muted</code></td><td>the banner's bottom edge</td><td>indicators, 4th, recorded</td><td class="n">1.15 1.37 1.17 1.15 1.15 1.24</td><td>3, not enforced</td></tr>
+      <tr><td><code>--muted</code> against the page</td><td>the banner's fill, the skeleton (the words and the glyph carry the banner)</td><td>indicators, 68th, recorded</td><td class="n">1.09 1.31 1.09 1.26 1.09 1.27</td><td>3, not enforced</td></tr>
+      <tr><td><code>--ring</code> against a 10% <code>--info</code> wash over the page</td><td><b>not drawn</b>: the info banner (decision 4)</td><td>none (the 65th is that wash over <code>--card</code>)</td><td class="n">7.89 11.35 8.21 6.04 <b>2.85</b> 7.08</td><td class="u">3 — under in noix light</td></tr>
+      <tr><td><code>--ring</code> against a 10% <code>--warning</code> wash over the page</td><td><b>not drawn</b>: the warning banner (decision 4)</td><td>none</td><td class="n">8.15 11.57 8.44 5.83 <b>2.87</b> 6.95</td><td class="u">3 — under in noix light</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>not drawn</b>: the banner's words are <code>--foreground</code></td><td>none</td><td class="n"><b>4.34</b> 5.83 5.13 6.21 5.09 6.56</td><td>4.5</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No new entry, and nothing drawn under its floor.</b> Every pairing the approved design draws is an existing entry or the composite of one. <b>Thinnest readings it leans on</b>: the outset ring against the banner's <code>--muted</code> at 3.01 (noix light, enforced, 0.01 to spare), the same ring against the page at 3.28, and the blocked box's alt text at 4.57 (kingfisher light). The two rejected banner tones put that ring under 3:1 in noix light, which is the main reason for decision 4's outcome. <b>On paper</b> (dark mode, a mail with its own colours) everything the family draws takes the light roles over the light <code>--background</code>, so its figures are the light columns above. <b>Measured by nothing, and named</b>: everything inside a mail that sets its own colours; the face's initials (the presence family's hand measurement); and the buttons' own pairings, which are the button family's.</p>
+</section>
+
+<!-- ======================= B9. API ======================= -->
+<section class="sec" id="b9">
+  <header>
+    <p class="n">Stage 13 · B9</p>
+    <h2>B9 — The approved API, as a sketch <span class="prop">approved</span></h2>
+    <p>One family, <code>message-reader</code>, in the barrel of both packages (it needs no library). React takes the same names under the fixed translation. Words go through the label contract, in a module <code>packages/core/src/labels/message-reader.ts</code>; the pass over the mail (removing, counting, finding colours, building the frame's document) is framework-free and lives in core, so both packages share one copy of the security-relevant code.</p>
+  </header>
+<pre class="code">&lt;MessageHeader
+  :subject="message.subject"
+  :from="{ name: 'Mara Linden', address: 'mara.linden@example.com' }"
+  :to="message.to" :cc="message.cc"
+  self="bench@workshop.example"
+  :date="message.receivedAt"
+  :attachments="message.files.length"
+  :actions="[{ key: 'reply', label: 'Reply', icon: ReplyIcon }, …]"
+  @action="onAction"
+/&gt;
+&lt;MessageBody
+  :html="cleaned.html" :text="message.text"
+  :inline-images="cidMap"
+  :remote-content="allowFor(message.from)"
+  allow-always
+  @show-remote="({ always }) =&gt; allow(message.from, always)"
+  @link="({ href, event }) =&gt; audit(href)"
+/&gt;
+&lt;CommentAttachments&gt;…&lt;/CommentAttachments&gt;</pre>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Name</th><th>Kind</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="9"><code>MessageHeader</code></td><td><code>subject</code>, <code>headingLevel</code></td><td>props</td><td>The heading's words (empty draws "(no subject)") and its level, 2 by default.</td></tr>
+      <tr><td><code>from</code>, <code>face</code></td><td>props</td><td><code>{ name?, address }</code>; <code>face</code> a picture address for the <code>Avatar</code>, else initials.</td></tr>
+      <tr><td><code>to</code>, <code>cc</code>, <code>bcc</code>, <code>self</code></td><td>props</td><td><code>{ name?, address }[]</code> each, drawn only when given; <code>self</code> the reader's own address(es), drawn as "me".</td></tr>
+      <tr><td><code>collapseAfter</code>, <code>expanded</code> (model)</td><td>prop, model</td><td>Names shown per list while folded (3); whether every list is open (false).</td></tr>
+      <tr><td><code>date</code>, <code>now</code>, <code>locale</code>, <code>formatDate</code></td><td>props</td><td>As the message list's date.</td></tr>
+      <tr><td><code>attachments</code></td><td>prop</td><td>The count for the meta line; 0 draws none.</td></tr>
+      <tr><td><code>actions</code>, <code>visibleActions</code></td><td>props</td><td><code>{ key, label, icon?, disabled?, disabledReason?, iconOnly? }[]</code>, the row actions' item shape; how many are drawn before "More", 5 by default and 1 below 480px of header width, icon-only actions counted (decision 8).</td></tr>
+      <tr><td><code>action</code></td><td>event</td><td>The key of the action pressed, from the row or the menu.</td></tr>
+      <tr><td><code>meta</code></td><td>slot</td><td>Extra items for the meta line (a label, a folder name, the blocked state).</td></tr>
+      <tr><td rowspan="7"><code>MessageBody</code></td><td><code>html</code>, <code>text</code></td><td>props</td><td>The mail. <code>html</code> wins when both are given; neither draws the empty line. Never cleaned by the family.</td></tr>
+      <tr><td><code>inlineImages</code></td><td>prop</td><td><code>Record&lt;cid, string&gt;</code>: each <code>cid:</code> reference's <code>blob:</code> or <code>data:</code> address.</td></tr>
+      <tr><td><code>remoteContent</code>, <code>allowAlways</code></td><td>props</td><td>Whether remote pictures load (false); whether the banner offers "Always for this sender".</td></tr>
+      <tr><td><code>scheme</code></td><td>prop</td><td><code>'auto' | 'follow' | 'paper'</code>, default <code>'auto'</code> (decision 5).</td></tr>
+      <tr><td><code>loading</code>, <code>title</code></td><td>props</td><td>The skeleton; the frame's name ("Message: {subject}" by default, through the label contract).</td></tr>
+      <tr><td><code>show-remote</code>, <code>link</code></td><td>events</td><td><code>{ always }</code>; <code>{ href, event }</code>, cancelled with <code>event.preventDefault()</code>.</td></tr>
+      <tr><td><code>blocked</code></td><td>event</td><td>The count of remote items taken out, after each write, so a caller can show the state elsewhere.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><code>data-slot</code> values: <code>message-header</code>, <code>message-header-subject</code>, <code>message-header-actions</code>, <code>message-header-recipients</code>, <code>message-header-more</code>, <code>message-body</code>, <code>message-body-banner</code>, <code>message-body-frame</code>. Labels it would add: "(no subject)", "me", "To", "Cc", "Bcc", "and {count} more", "Show fewer", "{count} attachments", "More actions", "Remote images were blocked.", "{count} images on another server", "Show them", "Always for this sender", "Images shown", "Blocked image", "Message: {subject}", "This message has no content.". <b>Server rendering</b>: both parts render on the server; the frame is drawn without <code>srcdoc</code> there and written on mount, because its base style needs the resolved roles, so hydration finds no difference.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Point</th><th>Options</th><th>Decided</th></tr></thead>
+    <tbody>
+      <tr><td>1 Parts and names</td><td>one family, two parts · two families · a general <code>SandboxedHtml</code></td><td><b>one family <code>message-reader</code>: <code>MessageHeader</code>, <code>MessageBody</code></b></td></tr>
+      <tr><td>2 Sandbox and links</td><td><code>allow-same-origin</code>, the page opens links · plus <code>allow-popups</code> · <code>allow-scripts</code> on an opaque origin</td><td><b><code>allow-same-origin</code> alone; links caught and opened by the page</b></td></tr>
+      <tr><td>3 The pass before writing</td><td>none, the policy alone · remove what breaks the promise · clean the mail</td><td><b>remove what breaks the promise</b>, clean nothing</td></tr>
+      <tr><td>4 The banner</td><td>neutral · info · warning; where it sits</td><td><b>neutral <code>Callout</code> banner, above the frame</b></td></tr>
+      <tr><td>5 Dark mode</td><td>always follow · always paper · as far as the mail allows · invert</td><td><b>as far as the mail allows</b>, with <code>scheme</code> to force</td></tr>
+      <tr><td>6 Height and width</td><td>sized to content, wide mail scrolls inline · scaled to fit · a fixed-height scroller</td><td><b>sized to content, inline scroll</b>, with the loop guard</td></tr>
+      <tr><td>7 Recipients</td><td>names with "and N more" · chips · names with a details popover</td><td><b>names, one toggle for every list</b></td></tr>
+      <tr><td>8 Actions</td><td>data with an overflow into "More" · a slot</td><td><b>data</b>, the row actions' item shape</td></tr>
+      <tr><td>9 Attachments</td><td><code>CommentAttachments</code> composed by the caller · the file upload's stored row · a new strip with previews</td><td><b><code>CommentAttachments</code></b>, no part of this family</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="dh">The decisions, with what each costs</h3>
+  <ol class="dec">
+    <li><b>Parts and names.</b> <i>Decided:</i> one family, <code>message-reader</code>, exporting <code>MessageHeader</code> and <code>MessageBody</code>, no wrapper; the caller composes them in the frame's detail pane. The header and the body are useful apart (a thread shows one header per message and opens one body; a preview pane may draw a body alone), and they share labels, the date rule and the reader's look. <i>Not chosen:</i> two families, because they cost two label modules and two pages for one feature; a general <code>SandboxedHtml</code>, because it would promise to draw any untrusted HTML, while the banner, the plain-text fallback, <code>cid:</code> pictures and "always for this sender" are a message's.</li>
+    <li><b>The sandbox flags, and who opens a link.</b> <i>Decided:</i> (a), <code>allow-same-origin</code> alone, with no prop to change the flags: nothing runs in the frame, and the page reaches in to measure, to catch presses and to re-theme; a link is opened by the page with <code>noopener,noreferrer</code> after the caller has seen it; if the page's listener ever misses, nothing opens, which fails closed. <b>Never <code>allow-scripts</code> with <code>allow-same-origin</code>.</b> <i>Not chosen:</i> (b), adding <code>allow-popups allow-popups-to-escape-sandbox</code> and a <code>&lt;base target="_blank"&gt;</code>, because the caller could no longer see or cancel a link, and a popup could be opened by a mail's form or link the family did not catch; (c), <code>allow-scripts</code> on an opaque origin with a nonce-only policy and the height by <code>postMessage</code>, because the family's own script would then run inside a document a stranger wrote, and the size and the links would depend on a message channel.</li>
+    <li><b>What the family removes before writing the mail.</b> <i>Decided:</i> (b), the family removes every <code>&lt;meta&gt;</code> of the mail's (the referrer one included), <code>&lt;base&gt;</code> and <code>&lt;link&gt;</code>, and, while blocked, remote picture addresses; it removes nothing else and keeps no allow list. It is isolation, not cleaning: a <code>&lt;meta http-equiv="refresh"&gt;</code> would navigate the frame to a remote page and a <code>&lt;link rel="dns-prefetch"&gt;</code> or <code>prefetch</code> can reach the network outside the policy, and the removal is what makes the banner's count and the placeholder boxes possible. The family applies the caller's <code>inlineImages</code> map; building it stays the caller's. <i>Not chosen:</i> (a), nothing, because the promise of "no network until allowed" would then depend on the caller's cleaner; (c), a full allow-list cleaner, because it is a large, security-critical dependency every caller would then trust instead of their own.</li>
+    <li><b>The banner's tone and place.</b> <i>Decided:</i> the shipped <code>Callout</code>, <code>variant="banner"</code>, <code>tone="neutral"</code>, with an image-off glyph, above the frame, in the page, where the mail cannot imitate it in place; at phone width its buttons wrap under the words. Blocking is the normal, safe state, so the banner informs rather than warns, and neutral (<code>--foreground</code> on <code>bg-muted</code>, 12.18 at worst) keeps the outset focus ring at 3.01 against its fill, an enforced entry. <i>Not chosen:</i> info and warning, because they put that ring at 2.85 and 2.87 in noix light, under 3:1, with no entry.</li>
+    <li><b>Dark mode.</b> <i>Decided:</i> (c), as far as the mail allows, detected conservatively, with <code>scheme</code> to force either way: a mail with no colours of its own, a mail that declares <code>color-scheme: light dark</code>, and plain text follow; a mail with colours goes on a light paper, the theme's light <code>--background</code> with the light roles in the base style. <i>Not chosen:</i> (a), always follow, because a mail that sets dark ink and no ground becomes dark on dark, which is common; (b), always paper, because a plain mail is a white slab in a dark reader; (d), inverting the mail's colours, because it changes the sender's brand and pictures and no figure can be promised for it.</li>
+    <li><b>Height and width.</b> <i>Decided:</i> sized to content, so the page scrolls once and find-in-page, print and screen readers see one document; a mail wider than the pane scrolls inline inside the frame (as <code>Prose</code> tables do), with the loop guard of B5 (stop after three equal growths and let that one frame scroll). Its cost: on a long, fixed-width mail the frame's only horizontal scrollbar is at the mail's foot. <i>Not chosen:</i> scaling to fit, because it makes the text unreadably small on a phone and changes what the reader zooms; a fixed-height scroller, because it is the double scroll the request rejects.</li>
+    <li><b>Recipients: names or chips.</b> <i>Decided:</i> names, folded per list after <code>collapseAfter</code> with "and N more", one toggle for all lists; the addresses appear when opened, so a reader can check who else received it. <i>Not chosen:</i> chips, because they are for a field the reader edits and a row of 20 is the heaviest thing in the header; names with a details popover.</li>
+    <li><b>Actions: data or a slot.</b> <i>Decided:</i> data in the row actions' shape (<code>key</code>, <code>label</code>, <code>icon</code>, <code>disabled</code>, <code>disabledReason</code>), emitting <code>action</code> with the key and with no destructive variant: the first <code>visibleActions</code> (5, icon-only ones counted) are buttons and the rest go in the menu family's "More", folding to one plus "More" below 480px of header width. <i>Not chosen:</i> a slot, because the header could then not fold the actions into "More" at narrow widths, where the request's six actions stop fitting.</li>
+    <li><b>Attachments.</b> <i>Decided:</i> (a), <code>CommentAttachments</code>, as shipped, composed by the caller under the body, no part of this family; it draws a link only for <code>http:</code>, <code>https:</code> or a relative address, so a caller holding <code>blob:</code> files serves a download address. Inline previews are their own request. <i>Not chosen:</i> (b), the file upload's stored row, because it is an upload's readout and twice as tall per file; (c), a new strip with inline previews, because it is a new look, a PDF renderer and the same untrusted-content questions again.</li>
+  </ol>
+
+  <h3 class="dh">Deliberately not part of this design</h3>
+  <ul class="kb">
+    <li>Cleaning the HTML, decoding MIME, choosing the part to show, and mapping <code>cid:</code> references: the caller's (B5).</li>
+    <li>Folding quoted text ("show the earlier messages"), a thread view with one header per message, and a conversation layout.</li>
+    <li>Turning addresses in plain text into links; a warning for a link whose text shows another address.</li>
+    <li>Inline previews of attachments, a PDF viewer, and "download all".</li>
+    <li>Printing, a "view source" or "show original" mode, and a reply composer.</li>
+    <li>A sticky header; reading a message in a dialog (the dialog's body scroll is the frame's page, which should work, but is not drawn).</li>
+    <li>A right-to-left mail or page (the header mirrors by logical properties; the mail's own direction is the mail's).</li>
+  </ul>
+
+  <p class="ns"><b>Not determined here, to be checked in a browser before the slice is built.</b> Whether Space and PageDown, pressed while focus is on a link inside a frame that cannot scroll vertically, scroll the page in every engine (expected, not verified); how a keyboard user reaches the inline scroll of a wide mail that holds no link (the frame's root may need <code>tabindex="0"</code> and a name); whether a <code>&lt;meta&gt;</code> policy in <code>srcdoc</code> is honoured in all three engines as the sandbox is (it is specified; not verified here); how each engine draws a frame whose root uses <code>vh</code> units while its height is being set from its content; how the family reads a theme's light values while the page is dark (one document cannot hold an element outside the <code>.dark</code> scope, so it is a probe frame, or core reading the theme's light block; to be settled in the plan); whether a <code>srcdoc</code> document takes the page as its referrer and is bound by the page's policy in all three engines, as B5 assumes; and the exact row heights at the touch size. <b>Not seen rendered</b>: this page was written without a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  // A frame marked data-paper is drawn on the browser's light canvas there (decision 5).
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+    d.querySelectorAll('.fr').forEach(function(f){
+      if(f.hasAttribute('data-paper')||f.querySelector('.mail')){
+        var doc=f.querySelector('.doc');if(doc)doc.classList.add('paper');
+        doc&&(doc.style.margin='12px 16px');
+        var t=f.querySelector('.frtag');if(t)t.textContent=t.textContent.replace('follow','paper');
+      }
+    });
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  // The paper: the theme's LIGHT role values, read from the root (which carries no `dark`
+  // class) and set on each paper element, as the family writes resolved values into the frame.
+  var ROLES=['--background','--foreground','--muted','--muted-foreground','--primary-on-wash','--ring','--border','--card'];
+  function paper(){
+    var cs=getComputedStyle(root);
+    document.querySelectorAll('.paper').forEach(function(el){
+      ROLES.forEach(function(r){el.style.setProperty(r,cs.getPropertyValue(r).trim());});
+    });
+  }
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    paper();
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

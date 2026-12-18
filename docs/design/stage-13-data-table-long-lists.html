@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, long lists in the data table</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — the held parts of the windowed data table: what a long
+   list looks like beyond what the windowed mode already draws. Approved by
+   the owner on 2026-12-18, with every recommendation; not built yet.
+
+   The windowed mode itself (`virtual`: spacer rows, the table's own bounded
+   scroll box, a sticky header on a `flush` table only, `endReached` and
+   `loadingMore` drawing the existing loading row) is planned in
+   docs/plans/2026-12-18-data-table-virtual.md and is NOT built yet. This page
+   draws on top of the shipped table and that plan.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius: `table/Table.vue` (the box
+   `relative -my-1 w-full overflow-x-auto py-1`), `TableHead.vue`,
+   `TableRow.vue`, `TableCell.vue`, `TableEmpty.vue` (the spinner),
+   `data-table/DataTable.vue` (SELECTED_ROW_WASH, ROW_FOCUS_RING, the flush
+   header `bg-muted/50`), `data-table/pinned.ts` (PINNED_CELL_WASH),
+   `data-table/cardClasses.ts` (CARDS, CARD, CARD_FLUSH, CARD_HEAD, CARD_FIELDS,
+   CARD_STATE, CARD_SELECT_ALL), `empty-state/Skeleton.vue` (the line: a 10px
+   `bg-muted` bar in a `1lh` box), `checkbox/Checkbox.vue`,
+   `row-actions/RowActionsMenu.vue` (the kebab), `button/index.ts` (ghost and
+   outline, xs and sm), `save-bar/SaveBar.vue` (its lifted shadow, turned
+   over), and the touch scale of `tokens/src/control-size.css` (ADR 0027).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. A scrolled
+   box is drawn statically: its content is shifted, nothing scrolls. No web
+   font is loaded: the page falls back to the theme's font stack.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.ref{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start;min-width:0}
+.vr>.lab{margin:0}
+/* a host card: Card.vue's look (`ring-foreground/10 bg-card rounded-xl ring-1`), py-4, flush content */
+.host{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:14px 0 0;overflow:hidden}
+.host>.ht{padding:0 16px 10px;font-weight:700;font-size:14px}
+
+/* ---- the phone: 375 CSS pixels ------------------------------------------- */
+.ph{width:375px;max-width:100%;padding:14px 16px 20px;border-radius:28px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.ph .ruler{display:flex;justify-content:space-between;margin:-4px 0 10px;font-size:10px;color:var(--muted-foreground)}
+.ph-h{font-size:18px;font-weight:700;margin-bottom:10px}
+
+/* ======================= THE TABLE (shipped) ================================ */
+/* The box: Table.vue `relative -my-1 w-full overflow-x-auto py-1`; drawn here as a static
+   clip of a scrolled box (the windowed table's own box, bounded by `virtualHeight`). */
+.vbox{position:relative;height:var(--h,232px);overflow:hidden;font-size:12.5px;font-variant-numeric:tabular-nums}
+.vbox .scroller{position:absolute;inset:0;overflow:hidden}
+.vbox .shift{position:relative;top:calc(-1 * var(--y,0px))}
+.dt{width:100%;border-collapse:collapse;table-layout:fixed}
+/* TableHead: `text-muted-foreground h-8 px-2.5 text-[10px] font-bold tracking-wide uppercase` */
+.dt th{height:32px;padding:0 10px;text-align:left;vertical-align:middle;font-size:10px;font-weight:700;letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;color:var(--muted-foreground)}
+.dt th.r,.dt td.r{text-align:right}
+.dt th.w,.dt td.w{padding-right:0}
+.dt th .on{color:var(--foreground)}
+.ind{font-size:8px;margin-left:4px}
+.dt thead tr{border-bottom:1px solid var(--border)}
+/* TableRow `border-b`; the hover and chosen wash `bg-muted/50` */
+.dt tbody tr{border-bottom:1px solid var(--border)}
+.dt tbody tr.sel,.dt tbody tr.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* TableCell `px-2.5 py-1.5 align-middle whitespace-nowrap`; a text row is 33px at normal density */
+.dt td{height:33px;padding:0 10px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* flush: `[&_td:first-child]:pl-4 …` and the header row `bg-muted/50` */
+.flush .dt td:first-child,.flush .dt th:first-child{padding-left:16px}
+.flush .dt td:last-child,.flush .dt th:last-child{padding-right:16px}
+.mut{color:var(--muted-foreground)}
+
+/* ---- the sticky header, drawn over the clip --------------------------------- */
+.sticky{position:absolute;inset:0 0 auto 0;z-index:1}
+/* A (shipped plan, flush): PINNED_CELL_WASH, the oklab mix of the flush header's wash onto the card */
+.g-flush{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+/* NEW, option A: the surface the table names, `bg-background` or `bg-card` */
+.g-page{background:var(--background)}
+.g-card{background:var(--card)}
+/* NEW, option B: the flush look's mix, over the named surface */
+.g-tint-page{background:color-mix(in oklab,var(--muted) 50%,var(--background))}
+.g-tint-card{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+/* today's header: no fill, so a stuck header shows the rows through it */
+.g-none{background:transparent}
+/* the lower edge: the plan's STICKY_HEAD_RULE `shadow-[inset_0_-1px_0_var(--border)]` */
+.sticky .dt thead tr{border-bottom:0}
+.sticky .dt th{box-shadow:inset 0 -1px 0 var(--border)}
+/* NEW: while stuck (`data-stuck`, scrollTop > 0) a lifted shadow below the edge, SaveBar's turned over */
+.sticky.stuck{box-shadow:0 6px 14px -8px color-mix(in oklab,var(--foreground) 18%,transparent)}
+
+/* ---- Checkbox: `h-5 w-5 rounded-md border border-muted-foreground`, checked `bg-primary` */
+.cb{display:inline-flex;flex:none;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);color:var(--primary-foreground);vertical-align:middle}
+.cb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.cb.on,.cb.mix{border-color:var(--primary);background:var(--primary)}
+.cb.on svg,.cb.mix svg{visibility:visible}
+.cb.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* the kebab: RowActionsMenu's trigger */
+.keb{display:inline-block;padding:2px 6px;border-radius:calc(var(--radius) - 2px);color:var(--muted-foreground);font-size:18px;line-height:1}
+/* ROW_FOCUS_RING: the seventh kind's inset ring */
+.dt tr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+
+/* ---- Skeleton line: a 10px `bg-muted` bar, `rounded-[5px]`, in a `1lh` box ------------- */
+.sk{display:flex;align-items:center;height:1lh;height:18px}
+.sk i{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.dt tr.ph-row{cursor:default}
+
+/* ---- Buttons (button/index.ts) -------------------------------------------- */
+.b{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);color:var(--foreground);font:inherit;font-size:12.8px;font-weight:500;white-space:nowrap;background:none}
+.b.xs{height:24px;padding:0 8px;font-size:12px}
+.b .ic{width:14px;height:14px}
+.b.ol{border-color:var(--border);background:var(--background)}
+.dark .b.ol{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.b.gh.hov{background:var(--muted)}
+.dark .b.gh.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- the toolbar (DataTable's `flex flex-wrap items-center gap-2`) --------------------- */
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:28px}
+.tbar .sp{flex:1}
+.flush .tbar{padding:0 16px 12px}
+/* NEW: the count line, `text-[12.5px] tabular-nums`, the ink `--foreground` */
+.cnt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.cnt .of{color:var(--muted-foreground)}
+/* NEW, count option B: a selection bar, the group band's `bg-primary/5`, `rounded-md px-2.5 py-1.5` */
+.selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:calc(var(--radius) - 2px);background:color-mix(in oklab,var(--primary) 5%,transparent);font-size:13px;font-weight:600;color:var(--foreground)}
+.selbar .sp{flex:1}
+.flush .selbar{border-radius:0;margin:0 0 12px;padding-inline:16px}
+
+/* ---- NEW: the jump-to-top control ---------------------------------------- */
+/* A: an inverted pill, `absolute start-1/2 bottom-3 -translate-x-1/2 z-10 h-7 rounded-full px-3
+   text-xs font-semibold bg-foreground text-background shadow-…`, the recipe's outset ring. */
+.wrap{position:relative}
+.jp{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.jp .ic{width:14px;height:14px}
+.jp.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring),0 4px 14px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.touch .jp{height:48px;padding:0 20px;font-size:16px;gap:10px}
+.touch .jp .ic{width:20px;height:20px}
+/* B: an opaque square at the end corner, the outline button's edge on `bg-popover` */
+.jq{position:absolute;right:12px;bottom:12px;z-index:2;display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--border);border-radius:min(var(--radius),12px);background:var(--popover);color:var(--popover-foreground);box-shadow:0 4px 10px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.jq .ic{width:16px;height:16px}
+
+/* ---- the card list (cardClasses.ts) --------------------------------------- */
+.cl{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rc{display:grid;gap:10px;padding:12px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.rc.sel{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.rc-h{display:flex;align-items:center;gap:8px;min-height:24px}
+.rc-t{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.fa{display:grid;gap:4px;margin:0;font-size:13px}
+.fa>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.fa dt{flex:none;max-width:45%;font-size:12.5px;font-weight:500;color:var(--muted-foreground)}
+.fa dd{margin:0;min-width:0;text-align:end;overflow-wrap:anywhere;color:var(--foreground);font-variant-numeric:tabular-nums}
+.cl.fl{gap:0;border-top:1px solid var(--border)}
+.cl.fl .rc{border-radius:0;padding:12px 16px;box-shadow:none;border-bottom:1px solid var(--border)}
+.sall{display:flex;align-items:center;gap:10px;font-size:14px}
+/* the touch scale where the application sets it */
+.touch .cb{width:28px;height:28px;border-radius:8px}
+.touch .cb svg{width:18px;height:18px}
+.touch .keb{display:inline-grid;place-items:center;width:48px;height:48px;margin:-12px -10px -12px 0;padding:0;border-radius:12px}
+.touch .hit{display:inline-grid;place-items:center;width:48px;height:48px;margin:-10px}
+.touch .b{min-height:48px;padding:0 20px;border-radius:12px;font-size:18px}
+.touch .b.xs{min-height:48px;padding:0 16px;font-size:16px}
+.touch .cnt{font-size:15px}
+
+/* ---- NEW: loading more at the end of the cards ----------------------------- */
+/* A: a line, `flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground` */
+.more{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px 0;font-size:14px;color:var(--muted-foreground)}
+.flush .more,.cl.fl+.more{padding-inline:16px}
+/* B: CARD_STATE's box at `py-4` */
+.morebox{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;border-radius:calc(var(--radius) + 4px);background:var(--card);font-size:14px;color:var(--muted-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+/* TableEmpty's spinner: `h-4 w-4 rounded-full border-2 border-current border-t-transparent` */
+.spin{width:16px;height:16px;flex:none;border:2px solid currentColor;border-top-color:transparent;border-radius:50%}
+/* the table's loading row (TableLoadingRow, shipped): `p-4`, `py-10` */
+.dt td.lr{height:auto;padding:16px;text-align:center;color:var(--muted-foreground);font-size:14px}
+.dt td.lr span{display:inline-flex;align-items:center;gap:8px;padding:40px 0}
+
+/* the windowed card list on a phone: a static clip of the page's own scroll */
+.pclip{position:relative;height:var(--h,520px);overflow:hidden;margin:0 -16px;padding:0 16px}
+.pclip .shift{position:relative;top:calc(-1 * var(--y,0px))}
+.gap-li{list-style:none;border:1px dashed color-mix(in oklab,var(--muted-foreground) 50%,transparent);border-radius:8px;display:grid;place-items:center;font-size:11px;color:var(--muted-foreground)}
+body:not(.mark) .gap-li{border-color:transparent;color:transparent}
+.ruler-note{font-size:10.5px;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3"/><path d="M17 20V4M14 17l3 3 3-3"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — long lists in the data table</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: <code>stickySurface</code> for the stuck head of a table that is not flush; an opt-in <code>selectionCount</code> line in the toolbar, its total <code>rows.length</code>; an opt-in <code>backToTop</code> pill; an opt-in <code>reserveRows</code> drawn as a skeleton line in each cell; fetching page after page through <code>endReached</code>; a compact loading line after the card list; and a windowed card list against the page's scroll, in a slice after part A. The decisions below state each outcome. Issue #149 asks <code>DataTable</code> to handle tens of thousands of rows, fetched a page at a time. The behaviour is planned without a page (<code>docs/plans/2026-12-18-data-table-virtual.md</code>, part A): <code>virtual</code> windows the rows inside the table's own bounded scroll box, between two invisible spacer rows; a <code>flush</code> table's header sticks on <code>PINNED_CELL_WASH</code>; <code>endReached</code> asks for the next page and <code>loadingMore</code> draws the shipped loading row after the last row. Part A is not built yet either.</p>
+<p class="lede">This page draws the six things that plan held back because each needs a look first: the sticky header of a table that is not <code>flush</code>, a printed selected count, a jump-to-top control, placeholder rows for rows the scroll height reserves before their data arrives, loading more at the end of the card layout, and a windowed card list. Everything else (the rows, the washes, the focus ring, the box, the cards) is the shipped family, restated from its class strings. Names come from the bicycle workshop: the parts on the shelf, "Brake pad #00001" to "#20000", fetched 1,000 at a time. Figures were computed for this page with <code>contrast.ts</code> (section Contrast).</p>
+<p class="toc"><a class="lk" href="#l1">L1 Sticky header</a><a class="lk" href="#l2">L2 Selected count</a><a class="lk" href="#l3">L3 Back to top</a><a class="lk" href="#l4">L4 Placeholder rows</a><a class="lk" href="#l5">L5 Loading more in cards</a><a class="lk" href="#l6c">L6 Windowed cards</a><a class="lk" href="#kb">Keyboard</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#not">Not part</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= L1. STICKY HEADER ======================= -->
+<section class="sec" id="l1">
+  <header>
+    <p class="n">Stage 13 · DataTable · L1</p>
+    <h2>L1 — The sticky header of a table that is not flush <span class="prop">approved</span></h2>
+    <p>Each box below is the windowed table's own box, scrolled down about 120 rows: the header is stuck at the top, and a row sits half under it. Today a header row that is not <code>flush</code> has no fill, so the page or the card shows through it. A stuck header cannot be transparent, and the table cannot know whether it sits on <code>--background</code> or <code>--card</code>, which are one colour in light and 1.08–1.10 apart in dark.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Today's header, stuck <span>· why it cannot stay as it is</span></p>
+        <div data-vbox data-ground="g-none" data-y="18" data-from="121"></div>
+        <p class="lab">No fill: the half-hidden row's text runs through the column labels. Shown only to state the problem.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Reference: a flush table, as planned <span class="prop ref">part A</span></p>
+        <div class="host"><p class="ht">Parts on the shelf</p><div class="flush" data-vbox data-ground="g-flush" data-y="18" data-from="121" data-stuck></div></div>
+        <p class="lab">The plan's flush header: each head cell takes <code>PINNED_CELL_WASH</code>, the opaque mix of the header's own <code>bg-muted/50</code> onto the card, so at rest it looks as it does today. Not part of this design; drawn so A and B can be compared with it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · the surface the table names <span>· chosen</span></p>
+        <div data-new data-vbox data-ground="g-page" data-y="18" data-from="121" data-stuck></div>
+        <p class="lab">On the page: <code>stickySurface="page"</code> (the default), the head cells <code>bg-background</code>. At rest it is today's header exactly: the fill is the colour behind it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · on a card <span>· <code>stickySurface="card"</code></span></p>
+        <div class="host" style="padding:14px 16px 4px"><p class="ht" style="padding:0 0 10px">Parts on the shelf</p><div data-new data-vbox data-ground="g-card" data-y="18" data-from="121" data-stuck></div></div>
+        <p class="lab">Inside a <code>Card</code>, the caller says so and the head cells take <code>bg-card</code>. A caller who forgets gets a page-coloured band over a card: invisible in light, 1.08–1.10 off in dark, the same seam the focus recipe accepts for its gap ("The known deviation").</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the flush look on every windowed table <span>· not chosen</span></p>
+        <div data-new data-vbox data-ground="g-tint-page" data-y="18" data-from="121" data-stuck></div>
+        <p class="lab">The head cells take the flush header's mix over the named surface, <code>color-mix(in oklab, var(--muted) 50%, var(--background))</code>, at rest too. A tinted band says "this sticks", but it changes the look of a table that is not flush the moment <code>virtual</code> is set, and it still needs the surface named.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The lower edge at rest and stuck <span>· A on the page</span></p>
+        <div data-new data-vbox data-ground="g-page" data-y="0" data-from="1" style="--h:120px"></div>
+        <div data-new data-vbox data-ground="g-page" data-y="18" data-from="121" data-stuck style="--h:120px"></div>
+        <p class="lab">At rest (top) the edge is the 1px <code>--border</code> rule the header row has today, drawn as the plan's <code>STICKY_HEAD_RULE</code> inset shadow so it travels with the stuck cells. Stuck (below) the head also lifts with a soft shadow, <code>SaveBar</code>'s shadow turned over, while <code>data-stuck</code> is on it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): a new prop, <code>stickySurface: 'page' | 'card'</code>, default <code>'page'</code>, read only by a windowed table that is not <code>flush</code>. The head cells take <code>sticky top-0 z-10</code> (layer 10, "layering inside one component", ADR 0018, as the flush head does) and <code>bg-background</code> or <code>bg-card</code>. Nothing changes at rest; nothing is tinted.</li>
+    <li><b>B</b>: the flush look's opaque mix over the named surface. Still needs the prop, and gives every windowed table a tinted head.</li>
+    <li><b>The lower edge</b>: the 1px rule, always (<code>--border</code>, recorded at 1.26–1.57 against the page and 1.26–1.43 against a card, under 3:1, decoration as on every row rule), plus a lifted shadow only while stuck. The stuck state costs nothing new: the windowed table already listens to its box's <code>scroll</code> to move the window, and writes <code>data-stuck</code> on the header row while <code>scrollTop &gt; 0</code>. The shadow is decoration; the rule and the cut-off row say where the header ends.</li>
+    <li><b>The header box's focus ring</b>: <code>top-0</code> sits inside the box's <code>py-1</code> ring room, so the stuck head is 4px from the box's top edge only while the box is scrolled to the top. Once stuck, the box clips at its edge and the header box's outset ring loses its top 4px. Two options, to be measured in the browser before the build closes (the plan already lists the residual): <code>top-0</code>, accepting the clipped ring on the stuck header box; or <code>top-1</code> with the stuck cells also covering the 4px strip above them with an opaque shadow in the surface's colour (<code>shadow-[0_-4px_0_var(--background)]</code> stacked with the rule), so rows never show through the ring room while the box's outset ring, a descendant, still paints over it. Approved: <code>top-1</code> with the cover.</li>
+    <li><b>Contrast</b>: A puts the head's inks on the plain page or card, existing entries (labels 4.73, an active sort's label 14.11 at worst). B puts them on a 50% <code>--muted</code> wash, existing sRGB entries (4.53 at worst, kingfisher light, 0.03 of headroom) standing in for the oklab mix, as the plan does for the flush head; the header box's resting edge on that wash reads 4.54 by hand.</li>
+  </ul>
+</section>
+
+<!-- ======================= L2. SELECTED COUNT ======================= -->
+<section class="sec" id="l2">
+  <header>
+    <p class="n">Stage 13 · DataTable · L2</p>
+    <h2>L2 — A printed selected count <span class="prop">approved</span></h2>
+    <p>The table draws no count today: the count is the caller's <code>selectedKeys.length</code>. With 20,000 rows and only 40 of them on screen, a person cannot see what a Shift range or Ctrl+A chose, so the table prints it. Twelve parts chosen, 1,000 loaded of 20,000.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a count line in the toolbar <span>· chosen</span></p>
+        <div class="tbar">
+          <span class="cnt" data-new>Selected: 12 of 1,000</span><span class="sr" role="status" data-new>Selected: 12 of 1,000</span>
+          <span class="b gh xs" data-new><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</span>
+          <span class="sp"></span>
+          <span class="b ol"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg>Columns<svg class="ic mut" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        </div>
+        <div data-vbox data-ground="g-page" data-y="0" data-from="1" data-sel="2,3,5" style="--h:168px"></div>
+        <p class="lab">The line leads the toolbar, before the caller's <code>toolbar</code> slot (the place for the bulk actions), at 12.5px in <code>--foreground</code>. "Clear selection" is a ghost <code>Button</code>, <code>size="xs"</code>. With nothing chosen, neither is drawn and the toolbar is today's.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · states <span>· the line, its button under the pointer and focused</span></p>
+        <div class="tbar"><span class="cnt">Selected: 1,000 of 1,000</span><span class="b gh xs hov"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</span></div>
+        <div class="tbar"><span class="cnt">Selected: 15,000 of 20,000</span><span class="b gh xs foc"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</span></div>
+        <div class="host flush" style="padding-top:12px"><div class="tbar"><span class="cnt">Selected: 12 of 1,000</span><span class="b gh xs"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</span></div></div>
+        <p class="lab">All loaded and chosen; a Shift range after the caller loaded 20,000 (the denominator grows as pages arrive, question 3); inside a flush card, the toolbar's own <code>px-4 pb-3</code>. The button under the pointer is the ghost's <code>hover:bg-muted</code>; focused, the recipe's outset ring.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a selection bar over the table <span>· not chosen</span></p>
+        <div class="selbar" data-new><span>Selected: 12 of 1,000</span><span class="sp"></span><span class="b ol xs">Move to shelf</span><span class="b gh xs"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</span></div>
+        <div data-vbox data-ground="g-page" data-y="0" data-from="1" data-sel="2,3,5" style="--h:168px"></div>
+        <p class="lab">A band in the group row's look (<code>bg-primary/5</code>, 13px semibold) appears above the table while anything is chosen, with a new <code>selectionActions</code> slot for the bulk actions. It is louder and gives the bulk actions a home, but it is a second toolbar, and its ink must be <code>--foreground</code>: the muted ink reads <b>4.35</b> on this band in kingfisher light, under 4.5.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">On a phone, in the cards <span>· A, touch</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>cards</span></div>
+          <div class="tbar"><span class="b ol"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>Shelf · A–Z</span><span class="sp"></span><span class="b ol" style="width:48px;padding:0" aria-label="Columns"><svg class="ic" aria-hidden="true"><use href="#i-cols"/></svg></span></div>
+          <div class="tbar" style="margin-top:8px"><span class="cnt" data-new>Selected: 12 of 1,000</span><span class="b gh xs" data-new>Clear selection</span></div>
+          <label class="sall" style="margin:8px 0 10px"><span class="hit"><span class="cb mix"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></span>Select all rows on this page</label>
+          <ul class="cl" data-cards data-n="2" data-from="2" data-sel="0"></ul>
+        </div>
+        <p class="lab">The line wraps onto its own row of the toolbar below the sort control. Under touch the button is 48px tall, from the rules every <code>Button</code> already has.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): opt-in, <code>selectionCount</code> (boolean, default <code>false</code>), on any table with <code>selectedKeys</code>, windowed or not, so no shipped table gains a line. The visible count is plain text, drawn only while something is chosen, so a table at rest renders its toolbar exactly as today (the toolbar is only drawn for a slot, the column menu or the cards' sort, and an empty one would add the root's <code>gap-3</code>).</li>
+    <li><b>What a reader hears</b> comes from a separate, visually hidden <code>role="status"</code> line (<code>data-slot="data-table-status"</code>), an absolutely positioned <code>sr-only</code> child of the table's root, there from mount and empty at rest, shaped like <code>SkeletonGroup</code>'s status line. It takes the count's words only after the selection has rested for 500 ms, so a held Shift+ArrowDown or a range of 15,000 is one announcement. The same line speaks L4's loading words.</li>
+    <li><b>The words</b>: <code>tableSelectedCount</code>, "Selected: {count} of {total}", the same for every number, because the label contract has no plural forms (the house shape, <code>Items: {count}</code>). The numbers are grouped by the language provider's locale ("1,000", "1.000"). <code>tableClearSelection</code>, "Clear selection", emits <code>update:selectedKeys</code> with <code>[]</code> and moves focus to the header box.</li>
+        <li><b>The denominator</b> is question 3: the rows the header box can choose, or the <code>rowCount</code> the caller announced.</li>
+    <li><b>B</b> is drawn for comparison. Its band is an existing pair with <code>--foreground</code> (14.28 over the page and 13.01 over a card, the data table's group header entries); with <code>--muted-foreground</code> it would be new and under the floor.</li>
+  </ul>
+</section>
+
+<!-- ======================= L3. BACK TO TOP ======================= -->
+<section class="sec" id="l3">
+  <header>
+    <p class="n">Stage 13 · DataTable · L3</p>
+    <h2>L3 — Back to the top of a long scrolled list <span class="prop">approved</span></h2>
+    <p>After scrolling far into 20,000 rows, the scroll thumb is a few pixels tall and Home only works from a focused row. The control sits on a non-scrolling wrapper round the table's box, so it does not scroll away and its outset ring is not clipped by the box. It appears once the box has scrolled more than one box height, and is not in the DOM before that.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · an inverted pill, centred at the box's foot <span>· chosen</span></p>
+        <div class="wrap"><div data-vbox data-ground="g-page" data-y="6" data-from="4811" data-stuck style="--h:264px"></div><span class="jp" data-new><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Back to top</span></div>
+        <p class="lab">The tooltip's colours, <code>--background</code> on <code>--foreground</code>, so it reads over any row, in any theme and mode, and over a chosen row's wash. 28px tall, 12px semibold, a soft shadow; layer 10 (ADR 0018), the same layer as the stuck head, drawn after the box so it paints over it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · keyboard focus, and inside a flush card</p>
+        <div class="host flush" style="padding-top:12px"><div class="wrap"><div class="flush" data-vbox data-ground="g-flush" data-y="6" data-from="4811" data-stuck style="--h:220px"></div><span class="jp foc"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Back to top</span></div></div>
+        <p class="lab">The recipe's outset ring with its gap, <code>--ring</code> against the page or card colour of the gap. The pill sits 12px above the box's foot, so the 4px ring has room.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a square at the end corner <span>· not chosen</span></p>
+        <div class="wrap"><div data-vbox data-ground="g-page" data-y="6" data-from="4811" data-stuck style="--h:264px"></div><span class="jq" data-new aria-label="Back to top"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></span></div>
+        <p class="lab">An icon-only control in the outline button's edge on an opaque <code>--popover</code> (the outline button's own dark fill, <code>bg-input/30</code>, is translucent and would show the rows through it). Quieter, but it covers the end of the last column, where the kebab and the pinned actions are.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · on a phone, over the cards <span>· touch</span></p>
+        <div class="ph touch" style="padding-bottom:16px"><div class="ruler"><span>375 px · touch</span><span>scrolled to part #00641</span></div>
+          <div class="wrap"><div class="pclip" style="--h:300px;--y:0px"><ul class="cl" data-cards data-n="3" data-from="640"></ul></div><span class="jp" data-new style="position:absolute;bottom:12px"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Back to top</span></div>
+        </div>
+        <p class="lab">In the cards the list scrolls with the page (L6), so the pill is <code>sticky bottom-3</code> at the foot of the list's wrapper rather than at a box's foot: it rides at the bottom of the screen while the list fills it. Under touch it is 48px tall.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): <code>backToTop</code> (boolean, default <code>false</code>), read only by a windowed table. The pill is a <code>button</code> named by its text, <code>tableBackToTop</code>, "Back to top"; its arrow is <code>aria-hidden</code>.</li>
+    <li><b>Where focus goes</b>: a press scrolls the box to the top and moves focus, because the pill leaves the DOM under the pointer. To the first row when the rows are stops (<code>rowActivatable</code>), which also makes it the stop; else to the header box when there is one; else to the first sort head. Focus never falls to the document.</li>
+    <li><b>Its place in the tab order</b>: after the box and before the footer. It is only a stop while it is drawn, so a keyboard user who has not scrolled never meets it, and one who has meets it once, after the rows. While it holds focus it stays drawn, even if the box is scrolled back above the threshold, as the kept rows do, so focus never drops to the document.</li>
+    <li><b>Hover</b>: no change but the pointer cursor, as the log viewer's jump pill; the press is the cue. Its touch size is 48px tall.</li>
+    <li><b>Motion</b>: the scroll is instant. A smooth scroll through 600,000 pixels of spacer would ask the window to recompute on every frame for no gain.</li>
+    <li><b>B</b> is drawn for comparison; it hides the row menu's kebab in the last visible row.</li>
+  </ul>
+</section>
+
+<!-- ======================= L4. PLACEHOLDER ROWS ======================= -->
+<section class="sec" id="l4">
+  <header>
+    <p class="n">Stage 13 · DataTable · L4</p>
+    <h2>L4 — Placeholder rows for rows that are reserved but not loaded <span class="prop">approved</span></h2>
+    <p>In the plan, <code>rowCount</code> only feeds <code>aria-rowcount</code>; the scroll height stays that of the rows given. This section adds a new opt-in, <code>reserveRows</code>: with it, a table given <code>rowCount</code> 20,000 and 1,000 rows is as tall as 20,000 rows, so the scroll thumb tells the truth about the list and a person can drag it past the last loaded row. What is there before the data arrives? Each box shows the window across the boundary: part #01000 is the last loaded row, the rows below it are reserved.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a skeleton line in each cell <span>· chosen</span></p>
+        <div data-new data-vbox data-ground="g-page" data-y="10" data-from="996" data-loaded="1000" data-ph="A" data-stuck style="--h:300px"></div>
+        <p class="lab">Each cell of a reserved row holds the shipped <code>Skeleton</code> line: a 10px <code>bg-muted</code> bar in a <code>1lh</code> box, so the row is exactly as tall as a loaded row and the measured height does not drift when the data lands. Widths are fixed per column (the column's alignment kept), no box and no kebab. The pulse is <code>motion-safe:animate-pulse</code>, still under reduced motion; drawn still here.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · one band across the row <span>· not chosen</span></p>
+        <div data-new data-vbox data-ground="g-page" data-y="10" data-from="996" data-loaded="1000" data-ph="B" data-stuck style="--h:300px"></div>
+        <p class="lab">One skeleton bar per row, from the first column to the last. Simpler, and it does not say how many columns are coming; at a glance it reads as stripes rather than as rows.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · nothing: the gap stays blank <span>· not chosen</span></p>
+        <div data-vbox data-ground="g-page" data-y="10" data-from="996" data-loaded="1000" data-ph="C" data-stuck style="--h:300px"></div>
+        <p class="lab">What the plan draws today: the spacer row has no look, so the box goes empty below the last loaded row until the pages arrive. A person who dragged the thumb sees a blank box and no sign that anything is coming.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · in dark the bars stay faint <span>· a chosen row above them, flush</span></p>
+        <div class="host flush" style="padding-top:0"><div class="flush" data-new data-vbox data-ground="g-flush" data-y="10" data-from="997" data-loaded="1000" data-ph="A" data-sel="0" data-stuck style="--h:220px"></div></div>
+        <p class="lab">The bars are 1.09–1.31 against the page and 1.09–1.18 against a card, the skeleton's recorded figures. They are faint on purpose: the shape and the pulse say a value is coming, and nothing in them is read.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): with <code>reserveRows</code> and a <code>rowCount</code> above <code>rows.length</code>, the bottom spacer reserves the missing rows' height and the window draws a reserved row as a placeholder row wherever it overlaps indices from <code>rows.length</code> to <code>rowCount</code>; the rest of that span stays a spacer, as now. A placeholder row is a plain <code>tr</code> with <code>data-slot="data-table-placeholder-row"</code>, <code>aria-hidden="true"</code>, no hover, no stop, no <code>data-body-row</code>.</li>
+    <li><b>Why an opt-in and not <code>rowCount</code> alone</b>: a caller who gives <code>rowCount</code> only so the count is announced, and keeps a "Load more" button in the footer, must not suddenly get a scroll full of 19,000 placeholder rows.</li>
+    <li><b>One announcement, not one per row</b>: the placeholders say nothing. While <code>loadingMore</code> is set under <code>reserveRows</code>, the shipped loading row at the end is not drawn (it would sit 19,000 rows away); the table's hidden status line (L2) speaks <code>tableLoading</code> once, as <code>SkeletonGroup</code> does.</li>
+    <li><b>The row count</b>: <code>aria-rowcount</code> is <code>rowCount + 1</code>, as the plan writes it. A placeholder carries no <code>aria-rowindex</code> because it is hidden; the loaded rows keep theirs, so a reader at part #01000 hears "row 1001 of 20001".</li>
+    <li><b>How the data arrives</b>: by the plan's <code>endReached</code>, page after page. A window that sits among placeholders reaches the end of the loaded rows, so <code>endReached</code> fires again each time a page lands until the window is covered: dragging the thumb to part #15000 asks for fifteen pages in turn. Fetching a range out of order is question 6.</li>
+    <li><b>Selection</b>: the header box and Ctrl+A choose the loaded rows only; a placeholder has no key. <code>placeholderSpan</code> in core gives the reserved indices a window overlaps.</li>
+  </ul>
+</section>
+
+<!-- ======================= L5. LOADING MORE IN CARDS ======================= -->
+<section class="sec" id="l5">
+  <header>
+    <p class="n">Stage 13 · DataTable · L5</p>
+    <h2>L5 — Loading more at the end of the card list <span class="prop">approved</span></h2>
+    <p>In the table, <code>loadingMore</code> draws <code>TableLoadingRow</code>, a table row with the first load's <code>py-10</code> spinner; the card list has no row to draw it in. The shipped first load and empty state are <code>CARD_STATE</code>, a box with the card's edge and <code>py-10</code>. A line at the end of a list wants something shorter.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a line after the list <span>· chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>end of the loaded parts</span></div>
+          <ul class="cl" data-cards data-n="2" data-from="998"></ul>
+          <div class="more" data-new role="status"><span class="spin" aria-hidden="true"></span>Loading…</div>
+        </div>
+        <p class="lab">The spinner and <code>tableLoading</code> from <code>TableEmpty</code>'s loading state, <code>py-4 text-sm text-muted-foreground</code>, centred, with no edge: it is not an item, so it does not look like one. It is a sibling after the <code>ul</code>, not an <code>li</code>, so a reader's list count stays the number of cards.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A · under <code>flush</code></p>
+        <div class="ph touch" style="padding-inline:0"><div class="ruler" style="padding:0 16px"><span>375 px · touch</span><span>flush</span></div>
+          <ul class="cl fl" data-cards data-n="2" data-from="998"></ul>
+          <div class="more" data-new><span class="spin" aria-hidden="true"></span>Loading…</div>
+        </div>
+        <p class="lab">The divided list keeps its last <code>border-b</code>; the line sits under it with the flush padding, <code>px-4</code>.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the card state's box, shorter <span>· not chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>B</span></div>
+          <ul class="cl" data-cards data-n="2" data-from="998"></ul>
+          <div class="morebox" data-new style="margin-top:10px"><span class="spin" aria-hidden="true"></span>Loading…</div>
+        </div>
+        <p class="lab"><code>CARD_STATE</code> at <code>py-4</code>: a box with the card's edge after the last card. It matches the first load, but reads as one more card that has not loaded.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The table, for comparison <span class="prop ref">part A</span></p>
+        <div data-vbox data-ground="g-page" data-y="0" data-from="998" data-loaded="1000" data-lr style="--h:220px"></div>
+        <p class="lab">The shipped <code>TableLoadingRow</code> after the last row, as the plan draws it, unchanged.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): with <code>loadingMore</code> and rows, the card layout draws <code>div data-slot="data-table-cards-more" role="status"</code> after the list (and after its groups), before the <code>footer</code> slot. The spinner is <code>aria-hidden</code>; the words are <code>loadingLabel</code>, else <code>tableLoading</code>. No <code>aria-busy</code> on the list, which is not busy.</li>
+    <li><b>Contrast</b>: <code>--muted-foreground</code> on the page (4.73 at worst) and on a card (4.73), the spinner the same ink against those grounds (4.74), all existing entries.</li>
+    <li><b>Not a skeleton card</b>: a placeholder card would need a height, and cards are as tall as their fields (L6).</li>
+  </ul>
+</section>
+
+<!-- ======================= L6. WINDOWED CARDS ======================= -->
+<section class="sec" id="l6c">
+  <header>
+    <p class="n">Stage 13 · DataTable · L6</p>
+    <h2>L6 — A windowed card list (<code>cardsBelow</code> with <code>virtual</code>) <span class="prop">approved</span></h2>
+    <p>The plan draws the cards whole under <code>virtual</code>. Two things make the cards different from the rows. A card is as tall as its fields: the approved stage 10 page decided that values wrap and nothing is cut, so one card is two lines taller than the next, and the plan's single measured row height does not hold. And the card list is a plain list in the page's flow, not inside <code>Table</code>'s scroll box, so the plan's reason for a bounded box does not apply.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · against the page's scroll, each card measured <span>· chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch · scrolled</span><span>1,000 loaded</span></div>
+          <div class="pclip" style="--h:540px;--y:34px">
+            <div class="shift">
+              <ul class="cl">
+                <li class="gap-li" style="height:60px" aria-hidden="true" data-new>spacer · parts #00001–#00511</li>
+                <li style="display:contents" data-cards-into data-n="4" data-from="511" data-wrap="1"></li>
+                <li class="gap-li" style="height:80px" aria-hidden="true" data-new>spacer · parts #00516–#01000</li>
+              </ul>
+              <div class="more"><span class="spin" aria-hidden="true"></span>Loading…</div>
+            </div>
+          </div>
+        </div>
+        <p class="lab">Nothing visible changes: the page scrolls as it does today, and the cards above and below the screen are two <code>li aria-hidden</code> spacers (outlined only by the review bar). Each card's height is measured as it is drawn and kept by key, the 10px gap included; a card not yet measured counts the median of those that are. The second card wraps to two more lines and the window does not care.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · inside a bounded box, as the table <span>· not chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>a box of min(70vh, 40rem)</span></div>
+          <p class="ph-h">Parts on the shelf</p>
+          <div style="height:300px;overflow:hidden;border-radius:12px;box-shadow:inset 0 0 0 1px var(--border);padding:6px" data-new>
+            <ul class="cl" data-cards data-n="3" data-from="511"></ul>
+          </div>
+          <p class="ruler-note" style="margin-top:8px">the page goes on below the box</p>
+        </div>
+        <p class="lab">The plan's box, on a phone: a scroller inside the page's scroller. A swipe moves the box until it reaches an end and then the page, and the box takes 70% of the screen with its own scroll bar. Drawn here with an edge so the box can be seen; the table's box has none.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · a fixed card height, values cut <span>· not chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>C</span></div>
+          <ul class="cl" data-cards data-n="3" data-from="511" data-cut="1"></ul>
+        </div>
+        <p class="lab">Every field on one line and cut with an ellipsis, so every card is one height and the plan's arithmetic applies unchanged. <b>This reverses the approved stage 10 decision</b> ("values wrap, nothing is cut") for windowed cards, and a cut value then needs the table's truncate tooltip in a card.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">D · not windowed: the cards drawn whole <span>· not chosen</span></p>
+        <div class="ph touch"><div class="ruler"><span>375 px · touch</span><span>D, the plan today</span></div>
+          <ul class="cl" data-cards data-n="2" data-from="511"></ul>
+          <p class="ruler-note" style="margin-top:8px">… and 998 more cards in the DOM, 20,000 once loaded</p>
+        </div>
+        <p class="lab">The plan's answer, with no new look: below the breakpoint every loaded row is a card in the DOM. A phone holding 20,000 cards is the slowness the issue is about.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A</b> (chosen): under <code>virtual</code> the card list windows against the nearest scrolling ancestor, which on a phone is the page. The window is computed from the list's own <code>getBoundingClientRect().top</code> and the viewport's height; each drawn card is observed, its height kept in a map by row key; the spacers are <code>li aria-hidden="true"</code> with no role and no item semantics. This is arithmetic the plan does not have yet (variable heights, a scroll origin outside the component); it would be core's too, as <code>virtualCardWindow</code>.</li>
+    <li><b>Reading position</b>: each drawn card carries <code>aria-setsize</code> (the loaded rows, or <code>rowCount</code>) and <code>aria-posinset</code>, so a reader hears "3 of 20,000" where it would otherwise count the drawn cards.</li>
+    <li><b>What stays as the plan says</b>: the kept items (the stop card, a card whose menu is open, a pending focus target) stay drawn; selection works on data; groups, a tree and panels are not windowed and warn, as in the table. The card keyboard reaches cards that are not drawn by the same <code>scrollTopFor</code> arithmetic, against the page.</li>
+    <li><b>The jump control and the count</b> come with it: L3's pill at the foot of the list's wrapper, L2's line in the toolbar.</li>
+    <li><b>C</b> reverses an approved decision and is drawn only so that cost is visible. <b>D</b> is the plan as it stands.</li>
+  </ul>
+</section>
+
+<!-- ======================= KEYBOARD ======================= -->
+<section class="sec" id="kb">
+  <header>
+    <p class="n">Stage 13 · DataTable · keyboard and screen reader</p>
+    <h2>Keyboard and screen reader</h2>
+    <p>Only what this page adds. The windowed rows' keys (arrows, Home, End, PageUp, PageDown into rows that are not drawn, Shift ranges, Ctrl/Cmd+A, <code>aria-rowcount</code>, <code>aria-rowindex</code>) are the plan's part A.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Key or role</th><th>What happens or is read</th></tr></thead>
+    <tbody>
+      <tr><td>Stuck header</td><td>Tab, Shift+Tab</td><td>As today: the header box and the sort heads keep their order. Focusing a sort head never scrolls the box; the head is always in view.</td></tr>
+      <tr><td>Stuck header</td><td>role</td><td>Unchanged <code>columnheader</code>s in the first row (<code>aria-rowindex="1"</code>). <code>data-stuck</code> is a style hook and is not announced.</td></tr>
+      <tr><td>Count line</td><td>plain text; a hidden <code>role="status"</code>, polite</td><td>The visible line is not live. The table's hidden status line (there from mount, empty at rest) takes "Selected: 12 of 1,000" once the selection has rested 500 ms, so a range is one announcement.</td></tr>
+      <tr><td>Clear selection</td><td>Enter, Space</td><td>Empties the selection; focus moves to the header box (or, in the cards, the "Select all" box). The button leaves with the selection, so focus is never left on nothing.</td></tr>
+      <tr><td>Back to top</td><td>Tab</td><td>A stop after the table's box, only while drawn (the box has scrolled more than one box height).</td></tr>
+      <tr><td>Back to top</td><td>Enter, Space</td><td>The box (or, in cards, the page) scrolls to the top at once; focus moves to the first row when rows are stops, else to the header box, else to the first sort head. The pill leaves the DOM.</td></tr>
+      <tr><td>Back to top</td><td>role and name</td><td><code>button</code>, "Back to top" (<code>tableBackToTop</code>); the arrow is <code>aria-hidden</code>.</td></tr>
+      <tr><td>Placeholder rows</td><td>role</td><td><code>aria-hidden="true"</code>: never read, never a stop, no index. The arrow keys stop at the last loaded row, as at the end of any list (the listbox rule), and End goes to the last loaded row.</td></tr>
+      <tr><td>Placeholder rows</td><td>status</td><td>One hidden <code>role="status"</code> line speaks <code>tableLoading</code> while <code>loadingMore</code>; a reader at the last loaded row hears "row 1001 of 20001".</td></tr>
+      <tr><td>Cards loading more</td><td><code>role="status"</code></td><td>"Loading…" once when it appears, after the list; the list's item count is the cards only.</td></tr>
+      <tr><td>Windowed cards</td><td><code>aria-setsize</code>, <code>aria-posinset</code></td><td>On each drawn <code>li</code>: "Brake pad #00512, 512 of 1,000". Spacers are <code>aria-hidden</code> and have no role.</td></tr>
+      <tr><td>Windowed cards</td><td>ArrowDown, ArrowUp, Home, End</td><td>As the cards today, reaching cards that are not drawn: the page scrolls the card into view clear of any sticky application chrome (<code>scroll-margin</code> on the card) and focuses it.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= CONTRAST ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">Stage 13 · DataTable · contrast</p>
+    <h2>Contrast, every pairing this page draws</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code>, the gate's pair path for text (ink on its share of the ground) and its indicator path for marks, in sRGB, as the gate composites. House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark (each dark figure is the worse of the two preludes). Text is held to 4.5:1, a mark to 3:1. Figures under the floor are in the destructive ink.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Figures (house order)</th><th>Worst</th><th>Contract</th></tr></thead>
+    <tbody>
+      <tr><td><code>--muted-foreground</code> on <code>--background</code></td><td>L1 A head labels on the page; L5 loading line</td><td>4.73 7.63 5.60 7.80 5.54 8.32</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>L1 A on a card; L5 flush in a card; card field labels</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on <code>--background</code></td><td>an active sort's label, the count line, Clear selection</td><td>19.79 18.96 17.80 15.29 17.39 15.95</td><td>15.29</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on <code>--card</code></td><td>the same on a card; card titles and values</td><td>19.79 17.16 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--background</code> / <code>--card</code></td><td>L1 B head labels (sRGB stand-in for the oklab mix)</td><td>4.53 6.85 5.37 7.03 5.33 7.52 / 4.53 6.36 5.37 6.70 5.33 7.07</td><td>4.53 (0.03 to spare)</td><td>existing pairs (a target row's); the flush head names the card one</td></tr>
+      <tr><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--background</code></td><td>L1 B active sort label; a chosen row</td><td>18.96 17.01 17.07 13.79 16.72 14.42</td><td>13.79</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>Clear selection under the pointer (light; dark is <code>/50</code>, above)</td><td>18.15 14.48 16.31 12.18 15.96 12.58</td><td>12.18</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on 5% <code>--primary</code> over <code>--background</code> / <code>--card</code></td><td>L2 B the selection bar's count</td><td>18.21 17.70 16.44 14.28 16.21 15.00 / 18.21 15.50 16.44 13.01 16.21 13.51</td><td>13.01</td><td>existing pairs (the data table's group header)</td></tr>
+      <tr><td><code>--muted-foreground</code> on 5% <code>--primary</code> over <code>--background</code> / <code>--card</code></td><td>L2 B, only if the bar printed a muted word; not drawn</td><td>4.35 7.13 5.17 7.28 5.17 7.82 / 4.35 6.24 5.17 6.64 5.17 7.04</td><td class="u">4.35, under 4.5</td><td>would be new; the reason B's ink is <code>--foreground</code></td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>L3 A the pill's word and arrow</td><td>19.79 18.96 17.80 15.29 17.39 15.95</td><td>15.29</td><td>existing pair (the tooltip); a new site</td></tr>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>L3 B the square's arrow</td><td>19.79 17.16 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pair (the blocking screen's)</td></tr>
+      <tr><td><code>--border</code> against <code>--popover</code></td><td>L3 B the square's edge</td><td>1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>no entry against <code>--popover</code>; decoration, as the outline button's resting edge everywhere; the shadow and the glyph carry the shape</td></tr>
+      <tr><td><code>--foreground</code> against <code>--background</code> / <code>--card</code></td><td>L3 A the pill's fill against the page or card under it</td><td>19.80 18.96 17.80 15.29 17.39 15.95 / 19.80 17.16 17.80 14.11 17.39 14.59</td><td>14.11</td><td>no entry; not proposed as one (the words carry the control); clears by far</td></tr>
+      <tr><td><code>--ring</code> against <code>--background</code> / <code>--card</code></td><td>the outset rings: the pill, Clear selection, the header box</td><td>9.34 13.38 9.65 7.00 3.28 8.21 / 9.34 12.11 9.65 6.46 3.28 7.51</td><td>3.28 (noix light)</td><td>existing indicators</td></tr>
+      <tr><td><code>--muted-foreground</code> against 50% <code>--muted</code> over <code>--background</code></td><td>L1 B the header box's resting edge</td><td>4.54 6.87 5.37 7.03 5.33 7.52</td><td>4.54</td><td>no spelling as written (an indicator's ground is a bare role); the plan stands in the opaque <code>--muted</code> entry, 4.35 at worst</td></tr>
+      <tr><td><code>--primary</code> against 50% <code>--muted</code> over <code>--background</code></td><td>L1 B the header box checked</td><td>8.95 12.00 9.25 6.32 5.57 7.42</td><td>5.57</td><td>no spelling; the plan stands in <code>--primary</code> against <code>--muted</code></td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--background</code> / <code>--card</code></td><td>the header box's resting edge (A), the spinner (L5)</td><td>4.74 7.66 5.60 7.80 5.54 8.32 / 4.74 6.93 5.60 7.20 5.54 7.61</td><td>4.74</td><td>existing indicators</td></tr>
+      <tr><td><code>--primary</code> against <code>--background</code> / <code>--card</code></td><td>the header box checked (A)</td><td>9.34 13.38 9.65 7.00 5.79 8.21 / 9.34 12.11 9.65 6.46 5.79 7.51</td><td>5.79</td><td>existing indicators</td></tr>
+      <tr><td><code>--border</code> against <code>--background</code> / <code>--card</code></td><td>L1 the head's lower edge; every row rule</td><td>1.26 1.26 1.28 1.44 1.26 1.57 / 1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>existing, recorded and unenforced: a rule, decoration</td></tr>
+      <tr><td><code>--border</code> against 50% <code>--muted</code> over <code>--background</code></td><td>L1 B the tinted head's lower edge</td><td>1.21 1.33 1.22 1.30 1.21 1.42</td><td class="u">1.21, under 3</td><td>no spelling; decoration, as the rule above</td></tr>
+      <tr><td><code>--muted</code> against <code>--background</code> / <code>--card</code></td><td>L4 the placeholder bars</td><td>1.09 1.31 1.09 1.26 1.09 1.27 / 1.09 1.18 1.09 1.16 1.09 1.16</td><td class="u">1.09, under 3</td><td>existing, recorded and unenforced (the slider's track, the skeleton); faint by design, nothing in it is read</td></tr>
+      <tr><td><code>--ring</code> against 5% <code>--primary</code> over <code>--background</code> / <code>--card</code></td><td>L2 B a focused button in the bar: its outset gap is <code>--background</code>, so the ring reads against the page; listed in case the gap ever took the band's colour</td><td>8.59 12.50 8.91 6.54 3.06 7.71 / 8.59 10.94 8.91 5.96 3.06 6.95</td><td>3.06 (noix light)</td><td>no spelling; clears by 0.06</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No new contract entry is needed under the approved design.</b> The pill's <code>--foreground</code> fill against the page and a card (14.11 at worst) is spelled by no entry, but it is not proposed as one: the pill is identified by its words, which are the tooltip's gated pair, and its outline against the rows carries nothing that is not also in them. The new sites to name in existing entries: the stuck head on the page and on a card (A), the count line and Clear selection, the pill's ink (the tooltip's pair), the cards' loading line and its spinner, and the placeholder bars against the page. <b>Under the floor</b>: the head's lower edge and every row rule (1.26, recorded decoration); B's tinted edge (1.21, decoration, no spelling); L3 B's square edge against <code>--popover</code> (1.26, decoration); the placeholder bars (1.09, recorded and faint by design); and the muted ink on B's selection bar (4.35 in kingfisher light), which is why B would print only <code>--foreground</code>. Thin but over: B's head labels at 4.53 (kingfisher light), the pill's and the buttons' ring at 3.28, and a ring on B's band at 3.06 (noix light).</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 13 · DataTable · API</p>
+    <h2>The approved API, in both packages <span class="prop">approved</span></h2>
+    <p>Additions to <code>DataTable</code> on top of the plan's part A (<code>virtual</code>, <code>virtualHeight</code>, <code>rowCount</code>, <code>loadingMore</code>, <code>endReached</code>). React takes the same names under the fixed translation. Nothing is removed, and a table that sets none of them renders exactly what it renders today.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>stickySurface</code></td><td><code>stickySurface</code></td><td><code>'page' | 'card'</code>, <code>'page'</code></td><td>L1 A. The ground of a windowed, non-flush table's stuck head: <code>bg-background</code> or <code>bg-card</code>. Ignored without <code>virtual</code> and under <code>flush</code>.</td></tr>
+      <tr><td><code>selectionCount</code></td><td><code>selectionCount</code></td><td><code>boolean</code>, <code>false</code></td><td>L2 A. Prints "Selected: {count} of {total}" and Clear selection in the toolbar while anything is chosen. Any table with <code>selectedKeys</code>; the cards too.</td></tr>
+      <tr><td><code>backToTop</code></td><td><code>backToTop</code></td><td><code>boolean</code>, <code>false</code></td><td>L3 A. Draws the pill once the box (or, in cards, the page) has scrolled more than one box (or screen) height. Read only with <code>virtual</code>.</td></tr>
+      <tr><td><code>reserveRows</code></td><td><code>reserveRows</code></td><td><code>boolean</code>, <code>false</code></td><td>L4 A. With <code>virtual</code> and a <code>rowCount</code> above <code>rows.length</code>, the scroll height is that of <code>rowCount</code> rows and the reserved rows in the window are drawn as placeholder rows.</td></tr>
+      <tr><td><code>rowCount</code> (part A)</td><td><code>rowCount</code></td><td><code>number</code></td><td>Unchanged without <code>reserveRows</code>; also the card list's <code>aria-setsize</code> (L6).</td></tr>
+      <tr><td><code>loadingMore</code> (part A)</td><td><code>loadingMore</code></td><td><code>boolean</code></td><td>In the cards, draws L5's line after the list. Under <code>reserveRows</code>, the table's end row gives way to the hidden status line (L4).</td></tr>
+      <tr><td><code>virtual</code> (part A)</td><td><code>virtual</code></td><td><code>boolean</code></td><td>Also windows the card list against the page's scroll, each card measured (L6 A).</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Events</b>: none new. Clear selection emits <code>update:selectedKeys</code> (React <code>onSelectedKeysChange</code>) with <code>[]</code>.</li>
+    <li><b>Data slots</b>: new <code>data-table-selection-count</code>, <code>data-table-status</code> (the hidden status line), <code>data-table-clear-selection</code>, <code>data-table-back-to-top</code>, <code>data-table-placeholder-row</code>, <code>data-table-cards-more</code>, <code>data-table-card-spacer</code>; the stuck head row carries <code>data-stuck</code> while stuck. <code>control-size.css</code> gains a touch rule for <code>[data-slot='data-table-back-to-top']</code> (48px), the only new control not drawn as a <code>Button</code>.</li>
+    <li><b>Class strings</b> (in <code>DataTable.vue</code> and <code>cardClasses.ts</code>, restated in React): <code>STICKY_HEAD_PAGE = 'bg-background'</code>, <code>STICKY_HEAD_CARD = 'bg-card'</code>, <code>STICKY_HEAD_LIFT = 'data-[stuck]:shadow-[0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]'</code>, <code>SELECTION_COUNT = 'text-foreground inline-flex items-center gap-1.5 text-[12.5px] tabular-nums'</code>, <code>BACK_TO_TOP = 'bg-foreground text-background absolute start-1/2 bottom-3 z-10 inline-flex h-7 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-[…] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'</code>, <code>CARDS_MORE = 'text-muted-foreground flex items-center justify-center gap-2 py-4 text-sm'</code>. Placeholders draw <code>Skeleton</code> itself.</li>
+    <li><b>Labels</b> (<code>packages/core/src/labels/data-table.ts</code>): <code>tableSelectedCount</code> "Selected: {count} of {total}", <code>tableClearSelection</code> "Clear selection", <code>tableBackToTop</code> "Back to top". Reused: <code>tableLoading</code>. The German and Polish catalogues gain the three keys.</li>
+    <li><b>Core</b> (<code>dataTable/virtual.ts</code>, beside the plan's functions): <code>virtualCardWindow</code>, the window over measured heights with an estimate for the rest, and <code>placeholderSpan</code>, the reserved indices a window overlaps. Framework-free and tested with numbers, as the plan's are.</li>
+    <li><b>Layers</b>: the stuck head and the pill are layer 10 (ADR 0018); no new layer.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>The stuck head's ground (L1).</b> <i>Decided:</i> A, the surface the caller names, <code>stickySurface</code> <code>'page'</code> (default) or <code>'card'</code>, with the 1px rule always and the lifted shadow only while stuck; nothing changes at rest. Its cost: a caller who forgets it on a card gets a band 1.08–1.10 off in dark. <i>Not chosen:</i> B, the flush look's mix over that surface on every windowed table, at rest too, because it still needs the prop and gives a non-flush table a tinted head; C, reading the host's computed background after mount, because it is fragile (a gradient, an image or a translucent host has no one colour) and the server render cannot know it.</li>
+    <li><b>The selected count (L2).</b> <i>Decided:</i> A, opt-in (<code>selectionCount</code>), a line in the toolbar, "Selected: {count} of {total}" and Clear selection, bulk actions in the caller's own <code>toolbar</code> slot, announced after 500 ms of rest. <i>Not chosen:</i> B, a selection bar in the group band's look with a <code>selectionActions</code> slot, whose muted ink would read 4.35 in kingfisher light; C, none, the caller printing it.</li>
+    <li><b>The count's total.</b> <i>Decided:</i> A, <code>rows.length</code>, the rows the header box and Ctrl+A can choose; the number grows as pages arrive, and once everything is loaded A and B agree. <i>Not chosen:</i> B, <code>rowCount</code> when given, because "12 of 20,000" beside a header box that chooses 1,000 misleads; C, no total.</li>
+    <li><b>Back to top (L3).</b> <i>Decided:</i> A, opt-in (<code>backToTop</code>), an inverted pill centred at the box's foot in the tooltip's colours, focus moving to the first row (else the header box) after the press. <i>Not chosen:</i> B, an icon square at the end corner on <code>--popover</code>, because it covers the last column's kebab; C, none, leaving Home from a row and the scroll bar.</li>
+    <li><b>Reserved height and placeholder rows (L4).</b> <i>Decided:</i> a new opt-in, <code>reserveRows</code>, that reserves <code>rowCount</code> rows in the scroll height, drawn with A, a skeleton line in each cell at the row's height, <code>aria-hidden</code>, with one hidden status line instead of the far-away loading row. <i>Not chosen:</i> giving <code>rowCount</code> that meaning for every windowed table, because it changes part A's prop for a caller who only wants the announcement; reserving nothing; B, one band across the row; C, blank.</li>
+    <li><b>Out-of-order fetching</b> (only with <code>reserveRows</code>). <i>Decided:</i> A, page after page through <code>endReached</code>, as planned, now (a person who drags to part #15000 waits for fifteen fetches in turn). <i>Not chosen:</i> B, a new event, <code>rangeNeeded({ start, end })</code>, for now, because the table would hold sparse rows by index and <code>rows</code> would change from a list to a list with holes; it is its own slice if a consumer needs it.</li>
+    <li><b>Loading more in cards (L5).</b> <i>Decided:</i> A, a compact line after the list, spinner and "Loading…", no edge. <i>Not chosen:</i> B, <code>CARD_STATE</code>'s box at <code>py-4</code>.</li>
+    <li><b>Windowed cards (L6).</b> <i>Decided:</i> A, against the page's scroll, each card measured, spacers as hidden list items, new core arithmetic, in a slice after part A ships, since its arithmetic is new. <i>Not chosen:</i> B, inside the table's bounded box, because it is a scroller in a scroller on a phone; C, a fixed card height with values cut, because it reverses the approved stage 10 decision; D, not windowed, the plan as it stood.</li>
+  </ol>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li>Anything in the plan's part A: the windowing itself, the flush table's sticky head, the loading row in the table, Shift ranges, Ctrl/Cmd+A, PageUp and PageDown, the row count. The flush head is drawn here only as a reference.</li>
+    <li>Selecting rows that are not loaded ("select all 20,000"): the header box and Ctrl+A choose loaded rows. A server-side "all matching" selection is the caller's.</li>
+    <li>Bulk actions as a component: the count leaves them to the caller's <code>toolbar</code> slot.</li>
+    <li>Rows of mixed heights in the table (the plan measures one row height); placeholder rows match it because the skeleton line is one line box.</li>
+    <li>A sticky header for a non-windowed table, a sticky first column, and sticky group headers.</li>
+    <li>A scroll position kept across navigation, and a "jump to row" field.</li>
+    <li>Windowing grouped rows, a tree or expanded panels, in the table or the cards.</li>
+    <li>Any change to the cards' look: L6 A draws the approved stage 10 cards unchanged.</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // The parts catalogue: "Brake pad #00001" … "#20000", a shelf, a stock count and a price.
+  var KINDS=['Brake pad','Chain, 11-speed','Inner tube 28"','Brake cable','Cassette 11–34','Tyre lever set','Bottom bracket','Spoke, 292 mm'];
+  function part(n){
+    var id=String(n).padStart(5,'0');
+    return {n:n,name:KINDS[n%KINDS.length]+' #'+id,shelf:String.fromCharCode(65+(n*7)%6)+'-'+String(1+(n*13)%24).padStart(2,'0'),
+      stock:(n*37)%48,price:'€'+(4+(n*29)%90)+'.'+String((n*17)%100).padStart(2,'0'),sup:['Nordrad Handel','Velotech Süd','Kettenwerk'][n%3]};
+  }
+  var CHECK='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+  function box(on){return '<span class="cb'+(on?' on':'')+'">'+CHECK+'</span>';}
+  var COLS='<colgroup><col style="width:34px"><col><col style="width:64px"><col style="width:58px"><col style="width:72px"><col style="width:40px"></colgroup>';
+  function head(){
+    return '<thead><tr><th class="w">'+box(false)+'</th><th><span class="on">Part<span class="ind">▲</span></span></th><th>Shelf</th><th class="r">Stock</th><th class="r">Price</th><th class="w"><span class="sr">Actions</span></th></tr></thead>';
+  }
+  function row(p,sel){
+    return '<tr class="'+(sel?'sel':'')+'"><td class="w">'+box(sel)+'</td><td>'+p.name+'</td><td>'+p.shelf+'</td><td class="r">'+p.stock+'</td><td class="r">'+p.price+'</td><td class="r"><span class="keb">⋮</span></td></tr>';
+  }
+  function placeholder(kind){
+    var bar=function(w,r){return '<span class="sk"'+(r?' style="justify-content:flex-end"':'')+'><i style="width:'+w+'"></i></span>';};
+    if(kind==='C')return '<tr style="border-color:transparent"><td colspan="6"></td></tr>';
+    if(kind==='B')return '<tr class="ph-row" aria-hidden="true"><td colspan="6" style="padding:0 16px">'+bar('100%')+'</td></tr>';
+    return '<tr class="ph-row" aria-hidden="true"><td class="w"></td><td>'+bar('62%')+'</td><td>'+bar('70%')+'</td><td class="r">'+bar('55%',1)+'</td><td class="r">'+bar('70%',1)+'</td><td></td></tr>';
+  }
+
+  // A static clip of the windowed table's box, scrolled: data-from is the first part drawn,
+  // data-y how far it is scrolled past the header, data-loaded where the data ends.
+  document.querySelectorAll('[data-vbox]').forEach(function(el){
+    var from=+el.dataset.from,y=+(el.dataset.y||0),loaded=el.dataset.loaded?+el.dataset.loaded:Infinity;
+    var sel=(el.dataset.sel||'').split(',').filter(Boolean).map(Number);
+    var body='';
+    for(var i=0;i<14;i++){
+      var n=from+i;
+      if(n>loaded){
+        if(el.dataset.lr!==undefined){body+='<tr style="border-color:transparent"><td colspan="6" class="lr"><span role="status"><span class="spin" aria-hidden="true"></span>Loading…</span></td></tr>';break;}
+        body+=placeholder(el.dataset.ph||'A');
+      }else body+=row(part(n),sel.indexOf(i)>=0);
+    }
+    var ground=el.dataset.ground||'g-page';
+    var stuck=el.dataset.stuck!==undefined;
+    var isTop=y===0&&!stuck;
+    var html='<div class="vbox" style="'+(el.getAttribute('style')||'')+'"><div class="scroller"><div class="shift" style="--y:'+(isTop?0:y)+'px;padding-top:'+(isTop?0:33)+'px">'+
+      '<table class="dt">'+COLS+(isTop?head():'')+'<tbody>'+body+'</tbody></table></div></div>'+
+      (isTop?'':'<div class="sticky '+ground+(stuck&&ground!=='g-none'?' stuck':'')+'"><table class="dt">'+COLS+head()+'</table></div>')+'</div>';
+    if(isTop){html=html.replace('<table class="dt">','<table class="dt '+ground+'">');}
+    el.removeAttribute('style');
+    el.innerHTML=html;
+  });
+
+  // Cards (the approved stage 10 card, fields A).
+  function card(p,o){
+    o=o||{};
+    var svc=o.wrap?'Pads, sintered, for hydraulic disc brakes; front and rear axle':'Pads, sintered';
+    var f=[['Shelf',p.shelf],['On the shelf',String(p.stock)],['Price',p.price],['Supplier',p.sup],['Fits',svc]];
+    if(o.cut)f=f.map(function(x){return [x[0],x[1]]});
+    var dl='<dl class="fa">'+f.map(function(x){
+      return '<div><dt>'+x[0]+'</dt><dd'+(o.cut?' style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"':'')+'>'+x[1]+'</dd></div>';
+    }).join('')+'</dl>';
+    return '<li class="rc'+(o.sel?' sel':'')+'"'+(o.pos?' aria-posinset="'+o.pos+'"':'')+'><div class="rc-h"><span class="hit">'+box(o.sel)+'</span><span class="rc-t">'+p.name+'</span><span class="keb" aria-hidden="true">⋮</span></div>'+dl+'</li>';
+  }
+  document.querySelectorAll('[data-cards]').forEach(function(ul){
+    var n=+ul.dataset.n,from=+(ul.dataset.from||1),sel=ul.dataset.sel===undefined?-1:+ul.dataset.sel,h='';
+    for(var i=0;i<n;i++)h+=card(part(from+i),{sel:i===sel,cut:ul.dataset.cut,wrap:ul.dataset.cut?true:(i===1&&ul.dataset.wrap)});
+    ul.innerHTML=h;
+  });
+  document.querySelectorAll('[data-cards-into]').forEach(function(li){
+    var n=+li.dataset.n,from=+li.dataset.from,h='';
+    for(var i=0;i<n;i++)h+=card(part(from+i),{wrap:i===1,pos:from+i});
+    li.outerHTML=h;
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

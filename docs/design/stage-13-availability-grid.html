@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, availability grid</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — a new family, `AvailabilityGrid`: the free and busy time
+   of several people and resources across one or more days, side by side, with
+   a proposed meeting drawn as a range across every row. Approved by the owner
+   on 2026-12-18, with every recommendation; not built yet.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings at the theme's own radius: `calendar-view/calendarClasses.ts`
+   (CALENDAR_ROOT, CALENDAR_TOOLBAR, CALENDAR_TITLE, CALENDAR_BOX, the hour
+   lines of CALENDAR_HOURS_BODY turned on their side, CALENDAR_HOUR's label ink,
+   CALENDAR_BLOCK's radius and type, CALENDAR_NOW and CALENDAR_NOW_DOT),
+   `badge/index.ts` (stateToneDotClasses as a block's fill, stateToneClasses),
+   `presence/presenceClasses.ts` (AVATAR_FACE, the cut-out badge, its tones;
+   the glyphs are drawn approximately here, the shipped paths are
+   `Avatar.vue`'s), `record-avatar/RecordAvatar.vue` (the square face, for a
+   resource), `slider/sliderClasses.ts` (SLIDER_THUMB, SLIDER_THUMB_ACTIVE,
+   SLIDER_THUMB_INVALID, `--brix-slider-thumb` 1rem and 1.75rem at the touch
+   size), `skeleton` (the `--muted` block), `tooltip/Tooltip.vue` (TIP),
+   `button/index.ts` (outline sm, ghost icon-sm), and the touch rules of
+   `control-size.css`.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover,
+   dragging and focus are drawn statically. No web font is loaded: the page
+   falls back to the theme's font stack as the system has it.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(375px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;justify-items:start;min-width:0}
+.vr>.lab{margin:0}
+
+/* ---- the phone: 375 CSS pixels, the page's 16px gutter -------------------- */
+.ph{width:375px;max-width:100%;padding:14px 16px 20px;border-radius:28px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.ph .ruler{display:flex;justify-content:space-between;margin:-4px 0 10px;font-size:10px;color:var(--muted-foreground)}
+
+/* ======================= SHIPPED PARTS, RESTATED ============================ */
+/* CALENDAR_ROOT, CALENDAR_TOOLBAR, CALENDAR_TITLE */
+.ag{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tbar h3{margin:0 6px;font-family:var(--font-heading);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.tbar .zone{font-size:12px;color:var(--muted-foreground)}
+/* Button outline sm (h-7) and ghost icon-sm */
+.btn-o{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(var(--radius),12px);background:var(--background);color:var(--foreground);font:inherit;font-size:12.8px;font-weight:500;cursor:pointer;white-space:nowrap}
+.dark .btn-o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.btn-o.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.btn-g{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:min(var(--radius),12px);background:none;color:var(--foreground);cursor:pointer}
+.btn-g .ic{width:14px;height:14px}
+/* CALENDAR_BOX */
+.box{overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+
+/* Avatar (presence family): AVATAR_FACE, the cut-out badge, its tones */
+.av{--av:28px;--bd:10px;--gp:2px;--fs:11px;position:relative;display:inline-block;flex:none;width:var(--av);height:var(--av);vertical-align:middle}
+.av.s-xs{--av:22px;--bd:8px;--gp:1.5px;--fs:9px}
+.av-f{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:var(--fs);font-weight:700;line-height:1}
+/* RecordAvatar's square face, for a resource: `rounded-xl` */
+.av-f.sq{border-radius:calc(var(--radius) + 2px)}
+.av.hb .av-f{-webkit-mask:radial-gradient(circle at calc(100% - var(--bd) / 2) calc(100% - var(--bd) / 2),#0000 calc(var(--bd) / 2 + var(--gp)),#000 calc(var(--bd) / 2 + var(--gp) + .5px));mask:radial-gradient(circle at calc(100% - var(--bd) / 2) calc(100% - var(--bd) / 2),#0000 calc(var(--bd) / 2 + var(--gp)),#000 calc(var(--bd) / 2 + var(--gp) + .5px))}
+.av-b{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:var(--bd);height:var(--bd);border-radius:50%}
+.av-b svg{width:calc(var(--bd) - 3px);height:calc(var(--bd) - 3px);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.av-b svg .fl{fill:currentColor;stroke:none}
+.s-xs .av-b svg{display:none}
+.p-av{background:var(--success);color:var(--success-foreground)}
+.p-busy,.p-mtg{background:var(--destructive);color:var(--background)}
+.p-away{background:var(--warning);color:var(--warning-foreground)}
+.p-unk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+
+/* SLIDER_THUMB: `size-(--brix-slider-thumb) rounded-full bg-background inset-ring-2 inset-ring-primary`
+   + SLIDER_THUMB_ACTIVE (hover ring-4 primary/15, dragging ring-6 primary/20) + the outset focus ring */
+.th{--tz:16px;position:absolute;z-index:4;display:block;width:var(--tz);height:var(--tz);margin-left:calc(var(--tz) / -2);border-radius:50%;background:var(--background);box-shadow:inset 0 0 0 2px var(--primary);cursor:ew-resize}
+.th.hov{box-shadow:inset 0 0 0 2px var(--primary),0 0 0 4px color-mix(in oklab,var(--primary) 15%,transparent)}
+.th.drg{box-shadow:inset 0 0 0 2px var(--primary),0 0 0 6px color-mix(in oklab,var(--primary) 20%,transparent);cursor:grabbing}
+.th.foc{box-shadow:inset 0 0 0 2px var(--primary),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.th.inv{box-shadow:inset 0 0 0 2px var(--destructive),0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .th.inv{box-shadow:inset 0 0 0 2px var(--destructive),0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.th.dis{opacity:.5;cursor:not-allowed}
+
+/* Tooltip TIP: `--background` on `--foreground` */
+.tip{position:absolute;z-index:6;padding:4px 8px;border-radius:6px;background:var(--foreground);color:var(--background);font-size:12px;line-height:16px;white-space:nowrap;pointer-events:none}
+
+/* ======================= NEW: THE GRID ====================================== */
+/* AVAILABILITY_SCROLL: `relative overflow-x-auto py-1` — the box's own padding pays the
+   thumbs' 4px of ring room on the block axis; the timeline's 18px inline padding
+   pays a touch-size thumb's radius and its ring at the ends (14 + 4), and the
+   scroll padding keeps a focused handle clear of the sticky names. */
+.scr{position:relative;overflow-x:auto;padding:4px 0;scroll-padding-inline:calc(var(--nw,220px) + 18px) 18px}
+/* AVAILABILITY_TABLE: the name column (220px, sticky) beside the timeline */
+.tbl{position:relative;display:grid;grid-template-columns:var(--nw,220px) max-content;min-width:max-content}
+.tbl>.rw{display:contents}
+/* AVAILABILITY_NAME: `sticky start-0 z-[3] flex items-center gap-2.5 border-e border-border bg-card px-3` */
+.nc{position:sticky;left:0;z-index:5;display:flex;align-items:center;gap:10px;min-width:0;height:var(--rh,48px);padding:0 12px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--card)}
+.nc .nm{display:grid;min-width:0;line-height:1.25}
+.nc .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--foreground)}
+.nc .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted-foreground)}
+.nh{height:var(--hh,44px);font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+/* AVAILABILITY_TIMELINE: one row's hours; the hour lines are CALENDAR_HOURS_BODY's gradient on its side */
+.tl{position:relative;height:var(--rh,48px);padding:0 18px;border-bottom:1px solid var(--border);box-sizing:content-box}
+.tl>.ln{position:absolute;inset:0 18px;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--ph,56px))}
+.tl.hd{height:var(--hh,44px)}
+.tl.hd>.ln{top:auto;height:8px}
+/* the hour label: CALENDAR_HOUR's ink and size, at the line's start */
+.hl{position:absolute;top:5px;padding-left:4px;font-size:10.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dy{position:absolute;top:0;padding:3px 6px 0;font-size:11.5px;font-weight:700;color:var(--foreground);white-space:nowrap}
+.tl.hd.two .hl{top:18px}
+/* off hours: the skeleton's `bg-muted`, under everything; decoration (recorded) */
+.off{position:absolute;top:0;bottom:0;background:var(--muted)}
+/* AVAILABILITY_BLOCK: CALENDAR_BLOCK's radius and type, 6px inside the row */
+.bk{position:absolute;top:8px;bottom:8px;z-index:1;display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;padding:0 6px;border-radius:5px;font-size:11.5px;line-height:15px;font-weight:600;white-space:nowrap}
+.bk>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bk svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* busy: the tone's dot fill (stateToneDotClasses) with the ink that clears 4.5 on it */
+.bk.k-busy{background:var(--muted-foreground);color:var(--card)}
+.bk.k-busy.t-info{background:var(--info,var(--primary));color:var(--info-foreground,var(--primary-foreground))}
+.bk.k-busy.t-success{background:var(--success);color:var(--success-foreground)}
+.bk.k-busy.t-warning{background:var(--warning);color:var(--warning-foreground)}
+.bk.k-busy.t-danger{background:var(--destructive);color:var(--background)}
+/* tentative: a 1.5px dashed edge in the tone's role at full strength over a 35% hatch; title --foreground */
+.bk.k-tent{border:1.5px dashed var(--muted-foreground);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px);color:var(--foreground)}
+/* out of office: --warning, with away's clock glyph and the word */
+.bk.k-ooo{background:var(--warning);color:var(--warning-foreground)}
+/* the calendar view's block look, question 1 B: a 10% wash, the tone's ink, the 3px start edge */
+.blkB .bk.k-busy{background:var(--muted);color:var(--foreground);border-left:3px solid var(--muted-foreground);padding-left:3px;font-weight:700}
+.blkB .bk.k-ooo{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);border-left:3px solid var(--warning);padding-left:3px}
+/* no permission, loading, error: the row's whole timeline */
+.np{position:absolute;inset:8px 18px;z-index:1;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:5px;background:linear-gradient(color-mix(in oklab,var(--muted) 40%,transparent),color-mix(in oklab,var(--muted) 40%,transparent)),var(--card);color:var(--muted-foreground);font-size:12px;white-space:nowrap}
+.np svg{width:13px;height:13px}
+.sk{position:absolute;top:14px;bottom:14px;z-index:1;border-radius:5px;background:var(--muted)}
+.er{position:absolute;inset:8px 18px;z-index:1;display:flex;align-items:center;gap:10px;padding:0 10px;color:var(--destructive);font-size:12px;white-space:nowrap}
+.er a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* ---- the overlay: the draft, the suggestion and the now line, over every row ---- */
+.ov{position:absolute;top:var(--hh,44px);bottom:0;left:calc(var(--nw,220px) + 18px);z-index:2;pointer-events:none}
+/* AVAILABILITY_DRAFT_EDGE: `w-0.5 bg-primary shadow-[0_0_0_1px_var(--card)]` — the 1px card gap
+   either side is what makes the edge read against the card, not against a block it crosses */
+.de{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--primary);box-shadow:0 0 0 1px var(--card)}
+.de.nogap{box-shadow:none}
+/* question 3 B: the draft's 10% wash across every row, painted under the blocks */
+.dw{position:absolute;top:var(--hh,44px);bottom:0;z-index:0;background:color-mix(in oklab,var(--primary) 10%,transparent);pointer-events:none}
+/* the suggestion: a 1.5px dashed --success outline over every row */
+.sg{position:absolute;top:0;bottom:0;border:1.5px dashed var(--success);border-radius:4px}
+/* CALENDAR_NOW turned on its side, with the same card gap; CALENDAR_NOW_DOT at its top */
+.nw{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--primary);box-shadow:0 0 0 1px var(--card)}
+.nw::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+/* the draft and suggestion bands in the head row: their 10% wash, their on-wash ink */
+.band{position:absolute;bottom:4px;height:20px;z-index:3;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.band.d{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.band.s{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.tl.hd .th,.mtg .th{bottom:6px}
+/* AVAILABILITY_DRAFT: the range's band and its two sliders, a `role="group"` beside the table
+   rather than inside its column header, laid over the head row and scrolling with it */
+.mtg{position:absolute;top:4px;left:calc(var(--nw,220px) + 18px);height:var(--hh,44px);z-index:4}
+
+/* ---- toolbar extras ---- */
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px}
+.sum b{font-weight:600}
+.sum .k{display:inline-flex;align-items:center;gap:6px;color:var(--muted-foreground)}
+.sum .k b{color:var(--foreground)}
+.sum i{display:inline-block;width:8px;height:8px;border-radius:2px}
+.sugg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.sugg .w{display:inline-flex;align-items:center;gap:6px;color:var(--success-on-wash);font-weight:600}
+.sugg .w i{display:inline-block;width:14px;height:10px;border:1.5px dashed var(--success);border-radius:2px}
+
+/* legend swatches */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--muted-foreground)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .bk{position:static;display:inline-block;width:22px;height:12px;padding:0}
+
+/* empty state */
+.emp{display:grid;justify-items:center;gap:4px;padding:28px 16px 26px;text-align:center}
+.emp b{font-size:13.5px}
+.emp span{font-size:12.5px;color:var(--muted-foreground)}
+
+/* ======================= NEW: THE COMPACT PRESENTATION ====================== */
+.cp{padding:8px 12px 12px}
+.cp .ax{position:relative;height:30px;margin:0 0 2px}
+.cp .ax .hl{top:2px;padding-left:0;transform:translateX(-50%)}
+.cp .ax .hl.f{transform:none}
+.cp .ax .hl.l{transform:translateX(-100%)}
+.cp .ax .band{bottom:0;height:16px;font-size:10.5px}
+.cp .pr{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;min-width:0}
+.cp .pr b{font-weight:600;white-space:nowrap}
+.cp .pr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-foreground)}
+.cp .bar2{position:relative;height:22px;margin-top:5px;border-radius:5px;background:var(--card);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}
+.cp .bar2 .ln{position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(var(--ph) - 1px),var(--border) calc(var(--ph) - 1px) var(--ph))}
+.cp .bar2 .bk{top:3px;bottom:3px;padding:0;border-radius:3px}
+.cp .bar2 .np{inset:0;border-radius:0;font-size:11px;padding:0 8px}
+.cp .stk{position:relative}
+.cp .bar2 .mk{position:absolute;inset:0;z-index:2}
+.cp .bar2 .sg{border-radius:3px}
+.cp .bar2 .nw::before{display:none}
+/* the draft's own controls under the box on a phone */
+.dc{display:grid;gap:8px;margin-top:10px;padding:10px 12px;border-radius:calc(var(--radius) + 4px);background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.dc .r{display:flex;align-items:center;gap:6px}
+.dc .r .t{flex:1;min-width:0;text-align:center;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.dc .r .t small{display:block;font-size:11.5px;font-weight:500;color:var(--muted-foreground)}
+.dc .r .lb{flex:1;font-size:12.5px;color:var(--muted-foreground)}
+.dc .r .lb b{color:var(--foreground);font-weight:600}
+.btn-o.ico{width:28px;padding:0;justify-content:center}
+.btn-o .ic{width:14px;height:14px}
+/* B, transposed: people across, hours down */
+.tp{display:grid;grid-template-columns:40px repeat(5,minmax(0,1fr));font-size:11px}
+.tp .h{display:grid;justify-items:center;gap:3px;padding:6px 0 6px;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted-foreground);min-width:0}
+.tp .h span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp .hrs{position:relative;border-right:1px solid var(--border)}
+.tp .hrs span{position:absolute;right:4px;font-size:10px;color:var(--muted-foreground);transform:translateY(-6px)}
+.tp .col{position:relative;border-right:1px solid var(--border);background:repeating-linear-gradient(to bottom,transparent 0 31px,var(--border) 31px 32px)}
+.tp .col .bk{left:3px;right:3px;top:auto;bottom:auto;padding:0;border-radius:3px}
+.tp .col .np{inset:0;border-radius:0;writing-mode:vertical-rl;justify-content:center;padding:6px 0;font-size:10.5px}
+.tp .ovt{position:absolute;left:40px;right:0;pointer-events:none}
+.tp .ovt .de{position:absolute;left:0;right:0;top:auto;bottom:auto;width:auto;height:2px;margin:0 0 0 0}
+
+/* ---- the touch control size: control-size.css would name the new slots ---- */
+.touch .btn-o{height:48px;padding:0 16px;font-size:15px}
+.touch .btn-o.ico{width:48px;padding:0}
+.touch .btn-o .ic{width:18px;height:18px}
+.touch .btn-g{width:48px;height:48px}
+.touch .tbar h3{font-size:17px}
+.touch .th{--tz:28px}
+.touch .scr{--hh:52px}
+.touch .mtg .band{bottom:8px}
+.touch .mtg .th{bottom:4px}
+.touch .cp .pr{font-size:15px}
+.touch .cp .bar2{height:28px}
+.touch .dc .r .t{font-size:15px}
+.touch .dc .r .lb{font-size:14px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chl" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — the availability grid</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: blocks in the tone's dot fill at full strength, busy in the neutral tone, the range's wash in the head band only with two gapped edges across the rows, tentative as a dashed edge over a hatch, the handles "Meeting time" and "Meeting length", the calendar's now line as it ships, one bar per row on a phone, and the range emitted per press and once when a drag ends. The decisions below state each outcome. A new family, <code>AvailabilityGrid</code>, in the date-and-time group of both packages: one row per person or resource, with a name, a secondary line and an avatar; columns for the hours of one or more days in a time zone the caller gives; each row's busy time drawn as blocks in it; and a proposed meeting drawn as a range across every row, which the user moves and resizes by pointer and by keyboard, snapped to an interval, and which the family hands back as a new range.</p>
+<p class="lede">It is for one question: when can these people, and these places, meet? The caller supplies everything the grid draws: the busy blocks (tentative ones drawn lighter), out-of-office time and working hours where it has them, a row the viewer may not see in detail ("no permission" in place of blocks), and, optionally, a suggestion it computed itself, such as the next time everyone is free. The grid computes nothing about calendars; it draws, counts who is free in the proposed range, and moves the range.</p>
+<p class="lede">It reuses what is shipped: the calendar view's box, toolbar, hour lines, now line and tone fills; the presence family's avatar and its badge; the record avatar's square face for a resource; the slider's thumb for the range's two handles. The drag behaviour is meant to be the one <code>CalendarView</code>'s editing will use (issue #118), which this page does not settle. Names come from the bicycle workshop: its mechanics, its paint booth and its truing stand, on Thursday 10 December 2026; the time now is 10:40.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The contrast figures in A7 were computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground.</p>
+<p class="toc"><a class="lk" href="#a1">A1 The grid</a><a class="lk" href="#a2">A2 Blocks and rows</a><a class="lk" href="#a3">A3 The range and its handles</a><a class="lk" href="#a4">A4 Several days, scrolled</a><a class="lk" href="#a5">A5 On a phone</a><a class="lk" href="#a6">A6 Keyboard and screen reader</a><a class="lk" href="#a7">A7 Contrast</a><a class="lk" href="#a8">A8 API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#not">Not part of this</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= A1. THE GRID ======================= -->
+<section class="sec" id="a1">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A1</p>
+    <h2>A1 — The grid, as approved <span class="prop">approved</span></h2>
+    <p>One day, 07:00 to 19:00, five rows: three mechanics, one whose calendar the viewer may not see, and the paint booth. The proposed meeting is 15:00 to 16:00; the caller's suggestion, 13:00 to 14:00, is the next hour everyone shown is free.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div data-grid='{"id":"main"}'></div>
+    <div class="legend" style="margin-top:12px" data-new>
+      <span><i class="bk k-busy"></i>Busy</span>
+      <span><i class="bk k-tent"></i>Tentative</span>
+      <span><i class="bk k-ooo"></i>Out of office</span>
+      <span><i class="bk" style="background:var(--muted);box-shadow:inset 0 0 0 1px var(--border)"></i>Outside working hours</span>
+      <span><i class="bk" style="background:none;border:1.5px dashed var(--success)"></i>Suggested</span>
+      <span><i class="bk" style="background:none;border-left:2px solid var(--primary);border-right:2px solid var(--primary);border-radius:0"></i>Proposed meeting</span>
+    </div>
+    <p class="lab" style="max-width:110ch">The legend is the caller's to draw (a usage example shows it), not a part of the family: the blocks' names say their kind, and the words are the family's labels.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The toolbar</b> is the calendar view's: Today, Previous day, Next day, the day as the title, and the zone the times are in ("Times in Central European Time"). Under it, the summary of the proposed range ("15:00–16:00 · 2 free · 1 busy · 1 tentative · 1 not shown") and, when the caller gives one, the suggestion with a <b>Use this time</b> button that moves the range there.</li>
+    <li><b>The box</b> is <code>CALENDAR_BOX</code>. Inside it the name column is 220px and sticky; the timeline scrolls sideways under it, with 18px at each end so a handle at the first or last hour keeps its ring at the touch size. Each hour is a 56px column with the calendar's hour line, and its label in the head.</li>
+    <li><b>A row</b> is 48px: the avatar at 28px with its presence badge (a person) or the record avatar's square face (a resource), the name in <code>--foreground</code> and the secondary line in <code>--muted-foreground</code>. Time outside a row's working hours is <code>--muted</code>, under everything else.</li>
+    <li><b>The proposed range</b> is two 2px <code>--primary</code> edges across every row, each with a 1px <code>--card</code> gap either side, and a band in the head with the range's times and the two handles. The edges are drawn over the blocks; the gap is what keeps them readable where they cross one (A3). The band and the handles are a group of their own beside the table, laid over its head row, so a screen reader does not read them as the time column's header.</li>
+    <li><b>The now line</b> is <code>CALENDAR_NOW</code> on its side, with the same gap, in today's column only; its dot sits at the top of the rows.</li>
+    <li><b>The suggestion</b> is a 1.5px dashed <code>--success</code> outline across every row, and a "Everyone free" band in the head.</li>
+  </ul>
+</section>
+
+<!-- ======================= A2. BLOCKS AND ROWS ======================= -->
+<section class="sec" id="a2">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A2</p>
+    <h2>A2 — Blocks, and every state a row can be in <span class="prop">approved</span></h2>
+    <p>A block is the busy time itself. It carries no text unless it is wide enough for its title (64px), so the fill, not a 10% wash, has to carry it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">Question 1 A (chosen): a block is its tone's dot fill, at full strength</p>
+    <div data-grid='{"id":"kinds"}'></div>
+    <p class="lab" style="max-width:110ch">Busy, with the caller's title when it has one and the word "Busy" when it does not; tentative (a dashed edge at full strength over a light hatch); out of office (<code>--warning</code> with away's clock glyph); and the four state tones a caller may give a block instead of the default. The pointer rests on the first block, so its tooltip shows the title and the time.</p>
+
+    <p class="colh" style="margin-top:22px">Question 1 B, not chosen: the calendar view's block look (a wash, the tone's ink, the 3px start edge)</p>
+    <div class="blkB" data-grid='{"id":"kindsB"}'></div>
+    <p class="lab" style="max-width:110ch">Readable where there is room for a title, but a 30-minute block is 28px wide and its 3px edge is then the only cue, against a wash that reads 1.09 to 1.18 against the card. Under question 3 B the wash would also mix with the range's own.</p>
+
+    <p class="colh" style="margin-top:22px">Rows that show no blocks</p>
+    <div data-grid='{"id":"states"}'></div>
+    <p class="lab" style="max-width:110ch">No permission: a 40% <code>--muted</code> band with the lock and the words, and no presence badge (the presence family's <code>hidden</code>). Loading: the skeleton's <code>--muted</code> bars. Error: the destructive line and "Try again", which calls <code>retry</code> with the row's id. A row in any of these counts as "not shown" in the summary.</p>
+
+    <div class="cols" style="margin-top:22px">
+      <div class="vr"><p class="colh" style="margin:0">No rows at all</p>
+        <div class="box" style="width:420px;max-width:100%"><div class="emp" data-new><b>No one added yet</b><span>Add people or resources to see when they are free.</span></div></div>
+        <p class="lab">The empty state, restated small; its title and text are labels, and a slot replaces them.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Busy</b> (question 1 A, question 2 A): the neutral tone's dot fill, <code>bg-muted-foreground</code>, with a title in <code>--card</code> (4.73 at worst). A caller may give a block a state tone or a consumer pair, as the calendar view's events take one; the fill is then the tone's dot class and the ink its gated foreground.</li>
+    <li><b>Tentative</b> (question 4 A): "lighter" alone is not a cue (a 10% wash reads 1.15 against the card, a 35% hatch 1.57), so the block is a 1.5px dashed edge in the tone's role at full strength (4.73) over a 35% hatch, its title in <code>--foreground</code>, and "tentative" in its name.</li>
+    <li><b>Out of office</b>: <code>--warning</code>, the presence family's away tone, with the clock glyph at every width and "Out of office" where it fits. The glyph is the second cue beside the colour; the word the third.</li>
+    <li><b>Working hours</b>: time outside them is <code>--muted</code>, under the blocks. It is decoration (1.09 to 1.18 against the card, the skeleton's recorded figure); the hours are said in the row's cell.</li>
+    <li><b>A row</b> takes <code>access</code>: <code>'shown'</code> (the default), <code>'no-permission'</code>, <code>'loading'</code> or <code>'error'</code>. The last three draw no blocks and no working hours.</li>
+  </ul>
+</section>
+
+<!-- ======================= A3. THE RANGE ======================= -->
+<section class="sec" id="a3">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A3</p>
+    <h2>A3 — The proposed range and its two handles <span class="prop">approved</span></h2>
+    <p>The handles are the slider's thumbs, 16px (28px at the touch size), in the head band at the range's two edges. Under question 5 A each handle means one thing for every input: the start handle is the meeting's <b>time</b> (a drag or an arrow moves the whole range and keeps its length), the end handle its <b>length</b> (a drag or an arrow moves the end). The pointer also moves the range by its band, and places it with a press on free time. Every move snaps to <code>snap</code> minutes (15 by default).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">The handle in every state, on the head band</p>
+    <div class="box" style="max-width:720px" data-new><div data-thumbs></div></div>
+    <p class="lab" style="max-width:110ch">Rest; hover (the thumb's 15% wash); dragging (20%); focus-visible (the recipe's outset ring and its gap: the head row leaves 4px above and below a 16px thumb); invalid (the caller says the range cannot be booked: <code>SLIDER_THUMB_INVALID</code>'s full-strength edge and halo); disabled (<code>opacity-50</code>, out of the tab order, no pointer).</p>
+
+    <div class="cols" style="margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))">
+      <div class="vr"><p class="colh" style="margin:0">Question 3 A (chosen): edges with a card gap, the wash in the head only</p>
+        <div data-grid='{"id":"gapA"}'></div>
+        <p class="lab">The edge crosses Jonas's busy block and Mara's tentative one and still reads against the card, 5.79 at worst. The time handle has keyboard focus.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">The same edges without the gap, for comparison</p>
+        <div data-grid='{"id":"nogap"}'></div>
+        <p class="lab">Where the edge crosses a busy block it reads 1.01 in noix dark and 1.11 in graphite dark: it vanishes inside the block. Not chosen.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Question 3 B, not chosen: the range's 10% wash across every row as well</p>
+        <div data-grid='{"id":"washB"}'></div>
+        <p class="lab">Easier to see as a window, but <code>--muted-foreground</code> on the wash reads 4.00 (kingfisher light), so every ink drawn on it would turn <code>--foreground</code>; and an inset ring on it would read 2.85 (noix light). The blocks and the no-permission band are opaque and sit over it.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Read-only: no <code>draft</code> given</p>
+        <div data-grid='{"id":"readonly"}'></div>
+        <p class="lab">No range, no handles, no summary; the grid is a picture of free and busy time with two tab stops fewer. The suggestion stays, without its button.</p>
+      </div>
+    </div>
+    <div class="cols touch" style="margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))">
+      <div class="vr"><p class="colh" style="margin:0">Touch control size: the range at the first hour, the time handle focused</p>
+        <div data-grid='{"id":"touchStart"}'></div>
+        <p class="lab">The 28px thumb and its 4px ring at 07:00: the 18px end padding holds them clear of the sticky names (the worst case at both ends).</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Touch control size: the range at the last hour, scrolled to the end, the length handle focused</p>
+        <div data-grid='{"id":"touchEnd"}'></div>
+        <p class="lab">The same room at 19:00, against the scroller's end. The head row grows to 52px at this size so the thumb and its ring stay inside it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Two handles, two sliders</b> (question 5 A): "Meeting time" moves the whole range and keeps its length, by drag and by key alike; "Meeting length" moves the end, never under one <code>snap</code>. Each is <code>role="slider"</code> with words as <code>aria-valuetext</code>. A pointer may also drag either edge line in the rows to move that edge alone; the keyboard reaches the same range by moving the time and then the length.</li>
+    <li><b>Drawn over the blocks, never under them</b>: the edges and the now line carry a 1px <code>--card</code> gap either side, so their figure is always the one against the card. The head band carries the 10% wash and the times in <code>--primary-on-wash</code> (5.03 at worst).</li>
+    <li><b>When it emits</b> (question 8 A): <code>update:draft</code> once per key press and once when a pointer drag ends, never during a drag; Escape during a drag puts the range back and emits nothing (core's <code>carryEscapeGuard</code>, as a carried item does).</li>
+    <li><b>Scrolling</b>: a drag that reaches the scroller's edge scrolls it. The scroller carries <code>scroll-padding-inline: calc(220px + 18px) 18px</code>, so a handle that takes focus out of view comes to rest clear of the sticky names with its ring whole.</li>
+  </ul>
+</section>
+
+<!-- ======================= A4. SEVERAL DAYS ======================= -->
+<section class="sec" id="a4">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A4</p>
+    <h2>A4 — Several days, scrolled sideways <span class="prop">approved</span></h2>
+    <p><code>days="2"</code> from Thursday, at 40px an hour, in a 720px box scrolled past Thursday morning. The names stay; the timeline passes under them. Each day starts with its name in the head, and a day's first hour line is the stronger <code>--border</code> rule the calendar draws between days.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div style="max-width:720px" data-grid='{"id":"twodays"}'></div>
+    <p class="lab" style="max-width:110ch">A range may run from one day into the next only when the shown hours meet at midnight; otherwise it stays inside one day and the handles stop at that day's last hour.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A5. PHONE ======================= -->
+<section class="sec" id="a5">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A5</p>
+    <h2>A5 — The compact presentation on a phone <span class="prop">approved</span></h2>
+    <p>Below <code>compactBelow</code> (narrower than 640px), as the calendar view's phone presentation decides. A 15-minute step is 8px at this width, too fine to drag, so the range is moved with buttons under the box; the bars still show it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Question 7 A (chosen): one bar per row, the working day fitted</p>
+        <div class="ph"><p class="ruler"><span>0</span><span>375px</span></p><div data-phone='{}'></div></div>
+        <p class="lab">The shown hours (here 08:00 to 18:00, the caller's <code>compactHours</code>) fit the width without scrolling, 31px an hour. Each row is its name over a 22px bar.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Question 7 A at the touch control size</p>
+        <div class="ph touch"><p class="ruler"><span>0</span><span>375px</span></p><div data-phone='{}'></div></div>
+        <p class="lab">48px buttons, a 28px bar. The handles are not drawn on a phone: the buttons are the controls.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">Question 7 B, not chosen: people across, hours down</p>
+        <div class="ph"><p class="ruler"><span>0</span><span>375px</span></p><div data-tp></div></div>
+        <p class="lab">The calendar's week turned to people: five columns fit at 375px, a sixth scrolls, and a name is cut to its first letters under the face.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The rows</b>: the 22px avatar, the name and the secondary line on one line, the bar under them. The bar is the row's timeline at 31px an hour, with the same blocks, without titles; a no-permission row prints its words in the bar.</li>
+    <li><b>The range</b> is the same two gapped edges across the bars and a band in the axis. Under the box, its controls: Earlier, the range, Later (one <code>snap</code> each); and the length, written <code>h:mm</code> by core's <code>formatDuration</code>, with Shorter and Longer. Each press emits <code>update:draft</code>. A press on a bar places the range there.</li>
+    <li><b>The suggestion</b> is the toolbar's line and its <b>Use this time</b> button, as at full width.</li>
+  </ul>
+</section>
+
+<!-- ======================= A6. KEYBOARD ======================= -->
+<section class="sec" id="a6">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A6</p>
+    <h2>A6 — Keyboard and screen reader <span class="prop">approved</span></h2>
+    <p>The grid is read as a table and driven by two sliders. Rows and blocks are not tab stops: everything a block says is in its row's cell.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key or role</th><th>What happens or is read</th></tr></thead>
+    <tbody>
+      <tr><td>Tab order</td><td>Tab</td><td>Today, Previous day, Next day, Use this time (with a suggestion), Meeting time, Meeting length, each error row's "Try again", then out of the grid. On a phone: the toolbar, Use this time, then Earlier, Later, Shorter, Longer.</td></tr>
+      <tr><td>Meeting time</td><td>ArrowLeft, ArrowRight</td><td>Move the whole range one <code>snap</code> earlier or later in the reading direction, keeping its length. At the first or last time the shown hours allow, nothing moves (the listbox rule, "Keyboard ends").</td></tr>
+      <tr><td>Meeting time</td><td>PageUp, PageDown; Home, End</td><td>An hour earlier or later; the first or the last start the shown hours allow.</td></tr>
+      <tr><td>Meeting length</td><td>ArrowLeft, ArrowRight</td><td>One <code>snap</code> shorter or longer; never under one <code>snap</code>, never past the shown hours.</td></tr>
+      <tr><td>Meeting length</td><td>PageUp, PageDown; Home, End</td><td>An hour shorter or longer; the shortest length or the longest the shown hours allow.</td></tr>
+      <tr><td>Either handle</td><td>ArrowUp, ArrowDown</td><td>As ArrowLeft and ArrowRight, as the slider takes them.</td></tr>
+      <tr><td>Either handle</td><td>an arrow, Home or End with Alt, Ctrl or Meta</td><td>Left to the browser.</td></tr>
+      <tr><td>During a pointer drag</td><td>Escape</td><td>The range goes back to where it was; nothing is emitted. A dialog round the grid stays open (<code>carryEscapeGuard</code>).</td></tr>
+      <tr><td>Use this time</td><td>Enter, Space</td><td>The range takes the suggestion's start and end; <code>update:draft</code>. Focus moves to Meeting time.</td></tr>
+      <tr><td>Grid</td><td>role and name</td><td><code>role="table"</code>, named by its caption (visually hidden): "Free and busy time, Thursday 10 December 2026, times in Central European Time". Its two column headers are "People and resources" and "Free and busy time"; the hour labels and the bands in the head are <code>aria-hidden</code>, so they are not read with every cell.</td></tr>
+      <tr><td>Row</td><td>role and name</td><td><code>role="row"</code>; its <code>rowheader</code> is the name, the secondary line and the presence word ("Jonas Weber, Mechanic, frames, in a meeting"); a resource says no presence.</td></tr>
+      <tr><td>Row's cell</td><td>text</td><td>A visually hidden list in time order: "Busy 09:00 to 10:30. Busy 15:00 to 15:30, Brake bleed #1045. Working hours 09:00 to 17:00." With a range, the cell ends with "Busy during the proposed meeting", "Tentative during the proposed meeting" (only tentative blocks overlap it) or "Free during the proposed meeting". No permission: "No permission to see this calendar".</td></tr>
+      <tr><td>Proposed meeting</td><td>role and name</td><td><code>role="group"</code> named "Proposed meeting", after the table in the reading order and laid over its head row; it holds the two sliders.</td></tr>
+      <tr><td>Meeting time</td><td>role and name</td><td><code>role="slider"</code> named "Meeting time", <code>aria-valuetext</code> "15:00 to 16:00, Thursday 10 December"; <code>aria-valuemin</code> and <code>aria-valuemax</code> in minutes of the shown range.</td></tr>
+      <tr><td>Meeting length</td><td>role and name</td><td><code>role="slider"</code> named "Meeting length", <code>aria-valuetext</code> "Length 1:00, until 16:00": the length written by core's <code>formatDuration</code> (<code>h:mm</code>, the same in every language), so no label needs a plural.</td></tr>
+      <tr><td>Announcements</td><td>polite status line</td><td>A visually hidden line (<code>CALENDAR_STATUS</code>'s pattern) says the summary once the range rests for 500ms: "15:00 to 16:00: 2 free, 1 busy, 1 tentative, 1 not shown", and the day's title when the day changes. The printed summary carries no live role, so nothing is said twice.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= A7. CONTRAST ======================= -->
+<section class="sec" id="a7">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A7</p>
+    <h2>A7 — Contrast, every pairing the grid draws</h2>
+    <p>Computed for this page with <code>contrast.ts</code> through <code>readings.ts</code>'s <code>pairRatio</code> (text) and <code>indicatorRatio</code> (marks), the gate's own two paths; a wash is the gate's sRGB composite, which is what a <code>bg-x/10</code> utility is measured as. House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark (both dark preludes read the same here). Text is held to 4.5:1, a mark to 3:1.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Figures (house order)</th><th>Worst</th><th>Contract</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on <code>--card</code></td><td>name, a tentative block's title, a day's name</td><td>19.79 17.17 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>secondary line, hour labels, column head</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--foreground</code> on <code>--background</code></td><td>toolbar title, summary</td><td>19.79 18.96 17.80 15.29 17.39 15.95</td><td>15.29</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--background</code></td><td>the zone, the summary's words</td><td>4.73 7.63 5.60 7.80 5.54 8.32</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--card</code> on <code>--muted-foreground</code></td><td>a busy block's title, or "Busy"</td><td>4.74 6.93 5.60 7.20 5.54 7.61</td><td>4.74</td><td><b>new pair</b> (the card ink on the secondary ink)</td></tr>
+      <tr><td><code>--foreground</code> on 35% <code>--muted-foreground</code> over <code>--card</code></td><td>a tentative block's title, on its darker stripe</td><td>12.58 8.90 10.89 6.95 10.62 7.09</td><td>6.95</td><td><b>new pair</b></td></tr>
+      <tr><td><code>--foreground</code> on 35% <code>--muted-foreground</code> over <code>--muted</code></td><td>the same, outside working hours (the hatch is translucent)</td><td>11.83 7.60 10.14 6.15 9.92 6.21</td><td>6.15</td><td><b>new pair</b></td></tr>
+      <tr><td><code>--warning-foreground</code> on <code>--warning</code></td><td>out of office: the word and the clock glyph</td><td>5.02 9.95 5.02 9.95 5.02 9.95</td><td>5.02</td><td>existing pair</td></tr>
+      <tr><td>a tone's foreground on its tone</td><td>a caller-toned block's title</td><td>info 9.34 9.63 9.65 6.23 5.79 6.05 · success 5.48 7.71 5.48 7.71 5.48 7.71 · danger (<code>--background</code> on <code>--destructive</code>) 4.90 6.89 6.57 6.32 5.69 7.50</td><td>4.90</td><td>existing pairs</td></tr>
+      <tr><td><code>--primary-on-wash</code> on 10% <code>--primary</code> over <code>--card</code></td><td>the range's times in the head band</td><td>7.89 9.80 8.21 5.50 5.03 6.36</td><td>5.03</td><td>existing pair</td></tr>
+      <tr><td><code>--success-on-wash</code> on 10% <code>--success</code> over <code>--card</code></td><td>"Everyone free" in the head band</td><td>6.70 9.84 6.70 9.09 6.70 9.33</td><td>6.70</td><td>existing pair</td></tr>
+      <tr><td><code>--success-on-wash</code> on <code>--background</code></td><td>the suggestion line in the toolbar</td><td>7.68 12.99 7.68 11.90 7.68 12.31</td><td>7.68</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on 40% <code>--muted</code> over <code>--card</code></td><td>"No permission to see this calendar", its lock</td><td>4.57 6.50 5.41 6.80 5.34 7.21</td><td>4.57</td><td>existing pair (the timer chip's)</td></tr>
+      <tr><td><code>--destructive</code> on <code>--card</code></td><td>the error line</td><td>4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing pair</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--card</code></td><td>"Try again"</td><td>9.34 12.12 9.65 6.46 5.79 7.51</td><td>5.79</td><td>existing pair</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>a block's tooltip</td><td>19.80 18.96 17.80 15.29 17.39 15.95</td><td>15.29</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on 10% <code>--primary</code> over <code>--card</code></td><td>secondary ink on the range's wash, question 3 B only</td><td>4.00 5.59 4.76 6.13 4.81 6.44</td><td class="u">4.00, under 4.5</td><td>not drawn: under B every ink there turns <code>--foreground</code> (12.02 at worst)</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--card</code></td><td>a busy block's fill; a tentative block's dashed edge</td><td>4.74 6.93 5.60 7.20 5.54 7.61</td><td>4.74</td><td>existing indicator</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code></td><td>the same, outside working hours</td><td>4.35 5.85 5.13 6.21 5.09 6.56</td><td>4.35</td><td>existing indicator</td></tr>
+      <tr><td>35% <code>--muted-foreground</code> over <code>--card</code> against <code>--card</code></td><td>a tentative block's stripes</td><td>1.57 1.93 1.63 2.03 1.64 2.06</td><td class="u">1.57, under 3</td><td><b>new, recorded</b>: texture; the dashed edge carries the block</td></tr>
+      <tr><td><code>--warning</code> against <code>--card</code></td><td>out of office</td><td>5.02 9.61 5.02 8.98 5.02 9.21</td><td>5.02</td><td>existing indicator</td></tr>
+      <tr><td><code>--warning</code> against <code>--muted</code></td><td>out of office outside working hours</td><td>4.60 8.11 4.60 7.75 4.61 7.94</td><td>4.60</td><td>existing indicator</td></tr>
+      <tr><td><code>--info</code>, <code>--success</code>, <code>--destructive</code> against <code>--card</code></td><td>a caller-toned block</td><td>info 9.34 12.11 9.65 6.46 5.79 7.51 · success 5.48 9.32 5.48 8.71 5.48 8.93 · danger 4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing indicators</td></tr>
+      <tr><td><code>--primary</code> against <code>--card</code></td><td>the range's edges and the now line, read across their 1px card gap; a handle against the head</td><td>9.34 12.11 9.65 6.46 5.79 7.51</td><td>5.79</td><td>existing indicator; the grid is a new site</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted-foreground</code></td><td>an edge crossing a busy block <b>without</b> the gap</td><td>1.97 1.75 1.72 1.11 1.05 1.01</td><td class="u">1.01, under 3</td><td>not drawn: the gap is why</td></tr>
+      <tr><td><code>--primary</code> against <code>--info</code>, <code>--destructive</code>, <code>--warning</code></td><td>the same edge without the gap, across a caller-toned or out-of-office block</td><td>info 1.00 in all six · danger 1.90 1.94 1.47 1.11 1.02 1.09 · warning 1.86 1.26 1.92 1.39 1.15 1.23</td><td class="u">1.00, under 3</td><td>not drawn: the gap again; and the reason busy is not info (question 2)</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the now line and an edge outside working hours, where no block is under them</td><td>8.56 10.22 8.84 5.58 5.32 6.47</td><td>5.32</td><td>existing indicator</td></tr>
+      <tr><td><code>--primary</code> against <code>--background</code></td><td>a handle's 2px edge against its own face</td><td>9.34 13.38 9.65 7.00 5.79 8.21</td><td>5.79</td><td>existing indicator (the slider's)</td></tr>
+      <tr><td><code>--success</code> against <code>--card</code></td><td>the suggestion's dashed outline</td><td>5.48 9.32 5.48 8.71 5.48 8.93</td><td>5.48</td><td>existing indicator</td></tr>
+      <tr><td><code>--success</code> against <code>--muted</code></td><td>the same outline outside working hours</td><td>5.03 7.86 5.02 7.52 5.03 7.70</td><td>5.02</td><td>existing indicator</td></tr>
+      <tr><td>10% <code>--success</code> over <code>--card</code> against <code>--success</code></td><td>the outline's inner side at the head band (spelled the wash as the ink, as the calendar's ring entries are)</td><td>4.78 7.80 4.78 7.21 4.78 7.40</td><td>4.78</td><td><b>new indicator</b>, enforced at 3:1</td></tr>
+      <tr><td><code>--ring</code> against <code>--card</code></td><td>a handle's outset focus ring, past its gap</td><td>9.34 12.11 9.65 6.46 3.28 7.51</td><td>3.28</td><td>existing indicator</td></tr>
+      <tr><td>10% <code>--primary</code> over <code>--card</code> against <code>--ring</code></td><td>an inset ring on the range's wash</td><td>7.89 9.80 8.21 5.50 2.85 6.36</td><td class="u">2.85, under 3</td><td>not drawn: the handles take the outset ring (the drag-and-drop page's recorded 2.85 is this pairing)</td></tr>
+      <tr><td><code>--destructive</code> against <code>--background</code></td><td>an invalid handle's edge against its face</td><td>4.90 6.89 6.57 6.32 5.69 7.50</td><td>4.90</td><td>existing indicator (the slider's)</td></tr>
+      <tr><td><code>--border</code> against <code>--card</code></td><td>hour lines, row rules, the name column's edge</td><td>1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>existing, recorded: decoration; the labels carry the hours</td></tr>
+      <tr><td><code>--muted</code> against <code>--card</code></td><td>outside working hours; the skeleton</td><td>1.09 1.18 1.09 1.16 1.09 1.16</td><td class="u">1.09, under 3</td><td>existing, recorded (the skeleton's): decoration; the hours are in the row's cell</td></tr>
+      <tr><td>40% <code>--muted</code> over <code>--card</code> against <code>--card</code></td><td>the no-permission band</td><td>1.03 1.06 1.03 1.06 1.04 1.06</td><td class="u">1.03, under 3</td><td>decoration; the words carry it. No entry proposed</td></tr>
+      <tr><td>10% <code>--primary</code> over <code>--card</code> against <code>--card</code></td><td>the range's head band</td><td>1.18 1.24 1.18 1.17 1.15 1.18</td><td class="u">1.15, under 3</td><td>decoration; the edges and handles carry the range. No entry proposed</td></tr>
+      <tr><td>presence badges</td><td>the avatar in the name column, on <code>--card</code></td><td>as the presence family's entries</td><td>—</td><td>existing indicators; the grid is a new site</td></tr>
+</tbody>
+  </table>
+  <p class="ns"><b>New contract entries</b> under the recommendations: three pairs (<code>--card</code> on <code>--muted-foreground</code>, a busy block's title; <code>--foreground</code> on the tentative hatch over the card and over <code>--muted</code>), one enforced indicator (the suggestion's outline on its head wash) and one recorded indicator (the hatch's stripes). <b>Under the floor and drawn</b>: the hour lines and row rules (recorded, as every rule), the off-hours ground and the no-permission band (decoration), and the tentative hatch (texture beside a full-strength edge). <b>Avoided on purpose</b>: the range's edge without its gap (1.01), secondary ink on the range's wash (4.00), and an inset ring on that wash (2.85). <b>Not measured</b>: a consumer's <code>{ wash, ink }</code> tone, which is the consumer's to measure, as for the badge; and the presence face's gradient, which is the presence family's.</p>
+</section>
+
+<!-- ======================= A8. API ======================= -->
+<section class="sec" id="a8">
+  <header>
+    <p class="n">Stage 13 · AvailabilityGrid · A8</p>
+    <h2>A8 — The API, in both packages <span class="prop">approved</span></h2>
+    <p>A sketch. React takes the same names under the fixed translation (<code>draft</code>, <code>onDraftChange</code>, <code>defaultDraft</code>; a slot is a render prop).</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>rows</code></td><td><code>rows</code></td><td><code>AvailabilityRow[]</code></td><td><code>{ id, name, secondary?, kind?: 'person' | 'resource', src?, initials?, presence?, access?: 'shown' | 'no-permission' | 'loading' | 'error', blocks?: AvailabilityBlock[], workingHours?: { start, end }[] }</code>. Times are ISO strings with an offset, or instants.</td></tr>
+      <tr><td>(block)</td><td>(block)</td><td><code>AvailabilityBlock</code></td><td><code>{ start, end, kind?: 'busy' | 'tentative' | 'out-of-office', title?, tone?: CalendarTone }</code>. <code>kind</code> is <code>'busy'</code> by default; <code>tone</code> is the calendar view's type.</td></tr>
+      <tr><td><code>v-model:date</code></td><td><code>date</code>, <code>onDateChange</code>, <code>defaultDate</code></td><td><code>string</code> ('YYYY-MM-DD'), today</td><td>The first day shown. The toolbar moves it a day at a time.</td></tr>
+      <tr><td><code>days</code></td><td><code>days</code></td><td><code>number</code>, <code>1</code> (1 to 7)</td><td>How many days the timeline shows.</td></tr>
+      <tr><td><code>hours</code></td><td><code>hours</code></td><td><code>[start, end]</code> in hours, <code>[7, 19]</code></td><td>The hours of each day the timeline shows. <code>compactHours</code> is the same for the phone, <code>[8, 18]</code>.</td></tr>
+      <tr><td><code>timeZone</code></td><td><code>timeZone</code></td><td>IANA name, the runtime's</td><td>The zone every time is drawn and read in; its name is printed in the toolbar.</td></tr>
+      <tr><td><code>v-model:draft</code></td><td><code>draft</code>, <code>onDraftChange</code>, <code>defaultDraft</code></td><td><code>{ start, end } | null</code>, <code>null</code></td><td>The proposed range. <code>null</code> draws none (read-only). Emitted per key press, per button press, and when a drag ends (question 8).</td></tr>
+      <tr><td><code>snap</code></td><td><code>snap</code></td><td>minutes, <code>15</code></td><td>Every move and every length is a multiple of it.</td></tr>
+      <tr><td><code>suggestion</code></td><td><code>suggestion</code></td><td><code>{ start, end, label? } | null</code></td><td>The caller's computed suggestion. Drawn dashed with <b>Use this time</b>, which sets the draft and emits <code>suggestion-use</code> / <code>onSuggestionUse</code> as well.</td></tr>
+      <tr><td><code>now</code></td><td><code>now</code></td><td>instant, the clock</td><td>Where the now line is drawn; tests and stories pin it.</td></tr>
+      <tr><td><code>disabled</code>, <code>invalid</code></td><td><code>disabled</code>, <code>invalid</code></td><td><code>boolean</code></td><td>Disabled: the handles and buttons fade and take nothing. Invalid: the handles draw the slider's invalid edge, and <code>aria-invalid</code> is on both sliders.</td></tr>
+      <tr><td><code>layout</code>, <code>compactBelow</code></td><td><code>layout</code>, <code>compactBelow</code></td><td><code>'auto' | 'full' | 'compact'</code>, <code>'sm'</code></td><td>As the calendar view's phone presentation decides (its approved C4): a viewport media query, full on the first frame.</td></tr>
+      <tr><td><code>retry</code></td><td><code>onRetry</code></td><td><code>(id) =&gt; void</code></td><td>"Try again" on an error row.</td></tr>
+      <tr><td>slot <code>row</code></td><td><code>renderRow</code></td><td><code>{ row }</code></td><td>Replaces the name cell's two lines (not the avatar, not the row's name for a screen reader).</td></tr>
+      <tr><td>slot <code>empty</code></td><td><code>empty</code></td><td>—</td><td>Replaces the empty state.</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Slots</b>: <code>data-slot</code>s <code>availability-grid</code>, <code>-toolbar</code>, <code>-summary</code>, <code>-row</code> (with <code>data-access</code>), <code>-name</code>, <code>-timeline</code>, <code>-block</code> (with <code>data-kind</code>), <code>-off-hours</code>, <code>-draft</code> (the group), <code>-draft-time</code>, <code>-draft-length</code>, <code>-suggestion</code>, <code>-now</code>, <code>-controls</code> (compact). <code>control-size.css</code> names the handles through <code>--brix-slider-thumb</code> and the compact bar and buttons for the touch size.</li>
+    <li><b>Core</b>: the time axis (minutes from the shown start to a position, snapping) shared with <code>CalendarView</code>'s editing (#118), and <code>availabilitySummary(rows, draft)</code>, which counts free, busy, tentative and not shown and names who is busy. Both packages call it, so the counts and the status line agree.</li>
+    <li><b>Labels</b> (<code>AVAILABILITY_GRID_LABELS</code>): <code>availabilityGridCaption</code>, <code>…Zone</code> ("Times in {zone}"), <code>…Busy</code>, <code>…Tentative</code>, <code>…OutOfOffice</code>, <code>…WorkingHours</code>, <code>…NoPermission</code>, <code>…Loading</code>, <code>…Error</code>, <code>…Summary</code> ("{free} free, {busy} busy, {tentative} tentative, {hidden} not shown"), <code>…Draft</code> ("Proposed meeting"), <code>…Time</code> ("Meeting time"), <code>…Length</code> ("Meeting length"), <code>…LengthValue</code> ("Length {duration}", the duration written <code>h:mm</code> by core's <code>formatDuration</code>), <code>…Suggested</code> ("Everyone free"), <code>…UseSuggestion</code>, <code>…Earlier</code>, <code>…Later</code>, <code>…Shorter</code>, <code>…Longer</code>, <code>…BusyInDraft</code>, <code>…TentativeInDraft</code>, <code>…FreeInDraft</code>, <code>…EmptyTitle</code>, <code>…EmptyText</code>. "Today", "Previous day", "Next day" and "Try again" are named from <code>labels/common.ts</code> or the calendar view's keys where they exist. A count label is worded the same for every number.</li>
+    <li><b>Where it ships</b>: in the barrel if it takes its time maths from core only, as recommended; it imports no date library. If it takes the calendar's week-start rule from <code>date-picker/CalendarPanel.vue</code>, it is a door like <code>calendar-view</code>.</li>
+    <li><b>Focus</b>: the handles and buttons take the outset recipe, so the family adds no inset kind. The scroller is <code>overflow-x-auto</code> with <code>py-1</code> inside the box and 18px at each end of the timeline (a 28px touch thumb's radius and its 4px ring), which makes it a sixth family that pays the room, and more than 4px of it. Its <code>scroll-padding-inline</code> keeps a focused handle clear of the sticky names.</li>
+    <li><b>The status line</b> is visually hidden and polite, <code>CALENDAR_STATUS</code>'s pattern; the printed summary carries no live role.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>A block's look.</b> <i>Decided:</i> A, the tone's dot fill at full strength (<code>stateToneDotClasses</code>), its title in the tone's foreground where it fits. A block is often too narrow for text, so the fill carries it: 4.74 at worst against the card. <i>Not chosen:</i> B, the calendar view's block (a wash, the tone's ink, a 3px start edge), because in a 28px block the 3px edge would be the only cue and the wash reads 1.09 to 1.18.</li>
+    <li><b>Busy's default tone.</b> <i>Decided:</i> A, the neutral tone (<code>--muted-foreground</code>), so colour stays for what the user acts on (the range in <code>--primary</code>, the suggestion in <code>--success</code>). A caller may tone any block itself. <i>Not chosen:</i> B, info, which is <code>--primary</code> in every shipped theme, so the range would sit in a field of its own colour (1.00 against it without the gap); C, danger, presence's busy (1.02 without the gap, and a red grid on a normal day).</li>
+    <li><b>Where the range's wash goes.</b> <i>Decided:</i> A, in the head band only; across the rows the range is its two 2px edges, each with a 1px card gap, drawn over the blocks. The gap stays: without it an edge reads 1.01 across a busy block. <i>Not chosen:</i> B, the 10% wash across every row as well, because <code>--muted-foreground</code> on it reads 4.00 and every ink drawn on it would turn <code>--foreground</code>.</li>
+    <li><b>Tentative.</b> <i>Decided:</i> A, a 1.5px dashed edge in the tone's role at full strength over a 35% hatch, the title <code>--foreground</code>. <i>Not chosen:</i> B, the same fill at half strength, because it reads under 3:1 and would be colour alone.</li>
+    <li><b>What the two handles mean, for pointer and keyboard alike.</b> <i>Decided:</i> A, "Meeting time" and "Meeting length". Dragging the first or pressing an arrow on it moves the whole range and keeps its length; dragging the second or pressing an arrow on it moves the end; a pointer may also drag either edge line in the rows to move that edge alone. Moving the meeting is the common task, and it takes no modifier. <i>Not chosen:</i> B, the multi-thumb slider exactly ("Meeting start" and "Meeting end", Shift and an arrow to move the whole range), because the common task would need a key nobody can discover.</li>
+    <li><b>The now line beside the range.</b> <i>Decided:</i> A, the calendar's line as it ships, <code>--primary</code> with its dot, plus the card gap; the dot and the missing handles tell it from an edge. <i>Not chosen:</i> B, the now line in <code>--muted-foreground</code> in this family only, because one idea would get two looks across the date group.</li>
+    <li><b>On a phone.</b> <i>Decided:</i> A, one bar per row over the working day fitted to the width, the range moved with buttons under the box (15 minutes is 8px there); it scales to any number of rows. <i>Not chosen:</i> B, people across and hours down, the calendar's week turned, because five columns fit and names shrink to initials.</li>
+    <li><b>When the range is emitted.</b> <i>Decided:</i> A, per key press and button press, and once when a drag ends; nothing during a drag, and Escape cancels it. <i>Not chosen:</i> B, continuously during a drag as well, because every move would be a write to whatever the caller keeps the range in (its address, a form).</li>
+  </ol>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li>Fetching or computing anything: the caller loads each row's blocks and computes the suggestion. The grid counts who is free in the range, nothing more.</li>
+    <li>Adding or removing people from inside the grid. A caller puts a recipient field or a search select above it.</li>
+    <li>Editing a block, opening an event, or a block as a tab stop. A block's tooltip is for the pointer; its words are in the row's cell for everyone else.</li>
+    <li>Settling the drag engine shared with <code>CalendarView</code>'s editing (#118). This page assumes the pointer moves, resizes and places, snapped, with Escape to cancel; how both families share the code is #118's.</li>
+    <li>Several ranges at once, a recurring range, or a range across a gap in the shown hours.</li>
+    <li>Rows grouped under headings (a team, a floor), and sorting rows.</li>
+    <li>A legend as a part: the caller draws one if it wants one.</li>
+    <li>Swiping between days on a phone.</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function hm(t){var h=Math.floor(t),m=Math.round((t-h)*60);return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+  var GL={
+    av:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>',
+    mtg:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fl" cx="12" cy="12" r="5"/></svg>',
+    away:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v6l4 3"/></svg>',
+    busy:'', unk:''
+  };
+  var WORD={av:'available',mtg:'in a meeting',away:'away',busy:'busy',unk:'unknown'};
+  function avatar(r,size){
+    var cls='av'+(size==='xs'?' s-xs':'')+(r.p?' hb':'');
+    var face='<span class="av-f'+(r.res?' sq':'')+'">'+r.ini+'</span>';
+    var b=r.p?'<span class="av-b p-'+r.p+'">'+(GL[r.p]||'')+'</span>':'';
+    return '<span class="'+cls+'" aria-hidden="true">'+face+b+'</span>';
+  }
+
+  // The workshop's Thursday. Times in hours.
+  var ROWS=[
+    {id:'mara',name:'Mara Linden',sec:'Mechanic, wheels',ini:'ML',p:'av',wh:[[8,17]],
+      blocks:[[8,9.5,'busy','Service #1051'],[11,12,'busy','Wheel build #1042'],[15,16,'tent','Fitting, Lena Hart']]},
+    {id:'jonas',name:'Jonas Weber',sec:'Mechanic, frames',ini:'JW',p:'mtg',wh:[[9,17]],
+      blocks:[[9,10.5,'busy',''],[15,15.5,'busy','Brake bleed #1045']]},
+    {id:'ida',name:'Ida Roth',sec:'Fitting',ini:'IR',p:'away',wh:[[9,18]],
+      blocks:[[7,13,'ooo','Out of office'],[14.25,14.75,'busy','']]},
+    {id:'ole',name:'Ole Brandt',sec:'Apprentice',ini:'OB',p:null,access:'np'},
+    {id:'booth',name:'Paint booth',sec:'Resource, booth 1',ini:'PB',res:true,wh:[[7,18]],
+      blocks:[[7.5,12.5,'busy','Frame respray #1038'],[16.5,18,'busy','Frame respray #1053']]}
+  ];
+  var CFG={
+    main:{rows:ROWS,from:7,to:19,P:56,draft:[15,16],sug:[13,14],now:10.667,summary:true,toolbar:true},
+    kinds:{rows:[
+      {name:'Mara Linden',sec:'Busy, titled and untitled',ini:'ML',p:'av',wh:[[7,19]],blocks:[[7.5,9.5,'busy','Service #1051'],[10,10.5,'busy',''],[11,13,'busy','Wheel build #1042'],[14,14.5,'busy','']]},
+      {name:'Jonas Weber',sec:'Tentative, out of office',ini:'JW',p:'mtg',wh:[[7,19]],blocks:[[7.5,9.5,'tent','Fitting, Lena Hart'],[10,10.5,'tent',''],[12,17,'ooo','Out of office']]},
+      {name:'Truing stand',sec:'Caller tones: info, success, warning, danger',ini:'TS',res:true,wh:[[7,19]],blocks:[[7.5,9.5,'busy','Wheel #1042','info'],[10,12,'busy','Wheel #1047','success'],[12.5,14.5,'busy','Wheel #1049','warning'],[15,17,'busy','Wheel #1050','danger']]}
+    ],from:7,to:19,P:56,tip:{row:0,at:7.5,text:'Service #1051 · 07:30–09:30'}},
+    kindsB:{rows:[
+      {name:'Mara Linden',sec:'Busy, titled and untitled',ini:'ML',p:'av',wh:[[7,19]],blocks:[[7.5,9.5,'busy','Service #1051'],[10,10.5,'busy',''],[11,13,'busy','Wheel build #1042'],[14,14.5,'busy','']]},
+      {name:'Jonas Weber',sec:'Out of office',ini:'JW',p:'mtg',wh:[[7,19]],blocks:[[12,17,'ooo','Out of office']]}
+    ],from:7,to:19,P:56},
+    states:{rows:[
+      {name:'Ole Brandt',sec:'Apprentice',ini:'OB',access:'np'},
+      {name:'Lena Hart',sec:'Fitting, part-time',ini:'LH',p:'unk',access:'load'},
+      {name:'Truing stand',sec:'Resource',ini:'TS',res:true,access:'err'}
+    ],from:7,to:19,P:56},
+    gapA:{rows:ROWS.slice(0,3),from:11,to:19,P:56,draft:[15,16],focStart:true},
+    nogap:{rows:ROWS.slice(0,3),from:11,to:19,P:56,draft:[15,16],nogap:true},
+    washB:{rows:[ROWS[0],ROWS[1],ROWS[3]],from:11,to:19,P:56,draft:[15,16],washRows:true},
+    readonly:{rows:ROWS.slice(0,3),from:11,to:19,P:56,sug:[13,14]},
+    touchStart:{rows:ROWS.slice(0,3),from:7,to:19,P:56,draft:[7,8],focStart:true},
+    touchEnd:{rows:ROWS.slice(0,3),from:7,to:19,P:56,draft:[18,19],focEnd:true,scroll:9999},
+    twodays:{rows:ROWS,from:7,to:19,P:40,days:2,draft:[15,16],sug:[13,14],now:10.667,scroll:250,
+      day2:{mara:[[8,10,'busy','Service #1055'],[13,14,'tent','']],jonas:[[9,12,'busy','']],ida:[[10,11,'busy','']],booth:[[8,15,'busy','Frame respray #1053']]}}
+  };
+
+  function blockHtml(b,x,w){
+    var k=b[2], tone=b[4]?' t-'+b[4]:'', title=b[3]||(k==='busy'?'Busy':k==='tent'?'Tentative':'');
+    var inner='';
+    if(k==='ooo')inner='<svg aria-hidden="true"><use href="#i-clock"/></svg>'+(w>=96?'<span>Out of office</span>':'');
+    else if(w>=64)inner='<span>'+title+'</span>';
+    return '<div class="bk k-'+k+tone+'" style="left:'+x+'px;width:'+w+'px" aria-hidden="true">'+inner+'</div>';
+  }
+  function srText(r,draft){
+    if(r.access==='np')return 'No permission to see this calendar.';
+    if(r.access==='load')return 'Loading free and busy time.';
+    if(r.access==='err')return 'Could not load free and busy time.';
+    var s=(r.blocks||[]).map(function(b){var k=b[2]==='busy'?'Busy':b[2]==='tent'?'Tentative':'Out of office';return k+' '+hm(b[0])+' to '+hm(b[1])+(b[3]&&b[2]!=='ooo'?', '+b[3]:'')+'.'}).join(' ');
+    if(r.wh)s+=' Working hours '+hm(r.wh[0][0])+' to '+hm(r.wh[0][1])+'.';
+    return s;
+  }
+  function grid(c){
+    var days=c.days||1, span=c.to-c.from, W=span*c.P*days, P=c.P;
+    var X=function(t,d){return ((d||0)*span+(t-c.from))*P};
+    var h='<div class="ag">';
+    if(c.toolbar||c.days){
+      h+='<div class="tbar"><button type="button" class="btn-o" tabindex="-1">Today</button>'+
+        '<button type="button" class="btn-g" aria-label="Previous day" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button>'+
+        '<button type="button" class="btn-g" aria-label="Next day" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button>'+
+        '<h3>'+(days>1?'10 – 11 December 2026':'Thursday 10 December 2026')+'</h3><span class="zone">Times in Central European Time</span></div>';
+    }
+    if(c.sug&&(c.toolbar||c.days)){
+      h+='<div class="sugg" data-new><span class="w"><i aria-hidden="true"></i>Next time everyone is free: '+hm(c.sug[0])+'–'+hm(c.sug[1])+'</span><button type="button" class="btn-o" tabindex="-1">Use this time</button></div>';
+    }
+    if(c.summary){
+      h+='<p class="sr" role="status">15:00 to 16:00: 2 free, 1 busy, 1 tentative, 1 not shown</p><div class="sum" data-new><b>15:00–16:00</b>'+
+        '<span class="k"><b>2</b> free</span><span class="k"><i style="background:var(--muted-foreground)"></i><b>1</b> busy</span>'+
+        '<span class="k"><i style="border:1.5px dashed var(--muted-foreground)"></i><b>1</b> tentative</span><span class="k"><b>1</b> not shown</span></div>';
+    }
+    h+='<div class="box"><div class="scr" style="--ph:'+P+'px'+(days>1?';--hh:56px':'')+'"><div class="tbl" role="table" aria-label="Free and busy time, Thursday 10 December 2026, times in Central European Time" data-new>';
+    // head
+    var head='';
+    for(var d=0;d<days;d++){
+      if(days>1)head+='<span class="dy" aria-hidden="true" style="left:'+(X(c.from,d)+18)+'px">'+(d?'Friday 11 December':'Thursday 10 December')+'</span>';
+      for(var t=c.from;t<c.to;t++){
+        head+='<span class="hl" aria-hidden="true" style="left:'+(X(t,d)+18)+'px">'+hm(t)+'</span>';
+      }
+      if(d>0)head+='<span style="position:absolute;top:0;bottom:0;left:'+(X(c.from,d)+18)+'px;width:1px;background:var(--border)"></span>';
+    }
+    if(c.sug){
+      var sx=X(c.sug[0]), sw=X(c.sug[1])-sx;
+      head+='<span class="band s" aria-hidden="true" style="left:'+(sx+18)+'px;width:'+sw+'px">Everyone free</span>';
+    }
+    var mtg='';
+    if(c.draft){
+      var dx=X(c.draft[0]), dw=X(c.draft[1])-dx, len=c.draft[1]-c.draft[0];
+      mtg+='<span class="band d" aria-hidden="true" style="left:'+dx+'px;width:'+dw+'px">'+hm(c.draft[0])+'–'+hm(c.draft[1])+'</span>';
+      mtg+='<span class="th'+(c.focStart?' foc':'')+'" role="slider" tabindex="-1" aria-label="Meeting time" aria-valuetext="'+hm(c.draft[0])+' to '+hm(c.draft[1])+', Thursday 10 December" style="left:'+dx+'px"></span>';
+      mtg+='<span class="th'+(c.focEnd?' foc':'')+'" role="slider" tabindex="-1" aria-label="Meeting length" aria-valuetext="Length '+hm(len).replace(/^0/,'')+', until '+hm(c.draft[1])+'" style="left:'+(dx+dw)+'px"></span>';
+    }
+    h+='<div class="rw" role="row"><div class="nc nh" role="columnheader">People and resources</div><div class="tl hd'+(days>1?' two':'')+'" role="columnheader" style="width:'+W+'px"><span class="sr">Free and busy time</span><span class="ln"></span>'+head+'</div></div>';
+    // rows
+    c.rows.forEach(function(r,i){
+      var tl='<span class="ln"></span>';
+      for(var d=0;d<days;d++){
+        var blocks=d===0?(r.blocks||[]):((c.day2&&c.day2[r.id])||[]);
+        if(r.access){
+          if(d>0)continue;
+          if(r.access==='np')tl+='<div class="np"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>No permission to see this calendar</div>';
+          if(r.access==='load')tl+='<div class="sk" style="left:'+(X(8)+18)+'px;width:'+(1.5*P)+'px"></div><div class="sk" style="left:'+(X(11)+18)+'px;width:'+(2*P)+'px"></div><div class="sk" style="left:'+(X(15)+18)+'px;width:'+(1*P)+'px"></div>';
+          if(r.access==='err')tl+='<div class="er">Could not load free and busy time. <a href="#a2" tabindex="-1">Try again</a></div>';
+          continue;
+        }
+        (r.wh||[]).forEach(function(w){
+          if(w[0]>c.from)tl+='<div class="off" style="left:'+(X(c.from,d)+18)+'px;width:'+(X(w[0],d)-X(c.from,d))+'px"></div>';
+          if(w[1]<c.to)tl+='<div class="off" style="left:'+(X(w[1],d)+18)+'px;width:'+(X(c.to,d)-X(w[1],d))+'px"></div>';
+        });
+        blocks.forEach(function(b){
+          var s=Math.max(b[0],c.from), e=Math.min(b[1],c.to); if(e<=s)return;
+          tl+=blockHtml(b,X(s,d)+18+1,X(e,d)-X(s,d)-2);
+        });
+      }
+      if(c.tip&&c.tip.row===i)tl+='<span class="tip" style="left:'+(X(c.tip.at)+14)+'px;top:-22px">'+c.tip.text+'</span>';
+      var name='<div class="nm"><b>'+r.name+'</b><span>'+r.sec+'</span></div>';
+      var rh=r.name+', '+r.sec+(r.p?', '+WORD[r.p]:'');
+      var conflict='';
+      if(c.draft&&!r.access){
+        var hit=(r.blocks||[]).filter(function(b){return b[0]<c.draft[1]&&b[1]>c.draft[0]});
+        var tentOnly=hit.length&&hit.every(function(b){return b[2]==='tent'});
+        conflict=!hit.length?' Free during the proposed meeting.':tentOnly?' Tentative during the proposed meeting.':' Busy during the proposed meeting.';
+      }
+      h+='<div class="rw" role="row"><div class="nc" role="rowheader" aria-label="'+rh+'">'+avatar(r,'sm')+name+'</div><div class="tl" role="cell" style="width:'+W+'px">'+tl+'<span class="sr">'+srText(r)+conflict+'</span></div></div>';
+    });
+    // overlay
+    var ov='';
+    if(c.washRows&&c.draft){
+      h+='<div class="dw" style="left:calc(var(--nw,220px) + '+(X(c.draft[0])+18)+'px);width:'+(X(c.draft[1])-X(c.draft[0]))+'px"></div>';
+    }
+    if(c.sug)ov+='<span class="sg" style="left:'+X(c.sug[0])+'px;width:'+(X(c.sug[1])-X(c.sug[0]))+'px"></span>';
+    if(c.now)ov+='<span class="nw" style="left:'+X(c.now)+'px"></span>';
+    if(c.draft){ov+='<span class="de'+(c.nogap?' nogap':'')+'" style="left:'+X(c.draft[0])+'px"></span><span class="de'+(c.nogap?' nogap':'')+'" style="left:'+X(c.draft[1])+'px"></span>';}
+    h+='<div class="ov" style="width:'+W+'px" aria-hidden="true">'+ov+'</div>';
+    h+='</div>';
+    if(mtg)h+='<div class="mtg" role="group" aria-label="Proposed meeting" style="width:'+W+'px">'+mtg+'</div>';
+    h+='</div></div></div>';
+    return h;
+  }
+
+  // The compact presentation: 08:00 to 18:00 in 311px.
+  function phone(){
+    var from=8,to=18,BW=311-0,P=BW/(to-from);
+    var X=function(t){return (t-from)*P};
+    var h='<div class="ag">';
+    h+='<div class="tbar"><button type="button" class="btn-o" tabindex="-1">Today</button>'+
+      '<button type="button" class="btn-g" aria-label="Previous day" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button>'+
+      '<button type="button" class="btn-g" aria-label="Next day" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button>'+
+      '<h3>Thu 10 December</h3></div>';
+    h+='<div class="sugg" data-new><span class="w"><i aria-hidden="true"></i>Everyone free 13:00–14:00</span><button type="button" class="btn-o" tabindex="-1">Use this time</button></div>';
+    h+='<div class="box"><div class="cp" data-new style="--ph:'+P+'px"><div class="stk">';
+    var ax='<div class="ax">';
+    for(var t=from;t<=to;t+=2)ax+='<span class="hl'+(t===from?' f':t===to?' l':'')+'" style="left:'+X(t)+'px">'+hm(t)+'</span>';
+    ax+='<span class="band d" style="left:'+X(15)+'px;width:'+(X(16)-X(15))+'px">15–16</span>';
+    ax+='<span class="band s" style="left:'+X(13)+'px;width:'+(X(14)-X(13))+'px" aria-hidden="true"></span>';
+    ax+='</div>';
+    h+=ax;
+    var marks='<span class="mk" aria-hidden="true"><span class="sg" style="left:'+X(13)+'px;width:'+(X(14)-X(13))+'px"></span><span class="nw" style="left:'+X(10.667)+'px"></span><span class="de" style="left:'+X(15)+'px"></span><span class="de" style="left:'+X(16)+'px"></span></span>';
+    ROWS.forEach(function(r){
+      h+='<div class="pr">'+avatar(r,'xs')+'<b>'+r.name+'</b><span>'+r.sec+'</span></div><div class="bar2"><span class="ln"></span>';
+      if(r.access==='np'){h+='<div class="np"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>No permission</div>'+marks+'</div>';return;}
+      (r.wh||[]).forEach(function(w){
+        if(w[0]>from)h+='<div class="off" style="left:0;width:'+X(w[0])+'px"></div>';
+        if(w[1]<to)h+='<div class="off" style="left:'+X(w[1])+'px;width:'+(X(to)-X(w[1]))+'px"></div>';
+      });
+      (r.blocks||[]).forEach(function(b){
+        var s=Math.max(b[0],from),e=Math.min(b[1],to);if(e<=s)return;
+        h+='<div class="bk k-'+b[2]+'" style="left:'+(X(s)+1)+'px;width:'+(X(e)-X(s)-2)+'px"></div>';
+      });
+      h+=marks+'</div>';
+    });
+    h+='</div></div></div>';
+    h+='<div class="dc" data-new>'+
+      '<div class="r"><button type="button" class="btn-o ico" tabindex="-1" aria-label="Earlier"><svg class="ic" aria-hidden="true"><use href="#i-chl"/></svg></button>'+
+      '<span class="t">15:00–16:00<small>2 free · 1 busy · 1 tentative · 1 not shown</small></span>'+
+      '<button type="button" class="btn-o ico" tabindex="-1" aria-label="Later"><svg class="ic" aria-hidden="true"><use href="#i-chr"/></svg></button></div>'+
+      '<div class="r"><span class="lb">Length <b>1:00</b></span>'+
+      '<button type="button" class="btn-o ico" tabindex="-1" aria-label="Shorter"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>'+
+      '<button type="button" class="btn-o ico" tabindex="-1" aria-label="Longer"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>'+
+      '</div>';
+    return h+'</div>';
+  }
+
+  // Question 7 B: people across, hours down, 08:00 to 18:00 at 32px an hour.
+  function transposed(){
+    var from=8,to=18,P=32,H=(to-from)*P;
+    var Y=function(t){return (t-from)*P};
+    var h='<div class="box"><div class="tp" data-new><div class="h"></div>';
+    ROWS.forEach(function(r){h+='<div class="h">'+avatar(r,'xs')+'<span>'+r.name.split(' ')[0]+'</span></div>'});
+    h+='<div class="hrs" style="height:'+H+'px">';
+    for(var t=from+1;t<to;t++)h+='<span style="top:'+Y(t)+'px">'+t+'</span>';
+    h+='</div>';
+    ROWS.forEach(function(r){
+      h+='<div class="col" style="height:'+H+'px">';
+      if(r.access==='np'){h+='<div class="np">No permission</div></div>';return;}
+      (r.wh||[]).forEach(function(w){
+        if(w[0]>from)h+='<div class="off" style="left:0;right:0;top:0;height:'+Y(w[0])+'px"></div>';
+        if(w[1]<to)h+='<div class="off" style="left:0;right:0;top:'+Y(w[1])+'px;bottom:0"></div>';
+      });
+      (r.blocks||[]).forEach(function(b){
+        var s=Math.max(b[0],from),e=Math.min(b[1],to);if(e<=s)return;
+        h+='<div class="bk k-'+b[2]+'" style="top:'+(Y(s)+1)+'px;height:'+(Y(e)-Y(s)-2)+'px"></div>';
+      });
+      h+='</div>';
+    });
+    h+='</div><div style="position:relative;margin-top:-'+H+'px;height:'+H+'px;pointer-events:none" aria-hidden="true"><div class="ovt" style="top:0;height:'+H+'px"><span class="de" style="top:'+Y(15)+'px"></span><span class="de" style="top:'+Y(16)+'px"></span></div></div></div>';
+    return h;
+  }
+
+  // A3: the handle in every state.
+  function thumbs(){
+    var S=[['rest',''],['hover','hov'],['dragging','drg'],['focus-visible','foc'],['invalid','inv'],['disabled','dis']];
+    return '<div style="display:flex;flex-wrap:wrap;gap:14px 10px;padding:12px">'+S.map(function(s){
+      return '<div style="display:grid;gap:6px;justify-items:center;width:100px"><div class="tl hd" style="position:relative;width:84px;padding:0;border-bottom:1px solid var(--border)"><span class="band d" style="left:42px;width:42px">15:00</span><span class="th '+s[1]+'" style="left:42px" role="slider" tabindex="-1" aria-label="Meeting time, '+s[0]+'"></span></div><span class="lab" style="margin:0;font-size:10.5px">'+s[0]+'</span></div>';
+    }).join('')+'</div>';
+  }
+
+  document.querySelectorAll('[data-grid]').forEach(function(el){
+    var o=JSON.parse(el.getAttribute('data-grid'));
+    el.innerHTML=grid(CFG[o.id]);
+  });
+  document.querySelectorAll('[data-phone]').forEach(function(el){el.innerHTML=phone()});
+  document.querySelectorAll('[data-tp]').forEach(function(el){el.innerHTML=transposed()});
+  document.querySelectorAll('[data-thumbs]').forEach(function(el){el.innerHTML=thumbs()});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+  // A4: scroll the two-day grids past Thursday morning, in both panes.
+  function scrollTwo(){
+    document.querySelectorAll('[data-grid]').forEach(function(el){
+      var o=JSON.parse(el.getAttribute('data-grid'));
+      var s=CFG[o.id].scroll; if(!s)return;
+      var sc=el.querySelector('.scr'); if(sc)sc.scrollLeft=s;
+    });
+  }
+  scrollTwo();
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

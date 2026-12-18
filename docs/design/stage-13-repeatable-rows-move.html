@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, move buttons in a repeatable row</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockup — the held part of the repeatable rows additions: a move-up
+   and a move-down button in every row of `RepeatableRows`, the sortable list's
+   chevron pair, before the remove button, centred on the row's 32px controls.
+   The details line and the server errors per row are shipped and are drawn here
+   only as the ground the pair has to sit beside. Approved by the owner on
+   2026-12-18, with every recommendation; not built yet.
+
+   Every colour is a role; no ramp rung is named. Restated from the shipped
+   class strings: `repeatable-rows/repeatableRowsClasses.ts` (RR_GRID `grid
+   items-start gap-2`, RR_HEAD, RR_HANDLE, RR_ICON `size-4`, RR_DETAILS,
+   RR_ERROR, RR_FOOT, RR_COUNT), `RepeatableRows.vue` (the template: handle
+   `1.5rem`, the columns, remove `2rem`; Button ghost size icon for the handle
+   and remove), `sortable-list/sortableListClasses.ts` (SORTABLE_MOVE `flex
+   items-center gap-0.5`) and `SortableList.vue` (Button ghost size icon-xs,
+   ChevronUpIcon / ChevronDownIcon, no class on the glyph), `button/index.ts`
+   (ghost: `hover:bg-muted hover:text-foreground dark:hover:bg-muted/50`; the
+   recipe's outset ring on a `--background` gap; `disabled:opacity-50`; icon
+   `size-8`, icon-xs `size-6` with a 12px glyph), `input/Input.vue` (the field
+   box: `h-8 rounded-lg border-muted-foreground`, `dark:bg-input/30`) and
+   `tokens/src/control-size.css` (touch: every icon button at least 48 x 48,
+   radius 12px, an unsized glyph 20px; a field 48px, 18px type).
+
+   Each pane is drawn twice: in light, and in a pane that carries the theme and
+   the `dark` class itself, filled from the light pane by the script. Parts that
+   are NEW carry `data-new`, outlined by the review bar. Hover, focus and the
+   move itself are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1240px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.lede b{color:var(--foreground)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:64ch}
+.lab b{color:var(--foreground)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:104ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:5px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.alt{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:11px;font-weight:800}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.55;overflow-x:auto;max-width:100%}
+pre .c{color:var(--muted-foreground)}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr));gap:30px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.oncard{padding:14px 16px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.flab{margin-bottom:8px;font-size:14px;font-weight:500}
+
+/* ======================= THE ROWS =========================================== */
+/* RR_ROOT `grid gap-2`; the header and every row RR_GRID `grid items-start gap-2`,
+   the template inline, as the family sets it. */
+.rr{display:grid;gap:8px;font-size:14px}
+.rg{position:relative;display:grid;align-items:start;gap:8px}
+.rh>span{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+/* Input: `h-8 rounded-lg border border-muted-foreground bg-transparent px-2.5 md:text-sm`, dark `bg-input/30` */
+.in{display:flex;align-items:center;height:32px;min-width:0;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);font-size:14px;color:var(--foreground);white-space:nowrap;overflow:hidden}
+.dark .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.in.num{font-variant-numeric:tabular-nums}
+.in.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .in.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+/* Button ghost: no fill at rest, the host's ink; size icon 32px, icon-xs 24px */
+.ib{position:relative;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:var(--radius);background:transparent;color:inherit}
+.ib.xs{width:24px;height:24px;border-radius:min(calc(var(--radius) - 2px),10px)}
+.ib.hdl{width:24px;color:var(--muted-foreground)}
+.ib .ic{width:16px;height:16px}
+.ib .ic.g12{width:12px;height:12px}
+.ib.hov{background:var(--muted);color:var(--foreground)}
+.dark .ib.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* the recipe: ring-2 ring-ring ring-offset-2 ring-offset-background */
+.ib.foc{z-index:2;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.ib[disabled]{opacity:.5}
+/* NEW: RR_MOVE `flex h-8 items-center gap-0.5` */
+.mv{display:flex;align-items:center;gap:2px;height:32px}
+.er{font-size:12.5px;color:var(--destructive)}
+.det{display:grid;gap:8px}
+/* SwitchField sm, start side, as the playground's details line draws it */
+.swf{display:flex;align-items:center;gap:8px;font-size:13px}
+.sw{position:relative;flex:none;width:28px;height:16px;border-radius:99px;background:var(--input)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--background)}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:14px}
+[dir=rtl] .sw::after{left:auto;right:2px}
+[dir=rtl] .sw.on::after{right:14px}
+.ft{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.bt{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(calc(var(--radius) - 2px),12px);background:var(--background);color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.dark .bt{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.bt .ic{width:14px;height:14px}
+.cnt{font-size:12.5px;color:var(--muted-foreground)}
+
+/* ---- the touch size: control-size.css as it stands ---------------------- */
+.touch .in{height:48px;padding:0 16px;border-radius:12px;font-size:18px}
+.touch .ib,.touch .ib.xs,.touch .ib.hdl{min-width:48px;min-height:48px;border-radius:12px}
+.touch .ib .ic:not(.sz){width:20px;height:20px}
+.touch .rh>span{font-size:12px}
+/* (a) and (b): the tracks read a custom property the touch rule sets; RR_MOVE's
+   box is 48px high there */
+.touch.ta .mv{height:48px}
+.touch.tb .mv{flex-direction:column;height:auto}
+/* (c): the chevrons kept at 24px, glyph 16px */
+.touch.tc .mv .ib{min-width:24px;min-height:24px;width:24px;height:24px;border-radius:min(calc(var(--radius) - 2px),10px)}
+.touch.tc .mv{height:48px}
+.over{outline:2px solid color-mix(in oklab,var(--destructive) 70%,transparent);outline-offset:1px}
+
+/* ---- the announcement, drawn for the reader --------------------------------- */
+.say{display:flex;gap:8px;align-items:baseline;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--muted);color:var(--foreground);font-size:12.5px}
+.say b{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--foreground)}
+.step{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:24px}
+.arrow{font-size:12px;font-weight:700;color:var(--muted-foreground);margin-bottom:6px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — move buttons in a repeatable row</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a change to the shipped <code>RepeatableRows</code> family. The pair's tracks, and the shipped handle and remove tracks with them, read custom properties that <code>control-size.css</code> sets under touch, the pair side by side at 48 x 48 (a), which also fixes the shipped row's touch overflow; and the chevrons take <code>RR_ICON</code>, 16px at both sizes (B). The decisions below state each outcome. The held part of the repeatable rows additions. The details line under a row and the server's messages per row are shipped. This page adds one thing to them: a <b>move-up and a move-down button in every row</b> (<code>moveButtons</code>), so that a row can be moved without dragging, by a single press or by a finger, as the sortable list's rows can already. The pair is the sortable list's, sits before the remove button, and is centred on the row's 32px controls.</p>
+<p class="lede">What is settled already, and only drawn here: the pair's place in the row (its own track between the columns and the remove button), the names ("Move row 2 up: Chain", or "Move row 2 up" with no <code>rowLabel</code>), the announcement after a move (the sortable list's "Position 3 of 3."), and where the focus goes (the same button of the moved row, or its twin when that one has just been disabled at an end). What was open, and is now decided: <b>how the pair fits the touch size</b>, which the shipped row does not fit today either (<a class="lk" href="#t">T</a>), and <b>which glyph size the chevrons take</b> (<a class="lk" href="#g">G</a>).</p>
+<p class="lede">The demo world: the parts on repair job #1042, as the playground's repeatable rows page lists them. Figures are in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground; the two dark preludes agree in every row.</p>
+<p class="toc"><a class="lk" href="#r">R The pair in a row</a><a class="lk" href="#m">M A move, and what is said</a><a class="lk" href="#g">G The glyph size</a><a class="lk" href="#t">T The touch size</a><a class="lk" href="#rtl">RTL Right to left</a><a class="lk" href="#k">K Keyboard</a><a class="lk" href="#c">C Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= R. THE PAIR IN A ROW ======================= -->
+<section class="sec" id="r">
+  <header>
+    <p class="n">Stage 13 · RepeatableRows · R</p>
+    <h2>R — The pair in a row</h2>
+    <p>A new track of <code>3.125rem</code> (two 24px buttons and the 2px gap between them) between the last column and the remove button's <code>2rem</code>. The header gets one more empty cell in that place, so the headings stay over their columns. The pair is <code>Button variant="ghost" size="icon-xs"</code> twice in <code>RR_MOVE</code>, <code>flex h-8 items-center gap-0.5</code>: 32px high, so the 24px buttons sit on the centre line of the 32px fields, the handle and the remove button. Up is disabled on the first row and down on the last. Drawn with the 16px glyph recommended in <a class="lk" href="#g">G</a>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">At rest <span>· three rows, no handle</span></p>
+        <div><div class="flab">Parts for job #1042</div><div data-rr='{"rows":[["Brake pads","2"],["Chain","1"],["Inner tube","1"]],"foot":1}'></div></div>
+        <p class="lab">The first row's up and the last row's down are disabled (<code>opacity-50</code>) and are not tab stops. The pair is drawn on every row, also when there is only one (both disabled), so the columns never shift as rows come and go.</p>
+      </div>
+      <div class="vr"><p class="colh">Hover and focus <span>· the pointer on row 1's down, the keyboard on row 2's up</span></p>
+        <div><div class="flab">Parts for job #1042</div><div data-rr='{"rows":[["Brake pads","2",{"hov":"down"}],["Chain","1",{"foc":"up"}],["Inner tube","1"]]}'></div></div>
+        <p class="lab">Hover is the ghost button's: <code>--muted</code> under <code>--foreground</code> in light, a 50% <code>--muted</code> wash in dark. Focus is the recipe's outset ring on a <code>--background</code> gap. The pair is 2px apart, so the 4px of gap and ring overlap the edge of the twin button; nothing is drawn there at rest, so the ring reads against the page all round.</p>
+      </div>
+      <div class="vr"><p class="colh">With the reorder handle <span>· <code>reorder</code> and <code>moveButtons</code></span></p>
+        <div><div class="flab">Parts for job #1042</div><div data-rr='{"handle":1,"rows":[["Brake pads","2"],["Chain","1"],["Inner tube","1"]]}'></div></div>
+        <p class="lab">Both ways to move, one at each end of the row: the handle (drag, or Space to lift and the arrows) at the start, the pair at the end. They are independent; <code>moveButtons</code> without <code>reorder</code> draws no handle.</p>
+      </div>
+      <div class="vr"><p class="colh">Disabled field</p>
+        <div><div class="flab">Parts for job #1042</div><div data-rr='{"handle":1,"dis":1,"rows":[["Brake pads","2"],["Chain","1"]],"foot":1}'></div></div>
+        <p class="lab"><code>disabled</code>: every move button, the handle and the remove button are disabled, as shipped for the other two.</p>
+      </div>
+      <div class="vr"><p class="colh">A field message and the details line open <span>· with <code>rowLabel</code></span></p>
+        <div><div class="flab">Parts to order</div><div data-rr='{"rows":[["Brake pads","2"],["Chain","3",{"msg":"Only 2 in stock."}],["Inner tube","1",{"det":1}]]}'></div></div>
+        <p class="lab">The row's controls align at their tops (<code>items-start</code>), so the pair stays on the first line beside the fields. The field message goes under its own column on the second line, and the details line spans the cell columns only, not the move track and not the remove track: the pair and the remove button stand alone at the end, above empty space.</p>
+      </div>
+      <div class="vr"><p class="colh">On a card</p>
+        <div class="oncard"><div class="flab">Parts for job #1042</div><div data-rr='{"rows":[["Brake pads","2",{"foc":"down"}],["Chain","1"]]}'></div></div>
+        <p class="lab">The glyphs take the card's ink; the focus gap stays <code>--background</code>, the recipe's known deviation on a card.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= M. A MOVE ======================= -->
+<section class="sec" id="m">
+  <header>
+    <p class="n">Stage 13 · RepeatableRows · M</p>
+    <h2>M — A move, and what is said</h2>
+    <p>A press moves the row one place, in screen order (an empty row on screen moves too; the value leaves it out as before), commits, and says the sortable list's line in the family's polite live region. The focus stays on the same button of the moved row. Where that button has just become disabled, because the row reached an end, the focus goes to its twin, which is never disabled at the same time when there are two rows or more.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="step">
+      <div><p class="arrow">1 · Row 1's down has the focus</p>
+        <div data-rr='{"rows":[["Brake pads","2",{"foc":"down"}],["Chain","1"],["Inner tube","1"]]}'></div>
+        <p class="lab">Its name is "Move row 1 down: Brake pads".</p>
+      </div>
+      <div><p class="arrow">2 · Enter: the row moves, the focus stays on its down</p>
+        <div data-rr='{"rows":[["Chain","1"],["Brake pads","2",{"foc":"down"}],["Inner tube","1"]]}'></div>
+        <div class="say" data-new><b>Said</b><span>Position 2 of 3.</span></div>
+        <p class="lab">The button is now "Move row 2 down: Brake pads". Its name changes under the focus; screen readers do not read that change by themselves, which is why the line is said.</p>
+      </div>
+      <div><p class="arrow">3 · Enter again: the row reaches the end, the focus goes to its up</p>
+        <div data-rr='{"rows":[["Chain","1"],["Inner tube","1"],["Brake pads","2",{"foc":"up"}]]}'></div>
+        <div class="say" data-new><b>Said</b><span>Position 3 of 3.</span></div>
+        <p class="lab">Down is disabled on the last row and cannot hold the focus, so the twin takes it: "Move row 3 up: Brake pads". A third Enter therefore moves the row back up rather than doing nothing; the line says where it went.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= G. THE GLYPH ======================= -->
+<section class="sec" id="g">
+  <header>
+    <p class="n">Stage 13 · RepeatableRows · G · decision 2</p>
+    <h2>G — The glyph size</h2>
+    <p>The sortable list's pair draws its chevrons with no class, so the <code>icon-xs</code> size makes them 12px, and the touch size (which reaches only an unsized glyph) makes them 20px. The row beside it draws the grip and the trash with <code>RR_ICON</code>, <code>size-4</code>: 16px at both sizes. Taking the sortable list's pair as it is (A) and taking the row's constant (B) are not the same drawing.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh"><span class="alt">A</span> The sortable list's pair as it is <span>· 12px, 20px at touch</span></p>
+        <div data-rr='{"handle":1,"glyph":12,"rows":[["Brake pads","2"],["Chain","1"]]}'></div>
+        <p class="lab">A third of the area of the trash beside it. Identical to the sortable list's pair at the normal size.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> <code>RR_ICON</code> <span>· 16px at both sizes</span></p>
+        <div data-rr='{"handle":1,"rows":[["Brake pads","2"],["Chain","1"]]}'></div>
+        <p class="lab">One glyph size for every control in the row, the grip, the chevrons and the trash, as the plan already writes it (<code>RR_ICON</code> on both). It leaves 4px round the glyph in a 24px button.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= T. TOUCH ======================= -->
+<section class="sec" id="t">
+  <header>
+    <p class="n">Stage 13 · RepeatableRows · T · decision 1</p>
+    <h2>T — The touch size</h2>
+    <p>Under <code>data-brix-control-size="touch"</code> every icon <code>Button</code> is at least 48 x 48 (<code>control-size.css</code>, "Buttons"). The row's tracks are fixed lengths written in an inline <code>style</code>, which no rule in that unlayered sheet can override, and a fixed grid track does not grow for its content. So the pair, 98px of buttons in a 50px track, would spill over the remove button. <b>The shipped row has the same fault already</b>: the 48px handle sits in its 24px track and the 48px remove button in its 32px track. Neither the touch suites (<code>controlSize.test.ts</code> in both packages, <code>control-size-targets.test.ts</code>) nor <code>docs/residuals.md</code> mention the family; this was read from the CSS and not seen in a browser.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">As the CSS stands <span>· the shipped tracks, the touch buttons</span></p>
+        <div data-rr='{"handle":1,"touch":"now","rows":[["Brake pads","2"],["Chain","1"]]}'></div>
+        <p class="lab">Drawn as the rules would lay it out (outlined: what overflows its track). The handle runs 16px into the part field, the pair over the remove button, the remove button 16px past the row's end; the pair's 32px box is shorter than its 48px buttons, so they stand 8px proud above and below. Not a proposal: the reason for decision 1.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">a</span> Tracks that follow the size <span>· chosen</span></p>
+        <div data-rr='{"handle":1,"touch":"a","rows":[["Brake pads","2"],["Chain","1",{"foc":"up"}]]}'></div>
+        <p class="lab" data-new>The template names three custom properties with today's lengths as fallbacks (<code>var(--brix-rows-handle, 1.5rem)</code>, <code>var(--brix-rows-move, 3.125rem)</code>, <code>var(--brix-rows-remove, 2rem)</code>), and one rule in <code>control-size.css</code> sets them under touch to <code>3rem</code>, <code>6.125rem</code> and <code>3rem</code>, with <code>RR_MOVE</code>'s box at 48px, as <code>--brix-slider-thumb</code> is set there. Every target is 48 x 48. Costs 98 + 48 + 48px of chrome per row (with the handle), so on a 375px phone with 16px margins the chrome and its gaps take about 226px and leave about 117px for the two fields, less than the demo's 7rem quantity column wants with the part beside it.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">b</span> The pair stacked at touch <span>· not chosen</span></p>
+        <div data-rr='{"handle":1,"touch":"b","rows":[["Brake pads","2"],["Chain","1"]]}'></div>
+        <p class="lab">A 48px move track, up above down. Every row becomes 98px tall for 48px fields, and the up and down buttons read as one tall control. Needs the same custom properties as (a), for a different value.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">c</span> The chevrons kept at 24px <span>· not chosen</span></p>
+        <div data-rr='{"handle":1,"touch":"c","rows":[["Brake pads","2"],["Chain","1"]]}'></div>
+        <p class="lab">A rule takes the pair back to 24 x 24 under touch, entered in <code>UNDER</code> with its figure, as the chip's remove button is at 32. The narrowest row, but a 24px target is half the floor on the one control a finger is most likely to use instead of dragging. The handle and remove tracks still need (a)'s properties.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= RTL ======================= -->
+<section class="sec" id="rtl">
+  <header>
+    <p class="n">Stage 13 · RepeatableRows · RTL</p>
+    <h2>RTL — Right to left</h2>
+    <p>Under <code>dir="rtl"</code> the grid mirrors on its own: the handle is at the right, the pair and the remove button at the left, the remove button outermost. The chevrons do not mirror; up still means "earlier in the list", which is up on screen in both directions. The words are the application's; the demo's English is kept so the parts read the same as above.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr" dir="rtl"><div data-rr='{"handle":1,"rows":[["Brake pads","2"],["Chain","1",{"foc":"down"}],["Inner tube","1",{"det":1}]],"foot":1}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= K. KEYBOARD ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 13 · K</p>
+    <h2>K — Keyboard and assistive technology</h2>
+    <p>The pair is two plain buttons; no key is added to the row or to the field.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Keys</th><th>Roles and names</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>A row</td><td>Tab order, as the template places them: the handle (with <code>reorder</code>), the caller&#8217;s controls, <b>up</b>, <b>down</b>, remove, then the details controls (the details line comes after the remove button in the markup). A disabled end is skipped.</td><td>The row stays a <code>group</code> named "Row 2 of 3".</td><td>Nothing on entering it.</td></tr>
+      <tr><td>A move button</td><td>Enter or Space (a click). A held Enter repeats the press, one place per repeat, because a native button acts on each keydown; a held Space acts once, on its keyup. The handle guards its repeats (<code>isHeldCarryKey</code>); a plain <code>Button</code> does not.</td><td><code>button</code>, "Move row 2 up: Chain" and "Move row 2 down: Chain"; "Move row 2 up" when <code>rowLabel</code> is not given or gives <code>''</code>. Two new catalogue keys, the remove button's wording shape.</td><td>"Position 1 of 3." after the move (<code>sortableListMoved</code>, the sortable list's line), in the family's <code>role="status"</code> region.</td></tr>
+      <tr><td>The focus after a move</td><td>—</td><td>Stays on the same button of the moved row; on its twin when that button has just become disabled (the sortable list's <code>moveBy</code> rule).</td><td>The new name is not read on its own; the line above carries the place.</td></tr>
+      <tr><td>A row lifted by its handle</td><td>The handle's own keys, unchanged. Leaving the handle for a move button by Tab or by a press cancels the carry first, as any way of leaving the handle does.</td><td>—</td><td>The cancel's line, then the move's; the second replaces the first in the one region, so a screen reader may read only "Position … of …".</td></tr>
+      <tr><td><code>disabled</code></td><td>No move button is a tab stop.</td><td>Natively disabled.</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C. CONTRAST ======================= -->
+<section class="sec" id="c">
+  <header>
+    <p class="n">Stage 13 · C</p>
+    <h2>C — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Figures in house order. P and I are ordinals in this worktree's <code>contract.json</code> (<code>pairs</code>, <code>indicators</code>). A chevron is a glyph and needs 3:1; the text pairs that hold its ink hold it at 4.5.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Figures</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page</td><td>a chevron at rest, on the page</td><td>existing, P30 (site to add)</td><td class="fig">19.79 18.96 17.80 15.29 17.39 15.95</td><td class="fig">15.29 graphite dark, 3</td></tr>
+      <tr><td><code>--card-foreground</code> / <code>--foreground</code> on <code>--card</code></td><td>a chevron at rest, on a card</td><td>existing, P34 / P31</td><td class="fig">19.79 17.16 17.80 14.11 17.39 14.59</td><td class="fig">14.11 graphite dark, 3</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a hovered chevron, light</td><td>existing, P26 (site to add)</td><td class="fig">18.15 — 16.31 — 15.96 —</td><td class="fig">15.96 noix light, 3</td></tr>
+      <tr><td><code>--foreground</code> on 50% <code>--muted</code> over the page / a card</td><td>a hovered chevron, dark</td><td>existing, P64 / P76</td><td class="fig">— 17.01 — 13.79 — 14.42 / — 15.79 — 13.13 — 13.55</td><td class="fig">13.13 graphite dark, 3</td></tr>
+      <tr><td><code>--ring</code> against the page / a card</td><td>a focused chevron, the recipe's ring</td><td>existing, I86 / I83</td><td class="fig">9.34 13.38 9.65 7.00 3.28 8.21 / 9.34 12.11 9.65 6.46 3.28 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--muted</code> against the page</td><td>the hover fill alone</td><td>not an indicator: the glyph carries the button, as on every ghost button</td><td class="fig">1.09 1.31 1.09 1.26 1.09 1.27</td><td class="fig">—</td></tr>
+      <tr><td>a chevron at <code>opacity-50</code></td><td>a disabled end; a disabled field</td><td>not measured: unavailable by design, the recipe's fade</td><td class="fig">—</td><td class="fig">—</td></tr>
+      <tr><td>the handle's <code>--muted-foreground</code>, the trash, the field box, the messages</td><td>the rest of the row, as shipped</td><td>unchanged (the family's "No new entry")</td><td class="fig">as shipped</td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Nothing here is under its floor</b>, and no ground is new: the pair draws the ghost button's inks on the grounds the row already has, so the family's "Contract. No new entry." still holds. The thinnest figure is the focus ring in noix light, <b>3.28</b>, the recipe's known margin. None of the touch options adds a ground. The sites of P26, P30 and P31 would name the move buttons.</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 13 · API</p>
+    <h2>The public API, both packages</h2>
+    <p>One prop, two catalogue keys and one class constant; no event and no slot. A move changes the value through the model as any other change does (Vue <code>update:modelValue</code>, React <code>onValueChange</code>).</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Addition</th><th>Vue</th><th>React</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Prop</td><td><code>moveButtons?: boolean</code>, default <code>false</code></td><td><code>moveButtons?: boolean</code>, default <code>false</code></td><td>Draws a move-up and a move-down button before every row's remove button. With or without <code>reorder</code>. <code>KeyValueRows</code> is not in the plan for it; it passes <code>reorder</code> on, and could pass this the same way if the owner wants it there.</td></tr>
+      <tr><td>Labels (<code>labels/repeatable-rows.ts</code>, the three catalogues)</td><td colspan="2"><code>repeatableRowsMoveUp</code>: "Move row {index} up"; <code>repeatableRowsMoveDown</code>: "Move row {index} down". The row's name is appended after a colon, as the remove button's and the handle's are. The announcement reuses <code>sortableListMoved</code>, already in the family's slice.</td><td>New keys rather than <code>sortableListMoveUp</code>, which takes a <code>{label}</code> a row may not have.</td></tr>
+      <tr><td>Class</td><td colspan="2"><code>RR_MOVE = 'flex h-8 items-center gap-0.5'</code>; the buttons <code>Button variant="ghost" size="icon-xs"</code>, the glyphs per decision 2.</td><td><code>data-slot="repeatable-rows-move"</code> on the pair's span.</td></tr>
+      <tr><td>Template</td><td colspan="2">With <code>moveButtons</code>, a track before the remove track: <code>3.125rem</code>, or, with decision 1 (a), <code>var(--brix-rows-move, 3.125rem)</code>, and the handle and remove tracks the same way.</td><td>The header and the pointer copy get an empty cell in that place.</td></tr>
+      <tr><td>Touch (decision 1 a)</td><td colspan="2"><code>control-size.css</code>: <code>[data-brix-control-size='touch'] [data-slot='repeatable-rows']</code> sets the three properties (<code>3rem</code>, <code>6.125rem</code>, <code>3rem</code>), and <code>… [data-slot='repeatable-rows-move']</code> takes <code>min-height: 3rem</code>.</td><td>Both packages' touch suites and <code>control-size-targets.test.ts</code> gain the family.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>How the pair fits the touch size</b> (<a class="lk" href="#t">T</a>). <i>Decided:</i> (a), the tracks read custom properties that <code>control-size.css</code> sets under touch, the pair side by side at 48 x 48, 98px wide. Every target clears the 48px floor, the row keeps its height, and the same rule fixes the shipped handle and remove tracks, which overflow at the touch size today (read from the CSS, not yet seen in a browser). It costs width on a phone (about 117px left for the fields on a 375px phone, with the handle), which a caller can buy back by leaving out <code>reorder</code> on a touch screen. <i>Not chosen:</i> (b), the same mechanism with the pair stacked, because every row would be 98px tall; (c), the pair kept at 24px under touch and entered in <code>UNDER</code>, because its targets would stay under the floor.</li>
+    <li><b>The chevrons' size</b> (<a class="lk" href="#g">G</a>). <i>Decided:</i> B, <code>RR_ICON</code>, 16px at both sizes: one glyph size across the row's three kinds of control, and the plan's class string already names it. It costs a pair that differs from the sortable list's by 4px of glyph. <i>Not chosen:</i> A, the sortable list's pair as it is, 12px, 20px at touch.</li>
+  </ol>
+
+  <h3 class="dh">Not part of this design</h3>
+  <ul class="kb">
+    <li><b>Move to top or bottom</b>, or a "Move to position…" control: not asked; one place per press, as in the sortable list.</li>
+    <li><b>A keyboard shortcut on the row</b> (Alt with an arrow in a field): the handle already gives a keyboard move without leaving the row.</li>
+    <li><b>Guarding a held Enter</b> on the move buttons, so that it moves one place rather than one per repeat: no shipped button does it, and the sortable list&#8217;s pair repeats the same way.</li>
+    <li><b>Hiding the pair at an end</b> instead of disabling it: the sortable list disables, and a hidden button would shift its twin.</li>
+    <li><b>The row at phone width</b>: still the desktop row (a residual of the family); the move track makes that narrower and does not change it.</li>
+    <li><b>Announcing the row's name with the move</b> ("Chain moved to position 3 of 3"): the plan keeps the sortable list's line; the owner may reopen it.</li>
+  </ul>
+  <p class="ns"><b>Not determined from the repository.</b> The page was not rendered in a browser. The touch overflow of the shipped row is read from <code>control-size.css</code> and the inline template, not seen; the focus ring's overlap of the twin button and the right-to-left mirroring are drawn from the CSS rules, not measured.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function svg(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  // A RepeatableRows drawing. o.rows: [name, qty, {hov, foc, msg, det}].
+  // o.handle: reorder; o.dis: disabled; o.glyph: 12 or 16; o.touch: now | a | b | c.
+  function rows(o){
+    var t=o.touch, n=o.rows.length;
+    var tracks={handle:'1.5rem',move:'3.125rem',remove:'2rem'};
+    if(t==='a')tracks={handle:'3rem',move:'6.125rem',remove:'3rem'};
+    if(t==='b')tracks={handle:'3rem',move:'3rem',remove:'3rem'};
+    if(t==='c')tracks={handle:'3rem',move:'3.125rem',remove:'3rem'};
+    var tpl=(o.handle?tracks.handle+' ':'')+'minmax(0,1fr) 7rem '+tracks.move+' '+tracks.remove;
+    var over=t==='now'?' over':'';
+    var g=o.glyph===12?'g12':'sz';
+    var h='<div class="rr'+(t?' touch t'+t:'')+'" role="group">';
+    h+='<div class="rg rh" aria-hidden="true" style="grid-template-columns:'+tpl+'">'+(o.handle?'<span></span>':'')+'<span>Part</span><span>Quantity</span><span data-new></span><span></span></div>';
+    o.rows.forEach(function(r,i){
+      var s=r[2]||{}, ix=i+1, nm=r[0];
+      var dis=o.dis?' disabled':'';
+      h+='<div class="rg" role="group" aria-label="Row '+ix+' of '+n+'" style="grid-template-columns:'+tpl+'">';
+      if(o.handle)h+='<span><button type="button" class="ib hdl'+over+'" aria-label="Reorder row '+ix+': '+esc(nm)+'" aria-pressed="false"'+dis+'>'+svg('i-grip','sz')+'</button></span>';
+      h+='<span class="in'+(s.msg?'':'')+'">'+esc(nm)+'</span>';
+      h+='<span class="in num'+(s.msg?' inv':'')+'">'+esc(r[1])+'</span>';
+      var up=(i===0||o.dis)?' disabled':'', dn=(i===n-1||o.dis)?' disabled':'';
+      function b(w,dsb){
+        var cls='ib xs'+(s.hov===w?' hov':'')+(s.foc===w?' foc':'')+over;
+        return '<button type="button" class="'+cls+'" aria-label="Move row '+ix+' '+w+': '+esc(nm)+'"'+dsb+'>'+svg(w==='up'?'i-up':'i-down',g)+'</button>';
+      }
+      h+='<span class="mv'+over+'" data-new>'+b('up',up)+b('down',dn)+'</span>';
+      h+='<span><button type="button" class="ib'+(s.hov==='rm'?' hov':'')+over+'" aria-label="Remove row '+ix+': '+esc(nm)+'"'+dis+'>'+svg('i-trash','sz')+'</button></span>';
+      var first=o.handle?2:1;
+      if(s.msg)h+='<p class="er" style="grid-column:'+(first+1)+';grid-row:2">'+esc(s.msg)+'</p>';
+      if(s.det)h+='<div class="det" style="grid-column:'+first+' / '+(first+2)+'"><span class="swf"><span class="sw on" aria-hidden="true"></span>Order from the supplier, row '+ix+'</span><span class="in">The 700c ones with the long valve</span></div>';
+      h+='</div>';
+    });
+    if(o.foot)h+='<div class="ft"><button type="button" class="bt"'+(o.dis?' disabled style="opacity:.5"':'')+'>'+svg('i-plus')+'Add a row</button><span class="cnt">'+n+' of 6</span></div>';
+    h+='</div>';
+    return h;
+  }
+  document.querySelectorAll('[data-rr]').forEach(function(el){el.innerHTML=rows(JSON.parse(el.getAttribute('data-rr')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

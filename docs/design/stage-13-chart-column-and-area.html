@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, chart column readout and area fill</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — the two parts of the chart additions that were held back
+   for a look: a whole-column readout with a total on `StackedBarChart`, and an
+   area fill under a `LineChart` series. Everything else of that request ships
+   already (the bar charts' name and description, `formatValue`, upright bars,
+   a role per bar) and is not drawn again. Approved by the owner on 2026-12-18,
+   with every recommendation; nothing here is built yet.
+
+   Every colour here is a role; no ramp rung is named. The shipped parts are
+   restated from their sources: `chart/LineChart.vue` (PLOT, READOUT,
+   LEGEND_BUTTON, the 2px series lines, the dashed sixth series `[5, 4]`, the
+   3.5px isolated point ringed 2px in the ground, the crosshair with its 4px
+   ringed points), `chart/lineChartPlugins.ts` (the 1.5px threshold line
+   `[6, 4]`, the 8% band, the 11px weight-600 label 4px off its line, all drawn
+   in `beforeDatasetsDraw`), `chart/StackedBarChart.vue` (`h-64`, segments
+   `borderRadius: 4`, `maxBarThickness: 26`, the value grid in `--border`, the
+   ticks and chart.js's legend in `--muted-foreground`), and the approved line
+   chart drawing on `stage-3a-data-views.html`.
+
+   Washes are drawn with `fill-opacity` on the role, which composites in gamma
+   sRGB as a canvas `rgba()` fill does and as `contrast.ts`'s `wash()` measures;
+   a `color-mix(in oklab)` would show a different tint from the one measured.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Pointer,
+   hover and focus are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,.cap code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:66ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch.scroll{display:block;overflow-x:auto}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.alt{display:inline-block;min-width:18px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:800;text-align:center;background:var(--muted);color:var(--foreground)}
+.rec{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;color:var(--success-on-wash)}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1`; the chart's ground ---- */
+.cd{--g:var(--card);border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:14px 16px 12px}
+.cd>h3{margin:0 0 10px;font-size:14px;font-weight:700}
+
+/* ======================= CHART CANVAS (drawn as SVG) ======================== */
+/* the plot box: LineChart's PLOT (`relative h-64 w-full rounded-md` + the outset recipe) */
+.plot{position:relative;border-radius:6px}
+.plot.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.plot>svg{display:block;width:100%;height:auto;overflow:visible}
+.gr{stroke:var(--border);stroke-width:1}
+.tk{fill:var(--muted-foreground);font-size:11px}
+.s1{stroke:var(--series-1)}.s2{stroke:var(--series-2)}.s3{stroke:var(--series-3)}.s4{stroke:var(--series-4)}.s5{stroke:var(--series-5)}
+.f1{fill:var(--series-1)}.f2{fill:var(--series-2)}.f3{fill:var(--series-3)}.f4{fill:var(--series-4)}.f5{fill:var(--series-5)}
+.ln2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.dash{stroke-dasharray:5 4;stroke-linecap:butt}
+/* NEW: the casing, a 5px stroke in the ground under every 2px line (1.5px each side) */
+.case{fill:none;stroke:var(--g);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+/* NEW: the area wash, the series role at its share (default 10%) */
+.wa{stroke:none}
+.pt{stroke:var(--g);stroke-width:2}
+.xh{stroke:var(--muted-foreground);stroke-width:1}
+.thw{stroke:var(--warning);stroke-width:1.5;stroke-dasharray:6 4}
+.thd{stroke:var(--destructive);stroke-width:1.5;stroke-dasharray:6 4}
+.thm{stroke:var(--muted-foreground);stroke-width:1.5;stroke-dasharray:6 4}
+.tbw{fill:var(--warning);fill-opacity:.08}
+.tbd{fill:var(--destructive);fill-opacity:.08}
+.tlw{fill:var(--warning-on-wash)}.tld{fill:var(--destructive-on-wash)}.tlm{fill:var(--muted-foreground)}
+.tl{font-size:11px;font-weight:600}
+/* NEW: the label's plate, its own measured ground under the text */
+.plate{fill:var(--g)}
+/* the stacked chart's column mark (option B only) */
+.band{fill:var(--muted);fill-opacity:.5}
+
+/* ---- the readout: LineChart's READOUT, the popover look drawn in place ---- */
+.rd{position:absolute;z-index:10;display:grid;gap:4px;min-width:170px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.35;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent);pointer-events:none}
+.rd.inl{position:relative;left:auto;top:auto}
+.rd .h{font-weight:700;margin-bottom:2px}
+.rd .r3{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center}
+.rd .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:end}
+.rd .sw{display:block;width:10px;height:10px;margin-inline-start:2px;border-radius:2px}
+.rd .sw3{display:block;width:14px;height:10px}
+/* NEW: the total, under a 1px rule in --border, at 700 */
+.rd .tot{margin-top:2px;padding-top:5px;border-top:1px solid var(--border);font-weight:700}
+.rd .tot .v{font-weight:700}
+/* chart.js's own tooltip box, as it ships today: the library's colours, no role */
+.cjs{position:relative;display:inline-grid;gap:3px;padding:6px;border-radius:6px;background:rgba(0,0,0,.8);color:#fff;font:12px/1.2 system-ui,sans-serif}
+.cjs b{font-weight:700}
+.cjs .r{display:flex;align-items:center;gap:6px}
+.cjs .bx{width:12px;height:12px;border:1px solid #fff}
+
+/* ---- legends ---- */
+/* LineChart's LEGEND_BUTTON */
+.lg{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}
+.li{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--foreground);font:inherit;font-size:12.5px}
+.li[aria-pressed=false]{color:var(--muted-foreground)}
+/* chart.js's canvas legend on the stacked chart: 12px boxes, tick ink, centred */
+.cjl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted-foreground)}
+.cjl span{display:inline-flex;align-items:center;gap:6px}
+.cjl i{display:inline-block;width:12px;height:12px}
+.cjl .off{text-decoration:line-through}
+.st{margin-top:8px;font-size:11.5px;color:var(--muted-foreground)}
+.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em;color:var(--foreground)}
+.zoom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:620px){.zoom{grid-template-columns:1fr}}
+.row2{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — chart: the column readout and the area fill</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: the column readout drawn in the line chart's readout panel (<code>READOUT</code>); the one-segment tooltip and <code>BarChart</code>'s following it as a one-row readout, the default staying <code>segment</code>; rows in series order; no mark on the read column; the line chart's keyboard model; a casing of the ground under every line drawn over a wash, plates under the threshold labels and the washes drawn first; a 10% wash; the area filling to zero; no area past the fifth slot unless the series names its own role; and five recorded indicators for the washes. The decisions below state each outcome. The chart additions shipped an accessible name and description on both bar charts, a caller's value formatter, upright bars and a role per bar. Two parts were held back because each needs a look the family does not draw yet, and this page draws exactly those two, on top of what ships:</p>
+<p class="lede"><b>1. A whole-column readout on <code>StackedBarChart</code></b>: pointing at a column, or stepping to it by keyboard, shows every series of that column and their total in one panel, where today chart.js's own unthemed box shows the one segment under the pointer. <b>2. An area fill under a <code>LineChart</code> series</b>: a faint wash of the series' role between its line and zero, for a series whose size is the point (bench hours used, parts on the shelf), drawn with the other series, the threshold bands, the dashed sixth-and-later series and gaps.</p>
+<p class="lede">Names and figures come from the bicycle workshop: bench hours by job type per week, bikes in the workshop over a day. Figures are contrast ratios computed with <code>packages/tokens/src/contrast.ts</code> in the order kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark, and perceptual distances (ΔEok) with <code>perceptual.ts</code>.</p>
+<p class="toc"><a class="lk" href="#c1">C1 The column readout</a><a class="lk" href="#c2">C2 Readout variants</a><a class="lk" href="#c3">C3 Marking the column</a><a class="lk" href="#a1">A1 One area</a><a class="lk" href="#a2">A2 Several areas, gaps</a><a class="lk" href="#a3">A3 A line on a wash</a><a class="lk" href="#a4">A4 What the area fills to</a><a class="lk" href="#a5">A5 Past five series</a><a class="lk" href="#a6">A6 The wash and the series contract</a><a class="lk" href="#k">K Keyboard and assistive technology</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. THE COLUMN READOUT ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 13 · StackedBarChart · C1</p>
+    <h2>C1 — The whole-column readout <span class="prop">approved</span></h2>
+    <p>With <code>tooltip="column"</code>, the hovered or focused column is read as one: a heading with the column's label, one row per shown series (a 10px square in its role, its name, its value) and, under a 1px <code>--border</code> rule, the total at 700. It is the line chart's approved readout (<code>READOUT</code>, the popover look drawn in place at layer 10), beside the column on the side with more room and 8px below the plot's top. Values are written as the description writes them: <code>formatValue</code> or the locale's number, then <code>valueSuffix</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Pointer on week 3 <span>· the chosen look</span></p>
+        <div class="cd"><h3>Bench hours by job type</h3><div data-sb='{"read":2}'></div></div>
+        <p class="lab">The pointer anywhere in week 3's category reads the column (chart.js's <code>index</code> mode, no need to hit a segment). The readout follows the pointer from column to column and leaves with it. No mark is drawn on the canvas (C3).</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus on the plot, week 5 <span>· the line chart's model</span></p>
+        <div class="cd"><h3>Bench hours by job type</h3><div data-sb='{"read":4,"focus":true}'></div></div>
+        <p class="st">Polite status line, said after the arrow key: <code>Week 5: Service 11 h, Brakes 8 h, Tyres 6 h, Wheel builds 4 h, Total 29 h</code></p>
+        <p class="lab">The plot is one tab stop with the outset focus ring. ArrowLeft and ArrowRight step a column, Home and End go to the ends, Escape hides the readout. The status line says the readout's text, the shown series and their total, as the line chart's status line mirrors its readout; no new label is needed.</p>
+      </div>
+    </div>
+    <div class="cols wide" style="margin-top:22px">
+      <div class="vr"><p class="colh">A hidden series, and a missing value</p>
+        <div class="cd"><h3>Bench hours by job type</h3><div data-sb='{"read":3,"hide":[2],"missing":true}'></div></div>
+        <p class="lab">Tyres is switched off in chart.js's legend (struck through, as the library draws it): its row leaves the readout and the total is the column as drawn, 20 h (the shipped rule; the description still counts every series). Week 4 has no figure for wheel builds: the row says "–" as the description does, where today's box wrote 0.</p>
+      </div>
+      <div class="vr"><p class="colh">A negative segment <span>· a column with a correction</span></p>
+        <div class="row2">
+          <div class="rd inl" data-new><span class="h">November</span>
+            <span class="r3"><i class="sw f1" style="background:var(--series-1)"></i><span>Inner tubes</span><span class="v">42</span></span>
+            <span class="r3"><i class="sw" style="background:var(--series-2)"></i><span>Chains</span><span class="v">9</span></span>
+            <span class="r3"><i class="sw" style="background:var(--series-3)"></i><span>Returned</span><span class="v">−3</span></span>
+            <span class="r3 tot"><span></span><span>Total</span><span class="v">48</span></span>
+          </div>
+        </div>
+        <p class="lab">chart.js stacks a negative value below zero. The readout writes it with its sign and the total is the signed sum, as the description's total is today. Nothing else changes for it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The panel</b> is <code>READOUT</code> exactly (<code>bg-popover text-popover-foreground rounded-lg px-2.5 py-2 text-xs</code>, the 14% shadow and <code>ring-foreground/10</code>), <code>aria-hidden</code>, never a tab stop, never under the pointer (<code>pointer-events-none</code>). The rows are its <code>grid-cols-[14px_minmax(0,1fr)_auto]</code>; the swatch is a 10px square with a 2px radius, the legend's box shape, in place of the line chart's line glyph.</li>
+    <li><b>The total</b> row is new: <code>mt-0.5 border-t border-border pt-1.5 font-bold</code>, its word the shipped label <code>stackedBarChartTotal</code>.</li>
+    <li><b>Rows</b> follow the series order, bottom first, which is the legend's and the description's order (decision 3). A hidden series is left out; a missing value is "–".</li>
+    <li><b>Touch</b>: a tap on a column shows its readout, a tap outside the plot hides it. The plot is not a control whose size the touch control size enlarges; chart.js's canvas legend is not touch-sized today and stays so (not part of this page).</li>
+  </ul>
+</section>
+
+<!-- ======================= C2. READOUT VARIANTS ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 13 · StackedBarChart · C2</p>
+    <h2>C2 — Which box, and in which order</h2>
+    <p>Today every bar chart's tooltip is chart.js's own box: black at 80% with white text in both modes, named by no role. The column readout puts more on a box, so the look is decided here (decision 1), and with it whether the one-segment tooltip follows.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row2">
+      <div class="vr"><p class="colh"><span class="alt">A</span> chart.js's box, as today <span>· segment</span></p>
+        <div class="cjs"><b>Week 3</b><span class="r"><i class="bx" style="background:var(--series-2)"></i>Brakes: 7 h</span></div>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">A</span> chart.js's box with the column <span>· the plan's version</span></p>
+        <div class="cjs"><b>Week 3</b><span class="r"><i class="bx" style="background:var(--series-1)"></i>Service: 10 h</span><span class="r"><i class="bx" style="background:var(--series-2)"></i>Brakes: 7 h</span><span class="r"><i class="bx" style="background:var(--series-3)"></i>Tyres: 8 h</span><span class="r"><i class="bx" style="background:var(--series-4)"></i>Wheel builds: 5 h</span><b>Total: 30 h</b></div>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> the readout, segment <span class="rec">chosen</span></p>
+        <div class="rd inl" data-new><span class="h">Week 3</span><span class="r3"><i class="sw" style="background:var(--series-2)"></i><span>Brakes</span><span class="v">7 h</span></span></div>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> the readout, column, series order <span class="rec">chosen</span></p>
+        <div class="rd inl" data-new><span class="h">Week 3</span>
+          <span class="r3"><i class="sw" style="background:var(--series-1)"></i><span>Service</span><span class="v">10 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-2)"></i><span>Brakes</span><span class="v">7 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-3)"></i><span>Tyres</span><span class="v">8 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-4)"></i><span>Wheel builds</span><span class="v">5 h</span></span>
+          <span class="r3 tot"><span></span><span>Total</span><span class="v">30 h</span></span>
+        </div>
+      </div>
+      <div class="vr"><p class="colh">the readout, column, stack order</p>
+        <div class="rd inl" data-new><span class="h">Week 3</span>
+          <span class="r3"><i class="sw" style="background:var(--series-4)"></i><span>Wheel builds</span><span class="v">5 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-3)"></i><span>Tyres</span><span class="v">8 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-2)"></i><span>Brakes</span><span class="v">7 h</span></span>
+          <span class="r3"><i class="sw" style="background:var(--series-1)"></i><span>Service</span><span class="v">10 h</span></span>
+          <span class="r3 tot"><span></span><span>Total</span><span class="v">30 h</span></span>
+        </div>
+      </div>
+    </div>
+    <p class="lab" style="max-width:96ch">A's box is the library's black at 80% in both modes, named by no role, and its squares sit on the library's white backing, so nothing a theme binds is what they are read against. Against the box itself the light series read 1.31, 1.16, 1.95, 3.01 and 4.18 (<code>--series-1</code> to <code>-5</code>, every theme), the reason the approved line chart page put its readout on the popover panel. On B every square is the <code>series</code> entry's reading, because <code>--popover</code> is <code>--card</code> in all three themes: 3.02 at worst.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C3. MARKING THE COLUMN ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 13 · StackedBarChart · C3</p>
+    <h2>C3 — A mark on the canvas for the read column?</h2>
+    <p>The readout's heading names the column and the panel stands beside it. A band behind the column would show the place too, but no band tried keeps every series on the ground its entry is measured on (decision 4).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh"><span class="alt">A</span> no mark <span class="rec">chosen</span></p>
+        <div class="cd"><div data-sb='{"read":2,"short":true}'></div></div>
+        <p class="lab">Nothing new on the canvas. The segments keep the card around them.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> a 50% <code>--muted</code> band, kept 2px off the column</p>
+        <div class="cd"><div data-sb='{"read":2,"short":true,"band":"gap"}'></div></div>
+        <p class="lab">The hovered row's wash across the category, behind the grid line's level. It reads <b class="under">1.04</b> against the card in light (1.04–1.09), so it is barely seen where it would matter most. Touching the column, <code>--series-5</code> would read <b class="under">2.89</b> against it in light; the 2px gap keeps the card beside every segment instead.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A1. ONE AREA ======================= -->
+<section class="sec" id="a1">
+  <header>
+    <p class="n">Stage 13 · LineChart · A1</p>
+    <h2>A1 — An area under one series <span class="prop">approved</span></h2>
+    <p>A series with <code>area</code> takes a wash of its own role, 10% (decision 7), from its line down to zero. The wash lies under the grid, the threshold bands and every line, and three things keep what is read on it on the grounds the contract already measures: every line drawn over a wash (the series' lines, the threshold lines, the crosshair) runs in a 1.5px casing of the ground (decision 6), each threshold label sits on a plate of its own ground, and the thresholds are drawn after the washes.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Bikes on the bench filled, at rest</p>
+        <div class="cd"><h3>Bikes in the workshop, today</h3><div data-lc='{"set":"day","area":[0],"legend":true}'></div></div>
+        <p class="lab">"On the bench" carries the area; the other two lines are drawn as they ship. The muted level "Two mechanics 6" has its label over the wash, on its plate; "Bench capacity 12" stays on its band above the data.</p>
+      </div>
+      <div class="vr"><p class="colh">Keyboard focus, crosshair at 18:00</p>
+        <div class="cd"><h3>Bikes in the workshop, today</h3><div data-lc='{"set":"day","area":[0],"read":12,"focus":true,"legend":true}'></div></div>
+        <p class="lab">The crosshair crosses the wash in its casing, so its <code>--muted-foreground</code> reads against the card as the shipped entry measures it (I39, 4.74 at worst); uncased it would read 3.86 on one wash and 2.82 where three overlap. Its points keep their 2px ring of the ground. The readout is unchanged.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A2. SEVERAL AREAS ======================= -->
+<section class="sec" id="a2">
+  <header>
+    <p class="n">Stage 13 · LineChart · A2</p>
+    <h2>A2 — Several areas, gaps, a point alone, a hidden series</h2>
+    <p>Every series may take an area. Washes are translucent and drawn in series order, so where two overlap they add up; the lines, each in its casing, say which is which. A <code>null</code> ends the area at the last value with a straight edge down to zero and the next run starts its own; a value alone between gaps keeps its point and takes no area; a hidden series takes neither.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">Three areas, overlapping</p>
+        <div class="cd"><h3>Bikes in the workshop, today</h3><div data-lc='{"set":"day","area":[0,1,2],"legend":true}'></div></div>
+        <p class="lab">"Waiting for parts" breaks from 13:00 to 14:00: two areas with straight ends. "Ready for pick-up" has a value alone at 10:00, drawn as the shipped ringed point with no wash, and a run from 14:00.</p>
+      </div>
+      <div class="vr"><p class="colh">The same, "Waiting for parts" hidden</p>
+        <div class="cd"><h3>Bikes in the workshop, today</h3><div data-lc='{"set":"day","area":[0,1,2],"hide":[1],"legend":true}'></div></div>
+        <p class="lab">The legend's empty ring, as shipped. A hidden series' area goes with its line; the others keep their colours.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A3. A LINE ON A WASH ======================= -->
+<section class="sec" id="a3">
+  <header>
+    <p class="n">Stage 13 · LineChart · A3</p>
+    <h2>A3 — A line on a wash, and a label under one</h2>
+    <p>The <code>series</code> entry holds every line at 3:1 against the bare card, and two of them have little to spare: <code>--series-5</code> reads 3.02 in every light mode and <code>--series-1</code> 3.38–3.62 in dark. Any wash under them takes that away. And because the threshold plugin draws its labels before the datasets, a fill would be painted over the labels and tint their ink.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="zoom">
+      <div class="vr"><p class="colh"><span class="alt">A</span> no casing, labels under the fill</p>
+        <div class="cd"><div data-lc='{"set":"cross","area":[0,1],"casing":false,"tinted":true}'></div></div>
+        <p class="lab"><code>--series-5</code> on its own wash <b class="under">2.74</b>, on another series' wash <b class="under">2.46</b> (light); <code>--series-1</code> on another wash <b class="under">2.58</b> (graphite dark); any line where two washes overlap <b class="under">2.04–2.20</b>. The danger label on its band under a wash <b class="under">3.93</b>.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> casing, plates, washes first <span class="rec">chosen</span></p>
+        <div class="cd"><div data-lc='{"set":"cross","area":[0,1]}'></div></div>
+        <p class="lab">Each line is stroked first at 5px in the ground, then at 2px in its role, the way the shipped points are ringed: the line's edge is the bare card again, its <code>series</code> reading. The threshold lines (4.5px under 1.5px) and the crosshair (4px under 1px) are cased the same way, so they read on their shipped entries. Where two lines cross, the later one's casing cuts a 1.5px gap in the earlier. Each label sits on a plate of the ground it is measured on (its band over the ground, or the ground), 3px wider than the text.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>The draw order approved</b>: the grid; the washes (chart.js's filler at <code>drawTime: 'beforeDraw'</code>, so under the grid); the threshold bands, then each threshold line in its casing, its plate and its label (the shipped plugin, in its place, plus the casings and plates); each series' casing and line; the isolated points; the crosshair in its casing. Without an area every plate is the colour beneath it and every casing the colour around it, so a chart that names no area draws exactly as it does today.</p>
+</section>
+
+<!-- ======================= A4. WHAT THE AREA FILLS TO ======================= -->
+<section class="sec" id="a4">
+  <header>
+    <p class="n">Stage 13 · LineChart · A4</p>
+    <h2>A4 — What the area fills to</h2>
+    <p>The line chart's value axis is chart.js's automatic range, which need not start at zero. An area reads as an amount, so filled to the bottom of a range that starts at 38 it shows a day's tyre stock as almost nothing at dawn and three times as much at noon (decision 8).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="zoom">
+      <div class="vr"><p class="colh"><span class="alt">A</span> the axis takes zero, the area fills to it <span class="rec">chosen</span></p>
+        <div class="cd"><h3>Tyres on the shelf</h3><div data-lc='{"set":"stock","area":[0],"zero":true}'></div></div>
+        <p class="lab">While a shown series has an area and <code>yDomain</code> is not given, the axis includes 0. Negative values fill up to zero from below.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> the automatic range, filled to its bottom</p>
+        <div class="cd"><h3>Tyres on the shelf</h3><div data-lc='{"set":"stock","area":[0],"zero":false}'></div></div>
+        <p class="lab">The line is the same as without an area; the wash overstates every change. A <code>yDomain</code> the caller fixes still wins under A, and the area then fills to the plot's edge nearest zero.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A5. PAST FIVE SERIES ======================= -->
+<section class="sec" id="a5">
+  <header>
+    <p class="n">Stage 13 · LineChart · A5</p>
+    <h2>A5 — The dashed sixth series</h2>
+    <p>From the sixth series on, the line chart repeats the five roles dashed. A dash is a shape on a line and has no counterpart on a wash: the sixth series' wash is the first's colour exactly (ΔEok 0 in every vision), so the two areas could not be told apart even in principle (decision 9).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="zoom">
+      <div class="vr"><p class="colh"><span class="alt">A</span> no area past five <span class="rec">chosen</span></p>
+        <div class="cd"><div data-lc='{"set":"six","area":[0,5],"sixth":"none"}'></div></div>
+        <p class="lab">Bench 6 asks for an area and draws its dashed line alone; a series past the fifth slot takes no wash. A series of any slot that names its own <code>role</code> takes the area in that role.</p>
+      </div>
+      <div class="vr"><p class="colh"><span class="alt">B</span> the wash of the repeated role</p>
+        <div class="cd"><div data-lc='{"set":"six","area":[0,5],"sixth":"wash"}'></div></div>
+        <p class="lab">Bench 1 and Bench 6 fill with one colour; only the dash on the edge differs. A hatched fill would be a second shape cue with its own figures, and is not drawn.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= A6. THE WASH AND THE SERIES CONTRACT ======================= -->
+<section class="sec" id="a6">
+  <header>
+    <p class="n">Stage 13 · LineChart · A6</p>
+    <h2>A6 — How a wash fits the series contract (ADR 0015)</h2>
+    <p>The <code>series</code> entry holds the five roles apart in perceptual distance, at least 0.09 ΔEok between any two under normal vision and three simulated dichromacies, and each at 3:1 against the card. It says nothing in contrast between series, on purpose.</p>
+  </header>
+  <ul class="kb">
+    <li><b>A wash is a ground, not a sixth colour of the set.</b> At 10% the five washes are <b>0.014–0.017</b> ΔEok apart under normal vision and <b>0.008–0.015</b> under the three simulations, a tenth of the entry's floor and around the size of a just-noticeable difference. They cannot tell series apart and are never asked to: every area has its line on its edge, the line is the series' mark, and the line stays held by the entry (with the casing, against the very ground the entry names).</li>
+    <li><b>So the wash is recorded, not gated</b>, as a track or a threshold band is: a faint tint of its ground by design, <b>1.09–1.31</b> against the card (1.07–1.29 against the page), 0.035–0.039 ΔEok from the card. Its job is to say "this much", not "this one".</li>
+    <li><b>A wash and a threshold band look alike.</b> A series wash and the 8% warning band are 0.015–0.023 ΔEok apart. The band is told by its dashed tone line and its label, the area by its series line; neither is told by its tint.</li>
+    <li><b>Nothing in the set changes.</b> No role is added, the five values stay the owner-approved ones, and the entry's figures are untouched. A wash in a role a caller names (<code>role</code>) is the caller's to measure, as a line in that role already is.</li>
+  </ul>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light · the five washes at 8, 10 and 12% on a card, each under its line</p>
+    <div class="cd"><div data-strip="1"></div></div>
+    <p class="lab">10% is the semantic tones' wash share (the badge, the stat tile) and sits above the threshold band's 8%; at 12% the washes start to read as a colour of their own (1.12–1.39 against the card), and every uncased figure in the contrast table drops further.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= K. KEYBOARD AND AT ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 13 · K</p>
+    <h2>K — Keyboard and assistive technology</h2>
+    <p>The column readout adopts the line chart's model (decision 5); the area fill changes nothing a keyboard or a screen reader meets.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and attributes</th><th>Name</th><th>What is said</th></tr></thead>
+    <tbody>
+      <tr><td>stacked plot, <code>tooltip="column"</code></td><td>Tab reaches it once. ArrowRight and ArrowLeft step one column (from nothing: the first, or the last), Home and End the ends, Escape hides the readout; with Alt, Ctrl or Meta the keys are the browser's</td><td>the box round the canvas is <code>role="img"</code>, <code>tabindex="0"</code>, with the outset focus recipe; the canvas inside is presentational</td><td><code>label</code> (<code>aria-label</code>), described by the shipped description (<code>aria-describedby</code>)</td><td>"Bench hours by job type, image", then the description: every column with its series and total</td></tr>
+      <tr><td>its status line</td><td>—</td><td><code>role="status"</code>, <code>aria-live="polite"</code>, visually hidden</td><td>—</td><td>after a key, the readout's text: "Week 5: Service 11 h, Brakes 8 h, Tyres 6 h, Wheel builds 4 h, Total 29 h". It names the shown series and their total; with Tyres hidden it says "Week 4: Service 15 h, Brakes 5 h, Wheel builds –, Total 20 h", where the description still names every series (the shipped rule). The pointer says nothing.</td></tr>
+      <tr><td>the readout</td><td>—</td><td><code>aria-hidden="true"</code></td><td>—</td><td>nothing: the status line carries its words</td></tr>
+      <tr><td>stacked plot, <code>tooltip="segment"</code></td><td>none, as today</td><td>the canvas <code>role="img"</code>, as shipped</td><td>as shipped</td><td>as shipped</td></tr>
+      <tr><td>chart.js's legend on the stacked chart</td><td>none: a canvas legend is pointer only (unchanged)</td><td>—</td><td>—</td><td>nothing; the description names every series</td></tr>
+      <tr><td>line chart with an area</td><td>unchanged: one tab stop, the arrows move the crosshair</td><td>unchanged</td><td>unchanged</td><td>unchanged. The area is not described: the description is "06:00 to 22:00, 3 series" whether or not a series is filled, and the readout's values are the same values.</td></tr>
+      <tr><td>the line chart's legend button of a filled series</td><td>unchanged</td><td>unchanged (<code>aria-pressed</code>)</td><td>the series' label</td><td>unchanged; the glyph stays the line, because the line is what identifies the series</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">A column readout in a chart without <code>label</code> would be a tab stop with no name. With <code>tooltip="column"</code> the stacked chart therefore needs its <code>label</code>: the component logs a development warning when it is missing, and the plot is then not a tab stop (pointer only).</p>
+</section>
+
+<!-- ======================= CONTRAST ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">Stage 13 · Contrast</p>
+    <h2>Every pairing drawn, and whether the contract holds it</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground, reading every theme's light block and both dark preludes (the lower of the two); washes over their ground with <code>wash()</code>, "worst" meaning the worst over the five series roles. Where a figure is a contract entry's, the gate's own figure is given. "P" and "I" are ordinals in <code>contract.json</code>'s <code>pairs</code> and <code>indicators</code>. Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+  </header>
+  <h3 class="dh">The column readout</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Figures</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--popover-foreground</code> on <code>--popover</code></td><td>the heading, the names, the values, the total</td><td>existing, P70</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--series-1</code> … <code>-5</code> against <code>--popover</code></td><td>the swatches</td><td>the <code>series</code> entry against <code>--card</code>, which every shipped theme binds to <code>--popover</code>'s value; against the popover itself new, not proposed</td><td class="fig">worst per role, light 16.55 10.92 6.48 4.19 3.02; dark 3.38 5.30 7.76 10.47 14.30</td><td class="fig">3.02 every light mode (<code>--series-5</code>), 3</td></tr>
+      <tr><td><code>--border</code> against <code>--popover</code></td><td>the rule above the total</td><td>existing, recorded, I47</td><td class="fig">1.26 1.32 1.28 1.33 1.26 1.43</td><td class="fig"><b class="under">1.26</b>, recorded: the bold total row and its word carry it, the rule is decoration</td></tr>
+      <tr><td><code>--ring</code> against <code>--background</code></td><td>the plot's outset focus ring</td><td>existing, I86</td><td class="fig">9.34 13.38 9.65 7.00 3.28 8.21</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>the ticks and chart.js's legend (unchanged)</td><td>existing, P28</td><td class="fig">4.73 6.91 5.60 7.20 5.54 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td>option B only: <code>--muted</code> at 50% over <code>--card</code>, against <code>--card</code></td><td>the column band</td><td><b>NEW</b>, would be recorded</td><td class="fig">1.04 1.09 1.04 1.07 1.04 1.08</td><td class="fig"><b class="under">1.04</b>, a tint by design</td></tr>
+      <tr><td>option B, band touching: <code>--series-n</code> against the band</td><td>a segment's side</td><td><b>NEW</b>; avoided by the 2px gap</td><td class="fig">worst 2.89 3.33 2.90 3.14 2.90 3.22</td><td class="fig"><b class="under">2.89</b> light (<code>--series-5</code>), 3</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">The area fill, at 10% over the card (the page in brackets where it differs)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Figures</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--series-n</code> at 10% over <code>--card</code>, against <code>--card</code></td><td>the wash</td><td><b>NEW</b>, proposed recorded (decision 10)</td><td class="fig">per role 1.10–1.23 light, 1.09–1.31 dark (page 1.07–1.29)</td><td class="fig"><b class="under">1.09</b>, a tint by design</td></tr>
+      <tr><td><code>--series-n</code> against <code>--card</code>, in its casing</td><td>every line over any wash (B)</td><td>existing, the <code>series</code> entry; against the page new, not proposed</td><td class="fig">worst per mode 3.02 3.62 3.02 3.38 3.02 3.46 (page 3.02 4.00 3.02 3.66 3.02 3.79)</td><td class="fig">3.02 every light mode, 3</td></tr>
+      <tr><td><code>--series-n</code> against its own wash</td><td>A: a line with no casing</td><td><b>NEW</b>, avoided by B</td><td class="fig">worst 2.74 3.30 2.74 3.08 2.74 3.17</td><td class="fig"><b class="under">2.74</b> light (<code>--series-5</code>), 3</td></tr>
+      <tr><td><code>--series-n</code> against another series' wash</td><td>A: a line crossing an area</td><td><b>NEW</b>, avoided by B</td><td class="fig">worst 2.46 2.80 2.46 2.58 2.46 2.66 (page 2.46 3.27 2.46 2.85 2.46 3.00)</td><td class="fig"><b class="under">2.46</b> light (<code>--series-5</code>); <b class="under">2.58</b> graphite dark (<code>--series-1</code>), 3</td></tr>
+      <tr><td><code>--series-n</code> against two overlapping washes</td><td>A: a line where two areas meet</td><td><b>NEW</b>, avoided by B</td><td class="fig">2.05 2.20 2.05 2.04 2.05 2.09</td><td class="fig"><b class="under">2.04</b>, 3</td></tr>
+      <tr><td><code>--muted-foreground</code>, <code>--warning</code>, <code>--destructive</code> against <code>--card</code>, in their casings</td><td>the crosshair and a muted level's line; a warning and a danger level's line, over any wash (B)</td><td>existing, I39, I35, I36 (page: I40, I55, I42)</td><td class="fig">muted 4.74 at worst; warning 5.02; danger 4.90</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against one wash / two / three overlapping</td><td>A: the crosshair or a muted level uncased</td><td><b>NEW</b>, avoided by the casing</td><td class="fig">one 3.86 5.37 4.55 5.49 4.51 5.85; two 3.22 4.23 3.81 4.35 3.77 4.59; three 2.82 3.45 3.33 3.58 3.30 3.80</td><td class="fig"><b class="under">2.82</b> kingfisher light (three), 3</td></tr>
+      <tr><td><code>--warning</code> against one wash / two / three</td><td>A: a warning level's line uncased</td><td><b>NEW</b>, avoided by the casing</td><td class="fig">one 4.08 7.44 4.08 6.85 4.08 7.08; two 3.42 5.86 3.42 5.43 3.42 5.55; three 2.99 4.79 2.99 4.47 2.99 4.60</td><td class="fig"><b class="under">2.99</b> light (three), 3</td></tr>
+      <tr><td><code>--destructive</code> against one wash / two / three</td><td>A: a danger level's line uncased</td><td><b>NEW</b>, avoided by the casing</td><td class="fig">one 3.99 4.83 5.35 4.45 4.63 5.27; two 3.33 3.80 4.47 3.53 3.87 4.14; three 2.92 3.11 3.91 2.90 3.39 3.43</td><td class="fig"><b class="under">2.90</b> graphite dark (three), 3</td></tr>
+      <tr><td><code>--border</code> against a wash</td><td>the grid over an area</td><td><b>NEW</b>, not proposed: the grid is recorded under 3:1 everywhere (I5)</td><td class="fig">1.02–1.35</td><td class="fig"><b class="under">1.02</b>, decoration</td></tr>
+      <tr><td>labels on their plates: <code>--warning-on-wash</code> and <code>--destructive-on-wash</code> on the 8% band over the card; <code>--muted-foreground</code> on the card</td><td>every threshold label (B)</td><td>existing, P53, P54, P28 (page: P27)</td><td class="fig">warning 7.13 at worst; danger 4.80 at worst; muted 4.73 at worst</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a wash</td><td>A: a muted level's label with no plate</td><td><b>NEW</b>, avoided by the plate</td><td class="fig">3.86 5.37 4.55 5.49 4.51 5.85</td><td class="fig"><b class="under">3.86</b> kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive-on-wash</code> on a wash, and on its band over a wash</td><td>A: a danger label with no plate</td><td><b>NEW</b>, avoided by the plate</td><td class="fig">bare 4.48 4.83 5.35 4.45 4.63 5.27; on its band 3.93 4.31 4.70 3.99 4.12 4.64</td><td class="fig"><b class="under">3.93</b> kingfisher light, 4.5</td></tr>
+      <tr><td><code>--warning-on-wash</code> on its band over a wash</td><td>A: a warning label with no plate</td><td><b>NEW</b>, avoided by the plate</td><td class="fig">5.84 7.03 5.84 6.54 5.84 6.77</td><td class="fig">5.84 light, 4.5</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Distances, in ΔEok (not a ratio; the <code>series</code> entry's unit, floor 0.09)</h3>
+  <table class="ch scroll">
+    <thead><tr><th>Pair</th><th>normal</th><th>deuteranopia</th><th>protanopia</th><th>tritanopia</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>the five series lines, closest pair (the entry)</td><td class="fig">0.150 light, 0.121 dark</td><td class="fig">0.112, 0.098</td><td class="fig">0.115, 0.096</td><td class="fig">0.113, 0.114</td><td>held at 0.09, unchanged</td></tr>
+      <tr><td>the five washes at 10% over the card, closest pair</td><td class="fig">0.014–0.017</td><td class="fig">0.008–0.013</td><td class="fig">0.010–0.012</td><td class="fig">0.011–0.015</td><td>not tellable apart: never the cue</td></tr>
+      <tr><td>the same at 8% / 12%</td><td class="fig">0.011–0.012 / 0.016–0.017</td><td class="fig">0.007–0.011 / 0.011–0.016</td><td class="fig">0.007–0.010 / 0.011–0.015</td><td class="fig">0.008–0.012 / 0.012–0.018</td><td>no share makes them a set</td></tr>
+      <tr><td>a wash and the card</td><td class="fig">0.035–0.039</td><td colspan="3"></td><td>visible as a tint</td></tr>
+      <tr><td>a wash and the 8% warning band</td><td class="fig">0.015–0.023</td><td colspan="3"></td><td>told by line and label, not tint</td></tr>
+      <tr><td>the sixth series' wash and the first's</td><td class="fig">0</td><td class="fig">0</td><td class="fig">0</td><td class="fig">0</td><td>one colour (A5)</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The recommended design reads nothing new on its ink or its indicators.</b> With the casings every line drawn over a wash (series, threshold, crosshair) keeps the ground its shipped entry measures, with the plates every label keeps its entry's ground, and with no column mark the bar chart draws nothing new on its canvas; the readout is P70 and the <code>series</code> entry. <b>New and under, by design</b>: the washes themselves against the card (1.09–1.31), proposed as five recorded indicators (<code>--series-n</code> with <code>alpha: 0.1</code> over <code>--card</code> against <code>--card</code>), as a track's are. <b>Under, and avoided</b>: everything option A of A3 and option B of C3 would draw, down to 2.04 for a line where two washes overlap and 2.82 for an uncased crosshair over three. <b>Not measured</b>: a wash in a role the caller names; washes over a ground other than the card or the page; four or five overlapping washes (lower again, and cased the same).</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 13 · API</p>
+    <h2>The API, as a sketch</h2>
+    <p>Both families stay inside the <code>chart</code> door of both packages; no export, peer or barrel changes. React takes the same names.</p>
+  </header>
+  <h3 class="dh"><code>StackedBarChart</code></h3>
+  <table class="ch scroll">
+    <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>tooltip</code></td><td><code>'segment' | 'column'</code></td><td><code>'segment'</code></td><td>What the readout shows: the segment under the pointer, as today, or the whole column with a total. With <code>column</code> and a <code>label</code> the plot is a tab stop with the keys of K. The default does not move (decision 2).</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">New slots: <code>stacked-bar-chart-plot</code> on the box round the canvas, <code>stacked-bar-chart-readout</code> on the panel, <code>stacked-bar-chart-status</code> on the status line. No new label: the total's word is the shipped <code>stackedBarChartTotal</code>, and the status line is the readout's text, joined in code as the description's clauses are ("{column}: {series} {value}, …, {Total} {sum}"). A <code>LineChart</code> readout and this one share one class string.</p>
+  <h3 class="dh"><code>LineChart</code>: <code>LineSeries</code></h3>
+  <table class="ch scroll">
+    <thead><tr><th>Field</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>area</code></td><td><code>boolean</code></td><td><code>false</code></td><td>A 10% wash of the series' role from its line to zero. Ignored from the sixth slot on unless the series names its own <code>role</code> (decision 9). While a shown series has an area, the automatic axis includes 0 (decision 8).</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Per series, not per chart, so a caller fills the one series whose size is the point. No new prop on the chart, no event, no slot, no label. Without any <code>area</code> the options handed to chart.js and the markup are today's: the casing and the plates are drawn only while an area is shown.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>The look of the column readout.</b> <i>Decided:</i> (b), the line chart's readout (<code>READOUT</code>), already approved and an entry (P70), with the swatches on the <code>series</code> entry's reading; it costs an HTML panel and its positioning in a family that so far leaves its tooltips to the chart library. <i>Not chosen:</i> (a), the library's own box with more rows and a footer (the plan's version), because it is black in both modes and unthemed: the light series read 1.16–4.18 against it and the squares rest on a white backing no theme binds.</li>
+    <li><b>Does <code>segment</code> follow?</b> <i>Decided:</i> (b), the one-segment tooltip becomes a one-row readout in the same panel, and <code>BarChart</code>'s tooltip follows in the same slice: a look change for every existing bar chart, with no API change. The default stays <code>segment</code>. <i>Not chosen:</i> (a), the one-segment tooltip keeping the library's box, because one chart would show two looks depending on a prop; (c), <code>column</code> as the default (the plan's owner decision 2), because it is a behaviour change.</li>
+    <li><b>Row order.</b> <i>Decided:</i> (a), series order, bottom first: the legend's, the description's and the status line's order, so sight and sound agree. <i>Not chosen:</i> (b), stack order, top first, which mirrors the column.</li>
+    <li><b>A mark for the read column.</b> <i>Decided:</i> (a), none: the readout's heading and its place beside the column carry it. <i>Not chosen:</i> (b), a 50% <code>--muted</code> band 2px off the column, because it reads 1.04 against the card in light, barely seen, and needs a recorded entry.</li>
+    <li><b>Keyboard for the column readout.</b> <i>Decided:</i> (a), the line chart's model: one tab stop, the arrows, a polite status line; it needs <code>label</code>. <i>Not chosen:</i> (b), pointer only, because a sighted keyboard user could not open the panel, although the shipped description already carries every column and total for a screen reader.</li>
+    <li><b>A line over a wash.</b> <i>Decided:</i> (b), a 1.5px casing of the ground under every line drawn over a wash (series, threshold, crosshair), plates under the threshold labels and the washes drawn first, so every existing entry keeps describing what is drawn; it costs a small knock-out where lines cross and a ground-coloured strip along each threshold line inside an area. <i>Not chosen:</i> (a), recording the readings under 3:1 as accepted (series lines 2.04–2.74, the crosshair and threshold lines down to 2.82–2.99 over three washes); (c), at most one area per chart, because it removes the overlaps but not a line on its own wash (2.74) or one crossing the area (2.46).</li>
+    <li><b>The wash's share.</b> <i>Decided:</i> 10%, the semantic washes' share; with the casings the share decides the look, not a reading. <i>Not chosen:</i> 8%, the threshold band's, because an area and a band would be the same tint; 12%, because the washes (1.12–1.39 against the card) start to read as a colour.</li>
+    <li><b>What the area fills to.</b> <i>Decided:</i> (a), zero, and the automatic axis takes zero while an area is shown. <i>Not chosen:</i> (b), the bottom of the automatic range, because the area would overstate every change.</li>
+    <li><b>The dashed sixth-and-later series.</b> <i>Decided:</i> (a), no area past the fifth slot unless the series names its own role. <i>Not chosen:</i> (b), the repeated role's wash, because it is one colour with the first; (c), a hatched wash, because it is a shape of its own to measure.</li>
+    <li><b>Contract entries.</b> <i>Decided:</i> (a), five recorded indicators, each series' 10% wash over the card against the card (1.09–1.31), which catch a card that a theme moves until a wash vanishes or turns into a colour. With the casings and plates of decision 6 nothing else needs an entry. <i>Not chosen:</i> (b), none, the figures going to <code>docs/residuals.md</code>.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> Stacked areas (each area to zero, never on the one below). A gradient wash. An area for <code>BarChart</code> or the sparkline. A threshold band in a series role. Theming chart.js's canvas legend or making it a set of buttons with touch sizes. A readout that holds links or buttons. A crosshair line or band for the bar charts. A readout for the plain <code>BarChart</code> beyond following decision 2. Sorting the readout's rows by value. Animation.</p>
+  <p class="ns"><b>Could not determine.</b> The page was not seen rendered. To look at in a browser: the SVG washes against the figures in both modes (the light washes are faint by design); the casing's knock-out where lines cross, and whether a 1.5px casing reads as a gap in the dashed sixth series; a series line crossing a threshold label, whose casing now cuts a 5px band through the text where the shipped chart covered 2px; the ground-coloured strip a cased threshold line draws through an area; the plates' fit round the labels with the system font (no webfont is loaded, so the 11px text is not Figtree); the readout's place beside the column at narrow widths; the dark panes in graphite and noix. Whether chart.js's filler at <code>drawTime: 'beforeDraw'</code> lands under the grid as described, and whether the casing and the plates can be drawn by the family's plugins without reordering chart.js's own layers, are implementation questions not tried here.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function f1(n){return Math.round(n*10)/10}
+
+  /* ======================= the line chart ======================= */
+  var HOURS=[];for(var h=6;h<=22;h++)HOURS.push((h<10?'0':'')+h+':00');
+  var SETS={
+    day:{min:0,max:16,ticks:[0,4,8,12,16],series:[
+      {label:'On the bench',v:[2,3,5,7,8,9,9,8,7,8,9,10,9,9,8,7,7]},
+      {label:'Waiting for parts',v:[4,4,5,5,6,6,7,null,null,6,6,5,5,5,4,4,4]},
+      {label:'Ready for pick-up',v:[1,1,2,null,3,null,null,null,4,5,6,6,7,6,4,2,1]}],
+      th:[{v:12,label:'Bench capacity 12',tone:'w',band:'above'},{v:6,label:'Two mechanics 6',tone:'m'}]},
+    cross:{min:0,max:12,ticks:[0,4,8,12],series:[
+      {label:'Bench 1',v:[2,3,5,6,7,8,8,7,6,5,4,4,3,3,2,2,1],role:1},
+      {label:'Bench 5',v:[6,6,5,5,4,4,5,6,7,8,9,9,10,9,9,8,8],role:5}],
+      th:[{v:8,label:'Over capacity 8',tone:'d',band:'above'}]},
+    stock:{min:0,max:60,ticks:[0,20,40,60],rmin:38,rmax:56,rticks:[40,44,48,52,56],series:[
+      {label:'Tyres on the shelf',v:[52,52,51,50,48,47,45,44,43,43,42,41,41,40,40,40,40]}],th:[]},
+    six:{min:0,max:12,ticks:[0,4,8,12],series:[
+      {label:'Bench 1',v:[3,4,5,6,7,7,6,6,5,5,4,4,4,3,3,2,2]},
+      {label:'Bench 2',v:null},{label:'Bench 3',v:null},{label:'Bench 4',v:null},{label:'Bench 5',v:null},
+      {label:'Bench 6',v:[7,7,8,8,9,9,9,8,8,7,7,6,6,5,5,4,4]}],th:[]}
+  };
+  var X0=40,X1=630,Y0=16,Y1=200,uid=0;
+  function lc(c){
+    var set=SETS[c.set], n=17, share=c.share||0.1;
+    var min=set.min,max=set.max,ticks=set.ticks;
+    if(c.set==='stock'&&c.zero===false){min=set.rmin;max=set.rmax;ticks=set.rticks}
+    function x(i){return X0+(X1-X0)*i/(n-1)}
+    function y(v){return Y1-(v-min)/(max-min)*(Y1-Y0)}
+    var base=Math.min(Math.max(0,min),max);
+    var casing=c.casing!==false, area=c.area||[], hide=c.hide||[];
+    var lines=set.series.map(function(s,i){return{label:s.label,v:s.v,role:s.role||((i%5)+1),dash:i>=5,area:area.indexOf(i)>=0,hidden:hide.indexOf(i)>=0}});
+    function runs(v){var out=[],cur=[];v.forEach(function(val,i){if(val===null){if(cur.length)out.push(cur);cur=[]}else cur.push(i)});if(cur.length)out.push(cur);return out}
+    var g=[];
+    // grid
+    g.push('<g class="gr">'+ticks.map(function(t){return '<line x1="'+X0+'" x2="'+X1+'" y1="'+f1(y(t))+'" y2="'+f1(y(t))+'"/>'}).join('')+'</g>');
+    g.push('<g class="tk" text-anchor="end">'+ticks.map(function(t){return '<text x="32" y="'+f1(y(t)+4)+'">'+t+'</text>'}).join('')+'</g>');
+    g.push('<g class="tk" text-anchor="middle">'+HOURS.map(function(hh,i){return i%3===0?'<text x="'+f1(x(i))+'" y="216">'+hh+'</text>':''}).join('')+'</g>');
+    function washes(){
+      var w='';
+      lines.forEach(function(l){
+        if(!l.v||!l.area||l.hidden)return;
+        if(l.dash&&c.sixth!=='wash')return;
+        runs(l.v).forEach(function(r){
+          if(r.length<2)return;
+          var pts=r.map(function(i){return f1(x(i))+','+f1(y(l.v[i]))});
+          pts.push(f1(x(r[r.length-1]))+','+f1(y(base)));pts.push(f1(x(r[0]))+','+f1(y(base)));
+          w+='<polygon class="wa f'+l.role+'" data-new style="fill-opacity:'+share+'" points="'+pts.join(' ')+'"/>';
+        });
+      });
+      return w;
+    }
+    function thresholds(){
+      var t='';
+      (set.th||[]).forEach(function(th){
+        var yy=y(th.v), cls=th.tone==='w'?'w':th.tone==='d'?'d':'m';
+        if(th.band==='above')t+='<rect class="tb'+cls+'" x="'+X0+'" y="'+Y0+'" width="'+(X1-X0)+'" height="'+f1(yy-Y0)+'"/>';
+        if(!c.tinted&&area.length)t+='<line class="case" data-new style="stroke-width:4.5;stroke-linecap:butt" x1="'+X0+'" x2="'+X1+'" y1="'+f1(yy)+'" y2="'+f1(yy)+'"/>';
+        t+='<line class="th'+cls+'" x1="'+X0+'" x2="'+X1+'" y1="'+f1(yy)+'" y2="'+f1(yy)+'"/>';
+        var bl=yy-4, w=th.label.length*6.1;
+        if(!c.tinted&&area.length){
+          t+='<rect class="plate" data-new x="'+f1(X1-4-w-3)+'" y="'+f1(bl-10)+'" width="'+f1(w+6)+'" height="12"/>';
+          if(th.band==='above')t+='<rect class="tb'+cls+'" x="'+f1(X1-4-w-3)+'" y="'+f1(bl-10)+'" width="'+f1(w+6)+'" height="12"/>';
+        }
+        t+='<text class="tl tl'+cls+'" x="'+(X1-4)+'" y="'+f1(bl)+'" text-anchor="end">'+esc(th.label)+'</text>';
+      });
+      return t;
+    }
+    if(c.tinted){g.push(thresholds());g.push(washes())}
+    else{g.push(washes());g.push(thresholds())}
+    // lines
+    lines.forEach(function(l){
+      if(!l.v||l.hidden)return;
+      runs(l.v).forEach(function(r){
+        if(r.length<2){g.push('<circle class="pt f'+l.role+'" cx="'+f1(x(r[0]))+'" cy="'+f1(y(l.v[r[0]]))+'" r="3.5"/>');return}
+        var pts=r.map(function(i){return f1(x(i))+','+f1(y(l.v[i]))}).join(' ');
+        if(casing&&area.length)g.push('<polyline class="case" data-new points="'+pts+'"/>');
+        g.push('<polyline class="ln2 s'+l.role+(l.dash?' dash':'')+'" points="'+pts+'"/>');
+      });
+    });
+    // crosshair
+    if(c.read!=null){
+      var xi=f1(x(c.read));
+      if(casing&&area.length)g.push('<line class="case" data-new style="stroke-width:4;stroke-linecap:butt" x1="'+xi+'" x2="'+xi+'" y1="'+Y0+'" y2="'+Y1+'"/>');
+      g.push('<line class="xh" x1="'+xi+'" x2="'+xi+'" y1="'+Y0+'" y2="'+Y1+'"/>');
+      lines.forEach(function(l){if(l.v&&!l.hidden&&l.v[c.read]!=null)g.push('<circle class="pt f'+l.role+'" cx="'+xi+'" cy="'+f1(y(l.v[c.read]))+'" r="4"/>')});
+    }
+    var label=c.set==='stock'?'Tyres on the shelf':'Bikes in the workshop, today';
+    var h='<div class="plot'+(c.focus?' fv':'')+'"><svg viewBox="0 -4 640 226" role="img" aria-label="'+esc(label)+'">'+g.join('')+'</svg>';
+    if(c.read!=null){
+      var left=(x(c.read)/640*100);
+      var pos=left>50?'right:calc('+f1(100-left)+'% + 14px)':'left:calc('+f1(left)+'% + 14px)';
+      h+='<div class="rd" style="'+pos+';top:16px" aria-hidden="true"><span class="h">Wed 9 Dec, '+HOURS[c.read]+'</span>'+lines.filter(function(l){return l.v&&!l.hidden}).map(function(l){
+        var v=l.v[c.read];
+        return '<span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" style="stroke:var(--series-'+l.role+')"/></svg><span>'+esc(l.label)+'</span><span class="v">'+(v==null?'–':v)+'</span></span>';
+      }).join('')+'</div>';
+    }
+    h+='</div>';
+    if(c.legend){
+      h+='<div class="lg" role="group" aria-label="Series">'+lines.filter(function(l){return l.v}).map(function(l){
+        var glyph=l.hidden?'<circle cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/>':'<line x1="1" x2="13" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" style="stroke:var(--series-'+l.role+')"/>';
+        return '<button class="li" type="button" aria-pressed="'+(!l.hidden)+'"><svg class="sw3" viewBox="0 0 14 10" width="14" height="10" aria-hidden="true">'+glyph+'</svg>'+esc(l.label)+'</button>';
+      }).join('')+'</div>';
+    }
+    return h;
+  }
+
+  /* ======================= the stacked bar chart ======================= */
+  var SB={labels:['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6'],series:[
+    {label:'Service',v:[12,14,10,15,11,13]},
+    {label:'Brakes',v:[6,4,7,5,8,6]},
+    {label:'Tyres',v:[5,6,8,4,6,7]},
+    {label:'Wheel builds',v:[3,2,5,3,4,3]}]};
+  var SY0=12,SY1=196,SMAX=40;
+  function sb(c){
+    var hide=c.hide||[], n=SB.labels.length, cw=(X1-X0)/n;
+    function sy(v){return SY1-v/SMAX*(SY1-SY0)}
+    function val(k,i){if(c.missing&&k===3&&i===3)return null;return SB.series[k].v[i]}
+    var g=[];
+    if(c.band&&c.read!=null){
+      var cx0=X0+cw*c.read, mid=cx0+cw/2;
+      g.push('<rect class="band" data-new x="'+f1(cx0)+'" y="'+SY0+'" width="'+f1(mid-15-cx0)+'" height="'+(SY1-SY0)+'"/>');
+      g.push('<rect class="band" data-new x="'+f1(mid+15)+'" y="'+SY0+'" width="'+f1(cx0+cw-mid-15)+'" height="'+(SY1-SY0)+'"/>');
+    }
+    g.push('<g class="gr">'+[0,10,20,30,40].map(function(t){return '<line x1="'+X0+'" x2="'+X1+'" y1="'+f1(sy(t))+'" y2="'+f1(sy(t))+'"/>'}).join('')+'</g>');
+    g.push('<g class="tk" text-anchor="end">'+[0,10,20,30,40].map(function(t){return '<text x="32" y="'+f1(sy(t)+4)+'">'+t+'</text>'}).join('')+'</g>');
+    g.push('<g class="tk" text-anchor="middle">'+SB.labels.map(function(l,i){return '<text x="'+f1(X0+cw*i+cw/2)+'" y="'+(SY1+16)+'">'+l+'</text>'}).join('')+'</g>');
+    for(var i=0;i<n;i++){
+      var acc=0, mid2=X0+cw*i+cw/2;
+      SB.series.forEach(function(s,k){
+        var v=val(k,i); if(hide.indexOf(k)>=0||!v)return;
+        var yb=sy(acc), yt=sy(acc+v), x0=mid2-13, r=Math.min(4,(yb-yt)/2);
+        g.push('<path class="f'+(k+1)+'" d="M'+f1(x0)+' '+f1(yb)+'V'+f1(yt+r)+'Q'+f1(x0)+' '+f1(yt)+' '+f1(x0+r)+' '+f1(yt)+'H'+f1(x0+26-r)+'Q'+f1(x0+26)+' '+f1(yt)+' '+f1(x0+26)+' '+f1(yt+r)+'V'+f1(yb)+'Z"/>');
+        acc+=v;
+      });
+    }
+    var h='<div class="plot'+(c.focus?' fv':'')+'"'+(c.focus?' data-new':'')+'><svg viewBox="0 0 640 '+(c.short?218:220)+'" role="img" aria-label="Bench hours by job type">'+g.join('')+'</svg>';
+    if(c.read!=null){
+      var colx=X0+cw*c.read+cw/2, left=colx/640*100;
+      var pos=left>50?'right:calc('+f1(100-left)+'% + 22px)':'left:calc('+f1(left)+'% + 22px)';
+      var total=0, rows=SB.series.map(function(s,k){
+        if(hide.indexOf(k)>=0)return '';
+        var v=val(k,c.read); if(v!=null)total+=v;
+        return '<span class="r3"><i class="sw" style="background:var(--series-'+(k+1)+')"></i><span>'+esc(s.label)+'</span><span class="v">'+(v==null?'–':v+' h')+'</span></span>';
+      }).join('');
+      h+='<div class="rd" data-new style="'+pos+';top:16px" aria-hidden="true"><span class="h">'+SB.labels[c.read]+'</span>'+rows+'<span class="r3 tot"><span></span><span>Total</span><span class="v">'+total+' h</span></span></div>';
+    }
+    h+='</div><div class="cjl" aria-hidden="true">'+SB.series.map(function(s,k){return '<span'+(hide.indexOf(k)>=0?' class="off"':'')+'><i style="background:var(--series-'+(k+1)+')"></i>'+esc(s.label)+'</span>'}).join('')+'</div>';
+    return h;
+  }
+
+  /* ======================= the share strip ======================= */
+  function strip(){
+    var cells='';
+    [0.08,0.1,0.12].forEach(function(a,row){
+      for(var k=1;k<=5;k++){
+        var x0=60+(k-1)*112, y0=8+row*52;
+        cells+='<rect class="wa f'+k+'" data-new x="'+x0+'" y="'+(y0+8)+'" width="100" height="34" style="fill-opacity:'+a+'"/>';
+        cells+='<rect class="plate" x="'+(x0-1)+'" y="'+(y0+5)+'" width="102" height="5"/>';
+        cells+='<line class="ln2 s'+k+'" x1="'+x0+'" x2="'+(x0+100)+'" y1="'+(y0+8)+'" y2="'+(y0+8)+'"/>';
+      }
+      cells+='<text class="tk" x="48" y="'+(8+row*52+30)+'" text-anchor="end">'+Math.round(a*100)+'%</text>';
+    });
+    for(var k=1;k<=5;k++)cells+='<text class="tk" x="'+(60+(k-1)*112+50)+'" y="170" text-anchor="middle">--series-'+k+'</text>';
+    return '<svg viewBox="0 0 620 176" style="display:block;width:100%;max-width:720px;height:auto" role="img" aria-label="The five series washes at 8, 10 and 12 percent">'+cells+'</svg>';
+  }
+
+  document.querySelectorAll('[data-lc]').forEach(function(el){el.outerHTML=lc(JSON.parse(el.getAttribute('data-lc')))});
+  document.querySelectorAll('[data-sb]').forEach(function(el){el.outerHTML=sb(JSON.parse(el.getAttribute('data-sb')))});
+  document.querySelectorAll('[data-strip]').forEach(function(el){el.innerHTML=strip()});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/\b(id|aria-labelledby)="([^"]*)"/g,function(_,a,v){return a+'="'+v.split(' ').map(function(x){return x+'-d'}).join(' ')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent=pl.textContent.replace(/^Light/,'Dark');
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, card link cues</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — the cues a linked card left out. `Card` with `to` or
+   `href` is built (card/cardLink.ts in both packages: CARD_LINKED, CARD_LINK,
+   CARD_ACTION_LINKED; docs/design/README.md, "Card as a link"). Three parts of
+   it were held because each is a look the system does not draw yet: (1) a
+   linked card's footer under the pointer, (2) an arrow the family draws beside
+   the title, (3) a hover and focus cue on the title itself. This page draws
+   exactly those three, on top of the shipped card, and nothing else. Approved
+   by the owner on 2026-12-18, with every recommendation; not built yet.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings: card/Card.vue (`ring-foreground/10 bg-card rounded-xl ring-1`, `py-4`
+   and `gap-4`, `data-[size=sm]` `py-3` and `gap-3`, `pb-0` with a footer),
+   CardHeader.vue (`px-4`, `sm` `px-3`, `gap-1`, a second column for the
+   action), CardTitle (`font-heading leading-snug font-medium`, `text-base`,
+   `sm` `text-sm`), CardDescription (`text-muted-foreground text-sm`),
+   CardFooter.vue (`bg-muted/50 border-t p-4`, `sm` `p-3`), cardLink.ts (the
+   hover ground `color-mix(in oklab, var(--muted) 50%, var(--card))`, the
+   recipe's outset ring behind `has-[[data-slot=card-link]:focus-visible]:`,
+   the link's `after:absolute after:inset-0` cover), and the ghost icon button.
+
+   No webfont is loaded: the page makes no network request, so the text falls
+   back from the theme's fonts to the system sans. Each pane is drawn twice:
+   once in light, and once in a pane that carries the theme and the `dark`
+   class itself, filled from the light pane by the script. Parts that are NEW
+   carry `data-new`, outlined by the review bar. Every card on the page is also
+   live: point at it and tab to it to see the real hover and focus.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch.scroll{display:block;overflow-x:auto}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.ship{background:var(--muted);color:var(--foreground)}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(.toc a,.lk,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.four{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:12px;align-content:start}
+.vr>.lab{margin:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:0 0 -6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.grid3{grid-template-columns:1fr}}
+
+/* ======================= CARD (shipped) ===================================== */
+/* Card.vue: ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden
+   rounded-xl py-4 text-sm ring-1; data-[size=sm]: gap-3 py-3; with a footer pb-0 */
+.cd{position:relative;display:flex;flex-direction:column;gap:16px;padding:16px 0;overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;line-height:1.5;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cd.sm{gap:12px;padding:12px 0}
+.cd.hasf{padding-bottom:0}
+/* CardHeader: gap-1 px-4 grid; with an action, a second column */
+.chd{display:grid;gap:4px;padding:0 16px;align-items:start}
+.cd.sm .chd{padding:0 12px}
+.chd.act{grid-template-columns:1fr auto}
+.chd.act>.ct,.chd.act>.cds{grid-column:1}
+/* CardTitle: font-heading leading-snug font-medium text-base; sm card text-sm */
+.ct{margin:0;font-family:var(--font-heading);font-size:16px;line-height:1.375;font-weight:500;letter-spacing:0}
+.cd.sm .ct{font-size:14px}
+.ct.lg{font-size:18px}.ct.x2{font-size:24px}
+/* CardDescription */
+.cds{margin:0;font-size:14px;color:var(--muted-foreground)}
+/* CardAction: col-start-2 row-span-2 self-start justify-self-end; lifted (relative) in a linked card */
+.cact{grid-column:2;grid-row:1 / span 2;align-self:start;justify-self:end;position:relative}
+.gbtn{display:inline-grid;place-items:center;width:32px;height:32px;margin:-6px -6px 0 0;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--foreground);cursor:pointer}
+[dir=rtl] .gbtn{margin:-6px 0 0 -6px}
+.gbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.gbtn:hover,.gbtn.hv{background:var(--accent);color:var(--accent-foreground)}
+.gbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* CardFooter: bg-muted/50 rounded-b-xl border-t p-4 (sm p-3) flex items-center */
+.cf{display:flex;align-items:center;padding:16px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--muted) 50%,transparent);font-size:14px}
+.cd.sm .cf{padding:12px}
+.cf .mf{color:var(--muted-foreground)}
+
+/* ---- linked card (shipped: cardLink.ts) ---- */
+/* CARD_LINK: text-inherit no-underline outline-none after:absolute after:inset-0 */
+.cl{color:inherit;text-decoration:none;outline:none}
+.cl::after{content:"";position:absolute;inset:0}
+/* CARD_LINKED: the stat tile's hover ground, and the recipe's ring while the link has keyboard focus */
+.cd.lk:hover,.cd.lk.hov{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.cd.lk:has(.cl:focus-visible),.cd.lk.foc{box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= NEW ================================================ */
+/* (1) B · the footer keeps its rest ground: an opaque wash, the composite it draws at rest */
+.cd.lk .cf.keep{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+/* (1) C · the footer's ink is lifted under the pointer (drawn on the consumer's text, see the decision) */
+.cd.lk:hover .cf.lift .mf,.cd.lk.hov .cf.lift .mf{color:var(--card-foreground)}
+
+/* (2) the arrow: inside the link, after the words, a word joiner before it; 0.875em, 0.3em gap,
+       vertical-align -0.1em, title ink by default; mirrored under rtl */
+.ar{display:inline-block;width:.875em;height:.875em;margin-inline-start:.3em;vertical-align:-.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ar.muted{color:var(--muted-foreground)}
+.ar.chev{stroke-width:2.25}
+[dir=rtl] .ar{transform:scaleX(-1)}
+
+/* (3) the title cue. U: underline under the pointer and under keyboard focus.
+       C: the title's ink turns --primary under the pointer and under keyboard focus. */
+.cl.u:hover,.cl.u:focus-visible,.cd.hov .cl.u,.cd.foc .cl.u{text-decoration:underline;text-decoration-thickness:from-font;text-underline-offset:4px}
+.cd.hov.onact .cl.u{text-decoration:none}
+.cl.c:hover,.cl.c:focus-visible,.cd.hov .cl.c,.cd.foc .cl.c{color:var(--primary)}
+.cd.hov.onact .cl.c{color:inherit}
+
+/* the pointer marker in the static drawings */
+.ptr{position:absolute;width:14px;height:20px;pointer-events:none;z-index:1}
+.ptr svg{width:100%;height:100%;fill:var(--foreground);stroke:var(--background);stroke-width:1.5}
+
+/* phone width */
+.phone{width:360px;max-width:100%;padding:14px;border-radius:18px;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.phone .stack{display:grid;gap:12px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-kebab" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+  <symbol id="i-ptr" viewBox="0 0 14 20"><path d="M1 1v15l4-4 3 7 3-1.4-3-6.6h5.5z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — card link cues</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a change to the shipped <code>Card</code> family. A linked card's footer keeps its rest ground under the pointer (B); an opt-in <code>arrow</code> on <code>Card</code>, off by default, drawn as <code>arrow-right</code> in the title's ink at 0.875em with a 0.3em gap and mirrored by <code>rtl:-scale-x-100</code>; and an underline on the title under the pointer and under keyboard focus, on every linked card. The decisions below state each outcome. The held parts of the linked card. <code>Card</code> with <code>to</code> or <code>href</code> is built: the title's words are the one link, its cover makes the whole card the press target, and the card takes the interactive stat tile's hover ground and the recipe's focus ring (E1, as shipped). Three things were left out of it because each is a look the system does not draw yet, and this page draws exactly those three: <b>(1)</b> a linked card's footer under the pointer, whose secondary ink reads under 4.5:1 in one theme today; <b>(2)</b> an arrow the family draws beside the title, with its size, its gap and its mirroring in a right-to-left page; <b>(3)</b> a hover and focus cue on the title itself.</p>
+<p class="lede">What it is for: a grid of link cards on a start page, each with a title, a short description and sometimes a footer line, where the whole card goes to one section. The ask that started it draws an arrow after each title. Names come from the bicycle workshop: the parts on the shelf, the repair jobs on the bench, its customers.</p>
+<p class="toc"><a class="lk" href="#e1">E1 As shipped</a><a class="lk" href="#e2">E2 The footer under the pointer</a><a class="lk" href="#e3">E3 The arrow</a><a class="lk" href="#e4">E4 A cue on the title</a><a class="lk" href="#e5">E5 Together</a><a class="lk" href="#e6">E6 Keyboard and assistive technology</a><a class="lk" href="#e7">E7 Contrast</a><a class="lk" href="#e8">E8 API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= E1. AS SHIPPED ======================= -->
+<section class="sec" id="e1">
+  <header>
+    <p class="n">Stage 13 · Card · E1</p>
+    <h2>E1 — The linked card as shipped <span class="prop ship">built, for reference</span></h2>
+    <p>Nothing here is new. At rest a linked card is the card of today. Under the pointer the whole card takes the stat tile's hover ground, a 50% oklab mix of <code>--muted</code> and <code>--card</code>, which differs from the card by 1.04 to 1.07. Under keyboard focus the card carries the recipe's 2px ring with its 2px gap. The title draws no cue of its own and there is no arrow.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">At rest</p><div data-card='{"state":"rest"}'></div></div>
+      <div class="vr"><p class="st">Under the pointer</p><div data-card='{"state":"hover"}'></div></div>
+      <div class="vr"><p class="st">Keyboard focus on the link</p><div data-card='{"state":"focus"}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E2. FOOTER ======================= -->
+<section class="sec" id="e2">
+  <header>
+    <p class="n">Stage 13 · Card · E2 · held part 1</p>
+    <h2>E2 — A linked card's footer under the pointer <span class="prop">approved</span></h2>
+    <p><code>CardFooter</code> is a 50% <code>--muted</code> wash, translucent. On a hovered linked card it lies over the hover ground instead of the card, a wash over a wash, and the secondary ink a footer usually carries reads <b>4.42</b> in kingfisher light (6.14 · 5.26 · 6.46 · 5.19 · 6.82 elsewhere), under 4.5. Four ways out, each drawn at rest and under the pointer.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols four">
+      <div class="vr"><p class="colh">A · as shipped <span>· recorded, under 4.5</span></p>
+        <p class="st">At rest</p><div data-card='{"state":"rest","foot":"today","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","foot":"today","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="lab">The footer composites over the hover ground: its ink reads 4.42 in kingfisher light. Nothing changes in code; the figure stays in the residuals.</p></div>
+      <div class="vr" data-new><p class="colh">B · the footer keeps its rest ground <span>· chosen</span></p>
+        <p class="st">At rest</p><div data-card='{"state":"rest","foot":"keep","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","foot":"keep","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="lab">In a linked card the footer draws its rest composite as an opaque colour, <code>bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]</code>, so the hover ground stops at its rule. At rest it is the same colour as today. Its ink reads 4.53 at worst, the enforced pair P49.</p></div>
+      <div class="vr"><p class="colh">C · the footer's ink lifts <span>· not chosen</span></p>
+        <p class="st">At rest</p><div data-card='{"state":"rest","foot":"lift","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","foot":"lift","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low."}'></div>
+        <p class="lab">The footer's secondary ink turns <code>--card-foreground</code> under the pointer (12.67 at worst). The family does not own that ink: a footer's text is the caller's, with the caller's class, so the family would have to override it.</p></div>
+      <div class="vr"><p class="colh">D · a linked card takes no footer <span>· not chosen</span></p>
+        <p class="st">At rest and under the pointer</p><div data-card='{"state":"hover","foot":"none","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low.","extra":"4 parts running low"}'></div>
+        <p class="lab">The docblock says a linked card holds no <code>CardFooter</code>; a status line goes in the content instead, where it reads 4.53 on the hover ground like the description. A rule nothing enforces, and it costs the footer's look.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What B changes, and what it costs</h3>
+  <ul class="kb">
+    <li><b>One class string, in the family.</b> <code>CardFooter</code> reads the card's link context (it is already provided) and takes <code>CARD_FOOTER_LINKED</code>, the opaque composite, in a linked card only. An unlinked card's footer stays <code>bg-muted/50</code>, so a card without <code>to</code> or <code>href</code> stays byte for byte as it is.</li>
+    <li><b>It is measured.</b> The opaque composite is exactly the ground of P49 (<code>--muted-foreground</code> on a 50% <code>--muted</code> wash over <code>--card</code>, enforced at 4.5:1, 4.53 at worst), so the footer becomes a site of that entry and the gate holds it. <code>color-mix(in srgb, …)</code> mixes in gamma sRGB, which is where the gate's wash mixes, so the drawn colour and the measured one are the same colour.</li>
+    <li><b>The cost: under the pointer the footer no longer differs from the body.</b> The footer's rest ground and the hover ground are the same colour within 1.00 to 1.01. At rest the footer differs from the card by 1.04 to 1.09, and today under the pointer by 1.02 to 1.05, so both are faint already: the <code>border-t</code> rule (1.21 to 1.34 against the footer) is what parts the two in every state, and it stays.</li>
+    <li><b>The footer stays part of the press target</b>, as today: it is not positioned, so the link's cover lies over it. A control a caller puts in the footer still needs <code>relative</code> of its own.</li>
+  </ul>
+</section>
+
+<!-- ======================= E3. ARROW ======================= -->
+<section class="sec" id="e3">
+  <header>
+    <p class="n">Stage 13 · Card · E3 · held part 2</p>
+    <h2>E3 — An arrow beside the title <span class="prop">approved</span></h2>
+    <p>Today a caller who wants an arrow puts a glyph inside <code>CardTitle</code>, as the playground's link cards do (<code>ms-1 inline size-3.5 rtl:-scale-x-100</code>, a fixed 14px whatever the title's size, and a space before it that the line can break at). Approved: the family draws it, opt in, inside the link after the words, sized from the title.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">None <span>· as shipped</span></p><div data-card='{"state":"rest","arrow":false}'></div>
+        <p class="lab">The card is still the press target; nothing says so at rest but the pointer's change on hover.</p></div>
+      <div class="vr" data-new><p class="colh">Arrow, title ink <span>· chosen</span></p><div data-card='{"state":"rest","arrow":"arrow"}'></div>
+        <p class="lab"><code>arrow-right</code>, 0.875em square (14px on a 16px title), a 0.3em gap, set 0.1em below the baseline, stroke 2, <code>aria-hidden</code>. It takes the title's ink.</p></div>
+      <div class="vr" data-new><p class="colh">Arrow, secondary ink</p><div data-card='{"state":"rest","arrow":"muted"}'></div>
+        <p class="lab">The same glyph in <code>--muted-foreground</code>, so it sits back from the words (4.73 at worst against the card, 4.53 on the hover ground; a glyph's floor is 3:1).</p></div>
+      <div class="vr" data-new><p class="colh">Chevron</p><div data-card='{"state":"rest","arrow":"chev"}'></div>
+        <p class="lab">A chevron in the title ink. The system draws a chevron for a disclosure, a menu's submenu and a select's trigger, so on a card it reads as "opens here".</p></div>
+    </div>
+    <p class="colh" style="margin-top:24px">The arrow follows the title's size <span>· the chosen glyph, title ink</span></p>
+    <div class="cols">
+      <div class="vr"><p class="st"><code>size="sm"</code> card, 14px title: a 12.25px arrow, 4.2px gap</p><div data-card='{"state":"rest","arrow":"arrow","size":"sm"}'></div></div>
+      <div class="vr"><p class="st">default card, 16px title: 14px arrow, 4.8px gap</p><div data-card='{"state":"rest","arrow":"arrow"}'></div></div>
+      <div class="vr"><p class="st"><code>CardTitle size="2xl"</code>, 24px: 21px arrow, 7.2px gap</p><div data-card='{"state":"rest","arrow":"arrow","ts":"x2","t":"Repair jobs","d":"What is on the bench, and what waits for a part."}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Right to left, and a title that wraps</h3>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr" dir="rtl" data-new><p class="colh" dir="ltr">In a right-to-left page (<code>dir="rtl"</code>)</p>
+        <div data-card='{"state":"rest","arrow":"arrow","act":true}'></div>
+        <p class="lab" dir="ltr">The arrow points to the inline end, so it is mirrored: <code>rtl:-scale-x-100</code>, the playground's own spelling. Its gap is <code>ms-</code>, a logical margin, so it stays between the words and the glyph; the action moves to the left with the header's grid. The words are left in English here; a real page's words run right to left.</p></div>
+      <div class="vr" data-new><p class="colh">A long title at 260px</p>
+        <div style="max-width:260px"><div data-card='{"state":"rest","arrow":"arrow","size":"sm","t":"Wheel builds and spoke tension records","d":"Every rim trued on the bench, with its readings."}'></div></div>
+        <p class="lab">A word joiner (U+2060) sits between the words and the glyph, and no space, so the glyph wraps with the last word rather than alone. The caller's words are a slot, so the family cannot do more than that. <b>Not checked in a browser:</b> whether every engine keeps an inline <code>svg</code> on the line of the word before it with a word joiner between.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Where it sits</b>: inside the link, after the caller's words, so it is underlined by nothing (an inline <code>svg</code> takes no text decoration) and pressed with the rest of the card. It is drawn only by the title that draws the link, so a second title, or a card whose link was refused, draws none.</li>
+    <li><b>Why sized in <code>em</code></b>: <code>CardTitle</code> runs from <code>xs</code> to <code>3xl</code>, and a fixed 14px glyph is a speck beside a 30px title. 0.875em matches the playground's 14px on the default 16px title.</li>
+    <li><b>No motion.</b> The arrow does not slide on hover. A nudge would be a second hover cue drawn only for a pointer, and a transform under <code>motion-safe:</code> is one more state to keep in step in two packages.</li>
+    <li><b>The touch control size</b> changes nothing here: the arrow is not a control, and the press target is the whole card.</li>
+  </ul>
+</section>
+
+<!-- ======================= E4. TITLE CUE ======================= -->
+<section class="sec" id="e4">
+  <header>
+    <p class="n">Stage 13 · Card · E4 · held part 3</p>
+    <h2>E4 — A cue on the title, under the pointer and under keyboard focus <span class="prop">approved</span></h2>
+    <p>The hover ground is the shipped cue, and it is faint by design: 1.04 to 1.07 against the card it replaces. A cue on the title says which words are the link and adds one that is not colour. Drawn without the arrow, so the cue is seen alone.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">None <span>· as shipped</span></p>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","cue":"none"}'></div>
+        <p class="st">Keyboard focus</p><div data-card='{"state":"focus","cue":"none"}'></div></div>
+      <div class="vr" data-new><p class="colh">Underline <span>· chosen</span></p>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","cue":"u"}'></div>
+        <p class="st">Keyboard focus</p><div data-card='{"state":"focus","cue":"u"}'></div>
+        <p class="st">Pointer on the lifted action</p><div data-card='{"state":"hover","cue":"u","act":true,"onact":true}'></div>
+        <p class="lab"><code>hover:underline focus-visible:underline underline-offset-4</code> on the link, in the title's own ink, at the font's thickness. The link's cover is part of the link, so pointing anywhere on the card underlines the title, except over the lifted action, which is not the link: there the card keeps the hover ground and the title loses its underline, which says the press will not follow the link.</p></div>
+      <div class="vr" data-new><p class="colh">Colour <span>· not chosen</span></p>
+        <p class="st">Under the pointer</p><div data-card='{"state":"hover","cue":"c"}'></div>
+        <p class="st">Keyboard focus</p><div data-card='{"state":"focus","cue":"c"}'></div>
+        <p class="lab">The title turns <code>--primary</code>: 5.53 at worst on the hover ground (noix light), over 4.5. But it is colour alone, it repaints a heading the caller may have sized and weighted as a heading, and it changes nothing a reader with a colour vision deficiency can rely on.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Hover only where there is a pointer.</b> Tailwind 4's <code>hover:</code> is behind <code>@media (hover: hover)</code>, so a touch screen shows no underline that sticks after a tap.</li>
+    <li><b>Focus keeps the ring.</b> The underline under keyboard focus is a second cue beside the ring on the card's edge, not a replacement for it; the ring stays the indicator (3.28 at worst, noix light).</li>
+    <li><b>Nothing to measure</b>: the underline is the title's ink, so it reads what the title reads (13.18 at worst on the hover ground).</li>
+  </ul>
+</section>
+
+<!-- ======================= E5. TOGETHER ======================= -->
+<section class="sec" id="e5">
+  <header>
+    <p class="n">Stage 13 · Card · E5</p>
+    <h2>E5 — The three approved cues together <span class="prop">approved</span></h2>
+    <p>A start page's grid: <code>size="sm"</code> cards with <code>arrow</code>, the underline cue, one with an action and one with a footer that keeps its ground. Every card is live: point at it, tab to it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="grid3" data-new>
+      <div data-card='{"state":"rest","arrow":"arrow","cue":"u","size":"sm","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low.","foot":"keep"}'></div>
+      <div data-card='{"state":"hover","arrow":"arrow","cue":"u","size":"sm","t":"Repair jobs","d":"What is on the bench, and what waits for a part.","act":true}'></div>
+      <div data-card='{"state":"focus","arrow":"arrow","cue":"u","size":"sm","t":"Customers","d":"Contact details, and the bikes they bring in."}'></div>
+    </div>
+    <p class="lab">At rest · under the pointer · keyboard focus on the link.</p>
+    <p class="colh" style="margin-top:24px">Phone width, 360px</p>
+    <div class="phone" data-new><div class="stack">
+      <div data-card='{"state":"rest","arrow":"arrow","cue":"u","size":"sm","t":"Parts on the shelf","d":"Tubes, tyres and pads, and what is running low.","foot":"keep"}'></div>
+      <div data-card='{"state":"rest","arrow":"arrow","cue":"u","size":"sm","t":"Opening hours and the Saturday pick-up window","d":"When bikes are taken in and handed back."}'></div>
+      <div data-card='{"state":"rest","arrow":"arrow","cue":"u","size":"sm","t":"Customers","d":"Contact details, and the bikes they bring in.","act":true}'></div>
+    </div></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E6. KEYBOARD AND AT ======================= -->
+<section class="sec" id="e6">
+  <header>
+    <p class="n">Stage 13 · E6</p>
+    <h2>E6 — Keyboard and assistive technology</h2>
+    <p>Unchanged from the shipped card except for the rows marked new. The arrow and the cues add no stop, no role and no word.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and name</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>the title's link</td><td>Tab reaches it once per card; Enter follows it</td><td>link, named by the title's words (inside the title's heading when <code>as</code> gives a level)</td><td>"Parts on the shelf, link" (with <code>as="h3"</code>: "heading level 3", then the link)</td></tr>
+      <tr data-new><td>the arrow</td><td>—</td><td><code>svg</code> with <code>aria-hidden="true"</code> and <code>focusable="false"</code>, inside the link</td><td>nothing: the link's name stays the words alone, in both directions</td></tr>
+      <tr data-new><td>the word joiner before the arrow</td><td>—</td><td>text, U+2060, zero width</td><td>nothing in VoiceOver and NVDA as far as known; <b>not heard for this page</b></td></tr>
+      <tr data-new><td>the underline</td><td>—</td><td>a style on keyboard focus and under the pointer</td><td>nothing</td></tr>
+      <tr><td>the description, the content, the footer</td><td>—</td><td>plain text beside the link</td><td>read as text after the link, in reading order</td></tr>
+      <tr><td>the lifted action</td><td>its own stop, after the link</td><td>the caller's control, named by the caller</td><td>"More actions, button"</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= E7. CONTRAST ======================= -->
+<section class="sec" id="e7">
+  <header>
+    <p class="n">Stage 13 · E7</p>
+    <h2>E7 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code>, reading every theme's light block and both dark preludes (the lower of the two). The hover ground is a <code>color-mix()</code>, which the gate refuses, so it is taken as the stat tile's figures were: the oklab midpoint of <code>--muted</code> and <code>--card</code>, written to <code>#rrggbb</code>, then the gate's gamma-sRGB wash where a footer lies on it. This reproduces the published hover figures (the description's 4.53 6.43 5.35 6.72 5.30 7.13 and the title's 18.96 15.97 17.02 13.18 16.61 13.68) and the residual's footer figure exactly. "P" and "I" are ordinals in <code>contract.json</code>. Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td colspan="7"><b>(1) The footer</b></td></tr>
+      <tr><td><code>--muted-foreground</code> on the footer at rest (50% <code>--muted</code> over <code>--card</code>)</td><td>A and B at rest; B under the pointer too</td><td>existing, P49 (B adds the footer to its sites)</td><td class="fig">4.53 · 6.36</td><td class="fig">5.37 · 6.70</td><td class="fig">5.33 · 7.07</td><td class="fig">4.53 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the footer over the hover ground</td><td>A under the pointer (as shipped)</td><td>none: a wash over a <code>color-mix()</code>, no spelling</td><td class="fig"><b class="under">4.42</b> · 6.14</td><td class="fig">5.26 · 6.46</td><td class="fig">5.19 · 6.82</td><td class="fig"><b class="under">4.42</b> kingfisher light, 4.5</td></tr>
+      <tr><td><code>--card-foreground</code> on the footer over the hover ground</td><td>C's lifted ink</td><td>none, as above</td><td class="fig">18.48 · 15.24</td><td class="fig">16.73 · 12.67</td><td class="fig">16.27 · 13.07</td><td class="fig">12.67 graphite dark, 4.5</td></tr>
+      <tr><td>the footer's rest ground against the hover ground</td><td>B under the pointer: how far the footer stands apart from the body</td><td>none, a surface against a surface</td><td class="fig">1.00 · 1.01</td><td class="fig">1.00 · 1.00</td><td class="fig">1.01 · 1.01</td><td class="fig">no floor; at rest 1.04 to 1.09, A under the pointer 1.02 to 1.05</td></tr>
+      <tr><td><code>--border</code> against the footer's rest ground</td><td>the footer's <code>border-t</code>, which parts it from the body</td><td>none for this ground; <code>--border</code> against a card is recorded (I5)</td><td class="fig">1.21 · 1.34</td><td class="fig">1.22 · 1.24</td><td class="fig">1.21 · 1.33</td><td class="fig"><b class="under">1.21</b>, a rule beside a cue, as every resting edge; no change proposed</td></tr>
+      <tr><td><code>--muted-foreground</code> on the hover ground</td><td>D's status line in the content; the description under the pointer</td><td>none, the stat tile's hover figures (invariant 3)</td><td class="fig">4.53 · 6.43</td><td class="fig">5.35 · 6.72</td><td class="fig">5.30 · 7.13</td><td class="fig">4.53 kingfisher light, 4.5</td></tr>
+      <tr><td colspan="7"><b>(2) The arrow</b> (a glyph: 3:1)</td></tr>
+      <tr><td><code>--card-foreground</code> against <code>--card</code> / the hover ground</td><td>the arrow in the title's ink (recommended)</td><td>existing as a pair, P34 (text, held at 4.5); the hover ground is the title's own figure</td><td class="fig">19.79 · 17.17 / 18.96 · 15.97</td><td class="fig">17.80 · 14.11 / 17.02 · 13.18</td><td class="fig">17.39 · 14.59 / 16.61 · 13.68</td><td class="fig">13.18 graphite dark (hover), 3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--card</code> / the hover ground</td><td>the arrow in the secondary ink</td><td>existing on the card, I39; on the hover ground none</td><td class="fig">4.73 · 6.91 / 4.53 · 6.43</td><td class="fig">5.60 · 7.20 / 5.35 · 6.72</td><td class="fig">5.54 · 7.61 / 5.30 · 7.13</td><td class="fig">4.53 kingfisher light (hover), 3</td></tr>
+      <tr><td colspan="7"><b>(3) The title cue</b></td></tr>
+      <tr><td><code>--card-foreground</code> on the hover ground</td><td>the title and its underline under the pointer</td><td>none, the stat tile's hover figure</td><td class="fig">18.96 · 15.97</td><td class="fig">17.02 · 13.18</td><td class="fig">16.61 · 13.68</td><td class="fig">13.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--card-foreground</code> on <code>--card</code></td><td>the title and its underline under keyboard focus, pointer elsewhere</td><td>existing, P34</td><td class="fig">19.79 · 17.17</td><td class="fig">17.80 · 14.11</td><td class="fig">17.39 · 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--primary</code> on <code>--card</code> / the hover ground</td><td>the colour cue (not recommended)</td><td>existing on the card, P47; on the hover ground none</td><td class="fig">9.34 · 12.12 / 8.95 · 11.27</td><td class="fig">9.65 · 6.46 / 9.23 · 6.04</td><td class="fig">5.79 · 7.51 / 5.53 · 7.04</td><td class="fig">5.53 noix light (hover), 4.5</td></tr>
+      <tr><td>the hover ground against <code>--card</code></td><td>the shipped hover cue itself</td><td>none, a surface against a surface</td><td class="fig">1.04 · 1.07</td><td class="fig">1.05 · 1.07</td><td class="fig">1.05 · 1.07</td><td class="fig">no floor; this is why a second cue is proposed</td></tr>
+      <tr><td><code>--ring</code> against the page</td><td>the card's focus ring, unchanged</td><td>existing, I86</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">3.28 · 8.21</td><td class="fig">3.28 noix light, 3</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The recommended design adds no contract entry and leaves nothing under its floor that is not already recorded.</b> B moves the footer's ink onto an enforced pair (P49, 4.53 at worst) and so closes the 4.42 the residuals carry. The arrow in the title's ink reads at least 13.18 against both of its grounds, and the underline is the title's ink. <b>Under the floor, and named</b>: the footer as shipped, 4.42 in kingfisher light, which B removes and A keeps; and the footer's <code>border-t</code> at 1.21, a resting rule recorded like every other, which this page does not change. <b>By hand, and no entry can hold them</b>: every figure on the hover ground, because the gate refuses a <code>color-mix()</code> (CLAUDE.md, the second limit). <b>Not measured</b>: an arrow or a cue under a theme's accent set, and a caller's own footer ink other than <code>--muted-foreground</code>.</p>
+</section>
+
+<!-- ======================= E8. API ======================= -->
+<section class="sec" id="e8">
+  <header>
+    <p class="n">Stage 13 · E8</p>
+    <h2>E8 — The API, as a sketch</h2>
+    <p>One prop and three class strings, the same in both packages. No new family, no door, no label, no core change, no contract entry.</p>
+  </header>
+  <table class="ch scroll">
+    <thead><tr><th>Where</th><th>Prop or string</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr data-new><td><code>Card</code> (Vue, React)</td><td><code>arrow?: boolean</code></td><td><code>false</code></td><td>"Draws an arrow after the title's words, inside the link." Read only while the card is a link; ignored otherwise, so an unlinked card renders as it does today.</td></tr>
+      <tr data-new><td><code>card/cardLink.ts</code></td><td><code>CARD_LINK</code> gains <code>hover:underline focus-visible:underline underline-offset-4</code></td><td>—</td><td>The title cue. Every linked card takes it; it is part of the link's look, not a prop.</td></tr>
+      <tr data-new><td><code>card/cardLink.ts</code></td><td><code>CARD_LINK_ARROW</code> = <code>ms-[0.3em] inline-block size-[0.875em] align-[-0.1em] rtl:-scale-x-100</code></td><td>—</td><td>The glyph's string; the <code>svg</code> carries <code>data-slot="card-link-arrow"</code>, <code>aria-hidden="true"</code>, <code>focusable="false"</code>, <code>stroke="currentColor"</code>, stroke 2, the <code>arrow-right</code> paths, after a U+2060 text node.</td></tr>
+      <tr data-new><td><code>card/cardLink.ts</code></td><td><code>CARD_FOOTER_LINKED</code> = <code>bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]</code></td><td>—</td><td><code>CardFooter</code> reads the card's link context and takes it in a linked card, merged over <code>bg-muted/50</code> by <code>tailwind-merge</code>; a caller's class still wins. To be checked when built: that <code>tailwind-merge</code> groups the arbitrary value as a background colour; if it does not, the string is written <code>bg-[color:color-mix(…)]</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">The arrow is a boolean on <code>Card</code> rather than on <code>CardTitle</code> because the card owns the link and the title only draws it; a caller who already draws a glyph keeps theirs and leaves <code>arrow</code> off. Invariant 4: the one raw value names <code>var(--muted)</code> and <code>var(--card)</code>. <code>parity:check</code> holds the three strings in both packages. React adds nothing beyond the prop translation.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>A linked card's footer under the pointer (E2).</b> <i>Decided:</i> B, the footer keeps its rest ground in a linked card: one class string, the ink lands on an enforced pair (4.53 at worst, P49) and the 4.42 the residuals carry is closed; the footer merges with the hovered body except for its rule. <i>Not chosen:</i> A, keep it as shipped, because 4.42 in kingfisher light would stay in the residuals; C, lift the footer's ink under the pointer, because it overrides a colour the caller owns; D, no footer in a linked card, because it is a docblock rule nothing enforces, and the look is lost.</li>
+    <li><b>An arrow the family draws (E3).</b> <i>Decided:</i> B, an opt-in <code>arrow</code> on <code>Card</code>, off by default, so callers stop restating a glyph, its size and its mirroring by hand. <i>Not chosen:</i> A, none, the caller's glyph as today; C, the arrow on every linked card, because it changes the look of linked cards already drawn, and a caller who drew their own gets two.</li>
+    <li><b>The arrow's look (E3).</b> <i>Decided:</i> <code>arrow-right</code>, in the title's ink, 0.875em with a 0.3em gap, mirrored by <code>rtl:-scale-x-100</code>. <i>Not chosen:</i> a chevron, which the system already uses for things that open in place; <code>--muted-foreground</code> as its ink; the playground's fixed 14px and 4px, which do not follow the title's size.</li>
+    <li><b>A cue on the title (E4).</b> <i>Decided:</i> B, an underline under the pointer and under keyboard focus, in the title's ink, on every linked card, because the hover ground alone (1.04 to 1.07 against the card) is close to invisible in light. <i>Not chosen:</i> A, none, the hover ground and the ring staying the only cues; C, the title turning <code>--primary</code>, because it is colour alone and repaints the caller's heading.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> Anything that ships already: the link, its cover, the hover ground, the ring, the lifted action, the claim rule. A motion on the arrow. An arrow for an unlinked card, or for the stat tile (its interactive look is the stat tile's own, and changing it is a separate decision). A new-tab glyph or wording, <code>target</code> or <code>download</code> (O2, unchanged). Moving the hover ground from the card to the link, so that it is not drawn while the pointer is over the lifted action (recorded in the residuals). Text selection inside a linked card (O3, unchanged). A danger badge on the hover ground (4.43, which travels with the destructive-hover decision). Phone layouts beyond one column.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // One card, from its settings. state: rest | hover | focus; foot: none | today | keep | lift;
+  // arrow: false | arrow | muted | chev; cue: none | u | c.
+  function card(c){
+    var t=c.t||'Parts on the shelf', d=c.d||'Tubes, tyres and pads, and what is running low.';
+    var cls='cd lk'+(c.size==='sm'?' sm':'')+(c.state==='hover'?' hov':'')+(c.state==='focus'?' foc':'')+(c.onact?' onact':'');
+    var hasF=c.foot&&c.foot!=='none';
+    if(hasF)cls+=' hasf';
+    var arrow='';
+    if(c.arrow){
+      var sym=c.arrow==='chev'?'i-chev':'i-arrow';
+      arrow='&#8288;<svg class="ar'+(c.arrow==='muted'?' muted':'')+(c.arrow==='chev'?' chev':'')+'" data-new aria-hidden="true" focusable="false"><use href="#'+sym+'"/></svg>';
+    }
+    var cue=c.cue&&c.cue!=='none'?' '+c.cue:'';
+    var head='<div class="chd'+(c.act?' act':'')+'"><h3 class="ct'+(c.ts?' '+c.ts:'')+'"><a class="cl'+cue+'" href="#" data-card-link>'+esc(t)+arrow+'</a></h3><p class="cds">'+esc(d)+'</p>'
+      +(c.act?'<div class="cact"><button type="button" class="gbtn'+(c.onact?' hv':'')+'" aria-label="More actions"><svg aria-hidden="true"><use href="#i-kebab"/></svg></button></div>':'')+'</div>';
+    var extra=c.extra?'<div style="padding:0 '+(c.size==='sm'?12:16)+'px" data-new><span class="cds" style="font-size:13px">'+esc(c.extra)+'</span></div>':'';
+    var foot=hasF?'<div class="cf'+(c.foot==='keep'?' keep':'')+(c.foot==='lift'?' lift':'')+'"'+(c.foot!=='today'?' data-new':'')+'><span class="mf">Counted on 12 December · 4 running low</span></div>':'';
+    var ptr='';
+    if(c.state==='hover'){
+      ptr=c.onact?'<span class="ptr" style="top:'+(c.size==='sm'?26:30)+'px;inset-inline-end:14px" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span>'
+                 :'<span class="ptr" style="top:46%;left:58%" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span>';
+    }
+    return '<div class="'+cls+'">'+head+extra+foot+ptr+'</div>';
+  }
+  document.querySelectorAll('[data-card]').forEach(function(el){el.outerHTML=card(JSON.parse(el.getAttribute('data-card')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    if(e.target.closest('[data-card-link]')){e.preventDefault();return}
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

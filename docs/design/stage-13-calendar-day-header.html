@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, calendar view: a day's header and an event on more than one line</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — the two parts of the calendar view's slots work that were
+   held back for a look: a caller's words in a day's header (the month cell's
+   head and the week column's head), and an event drawn on more than one line
+   (a month row, a bar, a week block). Approved by the owner on 2026-12-18,
+   with every recommendation; not built yet.
+
+   Every colour here is a role, except the today ring, which is the shipped
+   calendar's own rung ring (`--brand-alt`, `--brand-alt-light` in dark,
+   CALENDAR_TODAY_RING). The shipped parts are restated from their class
+   strings in `calendar-view/calendarClasses.ts` on main (CALENDAR_BOX,
+   CALENDAR_HEAD_CELL, CALENDAR_WEEK, CALENDAR_DAY, CALENDAR_DAY_NUMBER,
+   CALENDAR_ROW, CALENDAR_DOT, CALENDAR_TIME, CALENDAR_LABEL, CALENDAR_BAR,
+   CALENDAR_EDGE and the join strings, CALENDAR_MORE, CALENDAR_MORE_PANEL,
+   CALENDAR_MORE_HEADING, the week's CALENDAR_HOURS*, CALENDAR_COLUMN*,
+   CALENDAR_ALL_DAY, CALENDAR_BLOCK*, CALENDAR_RUN_ON_TITLE, the agenda's
+   CALENDAR_AGENDA*), `badge/index.ts` (stateToneClasses, stateToneDotClasses,
+   BADGE_SHAPE), the touch rules of `control-size.css`, and the compact
+   presentation approved on `stage-12-calendar-phone.html` (not built yet).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover and
+   focus are drawn statically. No web font is loaded.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:72ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:104ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:1px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.stack{display:grid;gap:22px;min-width:0}
+.stack>*{min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(375px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+
+/* ======================= SHIPPED: THE BOX AND THE MONTH ===================== */
+/* CALENDAR_BOX */
+.box{overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px;max-width:100%}
+.w760{width:760px}.w560{width:560px}
+/* CALENDAR_COLUMNS + CALENDAR_HEAD, CALENDAR_HEAD_CELL */
+.mh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.mh span{padding:7px 8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+/* CALENDAR_WEEK */
+.mw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:108px;border-bottom:1px solid var(--border)}
+.mw:last-child{border-bottom:0}
+/* CALENDAR_DAY: grid-rows-[24px_repeat(3,20px)] content-start border-s px-1 py-1, inset focus ring.
+   Here the lane is a variable only so the page can draw six lanes and the touch size. */
+.md{--lane:20px;display:grid;grid-template-rows:24px repeat(var(--lanes,3),var(--lane));align-content:start;min-width:0;padding:4px;border-inline-start:1px solid var(--border)}
+.md:first-child{border-inline-start:0}
+.md.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* CALENDAR_DAY_NUMBER, _OUTSIDE, CALENDAR_TODAY_RING */
+.nm{margin-inline-start:2px;display:inline-grid;place-items:center;justify-self:start;height:22px;min-width:22px;padding:0 4px;border-radius:99px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.nm.out{font-weight:500;color:var(--muted-foreground)}
+.nm.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .nm.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* CALENDAR_ROW */
+.row{position:relative;margin:1px 0;display:flex;min-width:0;align-items:center;gap:5px;border-radius:4px;padding:0 6px;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground);text-align:start}
+.row.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.row.foc,.bar.foc,.blk.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* CALENDAR_DOT, CALENDAR_TIME, CALENDAR_LABEL */
+.dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--muted-foreground)}
+.tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* tones: stateToneClasses (wash and ink), stateToneDotClasses, and the edge role */
+.t-neutral{background:var(--muted);color:var(--foreground);--edge:var(--muted-foreground)}
+.t-info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash));--edge:var(--info,var(--primary))}
+.t-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash);--edge:var(--success)}
+.t-warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);--edge:var(--warning)}
+.t-danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);--edge:var(--destructive)}
+.d-info{background:var(--info,var(--primary))!important}.d-success{background:var(--success)!important}.d-warning{background:var(--warning)!important}.d-danger{background:var(--destructive)!important}
+/* CALENDAR_BAR, CALENDAR_EDGE, the joins, CALENDAR_BAR_FOLLOW */
+.bar{position:relative;margin:1px 0;display:flex;min-height:18px;min-width:0;align-items:center;border-radius:4px;padding:0 6px;font-size:11.5px;line-height:18px;font-weight:600;white-space:nowrap;text-align:start}
+.bar.edge{border-inline-start:3px solid var(--edge);padding-inline-start:3px}
+.bar.from{border-start-start-radius:0;border-end-start-radius:0}
+.bar.on{border-start-end-radius:0;border-end-end-radius:0}
+.bar.jb{margin-inline-start:-5px}
+.bar.ja{margin-inline-end:-4px}
+.bar.fol{position:static}
+.bar .lb{pointer-events:none}
+/* CALENDAR_MORE */
+.more{position:relative;margin:1px 0;justify-self:start;border-radius:4px;padding:0 6px;font-size:11.5px;line-height:18px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:3px;text-align:start}
+
+/* ======================= NEW: THE DAY HEADER IN A MONTH CELL ================= */
+/* CALENDAR_DAY_HEAD: `flex min-w-0 items-center gap-1` — drawn only when the slot is given,
+   in the cell's 24px first row, holding the (still aria-hidden) number and the header. */
+.mhd{display:flex;min-width:0;align-items:center;gap:4px}
+/* CALENDAR_DAY_HEADER: `min-w-0 flex-1 truncate text-[10.5px] leading-[22px] font-semibold
+   text-muted-foreground` — the family's default ink and size; the caller's content sits inside. */
+.dhx{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:22px;font-weight:600;color:var(--muted-foreground)}
+/* option B of question 1: a 16px line of its own under the number, in every cell of the grid */
+.md.hb{grid-template-rows:24px 16px repeat(var(--lanes,3),var(--lane))}
+.md.hb .dhx{line-height:16px;padding-inline:4px}
+/* what a caller might put there: plain words, words in a role ink, a badge */
+.cx-danger{color:var(--destructive)}
+/* Badge (BADGE_SHAPE), stateToneClasses */
+.bdg{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:1px 8px;font-size:10.5px;line-height:16px;font-weight:700;white-space:nowrap;vertical-align:middle}
+.bdg.neutral{background:var(--muted);color:var(--foreground)}
+.bdg.info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bdg.success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bdg.warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.bdg.danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+
+/* ======================= NEW: AN EVENT ON TWO LINES IN A MONTH ============== */
+/* CALENDAR_ROW_TWO: `row-span-2 grid grid-cols-[7px_minmax(0,1fr)] content-center gap-x-[5px]`
+   over CALENDAR_ROW (tailwind-merge drops its `flex`). Line 1: the dot and the title. Line 2:
+   the time range and the detail, CALENDAR_ROW_DETAIL `col-start-2 truncate text-muted-foreground`. */
+.row.two{grid-row-end:span 2;display:grid;grid-template-columns:7px minmax(0,1fr);align-content:center;column-gap:5px}
+.row.two .l2{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-foreground)}
+.row.two .l2 .tm{display:inline}
+.sep{padding:0 3px}
+/* option B of question 7: a bar two lanes high, the title over the detail, both running on */
+.bar.two{grid-row-end:span 2;align-items:center}
+.bar.two .lb{display:grid}
+.bar.two .lb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar.two .lb>span+span{font-weight:400}
+
+/* ======================= SHIPPED: THE WEEK ================================== */
+/* CALENDAR_WEEK_SCROLL (no scroll on this page), CALENDAR_HOURS, _HOURS_HEAD, CALENDAR_HOUR */
+.wk{--head:36px;--lane:20px;display:flex}
+.wk.hb{--head:52px}
+.hrs{width:52px;flex:none}
+.hrh{display:flex;align-items:flex-end;justify-content:flex-end;border-bottom:1px solid var(--border);background:var(--card);padding:0 6px 6px;font-size:10.5px;color:var(--muted-foreground)}
+.hr{height:40px;transform:translateY(-6px);padding:0 6px;text-align:end;font-size:10.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.hr.f{transform:none}
+/* CALENDAR_WEEK_GRID, CALENDAR_COLUMN, CALENDAR_COLUMN_HEAD */
+.wg{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;flex:1}
+.wc{position:relative;min-width:0;border-inline-start:1px solid var(--border)}
+.wc.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.wch{position:relative;z-index:1;background:var(--card)}
+/* CALENDAR_COLUMN_DAY: h-9 border-b px-2 py-[7px] text-[11.5px] font-semibold muted truncate */
+.wcd{height:36px;border-bottom:1px solid var(--border);padding:7px 8px;font-size:11.5px;line-height:22px;font-weight:600;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* CALENDAR_COLUMN_NUMBER */
+.wcd b{margin-inline-start:4px;display:inline-grid;place-items:center;height:22px;min-width:22px;border-radius:99px;font-size:12px;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums}
+.wcd b.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .wcd b.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* NEW, question 2 A: the header on the same line, after the number (the line still truncates) */
+.wcd .wa{margin-inline-start:6px;font-size:10.5px;color:var(--muted-foreground)}
+/* NEW, question 2 B: CALENDAR_COLUMN_DAY_TWO `h-13` (52px) and CALENDAR_COLUMN_HEADER
+   `block truncate text-[10.5px] leading-4 font-semibold text-muted-foreground` on a line of its own */
+.wk.hb .wcd{height:52px}
+.wcd .wb{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:16px}
+/* CALENDAR_ALL_DAY */
+.ad{display:grid;align-content:start;border-bottom:1px solid var(--border);padding:3px 4px}
+/* CALENDAR_HOURS_BODY */
+.hb40{position:relative;background:repeating-linear-gradient(to bottom,transparent 0 39px,var(--border) 39px 40px)}
+/* CALENDAR_RUN_ON_LAYER, CALENDAR_RUN_ON_TITLE: placed by runOnBox, whose 40px becomes
+   `calc(var(--brix-calendar-head, 36px) + 4px)` */
+.ro{position:absolute;inset:0 0 auto 0;height:0;z-index:2;pointer-events:none}
+.ro span{position:absolute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;line-height:18px;font-weight:600}
+/* CALENDAR_BLOCK, _BLOCK_TITLE, _BLOCK_TIME */
+.blk{position:absolute;display:grid;align-content:start;gap:1px;overflow:hidden;border-radius:5px;padding:3px 6px;font-size:11.5px;line-height:15px;text-align:start}
+.blk.edge{border-inline-start:3px solid var(--edge);padding-inline-start:3px}
+.blk .bt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.blk .btm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* NEW: CALENDAR_BLOCK_DETAIL `line-clamp-(--brix-block-lines) break-words`, in the block's own
+   tone ink, drawn only when a whole line of it fits; the family sets the clamp from the height. */
+.blk .bd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,1);overflow:hidden;overflow-wrap:anywhere}
+
+/* ======================= SHIPPED: PANEL, AGENDA, COMPACT ===================== */
+/* PopoverPanel + CALENDAR_MORE_PANEL (w-64 p-2), CALENDAR_MORE_HEADING, _LIST */
+.pop{width:256px;max-width:100%;padding:8px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 28px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.pop .ph5{padding:0 6px 4px;font-size:12px;font-weight:600}
+/* NEW: with the slot, the heading takes `flex items-center gap-2` and the header after the name */
+.pop .ph5.withh,.agd.withh{display:flex;align-items:center;gap:8px;min-width:0}
+.hh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.pop ul{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.pop .row{width:100%}
+/* CALENDAR_AGENDA, _AGENDA_DAY, _AGENDA_ROW, _AGENDA_TIME, _AGENDA_DOT */
+.ag{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:6px 16px 14px;max-width:100%}
+.agd{margin:12px 0 6px;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+.ag ol,.dl ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.agr{display:grid;grid-template-columns:96px 10px minmax(0,1fr) auto;align-items:center;column-gap:10px;width:100%;border-radius:calc(var(--radius) - 2px);padding:6px 8px;font-size:13px;color:var(--foreground);text-align:start}
+.agr .at{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.agr .ad8{width:8px;height:8px;border-radius:50%;background:var(--muted-foreground)}
+.agr.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* NEW: CALENDAR_AGENDA_DETAIL `col-start-3 truncate text-xs text-muted-foreground` under the title */
+.agr .adt{grid-column:3;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted-foreground)}
+.agr .st{grid-column:4;grid-row:1 / span 2}
+/* the compact presentation, as stage 12 approved it (the strip restated small, the day list) */
+.ph{width:375px;max-width:100%;padding:14px 16px 20px;border-radius:28px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px;border-bottom:1px solid var(--border)}
+.sd{display:grid;justify-items:center;align-content:start;gap:2px;height:64px;padding-top:6px;border-radius:var(--radius)}
+.sd .wd{font-size:11.5px;line-height:15px;font-weight:600;color:var(--muted-foreground)}
+.sd .sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:15px;font-weight:600}
+.sd.tdy .sn{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .sd.tdy .sn{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+.sd.sel .sn{background:var(--primary);color:var(--primary-foreground);font-weight:700}
+.sd .dots{display:flex;gap:3px;height:6px;margin-top:3px}
+.sd .dots i{display:block;width:6px;height:6px;border-radius:50%;background:var(--muted-foreground)}
+.dl{padding:2px 8px 10px}
+.dl .agd{margin:10px 8px 6px}
+.ev{display:grid;grid-template-columns:8px minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;padding:6px 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;color:var(--foreground);text-align:start}
+.ev .d8{grid-row:1 / span 2;width:8px;height:8px;border-radius:50%;background:var(--muted-foreground)}
+.ev .ti{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ev .l2{grid-column:2;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ev .st{grid-column:3;grid-row:1 / span 2}
+
+/* ---- the touch control size: control-size.css as it ships, and the new rows ---- */
+.touch .md{--lane:2.125rem;grid-template-rows:1.5rem repeat(var(--lanes,3),var(--lane))}
+.touch .row,.touch .bar,.touch .more{min-height:2rem;font-size:15px;line-height:20px}
+.touch .row{gap:7px}
+.touch .row .dot{width:8px;height:8px}
+.touch .row.two{grid-template-columns:8px minmax(0,1fr);column-gap:7px}
+.touch .row.two .l2{font-size:13px}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — the calendar view: a day's header, and an event on more than one line</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a month cell's header beside the number in its 24px row; a week column's header on a second line, every head 52px while the slot is given; the header named in the day's <code>aria-describedby</code>, read-only content only; the header also after the name in the agenda's day headings, the "+n more" heading and the phone's day list heading, beyond the held list; <code>detail</code> on the event; <code>eventLines={2}</code> opt-in for a month's timed rows, the default 1; bars on one lane; and a week block's detail in as many whole lines as its height leaves. The decisions below state each outcome. The calendar view's slots work shipped an <code>event-content</code> slot, <code>eventLabel</code>, <code>eventHref</code> and <code>showAllEvents</code>, all in looks the family already drew. Two parts of the request were held back because each needs a look the family does not have: <b>a day header</b>, the caller's own words beside a day's date (a notice such as "Closes at 14:00" or "Stocktake"), and <b>an event drawn on more than one line</b>, so that an entry can show its time range and a short detail (a place, a note) under its title. This page draws both. It draws on main as it is today; it changes nothing for a calendar that is given neither.</p>
+<p class="lede">The request behind it, in neutral terms: a calendar of work that shows each entry's time, where it happens and an optional note, and lets a day carry a short notice in its head. The shipped slot can already replace an event's title, but only inside the title's one-line box; nothing can put words in a day's head.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The contrast figures in E6 were computed for this page with <code>packages/tokens/src/contrast.ts</code>, on the gate's pair path for text and its indicator path for marks. Names and dates come from the bicycle workshop's December: today is Wednesday 9 December 2026, a frame respray runs from Tuesday 8 to Thursday 10, and the weekend of 12 and 13 December the workshop is closed.</p>
+<p class="toc"><a class="lk" href="#e1">E1 The day header in a month</a><a class="lk" href="#e2">E2 The day header in the week</a><a class="lk" href="#e3">E3 Headings: agenda, "+n more", phone</a><a class="lk" href="#e4">E4 An event on two lines</a><a class="lk" href="#e5">E5 Keyboard and screen reader</a><a class="lk" href="#e6">E6 Contrast</a><a class="lk" href="#e7">E7 API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#not">Not part of this</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= E1. MONTH ======================= -->
+<section class="sec" id="e1">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E1</p>
+    <h2>E1 — The day header in a month cell <span class="prop">approved</span></h2>
+    <p>A month cell's first row is 24px and holds the round day number alone. With the <code>day-header</code> slot, the row holds the number and, after it, whatever the caller draws for that day, on one line, cut with an ellipsis. The row stays 24px, so the event lanes under it, and the bars that join across the week, do not move (question 1 A).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div><p class="colh">Question 1 A (chosen): beside the number, in the 24px row <span>· 760px box, about 104px a cell</span></p>
+        <div class="box w760" data-month='{"rows":["w1","w2"],"head":"A"}'></div>
+        <p class="lab">30 November is another month's day: its number fades, its header does not (the header is the caller's, and a notice on a day outside the month is still true). Thursday 10 has keyboard focus: the cell's inset ring runs round the header as round the events. "Apprentice starts today" is cut where the cell ends. A badge is 18px and sits inside the 22px line. Saturday and Sunday are empty but for the notice.</p>
+      </div>
+      <div><p class="colh">Question 1 A, a narrow box <span>· 560px, about 76px a cell</span></p>
+        <div class="box w560" data-month='{"rows":["w2"],"head":"A"}'></div>
+        <p class="lab">At 76px the number and a gap leave about 46px: "Closes at 14:00" becomes "Closes…", and the badge is cut inside its own pill. The whole notice is in the day's description (E5), never only on screen. Below 640px the view turns compact on its own (stage 12), so a month this narrow is a caller's <code>layout="full"</code> choice.</p>
+      </div>
+      <div><p class="colh">Question 1 B, not chosen: a line of its own under the number, in every cell <span>· for comparison</span></p>
+        <div class="box w760" data-month='{"rows":["w2"],"head":"B"}'></div>
+        <p class="lab">The notice gets the cell's whole width, but every cell of the grid must take the same 16px band, with or without a notice (Monday, Wednesday and Friday here draw it empty), or the bar from Tuesday to Thursday would break where one cell's lanes move down. At three lanes the extra line still fits the week row's 108px minimum, but wherever the rows are full (<code>showAllEvents</code>, two-line rows, the touch size) every week row of the grid grows 16px.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The slot</b> <code>day-header</code> (React <code>dayHeader</code>) is drawn once per day the view shows, with the scope <code>{ day, view, kind, today, outside }</code>: <code>kind</code> is where it is drawn (<code>'cell'</code>, <code>'column'</code> or <code>'heading'</code>), so a caller can write "Closed" in a cell and "Closed for the stocktake" in a heading. A day for which the slot draws nothing gets no element at all.</li>
+    <li><b>The row</b>: <code>CALENDAR_DAY_HEAD</code> (<code>flex min-w-0 items-center gap-1</code>) wraps the number and the header only when the slot is given, so a calendar without it draws the markup it draws today. The number keeps every class it has; the today ring is unchanged.</li>
+    <li><b>The header's box</b>: <code>CALENDAR_DAY_HEADER</code> gives the default look, 10.5px semibold in <code>--muted-foreground</code>, one line, cut with an ellipsis. The caller's content sits inside it and may set its own ink (a role, measured: E6) or draw a <code>Badge</code>.</li>
+    <li><b>Read only</b>: the header holds words and marks, never a link or a button (question 3). The cell is a grid cell in one roving tab stop, and Tab walks only the active day's events; a control in the header would be a second, unmanaged stop.</li>
+    <li><b>The touch size</b> changes nothing here: the first row stays 1.5rem and the number keeps its size, so the header keeps its 10.5px.</li>
+  </ul>
+</section>
+
+<!-- ======================= E2. WEEK ======================= -->
+<section class="sec" id="e2">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E2</p>
+    <h2>E2 — The day header in the week's column heads <span class="prop">approved</span></h2>
+    <p>A week column's head is 36px: the weekday and the number on one line, cut with an ellipsis, sticky while the hours scroll. Three lengths are written against those 36px today: the head itself (<code>h-9</code>), the hour column's head (<code>hoursHeadHeight</code>, <code>calc(36px + …)</code>) and the top of every run-on all-day title (<code>runOnBox</code>, <code>calc(40px + …)</code>).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div><p class="colh">Question 2 B (chosen): a second line, every head 52px while the slot is given <span>· 760px box, about 101px a column</span></p>
+        <div class="box w760" data-week='{"head":"B"}'></div>
+        <p class="lab">The heads, the hour column's head and the run-on title of the respray all move down 16px together, through one variable, <code>--brix-calendar-head</code> (36px, or 52px when the slot is given), the way <code>--brix-calendar-lane</code> moves the lanes. Thursday's column has keyboard focus.</p>
+      </div>
+      <div><p class="colh">Question 2 A, not chosen: after the number, on the same line</p>
+        <div class="box w760" data-week='{"head":"A"}'></div>
+        <p class="lab">Nothing moves, but "Tue 8" takes about 45px of the column's 101, and the rest is cut: "Closes at 14:00" shows four or five letters, the badge less. A notice that cannot be read is the point of neither.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The head</b>: with the slot given, every column head takes <code>CALENDAR_COLUMN_DAY_TWO</code> (52px), whether or not its day has a header, so the seven heads and the all-day row under them stay level. The second line is <code>CALENDAR_COLUMN_HEADER</code>, 16px, the same default look as the month's header.</li>
+    <li><b>One variable</b>: the component writes <code>--brix-calendar-head</code> on the week; <code>hoursHeadHeight</code> and <code>runOnBox</code> read it instead of the literal 36px and 40px. Without the slot it is unset and every length is what it is today.</li>
+    <li><b>The touch size</b>: the head keeps 52px; the all-day lanes take <code>--brix-calendar-lane</code> as they do today.</li>
+  </ul>
+</section>
+
+<!-- ======================= E3. HEADINGS ======================= -->
+<section class="sec" id="e3">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E3</p>
+    <h2>E3 — The same header where a day is a heading: the agenda, "+n more" and the phone <span class="prop">approved</span></h2>
+    <p><b>Outside the held list</b>, drawn so the slot has one answer in every view: the request names the month cell and the week column. Three more places draw a day's name as a heading, and question 4 asks whether the header follows the day there too. The phone part adds to stage 12's approved page. Approved: yes, after the day's name (and the Today badge), with <code>kind: 'heading'</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div><p class="colh">The agenda's day headings</p>
+        <div class="ag" data-agenda></div>
+        <p class="lab">The heading is <code>CALENDAR_AGENDA_DAY</code>, already a flex row with an 8px gap; the header comes after the Today badge, in <code>CALENDAR_HEADING_HEADER</code> (11.5px semibold, <code>--muted-foreground</code>, cut with an ellipsis). It is part of the heading's text, so a screen reader reads it with the heading. The agenda lists only days that have events, so a notice on an empty day (the closed weekend) is not drawn here; the month and the week show it.</p>
+      </div>
+      <div><p class="colh">The "+n more" panel's heading</p>
+        <div class="pop" data-more='{"lines":1}'></div>
+        <p class="lab">The panel's heading takes <code>flex items-center gap-2</code> when the slot is given. The panel is a popover, so the header reads on <code>--popover</code>.</p>
+      </div>
+      <div><p class="colh">The phone (stage 12's compact presentation, approved, not built)</p>
+        <div class="ph" data-phone></div>
+        <p class="lab">The strip has no room for words and draws none: a 48px day keeps its weekday, number and dots. The chosen day's list heading takes the header, beside the Today badge, so the phone shows it one tap away. This adds to the approved layout and changes none of it.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E4. MORE LINES ======================= -->
+<section class="sec" id="e4">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E4</p>
+    <h2>E4 — An event on more than one line <span class="prop">approved</span></h2>
+    <p>An event gains an optional <code>detail</code> (question 5): one short text the caller writes, a place and a note joined as they like ("Bench 2 · waiting for pads"). Where it is drawn depends on the kind of element. A week block shows it when its height leaves a whole line for it. A month row shows it only when the caller asks for two-line rows (question 6). A bar keeps one line (question 7). The agenda, the "+n more" list and the phone list always show it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="stack">
+      <div><p class="colh">Month, <code>eventLines</code> 1 (the default): as it ships <span>· the detail is in the name only</span></p>
+        <div class="box w760" data-month='{"rows":["w2"],"lines":1}'></div>
+      </div>
+      <div><p class="colh">Question 6 B (chosen): <code>eventLines={2}</code>, a timed row takes two lanes, and the cell six <span>· bars keep one lane (question 7 A)</span></p>
+        <div class="box w760" data-month='{"rows":["w2"],"lines":2}'></div>
+        <p class="lab">Line 1 is the dot and the title, now with the row's whole width; line 2 is the time range and the detail, in <code>--muted-foreground</code>. The row is two 20px lanes, 38px inside its 1px margins. A week row grows from 108px to 152px. Wednesday shows its bar, two events and "+2 more"; Monday's second event is hovered, Thursday's has keyboard focus.</p>
+      </div>
+      <div><p class="colh">Question 7 B, not chosen: a bar two lanes high too <span>· for comparison</span></p>
+        <div class="box w760" data-month='{"rows":["w2"],"lines":2,"bars":2}'></div>
+        <p class="lab">The respray's detail runs on under its title. Every bar now costs two lanes in every cell it crosses, so Wednesday loses an event to "+3 more". A multi-day bar's detail is rarely what a reader scans the month for; its name carries it.</p>
+      </div>
+      <div><p class="colh">Week blocks: lines by height <span>· 08:00 to 14:00</span></p>
+        <div class="box w760" data-week='{"head":"none","blocks":true}'></div>
+        <p class="lab">For an event with a <code>detail</code>, the family counts the whole 16px lines a block's height leaves (its 3px padding top and bottom, a 15px line and the 1px gap): one shows the title, two add the time, three or more add the detail, clamped to what remains. An event without one draws exactly today's title and time, clipped by the block's edge as today. Monday 09:00–10:30 (58px) shows all three; Tuesday's half hour shows only its title, as today; Wednesday 08:30–09:30 (38px) shows title and time; Thursday 10:00–12:00 (78px) lets the detail wrap to a second line; the two overlapping blocks on Wednesday are half as wide and cut the detail with an ellipsis. Thursday's block has keyboard focus. The detail keeps the block's tone ink: muted ink on a tone wash reads 3.97 to 4.34 (E6).</p>
+      </div>
+      <div class="cols">
+        <div><p class="colh">The agenda and the "+n more" list</p>
+          <div class="ag" data-agenda='{"detail":true}'></div>
+          <div style="margin-top:14px" class="pop" data-more='{"lines":2}'></div>
+          <p class="lab">The agenda's row puts the detail under the title, in its third column; the time column keeps the range. The "+n more" list draws two-line rows whenever an event has a detail, whatever <code>eventLines</code> says, because the panel's rows do not share lanes.</p>
+        </div>
+        <div><p class="colh">The phone: the approved two-line row, the detail after the time</p>
+          <div class="ph" data-phone='{"detail":true}'></div>
+          <p class="lab">Stage 12's row is the title over the time. The detail follows the time on that second line, after a middle dot, so the row stays two lines (48px at the touch size) and the title keeps its width.</p>
+        </div>
+        <div><p class="colh">Touch control size, <code>eventLines={2}</code></p>
+          <div class="box touch" style="width:420px" data-month='{"rows":["w2"],"lines":2,"days":[0,1,2]}'></div>
+          <p class="lab">The lane is 2.125rem at the touch size, so a two-line row is 66px with two 20px lines (15px and 13px type); a cell of six lanes is about 236px. That cost is why the default stays one line.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Where the words come from</b> (question 5 A): <code>detail?: string</code> on <code>CalendarEvent</code>, written as text, never as markup, like <code>title</code>. It joins the event's built name after the title, so nothing else is needed for the name to match what is shown (WCAG 2.5.3). The <code>event-content</code> slot still replaces the title only.</li>
+    <li><b>Month rows</b> (question 6 B): <code>eventLines</code>, <code>1</code> by default. With <code>2</code>, the cell's explicit lanes go from three to six, a timed row takes two (<code>CALENDAR_ROW_TWO</code>, <code>CALENDAR_ROW_DETAIL</code>), a bar and "+n more" take one, and the core layout places items by lanes. A row with no detail still takes two lanes and shows its range alone, so the rows of a day stay one height.</li>
+    <li><b>Bars</b> (question 7 A): one lane, as today, in the month and in the week's all-day row; the run-on titles are unchanged; the detail is in the name.</li>
+    <li><b>Week blocks</b> (question 8): for an event with a <code>detail</code>, title, time, detail, as many whole lines as fit (an event without one is drawn as today); <code>CALENDAR_BLOCK_DETAIL</code> in the block's own tone ink at weight 400. Blocks keep the height their time computes and the 32px touch floor.</li>
+    <li><b>Focus and hover</b> are the shipped ones on a taller box: the inset ring, <code>hover:bg-muted/50</code> on a month row; a block and a bar take no hover fill, as today.</li>
+  </ul>
+</section>
+
+<!-- ======================= E5. KEYBOARD ======================= -->
+<section class="sec" id="e5">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E5</p>
+    <h2>E5 — Keyboard and screen reader</h2>
+    <p>No key changes. The header adds words to a day; the detail adds words to an event. Both reach a screen reader without the caller writing a name.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key, role or attribute</th><th>What happens or is read</th></tr></thead>
+    <tbody>
+      <tr><td>Month cell, week column</td><td>Tab, the arrows, Home, End, the page keys</td><td>As today. The header holds no control, so the day's tab stop and the Tab walk through its events are unchanged.</td></tr>
+      <tr><td>Month cell</td><td><code>role="gridcell"</code>, <code>aria-label</code>, <code>aria-describedby</code></td><td>The name is unchanged, "Tuesday 8 December 2026, events: 2". The header's box carries an id and <code>aria-hidden="true"</code> (as the number does), and the cell names it in <code>aria-describedby</code>, so the header is read as the cell's description: "…, events: 2, Closes at 14:00". Only a day whose slot drew something gets the attribute (question 3 A).</td></tr>
+      <tr><td>Week column</td><td>the same</td><td>The column's head is <code>aria-hidden</code> today; the second line is too, and the column names it in <code>aria-describedby</code>.</td></tr>
+      <tr><td>Agenda day, "+n more" panel, phone day list</td><td>heading</td><td>The header is inside the heading, so it is read as part of it: "Tuesday 8 December, Closes at 14:00". No description is added there.</td></tr>
+      <tr><td>Phone strip day</td><td>button with <code>aria-pressed</code></td><td>Unchanged; the strip draws no header. The day list heading under it reads the header.</td></tr>
+      <tr><td>Event</td><td>name</td><td>The built name gains the detail after the title: "10:00–12:00, Brake bleed #1045, Bench 2 · waiting for pads, Waiting for parts" (time, title, detail, the span, "continued", the status). <code>eventLabel</code> still receives it and may replace it.</td></tr>
+      <tr><td>Event</td><td>Enter, Space, Escape</td><td>As today: <code>event-open</code>, or the link for an <code>eventHref</code>; Escape returns to the day.</td></tr>
+      <tr><td>Announcements</td><td>polite status line</td><td>Unchanged: it repeats the range's title when the range changes.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= E6. CONTRAST ======================= -->
+<section class="sec" id="e6">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E6</p>
+    <h2>E6 — Contrast, every pairing this page draws</h2>
+    <p>Computed for this page with <code>contrast.ts</code>: the pair path for text (the ink on its share of the ground, the ground run through <code>wash</code>), the indicator path for marks (the ink composited over its ground, the ground read raw). House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; dark is the worse of the two preludes (they agree here). Text is held to 4.5:1, a mark to 3:1.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Figures (house order)</th><th>Worst</th><th>Contract</th></tr></thead>
+    <tbody>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>the header's default ink in a cell, a column head and an agenda heading; a two-line row's range and detail; the agenda's detail</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair (new sites)</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>the header in the "+n more" heading; a panel row's detail</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair</td></tr>
+      <tr><td><code>--destructive</code> on <code>--card</code> / <code>--popover</code></td><td>a caller's "Closed" in the role ink (drawn here as an example)</td><td>4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing pairs; a caller's own ink is the caller's to measure</td></tr>
+      <tr><td>badge tone on its 10% wash over <code>--card</code> / <code>--popover</code></td><td>a caller's badge in a header</td><td>info 7.89 9.80 8.21 5.50 5.03 6.36 · success 6.70 9.84 6.70 9.09 6.70 9.33 · warning 6.94 8.89 6.96 8.25 6.96 8.54 · danger 4.63 5.49 5.58 5.09 4.87 5.88</td><td>4.63</td><td>existing pairs</td></tr>
+      <tr><td><code>--foreground</code> on <code>--card</code> / <code>--popover</code></td><td>day numbers, row titles, headings</td><td>19.79 17.17 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pairs</td></tr>
+      <tr><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--card</code> / <code>--popover</code></td><td>a hovered row's title</td><td>18.96 15.79 17.07 13.13 16.72 13.55</td><td>13.13</td><td>existing pairs (the calendar's hovered row)</td></tr>
+      <tr><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--card</code> / <code>--popover</code></td><td>a hovered row's range and detail (month, panel, agenda)</td><td>4.53 6.36 5.37 6.70 5.33 7.07</td><td>4.53 (0.03 to spare)</td><td>existing pairs</td></tr>
+      <tr><td>tone ink on its 10% wash over <code>--card</code></td><td>a block's title, time and detail; a bar's title (and its detail under question 7 B)</td><td>info 7.89 9.80 8.21 5.50 5.03 6.36 · success 6.70 9.84 6.70 9.09 6.70 9.33 · warning 6.94 8.89 6.96 8.25 6.96 8.54 · danger 4.63 5.49 5.58 5.09 4.87 5.88</td><td>4.63</td><td>existing pairs (new site: the detail line)</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a neutral block's or bar's title, time and detail</td><td>18.16 14.49 16.31 12.18 15.96 12.58</td><td>12.18</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on a tone wash (not drawn)</td><td>a detail line in muted ink on a block, the look question 8 rejects</td><td>info 4.00 · success 4.12 · warning 4.13 · danger 3.97 · neutral on <code>--muted</code> 4.34 (kingfisher light, the worst of six each)</td><td class="u">3.97, under 4.5</td><td>would be new pairs, and under their floor: the reason the detail keeps the tone ink</td></tr>
+      <tr><td>row dots against <code>--card</code></td><td>a two-line row's dot</td><td>neutral 4.74 6.93 5.60 7.20 5.54 7.61 · info 9.34 12.11 9.65 6.46 5.79 7.51 · success 5.48 9.32 5.48 8.71 5.48 8.93 · warning 5.02 9.61 5.02 8.98 5.02 9.21 · danger 4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.74</td><td>existing indicators</td></tr>
+      <tr><td>the same dots against 50% <code>--muted</code> over <code>--card</code></td><td>the dot of a hovered row</td><td>neutral 4.54 · info 5.57 · success 5.25 · warning 4.81 · danger 4.70 (worst of six each)</td><td>4.54</td><td>no spelling (an indicator's ground is a bare role); measured by hand, all clear, as before</td></tr>
+      <tr><td><code>--ring</code> against <code>--card</code></td><td>the inset ring of a cell, a column, a row at rest</td><td>9.34 12.11 9.65 6.46 3.28 7.51</td><td>3.28</td><td>existing indicator</td></tr>
+      <tr><td><code>--ring</code> on 50% <code>--muted</code> over <code>--card</code></td><td>the inset ring of a hovered row</td><td>8.95 11.14 9.25 6.02 3.15 6.97</td><td>3.15</td><td>existing indicator, unchanged</td></tr>
+      <tr><td><code>--ring</code> on a block's or bar's 10% tone wash</td><td>the inset ring of a taller block or bar</td><td>info 7.89 9.80 8.21 5.50 2.85 6.36 · success 8.14 10.14 8.41 5.35 2.86 6.22 · warning 8.15 10.03 8.44 5.32 2.87 6.23 · danger 7.84 10.66 8.18 5.64 2.81 6.44</td><td class="u">2.81, under 3 (noix light)</td><td>existing, recorded and parked with the owner's ring bundle; a taller box draws the same ring</td></tr>
+      <tr><td><code>--ring</code> against <code>--muted</code></td><td>the inset ring of a neutral block or bar</td><td>8.56 10.22 8.84 5.58 3.01 6.47</td><td>3.01</td><td>existing indicator (the month navigator's)</td></tr>
+      <tr><td><code>--brand-alt</code> (light), <code>--brand-alt-light</code> (dark) against <code>--card</code></td><td>today's ring, beside a header</td><td>3.04 7.91 5.69 7.80 6.08 7.28</td><td>3.04</td><td>existing, unchanged</td></tr>
+      <tr><td>danger badge on a hovered row (10% <code>--destructive</code> over 50% <code>--muted</code> over <code>--card</code>)</td><td>a caller's danger badge drawn by <code>event-content</code> in a hovered row</td><td>4.43 5.02 5.33 4.70 4.68 5.45</td><td class="u">4.43, under 4.5</td><td>no spelling: a wash over a wash; the known destructive-hover case, unchanged by this page</td></tr>
+      <tr><td><code>--border</code> against <code>--card</code></td><td>the rules between cells, columns and heads</td><td>1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>existing, recorded: row rules, decoration</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">The page also draws shipped or approved parts it does not change: the stage 12 strip (the chosen fill, the today ring, the dots), the "+n more" link, the agenda's Today badge and the status badges. Their figures are the contract's and stage 12's C6, and are not repeated here.</p>
+  <p class="ns"><b>No new contract entry is needed</b> under the recommendations: every pairing drawn is an existing entry, and the header and the detail line are new sites to name in them. <b>Under a floor</b>: muted ink on a tone wash (3.97 to 4.34), which is why the detail on a block keeps the tone ink (question 8); the inset ring on a tone wash in noix light (2.81 to 2.87), recorded and parked, and drawn on more of a taller block; a caller's danger badge on a hovered row (4.43), the known destructive-hover case; the row rules. The muted ink on a hovered row clears by 0.03 in kingfisher light, as it does today. A caller's own ink or badge in the header is theirs to measure; the page draws <code>--destructive</code> and the state badges because they are measured.</p>
+</section>
+
+<!-- ======================= E7. API ======================= -->
+<section class="sec" id="e7">
+  <header>
+    <p class="n">Stage 13 · CalendarView · E7</p>
+    <h2>E7 — The API, in both packages <span class="prop">approved</span></h2>
+    <p>Additions to <code>CalendarView</code> and <code>CalendarEvent</code> only. React takes the same names under the fixed translation. Nothing changes for a caller who gives none of them.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>slot <code>day-header</code></td><td><code>dayHeader</code></td><td><code>(scope: CalendarDayScope) =&gt; ReactNode</code> in React</td><td>A day's header: in a month cell's first row, on a second line of a week column's head, after the name in an agenda day heading, the "+n more" heading and the phone's day list heading. Read-only content.</td></tr>
+      <tr><td colspan="2"><code>CalendarDayScope</code> (exported type)</td><td><code>{ day: string; view: CalendarViewName; kind: 'cell' | 'column' | 'heading'; today: boolean; outside: boolean }</code></td><td><code>day</code> is 'YYYY-MM-DD'; <code>outside</code> is a month's day of another month; <code>kind</code> says where it is drawn.</td></tr>
+      <tr><td><code>CalendarEvent.detail</code></td><td>the same</td><td><code>string</code>, optional</td><td>One short text under the title: written as text, joined to the built name after the title.</td></tr>
+      <tr><td><code>eventLines</code></td><td><code>eventLines</code></td><td><code>1 | 2</code>, <code>1</code></td><td>The month's timed rows: one line as today, or two lanes with the title over the range and detail. The week, the agenda and the panels do not read it.</td></tr>
+      <tr><td><code>event-content</code>, <code>eventLabel</code>, <code>eventHref</code>, <code>showAllEvents</code> (shipped)</td><td>the same</td><td>—</td><td>Unchanged. <code>event-content</code> still replaces the title only, on the first line of a two-line row; <code>showAllEvents</code> with <code>eventLines={2}</code> grows the cell by two lanes an event.</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Slots and attributes</b>: a new <code>data-slot="calendar-view-day-header"</code> on the header's box, with <code>data-kind</code>; the root carries <code>data-lines="2"</code> beside <code>data-view</code> under <code>eventLines={2}</code>, so a rule can reach the day cells and their rows; the week carries <code>--brix-calendar-head</code> when the slot is given.</li>
+    <li><b>Class strings</b> (<code>calendarClasses.ts</code>, restated in React): <code>CALENDAR_DAY_HEAD</code>, <code>CALENDAR_DAY_HEADER</code>, <code>CALENDAR_COLUMN_DAY_TWO</code>, <code>CALENDAR_COLUMN_HEADER</code>, <code>CALENDAR_HEADING_HEADER</code>, <code>CALENDAR_DAY_SIX</code> (<code>grid-rows-[24px_repeat(6,20px)]</code>), <code>CALENDAR_ROW_TWO</code>, <code>CALENDAR_ROW_DETAIL</code>, <code>CALENDAR_AGENDA_DETAIL</code>, <code>CALENDAR_BLOCK_DETAIL</code>, as the CSS comments of this page spell them. No new focus ring: every new box is inside an element that already draws one.</li>
+    <li><b>Core</b>: <code>calendarMonth</code> places items by lanes, a timed item taking <code>eventLines</code> lanes; <code>calendarEventName</code> joins <code>detail</code> after the title. <code>runOnBox</code> and <code>hoursHeadHeight</code> read <code>--brix-calendar-head</code>.</li>
+    <li><b>Tokens</b> (<code>control-size.css</code>): the touch rule for a month day under <code>[data-slot='calendar-view'][data-lines='2']</code> gives six lanes of 2.125rem; a two-line row's second line takes 13px.</li>
+    <li><b>Labels</b>: none new. <b>Contract</b>: no new entry; the sites are named in the existing ones.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Where a month cell's header sits.</b> <i>Decided:</i> A, beside the number in the cell's 24px row, one line, cut with an ellipsis; nothing moves, about 70px of words in a 104px cell, and nothing is drawn where there is no notice. A notice is short, and the day's description carries the whole of it. <i>Not chosen:</i> B, a 16px line of its own under the number in every cell whenever the slot is given, because it draws an empty band in every cell without a notice, pushes every day's events down and grows the rows wherever they are full (<code>showAllEvents</code>, two-line rows, the touch size). B is the choice if notices turn out long and common.</li>
+    <li><b>Where a week column's header sits.</b> <i>Decided:</i> B, a second line, every head 52px while the slot is given, even in a week where no day draws anything, with one variable (<code>--brix-calendar-head</code>) moving the hour column's head and the run-on titles. The head is the only place the week has for words, and the cost is 16px once, not per row. <i>Not chosen:</i> A, after the number on the head's one line, because a 101px column leaves about 50px and most notices are cut; B′, the second line only in a week where a day draws something, because the heads and the all-day row would jump 16px from week to week.</li>
+    <li><b>How the header's words reach a screen reader, and what may be in it.</b> <i>Decided:</i> A, the family puts an id on the header's box and names it in the day's <code>aria-describedby</code>; read-only content only, documented. No caller code, the words cannot drift from the screen, and the day keeps its one tab stop. A description is read after the name and some readers pause before it; B can follow if that proves too quiet. <i>Not chosen:</i> B, a <code>dayLabel({ day, name })</code> resolver, because the caller writes the words a second time; C, a control in the header with the family managing its tab stop, because it changes the grid's keyboard model for a notice.</li>
+    <li><b>Whether the header follows the day into headings.</b> <i>Decided:</i> A, also after the name in the agenda's day headings, the "+n more" heading and the phone's day list heading (<code>kind: 'heading'</code>), beyond the month cell and the week column the request names. <i>Not chosen:</i> B, the month cell and the week column only, because the agenda and the phone, the two places with the most room, would be the two that hide the notice.</li>
+    <li><b>Where the extra lines come from.</b> <i>Decided:</i> A, <code>detail?: string</code> on the event, text the family draws and puts in the name; the name follows by itself, and the family can count the lines a block has room for. <i>Not chosen:</i> B, an <code>event-detail</code> slot for markup with <code>eventLabel</code> to name it, because the family cannot count the lines of a slot's markup; C, several lines in <code>event-content</code>, because it would break the one-line title box the shipped slot promised.</li>
+    <li><b>A month's timed rows.</b> <i>Decided:</i> B, <code>eventLines={2}</code>, opt-in, with the default left at 1: a timed row takes two lanes, the title over the range and the detail, and the cell six lanes (a week row from 108 to 152px, at the touch size about 236px). It is a core layout change (<code>calendarMonth</code> places items by lanes), and a two-line row needs two adjacent free lanes, so where bars hold lanes that are not next to each other more events fold. <i>Not chosen:</i> A as the only form (one line always, the detail in the name and the panel's rows), which stays the default; C, the detail on the same line after the title, because a 100px row cuts it to nothing.</li>
+    <li><b>Bars.</b> <i>Decided:</i> A, one lane, as today, the detail in the name. <i>Not chosen:</i> B, two lanes under <code>eventLines={2}</code>, because a bar crosses several days, its second lane would be taken from every one of them, and a multi-day bar's detail is rarely what the month is read for.</li>
+    <li><b>A week block's detail.</b> <i>Decided:</i> A, for an event that has a <code>detail</code>, as many whole lines as the height leaves, title, then time, then the detail clamped, in the block's own tone ink; an event without one keeps today's block exactly. <i>Not chosen:</i> B, the detail always drawn and clipped by the block's edge, because it shows half a line on most one-hour blocks; C, the detail in <code>--muted-foreground</code>, because it reads 3.97 to 4.34 on the washes, under 4.5.</li>
+  </ol>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li>A day cell's ground: no slot or prop tints, hatches or fades a whole day (a closed day stays a card).</li>
+    <li>A control in the header (question 3).</li>
+    <li>A header in the phone strip, and any change to stage 12's approved layout beyond the heading's header and the detail after the time.</li>
+    <li>Separate <code>place</code> and <code>note</code> fields, or several detail lines: one <code>detail</code> text, which the caller joins.</li>
+    <li>A generic <code>CalendarView&lt;E&gt;</code>; a caller reads fields beyond <code>CalendarEvent</code> by the event's id, as decided with the slots work.</li>
+    <li>Everything the slots work shipped (<code>event-content</code>, <code>eventLabel</code>, <code>eventHref</code>, <code>showAllEvents</code>), and day and work-week views, creating, moving and resizing events.</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  var WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  // Headers, per day: [html, kind-in-a-heading]
+  var HEAD={
+    '2026-11-30':'Stocktake',
+    '2026-12-08':'Closes at 14:00',
+    '2026-12-09':'Apprentice starts today',
+    '2026-12-10':'<span class="bdg warning">Stocktake</span>',
+    '2026-12-12':'<span class="cx-danger">Closed</span>',
+    '2026-12-13':'<span class="cx-danger">Closed</span>'
+  };
+  // Timed events per day: [start, range, title, tone, detail, status]
+  var EV={
+    '2026-12-01':[['10:00','10:00–11:00','Service, Lena Hart','success','Bench 1']],
+    '2026-12-03':[['14:00','14:00–15:00','Fitting, Ole Brandt','neutral','Bench 3']],
+    '2026-12-07':[['09:00','09:00–10:30','Service, Mara Linden','success','Bench 1'],['15:00','15:00–15:30','Wheel true, walk-in','neutral','Bench 3']],
+    '2026-12-08':[['09:30','09:30–10:00','Puncture repair','neutral','Walk-in · Bench 3']],
+    '2026-12-09':[['08:30','08:30–09:30','Service, Jan Vogt','success','Bench 1'],['11:30','11:30–13:00','Wheel build #1042','info','Bench 2 · customer brings own hubs'],['12:00','12:00–13:30','Fitting, Ida Roth','neutral','Bench 3'],['16:30','16:30','Pick-up #1042','neutral','Front desk']],
+    '2026-12-10':[['10:00','10:00–12:00','Brake bleed #1045','warning','Bench 2 · waiting for pads','Waiting for parts']],
+    '2026-12-11':[['10:00','10:00–11:00','Supplier visit','info','Front desk']]
+  };
+  var ROWS={w1:['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'],
+            w2:['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13']};
+  var TODAY='2026-12-09';
+  var BAR={from:'2026-12-08',to:'2026-12-10',title:'Frame respray #1038',tone:'info',detail:'Paint booth'};
+  var NAME={'2026-12-08':'Tuesday 8 December','2026-12-09':'Wednesday 9 December','2026-12-10':'Thursday 10 December','2026-12-12':'Saturday 12 December','2026-12-13':'Sunday 13 December','2026-12-11':'Friday 11 December'};
+  function n(d){return Number(d.slice(8))}
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function strip(h){return h.replace(/<[^>]+>/g,'')}
+
+  // ---- the month -----------------------------------------------------------------
+  function monthCell(day,i,o,days){
+    var lines=o.lines||1, bars=o.bars||1, lanes=lines===2?6:3;
+    var out=day.slice(5,7)!=='12', items='', lane=0;
+    var cls='md'+(o.head==='B'?' hb':'')+(day==='2026-12-10'&&o.head==='A'?' foc':'');
+    var base=o.head==='B'?3:2; // first lane's grid row
+    // the number, and the header beside it (A) or under it (B)
+    var num='<span class="nm'+(out?' out':'')+(day===TODAY?' tdy':'')+'" aria-hidden="true">'+n(day)+'</span>';
+    var h=o.head&&HEAD[day]?'<span class="dhx" aria-hidden="true" data-new>'+HEAD[day]+'</span>':'';
+    if(o.head==='A')items+='<span class="mhd" data-new>'+num+h+'</span>';
+    else if(o.head==='B')items+=num+(h||'<span></span>');
+    else items+=num;
+    // the bar
+    if(day>=BAR.from&&day<=BAR.to){
+      var first=day===BAR.from||i===0, last=day===BAR.to, prevIn=day>BAR.from&&i>0, nextIn=day<BAR.to&&i<6;
+      var reach=0;if(first){for(var k=i;k<7&&days[k]<=BAR.to;k++)reach++;}
+      var c='bar t-'+BAR.tone+(day===BAR.from?' edge':' from')+(last?'':' on')+(prevIn?' jb':'')+(nextIn?' ja':'')+(first?'':' fol')+(bars===2?' two':'');
+      var w=first&&reach>1?' style="flex:none;width:calc('+reach+' * 100% + '+(17*(reach-1)-4)+'px)"':'';
+      var title=first?(bars===2?'<span>'+BAR.title+'</span><span'+(bars===2?' data-new':'')+'>'+BAR.detail+'</span>':BAR.title):'';
+      items+='<span class="'+c+'" style="grid-row:'+(base+lane)+(bars===2?' / span 2':'')+'"'+(bars===2?' data-new':'')+'><span class="lb"'+w+'>'+title+'</span></span>';
+      lane+=bars;
+    }
+    var ev=EV[day]||[], room=lanes-lane, per=lines;
+    var fits=Math.floor(room/per);
+    var shown=ev.length<=fits?ev:ev.slice(0,Math.floor((room-1)/per));
+    shown.forEach(function(e,j){
+      var hov=(day==='2026-12-07'&&j===1&&lines===2)?' hov':'';
+      var foc=(day==='2026-12-10'&&lines===2&&!o.head)?' foc':'';
+      var dot='<span class="dot'+(e[3]==='neutral'?'':' d-'+e[3])+'"></span>';
+      if(lines===2){
+        items+='<span class="row two'+hov+foc+'" style="grid-row:'+(base+lane)+' / span 2" data-new>'+dot+'<span class="lb">'+e[2]+'</span><span class="l2"><span class="tm">'+e[1]+'</span>'+(e[4]?'<span class="sep" aria-hidden="true">·</span>'+e[4]:'')+'</span></span>';
+      }else{
+        items+='<span class="row'+hov+'" style="grid-row:'+(base+lane)+'">'+dot+'<span class="tm">'+e[0]+'</span><span class="lb">'+e[2]+'</span></span>';
+      }
+      lane+=per;
+    });
+    if(shown.length<ev.length){
+      items+='<span class="more" style="grid-row:'+(base+lane)+'">+'+(ev.length-shown.length)+' more</span>';
+    }
+    return '<div class="'+cls+'" style="--lanes:'+lanes+'">'+items+'</div>';
+  }
+  function month(o){
+    var cols=o.days||[0,1,2,3,4,5,6];
+    var tpl='grid-template-columns:repeat('+cols.length+',minmax(0,1fr))';
+    var h='<div class="mh" style="'+tpl+'">'+cols.map(function(i){return '<span>'+WD[i]+'</span>'}).join('')+'</div>';
+    o.rows.forEach(function(r){
+      var days=ROWS[r];
+      h+='<div class="mw" style="'+tpl+'">'+cols.map(function(i){return monthCell(days[i],i,o,days)}).join('')+'</div>';
+    });
+    return h;
+  }
+
+  // ---- the week ------------------------------------------------------------------
+  // blocks: [col, start hour, end hour, column, of columns, event]
+  function week(o){
+    var head=o.head, days=ROWS.w2, H0=8, H1=14, lanesN=1;
+    var headPx=head==='B'?52:36, allDay=Math.max(26,lanesN*20+6);
+    var hrs='<div class="hrs" aria-hidden="true"><div class="hrh" style="height:'+(headPx+allDay)+'px">All day</div>';
+    for(var h=H0;h<H1;h++)hrs+='<div class="hr'+(h===H0?' f':'')+'">'+(h<10?'0':'')+h+':00</div>';
+    hrs+='</div>';
+    var cols='';
+    days.forEach(function(day,i){
+      var hd=HEAD[day], line;
+      if(head==='A')line=WD[i]+'<b'+(day===TODAY?' class="tdy"':'')+'>'+n(day)+'</b>'+(hd?'<span class="wa" data-new>'+hd+'</span>':'');
+      else if(head==='B')line=WD[i]+'<b'+(day===TODAY?' class="tdy"':'')+'>'+n(day)+'</b>'+'<span class="wb" data-new>'+(hd||'')+'</span>';
+      else line=WD[i]+'<b'+(day===TODAY?' class="tdy"':'')+'>'+n(day)+'</b>';
+      var bar='';
+      if(day>=BAR.from&&day<=BAR.to){
+        var c='bar t-'+BAR.tone+(day===BAR.from?' edge':' from')+(day===BAR.to?'':' on')+(day>BAR.from?' jb':'')+(day<BAR.to?' ja':'')+(day===BAR.from?'':' fol');
+        bar='<span class="'+c+'" style="grid-row:1"><span class="lb"></span></span>';
+      }
+      var body='';
+      if(o.blocks)(BLOCKS[day]||[]).forEach(function(b){body+=block(b,H0)});
+      cols+='<div class="wc'+(day==='2026-12-10'&&head==='B'?' foc':'')+'"><div class="wch"><div class="wcd"'+(head==='B'?' data-new':'')+'>'+line+'</div><div class="ad" style="height:'+allDay+'px;grid-template-rows:repeat(1,20px)">'+bar+'</div></div><div class="hb40" style="height:'+((H1-H0)*40)+'px">'+body+'</div></div>';
+    });
+    // the run-on title: col 1 (Tuesday), reach 3, lane 0; top = head + 4px
+    var ro='<div class="ro" aria-hidden="true"><span class="t-'+BAR.tone+'" style="background:none;inset-inline-start:calc(1 * 100% / 7 + 11px);width:calc(3 * 100% / 7 - 21px);top:'+(headPx+4)+'px"'+(head==='B'?' data-new':'')+'>'+BAR.title+'</span></div>';
+    return '<div class="wk'+(head==='B'?' hb':'')+'">'+hrs+'<div class="wg">'+cols+ro+'</div></div>';
+  }
+  // [start, end, column, columns, title, range, tone, detail, focus]
+  var BLOCKS={
+    '2026-12-07':[[9,10.5,0,1,'Service, Mara Linden','09:00–10:30','success','Bench 1']],
+    '2026-12-08':[[9.5,10,0,1,'Puncture repair','09:30–10:00','neutral','Walk-in · Bench 3']],
+    '2026-12-09':[[8.5,9.5,0,1,'Service, Jan Vogt','08:30–09:30','success','Bench 1'],[11.5,13,0,2,'Wheel build #1042','11:30–13:00','info','Bench 2 · customer brings own hubs'],[12,13.5,1,2,'Fitting, Ida Roth','12:00–13:30','neutral','Bench 3']],
+    '2026-12-10':[[10,12,0,1,'Brake bleed #1045','10:00–12:00','warning','Bench 2 · waiting for pads',true]],
+    '2026-12-11':[[10,11,0,1,'Supplier visit','10:00–11:00','info','Front desk']]
+  };
+  function block(b,H0){
+    var top=(b[0]-H0)*40, h=(b[1]-b[0])*40-2;
+    var lines=Math.floor((h-6+1)/16), share='(100% - 6px) / '+b[3];
+    var inner='<span class="bt">'+b[4]+'</span>';
+    if(!b[7]||lines>=2)inner+='<span class="btm">'+b[5]+'</span>';
+    if(lines>=3&&b[7])inner+='<span class="bd" style="--n:'+(lines-2)+'" data-new>'+b[7]+'</span>';
+    return '<span class="blk edge t-'+b[6]+(b[8]?' foc':'')+'" style="top:'+top+'px;height:'+h+'px;inset-inline-start:calc(3px + '+share+' * '+b[2]+');width:calc('+share+')">'+inner+'</span>';
+  }
+
+  // ---- headings: agenda, panel, phone --------------------------------------------
+  function hh(day){return HEAD[day]?'<span class="hh" data-new>'+HEAD[day]+'</span>':''}
+  function agenda(o){
+    var days=o.detail?['2026-12-09','2026-12-10']:['2026-12-08','2026-12-09','2026-12-10'], h='';
+    days.forEach(function(day){
+      h+='<p class="agd'+(HEAD[day]?' withh':'')+'" role="heading" aria-level="3"><span>'+NAME[day]+'</span>'+(day===TODAY?'<span class="bdg neutral">Today</span>':'')+hh(day)+'</p><ol>';
+      (EV[day]||[]).slice(0,o.detail?4:2).forEach(function(e,j){
+        var st=e[5]?'<span class="st"><span class="bdg warning">'+e[5]+'</span></span>':'';
+        h+='<li><span class="agr'+(o.detail&&day===TODAY&&j===1?' hov':'')+'"><span class="at">'+e[1]+'</span><span class="ad8'+(e[3]==='neutral'?'':' d-'+e[3])+'"></span><span class="lb">'+e[2]+'</span>'+(o.detail&&e[4]?'<span class="adt" data-new>'+e[4]+'</span>':'')+st+'</span></li>';
+      });
+      h+='</ol>';
+    });
+    return h;
+  }
+  function more(o){
+    var day='2026-12-09';
+    var h='<p class="ph5 withh"><span>'+NAME[day]+'</span>'+hh(day)+'</p><ul>';
+    h+='<li><span class="bar t-info from on" style="margin:1px 0"><span class="lb">'+BAR.title+'</span></span></li>';
+    EV[day].forEach(function(e,j){
+      var dot='<span class="dot'+(e[3]==='neutral'?'':' d-'+e[3])+'"></span>';
+      if(o.lines===2)h+='<li><span class="row two'+(j===1?' hov':'')+'" style="grid-row:auto;min-height:38px" data-new>'+dot+'<span class="lb">'+e[2]+'</span><span class="l2"><span class="tm">'+e[1]+'</span>'+(e[4]?'<span class="sep" aria-hidden="true">·</span>'+e[4]:'')+'</span></span></li>';
+      else h+='<li><span class="row">'+dot+'<span class="tm">'+e[0]+'</span><span class="lb">'+e[2]+'</span></span></li>';
+    });
+    return h+'</ul>';
+  }
+  function phone(o){
+    var sel='2026-12-10', days=ROWS.w2, s='';
+    days.forEach(function(d,i){
+      var ev=(EV[d]||[]).slice(0,3);
+      if(d>=BAR.from&&d<=BAR.to)ev=[['','','',BAR.tone]].concat(ev).slice(0,3);
+      s+='<span class="sd'+(d===TODAY?' tdy':'')+(d===sel?' sel':'')+'"><span class="wd">'+WD[i]+'</span><span class="sn">'+n(d)+'</span><span class="dots">'+ev.map(function(e){return '<i class="'+(e[3]==='neutral'?'':'d-'+e[3])+'"></i>'}).join('')+'</span></span>';
+    });
+    var list=[['00:00–11:00',BAR.title,'info',BAR.detail],['10:00–12:00','Brake bleed #1045','warning','Bench 2 · waiting for pads','Waiting for parts']];
+    var l='<div class="dl"><p class="agd withh" role="heading" aria-level="3"><span>'+NAME[sel]+'</span>'+hh(sel)+'</p><ol>';
+    list.forEach(function(e){
+      l+='<li><span class="ev"><span class="d8 d-'+e[2]+'"></span><span class="ti">'+e[1]+'</span><span class="l2">'+e[0]+(o&&o.detail?'<span data-new><span class="sep" aria-hidden="true">·</span>'+e[3]+'</span>':'')+'</span>'+(e[4]?'<span class="st"><span class="bdg warning">'+e[4]+'</span></span>':'')+'</span></li>';
+    });
+    l+='</ol></div>';
+    return '<div class="box"><div class="strip" aria-hidden="true">'+s+'</div>'+l+'</div>';
+  }
+
+  document.querySelectorAll('[data-month]').forEach(function(el){el.innerHTML=month(JSON.parse(el.getAttribute('data-month')))});
+  document.querySelectorAll('[data-week]').forEach(function(el){el.innerHTML=week(JSON.parse(el.getAttribute('data-week')))});
+  document.querySelectorAll('[data-agenda]').forEach(function(el){el.innerHTML=agenda(JSON.parse(el.getAttribute('data-agenda')||'{}'))});
+  document.querySelectorAll('[data-more]').forEach(function(el){el.innerHTML=more(JSON.parse(el.getAttribute('data-more')))});
+  document.querySelectorAll('[data-phone]').forEach(function(el){el.innerHTML=phone(JSON.parse(el.getAttribute('data-phone')||'{}'))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

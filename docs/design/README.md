@@ -7141,3 +7141,312 @@ default or by tone is an entry already, and each names the meter as a site.
 
 Every class string is the page's quote as the plan restated it; `BADGE_SHAPE` and the neutral state
 tone were re-checked in `badge/index.ts` before the leading mark restated them, and are unchanged.
+
+## Stage 13: availability grid (`stage-13-availability-grid.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
+per person or resource across the hours of one or more days, the caller supplying every block and
+any suggestion, in the barrel with its time maths from core only, importing no date library; a
+block drawn in its tone's dot fill at full strength (A); busy in the neutral tone (A); the meeting range's 10% wash in the head band only, across the rows two 2px `--primary` edges
+each with a 1px card gap (A); tentative as a 1.5px dashed edge over a 35% hatch (A); the two handles
+"Meeting time" (moves the range, keeps its length) and "Meeting length" (moves the end) (A); the
+calendar's now line as it ships, with the card gap (A); one bar per row on a phone, the range moved
+with buttons under the box (A); the range emitted per press and once when a drag ends, Escape
+cancelling (A). **Open for the slice**: how it shares the drag code with the calendar's editing
+(#118, whose page is below), which the page leaves out of its scope. The page's banner, its section
+tags and its decisions now say so.
+
+**The contract entries the family will add** (A7): three pairs, `--card` on `--muted-foreground` (a
+busy block's title) and `--foreground` on the tentative hatch over the card and over `--muted`; one
+enforced indicator, the suggestion's outline on its head wash; one recorded indicator, the hatch's
+stripes. **Under the floor, and drawn**: the hour lines and row rules (recorded, as every rule), the
+off-hours ground and the no-permission band (1.03, decoration), the tentative hatch (texture beside
+a full-strength edge). **Under the floor in rejected options**: the range's edge without its gap
+(1.01 across a busy block), secondary ink on the range's wash (4.00), an inset ring on that wash
+(2.85), tentative at half strength (under 3:1). **Not measured**: a consumer's `{ wash, ink }` tone,
+and the presence face's gradient.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: calendar day header and longer events (`stage-13-calendar-day-header.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: the two parts the calendar view's slots work held back, added to `CalendarView` in both
+packages. A caller's words in a day's header: beside the number in a month cell's 24px row, cut with
+an ellipsis (1A); on a second line in the week's column heads, every head 52px while the slot is
+given, `--brix-calendar-head` moving the hour column's head (2B); the header's box named in the
+day's `aria-describedby`, read-only content only (3A). **Beyond the issue's held list, and
+approved**: the header also follows the day into the agenda's day headings, the "+n more" heading
+and the phone's day list heading (`kind: 'heading'`) (4A); the request named only the month cell and
+the week column. An event on more than one line: `detail?: string` on the event, drawn and put in
+the name (5A); `eventLines={2}`, opt-in with the default 1, a month's timed row taking two lanes and
+the cell six, a core change to `calendarMonth`'s lanes (6B); bars kept on one lane (7A); a week
+block's detail in as many whole lines as its height leaves, in the block's tone ink (8A). The page's
+banner, its section tags and its decisions now say so.
+
+**Contract**: no new entry; the header and the detail line are new sites of existing entries.
+**Under the floor, and drawn**: the inset ring on a tone wash in noix light (2.81 to 2.87, recorded,
+in the owner's ring bundle), drawn on more of a taller block; a caller's danger badge on a hovered
+row (4.43), the destructive-hover case; the row rules. The muted ink on a hovered row clears by 0.03
+in kingfisher light, as today. **Under the floor in a rejected option**: the detail in
+`--muted-foreground` on the tone washes, 3.97 to 4.34 (8C). **Not measured**: a caller's own ink or
+badge in the header. **Open**: a description is read after the name and some readers pause before
+it; a `dayLabel` resolver (3B) can follow if that proves too quiet.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: calendar editing (`stage-13-calendar-edit.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: `CalendarView` in both packages gains `'day'` and `'workweek'` views with `workDays`
+and a `views` list for the switch (2A), and, opt-in, creating, moving and resizing timed events by
+pointer, keyboard and touch, snapped to the caller's step and emitted for the caller to accept by
+replacing `events`. Marking empty time rides core's pointer engine through an additive `origin` on
+`createPointerDrag`'s `press`, with one sentence added to ADR 0028 (1A); a move drawn as the lifted
+copy snapped over the ghost (3A); Space picks an event up and Enter opens it (4A); nothing held
+between a drop and the caller's answer (5A); a 24px resize grip on the active event only, at the
+touch size and on a coarse pointer (6A); tentative as a 1px dashed edge in the tone's edge role with
+no wash, cancelled struck through (7A); no new keys for creating, the caller's "New event" button
+and `day-open` (8A). The page's banner, its section tags and its decisions now say so.
+
+**The contract entries the family will add**: four enforced indicators, the lifted copy's
+`--primary` ring against the success, warning, danger and info 10% washes over a card (4.96 at
+worst, noix light); the mark's edge and wash are stage 12's drag entries. **Under the floor, and
+drawn**: the inset ring on a block's tone wash, 2.81 to 2.87 in noix light, the existing recorded
+entries in the owner's ring bundle, now also the ring of an event carried by keyboard. **Under the
+floor in rejected options**: tentative B's edge on its kept wash (four more entries, 4.11 at worst);
+a dimmed ink on a tone wash (4.00); a separate time chip on `--popover` (1.00 against `--card`).
+**Not verified**: the engine mapping a free point to a column and a minute (read from ADR 0028 and
+`pointerDrag.ts`, not run); the copy over neighbours in a narrow work-week column; the grip zone's
+hit-testing at the touch size, drawn by the block's wrapper outside its clip; auto-scroll at the
+box's edges with a finger.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: card link cues (`stage-13-card-link-cues.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: **a change to a shipped family**, `Card` with `to` or `href` in both packages (above,
+"Card as a link"), for the three parts that were held. A linked card's footer keeps its rest ground
+under the pointer, one class string (B); an opt-in `arrow` on `Card`, off by default (B), drawn as
+`arrow-right` in the title's ink at 0.875em with a 0.3em gap and mirrored by `rtl:-scale-x-100`; and
+an underline on the title under the pointer and under keyboard focus, on every linked card (B). The
+page's banner, its section tags and its decisions now say so.
+
+**Contract**: no new entry. The footer's ink moves onto the enforced P49 (4.53 at worst) and so
+closes the 4.42 in kingfisher light that `docs/residuals.md` carries with the destructive-hover
+decision; the arrow in the title's ink reads at least 13.18 on both grounds. **Under the floor, and
+existing**: the footer's `border-t`, 1.21, a resting rule recorded like every other. **By hand
+only**: every figure on the hover ground, a `color-mix()` the gate refuses. **Under the floor in
+rejected options**: the footer as shipped (A), 4.42; the title in `--primary` (C), colour alone.
+**Not measured**: an arrow or a cue under an accent set, a caller's own footer ink. **Not
+verified**: the word joiner before the arrow, not heard in a screen reader for this page.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the change
+lands.
+
+## Stage 13: chart column readout and area fill (`stage-13-chart-column-and-area.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: the two held parts of the chart additions, in both packages. `StackedBarChart`'s
+whole-column readout drawn in the line chart's approved `READOUT` panel rather than the chart
+library's own box (b); the one-segment tooltip and `BarChart`'s tooltip following as a one-row
+readout, a look change for every bar chart with no API change, the default staying `segment` (b);
+rows in series order, bottom first (a); no mark on the read column (a); the line chart's keyboard
+model, one tab stop, the arrows and a polite status line, which needs `label` (a). A per-series
+`area` on `LineChart`: a 1.5px casing of the ground under every line drawn over a wash, plates under
+the threshold labels and the washes drawn first (b); a 10% wash; the area filling to zero, the
+automatic axis taking zero (a); no area past the fifth slot unless the series names its own role
+(a). The page's banner, its section tags and its decisions now say so.
+
+**The contract entries the family will add** (decision 10a): five recorded indicators, each series'
+10% wash over the card against the card, 1.09–1.31, catching a theme that moves the card until a
+wash vanishes or turns into a colour. Nothing else: with the casings every line keeps its entry's
+ground, and the readout is P70 and the `series` entry. **Under the floor in rejected options**: a
+line where two washes overlap, down to 2.04, and an uncased crosshair over three washes, 2.82 (6a);
+the column band, 1.04 (4b); the library's box, the light series at 1.16–4.18 against it (1a). **Not
+measured**: a wash in a role the caller names, washes over another ground, four or five overlapping
+washes. **Not verified** (the page was not seen rendered by its author): the casing's knock-out
+where lines cross and in the dashed sixth series; a line crossing a threshold label; the plates' fit
+with the system font; the readout beside the column at narrow widths; whether the library's filler
+and the family's plugins draw in the order described.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the change
+lands.
+
+## Stage 13: chat (`stage-13-chat.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
+`ChatStream` and `ChatMessage` in the barrel, `ChatComposer` behind its own door, `chat-composer`,
+because it is a rich editor (1); own messages as rows marked by a 3px `--primary` edge and the
+delivery state, not bubbles (2A); `role="log"` with `aria-live="off"` and one polite status the
+family writes (3); a `submitKey` prop on the rich editor, default unchanged, and `enterSends` on the
+composer, default true, which the caller sets false on a phone (4); `groupWithin`, default five
+minutes, never across a divider (5); the stream one tab stop with roving focus over the messages,
+only the focused message's controls tabbable (6); the conversation list's own rows now from the
+approved message list's strings, moved into one shared module by whichever family lands second (7);
+slots for the caller's emoji picker, a picker family later (8); and the page's slices: stream,
+message, composer and list first, touch gestures, the row menu, dropping files and upload progress
+second (9). The page's banner, its section tags and its decisions now say so.
+
+**The contract entries the family will add**: five enforced indicators, spelled the wash as the ink:
+the count and the three presence badges on a hovered conversation row's 50% wash, and the ring on
+the composer's footer wash. Two of them (`--primary` and `--warning` against the 50% wash) are the
+approved message list's; whichever family lands first adds them. **Thinnest readings**: the active
+row's ring 3.01, the composer footer's ring 3.16, the message's inset ring 3.28 (all noix light),
+the muted ink on a hovered row 4.53 (kingfisher light). **Under the floor, and existing**: the
+mention list's highlighted ring, `--ring` on `--accent`, 2.90 in noix light, in the owner's ring
+bundle. **Under the floor in a rejected option**: bubbles, the time at 4.00 on the own wash and 4.34
+on `--muted`. **Not verified**: how a screen reader reads a silent log whose articles move by roving
+focus (two readers in the implementation); a 24px follow threshold with images that load late; every
+height on the page; whether `FrameListDetail`'s detail pane takes a full-height column whose stream
+is the only scroller, or needs a fill option first.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: data table long lists (`stage-13-data-table-long-lists.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: the held parts of the windowed `DataTable` in both packages, on top of the planned
+`virtual` mode (`docs/plans/2026-12-18-data-table-virtual.md`, part A). `stickySurface`, `'page'` or
+`'card'`, for the stuck head of a table that is not flush, the 1px rule always and the shadow only
+while stuck (A); an opt-in `selectionCount` line in the toolbar, "Selected: {count} of {total}" with
+Clear selection, announced after 500 ms of rest (A), its total `rows.length` (A); an opt-in
+`backToTop` pill centred at the box's foot in the tooltip's colours (A); an opt-in `reserveRows`
+that reserves `rowCount` rows, drawn as a skeleton line per cell, `aria-hidden`, with one hidden
+status line (A); fetching page after page through `endReached` (A, `rangeNeeded` its own slice if
+asked); a compact loading line after the card list (A); and a windowed card list against the page's
+scroll, each card measured, in a slice after part A (A). The page's banner, its section tags and its
+decisions now say so.
+
+**Contract**: no new entry. The pill's `--foreground` fill against the page and a card (14.11 at
+worst) is spelled by no entry and not proposed as one, because its words carry it (the tooltip's
+pair). **Under the floor, and drawn**: the head's lower edge and every row rule (1.26, recorded),
+the placeholder bars (1.09, recorded, faint by design). **Under the floor in rejected options**: L1
+B's tinted edge (1.21), L3 B's square edge (1.26), and the muted ink on L2 B's selection bar (4.35
+in kingfisher light). **Open**: a caller who forgets `stickySurface` on a card gets a band 1.08–1.10
+off in dark.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the change
+lands.
+
+## Stage 13: location field (`stage-13-location-field.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: two new families in both packages. `LocationField`, in the barrel: latitude and
+longitude as two typed boxes, usable with no map, with range checks, a precision, an optional "Use
+my location" and a clear button, and a `map` slot; `LocationMap`, behind its own door,
+`location-map`, with a raster-tile map library as an optional peer, loaded with `import()` (1a, 2a).
+The value is `{ lat, lng } | null` (3a); `tileUrlDark` for dark tiles, the same tiles in both modes
+without it (4a); decimal degrees only for now, a pasted pair filling both boxes (5a); "Use my
+location" drawn only after mount where geolocation exists in a secure context (6a); the map in a
+dialog or inline by `mapLayout`, the dialog by default, `isolate` on the inline box (7a); the map
+one tab stop whose arrows move the marker, the library's own arrow-key panning off (8a). The tile
+source is always the application's, `tileUrl` and `attribution` required. The page's banner, its
+section tags and its decisions now say so.
+
+**The contract entries the family will add**: three pairs, the field ground over `--popover` under
+`--foreground`, `--muted-foreground` and `--destructive`, because the boxes are drawn in a dialog
+(they would also measure the address field's dialog inputs, which nothing measures today). **The map
+adds no entry**, because its ground is imagery; it is drawn so a bound holds for any tile: the pin's
+two-tone edge at least 3.91, the attribution plate's `--foreground` at least 9.77. **Under the floor
+in rejected options**: `--muted-foreground` on `--muted` (4.35) and on the plate (3.36),
+`--primary-on-wash` on the plate (4.11), a pin with no edge (1.48). **Not measured**: the zoom
+plate's outline against tiles. **Not verified**: how screen readers read a group with
+`aria-roledescription="map"`; whether the library writes focusable elements into its tiles or
+controls; whether its touch handling lets a press and hold then a drag move the marker; its exact
+z-index ceiling, which `isolate` contains whatever it is.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the families
+land.
+
+## Stage 13: message reader (`stage-13-message-reader.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `message-reader`, in both packages, exporting `MessageHeader` and
+`MessageBody` with no wrapper (1). The body draws a message's HTML or plain text in a frame
+sandboxed with `allow-same-origin` alone, which runs nothing, with no prop to change the flags;
+links are caught and opened by the page with `noopener,noreferrer` after the caller has seen them,
+and never `allow-scripts` with `allow-same-origin` (2a). Before writing the mail the family removes
+every `<meta>`, `<base>` and `<link>`, and, while blocked, remote picture addresses, and cleans
+nothing else (3b): cleaning the HTML stays the caller's. A neutral `Callout` banner above the frame
+(4); dark mode as far as the mail allows, a coloured mail on the light paper, `scheme` to force
+(5c); the frame sized to its content, a wide mail scrolling inline, with the loop guard (6);
+recipients as names folded after `collapseAfter` with one toggle (7); actions as data in the row
+actions' shape, folding into "More" (8); `CommentAttachments` composed by the caller (9a). The
+page's banner, its section tags and its decisions now say so.
+
+**Contract**: no new entry, and nothing drawn under its floor. **Thinnest readings**: the outset
+ring against the banner's `--muted`, 3.01 (noix light, enforced, 0.01 to spare), against the page
+3.28, and the blocked box's alt text 4.57 (kingfisher light). **Under the floor in rejected
+options**: the info and warning banners, whose ring reads 2.85 and 2.87 in noix light. **Measured by
+nothing**: everything inside a mail that sets its own colours. **Not verified, to be checked in a
+browser before the slice**: Space and PageDown from a link in a frame that cannot scroll; how a
+keyboard user reaches the inline scroll of a wide mail with no link; whether a `<meta>` policy in
+`srcdoc` is honoured in all three engines; a root in `vh` units while its height is set; how the
+family reads a theme's light values while the page is dark (to be settled in the plan); the `srcdoc`
+document's referrer and policy; the row heights at the touch size.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: recurrence field (`stage-13-recurrence-field.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
+its own door because its last date is a `DatePicker`, editing a subset of the RFC 5545 repeat rule.
+A select of presets that follow from the start, composed from the select's parts, with "Custom…"
+opening the builder in a dialog, a sheet below `md` (1A); the rule read, written and described in
+core, `recurrence.ts`, beside `cron.ts`, with no library (2A); the rule's text as the model (3A); a
+plain `DatePicker` with `min` the start for the last date (4A); monthly and yearly choices that
+follow from the start, the weekdays free with a warning when the start's is not pressed (5A); a rule
+the field cannot edit shown as its text and kept (6A); the parts that came from a moved start
+following it, the field writing the rewritten rule, never on the first render or with the value in
+the same tick (7A); count keys that read right for every number, as ADR 0035 allows (8A). The page's
+banner, its section tags and its decisions now say so.
+
+**The contract entries the family will add**: two pairs, `--foreground` and `--muted-foreground` on
+the field ground over `--popover`, which the cron builder's fields already draw unmeasured. **Under
+the floor, and existing**: the highlighted list row's inset ring in noix light (2.90, recorded); a
+resting chip's `--border` edge and the sheet's handle (1.26 to 1.43, recorded, decoration). **Not
+measurable**: the chosen segment in kingfisher dark, as at every `SegmentedChoice`. **Not
+verified**: that a repeat-rule library builds its sentence in English word order (B, not chosen).
+**Open**: an occurrence preview is not part of this; if it is asked for, core grows an occurrence
+search as `cron.ts` did, and decision 2 returns.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the family
+lands.
+
+## Stage 13: repeatable rows move buttons (`stage-13-repeatable-rows-move.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
+built yet**: **a change to a shipped family**, `RepeatableRows` in both packages, for its held part:
+`moveButtons`, a move-up and a move-down button in every row, the sortable list's chevron pair, in a
+track of its own before the remove button. Under the touch control size the tracks read custom
+properties that `control-size.css` sets, the pair side by side at 48 x 48, 98px wide (a); the
+chevrons take `RR_ICON`, 16px at both sizes (B). Settled before the page and only drawn there: the
+pair's place, its names ("Move row 2 up: Chain"), the sortable list's announcement and the focus
+rule. The page's banner and its decisions now say so.
+
+**A finding on the shipped family**: at the touch control size every icon `Button` is at least 48 x
+48, but the row's grid tracks are fixed lengths in an inline `style` and do not grow, so the shipped
+48px handle sits in its 24px track and the 48px remove button in its 32px track, and overflow.
+Derived from `control-size.css` and the inline template, **not yet seen in a browser**; neither the
+touch suites nor `docs/residuals.md` mention the family. The approved option (a) fixes it, because
+the same custom properties size the handle and remove tracks. It costs width on a phone (about 117px
+left for the fields on a 375px phone, with the handle).
+
+**Contract**: no new entry, and nothing under its floor: the pair draws the ghost button's inks on
+the row's existing grounds, and the sites of P26, P30 and P31 will name the move buttons. The
+thinnest figure is the focus ring in noix light, 3.28. **Not verified**: the focus ring's overlap of
+the twin button and the right-to-left mirroring, drawn from the CSS rules. **Open**: announcing the
+row's name with the move; the owner may reopen it.
+
+**What the shipped parts do differently from the page:** none yet; recorded here as the change
+lands.

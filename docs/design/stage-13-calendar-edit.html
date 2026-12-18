@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, calendar view: day and work week, creating, moving and resizing events</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — `CalendarView` gets a day view and a work-week view, and
+   (opt-in) lets a reader create, move and resize timed events by pointer, by
+   keyboard and by touch, plus a tentative and a cancelled look. Approved by the
+   owner on 2026-12-18, with every recommendation; not built yet.
+
+   Every colour here is a role, except the today ring, which is the shipped
+   calendar's own rung ring (`--brand-alt`, `--brand-alt-light` in dark,
+   CALENDAR_TODAY_RING). The shipped parts are restated from their class
+   strings on main: `calendar-view/calendarClasses.ts` (CALENDAR_ROOT,
+   CALENDAR_TOOLBAR, CALENDAR_TITLE, CALENDAR_BOX, CALENDAR_HOURS*,
+   CALENDAR_COLUMN*, CALENDAR_ALL_DAY, CALENDAR_HOURS_BODY's 40px hour,
+   CALENDAR_BLOCK*, CALENDAR_EDGE, CALENDAR_BAR, CALENDAR_ROW, CALENDAR_DOT,
+   CALENDAR_AGENDA_ROW, CALENDAR_NOW), `badge/index.ts` (stateToneClasses),
+   `segmented-choice/SegmentedChoice.vue` (the view switch), and the touch
+   rules of `control-size.css` (a block's 32px floor, 48px toolbar).
+
+   The drag words are the ones already approved, not new ones: the pointer
+   engine's ghost at 40% and lifted copy (`sortable-list/sortableListClasses.ts`
+   SORTABLE_ROW_GHOST, SORTABLE_ROW_LIFTED; `board/boardClasses.ts`), the
+   keyboard carry's hint bar (SORTABLE_HINT with `Keycap`), and the drop mark
+   (`tree-nav/treeNavClasses.ts` TREE_NAV_ROW_DROP, as stage 12's drag page
+   reuses it) for a range being marked.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover,
+   focus, drags and presses are drawn statically. No web font is loaded.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.lede b{color:var(--foreground)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:70ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:104ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:5px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.55;overflow-x:auto;max-width:100%}
+pre .c{color:var(--muted-foreground)}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+/* the lift is a box-shadow ring; the review outline would sit on top of it. The mark restates its own dashed outline. */
+body.mark .blk.lift[data-new]{outline:none}
+body.mark .mk[data-new]{outline:2px dashed var(--primary);outline-offset:-2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:30px 28px;align-items:start}
+.cols2.one{grid-template-columns:minmax(0,1fr)}
+.cols2>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start;min-width:0}
+.vr>.lab{margin:0}
+
+/* ======================= CALENDAR VIEW, SHIPPED PARTS ======================= */
+/* CALENDAR_ROOT, CALENDAR_TOOLBAR, CALENDAR_TITLE */
+.cal{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tbar h3{margin:0 6px;font-family:var(--font-heading);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.tbar .wkno{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* Button outline sm (h-7) and ghost icon-sm */
+.btn-o{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:min(var(--radius),12px);background:var(--background);color:var(--foreground);font-size:12.8px;font-weight:500}
+.dark .btn-o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.btn-g{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:min(var(--radius),12px);color:var(--foreground)}
+.btn-g .ic{width:14px;height:14px}
+/* SegmentedChoice: `rounded-lg border border-muted-foreground p-0.5`; an option `rounded-md px-2.5 py-1
+   text-[11.5px] font-semibold`, chosen `border-primary bg-accent-tint text-primary-on-wash` */
+.sgc{display:inline-flex;flex-wrap:wrap;gap:2px;margin-inline-start:auto;padding:2px;border:1px solid var(--muted-foreground);border-radius:var(--radius)}
+.sgc span{padding:4px 10px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);font-size:11.5px;font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+.sgc span.on{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+/* CALENDAR_BOX */
+.box{position:relative;overflow:hidden;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+/* CALENDAR_WEEK_SCROLL, CALENDAR_HOURS, CALENDAR_HOURS_HEAD, CALENDAR_HOUR */
+.wk{display:flex}
+.hrs{width:52px;flex:none}
+.hrs .hh{display:flex;align-items:flex-end;justify-content:flex-end;height:62px;padding:0 6px 6px;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted-foreground)}
+.hrs .h{height:40px;padding:0 6px;text-align:end;font-size:10.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;transform:translateY(-6px)}
+.hrs .h.f{transform:none}
+/* CALENDAR_WEEK_GRID, with the column count as a variable (NEW: --brix-calendar-days) */
+.grid{display:grid;flex:1;min-width:0;grid-template-columns:repeat(var(--days,7),minmax(0,1fr))}
+/* CALENDAR_COLUMN; focus is the inset ring, drawn over the column's children here */
+.col{position:relative;min-width:0;border-inline-start:1px solid var(--border)}
+.col.foc::after{content:"";position:absolute;inset:0;z-index:12;box-shadow:inset 0 0 0 2px var(--ring);pointer-events:none}
+/* CALENDAR_COLUMN_DAY, CALENDAR_COLUMN_NUMBER, CALENDAR_TODAY_RING */
+.cd{height:36px;padding:7px 8px;border-bottom:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd b{display:inline-grid;place-items:center;height:22px;min-width:22px;margin-inline-start:4px;border-radius:50%;font-size:12px;color:var(--foreground);font-variant-numeric:tabular-nums}
+.cd b.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .cd b.tdy{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+/* CALENDAR_ALL_DAY, CALENDAR_BAR */
+.ad{display:grid;align-content:start;height:26px;padding:3px 4px;border-bottom:1px solid var(--border)}
+.ab{display:flex;align-items:center;min-height:18px;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--wash)}
+/* CALENDAR_HOURS_BODY: a line every 40px hour */
+.bd{position:relative;background:repeating-linear-gradient(to bottom,transparent 0 39px,var(--border) 39px 40px)}
+/* CALENDAR_BLOCK + CALENDAR_EDGE: `absolute grid content-start gap-px overflow-hidden rounded-[5px]
+   px-1.5 py-[3px] text-[11.5px] leading-[15px]`, `border-s-3 ps-[3px]` */
+.blk{position:absolute;display:grid;align-content:start;gap:1px;overflow:hidden;padding:3px 6px 3px 3px;border-radius:5px;border-inline-start:3px solid var(--edge);background:var(--wash);font-size:11.5px;line-height:15px;text-align:start}
+.blk b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* stateToneClasses and the edge role of each tone */
+.t-info{--edge:var(--info,var(--primary));--wash:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.t-success{--edge:var(--success);--wash:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.t-warning{--edge:var(--warning);--wash:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.t-danger{--edge:var(--destructive);--wash:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.t-neutral{--edge:var(--muted-foreground);--wash:var(--muted);color:var(--foreground)}
+/* CALENDAR_BLOCK's inset focus ring */
+.blk.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* CALENDAR_NOW */
+.now{position:absolute;inset-inline:0;z-index:5;height:2px;background:var(--primary);pointer-events:none}
+.now::before{content:"";position:absolute;inset-inline-start:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+
+/* ======================= NEW: AN EDITABLE EVENT ============================= */
+/* CALENDAR_BLOCK_EDITABLE: `cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]`,
+   the sortable handle's pointer rules (ADR 0028) */
+.blk.ed{cursor:grab}
+/* CALENDAR_GRIP: the lower edge. A 6px zone with `cursor-ns-resize` for a mouse; its 16 x 3px bar
+   in the event's own ink (`bg-current`) shows under the pointer and on the active event. */
+.grip{position:absolute;inset-inline:0;bottom:0;z-index:2;display:grid;justify-items:center;align-items:end;height:6px;padding-bottom:2px;cursor:ns-resize}
+.grip::before{content:"";width:16px;height:3px;border-radius:2px;background:currentColor}
+.blk.act,.blk.lift{overflow:visible}
+/* At the touch size: a 24px zone across the edge, 12px in and 12px out, and a 20 x 4px bar */
+.touch .grip{height:24px;bottom:-12px;align-items:start;padding:6px 0 0}
+.touch .grip::before{width:20px;height:4px}
+body.mark .touch .grip[data-new]{outline-offset:0}
+/* SORTABLE_ROW_GHOST: the event left where it was while it is carried */
+.blk.ghost{opacity:.4}
+/* SORTABLE_ROW_LIFTED on the copy: `z-10 ring-2 ring-primary` and the lift's shadow. The copy draws
+   its wash over an opaque `--card`, so what it passes over does not show through. */
+.blk.lift{z-index:10;background:linear-gradient(var(--wash),var(--wash)),var(--card);box-shadow:0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.blk.lift.foc{box-shadow:inset 0 0 0 2px var(--ring),0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+/* NEW: a range being marked, the drop mark (TREE_NAV_ROW_DROP), its ink `--foreground` */
+.mk{position:absolute;inset-inline:3px;z-index:9;display:grid;align-content:start;gap:1px;padding:4px 8px;border-radius:5px;background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px;color:var(--foreground);font-size:11.5px;line-height:15px}
+.mk b{font-weight:700;font-variant-numeric:tabular-nums}
+/* NEW: tentative (question 7 A): no wash, a 1px dashed edge in the tone's edge role, the start edge kept */
+.blk.tent{background:none;border:1px dashed var(--edge);border-inline-start:3px solid var(--edge);padding:2px 5px 2px 3px}
+.blk.tent.lift{background:var(--card)}
+/* the alternative, question 7 B: the wash kept under the dashed edge */
+.blk.tent.keep{background:var(--wash)}
+/* NEW: cancelled, struck through; the wash and the ink kept */
+.blk.canc b,.blk.canc span,.rw.canc .lb,.ag.canc .lb,.ab.canc{text-decoration:line-through;text-decoration-thickness:1px}
+
+/* ---- the carry's hint bar: SORTABLE_HINT `mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5
+   text-[12.5px] text-muted-foreground`, and Keycap's face ---------------------------------------- */
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:-4px;font-size:12.5px;color:var(--muted-foreground)}
+.hint .g{display:inline-flex;align-items:center;gap:6px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--foreground);font-family:inherit;font-size:10.5px;font-weight:600;line-height:16px}
+
+/* ---- pointer and finger stand-ins ------------------------------------------ */
+.ptr{position:absolute;z-index:20;width:14px;height:20px;pointer-events:none}
+.ptr path{fill:var(--foreground);stroke:var(--background);stroke-width:1.4;stroke-linejoin:round}
+.ptr.ns path{fill:var(--foreground)}
+.fing{position:absolute;z-index:20;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:color-mix(in oklab,var(--foreground) 14%,transparent);box-shadow:0 0 0 1.5px color-mix(in oklab,var(--foreground) 40%,transparent);pointer-events:none}
+
+/* ---- the small state figures: one column, 09:30 to 12:00 -------------------- */
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 16px}
+.mini .box{height:112px}
+.mini .bd{height:100px;margin-top:6px;background:repeating-linear-gradient(to bottom,transparent 0 19px,var(--border) 19px 20px,transparent 20px 40px)}
+.mini .lab{margin-top:6px}
+
+/* ---- the month row, the bar and the agenda row (tentative and cancelled) ---- */
+.mcell{width:200px;max-width:100%;padding:4px;display:grid;gap:0}
+.mcell .n{display:inline-grid;place-items:center;height:22px;min-width:22px;margin:0 0 2px 2px;border-radius:50%;font-size:12px;font-weight:600;justify-self:start}
+.rw{display:flex;align-items:center;gap:5px;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground)}
+.rw .tm{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.rw .lb{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--edge)}
+.dot.hol{background:none;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.ab.tent{background:none;box-shadow:inset 0 0 0 1px var(--edge);border-inline-start:3px solid var(--edge);border-radius:4px;background-clip:padding-box}
+.agl{width:420px;max-width:100%;padding:6px 10px 10px;display:grid;gap:2px}
+.ag{display:grid;grid-template-columns:96px 10px minmax(0,1fr);align-items:center;gap:10px;padding:6px 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;color:var(--foreground)}
+.ag .tm{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag .dot{width:8px;height:8px}
+
+/* ---- the touch control size ------------------------------------------------- */
+.touch .btn-o{height:48px;padding:0 16px;font-size:15px}
+.touch .btn-g{width:48px;height:48px}
+.touch .btn-g .ic{width:18px;height:18px}
+.touch .tbar h3{font-size:17px}
+.ph{width:375px;max-width:100%;padding:14px 16px 20px;border-radius:28px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.ph .ruler{display:flex;justify-content:space-between;margin:-4px 0 10px;font-size:10px;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chl" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — the calendar view: a day and a work week, and creating, moving and resizing events</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: an additive <code>origin</code> on core's <code>createPointerDrag</code> press for marking empty time; <code>'day'</code> and <code>'workweek'</code> view names with <code>workDays</code> and <code>views</code>; a move drawn as the lifted copy snapped over the ghost; Space picks up and Enter opens; nothing held between a drop and the caller's answer; a resize grip on the active event only by touch; tentative as a dashed edge with no wash; and no new keys for creating. The decisions below state each outcome. <code>CalendarView</code> shows events read-only in a month, a week and an agenda, and its first page put dragging out of scope. This page draws, in one family and both packages: <b>a day view and a work-week view</b> beside the week; and, opt-in, <b>creating</b> (marking empty time by pointer, or pressing an empty slot), <b>moving</b> (within a day and across days) and <b>resizing</b> (the lower edge) timed events, by pointer, by keyboard and by touch, each snapping to a step the caller gives and each <b>emitting the proposed times</b> for the caller to accept by updating <code>events</code>. It also draws a <b>tentative</b> and a <b>cancelled</b> look next to <code>tone</code>.</p>
+<p class="lede">The request behind it, in neutral terms: an application that keeps its own time grid, its own drag, snap and resize code and its own event chip only because the calendar cannot be edited. The content slot it also asks for has shipped since (<code>event-content</code>, with <code>eventLabel</code>); a lock, a series glyph or a place line go through it, and a second line under an event is the day-header page's (<code>stage-13-calendar-day-header.html</code>, <code>detail</code>), which this page stays compatible with and does not depend on.</p>
+<p class="lede"><b>No new drag language.</b> Moving inside the calendar is moving inside one family, so it rides the pointer engine of ADR 0028, which the stage 12 drag page keeps for reordering inside a family, and draws what that engine's families draw: the event <b>left where it was as a ghost at 40%</b>, a <b>lifted copy</b> (<code>ring-2 ring-primary</code> and the lift's shadow) where it would land, and, by keyboard, the <b>carried-item</b> pattern with its hint bar. A range being marked for a new event takes the <b>drop mark</b> (a 10% <code>--primary</code> wash inside a 2px dashed <code>--primary</code> edge), the one look the system already has for "this is where it goes". Default behaviour does not change: without <code>editable</code> and <code>selectable</code> the calendar is the read-only one that ships.</p>
+<p class="lede">The demo world is the bicycle workshop's December: today is Wednesday 9 December 2026, the work week is Monday 7 to Friday 11 (week 50), and Thursday 10 holds a brake bleed (10:00–11:00) that overlaps a wheel build (10:30–12:00). Figures in C were computed for this page with <code>packages/tokens/src/contrast.ts</code> on the gate's pair path for text and its indicator path for marks; existing entries are named by ordinal in this worktree's <code>contract.json</code> (P for <code>pairs</code>, I for <code>indicators</code>).</p>
+<p class="toc"><a class="lk" href="#v">V Day and work week</a><a class="lk" href="#s">S An event's states</a><a class="lk" href="#t">T Tentative and cancelled</a><a class="lk" href="#m">M Moving</a><a class="lk" href="#r">R Resizing</a><a class="lk" href="#n">N Creating</a><a class="lk" href="#p">P Touch</a><a class="lk" href="#k">K Keyboard and screen reader</a><a class="lk" href="#c">C Contrast</a><a class="lk" href="#api">API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#split">Slices and overlaps</a><a class="lk" href="#not">Not part</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= V. DAY AND WORK WEEK ======================= -->
+<section class="sec" id="v">
+  <header>
+    <p class="n">Stage 13 · CalendarView · V</p>
+    <h2>V — A day view and a work-week view <span class="prop">approved</span></h2>
+    <p>Both are the week's hour grid with fewer columns: the same hour column, column heads, all-day row, blocks, now line and keys. Nothing about a column changes; the grid's seven becomes a variable. The view switch offers them only when the caller lists them in <code>views</code>, so a calendar that does not ask keeps the three views it has.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">Day <span>· Thursday 10 December</span></p>
+        <div data-cal='{"fig":"day"}'></div>
+        <p class="lab">One wide column. The toolbar's arrows are "Previous day" and "Next day"; the title is the day's long date. Overlapping events stay side by side, as the week lays them out, with more room for each title. The column head writes the weekday in full.</p>
+      </div>
+      <div class="vr"><p class="colh">Work week <span>· Monday 7 to Friday 11</span></p>
+        <div data-cal='{"fig":"ww"}'></div>
+        <p class="lab">The week's columns for <code>workDays</code> only (Monday to Friday by default, ISO numbers), in the order the week starts (<code>weekStart</code>). The title and <code>range-change</code> name the first and the last day shown. The arrows step a week. An event on a hidden day is not drawn and is not in any day's count; the agenda for the same range is the caller's.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Two view names</b>, <code>'day'</code> and <code>'workweek'</code>, beside <code>'month'</code>, <code>'week'</code> and <code>'agenda'</code>; <code>views</code> lists the switch's entries in the caller's order (default <code>['month', 'week', 'agenda']</code>, today's switch). A view not in <code>views</code> can still be set through <code>view</code>; the switch then shows no option chosen. A single entry hides the switch.</li>
+    <li><b>The grid's column count</b> becomes <code>--brix-calendar-days</code> on the grid (<code>grid-cols-[repeat(var(--brix-calendar-days,7),minmax(0,1fr))]</code>), and <code>runOnBox</code>'s <code>/ 7</code> reads it too. The day-header draft moves <code>runOnBox</code> and <code>hoursHeadHeight</code> onto <code>--brix-calendar-head</code>; both are siblings in the same two functions and do not collide, but whichever lands second rebases on the other.</li>
+    <li><b>Keys</b>: in the day view ArrowLeft and ArrowRight move a day and ask for <code>date</code> (a new range), PageUp and PageDown a day too; in the work week they behave as in the week, ArrowRight from the last shown day going to the next shown day (Monday after Friday) and asking for the next range. Up and Down stay the browser's, which scroll the hours.</li>
+    <li><b>Range and labels</b>: core's <code>calendarRange</code> and <code>calendarStep</code> learn <code>'day'</code> and <code>'workweek'</code>; <code>CalendarRange.view</code> carries them. New labels: "Day", "Work week", "Previous day", "Next day".</li>
+    <li><b>The phone</b>: the approved compact presentation is untouched. Below its breakpoint, <code>layout="auto"</code> draws the strip and the day list whatever <code>view</code> is; that page deferred a day view at desktop widths, and this page is where it arrives.</li>
+  </ul>
+</section>
+
+<!-- ======================= S. STATES ======================= -->
+<section class="sec" id="s">
+  <header>
+    <p class="n">Stage 13 · CalendarView · S</p>
+    <h2>S — An event block, every state it can be in <span class="prop">approved</span></h2>
+    <p>Drawn alone, 10:00–11:00 in a column from 09:30. With <code>editable</code>, a block shows a grab cursor, and its lower 6px are a resize zone with a vertical-resize cursor; the zone's bar shows under the pointer and on the <b>active</b> event (the one last pressed or focused). A block still takes no hover fill, as today.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="minis" data-minis></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>The bar</b> is the event's own ink at full strength (<code>bg-current</code>), so it reads at its text pair's figure on every tone (C). It is not a control and takes no focus: the keyboard resizes with Shift and the arrows (K).</li>
+    <li><b>Pointer and keyboard differ, as in the sortable list</b>: a pointer drag leaves a ghost at 40% and moves a copy; a keyboard carry lifts the event itself and moves it, with no ghost, because focus has to stay on something that is drawn whole.</li>
+    <li><b>Read-only</b>: an event with <code>editable: false</code>, every event of a calendar without <code>editable</code>, and every cancelled event draw exactly today's block: no grab cursor, no zone, no bar. An event that crosses midnight, and an all-day bar, are not moved or resized in the first slices (Not part).</li>
+    <li><b>Focus</b> is the shipped inset ring, unchanged. Editable or not, the event keeps its one tab stop among its day's events.</li>
+  </ul>
+</section>
+
+<!-- ======================= T. TENTATIVE AND CANCELLED ======================= -->
+<section class="sec" id="t">
+  <header>
+    <p class="n">Stage 13 · CalendarView · T</p>
+    <h2>T — A tentative and a cancelled look <span class="prop">approved</span></h2>
+    <p>A new field, <code>state</code>: <code>'tentative'</code> or <code>'cancelled'</code> (absent: confirmed). It sits beside <code>tone</code> and does not replace it, and beside <code>status</code>, which stays the caller's own word. Each look has a shape cue, not a colour cue, and its word joins the event's name.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">In the hours <span>· A (chosen) and B (not chosen)</span></p>
+        <div class="minis" data-minis="tent"></div>
+        <p class="lab"><b>Tentative, A</b>: the wash goes, the block is the card's own ground inside a 1px dashed edge in the tone's edge role, and the 3px start edge stays solid. The ink is the tone's ink on the card, an existing pair in every tone. <b>B</b>: the wash kept under the dashed edge; four new indicator entries, 4.11 at worst (question 7). <b>Cancelled</b>: the title and the time struck through; wash, ink and edge as they were.</p>
+      </div>
+      <div class="vr"><p class="colh">In a month cell, a bar and the agenda</p>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:start">
+          <div class="box mcell" data-new>
+            <span class="n">10</span>
+            <span class="ab t-info">Supplier visit</span>
+            <span class="ab t-warning tent">Stocktake prep</span>
+            <span class="rw t-warning"><span class="dot"></span><span class="tm">10:00</span><span class="lb">Brake bleed #1045</span></span>
+            <span class="rw t-info"><span class="dot hol"></span><span class="tm">13:30</span><span class="lb">Saddle fitting, Ole Brandt</span></span>
+            <span class="rw t-info canc"><span class="dot"></span><span class="tm">15:00</span><span class="lb">Gear tune #1046</span></span>
+          </div>
+          <div class="box agl" data-new>
+            <div class="ag t-info"><span class="tm">13:30–14:30</span><span class="dot hol"></span><span class="lb">Saddle fitting, Ole Brandt</span></div>
+            <div class="ag t-info canc"><span class="tm">15:00–16:00</span><span class="dot"></span><span class="lb">Gear tune #1046</span></div>
+          </div>
+        </div>
+        <p class="lab">A month row has no wash, so tentative is its <b>dot drawn hollow</b> (a 1.5px ring in the edge role) and cancelled its label struck. A bar takes the block's look: no wash and a 1px edge (solid here: a dashed 1px line on an 18px bar reads as noise; to be checked in a browser). The agenda row takes the month row's dot and strike. The time is struck in the hours and in the agenda; a month row keeps its start time plain, because the strike would cut five digits on a 7px dot's line.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>The name</b> gains the state's word after the title: "13:30–14:30, Saddle fitting, Ole Brandt, tentative"; "15:00–16:00, Gear tune #1046, cancelled". When <code>status</code> already holds the caller's word for it, <code>eventLabel</code> may drop ours. New labels: "tentative", "cancelled".</li>
+    <li><b>Not dimmed.</b> Neither look fades the ink or switches it to <code>--muted-foreground</code>: on a tone's wash that reads <b>4.00</b> in kingfisher light, under 4.5 (C). A cancelled event is not editable whatever its flag says: it is read and opened, never moved.</li>
+    <li><b>The other branch</b>: events are being given more tones on a branch of their own (<code>toneParts</code>, <code>CALENDAR_EDGE</code>, <code>CALENDAR_BLOCK</code>, <code>CALENDAR_BAR</code>, <code>CALENDAR_DOT</code>, the custom <code>{ wash, ink }</code> pair). Both looks are written on the edge role and the ink that <code>toneParts</code> hands out, so they follow whatever tones that branch lands; the slice that builds them should start after it merges. A consumer's <code>{ wash, ink }</code> under tentative draws its ink on the card, which is the consumer's to measure, as for the badge.</li>
+  </ul>
+</section>
+
+<!-- ======================= M. MOVING ======================= -->
+<section class="sec" id="m">
+  <header>
+    <p class="n">Stage 13 · CalendarView · M</p>
+    <h2>M — Moving an event, within a day and across days <span class="prop">approved</span></h2>
+    <p>A press on an editable block that travels 4px (a mouse) or is held still for 250 ms (a finger) lifts it: the block stays where it was at 40%, and a lifted copy, snapped to <code>step</code>, stands where it would land, its own time line already reading the new time. Overlapping events keep their side-by-side places while it moves; the copy is drawn across the whole column above them. Releasing emits <code>event-change</code>; Escape, losing the window or a cancelled pointer puts it back and emits nothing.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">Within the day <span>· the brake bleed, 10:00 to 11:30</span></p>
+        <div data-cal='{"fig":"move"}'></div>
+        <p class="lab">The ghost keeps its half of the column; the wheel build keeps the other half. The copy is the block's own markup, a clone without ids (the engine's <code>dragCopyOf</code>), over an opaque card. Its time line reads "11:30–12:30"; an event too short for a second line reads the time in place of its title while it moves, so the new time is always in the copy. Near the scroller's top or foot the hours scroll by themselves (the engine's 40px edge).</p>
+      </div>
+      <div class="vr"><p class="colh">Across days <span>· to Friday 09:00, in the work week</span></p>
+        <div data-cal='{"fig":"moveww"}'></div>
+        <p class="lab">The copy moves a column at a time, as the pointer crosses into it, and keeps the event's length. It never leaves the range shown: past the first or the last column it stays at the edge. Moving to another week is the caller's dialog in this design (Not part).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">How a move ends, and what the calendar holds afterwards</h3>
+  <ul class="kb">
+    <li><b>The emit</b>: <code>{ event, start, end, kind: 'move', by: 'pointer' | 'key' }</code>, the caller's own event object and the two instants as ISO strings with the offset of <code>timeZone</code> ("2026-12-10T11:30:00+01:00"). A drop where the event already is emits nothing.</li>
+    <li><b>No verdict while it moves</b>: the only thing that keeps an event still is <code>editable</code> (the prop and the event's own flag). There is no <code>canMove</code> asked while hovering; the drop always proposes, and the caller decides: a caller never blocks a drop on a hover verdict.</li>
+    <li><b>What is drawn after the drop</b> (question 5, A chosen): the calendar holds nothing. The block is drawn where <code>events</code> says, so a caller who accepts replaces the array in the handler (optimistically, before its save) and the event is at once where it was dropped; a caller who refuses does nothing and the event is back where it was. A caller that saves first and updates later shows the event return and then move.</li>
+    <li><b>Snapping</b>: <code>step</code> minutes (15 by default, a divisor of 60 from 5 to 60), measured from midnight in the zone. The start snaps; the length is kept. A move clamps so the event stays inside the hours shown and inside its day (00:00 to 24:00). On a day the clock changes, a wall time that does not exist takes the next one that does, and the emitted offset says which.</li>
+    <li><b>The engine</b>: day columns are the engine's containers and the editable blocks its items; the calendar ignores the insertion index and reads the column from <code>target.container</code> and the minute from <code>point</code> against the column's rect. Moving needs no change to the engine (to be confirmed when built); creating does (question 1).</li>
+  </ul>
+</section>
+
+<!-- ======================= R. RESIZING ======================= -->
+<section class="sec" id="r">
+  <header>
+    <p class="n">Stage 13 · CalendarView · R</p>
+    <h2>R — Resizing an event by its lower edge <span class="prop">approved</span></h2>
+    <p>The same lift, on one axis: a press on the zone at the lower edge moves the end only, in steps, never shorter than one step and never past 24:00. The copy grows or shrinks over the ghost; its time line reads the new range. Releasing emits <code>event-change</code> with <code>kind: 'resize'</code>.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">By a mouse <span>· the fitting, from 13:00 to 13:45</span></p>
+        <div data-cal='{"fig":"resize"}'></div>
+        <p class="lab">The pointer is the vertical-resize cursor (drawn as a stand-in). An event with no end is drawn 30 minutes long, as today; resizing gives it an end.</p>
+      </div>
+      <div class="vr"><p class="colh">By keyboard <span>· Shift+ArrowDown on the carried brake bleed</span></p>
+        <div data-cal='{"fig":"keyresize"}'></div>
+        <p class="lab">Announced: "Thursday 10 December, 10:00 to 11:15." The start stays; the end moves a step per press. Only the end is resized, by any input: the start moves with the whole event.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= N. CREATING ======================= -->
+<section class="sec" id="n">
+  <header>
+    <p class="n">Stage 13 · CalendarView · N</p>
+    <h2>N — Creating: marking empty time, and pressing an empty slot <span class="prop">approved</span></h2>
+    <p>With <code>selectable</code>, a press on empty time in a day column that travels (4px for a mouse, a 250 ms hold for a finger) marks a range from the step under the press to the step under the pointer, in that column only. The mark is the drop mark, with the range in it. Releasing emits <code>range-select</code>; the caller opens its own dialog. A press that does not travel emits the one step under it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">Marking a range <span>· Monday, 11:00 to 12:30</span></p>
+        <div data-cal='{"fig":"create"}'></div>
+        <p class="lab">The range reads "11:00–12:30" over "New event" (a catalogue word), in <code>--foreground</code>, as every ink of a drop-marked row. Dragging upward marks upward from the press. The mark may lie over other events; the caller decides what overlaps.</p>
+      </div>
+      <div class="vr"><p class="colh">After the release</p>
+        <div data-cal='{"fig":"created"}'></div>
+        <p class="lab">The mark stays until the caller gives a new <code>events</code> array or the calendar is pressed again, so the dialog the caller opens has something to point at; Escape on the page does not clear it, the next press or array does. A caller that wants it gone at once passes the new array (or the same events in a new array) from its handler.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>The emit</b>: <code>{ start, end, day, by: 'drag' | 'click' }</code>, instants as in M. A press on empty time emits <code>by: 'click'</code> with the step it fell in (09:30–09:45 for a press at 09:38, with a 15-minute step); the caller lengthens it to its own default if it has one. A press on an event is never a slot: it opens or lifts the event.</li>
+    <li><b>Where it marks</b>: the timed grid of the day, the work week and the week. The all-day row and the month take no mark in these slices (Not part).</li>
+    <li><b>The keyboard way to create</b> (question 8, A chosen): the caller's own "New event" button and its dialog, and the shipped <code>day-open</code> on Enter on a day column, which a caller can answer with the same dialog on that day. The drag adds no key, as a native drag adds none on the stage 12 page.</li>
+  </ul>
+</section>
+
+<!-- ======================= P. TOUCH ======================= -->
+<section class="sec" id="p">
+  <header>
+    <p class="n">Stage 13 · CalendarView · P</p>
+    <h2>P — By touch, at the touch control size <span class="prop">approved</span></h2>
+    <p>A finger scrolls the hours as it does today: nothing starts until a press is held still for 250 ms. A held press on a block lifts it; on empty time it starts a mark. A tap opens an event or, with <code>selectable</code>, emits a slot. Drawn at 375px with <code>layout="full"</code> and <code>view="day"</code>: below the compact breakpoint the approved phone presentation is what <code>layout="auto"</code> draws, and its list takes no gesture.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">The active event's grip <span>· after a tap on the brake bleed</span></p>
+        <div class="ph touch"><p class="ruler"><span>0</span><span>375px</span></p><div data-cal='{"fig":"tgrip"}'></div></div>
+        <p class="lab">The active event draws its grip: a 20 x 4px bar on its lower edge and a 24px zone across that edge, half inside the block and half below it (outlined in the review mode). A block is 32px at the least at this size, so the zone leaves it 20px to press to move. Only the active event has a zone, so a press just below any other block marks time.</p>
+      </div>
+      <div class="vr"><p class="colh">Moving by a held press <span>· to 11:30</span></p>
+        <div class="ph touch"><p class="ruler"><span>0</span><span>375px</span></p><div data-cal='{"fig":"tmove"}'></div></div>
+        <p class="lab">The finger hides the block under it, which is why the copy carries the time itself; while a finger drags, the engine's root guard stops the page scrolling, and the hours scroll by themselves near the box's edges.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Sizes</b>: the toolbar's 48px buttons and the block's 32px floor are shipped (<code>control-size.css</code>); the new rule is the grip's 24px zone, written for <code>[data-slot='calendar-view-grip']</code> under the touch size, and the same zone on a coarse pointer at the default size (<code>@media (pointer: coarse)</code>), because a tablet at the default size has fingers too. 24px meets WCAG 2.5.8's minimum; 48 would swallow most of a block.</li>
+    <li><b>The active event</b> is the one last pressed (by any pointer) or focused. It is a look, not a selection: it is not announced, carries no <code>aria-selected</code>, and passes to the next event pressed or focused.</li>
+  </ul>
+</section>
+
+<!-- ======================= K. KEYBOARD ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 13 · CalendarView · K</p>
+    <h2>K — Keyboard and screen reader</h2>
+    <p>The keyboard carry is CLAUDE.md's carried-item pattern, and the board is its precedent for an item that is its own handle and also opens: Space picks up, Enter opens. Everything a read-only calendar does is unchanged.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols2">
+      <div class="vr"><p class="colh">Carried by keyboard <span>· the brake bleed after Space and one ArrowDown</span></p>
+        <div data-cal='{"fig":"carry"}'></div>
+        <p class="lab">The event itself moves to 10:15–11:15, lifted (<code>ring-2 ring-primary</code> and the shadow) and drawn across its column, keeping its own inset focus ring: a keyboard carry leaves no ghost and draws no copy, as the sortable list's keyboard carry lifts the row itself. The hint bar under the box is the sortable list's. Announced on pick-up: "Brake bleed #1045 picked up, Thursday 10 December, 10:00 to 11:00." On the move: "Thursday 10 December, 10:15 to 11:15."</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Keys</th><th>What happens</th><th>Roles, names, what is announced</th></tr></thead>
+    <tbody>
+      <tr><td>Tab order</td><td>Tab</td><td>Unchanged: the toolbar, the switch, the grid's one stop (the active day), the active day's events, then out.</td><td>Unchanged.</td></tr>
+      <tr><td>An editable event</td><td>Space</td><td>Picks it up: the event itself is lifted where it is, keeps its focus, and the hint bar shows. No ghost and no copy (those are the pointer's). A held Space acts once.</td><td>The button keeps its role and name; while <code>editable</code>, <code>aria-describedby</code> names a hidden line: "Press Space to pick up. Arrow keys move, Shift with Up or Down changes the end. Space drops. Escape cancels. Enter opens." Pick-up is announced through the view's polite status line.</td></tr>
+      <tr><td>An editable event</td><td>Enter</td><td><code>event-open</code>, as today. A linked event (<code>eventHref</code>) follows its link on Enter and is picked up by Space, which does nothing on a link today.</td><td>Unchanged.</td></tr>
+      <tr><td>A read-only or cancelled event</td><td>Space, Enter</td><td>As today: <code>event-open</code> (Space does nothing on a link).</td><td>No description is added.</td></tr>
+      <tr><td>Carried</td><td>ArrowUp, ArrowDown</td><td>A step earlier or later, the length kept; clamped at the first and the last hour shown and inside the day. The scroller keeps the copy in view.</td><td>"Thursday 10 December, 10:15 to 11:15."</td></tr>
+      <tr><td>Carried</td><td>ArrowLeft, ArrowRight</td><td>A shown day back or on, in the reading direction, the time kept; clamped at the range's first and last day. The range does not turn while carrying.</td><td>"Friday 11 December, 10:15 to 11:15."</td></tr>
+      <tr><td>Carried</td><td>Shift+ArrowUp, Shift+ArrowDown</td><td>The end a step earlier or later; never under one step, never past 24:00.</td><td>"Thursday 10 December, 10:00 to 11:15."</td></tr>
+      <tr><td>Carried</td><td>Space or Enter</td><td>Drops: <code>event-change</code> with <code>by: 'key'</code> if anything moved. The lift goes; focus stays on the event, which is drawn where <code>events</code> says.</td><td>"Brake bleed #1045 dropped on Thursday 10 December, 10:15 to 11:15." The caller's result (a save that failed) is the caller's to say.</td></tr>
+      <tr><td>Carried</td><td>Tab, Shift+Tab</td><td>Drops as above and lets the browser move on.</td><td>As a drop.</td></tr>
+      <tr><td>Carried</td><td>Escape</td><td>Cancels through core's <code>carryEscapeGuard</code>, from anywhere inside the calendar, so a dialog or a panel round it stays open; the next Escape is theirs.</td><td>"Cancelled. Brake bleed #1045 is back on Thursday 10 December, 10:00 to 11:00."</td></tr>
+      <tr><td>Carried</td><td>Home, End, PageUp, PageDown, a press elsewhere, focus leaving</td><td>The four keys do nothing while carrying (their default is prevented); any other way of leaving cancels, as the carry pattern says.</td><td>As a cancel.</td></tr>
+      <tr><td>A pointer drag</td><td>Escape</td><td>Cancels; the engine consumes the key in the capture phase, so a dialog round the calendar stays open.</td><td>"Cancelled. …", the keyboard's words; a pointer drop announces "… dropped on …" too, as the sortable list's pointer path does.</td></tr>
+      <tr><td>A day column</td><td>Enter</td><td><code>day-open</code> when listened to, as today; the keyboard's way to create (question 8).</td><td>Unchanged.</td></tr>
+      <tr><td>The day and work-week views</td><td>Arrows, PageUp, PageDown</td><td>As V says.</td><td>The polite status line repeats the new title, as today.</td></tr>
+      <tr><td>Marking, the ghost, the copy, the grip</td><td>—</td><td>Pointer feedback only.</td><td>All <code>aria-hidden</code>: the copy is a clone without ids; the mark, the bar and its zone are not in the accessibility tree. The grip is not a tab stop.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C. CONTRAST ======================= -->
+<section class="sec" id="c">
+  <header>
+    <p class="n">Stage 13 · CalendarView · C</p>
+    <h2>C — Every pairing drawn, and whether the contract holds it</h2>
+    <p>House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark (the two dark preludes agree in every row). Text is held to 4.5:1, a mark to 3:1. Every ground is the calendar box's <code>--card</code> unless the row says otherwise.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>Figures</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on <code>--background</code></td><td>the toolbar's title, Today and the arrows</td><td>existing, P30</td><td class="fig">19.79 18.96 17.80 15.29 17.39 15.95</td><td class="fig">15.29, 4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--accent-tint</code></td><td>the view switch's chosen option (two options added)</td><td>no entry: the gate refuses kingfisher dark's <code>color-mix()</code> tint (CLAUDE.md, the second limit)</td><td class="fig">8.28 <b>not measured</b> 8.21 6.04 5.18 7.08 (by hand)</td><td class="fig">5.18 where measured; kingfisher dark unmeasured</td></tr>
+      <tr><td>today's ring, <code>--brand-alt</code> (light) and <code>--brand-alt-light</code> (dark), against <code>--card</code></td><td>Wednesday's number in the work week</td><td>shipped, unchanged; no entry against a card (the date fields' and month navigator's entries hold it on a popover, the column and the band)</td><td class="fig">3.04 7.91 5.69 7.80 6.08 7.28</td><td class="fig">3.04 kingfisher light, 3</td></tr>
+      <tr><td><code>--foreground</code> on <code>--card</code></td><td>column heads' numbers; a neutral tentative block's ink</td><td>existing, P31</td><td class="fig">19.79 17.16 17.80 14.11 17.39 14.59</td><td class="fig">14.11, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--card</code></td><td>weekdays, hour labels</td><td>existing, P28</td><td class="fig">4.73 6.91 5.60 7.20 5.54 7.61</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td>a tone's ink on its 10% wash</td><td>blocks, the lifted copy, a cancelled block; the grip's bar (the same ink)</td><td>existing: info P82, success P22, warning P4, danger P11</td><td class="fig">info 7.89 9.80 8.21 5.50 5.03 6.36 · success 6.70 9.84 6.70 9.09 6.70 9.33 · warning 6.94 8.89 6.96 8.25 6.96 8.54 · danger 4.63 5.49 5.58 5.09 4.87 5.88</td><td class="fig">4.63 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>a neutral block; its bar</td><td>existing, P26</td><td class="fig">18.15 14.48 16.31 12.18 15.96 12.58</td><td class="fig">12.18, 4.5</td></tr>
+      <tr><td>a tone's ink plain on <code>--card</code></td><td>tentative (A): a block's and a bar's ink and the bar</td><td>existing: info P85, success P75, warning P73, danger P74 (sites to add)</td><td class="fig">info 9.34 12.11 9.65 6.46 5.79 7.51 · success 7.68 11.75 7.68 10.98 7.68 11.26 · warning 7.96 10.73 7.96 10.03 7.96 10.28 · danger 5.51 6.24 6.57 5.83 5.69 6.86</td><td class="fig">5.51, 4.5</td></tr>
+      <tr><td>a tone's edge role against <code>--card</code></td><td>tentative (A): the dashed edge; the hollow dot of a month and an agenda row</td><td>existing: info I62, success I38, warning I35, danger I36, neutral (<code>--muted-foreground</code>) I39</td><td class="fig">info 9.34 12.11 9.65 6.46 5.79 7.51 · success 5.48 9.32 5.48 8.71 5.48 8.93 · warning 5.02 9.61 5.02 8.98 5.02 9.21 · danger 4.90 6.24 6.57 5.83 5.69 6.86 · neutral 4.73 6.91 5.60 7.20 5.54 7.61</td><td class="fig">4.73, 3</td></tr>
+      <tr><td>a tone's edge role against its own 10% wash</td><td>tentative <b>B only</b>: the dashed edge on the kept wash</td><td><b>NEW indicators</b> if B is chosen (neutral is I45)</td><td class="fig">info 7.89 9.80 8.21 5.50 5.03 6.36 · success 4.78 7.80 4.78 7.21 4.78 7.40 · warning 4.38 7.96 4.39 7.39 4.39 7.64 · danger 4.11 5.49 5.58 5.09 4.87 5.88 · neutral 4.34 5.83 5.13 6.21 5.09 6.56</td><td class="fig">4.11 kingfisher light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--card</code></td><td>the lift's ring (the pointer's copy, the keyboard's carried event), over the hours; the now line</td><td>existing, I33 (site to add)</td><td class="fig">9.34 12.11 9.65 6.46 5.79 7.51</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary</code> against a tone's 10% wash over <code>--card</code></td><td>the lift's ring where it passes over another event</td><td><b>NEW indicators</b>, enforced (info is stage 12's proposed drop-mark edge entry); neutral is I27</td><td class="fig">info 7.89 9.80 8.21 5.50 5.03 6.36 · success 8.14 10.14 8.41 5.35 5.05 6.22 · warning 8.15 10.03 8.44 5.32 5.07 6.23 · danger 7.84 10.66 8.18 5.64 4.96 6.44 · neutral 8.56 10.22 8.84 5.58 5.32 6.47</td><td class="fig">4.96 noix light, 3</td></tr>
+      <tr><td><code>--foreground</code> on 10% <code>--primary</code> over <code>--card</code></td><td>the marked range's words</td><td>existing, P91 (site to add)</td><td class="fig">16.72 13.88 15.15 12.02 15.10 12.35</td><td class="fig">12.02, 4.5</td></tr>
+      <tr><td><code>--primary</code> against 10% <code>--primary</code> over <code>--card</code></td><td>the mark's dashed edge</td><td>the entry stage 12's drag page adds (not in the contract yet); a site of it</td><td class="fig">7.89 9.80 8.21 5.50 5.03 6.36</td><td class="fig">5.03 noix light, 3</td></tr>
+      <tr><td>10% <code>--primary</code> over <code>--card</code> against <code>--card</code></td><td>the mark's wash alone</td><td>stage 12's recorded entry (not in the contract yet); the edge carries the cue</td><td class="fig">1.18 1.24 1.18 1.17 1.15 1.18</td><td class="fig">1.15, recorded</td></tr>
+      <tr><td><code>--ring</code> against <code>--card</code></td><td>a column's ring; a tentative block's ring (A)</td><td>existing, I83</td><td class="fig">9.34 12.11 9.65 6.46 3.28 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--ring</code> against a tone's 10% wash over <code>--card</code></td><td>a block's inset ring, and an event's carried by keyboard</td><td>existing, recorded: info I65, success I58, warning I59, danger I60</td><td class="fig">info 7.89 9.80 8.21 5.50 <b>2.85</b> 6.36 · success 8.14 10.14 8.41 5.35 <b>2.86</b> 6.22 · warning 8.15 10.03 8.44 5.32 <b>2.87</b> 6.23 · danger 7.84 10.66 8.18 5.64 <b>2.81</b> 6.44</td><td class="fig u">2.81 noix light, under 3</td></tr>
+      <tr><td><code>--ring</code> against <code>--muted</code></td><td>a neutral block's ring</td><td>existing, I85</td><td class="fig">8.56 10.22 8.84 5.58 3.01 6.47</td><td class="fig">3.01 noix light, 3</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--background</code>; <code>--foreground</code> on <code>--muted</code></td><td>the hint bar's words; its keycaps</td><td>existing, P27; P26</td><td class="fig">4.73 7.63 5.60 7.80 5.54 8.32; 18.15 14.48 16.31 12.18 15.96 12.58</td><td class="fig">4.73 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 10% tone wash</td><td>a dimmed tentative or cancelled ink, <b>if it were drawn</b></td><td>not drawn; rejected by measurement</td><td class="fig">on the info wash: 4.00 5.59 4.76 6.13 4.81 6.44</td><td class="fig u">4.00 kingfisher light, under 4.5</td></tr>
+      <tr><td>the ghost at 40%</td><td>the event left in place while it is carried</td><td>not measured: unavailable by design, as the sortable list's ghost</td><td class="fig">—</td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Under the floor, and drawn</b>: the inset focus ring on a block's tone wash, <b>2.81 to 2.87 in noix light</b>, the calendar's existing recorded entries in the owner's ring bundle. An event carried by keyboard draws the same ring on the same wash, so the carry inherits that figure; it travels with the bundle and is not a new finding. <b>Avoided on purpose</b>: dimming a tentative or cancelled ink (4.00), and a separate time chip on <code>--popover</code>, which reads <b>1.00</b> against <code>--card</code> in every theme without its hairline (the copy carries the time instead). <b>New entries under the recommendations</b>: four, the copy's <code>--primary</code> ring against the success, warning, danger and info washes over a card (4.96 at worst); the mark's two are stage 12's. Under 7 B, four more.</p>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 13 · CalendarView · API</p>
+    <h2>The public API, in both packages <span class="prop">approved</span></h2>
+    <p>Additions to <code>CalendarView</code> only. React takes the same names under the fixed translation. The event names avoid the DOM's: <code>select</code> and <code>change</code> would collide with <code>onSelect</code> and <code>onChange</code> in the pass-through type, as <code>drop</code> did on stage 12.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>view</code> (existing)</td><td><code>view</code></td><td>adds <code>'day' | 'workweek'</code></td><td>V.</td></tr>
+      <tr><td><code>views</code></td><td><code>views</code></td><td><code>CalendarViewName[]</code>, <code>['month', 'week', 'agenda']</code></td><td>The switch's entries, in order; one entry hides the switch.</td></tr>
+      <tr><td><code>workDays</code></td><td><code>workDays</code></td><td><code>number[]</code> (ISO, 1 Monday to 7 Sunday), <code>[1, 2, 3, 4, 5]</code></td><td>The days the work week shows, in the week's order from <code>weekStart</code>.</td></tr>
+      <tr><td><code>editable</code></td><td><code>editable</code></td><td><code>boolean</code>, <code>false</code></td><td>Timed events in the day, work-week and week grids can be moved and resized (an event's own <code>editable: false</code>, or <code>state: 'cancelled'</code>, keeps it still).</td></tr>
+      <tr><td><code>selectable</code></td><td><code>selectable</code></td><td><code>boolean</code>, <code>false</code></td><td>Empty time can be marked or pressed (N).</td></tr>
+      <tr><td><code>step</code></td><td><code>step</code></td><td><code>number</code> (minutes), <code>15</code></td><td>The snap for moving, resizing, marking and a pressed slot; a divisor of 60 from 5 to 60, else 15, said once in development.</td></tr>
+      <tr><td><code>event-change</code></td><td><code>onEventChange</code></td><td><code>{ event, start: string, end: string, kind: 'move' | 'resize', by: 'pointer' | 'key' }</code></td><td>A proposal; the caller replaces <code>events</code> to accept it.</td></tr>
+      <tr><td><code>range-select</code></td><td><code>onRangeSelect</code></td><td><code>{ start: string, end: string, day: string, by: 'drag' | 'click' }</code></td><td>A marked range or a pressed slot.</td></tr>
+      <tr><td><code>CalendarEvent.editable</code></td><td>the same</td><td><code>boolean</code>, follows the prop</td><td><code>false</code> keeps one event still in an editable calendar (a read-only entry, a declined one).</td></tr>
+      <tr><td><code>CalendarEvent.state</code></td><td>the same</td><td><code>'tentative' | 'cancelled'</code></td><td>T. Its word joins the name.</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Slots and attributes</b>: <code>calendar-view-event</code> gains <code>data-editable</code>, <code>data-state</code> (<code>tentative</code>, <code>cancelled</code>), <code>data-active</code>, <code>data-ghost</code>; new <code>data-slot</code>s <code>calendar-view-copy</code>, <code>calendar-view-grip</code>, <code>calendar-view-mark</code>, <code>calendar-view-hint</code>. The root's <code>data-view</code> takes the two new names. No new slot: <code>event-content</code> draws in the copy as in the block.</li>
+    <li><b>Class strings</b> (<code>calendarClasses.ts</code>, restated in React): <code>CALENDAR_BLOCK_EDITABLE</code>, <code>CALENDAR_GRIP</code>, <code>CALENDAR_GRIP_BAR</code>, <code>CALENDAR_BLOCK_GHOST</code> (<code>opacity-40</code>), <code>CALENDAR_LIFTED</code> (SORTABLE_ROW_LIFTED's string and <code>bg-card</code> under the wash, on the pointer's copy and on an event carried by keyboard), <code>CALENDAR_MARK</code> (TREE_NAV_ROW_DROP's look, <code>text-foreground</code>), <code>CALENDAR_TENTATIVE</code>, <code>CALENDAR_CANCELLED</code>, <code>CALENDAR_DOT_TENTATIVE</code>, <code>CALENDAR_HINT</code>; <code>CALENDAR_WEEK_GRID</code> reads <code>--brix-calendar-days</code>. No new focus ring: an event carried by keyboard keeps the block's inset ring, the tenth kind's existing block declaration; the pointer's copy is not focusable.</li>
+    <li><b>Core</b> (<code>calendarView.ts</code>): <code>calendarRange</code>, <code>calendarStep</code> and <code>calendarWeek</code> take the two views and the shown days; <code>calendarSnap(minutes, step)</code>; <code>zonedInstant(day, minutes, timeZone)</code>, an ISO string with the offset, the next existing minute across a clock change; <code>calendarMoved(event, { day, minutes }, timeZone)</code> and <code>calendarResized(event, minutes, timeZone)</code>, the proposals both packages emit, so the clamps are written once. The carry uses <code>carryEscapeGuard</code> and <code>isHeldCarryKey</code> unchanged. The engine: question 1.</li>
+    <li><b>Labels</b> (<code>CALENDAR_VIEW_LABELS</code>): "Day", "Work week", "Previous day", "Next day", "tentative", "cancelled", "New event", the instructions line above, "{event} picked up, {day}, {time}.", "{day}, {time}.", "{event} dropped on {day}, {time}.", "Cancelled. {event} is back on {day}, {time}.", and the hint's "day" and "end"; the hint's "move", "drop", "cancel" and "Space" are the sortable list's words in <code>labels/common.ts</code>. German and Polish gain the same keys.</li>
+    <li><b>Touch</b> (<code>control-size.css</code>): the grip's 24px zone under <code>[data-brix-control-size='touch']</code>, and under <code>@media (pointer: coarse)</code> at the default size (P).</li>
+  </ul>
+<pre><span class="c">&lt;!-- Vue: a workshop calendar that can be edited; accepting is replacing the array --&gt;</span>
+&lt;CalendarView v-model:view="view" v-model:date="date" :events="jobs" :views="['day', 'workweek', 'week', 'month']"
+    editable selectable :step="15"
+    @event-change="({ event, start, end }) =&gt; (jobs = jobs.map((j) =&gt; (j === event ? { ...j, start, end } : j)))"
+    @range-select="({ start, end }) =&gt; openNewJob(start, end)" /&gt;</pre>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>How a mark rides the pointer engine.</b> The engine starts a drag only for an item it finds in its containers (<code>press</code> looks the id up), and empty time is no item. <i>Decided:</i> A, a small additive change to core's <code>createPointerDrag</code>: <code>press(event, id, handle, { origin })</code> takes a press with a rect of its own (the step under the pointer) that is in no container, and the ADR 0028 contract gains one sentence; it costs a change to core's public API and its suite. The engine is public, and the next grid that marks a range (a booking grid) needs the same. <i>Not chosen:</i> B, a hidden anchor element in each column listed as an item, because it is a fake item in every column and a trick only the calendar knows.</li>
+    <li><b>How the day and the work week are offered.</b> <i>Decided:</i> A, two view names, <code>'day'</code> and <code>'workweek'</code>, a <code>workDays</code> list and a <code>views</code> list for the switch. <i>Not chosen:</i> B, a <code>days</code> count (1 to 7) from <code>weekStart</code>, because it cannot say "Sunday to Thursday" with a Monday start; C, <code>hiddenDays</code> on the week; neither B nor C gives the reader a switch between the week and the work week.</li>
+    <li><b>What a move draws.</b> <i>Decided:</i> A, the lifted copy snapped to the step, over the ghost, its own time line reading the new time. In a time grid the place is the content. <i>Not chosen:</i> B, the board's shape (a copy that follows the pointer freely and a dashed slot where it lands), because it draws two boxes that overlap for most of every move, and the ruling on the connected lists (the mark drawn above the copy) would put the slot's time over the copy's.</li>
+    <li><b>Which key picks an event up.</b> <i>Decided:</i> A, Space picks up and Enter opens, as the board does; read-only events keep Space as today. It keeps <code>event-open</code> on Enter in every calendar, and it is the system's existing word for an item that is its own handle. <i>Not chosen:</i> B, Enter picks up, as the request suggests, because Enter would no longer open an editable event; C, a grip button in every block, because it is a second tab stop.</li>
+    <li><b>What is drawn between a drop and the caller's answer.</b> <i>Decided:</i> A, nothing held; the event is drawn where <code>events</code> says, and accepting is replacing the array in the handler. The family's events are the caller's data, read and never changed. Its cost: a caller that saves before updating shows the event jump back for the length of its save, which the usage example avoids. <i>Not chosen:</i> B, the copy kept at the dropped place in a pending look until the next <code>events</code> array, because it leaves a copy standing forever when a caller refuses without a new array.</li>
+    <li><b>Resizing by touch.</b> <i>Decided:</i> A, the active event (last pressed or focused) draws a grip with a 24px zone across its lower edge, at the touch size and on a coarse pointer. <i>Not chosen:</i> B, the zone on every editable block, because it takes 12px of every block and 12px of the time under it from marking; C, no resizing by touch, because it leaves touch without a gesture the issue asks for.</li>
+    <li><b>The tentative look.</b> <i>Decided:</i> A, no wash, a 1px dashed edge in the tone's edge role, the start edge kept; every pairing an existing entry. It reads as "not yet filled in" at a glance. Cancelled is struck through. <i>Not chosen:</i> B, the wash kept under the dashed edge, because it needs four new entries, 4.11 at worst.</li>
+    <li><b>The keyboard way to create.</b> <i>Decided:</i> A, for these slices, the caller's "New event" button and <code>day-open</code>; no new keys. Every part of it ships, as "Move to…" did on stage 12. <i>Not chosen:</i> B, a marking mode on a focused day column (a key starts a one-step mark, the arrows move it, Shift extends it, Enter emits); it can follow on its own if asked, and would be the first time position below a day in the grid's keys.</li>
+  </ol>
+</section>
+
+<!-- ======================= SPLIT ======================= -->
+<section class="sec" id="split">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>Slices, and where they touch work in flight</h2>
+  </header>
+  <ol class="kb">
+    <li><b>Day and work week</b> (V): views, <code>views</code>, <code>workDays</code>, <code>--brix-calendar-days</code>, core's range and step, four labels. No gesture.</li>
+    <li><b>Tentative and cancelled</b> (T): <code>state</code>, the looks in every view, two labels. After the tones branch merges.</li>
+    <li><b>Moving and resizing</b> (S, M, R, P, K): <code>editable</code>, <code>step</code>, <code>event-change</code>, the engine as it is, the keyboard carry, the touch grip, the announcements.</li>
+    <li><b>Creating</b> (N): <code>selectable</code>, <code>range-select</code>, the mark, and the engine addition (question 1).</li>
+  </ol>
+  <ul class="kb">
+    <li><b>The tones branch</b> touches <code>toneParts</code>, <code>CALENDAR_EDGE</code>, <code>CALENDAR_BLOCK</code>, <code>CALENDAR_BAR</code> and <code>CALENDAR_DOT</code>: slice 2 writes its looks on those, and slice 3's copy draws the block's tone over a card.</li>
+    <li><b>The phone layout branch</b> touches <code>CalendarView.vue</code>'s toolbar (its previous and next labels, the view switch it hides), <code>range-change</code>'s payload (<code>layout</code>), <code>calendarClasses.ts</code> and the calendar block of <code>control-size.css</code>: slice 1 adds two view names, two arrow labels and switch entries in the same toolbar, and slice 3 a touch rule in the same block. Under compact, <code>view</code> is kept and not drawn whatever it is.</li>
+    <li><b>The day-header draft</b> touches <code>runOnBox</code>, <code>hoursHeadHeight</code> and the column head's height (<code>--brix-calendar-head</code>), and a block's lines (<code>detail</code>): slice 1's <code>--brix-calendar-days</code> sits in the same two functions, and slice 3's copy is the block's own markup, so it carries any extra line the draft adds.</li>
+  </ul>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li><b>Dragging in the month and the all-day row</b>: moving a bar or a month row to another day, marking a multi-day all-day range, turning a timed event into an all-day one and back. A later slice, on the same words (the ghost, the copy, the mark).</li>
+    <li><b>Events that cross midnight, and events of 24 hours or more</b>: drawn and opened as today, not moved or resized in these slices (two pieces would have to move as one).</li>
+    <li><b>Moving to another range</b>: no turning the week while a pointer rests at an edge, and no PageUp or PageDown while carrying. The caller's dialog moves an event further.</li>
+    <li><b>Resizing the start</b> by its upper edge.</li>
+    <li><b>A pending or optimistic copy</b> held by the calendar (question 5), undo, and a per-move verdict while hovering.</li>
+    <li><b>Gestures in the compact presentation</b>: its strip and day list stay as approved; editing there is the caller's dialog from <code>event-open</code>.</li>
+    <li><b>A recurrence look</b> (a series glyph): the shipped <code>event-content</code> draws it.</li>
+  </ul>
+  <p class="ns"><b>Not determined from the repository, and to look at in a browser.</b> Whether the engine maps a free point to a column and a minute with no change, read from ADR 0028 and <code>pointerDrag.ts</code> but not run. The copy above the ghost while the pointer moves, and the copy over neighbours in a narrow work-week column. The 24px grip zone's hit-testing at the touch size, given that a block clips its overflow (the zone must be drawn by the block's wrapper, outside the clip). The auto-scroll feel at the box's edges with a finger. The inset ring on the tone washes in noix light (2.81 to 2.87). The 1px edge of a tentative bar, solid here, dashed in the hours. Every figure on this page is the gate's maths, not a screen reading.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function mins(t){var p=t.split(':');return +p[0]*60+ +p[1]}
+  function range(s,e){return s+'–'+e}
+  var PTR='<path d="M1 1v15l4-4 3 7 3-1-3-7h5z"/>';
+  var NS='<path d="M7 1l4 5H8.5v8H11l-4 5-4-5h2.5V6H3z"/>';
+
+  // The workshop's week 50. [day index, start, end, title, tone, column, columns, states, shown time]
+  var WEEK=['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11'];
+  var WD={'2026-12-07':['Mon','Monday',7],'2026-12-08':['Tue','Tuesday',8],'2026-12-09':['Wed','Wednesday',9],'2026-12-10':['Thu','Thursday',10],'2026-12-11':['Fri','Friday',11]};
+  var THU=[
+    [0,'08:30','09:30','Service, Jan Vogt','success',0,1,'ed'],
+    [0,'10:00','11:00','Brake bleed #1045','warning',0,2,'ed'],
+    [0,'10:30','12:00','Wheel build #1042','info',1,2,'ed'],
+    [0,'12:30','13:00','Fitting, Ida Roth','neutral',0,1,'ed'],
+    [0,'13:30','14:30','Saddle fitting, Ole Brandt','info',0,1,'ed tent']
+  ];
+  function ww(extra){
+    var b=[
+      [0,'09:00','10:30','Service, Mara Linden','success',0,1,'ed'],
+      [1,'09:30','10:00','Puncture repair','neutral',0,1,'ed'],
+      [1,'11:00','12:00','Gear tune #1046','info',0,1,'canc'],
+      [2,'08:30','09:30','Service, Jan Vogt','success',0,1,'ed'],
+      [2,'11:00','12:30','Hub service #1047','info',0,1,'ed'],
+      [3,'10:00','11:00','Brake bleed #1045','warning',0,2,'ed'],
+      [3,'10:30','12:00','Wheel build #1042','info',1,2,'ed'],
+      [3,'12:30','13:00','Fitting, Ida Roth','neutral',0,1,'ed'],
+      [4,'13:00','14:00','Stocktake prep','warning',0,1,'ed tent']
+    ];
+    return b.map(function(x){var y=x.slice();if(extra&&extra[y[3]])y[7]=extra[y[3]];return y});
+  }
+  function thu(extra){return THU.map(function(x){var y=x.slice();if(extra&&extra[y[3]])y[7]=extra[y[3]];return y})}
+  // the keyboard carry lifts the event itself (SortableList: SORTABLE_ROW_LIFTED when carried by key, no ghost)
+  function carried(s,e){return thu().map(function(x){var y=x.slice();if(y[3]==='Brake bleed #1045'){y[1]=s;y[2]=e;y[5]=0;y[6]=1;y[7]='ed lift foc'}return y})}
+
+  var FIGS={
+    day:{view:'day',days:['2026-12-10'],blocks:thu()},
+    ww:{view:'ww',days:WEEK,blocks:ww(),bars:[[4,'Supplier visit','info']],now:[2,'11:40']},
+    move:{view:'day',days:['2026-12-10'],blocks:thu({'Brake bleed #1045':'ed ghost'}),copy:[0,'11:30','12:30','Brake bleed #1045','warning'],ptr:[0,'11:50',.42]},
+    moveww:{view:'ww',days:WEEK,blocks:ww({'Brake bleed #1045':'ed ghost'}),bars:[[4,'Supplier visit','info']],now:[2,'11:40'],copy:[4,'09:00','10:00','Brake bleed #1045','warning'],ptr:[4,'09:20',.5]},
+    resize:{view:'day',days:['2026-12-10'],blocks:thu({'Fitting, Ida Roth':'ed ghost'}),copy:[0,'12:30','13:45','Fitting, Ida Roth','neutral','grip'],ptr:[0,'13:44',.5,'ns']},
+    keyresize:{view:'day',days:['2026-12-10'],blocks:carried('10:00','11:15'),hint:1},
+    carry:{view:'day',days:['2026-12-10'],blocks:carried('10:15','11:15'),hint:1},
+    create:{view:'ww',days:WEEK,blocks:ww(),bars:[[4,'Supplier visit','info']],now:[2,'11:40'],mark:[0,'11:00','12:30'],ptr:[0,'12:24',.6]},
+    created:{view:'ww',days:WEEK,blocks:ww(),bars:[[4,'Supplier visit','info']],now:[2,'11:40'],mark:[0,'11:00','12:30']},
+    tgrip:{view:'day',days:['2026-12-10'],blocks:thu({'Brake bleed #1045':'ed act'}),touch:1,hours:[8,14]},
+    tmove:{view:'day',days:['2026-12-10'],blocks:thu({'Brake bleed #1045':'ed ghost'}),copy:[0,'11:30','12:30','Brake bleed #1045','warning'],touch:1,hours:[8,14],fing:[0,'11:55',.3]}
+  };
+
+  var H=40;
+  function top(t,h0){return (mins(t)-h0*60)*H/60}
+  function hgt(s,e,touch){var v=(mins(e)-mins(s))*H/60-2;return Math.max(v,touch?32:14)}
+  function blockHtml(b,h0,touch,extraCls,isNew){
+    var st=(b[7]||'').split(' ').filter(Boolean);
+    var cls=['blk','t-'+b[4]].concat(st).concat(extraCls||[]);
+    var n=b[6]||1,c=b[5]||0;
+    var full=cls.indexOf('lift')!==-1;
+    var style='top:'+top(b[1],h0)+'px;height:'+hgt(b[1],b[2],touch)+'px;'+(full?'inset-inline:3px':'inset-inline-start:calc(3px + (100% - 6px) / '+n+' * '+c+');width:calc((100% - 6px) / '+n+')');
+    var showGrip=st.indexOf('act')!==-1||st.indexOf('hov')!==-1||st.indexOf('grip')!==-1||(extraCls||[]).indexOf('grip')!==-1;
+    var nw=isNew||st.some(function(s){return ['ghost','lift','act','tent','canc','hov'].indexOf(s)!==-1});
+    return '<div class="'+cls.join(' ')+'"'+(nw?' data-new':'')+' style="'+style+'"'+(isNew?' aria-hidden="true"':'')+'><b>'+esc(b[3])+'</b><span>'+esc(range(b[1],b[2]))+'</span>'+(showGrip?'<i class="grip"'+(touch?' data-new':'')+' aria-hidden="true"></i>':'')+'</div>';
+  }
+  function cal(f){
+    var touch=!!f.touch, hrs=f.hours||[8,15], h0=hrs[0], h1=hrs[1], bodyH=(h1-h0)*H;
+    var isDay=f.view==='day';
+    var title=isDay?'Thursday 10 December 2026':'7 – 11 December 2026';
+    var h='<div class="cal">';
+    h+='<div class="tbar"><span class="btn-o">Today</span><span class="btn-g" aria-label="'+(isDay?'Previous day':'Previous week')+'"><svg class="ic"><use href="#i-chl"/></svg></span><span class="btn-g" aria-label="'+(isDay?'Next day':'Next week')+'"><svg class="ic"><use href="#i-chr"/></svg></span><h3>'+title+'</h3>';
+    if(!touch)h+='<span class="sgc" data-new aria-hidden="true"><span'+(isDay?' class="on"':'')+'>Day</span><span'+(isDay?'':' class="on"')+'>Work week</span><span>Week</span><span>Month</span></span>';
+    h+='</div>';
+    h+='<div class="box"><div class="wk"><div class="hrs" aria-hidden="true"><div class="hh">All day</div>';
+    for(var k=h0;k<h1;k++)h+='<div class="h'+(k===h0?' f':'')+'">'+(k<10?'0':'')+k+':00</div>';
+    h+='</div><div class="grid" style="--days:'+f.days.length+'"'+(f.days.length!==7?' data-new':'')+'>';
+    f.days.forEach(function(d,i){
+      var w=WD[d];
+      h+='<div class="col'+(f.foccol===i?' foc':'')+'"><div class="cd">'+(isDay?w[1]:w[0])+'<b'+(d==='2026-12-09'?' class="tdy"':'')+'>'+w[2]+'</b></div><div class="ad">';
+      (f.bars||[]).forEach(function(b){if(b[0]===i)h+='<span class="ab t-'+b[2]+'">'+esc(b[1])+'</span>'});
+      h+='</div><div class="bd" style="height:'+bodyH+'px">';
+      f.blocks.forEach(function(b){if(b[0]===i)h+=blockHtml(b,h0,touch)});
+      if(f.copy&&f.copy[0]===i){var cp=f.copy.slice(0,5).concat([0,1,'ed lift'+(f.copy[5]==='foc'?' foc':'')]);h+=blockHtml(cp,h0,touch,f.copy[5]==='grip'?['grip']:[],true)}
+      if(f.mark&&f.mark[0]===i)h+='<div class="mk" data-new aria-hidden="true" style="top:'+top(f.mark[1],h0)+'px;height:'+(hgt(f.mark[1],f.mark[2])+2)+'px"><b>'+range(f.mark[1],f.mark[2])+'</b><span>New event</span></div>';
+      if(f.now&&f.now[0]===i)h+='<span class="now" style="top:'+top(f.now[1],h0)+'px"></span>';
+      if(f.ptr&&f.ptr[0]===i)h+='<svg class="ptr'+(f.ptr[3]?' ns':'')+'" viewBox="0 0 14 20" aria-hidden="true" style="top:'+top(f.ptr[1],h0)+'px;left:'+(f.ptr[2]*100)+'%">'+(f.ptr[3]?NS:PTR)+'</svg>';
+      if(f.fing&&f.fing[0]===i)h+='<span class="fing" aria-hidden="true" style="top:'+top(f.fing[1],h0)+'px;left:'+(f.fing[2]*100)+'%"></span>';
+      h+='</div></div>';
+    });
+    h+='</div></div></div>';
+    if(f.hint)h+='<div class="hint" data-new aria-hidden="true"><span class="g"><kbd>↑</kbd><kbd>↓</kbd>move</span><span>·</span><span class="g"><kbd>←</kbd><kbd>→</kbd>day</span><span>·</span><span class="g"><kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd>end</span><span>·</span><span class="g"><kbd>Space</kbd>drop</span><span>·</span><span class="g"><kbd>Esc</kbd>cancel</span></div>';
+    h+='</div>';
+    return touch?'<div class="touch">'+h+'</div>':h;
+  }
+  document.querySelectorAll('[data-cal]').forEach(function(el){
+    var cfg=JSON.parse(el.getAttribute('data-cal'));
+    el.outerHTML=cal(FIGS[cfg.fig]);
+  });
+
+  // The small state figures: one column from 09:30, one event 10:00–11:00.
+  var MINIS={
+    '':[
+      ['At rest','success','ed','Editable or not, a block looks as it ships.'],
+      ['Hover, editable','success','ed hov','The grab cursor; the edge’s bar shows.'],
+      ['Hover on the lower edge','success','ed hov edge','The vertical-resize cursor over the 6px zone.'],
+      ['Focus-visible','success','ed foc','The shipped inset ring, unchanged.'],
+      ['Active, focused','warning','ed foc act','The last pressed or focused event keeps its bar.'],
+      ['Read-only, hover','neutral','ro','No cursor change, no zone, no bar.'],
+      ['Pointer drag: the ghost','warning','ghost','Left at 40% where it was (M, R, P).'],
+      ['Pointer drag: the copy','warning','lift','Where it would land, lifted.'],
+      ['Keyboard carry','warning','lift foc','The event itself, lifted, its focus ring kept; no ghost (K).']
+    ],
+    tent:[
+      ['Tentative, A','info','ed tent','No wash, dashed edge.'],
+      ['Tentative, A, focused','info','ed tent foc','The ring on the card: 3.28 at worst.'],
+      ['Tentative, B','info','ed tent keep','The wash kept.'],
+      ['Cancelled','info','canc','Struck through; never editable.'],
+      ['Tentative, neutral, A','neutral','ed tent',''],
+      ['Tentative, danger, A','danger','ed tent','']
+    ]
+  };
+  document.querySelectorAll('[data-minis]').forEach(function(el){
+    var set=MINIS[el.getAttribute('data-minis')];
+    el.innerHTML=set.map(function(m){
+      var st=m[2].split(' ');
+      var isNew=st.some(function(s){return ['hov','act','ghost','lift','tent','canc','edge'].indexOf(s)!==-1});
+      var cls=['blk','t-'+m[1]].concat(st.filter(function(s){return s!=='edge'&&s!=='ro'}));
+      var lift=st.indexOf('lift')!==-1;
+      var grip=st.indexOf('hov')!==-1||st.indexOf('act')!==-1;
+      var title=m[1]==='danger'?'Brake bleed #1045':(m[1]==='neutral'?'Fitting, Ida Roth':(m[1]==='info'?'Saddle fitting, Ole Brandt':(m[1]==='warning'?'Brake bleed #1045':'Service, Jan Vogt')));
+      var ptr='';
+      if(st.indexOf('hov')!==-1&&st.indexOf('edge')===-1)ptr='<svg class="ptr" viewBox="0 0 14 20" aria-hidden="true" style="top:34px;left:58%">'+PTR+'</svg>';
+      if(st.indexOf('edge')!==-1)ptr='<svg class="ptr ns" viewBox="0 0 14 20" aria-hidden="true" style="top:52px;left:46%">'+NS+'</svg>';
+      if(st.indexOf('ro')!==-1)ptr='<svg class="ptr" viewBox="0 0 14 20" aria-hidden="true" style="top:34px;left:58%">'+PTR+'</svg>';
+      var b='<div class="'+cls.join(' ')+'"'+(isNew?' data-new':'')+' style="top:20px;height:38px;'+(lift?'inset-inline:3px':'inset-inline:3px')+'"><b>'+esc(title)+'</b><span>10:00–11:00</span>'+(grip?'<i class="grip" aria-hidden="true"></i>':'')+'</div>';
+      return '<div class="mini"><p class="colh" style="margin:0 0 6px">'+esc(m[0])+'</p><div class="box"><div class="bd">'+b+ptr+'</div></div>'+(m[3]?'<p class="lab">'+esc(m[3])+'</p>':'')+'</div>';
+    }).join('');
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

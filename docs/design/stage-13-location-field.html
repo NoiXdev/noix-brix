@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, location field</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — a location field (working name `LocationField`, with a
+   separate `LocationMap`): latitude and longitude as two typed inputs, usable
+   with no map at all, with an optional "use my location" button and a clear
+   button; and, behind a door of its own, a map that sets the same value by a
+   press, a drag or the keyboard. Approved by the owner on 2026-12-18, with
+   every recommendation; not built yet.
+
+   Every colour here is a role, except the dialog scrim's `bg-black/40`,
+   which ships as a fixed swatch (DialogSurface.vue). The shipped parts are restated from their class
+   strings: `duration-field/fieldBoxClasses.ts` and `money-field/fieldBoxClasses.ts`
+   (FIELD_BOX with its focus-within ring, its invalid edge and halo and its
+   has-[input:disabled] fade; FIELD_BOX_INPUT; FIELD_ADORNMENT; FIELD_STATUS);
+   `form-field/FormField.vue` and `label/Label.vue` (label, hint, error);
+   `button/index.ts` (buttonVariants: outline and ghost at `sm`, default, and
+   the `loading` rule: full strength, `aria-disabled`, a spinner);
+   `dialog/DialogSurface.vue` (the panel, its title in `--primary`, the footer
+   rule; the phone sheet with its handle); `address-field/AddressField.vue`
+   (a compound field that edits in a dialog and hands one value back); and
+   `packages/tokens/src/control-size.css` (the touch scale: 48px controls,
+   18px type, a 12px radius).
+
+   THE MAP IS A STATIC STAND-IN. The page makes no network request: no tile,
+   no image, no font, no script from anywhere. What stands where tiles would be
+   is an inline SVG drawn from role tokens, so it follows the theme and the
+   mode — which real tiles will NOT do (decision 4). Every figure about the map
+   that depends on the tiles is marked as unmeasurable in E7.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Hover, focus, the drag and the open dialog are drawn statically. Parts that
+   are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+.under{color:var(--destructive);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;align-content:start}
+.vr>.lab{margin:0}
+.cd{display:grid;gap:18px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:16px 18px}
+
+/* ======================= FORM FIELD ========================================= */
+/* FormField `grid gap-1.5`; Label `text-sm leading-none font-medium`; hint
+   `text-muted-foreground text-xs`; error `text-destructive text-sm`. */
+.ff{display:grid;gap:6px;min-width:0}
+.ff>.fl{font-size:14px;line-height:1;font-weight:500;color:var(--foreground)}
+.ff>.fh{font-size:12px;color:var(--muted-foreground)}
+.ff>.fe{font-size:14px;color:var(--destructive)}
+.ff.dis>.fl{opacity:.5}
+
+/* ======================= THE LOCATION FIELD ================================= */
+/* NEW. The root is a group named by the FormField's label. Two field boxes side
+   by side; under 22rem of container they stack (a container query, as the
+   meter list's inline layout falls back). */
+.lf{display:grid;gap:8px;min-width:0;container-type:inline-size}
+.lf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@container (max-width:22rem){.lf-row{grid-template-columns:1fr}}
+
+/* FIELD_BOX: `flex h-8 w-full min-w-0 items-center gap-1.5 rounded-lg border
+   border-muted-foreground bg-transparent px-2.5 text-base md:text-sm tabular-nums
+   dark:bg-input/30`, its focus-within ring, invalid edge and halo, disabled fade. */
+.box{display:flex;align-items:center;gap:6px;height:32px;min-width:0;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.dark .box{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.box.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.box.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .box.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.box.inv.foc,.dark .box.inv.foc{border-color:var(--destructive);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.box.dis{cursor:not-allowed;background:color-mix(in oklab,var(--input) 50%,transparent);opacity:.5}
+.dark .box.dis{background:color-mix(in oklab,var(--input) 80%,transparent)}
+.box.ro{border-style:dashed}
+/* FIELD_ADORNMENT `shrink-0 text-muted-foreground`: the short name at the start
+   (NEW use of the adornment at the start), the degree sign at the end */
+.box .ad{flex:none;color:var(--muted-foreground)}
+/* FIELD_BOX_INPUT `min-w-0 flex-1 bg-transparent text-end` */
+.box .v{flex:1;min-width:0;text-align:end;white-space:nowrap;overflow:hidden}
+.box .ph{color:var(--muted-foreground)}
+.caret{display:inline-block;width:1px;height:16px;margin-left:1px;vertical-align:-3px;background:var(--foreground)}
+
+/* the actions under the boxes */
+.lf-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* FIELD_STATUS `text-muted-foreground text-xs`; NEW: a failed locate in --destructive */
+.st{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--muted-foreground)}
+.st.err{color:var(--destructive)}
+.st .ic{width:14px;height:14px;margin-top:1px}
+
+/* ======================= BUTTONS (buttonVariants) =========================== */
+/* base + size sm: `h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem]
+   font-medium`, svg size-3.5 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) + 2px),12px);font:inherit;font-size:.8rem;font-weight:500;white-space:nowrap;color:var(--foreground);background:transparent;cursor:pointer}
+.btn .ic{width:14px;height:14px}
+/* outline: `border-border bg-background hover:bg-muted dark:bg-input/30 dark:border-input dark:hover:bg-input/50` */
+.btn.out{border-color:var(--border);background:var(--background)}
+.dark .btn.out{border-color:var(--input);background:color-mix(in oklab,var(--input) 30%,transparent)}
+.btn.out.hov{background:var(--muted)}
+.dark .btn.out.hov{background:color-mix(in oklab,var(--input) 50%,transparent)}
+/* ghost: `hover:bg-muted dark:hover:bg-muted/50` */
+.btn.gh.hov{background:var(--muted)}
+.dark .btn.gh.hov{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+/* default: `bg-primary text-primary-foreground`, size default h-8 */
+.btn.pri{height:32px;font-size:14px;background:var(--primary);color:var(--primary-foreground)}
+.btn.md{height:32px;font-size:14px}
+.btn.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.btn.dis{opacity:.5;cursor:not-allowed}
+/* loading: full strength, aria-disabled, progress cursor */
+.btn.busy{cursor:progress}
+.spin{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+
+/* ======================= THE MAP (LocationMap) ============================== */
+/* NEW. `relative isolate overflow-hidden rounded-lg border border-border`, a
+   height the caller sets (default 16rem). `isolate` is the whole stacking
+   answer: the map library's own panes and controls carry z-indexes in the
+   hundreds and up to 1000, which would otherwise compete with ADR 0018's scale;
+   inside an isolated box they rank only against each other. */
+.map{position:relative;isolation:isolate;overflow:hidden;height:256px;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted);cursor:crosshair}
+.map.tall{height:300px}
+.map.short{height:220px}
+.map>svg.tiles{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.map.drag{cursor:grabbing}
+/* the stand-in, from roles (real tiles will not follow the theme) */
+.m-land{fill:color-mix(in oklab,var(--muted) 70%,var(--background))}
+.m-park{fill:color-mix(in oklab,var(--success) 20%,var(--background))}
+.m-water{fill:none;stroke:color-mix(in oklab,var(--info,var(--primary)) 28%,var(--background));stroke-width:26;stroke-linecap:round}
+.m-blk{fill:var(--muted)}
+.m-case{fill:none;stroke:var(--border);stroke-linecap:round}
+.m-road{fill:none;stroke:var(--background);stroke-linecap:round}
+/* a stamp saying what this is, for the reviewer only */
+.m-stamp{position:absolute;top:8px;inset-inline-start:8px;z-index:1;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 14%,var(--background));color:var(--warning-on-wash)}
+
+/* the marker: a --primary pin inside a 2px --background edge inside a 1px
+   --foreground hairline. The two-tone edge is what lets it read on any tile:
+   whichever of --background and --foreground a tile is close to, the other one
+   stands off it by at least the square root of their own ratio (E7). */
+.mk{position:absolute;z-index:2;width:30px;height:40px;transform:translate(-50%,-100%);pointer-events:none}
+.mk svg{display:block;width:100%;height:100%;overflow:visible}
+.mk .o{fill:none;stroke:var(--foreground);stroke-width:6}
+.mk .h{fill:var(--primary);stroke:var(--background);stroke-width:4}
+.mk .d{fill:var(--primary-foreground)}
+.mk.lift{transform:translate(-50%,calc(-100% - 8px))}
+.mk-sh{position:absolute;z-index:1;width:14px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:color-mix(in oklab,var(--foreground) 35%,transparent)}
+/* the point under a lifted pin while it is dragged: a 2px --foreground cross */
+.mk-x{position:absolute;z-index:1;width:12px;height:12px;transform:translate(-50%,-50%)}
+.mk-x svg{display:block;width:100%;height:100%;fill:none;stroke:var(--foreground);stroke-width:2}
+
+/* zoom: two 32px buttons on an opaque --background plate (the outline button's
+   look with its dark translucent fill dropped: over tiles a translucent fill
+   has no ground anyone can measure) */
+.zm{position:absolute;z-index:3;top:8px;inset-inline-end:8px;display:grid;border-radius:min(calc(var(--radius) + 2px),12px);background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 2px 6px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.zm button:first-child{border-start-start-radius:inherit;border-start-end-radius:inherit}
+.zm button:last-child{border-end-start-radius:inherit;border-end-end-radius:inherit}
+.zm button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--foreground);cursor:pointer}
+.zm button+button{border-top:1px solid var(--border)}
+.zm button.hov{background:var(--muted)}
+/* the recipe's outset ring: the plate sits 8px inside the map's clip, the ring needs 4px */
+.zm button.foc{position:relative;z-index:1;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* attribution: the caller's text, 11px --foreground on an 85% --background plate,
+   links underlined in the same ink (E7: --primary-on-wash falls to 4.11 there) */
+.attr{position:absolute;z-index:3;bottom:0;inset-inline-end:0;max-width:85%;padding:2px 7px;border-start-start-radius:6px;font-size:11px;line-height:16px;color:var(--foreground);background:color-mix(in oklab,var(--background) 85%,transparent)}
+.attr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+/* loading and failed: the box's own --muted ground, --foreground text (E7:
+   --muted-foreground on --muted is 4.35 in kingfisher light) */
+.m-over{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:8px;padding:16px;text-align:center;font-size:13px;color:var(--foreground);background:var(--muted)}
+.m-over .ic{width:20px;height:20px}
+.m-over .spin{width:20px;height:20px}
+
+
+/* ======================= THE DIALOG (drawn in flow) ========================= */
+/* DialogSurface: `bg-popover text-popover-foreground ring-foreground/10 rounded-2xl
+   shadow-xl ring-1 grid gap-4 p-6`; title `text-primary text-lg font-bold`; footer
+   `border-border flex justify-end gap-2 border-t pt-4`. */
+.dlg{display:grid;gap:16px;max-width:640px;padding:24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 40px -12px color-mix(in oklab,var(--foreground) 28%,transparent)}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dlg-h h4{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--primary)}
+.dlg-h .x{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:10px;background:none;color:var(--muted-foreground)}
+.dlg-b{display:grid;gap:10px}
+.dlg-f{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid var(--border)}
+.dark .dlg .btn.out{background:color-mix(in oklab,var(--input) 30%,var(--popover))}
+
+/* ======================= TOUCH (control-size.css) =========================== */
+/* NEW rules, by data-slot: `location-field-box` min-h 48px, 18px type, 12px radius;
+   `location-field-action` and the dialog's buttons min-h 48px; `location-map-zoom`
+   48 x 48. */
+.touch .box{height:48px;font-size:18px;border-radius:12px;padding:0 14px}
+.touch .btn{height:48px;padding:0 16px;font-size:15px;border-radius:12px}
+.touch .btn .ic,.touch .btn .spin{width:18px;height:18px}
+.touch .zm button{width:48px;height:48px}
+.touch .zm{border-radius:12px}
+.touch .st{font-size:14px}
+.touch .ff>.fl{font-size:16px}
+
+/* ======================= PHONE ============================================== */
+.phone{position:relative;width:360px;max-width:100%;min-height:640px;overflow:hidden;border-radius:22px;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.phone .pg{padding:16px;display:grid;gap:14px}
+/* the dialog's scrim as it ships: `bg-black/40`, the one fixed swatch, DialogSurface.vue says why */
+.phone .scrim{position:absolute;inset:0;background:rgb(0 0 0 / .4)}
+.phone .sheet{position:absolute;inset-inline:0;bottom:0;display:grid;gap:12px;padding:10px 16px 16px;border-radius:16px 16px 0 0;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.phone .handle{justify-self:center;width:40px;height:4px;border-radius:99px;background:var(--border)}
+.phone .sheet .dlg-f{padding-top:12px}
+.phone .sheet .dlg-f .btn{flex:1}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M3 3l18 18"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — location field</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: the split, <code>LocationField</code> in the barrel and <code>LocationMap</code> behind its own door with a raster-tile map library as an optional peer; the value <code>{ lat, lng } | null</code>; <code>tileUrlDark</code> for dark tiles; decimal degrees only for now, a pasted pair filling both boxes; "Use my location" drawn only after mount where geolocation exists; the map in a dialog or inline by <code>mapLayout</code>, the dialog by default; and the map's arrows moving the marker. The decisions below state each outcome. A new family for a place's coordinates: a <code>LocationField</code> with two typed inputs, latitude and longitude, that works with no map at all, with range checks, a configurable precision, an optional "Use my location" button and a clear button. Beside it, a <code>LocationMap</code> that sets the same value by a press, a drag or the arrow keys, and shows it with a marker. The map needs tiles from a network and a map library to draw them, and a design system can fetch neither for itself. Where that boundary sits is decision 1, and it decides the shape of everything else.</p>
+<p class="lede">The approved design splits the family along that line. The field carries no library and goes in the barrel of both packages. It renders on a server and joins the server and hydration suites. The map goes behind its own door, <code>@noix-dev/brix-vue/location-map</code>, with the map library as an optional peer, as the cropper and the QR generator are (ADR 0014). The field offers the map a slot, so an application that has its own map library can put that there instead. The tile source is always the application's: <code>tileUrl</code> and <code>attribution</code> are required props, and brix names no provider.</p>
+<p class="lede">The examples come from the bicycle workshop: the pick-up point a customer chooses for a mobile repair, the workshop's own door, a supplier's depot. The coordinates are invented. Every map on this page is a <b>static stand-in drawn from role tokens</b>, stamped "Stand-in". The page loads no tile, image, font or script.</p>
+<p class="toc"><a class="lk" href="#e1">E1 The field, every state</a><a class="lk" href="#e2">E2 Use my location</a><a class="lk" href="#e3">E3 The map in a dialog</a><a class="lk" href="#e4">E4 The map inline</a><a class="lk" href="#e5">E5 Touch size</a><a class="lk" href="#e6">E6 Phone width</a><a class="lk" href="#e7">E7 Keyboard and assistive technology</a><a class="lk" href="#e8">E8 Contrast</a><a class="lk" href="#e9">E9 API</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= E1. THE FIELD ======================= -->
+<section class="sec" id="e1">
+  <header>
+    <p class="n">Stage 13 · LocationField · E1</p>
+    <h2>E1 — The field without a map, in every state <span class="prop">approved</span></h2>
+    <p>Two field boxes, each the duration field's <code>FIELD_BOX</code>. The short name sits at the start as an adornment, and the number is end-aligned in tabular figures with a degree sign after it. The boxes sit in a <code>FormField</code>, which draws the label, the hint and the error. A box has no hover state, as no field box does. The refusal model is the duration field's: text the field cannot read, or a coordinate out of range, stays as typed. The value does not change, the box takes the full-strength invalid edge, and <code>refusal-change</code> carries the message for the <code>FormField</code> to draw.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="cd">
+        <div data-field='{"label":"Pick-up point","hint":"Where the customer wants the bike collected.","clear":false}'></div>
+        <div data-field='{"label":"Pick-up point","lat":"50.937531","lng":"6.960279","clear":true}'></div>
+        <div data-field='{"label":"Pick-up point","lat":"50.93753","lng":"","latState":"foc","caretLat":true,"clear":true}'></div>
+      </div>
+      <div class="vr">
+        <p class="colh">Refused, and why <span>· on the page</span></p>
+        <div data-field='{"label":"Supplier depot","lat":"95.2","lng":"7.012904","latState":"inv","err":"Latitude is between -90 and 90.","clear":true}'></div>
+        <div data-field='{"label":"Supplier depot","lat":"51.2","lng":"7,01,29","lngState":"inv foc","err":"Type a number such as 6.960279.","clear":true}'></div>
+        <div data-field='{"label":"Supplier depot","lat":"51.204410","lng":"","lngState":"inv","err":"Type both latitude and longitude.","clear":true}'></div>
+        <p class="lab">The last one is refused when focus leaves the group with one box empty. The value stays as it was, and that is <code>null</code> for a new place. Each refusal puts the invalid edge on the box it is about. "Both" puts it on the empty box.</p>
+      </div>
+      <div class="vr">
+        <p class="colh">Rounded, disabled, read-only</p>
+        <div data-field='{"label":"Workshop door","lat":"50.937531","lng":"6.960279","status":"Rounded to 6 decimal places (typed 50.93753124).","clear":true}'></div>
+        <div data-field='{"label":"Workshop door","lat":"50.937531","lng":"6.960279","dis":true,"clear":true}'></div>
+        <div data-field='{"label":"Workshop door","lat":"50.937531","lng":"6.960279","ro":true}'></div>
+        <p class="lab">Rounding to <code>precision</code> (6 by default, about 11 cm) is said once, in the duration field's status line, until the next edit. Disabled is <code>opacity-50</code> on the boxes and the actions. Read-only is the tag input's dashed edge, with no actions.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">How the field reads and writes</h3>
+  <ul class="kb">
+    <li><b>The value</b> is <code>{ lat: number; lng: number } | null</code> (decision 3). It is emitted only when both boxes read and are in range, on blur of a box or on Enter, never per keystroke. Emptying both boxes emits <code>null</code>.</li>
+    <li><b>Typing</b>: <code>inputmode="decimal"</code> text inputs, not <code>type="number"</code>, which drops a pasted pair and spins on the wheel. A box reads a point decimal and a lone comma decimal (<code>50,9375</code>). It writes a point, always: coordinates are copied between systems, and a written comma would break that.</li>
+    <li><b>Pasting a pair</b> into either box (<code>50.937531, 6.960279</code>, or separated by a semicolon, a tab or a space) fills both boxes and says so in the status line (decision 5). A comma followed by a space, or a second comma, marks a pair rather than a decimal.</li>
+    <li><b>Ranges</b>: latitude −90 to 90, longitude −180 to 180, both ends included. <code>min</code> and <code>max</code> are not offered: a place outside an area is the application's rule, and it goes in the <code>FormField</code>'s <code>error</code>.</li>
+    <li><b>Clear</b> is a ghost button, drawn only while there is a value. It empties both boxes, emits <code>null</code>, and moves focus to the latitude box, so focus never lands on a button that has just gone.</li>
+    <li><b>Posting</b>: <code>name</code> posts through two hidden inputs, <code>name[lat]</code> and <code>name[lng]</code>, each holding the written number or the empty string. The visible inputs carry no <code>name</code>, as in the duration field.</li>
+  </ul>
+</section>
+
+<!-- ======================= E2. USE MY LOCATION ======================= -->
+<section class="sec" id="e2">
+  <header>
+    <p class="n">Stage 13 · LocationField · E2</p>
+    <h2>E2 — "Use my location": at rest, busy, found, and every way it fails <span class="prop">approved</span></h2>
+    <p>The button is an outline <code>Button</code> at <code>sm</code>, drawn with <code>locate</code>. It appears only after mount, and only where the browser offers geolocation in a secure context (decision 6), so a server renders no button that the client might take away. While the browser looks, the button follows the <code>loading</code> rule: full strength, <code>aria-disabled</code>, a spinner in place of the glyph. A press then does nothing. A failure is the field's own line under the boxes, in <code>--destructive</code>. It is not an invalid edge, because nothing typed is wrong.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="colh">At rest, hovered, focused</p>
+        <div data-field='{"label":"Pick-up point","locate":"rest","map":true}'></div>
+        <div data-field='{"label":"Pick-up point","locate":"hov","map":true}'></div>
+        <div data-field='{"label":"Pick-up point","locate":"foc","map":true}'></div>
+      </div>
+      <div class="vr">
+        <p class="colh">Busy, then found</p>
+        <div data-field='{"label":"Pick-up point","locate":"busy","map":true,"status":"Finding your location…"}'></div>
+        <div data-field='{"label":"Pick-up point","lat":"50.938104","lng":"6.958912","locate":"rest","map":true,"clear":true,"status":"Located to within 30 m.","statusIcon":"check"}'></div>
+        <p class="lab">The boxes fill with the position rounded to <code>precision</code>, and the value is emitted. The browser's accuracy is said in metres, because a 2 km fix on a desktop is common and the person should know before saving it.</p>
+      </div>
+      <div class="vr">
+        <p class="colh">Refused, unavailable, timed out</p>
+        <div data-field='{"label":"Pick-up point","locate":"rest","map":true,"statusErr":"Location access was refused. Type the coordinates or pick them on the map."}'></div>
+        <div data-field='{"label":"Pick-up point","locate":"rest","map":true,"statusErr":"Your location could not be found. Type the coordinates or pick them on the map."}'></div>
+        <div data-field='{"label":"Pick-up point","locate":"rest","map":true,"statusErr":"Finding your location took too long. Type the coordinates or pick them on the map."}'></div>
+        <p class="lab">The three answers the browser can give, each with its own sentence. The value is untouched. The line stays until the next press or the next edit. <code>locate-error</code> carries the code (<code>denied</code>, <code>unavailable</code>, <code>timeout</code>) for a caller who wants to do more. Without a map slot, the sentences end at "Type the coordinates."</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E3. THE MAP IN A DIALOG ======================= -->
+<section class="sec" id="e3">
+  <header>
+    <p class="n">Stage 13 · LocationField + LocationMap · E3</p>
+    <h2>E3 — The map in a dialog: rest, focused, dragged, loading, failed <span class="prop">approved</span></h2>
+    <p>With something in the field's <code>map</code> slot, the field draws "Pick on map", which opens brix's own <code>Dialog</code>, as the address field edits in one. The dialog edits a draft, with the two boxes at the top and the map under them. Typing in a box moves the marker on commit. A press on the map, a drag of the marker or an arrow key fills the boxes. "Use this location" hands the draft back as one value, and Cancel or Escape drops it. A refusal's message stands under the boxes in the dialog, in <code>--destructive</code>. The boxes are inside the dialog, so typing stays a complete path behind its focus trap, as the address field edits its parts as inputs in its dialog.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">At rest, and the zoom control under the pointer</p>
+        <div data-dialog='{"state":"rest","x":52,"y":56,"lat":"50.937531","lng":"6.960279","zoom":"hov"}'></div>
+      </div>
+      <div class="vr"><p class="colh">Focused from the keyboard <span>· the arrows move the marker</span></p>
+        <div data-dialog='{"state":"foc","x":58,"y":48,"lat":"50.937918","lng":"6.961402"}'></div>
+        <p class="lab">The tab order is the two boxes, the map, then the zoom buttons. The map is one tab stop with the recipe's outset ring. The dialog's body pays the ring's 4px (<code>p-1 -m-1</code>). A polite live region says the new coordinates once the keys pause for 700 ms, as the duration field says its reading.</p>
+      </div>
+      <div class="vr"><p class="colh">While the marker is dragged</p>
+        <div data-dialog='{"state":"drag","x":40,"y":62,"lat":"50.937104","lng":"6.958335"}'></div>
+        <p class="lab">The pin lifts 8px with a shadow under it, and a 2px cross marks the exact point under the tip. The boxes follow the drag. The point is taken when the pointer is released.</p>
+      </div>
+      <div class="vr"><p class="colh">No value yet</p>
+        <div data-dialog='{"state":"empty","lat":"","lng":""}'></div>
+        <p class="lab">With no value the map opens on <code>center</code> at <code>zoom</code> (the caller's, say the workshop's town) and draws no marker. A line under the boxes says the three ways to set one. "Use this location" is disabled until there is a point.</p>
+      </div>
+      <div class="vr"><p class="colh">The library or the tiles are loading</p>
+        <div data-dialog='{"state":"loading","lat":"50.937531","lng":"6.960279"}'></div>
+      </div>
+      <div class="vr"><p class="colh">The map could not be loaded</p>
+        <div data-dialog='{"state":"failed","lat":"50.937531","lng":"6.960279"}'></div>
+        <p class="lab">The library failed to load, or the first tiles failed. The box says so and points to the boxes above it, which still work. <code>load-error</code> lets the caller log it. Later tiles that fail stay blank: the library retries them, and a single missing square is not worth a message.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What the map draws, and why</h3>
+  <ul class="kb">
+    <li><b>The box</b> is <code>relative isolate overflow-hidden rounded-lg border border-border</code>, 16rem tall unless a class says otherwise. <code>isolate</code> is the whole answer to "dialogs, menus and toasts stay above it". The library's panes and controls carry their own z-indexes, in the hundreds and up to 1000. Inside an isolated box those rank only against each other, so nothing the map draws can rise past a <code>z-50</code> dialog or a <code>z-[55]</code> toast. The library's stylesheet is imported by the door, not by <code>styles.css</code>, so its z-indexes are not in a file ADR 0018's scan reads (decision 7).</li>
+    <li><b>The marker</b> is the family's own element, not the library's default icon (an image file, which would be a request). It is a <code>--primary</code> pin with a <code>--primary-foreground</code> dot, a 2px <code>--background</code> edge and a 1px <code>--foreground</code> hairline outside it. Against a tile no figure can be promised for one colour. With both edges, one of them always stands off the tile by at least 3.91:1 (E8).</li>
+    <li><b>The controls</b>: zoom in and out only, on an opaque <code>--background</code> plate, because the outline button's dark fill is translucent and has no measurable ground over imagery. Locate is the field's button and is not repeated on the map. Fullscreen and layers are not offered.</li>
+    <li><b>The attribution</b> is the caller's text, required, at the bottom end of the box. It is 11px <code>--foreground</code> on an 85% <code>--background</code> plate, and links take the same ink, underlined. Tile providers' terms usually require it, and brix cannot know which terms apply, so the prop has no default.</li>
+    <li><b>Scrolling</b>: inside the dialog the wheel zooms the map. Inline (E4), the wheel scrolls the page unless a modifier key is held, so a form does not trap someone scrolling past it.</li>
+  </ul>
+</section>
+
+<!-- ======================= E4. INLINE ======================= -->
+<section class="sec" id="e4">
+  <header>
+    <p class="n">Stage 13 · LocationField + LocationMap · E4</p>
+    <h2>E4 — The map inline, under the boxes <span class="prop">approved</span></h2>
+    <p>With <code>mapLayout="inline"</code> the slot is drawn under the boxes instead of behind a button. There is no draft: the map and the boxes are one value. A press, a drag or an arrow key emits at once, and typing in the boxes moves the marker on commit. This suits a form that is about the place, such as a supplier record. The dialog suits a form where the place is one field among many.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="cd"><div data-field='{"label":"Supplier depot","lat":"51.204410","lng":"7.012904","locate":"rest","clear":true,"inline":{"state":"rest","x":46,"y":52}}'></div></div>
+      <div class="vr"><p class="colh">Typed out of range: the marker stays where the value is</p>
+        <div data-field='{"label":"Supplier depot","lat":"95.2","lng":"7.012904","latState":"inv","err":"Latitude is between -90 and 90.","clear":true,"inline":{"state":"rest","x":46,"y":52,"h":"short"}}'></div>
+        <p class="lab">A refused box does not move the marker. The marker shows the value, and the value did not change.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E5. TOUCH ======================= -->
+<section class="sec" id="e5">
+  <header>
+    <p class="n">Stage 13 · E5</p>
+    <h2>E5 — At the touch control size <span class="prop">approved</span></h2>
+    <p><code>data-brix-control-size="touch"</code>: 48px boxes with 18px type and a 12px radius, 48px action buttons, 48 × 48 zoom buttons. <code>control-size.css</code> reaches parts by <code>data-slot</code>, so the family brings new slots and the rules that name them: <code>location-field-box</code>, <code>location-field-action</code> and <code>location-map-zoom</code>. The dialog's footer buttons are <code>Button</code>s and are reached already.</p>
+  </header>
+  <div class="pane touch" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><div data-field='{"label":"Pick-up point","lat":"50.937531","lng":"6.960279","latState":"foc","locate":"rest","map":true,"clear":true}'></div></div>
+      <div class="vr"><div data-field='{"label":"Pick-up point","lat":"","lng":"","locate":"busy","map":true,"status":"Finding your location…"}'></div>
+        <div class="map short" data-new data-map='{"state":"rest","x":50,"y":55}'></div>
+        <p class="lab">The map keeps its height at the touch size. Only its controls grow. A finger drag on an inline map pans it. Moving the marker is a press, or a press and hold and then a drag, so a finger that only wants to scroll the map does not move the point by accident.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark touch" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E6. PHONE ======================= -->
+<section class="sec" id="e6">
+  <header>
+    <p class="n">Stage 13 · E6</p>
+    <h2>E6 — At phone width <span class="prop">approved</span></h2>
+    <p>360px. Under 22rem of container the boxes stack, by a container query on the field and not a viewport query, so a field in a narrow column does the same on a wide screen. The actions wrap. The dialog becomes the dialog's own bottom sheet, as a date field's calendar does on a phone, and its two buttons share the width.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">The form</p>
+        <div class="phone"><div class="pg"><div data-field='{"label":"Pick-up point","hint":"Where the customer wants the bike collected.","lat":"50.937531","lng":"6.960279","locate":"rest","map":true,"clear":true}'></div></div></div>
+      </div>
+      <div class="vr"><p class="colh">"Pick on map", as a sheet</p>
+        <div class="phone"><div class="pg"><div data-field='{"label":"Pick-up point","lat":"50.937531","lng":"6.960279","locate":"rest","map":true,"clear":true}'></div></div>
+          <div class="scrim"></div>
+          <div class="sheet" data-new>
+            <span class="handle"></span>
+            <div class="dlg-h"><h4 style="margin:0;font-size:18px;font-weight:700;color:var(--primary)">Pick-up point</h4></div>
+            <div data-boxes='{"lat":"50.937531","lng":"6.960279"}'></div>
+            <div class="map tall" data-map='{"state":"rest","x":50,"y":55}'></div>
+            <div class="dlg-f"><button type="button" class="btn out md">Cancel</button><button type="button" class="btn pri">Use this location</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= E7. KEYBOARD AND AT ======================= -->
+<section class="sec" id="e7">
+  <header>
+    <p class="n">Stage 13 · E7</p>
+    <h2>E7 — Keyboard and assistive technology <span class="prop">approved</span></h2>
+    <p>The boxes are the accessible path: everything the map does can be done by typing. The map adds a keyboard of its own (decision 8) but is never the only way to set a value.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Keys</th><th>Role and attributes</th><th>Name</th><th>What is announced</th></tr></thead>
+    <tbody>
+      <tr><td>the field</td><td>—</td><td><code>role="group"</code> on the root</td><td>the <code>FormField</code>'s label, by <code>aria-labelledby</code></td><td>"Pick-up point, group"</td></tr>
+      <tr><td>a box's input</td><td>typing; Enter commits; Tab and Shift+Tab move between the two boxes and the actions</td><td><code>input</code>, <code>inputmode="decimal"</code>, <code>autocomplete="off"</code>, <code>aria-invalid</code> while refused, <code>aria-describedby</code> = the hint, the status line and the error</td><td>"Latitude" / "Longitude" (the full word; the visible "Lat" / "Lng" is <code>aria-hidden</code>); the unit "degrees" is appended as the duration field appends its unit</td><td>"Latitude, degrees, edit text, 50.937531"</td></tr>
+      <tr><td>Use my location</td><td>Enter, Space</td><td><code>button</code>; while busy <code>aria-disabled="true"</code>, still focusable</td><td>"Use my location"</td><td>the status line through the field's polite live region: "Finding your location…", then "Located to within 30 m." or the failure sentence</td></tr>
+      <tr><td>Pick on map</td><td>Enter, Space</td><td><code>button</code>, <code>aria-haspopup="dialog"</code></td><td>"Pick on map"</td><td>the dialog's title, the place's label</td></tr>
+      <tr><td>Clear</td><td>Enter, Space</td><td><code>button</code>, only while there is a value</td><td>"Clear, Pick-up point"</td><td>focus moves to the latitude box; the live region says "Cleared."</td></tr>
+      <tr><td>the map</td><td>Arrows move the marker by a twentieth of the view (Shift: a quarter), panning to keep it in view; <code>+</code> / <code>-</code> zoom; Enter with no marker puts one in the middle; Home brings the marker back into view</td><td>a focusable <code>div</code>, <code>role="group"</code> with <code>aria-roledescription="map"</code>; the tiles are <code>aria-hidden</code>; the library's own keyboard handling is turned off, so the arrows are the family's</td><td>the place's label and the word "map"; its description is the hint "Arrow keys move the marker, plus and minus zoom."</td><td>"Pick-up point, map, Arrow keys move the marker…"; after a pause of 700 ms, "Marker at 50.937918, 6.961402"</td></tr>
+      <tr><td>zoom in / out</td><td>Enter, Space</td><td><code>button</code> × 2</td><td>"Zoom in", "Zoom out"</td><td>nothing more: the change is visual only</td></tr>
+      <tr><td>the attribution</td><td>a link in it is a tab stop</td><td>plain text and links</td><td>—</td><td>read in place</td></tr>
+      <tr><td>the dialog</td><td>Escape cancels; Enter in a box commits that box; Enter on "Use this location" applies</td><td>brix's <code>Dialog</code>: focus trap, focus returns to "Pick on map"; the two boxes, bound to the draft, come first inside it</td><td>the place's label</td><td>the title; then the boxes as in the field</td></tr>
+      <tr><td>loading / failed</td><td>—</td><td>the box holds <code>aria-busy="true"</code> while loading; the failure text is <code>role="status"</code></td><td>—</td><td>"The map could not be loaded. The coordinates can still be typed."</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Announcements</b> go through one polite live region per field, present from the first render, as in the duration field. One more is per map. Nothing is announced per keystroke or per pixel of a drag.</li>
+    <li><b>Not checked</b>: how VoiceOver and NVDA read <code>aria-roledescription="map"</code> on a group, and whether the map library's markup puts anything focusable into the tiles that has to be taken back out, as <code>NavFlyout</code> takes back a <code>tabindex</code> its engine writes.</li>
+  </ul>
+</section>
+
+<!-- ======================= E8. CONTRAST ======================= -->
+<section class="sec" id="e8">
+  <header>
+    <p class="n">Stage 13 · E8</p>
+    <h2>E8 — Every pairing drawn, and whether the contract holds it</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground, reading every theme's light block and both dark preludes (the lower of the two). The field box's ground is transparent in light and a 30% <code>--input</code> wash in dark, as in the existing entries. "P" and "I" are ordinals in <code>contract.json</code>'s <code>pairs</code> and <code>indicators</code>. Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Contract</th><th>kingfisher L · D</th><th>graphite L · D</th><th>noix L · D</th><th>Worst, floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the field ground, over the page / a card</td><td>the typed numbers</td><td>existing, P101, P102</td><td class="fig">19.80 · 17.50 / 15.43</td><td class="fig">17.80 · 13.62 / 12.67</td><td class="fig">17.39 · 13.85 / 12.75</td><td class="fig">12.67 graphite dark (card), 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the field ground, over the page / a card</td><td>"Lat", "Lng", "°", the placeholder</td><td>existing, P68, P69</td><td class="fig">4.74 · 7.07 / 6.23</td><td class="fig">5.60 · 6.95 / 6.46</td><td class="fig">5.54 · 7.23 / 6.65</td><td class="fig">4.74 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> / <code>--muted-foreground</code> / <code>--destructive</code> on the field ground over a popover</td><td>the boxes in the dialog: the numbers; "Lat", "°", the placeholder; a refusal's message under the boxes</td><td><b>NEW</b>, three pairs: no entry measures the field ground over <code>--popover</code> (the address field's dialog inputs draw it unmeasured today)</td><td class="fig">19.80 · 15.43 / 4.74 · 6.23 / 4.90 · 5.61</td><td class="fig">17.80 · 12.67 / 5.60 · 6.46 / 6.57 · 5.24</td><td class="fig">17.39 · 12.75 / 5.54 · 6.65 / 5.69 · 5.99</td><td class="fig">12.67 / 4.74 / 4.90, all clear; the same as over a card, because the shipped themes bind <code>--popover</code> and <code>--card</code> to one value</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page / a card / a popover</td><td>the hint, the status line, the empty dialog's line</td><td>existing, P27, P28, P43</td><td class="fig">4.74 · 7.66 / 6.94</td><td class="fig">5.60 · 7.80 / 7.20</td><td class="fig">5.54 · 8.32 / 7.61</td><td class="fig">4.74 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--destructive</code> on the page / a card / a popover</td><td>the <code>FormField</code> error; a failed locate</td><td>existing, P32, P33, P50</td><td class="fig">4.90 · 6.89 / 6.24</td><td class="fig">6.57 · 6.32 / 5.83</td><td class="fig">5.69 · 7.50 / 6.86</td><td class="fig">4.90 kingfisher light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on the page / an outline button's dark fill</td><td>button labels at rest</td><td>existing, P30, P101</td><td class="fig">19.80 · 17.50</td><td class="fig">17.80 · 13.62</td><td class="fig">17.39 · 13.85</td><td class="fig">13.62 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on a hovered outline or ghost button (<code>--muted</code> in light, 50% <code>--input</code> over the page in dark)</td><td>button labels under the pointer; a hovered zoom button</td><td>existing in light, P26; the dark hover is not an entry (it is the outline button's, unmeasured everywhere)</td><td class="fig">18.16 · 16.33</td><td class="fig">16.31 · 12.34</td><td class="fig">15.96 · 12.30</td><td class="fig">12.30 noix dark, 4.5</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>"Use this location"</td><td>existing, P2</td><td class="fig">9.34 · 9.63</td><td class="fig">9.65 · 6.23</td><td class="fig">5.79 · 6.05</td><td class="fig">5.79 noix light, 4.5</td></tr>
+      <tr><td><code>--primary</code> on <code>--popover</code></td><td>the dialog's title</td><td>existing, P66</td><td class="fig">9.34 · 12.12</td><td class="fig">9.65 · 6.46</td><td class="fig">5.79 · 7.51</td><td class="fig">5.79 noix light, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--popover</code></td><td>body text in the dialog outside a box</td><td>existing, P89</td><td class="fig">19.80 · 17.18</td><td class="fig">17.80 · 14.11</td><td class="fig">17.39 · 14.59</td><td class="fig">14.11 graphite dark, 4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>the loading and failed text in the map box</td><td>existing, P26</td><td class="fig">18.16 · 14.50</td><td class="fig">16.31 · 12.18</td><td class="fig">15.96 · 12.58</td><td class="fig">12.18 graphite dark, 4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>rejected</b> for that text</td><td>—</td><td class="fig"><b class="under">4.35</b> · 5.86</td><td class="fig">5.13 · 6.21</td><td class="fig">5.09 · 6.56</td><td class="fig"><b class="under">4.35</b> kingfisher light, 4.5: why the text takes <code>--foreground</code></td></tr>
+      <tr><td><code>--foreground</code> on the attribution plate (85% <code>--background</code> over a tile)</td><td>the attribution, and its links</td><td><b>NEW</b>, and not spellable: the plate's ground is a wash over imagery, not a role</td><td class="fig">14.03 · 12.83</td><td class="fig">12.61 · 9.77</td><td class="fig">12.32 · 10.43</td><td class="fig">9.77 graphite dark, 4.5, bounded over a black and a white tile, the two extremes</td></tr>
+      <tr><td><code>--muted-foreground</code> on that plate</td><td><b>rejected</b> for the attribution</td><td>—</td><td class="fig"><b class="under">3.36</b> · 5.18</td><td class="fig"><b class="under">3.97</b> · 4.98</td><td class="fig"><b class="under">3.93</b> · 5.44</td><td class="fig"><b class="under">3.36</b> kingfisher light over a black tile, 4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> on that plate</td><td><b>rejected</b> for the attribution's links</td><td>—</td><td class="fig">6.62 · 9.05</td><td class="fig">6.84 · <b class="under">4.48</b></td><td class="fig"><b class="under">4.11</b> · 5.36</td><td class="fig"><b class="under">4.11</b> noix light over a black tile, 4.5: why links keep the text's ink and are underlined</td></tr>
+      <tr><td><code>--muted-foreground</code> edge against the page / a card / a popover</td><td>each box's resting edge, in the field and in the dialog</td><td>existing, I40, I39, I46</td><td class="fig">4.74 · 7.66 / 6.94</td><td class="fig">5.60 · 7.80 / 7.20</td><td class="fig">5.54 · 8.32 / 7.61</td><td class="fig">4.74 kingfisher light, 3</td></tr>
+      <tr><td><code>--ring</code> against the page / a card / a popover</td><td>focus on a box, a button, the map box</td><td>existing, I86, I83, I84</td><td class="fig">9.34 · 13.38 / 12.12</td><td class="fig">9.65 · 7.00 / 6.46</td><td class="fig">3.28 · 8.21 / 7.51</td><td class="fig">3.28 noix light, 3</td></tr>
+      <tr><td><code>--destructive</code> edge against the page / a card</td><td>a refused box</td><td>existing, I42, I36</td><td class="fig">4.90 · 6.89 / 6.24</td><td class="fig">6.57 · 6.32 / 5.83</td><td class="fig">5.69 · 7.50 / 6.86</td><td class="fig">4.90 kingfisher light, 3</td></tr>
+      <tr><td><code>--primary</code> against <code>--background</code></td><td>the pin against its own 2px edge</td><td>existing, I34</td><td class="fig">9.34 · 13.38</td><td class="fig">9.65 · 7.00</td><td class="fig">5.79 · 8.21</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td><code>--primary-foreground</code> against <code>--primary</code></td><td>the pin's dot</td><td>existing, I82</td><td class="fig">9.34 · 9.63</td><td class="fig">9.65 · 6.23</td><td class="fig">5.79 · 6.05</td><td class="fig">5.79 noix light, 3</td></tr>
+      <tr><td>the pin's two-tone edge against any tile: the better of <code>--background</code> and <code>--foreground</code></td><td>the marker on the map</td><td><b>NEW</b>, not spellable (a tile is not a role); a bound, not a reading</td><td class="fig">≥ 4.45 · 4.36</td><td class="fig">≥ 4.22 · 3.91</td><td class="fig">≥ 4.17 · 3.99</td><td class="fig">≥ 3.91 graphite dark, 3: the square root of <code>--foreground</code> on <code>--background</code>, which holds for any tile colour</td></tr>
+      <tr><td><code>--primary</code> alone against a black / a white tile</td><td>what a pin with no edge would draw</td><td>—</td><td class="fig"><b class="under">2.25</b> · <b class="under">1.48</b></td><td class="fig"><b class="under">2.18</b> · <b class="under">2.59</b></td><td class="fig">3.62 · <b class="under">2.29</b></td><td class="fig"><b class="under">1.48</b> kingfisher dark over a white tile: why the pin has the edge</td></tr>
+      <tr><td><code>--border</code> against the page / a popover</td><td>the map box's edge; the zoom plate's rule</td><td>existing, recorded, not enforced: I3, I47</td><td class="fig">1.26 · 1.26 / 1.32</td><td class="fig">1.28 · 1.44 / 1.33</td><td class="fig">1.26 · 1.57 / 1.43</td><td class="fig"><b class="under">1.26</b>, recorded: the imagery inside it is what shows where the box is</td></tr>
+      <tr><td><code>--muted</code> against the page / a popover</td><td>the loading and failed box</td><td>existing, recorded, not enforced: I68, I30</td><td class="fig">1.09 · 1.31 / 1.18</td><td class="fig">1.09 · 1.26 / 1.16</td><td class="fig">1.09 · 1.27 / 1.16</td><td class="fig"><b class="under">1.09</b>, recorded: the box's edge and its text carry it</td></tr>
+      <tr><td>the zoom plate against a tile</td><td>the plate's outline</td><td>not spellable, not measured</td><td colspan="3" class="fig">depends on the tile under it</td><td class="fig">the glyph on the plate carries it, at 15.29 or better (<code>--foreground</code> on <code>--background</code>, P30)</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The field adds three contract entries</b>, all clearing: the field ground over <code>--popover</code>, under <code>--foreground</code>, <code>--muted-foreground</code> and <code>--destructive</code>, because the boxes are drawn in the dialog. They would also measure the address field's dialog inputs, which nothing measures today. Every other ink and edge is an enforced entry already. <b>The map adds no entry the gate could hold</b>, because its ground is imagery. Instead it is drawn so that a bound holds for any tile. The pin's two-tone edge gives at least <b>3.91:1</b> whatever the tile's colour. The attribution's plate gives <code>--foreground</code> at least <b>9.77:1</b> between a black and a white tile (the wash is in gamma sRGB, so the extremes bound it). <b>Under the floor, and named</b>: <code>--muted-foreground</code> on <code>--muted</code> (4.35), <code>--muted-foreground</code> on the attribution plate (3.36), <code>--primary-on-wash</code> on that plate (4.11), and a pin with no edge (1.48). All four were rejected for those reasons, and none is drawn. The recorded edges are 1.26 for the box and 1.09 for the loading box, by design. <b>Not measured</b>: the zoom plate's outline against tiles. The dark hover of an outline button (50% <code>--input</code>) is not an entry anywhere, and is 12.30 here. Real tiles under the stand-in: their own legibility is the tile provider's, not brix's.</p>
+</section>
+
+<!-- ======================= E9. API ======================= -->
+<section class="sec" id="e9">
+  <header>
+    <p class="n">Stage 13 · E9</p>
+    <h2>E9 — The API, as a sketch <span class="prop">approved</span></h2>
+    <p>Two families under the approved split (decision 1). <code>location-field</code> goes in the barrel of both packages. It carries no library and reads <code>navigator</code> only in <code>onMounted</code>, so it joins the server and hydration suites. <code>location-map</code> is a door in both packages, <code>@noix-dev/brix-vue/location-map</code> and <code>@noix-dev/brix-react/location-map</code>, with the map library as an optional peer declared in the same three places in each, and the proof's applications extended for it. React takes the fixed prop translation.</p>
+  </header>
+  <h3 class="dh"><code>LocationField</code> (<code>data-slot="location-field"</code>; <code>location-field-box</code>, <code>location-field-input</code>, <code>location-field-action</code>, <code>location-field-status</code>, <code>location-field-map</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>v-model</code></td><td><code>value</code>, <code>onValueChange</code>, <code>defaultValue</code></td><td><code>{ lat: number; lng: number } | null</code></td><td>—</td><td>The place. Emitted on commit, only when both coordinates read and are in range. A value out of range from the parent is drawn as empty, with a development warning naming the prop.</td></tr>
+      <tr><td><code>precision</code></td><td>same</td><td><code>number</code> (0 to 8)</td><td><code>6</code></td><td>Decimal places written and emitted. A longer reading is rounded and the status line says so.</td></tr>
+      <tr><td><code>locate</code></td><td>same</td><td><code>boolean</code></td><td><code>false</code></td><td>Draws "Use my location" where the browser offers geolocation in a secure context, after mount.</td></tr>
+      <tr><td><code>locateOptions</code></td><td>same</td><td><code>{ timeout?: number; maximumAge?: number; highAccuracy?: boolean }</code></td><td><code>{ timeout: 10000 }</code></td><td>Handed to the browser as they are.</td></tr>
+      <tr><td><code>mapLayout</code></td><td>same</td><td><code>'dialog' | 'inline'</code></td><td><code>'dialog'</code></td><td>Where the <code>map</code> slot is drawn (E3, E4). Without the slot it does nothing.</td></tr>
+      <tr><td><code>disabled</code>, <code>readonly</code>, <code>placeholder</code></td><td>same</td><td><code>boolean</code>, <code>boolean</code>, <code>{ lat?: string; lng?: string }</code></td><td>—</td><td>As every field. Read-only draws no actions.</td></tr>
+      <tr><td><code>name</code>, <code>form</code></td><td>same</td><td><code>string</code></td><td>—</td><td>Posts <code>name[lat]</code> and <code>name[lng]</code> through hidden inputs.</td></tr>
+      <tr><td><code>labels</code></td><td>same</td><td><code>Partial&lt;LocationFieldLabels&gt;</code></td><td>—</td><td>Member by member over the label contract.</td></tr>
+      <tr><td><code>@refusal-change</code></td><td><code>onRefusalChange</code></td><td><code>(message: string | null) =&gt; void</code></td><td></td><td>The duration field's event: hand it to the <code>FormField</code>'s <code>error</code>.</td></tr>
+      <tr><td><code>@locate-error</code></td><td><code>onLocateError</code></td><td><code>(code: 'denied' | 'unavailable' | 'timeout') =&gt; void</code></td><td></td><td>After the field has drawn its own line.</td></tr>
+      <tr><td><code>#map</code> slot</td><td><code>map</code></td><td><code>(ctx: { value; update(value): void; disabled: boolean; label: string }) =&gt; node</code></td><td>—</td><td>What draws the map. <code>value</code> is the draft in a dialog and the value inline. React's <code>map</code> takes a node or a render function, by the fixed translation. <code>update</code> sets it. <code>LocationMap</code> fits it as it is. Any other map goes in the same way.</td></tr>
+      <tr><td><code>class</code></td><td><code>className</code></td><td></td><td></td><td>On the root. Other attributes land on the root group.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh"><code>LocationMap</code>, behind the door (<code>data-slot="location-map"</code>; <code>location-map-marker</code>, <code>location-map-zoom</code>, <code>location-map-attribution</code>, <code>location-map-status</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>v-model</code></td><td><code>value</code>, <code>onValueChange</code>, <code>defaultValue</code></td><td><code>{ lat: number; lng: number } | null</code></td><td>—</td><td>The marker. A press, the end of a drag, or an arrow key sets it.</td></tr>
+      <tr><td><code>tileUrl</code></td><td>same</td><td><code>string</code></td><td>— (required)</td><td>A tile template such as <code>https://tiles.example/{z}/{x}/{y}.png</code>. brix names no provider.</td></tr>
+      <tr><td><code>tileUrlDark</code></td><td>same</td><td><code>string</code></td><td>—</td><td>Used while the document is in dark mode (decision 4). Without it the same tiles are drawn in both modes.</td></tr>
+      <tr><td><code>attribution</code></td><td>same</td><td><code>string | { text: string; href?: string }[]</code></td><td>— (required)</td><td>The provider's credit, drawn as text and links. No HTML is taken.</td></tr>
+      <tr><td><code>center</code>, <code>zoom</code>, <code>minZoom</code>, <code>maxZoom</code></td><td>same</td><td><code>{ lat; lng }</code>, <code>number</code></td><td><code>zoom</code> 15 on a value</td><td>Where an empty map opens, and the zoom range.</td></tr>
+      <tr><td><code>label</code></td><td>same</td><td><code>string</code></td><td>—</td><td>The map's name. The field hands its own label in.</td></tr>
+      <tr><td><code>@load-error</code></td><td><code>onLoadError</code></td><td><code>(error: unknown) =&gt; void</code></td><td></td><td>The library or the first tiles failed. The box draws its own message.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">The library is loaded with <code>import()</code> in <code>onMounted</code>, from one private module (<code>location-map/loadMap.ts</code>), as the QR code loads its generator. A server therefore renders the box in its loading state, and the door is client-only past that. The React family drives the library from a private hook that builds the instance in an effect and destroys it in that effect's cleanup, as the chart and the editors do. The usage example composes the two: <code>&lt;LocationField v-model="point" locate&gt;&lt;template #map="{ value, update, label }"&gt;&lt;LocationMap :model-value="value" :label="label" tile-url="…" attribution="…" @update:model-value="update" /&gt;&lt;/template&gt;&lt;/LocationField&gt;</code>.</p>
+  <h3 class="dh">Labels (<code>packages/core/src/labels/location-field.ts</code> and <code>location-map.ts</code>; no plural forms)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English default</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td><code>locationFieldLatitude</code>, <code>locationFieldLongitude</code></td><td>Latitude / Longitude</td><td>each input's name</td></tr>
+      <tr><td><code>locationFieldLatitudeShort</code>, <code>locationFieldLongitudeShort</code></td><td>Lat / Lng</td><td>the visible adornment</td></tr>
+      <tr><td><code>locationFieldUnit</code></td><td>degrees</td><td>appended to each name</td></tr>
+      <tr><td><code>locationFieldLatitudeRange</code>, <code>locationFieldLongitudeRange</code></td><td>Latitude is between -90 and 90. / Longitude is between -180 and 180.</td><td>refusals</td></tr>
+      <tr><td><code>locationFieldUnreadable</code></td><td>Type a number such as {example}.</td><td>refusal</td></tr>
+      <tr><td><code>locationFieldBoth</code></td><td>Type both latitude and longitude.</td><td>refusal</td></tr>
+      <tr><td><code>locationFieldRounded</code></td><td>Rounded to {precision} decimal places (typed {typed}).</td><td>status</td></tr>
+      <tr><td><code>locationFieldPasted</code></td><td>Both coordinates were filled in from the pasted pair.</td><td>status</td></tr>
+      <tr><td><code>locationFieldLocate</code>, <code>locationFieldLocating</code>, <code>locationFieldLocated</code></td><td>Use my location / Finding your location… / Located to within {accuracy} m.</td><td>the button and the status</td></tr>
+      <tr><td><code>locationFieldDenied</code>, <code>locationFieldUnavailable</code>, <code>locationFieldTimeout</code></td><td>Location access was refused. / Your location could not be found. / Finding your location took too long.</td><td>the failure line's first sentence, a whole sentence</td></tr>
+      <tr><td><code>locationFieldTypeInstead</code>, <code>locationFieldTypeOrPick</code></td><td>Type the coordinates. / Type the coordinates or pick them on the map.</td><td>the failure line's second sentence, a whole sentence of its own, without and with a map; the two are placed side by side, never joined into one sentence</td></tr>
+      <tr><td><code>locationFieldPickOnMap</code>, <code>locationFieldApply</code>, <code>locationFieldCleared</code></td><td>Pick on map / Use this location / Cleared.</td><td>the dialog's button, its apply button, the announcement</td></tr>
+      <tr><td><code>clear</code>, <code>cancel</code></td><td>Clear / Cancel</td><td>from <code>labels/common.ts</code></td></tr>
+      <tr><td><code>locationMapHint</code>, <code>locationMapZoomIn</code>, <code>locationMapZoomOut</code></td><td>Arrow keys move the marker, plus and minus zoom. / Zoom in / Zoom out</td><td>the map's description and controls</td></tr>
+      <tr><td><code>locationMapMarkerAt</code>, <code>locationMapLoading</code>, <code>locationMapFailed</code></td><td>Marker at {lat}, {lng} / Loading the map… / The map could not be loaded. The coordinates can still be typed.</td><td>the announcement after the keys pause, the two states</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Where the network boundary sits.</b> ADR 0014 forces the shape: a family that statically imports a library-bearing part goes behind a door as a whole. <i>Decided:</i> (a), the split: <code>LocationField</code> (boxes, locate, clear, the map slot) in the barrel, and <code>LocationMap</code> behind <code>location-map</code> with the map library as an optional peer. The typed field stays in the barrel, renders on a server and joins the server and hydration suites; a consumer with another map library keeps the slot, and one who never shows a map installs nothing. It costs two families (two label modules, two examples, two API data files, parity for both), a peer in two packages' three places each, a new library witness and graph check in the proof's applications, and a "Docs" page that explains the composition. <i>Not chosen:</i> (b), one door family that loads the library with <code>import()</code> only for map props, because even a field with no map would live behind the door and leave the server suites; (c), the slot only, because every application that wants a map would write the adapter (marker, drag, keyboard, live region, <code>isolate</code>, attribution) itself; (d), no map at all, because it drops half the request.</li>
+    <li><b>Which kind of map library sits behind the door.</b> <i>Decided:</i> (a), a raster-tile library: small, DOM-drawn, no WebGL, taking a plain <code>{z}/{x}/{y}</code> tile template, which is the prop shape (<code>tileUrl</code>, <code>attribution</code>) the request asks for. A vector door could be a second door later, behind the same slot, without touching the field. <i>Not chosen:</i> (b), a WebGL vector-tile library, because it is several times larger, needs a style document rather than a URL and fails where WebGL is off, although its styles could follow the theme.</li>
+    <li><b>The value's shape.</b> <i>Decided:</i> (a), <code>{ lat, lng } | null</code>; named keys cannot be swapped by accident. <i>Not chosen:</i> (b), a tuple <code>[lat, lng]</code>, because a tuple is read in both orders in the wild and the two orders differ silently; (c), two models, because they allow half a place, which the field refuses anyway.</li>
+    <li><b>Dark mode and the tiles.</b> <i>Decided:</i> (a), <code>tileUrlDark</code>, a second template used while the document is dark; without it, the same tiles in both modes, which is (c). The marker and the attribution are drawn to read on any tile (E8), so the tiles' mode is a matter of comfort, not of legibility. <i>Not chosen:</i> (b), a CSS filter on the tile pane in dark, because it turns parks purple and water brown and inverts any labels or logos burnt into the tiles; (c) alone, the tiles never following the mode.</li>
+    <li><b>Pasting a pair, and what a box reads.</b> <i>Decided:</i> (a), now: decimal degrees only; a box reads a point or a lone comma decimal, and a pasted pair (<code>lat, lng</code>, <code>lat;lng</code>, a tab or a space) fills both boxes. <i>Not chosen:</i> (b), degrees, minutes and seconds with hemisphere letters, for now: it is a parser in core that can come later without changing the field's look, and it is listed below so that it is not lost.</li>
+    <li><b>When "Use my location" is drawn.</b> <i>Decided:</i> (a), with <code>locate</code>, only after mount and only where geolocation exists in a secure context; elsewhere it is absent, and the server renders none, so nothing appears or vanishes on hydration in a context without it. The cost is that the button appears one frame after the boxes in a browser that has it, a shift of one row height that a caller can reserve. <i>Not chosen:</i> (b), always with <code>locate</code>, failing with the "unavailable" line, because a button that can only fail is noise.</li>
+    <li><b>Map in a dialog, inline, or both.</b> <i>Decided:</i> (a), both, by <code>mapLayout</code>, with the dialog as the default. The dialog keeps a large, scroll-capturing map out of a long form and gives Cancel; inline suits a record that is about the place; both call the same slot, so the second costs one branch and its tests. With the inline map, <code>isolate</code> on the box keeps the library's z-indexes below the page's overlays (ADR 0018), and the library's stylesheet comes in through the door's module, never through <code>styles.css</code>. <i>Not chosen:</i> (b), dialog only; (c), inline only.</li>
+    <li><b>The map's keyboard.</b> <i>Decided:</i> (a), the map box is one tab stop, the arrows move the marker (panning to keep it in view), <code>+</code> and <code>-</code> zoom, and the library's own arrow-key panning is turned off; it does what a pointer does. The boxes stay the complete path. <i>Not chosen:</i> (b), the arrows pan the map with the marker in the middle, because it changes the model between pointer and keyboard; (c), no keyboard on the map, because it leaves a focusable library element that does something unannounced.</li>
+  </ol>
+
+  <p class="ns"><b>Not part of this design.</b> Searching for a place by name (geocoding) or showing an address for the point (reverse geocoding): both need a service, and that service is the application's. A field could later take a <code>search</code> callback, but not here. Degrees, minutes and seconds (decision 5). Several markers, an area or a route. Clustering. Showing the browser's accuracy as a circle on the map. Altitude. A tile provider, an API key or a default tile URL. Offline tiles. A vector map door (decision 2). Following the user's position as it moves (<code>watchPosition</code>): one fix per press.</p>
+  <p class="ns"><b>Could not determine.</b> The page was not seen rendered. How VoiceOver and NVDA read a group with <code>aria-roledescription="map"</code>. Whether the raster library writes focusable elements into its tiles or controls that would need taking back out. Whether its touch handling lets a press and hold and then a drag move the marker without a first drag panning the map (E5). The real library's exact z-index ceiling, which the stand-in cannot show. <code>isolate</code> contains it whatever it is.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  var uid=0;
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function ic(n,c){return '<svg class="'+(c||'ic')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+  var SPIN='<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
+
+  // The stand-in for tiles: streets, blocks, a park and a river, all from roles.
+  function tiles(){
+    return '<svg class="tiles" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+      +'<rect class="m-land" width="600" height="300"/>'
+      +'<path class="m-park" d="M20 20h150v95H20z"/>'
+      +'<path class="m-water" d="M-20 270C110 230 190 250 300 215S470 150 640 175"/>'
+      +'<g class="m-blk"><rect x="200" y="22" width="110" height="80" rx="4"/><rect x="340" y="22" width="95" height="80" rx="4"/><rect x="465" y="22" width="120" height="80" rx="4"/>'
+      +'<rect x="20" y="140" width="150" height="45" rx="4"/><rect x="200" y="132" width="110" height="52" rx="4"/><rect x="340" y="132" width="95" height="30" rx="4"/><rect x="465" y="122" width="120" height="25" rx="4"/></g>'
+      +'<g class="m-case" stroke-width="15"><path d="M-10 120H610"/><path d="M185 -10V310"/></g>'
+      +'<g class="m-case" stroke-width="9"><path d="M325 -10V200"/><path d="M450 -10V160"/><path d="M-10 195H330"/></g>'
+      +'<g class="m-road" stroke-width="12"><path d="M-10 120H610"/><path d="M185 -10V310"/></g>'
+      +'<g class="m-road" stroke-width="6"><path d="M325 -10V200"/><path d="M450 -10V160"/><path d="M-10 195H330"/></g>'
+      +'</svg>';
+  }
+  var PIN='<svg viewBox="0 0 30 40" aria-hidden="true"><path class="o" d="M15 38C15 38 3 24 3 15a12 12 0 0 1 24 0c0 9-12 23-12 23z"/><path class="h" d="M15 38C15 38 3 24 3 15a12 12 0 0 1 24 0c0 9-12 23-12 23z"/><circle class="d" cx="15" cy="15" r="4.5"/></svg>';
+  function map(c){
+    var s=c.state||'rest', h='', cls='map'+(c.h?' '+c.h:'')+(s==='foc'?' foc':'')+(s==='drag'?' drag':'');
+    h+=tiles()+'<span class="m-stamp">Stand-in</span>';
+    if(s!=='empty'&&s!=='loading'&&s!=='failed'&&c.x!=null){
+      if(s==='drag'){
+        h+='<span class="mk-sh" style="left:'+c.x+'%;top:'+c.y+'%"></span><span class="mk-x" style="left:'+c.x+'%;top:'+c.y+'%"><svg viewBox="0 0 12 12"><path d="M6 0v12M0 6h12"/></svg></span>';
+      }
+      h+='<span class="mk'+(s==='drag'?' lift':'')+'" data-slot="location-map-marker" style="left:'+c.x+'%;top:'+c.y+'%">'+PIN+'</span>';
+    }
+    h+='<div class="zm" data-slot="location-map-zoom"><button type="button" aria-label="Zoom in" class="'+(c.zoom==='hov'?'hov':'')+'">'+ic('plus')+'</button><button type="button" aria-label="Zoom out">'+ic('minus')+'</button></div>';
+    h+='<div class="attr" data-slot="location-map-attribution">Tiles © <a href="#e9">Example Maps</a> contributors</div>';
+    if(s==='loading')h+='<div class="m-over" aria-busy="true">'+SPIN+'<span>Loading the map…</span></div>';
+    if(s==='failed')h+='<div class="m-over" role="status">'+ic('off')+'<span>The map could not be loaded.<br>The coordinates can still be typed.</span></div>';
+    return '<div class="'+cls+'" data-new data-slot="location-map" role="group" aria-roledescription="map" tabindex="-1">'+h+'</div>';
+  }
+
+  function box(kind,val,st,caret,ro,dis){
+    var short=kind==='lat'?'Lat':'Lng', name=kind==='lat'?'Latitude':'Longitude';
+    var ph=kind==='lat'?'50.937531':'6.960279';
+    var cls='box'+(st?' '+st:'')+(ro?' ro':'')+(dis?' dis':'');
+    var v=val?esc(val):'<span class="ph">'+ph+'</span>';
+    return '<div class="'+cls+'" data-new data-slot="location-field-box"'+(st&&st.indexOf('inv')>-1?' aria-invalid="true"':'')+'><span class="ad" aria-hidden="true">'+short+'</span><span class="v" role="textbox" aria-label="'+name+', degrees">'+v+(caret?'<span class="caret"></span>':'')+'</span><span class="ad" aria-hidden="true">°</span></div>';
+  }
+  function field(c){
+    var id='f'+(++uid), dis=!!c.dis, ro=!!c.ro;
+    var h='<div class="ff'+(dis?' dis':'')+'"><span class="fl" id="'+id+'-l">'+esc(c.label)+'</span>';
+    h+='<div class="lf" data-new data-slot="location-field" role="group" aria-labelledby="'+id+'-l">';
+    h+='<div class="lf-row">'+box('lat',c.lat,c.latState,c.caretLat,ro,dis)+box('lng',c.lng,c.lngState,false,ro,dis)+'</div>';
+    var acts='';
+    if(!ro){
+      if(c.locate){
+        var lc='btn out'+(c.locate==='hov'?' hov':'')+(c.locate==='foc'?' foc':'')+(c.locate==='busy'?' busy':'')+(dis?' dis':'');
+        acts+='<button type="button" class="'+lc+'" data-slot="location-field-action"'+(c.locate==='busy'?' aria-disabled="true"':'')+'>'+(c.locate==='busy'?SPIN:ic('locate'))+'Use my location</button>';
+      }
+      if(c.map)acts+='<button type="button" class="btn out'+(dis?' dis':'')+'" data-slot="location-field-action" aria-haspopup="dialog">'+ic('map')+'Pick on map</button>';
+      if(c.clear&&(c.lat||c.lng))acts+='<button type="button" class="btn gh'+(dis?' dis':'')+'" data-slot="location-field-action">'+ic('x')+'Clear</button>';
+    }
+    if(acts)h+='<div class="lf-act">'+acts+'</div>';
+    if(c.status)h+='<p class="st" data-slot="location-field-status">'+(c.statusIcon?ic(c.statusIcon):'')+esc(c.status)+'</p>';
+    if(c.statusErr)h+='<p class="st err" data-slot="location-field-status">'+ic('alert')+'<span>'+esc(c.statusErr)+'</span></p>';
+    if(c.inline)h+='<div data-slot="location-field-map">'+map(c.inline)+'</div>';
+    h+='</div>';
+    if(c.hint)h+='<p class="fh">'+esc(c.hint)+'</p>';
+    if(c.err)h+='<p class="fe" role="alert">'+esc(c.err)+'</p>';
+    return h+'</div>';
+  }
+  function dialog(c){
+    var s=c.state, hasPt=c.lat!=='';
+    var h='<div class="dlg" data-new role="dialog" aria-label="Pick-up point"><div class="dlg-h"><h4>Pick-up point</h4><button type="button" class="x" aria-label="Close">'+ic('x')+'</button></div>';
+    h+='<div class="dlg-b"><div class="lf" data-new><div class="lf-row">'+box('lat',c.lat,c.latState,false)+box('lng',c.lng,null,false)+'</div></div>';
+    if(!hasPt)h+='<p class="st">Type the coordinates, press the map, or press Enter on the map to put the marker in the middle.</p>';
+    h+=map({state:s,x:c.x,y:c.y,zoom:c.zoom})+'</div>';
+    h+='<div class="dlg-f"><button type="button" class="btn out md">Cancel</button><button type="button" class="btn pri'+(hasPt?'':' dis')+'">Use this location</button></div></div>';
+    return h;
+  }
+
+  document.querySelectorAll('[data-field]').forEach(function(el){el.outerHTML=field(JSON.parse(el.getAttribute('data-field')))});
+  document.querySelectorAll('[data-dialog]').forEach(function(el){el.outerHTML=dialog(JSON.parse(el.getAttribute('data-dialog')))});
+  document.querySelectorAll('[data-boxes]').forEach(function(el){
+    var c=JSON.parse(el.getAttribute('data-boxes'));
+    el.outerHTML='<div class="lf" data-new><div class="lf-row">'+box('lat',c.lat)+box('lng',c.lng)+'</div></div>';
+  });
+  document.querySelectorAll('[data-map]').forEach(function(el){
+    var c=JSON.parse(el.getAttribute('data-map'));
+    var tmp=document.createElement('div');tmp.innerHTML=map(c);
+    var m=tmp.firstChild; if(el.classList.contains('tall'))m.classList.add('tall'); if(el.classList.contains('short'))m.classList.add('short');
+    el.replaceWith(m);
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/\b(id|aria-labelledby|aria-describedby)="([^"]*)"/g,function(_,a,v){return a+'="'+v.split(' ').map(function(x){return x+'-d'}).join(' ')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    if(e.target.closest('main a[href="#e9"]')&&e.target.closest('.attr')){e.preventDefault();return;}
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

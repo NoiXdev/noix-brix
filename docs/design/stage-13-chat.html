@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, chat: a conversation list, a message stream and a composer</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — a new family, `chat`: ConversationList, ChatStream,
+   ChatMessage and ChatComposer, in both packages. Approved by the owner on
+   2026-12-18, with every recommendation; not built yet.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings on main:
+   - comments/CommentMessage.vue (the 34px face, `font-bold` author, TIME_CLASS
+     `text-muted-foreground ms-auto text-[11px] whitespace-nowrap`, BODY_CLASS's
+     link and mention rules, the 3px level edge `absolute inset-y-0 start-0
+     w-[3px] rounded-e-[3px] bg-current`);
+   - comments/CommentAttachment.vue (`border-border flex max-w-[280px] items-center
+     gap-2 rounded-lg border py-1.5 ps-2 pe-2.5 text-[12.5px]`, the name a
+     `text-primary-on-wash` underlined link, the size `text-[11px]` muted);
+   - comments/CommentEventRow.vue (a 34px marker column, `text-[12.5px]` text,
+     the actor `font-semibold`);
+   - comments/CommentComposer.vue (the box `border-muted-foreground
+     focus-within:border-ring focus-within:ring-2 … bg-background rounded-lg
+     border`, the header and footer `border-input bg-muted/40 px-2.5 py-2`);
+   - presence/presenceClasses.ts (AVATAR_MD `size-[34px] text-xs`, AVATAR_FACE,
+     AVATAR_BADGE_MD `size-3`, the badge tones, AVATAR_GROUP_STACK);
+   - chip/chipClasses.ts (CHIP_BASE, CHIP_TOGGLE, CHIP_TOGGLE_PRESSED, CHIP_COUNT);
+   - nav/navClasses.ts (navCountClass `min-w-[18px] rounded-full px-[5px]
+     text-[10.5px] leading-4 font-bold tabular-nums`);
+   - log-viewer/logClasses.ts (LOG_JUMP: the pill's shape, recoloured here from
+     the code surface to page roles);
+   - frames/listDetailClasses.ts (BACK, BACK_CARET) and the approved list–detail
+     frame (stage-10-list-detail.html);
+   - the approved, not yet built message list (stage-11-message-list.html): the
+     active row on opaque `--muted` with a 3px `--primary` bar, the row wash,
+     ROW_FOCUS_RING, every muted ink turning `--foreground` on the active row.
+
+   Each pane is drawn twice: in light, and in a pane that carries the theme and
+   the `dark` class itself, filled from the light pane by the script. Rows and
+   messages are written by the script before that copy. Parts that are NEW carry
+   `data-new`, outlined by the review bar. Hover, focus and open states are
+   drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:76ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:104ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:5px;max-width:104ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:104ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{display:block;overflow-x:auto;width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.n{white-space:nowrap}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.flag{color:var(--destructive);font-weight:700}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.key{display:inline-block;min-width:22px;padding:1px 6px;margin-inline-end:2px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--border),inset 0 -1px 0 var(--border);font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground);text-align:center}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,summary,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .cr[data-new],body.mark .msg[data-new],body.mark .cl[data-new],body.mark .st[data-new]{outline-offset:-2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.vr{display:grid;gap:10px;min-width:0;align-content:start}
+.vr>.lab{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr))}
+.cols>*{min-width:0}
+.box{position:relative;border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+
+/* ======================= THE LIST–DETAIL FRAME (approved, restated) ========== */
+.app{display:flex;height:640px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.lp{display:flex;flex-direction:column;flex:none;width:340px;min-height:0;min-width:0;border-inline-end:1px solid var(--border)}
+.dp{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.ph{display:flex;align-items:center;gap:10px;flex:none;min-height:56px;padding:8px 16px;border-bottom:1px solid var(--border)}
+.ph .pt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:650;color:var(--foreground)}
+.ph .ps{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.ph .ttl{display:grid;min-width:0}
+.ph .sp{margin-inline-start:auto}
+.pb{flex:1;min-height:0;overflow:hidden;position:relative}
+.pb.sc::after{content:"";position:absolute;top:var(--st,6px);inset-inline-end:3px;width:4px;height:var(--sh,38%);border-radius:4px;background:color-mix(in oklab,var(--foreground) 22%,transparent)}
+/* BACK (listDetailClasses.ts): drawn only while the frame is stacked */
+.back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;border-radius:4px;font-size:12.5px;color:var(--muted-foreground);text-decoration:none}
+.back .ic{width:14px;height:14px}
+
+/* ======================= BUTTONS, CHIPS, FIELDS (shipped, restated) ========== */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;height:28px;padding:0 10px;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;color:var(--foreground);font-size:12.8px;font-weight:500;white-space:nowrap}
+.bt.o{background:var(--background);border-color:var(--border)}
+.dark .bt.o{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.bt.p{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.bt.h{background:var(--accent)}
+.bt .ic{width:15px;height:15px}
+.bt.io{width:28px;padding:0}
+.bt.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.bt.dis{opacity:.5}
+/* CHIP_BASE + CHIP_TOGGLE; pressed CHIP_TOGGLE_PRESSED; CHIP_COUNT */
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;line-height:18px;white-space:nowrap;color:var(--foreground);background:transparent}
+.chip.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chip.h{background:var(--accent)}
+.chip.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip .em{font-size:13px;line-height:1}
+.chip .ic{width:14px;height:14px;color:var(--muted-foreground)}
+.chip.on .ic{color:currentColor}
+/* SearchField: the resting edge of any active field is --muted-foreground */
+.sf{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--muted-foreground);font-size:13px}
+.dark .sf{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.sf .ic{width:15px;height:15px}
+.sf .v{color:var(--foreground)}
+
+/* ======================= FACES (presence, restated) ========================== */
+.av{position:relative;display:inline-block;flex:none;width:34px;height:34px;font-size:12px}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.xs{width:22px;height:22px;font-size:9px}
+.fc{display:grid;place-items:center;width:100%;height:100%;border-radius:99px;overflow:hidden;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-weight:700;line-height:1}
+/* the badge with its cut: a 2px ring of the ground the face sits on */
+.bdg{position:absolute;inset-inline-end:0;bottom:0;width:12px;height:12px;border-radius:99px;box-shadow:0 0 0 2px var(--g,var(--background))}
+.av.sm .bdg{width:10px;height:10px}
+.bdg.ok{background:var(--success)}.bdg.away{background:var(--warning)}.bdg.busy{background:var(--destructive)}
+.bdg.unk{background:var(--g,var(--background));box-shadow:0 0 0 2px var(--g,var(--background)),inset 0 0 0 1.5px var(--muted-foreground)}
+/* a group: two faces, AVATAR_GROUP_STACK, the second cut by the first */
+.grp2{position:relative;flex:none;width:34px;height:34px}
+.grp2 .av{position:absolute;width:24px;height:24px;font-size:9.5px}
+.grp2 .av:first-child{top:0;inset-inline-start:0}
+.grp2 .av:last-child{bottom:0;inset-inline-end:0;border-radius:99px;box-shadow:0 0 0 2px var(--g,var(--background))}
+/* a room or a conversation on a record: a tile, --foreground on opaque --muted (NEW glyph site) */
+.tile{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--muted);color:var(--foreground)}
+.tile .ic{width:17px;height:17px}
+
+/* ======================= CONVERSATION LIST (new) ============================== */
+.cl{position:relative;display:grid;padding:4px 0;background:var(--background)}
+.cg{display:flex;align-items:center;gap:6px;padding:10px 14px 4px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.cg .ic{width:13px;height:13px}
+.cr{--g:var(--background);position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 14px;font-size:13px;line-height:18px;cursor:default}
+.cr .bd{flex:1;min-width:0;display:grid;gap:2px}
+.cr .l1,.cr .l2{display:flex;align-items:baseline;gap:8px;min-width:0}
+.cr .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--foreground)}
+.cr .tm{margin-inline-start:auto;flex:none;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.cr .pv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-foreground)}
+.cr .pv b{font-weight:500}
+.cr .rec{font-size:11.5px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .mk{display:inline-flex;align-items:center;gap:5px;flex:none;align-self:center}
+.cr .mk .ic{width:14px;height:14px;color:var(--muted-foreground)}
+/* the counts: opaque --primary (navCountClass's shape); a muted conversation's count is outlined */
+.cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font-size:10.5px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.cnt.o{background:transparent;box-shadow:inset 0 0 0 1px var(--border);color:var(--muted-foreground);font-weight:600}
+.cnt.at{padding:0;width:18px;font-size:11px}
+/* unread: weight on the name and the preview, the time in --foreground */
+.cr.un .nm{font-weight:700}
+.cr.un .pv{color:var(--foreground)}
+.cr.un .tm{color:var(--foreground);font-weight:600}
+.cr.mut.un .nm{font-weight:500}
+.cr.mut.un .pv{color:var(--muted-foreground)}
+.cr.mut.un .tm{color:var(--muted-foreground);font-weight:400}
+/* hover: the row wash; active: opaque --muted and a 3px --primary bar, muted inks to --foreground */
+.cr.hov{--g:color-mix(in oklab,var(--muted) 50%,var(--background));background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.cr.act{--g:var(--muted);background:var(--muted)}
+.cr.act::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--primary)}
+.cr.act .tm,.cr.act .pv,.cr.act .rec,.cr.act .mk .ic,.cr.act .cnt.o{color:var(--foreground)}
+.cr.act .tile{background:var(--background)}
+.cr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* skeleton (PULSE bg-muted) and the empty state (EmptyState, block size) */
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.skr{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.skr .c{width:34px;height:34px;border-radius:99px;background:var(--muted);flex:none}
+.skr .s{display:grid;gap:8px;flex:1}
+.es{display:grid;justify-items:center;gap:6px;padding:28px 20px;text-align:center}
+.es .t{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:var(--muted);color:var(--muted-foreground)}
+.es .t .ic{width:20px;height:20px}
+.es h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.es p{max-width:40ch;font-size:13px;color:var(--muted-foreground)}
+
+/* ======================= THE STREAM (new) ==================================== */
+.st{position:relative;display:flex;flex-direction:column;padding:6px 0 4px;background:var(--background);font-size:13.5px;line-height:1.45}
+.st.fill{height:100%;justify-content:flex-end;overflow:hidden}
+/* a day divider and the "new" divider: rules are decoration, the words carry it */
+.dv{display:flex;align-items:center;gap:10px;margin:12px 16px 4px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.dv::before,.dv::after{content:"";flex:1;height:1px;background:var(--border)}
+.nw{display:flex;align-items:center;gap:8px;margin:8px 16px 2px;font-size:11.5px;font-weight:700;color:var(--primary-on-wash)}
+.nw::before{content:"";flex:1;height:1px;background:var(--primary)}
+/* a message: a 34px gutter (the face on a group's first row; the time on hover or focus after) */
+.msg{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;padding:2px 16px 2px 16px;border-radius:6px;margin:0 4px}
+.msg.first{padding-top:8px}
+.msg .gt{display:flex;justify-content:center;align-items:flex-start}
+.msg .gt .ct{visibility:hidden;padding-top:2px;font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.msg.hov .gt .ct,.msg.foc .gt .ct{visibility:visible}
+.msg .mt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:1px}
+.msg .au{font-weight:700;font-size:13.5px}
+.msg .tm{font-size:11px;color:var(--muted-foreground);white-space:nowrap;font-variant-numeric:tabular-nums}
+.msg .ed{font-size:11px;color:var(--muted-foreground)}
+.msg .tx{color:var(--foreground);overflow-wrap:anywhere}
+.msg .tx a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline}
+.msg .del{font-style:italic;color:var(--muted-foreground)}
+/* a mention, BODY_CLASS's rule (info wash); a mention of the reader, the warning wash (NEW) */
+.mn{padding:1px 6px;border-radius:6px;background:color-mix(in oklab,var(--info) 10%,transparent);color:var(--info-on-wash);font-weight:600;white-space:nowrap}
+.mn.me{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+/* own messages: the comment level edge's shape, in --primary, at the gutter's start (NEW use) */
+.msg.own::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.msg.own.first::before{top:8px}
+/* the focused message: an inset ring, because the stream scrolls (NEW, a fifteenth kind) */
+.msg.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* the message's actions: a small toolbar on the popover ground, on hover or focus (NEW) */
+.tb{position:absolute;top:-12px;inset-inline-end:14px;z-index:1;display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px -4px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.tb .bt{height:26px;width:28px;padding:0}
+.tb .bt.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* a reply's quote: a button that scrolls to the original; a 2px --muted-foreground start edge */
+.qt{display:grid;gap:0;margin:2px 0 4px;padding:1px 0 1px 10px;border-inline-start:2px solid var(--muted-foreground);font-size:12.5px;line-height:1.4;max-width:60ch}
+.qt b{font-weight:600;color:var(--foreground)}
+.qt span{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* reactions: toggle chips; the reader's own pressed */
+.rx{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+/* attachments: CommentAttachment, restated */
+.atts{display:flex;flex-wrap:wrap;gap:10px;margin-top:5px;padding:0;list-style:none}
+.att{display:flex;max-width:280px;align-items:center;gap:8px;padding:6px 10px 6px 8px;border:1px solid var(--border);border-radius:9px;font-size:12.5px}
+.att .ic{width:16px;height:16px;color:var(--muted-foreground)}
+.att a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:3px}
+.att .sz{flex:none;font-size:11px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.att .x{display:grid;place-items:center;width:20px;height:20px;margin-inline-end:-4px;border-radius:99px;color:var(--muted-foreground)}
+.att .x .ic{width:13px;height:13px}
+/* a system line: CommentEventRow, restated */
+.sys{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;align-items:baseline;padding:4px 16px;margin:0 4px;font-size:12.5px}
+.sys .mk{display:grid;place-items:center;align-self:center}
+.sys .mk i{display:block;width:6px;height:6px;border-radius:99px;background:var(--muted-foreground)}
+.sys .t{color:var(--foreground)}.sys .t b{font-weight:600}
+.sys .tm{margin-inline-start:6px;font-size:11px;color:var(--muted-foreground)}
+/* the delivery state of an own message: a glyph and a word for the hidden text (NEW) */
+.ds{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted-foreground)}
+.ds .ic{width:14px;height:14px}
+.ds.read{color:var(--primary-on-wash)}
+.ds.read .ic{color:var(--primary)}
+.fail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12px;color:var(--destructive)}
+.fail .ic{width:14px;height:14px}
+.fail a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.msg.pend .tx{color:var(--muted-foreground)}
+/* the foot: who is typing */
+.ty{display:flex;align-items:center;gap:6px;min-height:22px;padding:2px 16px 4px 62px;font-size:12px;color:var(--muted-foreground)}
+.ty .dots{display:inline-flex;gap:3px}
+.ty .dots i{width:5px;height:5px;border-radius:99px;background:var(--muted-foreground)}
+.ty .dots i:nth-child(2){opacity:.7}.ty .dots i:nth-child(3){opacity:.45}
+/* the top of the loaded stream: load older, loading, failed, the start */
+.top{display:grid;justify-items:center;gap:8px;padding:10px 16px 6px;font-size:12.5px;color:var(--muted-foreground);text-align:center}
+.top .err{color:var(--destructive)}
+.spin{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted-foreground)}
+.spin i{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid color-mix(in oklab,currentColor 25%,transparent);border-top-color:currentColor}
+.start{display:grid;justify-items:start;gap:4px;padding:16px 20px 8px}
+.start h3{font-size:15px}
+.start p{font-size:12.5px;color:var(--muted-foreground)}
+/* the jump pill: LOG_JUMP's shape, in page roles (--background on --foreground) */
+.jump{position:absolute;inset-inline-start:50%;bottom:12px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.jump .ic{width:14px;height:14px}
+.jump.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= THE COMPOSER (new, on the comment composer's box) === */
+.cw{padding:10px 16px 14px;flex:none}
+.cmp{border:1px solid var(--muted-foreground);border-radius:10px;overflow:hidden;background:var(--background)}
+.cmp.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.cmp.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .cmp.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.cmp.dis{opacity:.5}
+/* disabledReason: the half on the parts, never on the box, so its focus ring stays whole */
+.cmp.rsn .ced,.cmp.rsn .cft>*{opacity:.5}
+.cbar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-bottom:1px solid var(--input);background:color-mix(in oklab,var(--muted) 40%,transparent);font-size:12.5px}
+.cbar>.ic{width:15px;height:15px;color:var(--muted-foreground)}
+.cbar .w{display:flex;gap:6px;min-width:0;flex:1}
+.cbar .w b{font-weight:600;color:var(--foreground);white-space:nowrap}
+.cbar .w span{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ced{min-height:40px;padding:9px 12px;font-size:13.5px;line-height:1.45;color:var(--foreground)}
+.ced .ph2{color:var(--muted-foreground)}
+.ced .car{display:inline-block;width:1.5px;height:1.1em;margin-inline-start:1px;vertical-align:-2px;background:var(--foreground)}
+.catt{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 10px}
+.cft{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 6px;border-top:1px solid var(--input);background:color-mix(in oklab,var(--muted) 40%,transparent)}
+.cft .hint{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cft .end{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.cft .lim{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.cft .lim.over{color:var(--destructive);font-weight:600}
+.creason{margin-top:6px;font-size:12px;color:var(--muted-foreground)}
+/* the mention list: the rich editor's, on the menu panel (restated loosely) */
+.mlist{position:absolute;z-index:2;width:248px;padding:4px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 22px -6px color-mix(in oklab,var(--foreground) 25%,transparent);font-size:13px}
+.mlist .r{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px}
+.mlist .r.on{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mlist .r small{display:block;font-size:11.5px;color:var(--muted-foreground)}
+.mlist .r.on small{color:var(--accent-foreground)}
+.mlist .ft{padding:6px 10px 4px;font-size:11px;color:var(--muted-foreground)}
+
+/* ======================= PHONES =============================================== */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:24px 28px;justify-content:start}
+.phw{display:grid;gap:8px;justify-items:start;min-width:0}
+.phw .lab{margin:0}
+.phone{position:relative;display:flex;flex-direction:column;width:360px;max-width:100%;height:700px;border-radius:30px;overflow:hidden;background:var(--background);color:var(--foreground);font-size:13px;box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .notch{flex:none;height:26px}
+.phone .ph{min-height:52px;padding:6px 12px}
+.phone .ph.col{flex-direction:column;align-items:stretch;gap:4px}
+.phone .ph .row{display:flex;align-items:center;gap:10px;min-width:0}
+.phone .lsh{display:grid;gap:8px;padding:8px 12px 10px;border-bottom:1px solid var(--border)}
+.phone .lsh h3{font-size:18px}
+.phone .st{font-size:14px}
+.phone .msg{padding-inline:12px;margin:0 2px}
+.phone .sys{padding-inline:12px;margin:0 2px}
+.phone .dv,.phone .nw{margin-inline:12px}
+.phone .ty{padding-inline-start:58px}
+.phone .cw{padding:8px 10px 12px}
+/* the touch control size: 48px controls, 18px type (control-size.css would name the new slots) */
+.touch .cft .bt.io{width:48px;height:48px}
+.touch .cft .bt.io .ic{width:20px;height:20px}
+.touch .cft .bt.p{height:48px;padding:0 16px;font-size:16px}
+.touch .ced{font-size:18px;min-height:48px;padding:11px 12px}
+.touch .cbar{font-size:14px;min-height:48px}
+.touch .cbar .bt.io{width:48px;height:48px}
+.touch .back{font-size:15px;min-height:44px}
+.touch .cr{min-height:64px}
+.touch .chip{min-height:36px;font-size:14px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13a6 6 0 0 1-8.2 2.2L6 22l-4-4 6.8-6.8A6 6 0 0 1 11 3l1.6 1.3a4 4 0 0 0 2.1 2z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></symbol>
+  <symbol id="i-belloff" viewBox="0 0 24 24"><path d="M9 21h6M18 14V9a6 6 0 0 0-9.3-5M6 9v5l-2 3h13M3 3l18 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-check2" viewBox="0 0 24 24"><path d="m2 12 5 5 9-10"/><path d="m11 16 1 1 9-10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — chat: a conversation list, a message stream and a composer</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: four parts, <code>ChatComposer</code> behind its own door; own messages as rows marked by a 3px <code>--primary</code> edge; a silent log with the family's own polite status; <code>submitKey</code> on the rich editor and <code>enterSends</code> on the composer, default true; <code>groupWithin</code>, default five minutes; roving focus over messages with only the focused one's controls tabbable; the conversation list's own rows now; slots for the caller's emoji picker; and the slices below. The decisions below state each outcome. A new family, <code>chat</code>, in both packages, with four parts: <b>ConversationList</b> (one row per conversation, with a face or faces, the name, the last message, its time, an unread count and a mention marker, pinned and muted conversations, and a search), <b>ChatStream</b> (the messages of the open conversation, grouped by author, with day and "new" dividers, following new messages at the bottom and loading older ones at the top without moving what the reader sees), <b>ChatMessage</b> (one message: text, a reply's quote, reactions, attachments, edited and deleted, a delivery state) and <b>ChatComposer</b> (Enter sends, Shift+Enter breaks the line, attachments, mentions, a "replying to" or "editing" bar above the box). It is for fast conversation between people: direct, in a group, in a named room, or on a record such as a repair job. The comment family stays what it is, the slower thread on one record.</p>
+<p class="lede">The family is built from what is shipped on main, and each section says where: the comment family (<code>CommentMessage</code>'s face, author and time, its body rules for links and mentions; <code>CommentAttachment</code> as it is; <code>CommentEventRow</code> for system lines; <code>CommentComposer</code>'s box and bars, and so the rich editor behind its door), the presence family's faces and badges, the toggle chip for reactions, the navigation count's shape for unread counts, <code>RelativeTime</code>'s shared clock for the day words, the log viewer's "Jump to latest" pill, the notification list's unread rule, and the approved list–detail frame with its back control. The row grammar of the conversation list is the approved, not yet built message list's (stage 11). Live data comes in by props (ADR 0017): no part does any networking.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. The people are the bicycle workshop's: its team writes in a room of its own, to customers directly, and on the repair jobs on the bench. The reader is <b>Nora Feld</b>.</p>
+<p class="toc"><a class="lk" href="#c1">C1 In the frame</a><a class="lk" href="#c2">C2 The conversation list</a><a class="lk" href="#c3">C3 Messages</a><a class="lk" href="#c4">C4 Scroll: follow, jump, older</a><a class="lk" href="#c5">C5 The composer</a><a class="lk" href="#c6">C6 On a phone</a><a class="lk" href="#c7">C7 Keyboard, focus, announcements</a><a class="lk" href="#c8">C8 Contrast</a><a class="lk" href="#c9">C9 API sketch</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#slices">Slices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. THE WHOLE ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 13 · chat · C1</p>
+    <h2>C1 — The four parts in the list–detail frame <span class="prop">approved</span></h2>
+    <p>The conversation list fills the frame's list pane; the detail pane holds the conversation's head (the caller's), the stream and the composer. The workshop team's room is open, with two messages the reader has not seen yet.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="app">
+      <div class="lp">
+        <div class="ph" style="flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px"><span class="pt">Chats</span><span class="sf"><svg class="ic"><use href="#i-search"/></svg>Search conversations</span></div>
+        <div class="pb sc" style="--sh:30%"><div class="cl" data-new data-convs="all" data-states="0:act"></div></div>
+      </div>
+      <div class="dp">
+        <div class="ph"><span class="tile"><svg class="ic"><use href="#i-hash"/></svg></span><span class="ttl"><span class="pt">Workshop team</span><span class="ps">4 people</span></span><span class="sp"></span><span class="bt io" aria-label="Search in the conversation"><svg class="ic"><use href="#i-search"/></svg></span><span class="bt io" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></span></div>
+        <div class="pb"><div class="st fill" data-new data-stream="room" data-from="2"></div></div>
+        <div class="cw"><div class="cmp" data-new><div class="ced"><span class="ph2">Message Workshop team</span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Mention someone"><svg class="ic"><use href="#i-at"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="hint">Enter to send, Shift+Enter for a new line</span><span class="end"><span class="bt p">Send</span></span></div></div></div>
+      </div>
+    </div>
+    <p class="lab">The list pane's head is the caller's (a title and the list's search field); the detail pane's head is the caller's too (the room's tile, its name, a member count, its menu). The family draws the list rows, the stream and the composer. The 3px edge at the start of Nora's own message, and its "Read" state, are C3's.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C2. CONVERSATION LIST ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 13 · ConversationList · C2</p>
+    <h2>C2 — The conversation list: rows, groups and states <span class="prop">approved</span></h2>
+    <p>A single-select listbox in the message list's grammar: one active row (the conversation open beside it), moved by pointer or arrow keys. A row has a face, the name, the time of the last message, the last message's author and preview, and its markers at the end. Pinned conversations are a group of their own at the top.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Every kind of row <span>· nothing active</span></p>
+        <div class="box"><div class="cl" data-new data-convs="all"></div></div>
+        <p class="lab">From the top: a <b>room</b> with unread messages and a mention of the reader; a <b>direct</b> conversation, read, the last message the reader's own ("You:"); a conversation <b>on a record</b> (a repair job), its record named on a third line; a direct conversation with one unread; a <b>group</b> (two faces stacked), <b>muted</b>, its count outlined and no weight; and two read direct conversations, one with someone whose presence is not known (the hollow ring).</p>
+      </div>
+      <div class="vr"><p class="colh">States, one row each</p>
+        <div class="box"><div class="cl" data-new data-convs="0,0,0,4,4,3" data-states="0:hov,1:act,2:act foc,3:hov,4:act,5:rest" data-nogroups="1"></div></div>
+        <p class="lab">From the top: an unread room <b>under the pointer</b> (the row wash, <code>bg-muted/50</code>); the same row <b>active</b> (opaque <code>--muted</code> and a 3px <code>--primary</code> bar); <b>active with keyboard focus</b> on the list (ROW_FOCUS_RING, inset); a muted group under the pointer; the muted group active (its outlined count turns <code>--foreground</code>); and a direct conversation with an unread message at rest. On the active row every muted ink turns <code>--foreground</code>, because <code>--muted-foreground</code> on <code>--muted</code> reads 4.34 in kingfisher light.</p>
+      </div>
+      <div class="vr"><p class="colh">Searching <span>· the caller filters</span></p>
+        <div class="box"><div style="padding:10px 12px;border-bottom:1px solid var(--border)"><span class="sf"><svg class="ic"><use href="#i-search"/></svg><span class="v">han</span></span></div><div class="cl" data-convs="3,5" data-states="0:act foc" data-nogroups="1" data-hl="han"></div></div>
+        <p class="lab">The search field is <code>SearchField</code>, drawn by the family when <code>query</code> is bound (the family must own the field to make it the list's combobox); what the query matches is the caller's, which filters <code>conversations</code>. The <code>head</code> slot keeps the caller's other buttons (a "new conversation" button). Groups are not drawn while a query is given (<code>query</code> not empty), so a match is not split between "Pinned" and the rest. Focus stays in the field; ArrowDown and ArrowUp move the active row from there (the combobox pattern), Enter opens it.</p>
+      </div>
+      <div class="vr"><p class="colh">Loading, empty, nothing found</p>
+        <div class="box" aria-busy="true"><div data-new><div class="skr"><span class="c"></span><span class="s"><span class="sk" style="width:46%"></span><span class="sk" style="width:78%"></span></span></div><div class="skr"><span class="c"></span><span class="s"><span class="sk" style="width:34%"></span><span class="sk" style="width:64%"></span></span></div><div class="skr"><span class="c"></span><span class="s"><span class="sk" style="width:52%"></span><span class="sk" style="width:70%"></span></span></div></div></div>
+        <div class="box"><div class="es" data-new><span class="t"><svg class="ic"><use href="#i-chat"/></svg></span><h3>No conversations yet</h3><p>Write to a colleague or a customer, and the conversation shows up here.</p></div></div>
+        <div class="box"><div class="es" data-new><span class="t" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)"><svg class="ic"><use href="#i-alert"/></svg></span><h3>Conversations could not be loaded</h3><p>Check the connection and try again.</p><span class="bt o" style="margin-top:8px"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div></div>
+        <p class="lab">Skeleton rows of the row's shape (Skeleton's PULSE), then <code>EmptyState</code> at block size with the caller's words, or the label contract's "No conversations". Nothing found for a query is the same state with "No conversations match "{query}"". <code>error</code> draws the error variant, with "Try again" when the caller listens for <code>retry</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>The face says the kind</b>: a direct conversation is the other person's <code>Avatar</code> (AVATAR_MD, 34px) with their presence badge cut into it; a group is two faces from <code>AvatarGroup</code>'s stack at 24px, the second cut by the first; a named room and a conversation on a record are a 34px tile, a glyph in <code>--foreground</code> on opaque <code>--muted</code> (on the active row the tile turns <code>--background</code>, so it does not vanish into the row's own <code>--muted</code>). The glyph is the caller's (<code>icon</code>).</li>
+    <li><b>Unread is three cues</b>, the message list's and the notification list's rule: the count, the name at 700, the preview and the time in <code>--foreground</code>. The count is navCountClass's opaque pill in <code>--primary</code> under <code>--primary-foreground</code> (P2), which reads the same on every row ground. A count over 99 reads "99+".</li>
+    <li><b>A mention of the reader</b> is a second pill before the count, an <code>@</code> in the same <code>--primary</code>; the row's name says "Mentions: 1".</li>
+    <li><b>Muted</b> takes the weight and the colour away: the name at 500, the preview muted, and the count outlined (the message list's thread count: <code>--muted-foreground</code> in a 1px <code>--border</code> ring), plus the bell-off glyph. A mention still draws its <code>@</code> pill in a muted conversation: a mention is addressed to the reader.</li>
+    <li><b>The preview</b> is the last message's author and text on one line ("Jonas: The truing stand is free again"; "You:" for the reader's own; the system line's words for a system line; "Photo" or the file's name for an attachment alone). The family writes the author part through the label contract (<code>{author}: </code>), the caller gives the text as plain text.</li>
+    <li><b>The time</b> is a clock for today ("09:41"), then "Yesterday", a weekday within the week ("Tue") and a date ("12 Dec"), in a <code>&lt;time datetime&gt;</code>, from the same family formatter as the stream's day dividers (<code>Intl</code>, the provider's language, <code>now</code>, <code>timeZone</code>). <code>RelativeTime</code> itself is <b>not</b> drawn in the row: it words a moment "5 min. ago", which a chat list does not print, and its tooltip needs a tab stop the row may not hold. What is reused is its core clock (<code>subscribeRelativeTimeClock</code>, the one shared timer every <code>RelativeTime</code> joins), so "Today" turns "Yesterday" at midnight in <code>timeZone</code> without a timer per row. The exact time is in the row's description.</li>
+    <li><b>Pinned</b> is a group (<code>role="group"</code> named by its heading) above "Conversations"; the headings are <code>--muted-foreground</code> at 11.5px, as a navigation section heading. Pinning and muting are the caller's actions; the row only draws the state. A row menu to pin or mute is a later slice (decision 9).</li>
+    <li><b>Presence on a hovered row</b>: the badge's cut shows the row wash, and three new indicator entries hold the badge against it (C8); against the active row's <code>--muted</code> they are existing entries.</li>
+  </ul>
+</section>
+
+<!-- ======================= C3. MESSAGES ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 13 · ChatStream, ChatMessage · C3</p>
+    <h2>C3 — Messages: grouping, dividers, own messages and every message state <span class="prop">approved</span></h2>
+    <p>Rows, not bubbles (decision 2). A run of messages by one author, each within five minutes of the one before and with nothing between them, is one group: the face and the name are drawn once, on its first row; the rows after carry their time in the face's gutter on hover and focus.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="colh">A day of the workshop's room</p>
+        <div class="box"><div class="st" data-new data-stream="room" data-from="0"></div></div>
+        <p class="lab">"Yesterday" and "Today" are day dividers. A system line (<code>CommentEventRow</code>) says who was added. Jonas's two rows are one group. Nora's own message carries the 3px <code>--primary</code> edge at its start, CommentMessage's level edge in a new use. Pavel's reply quotes Jonas, and is edited. Ingrid's message has an attachment (<code>CommentAttachment</code>) and two reactions. "New" marks the first message the reader had not seen; Jonas mentions the reader (the warning wash) and then deletes a message; Nora's latest message has been read. Ingrid is typing.</p>
+      </div>
+      <div class="vr"><p class="colh">Hover, keyboard focus and the actions</p>
+        <div class="box" style="overflow:visible"><div class="st" data-new data-stream="focus"></div></div>
+        <p class="lab">Under the pointer, a message shows its time in the gutter (on a group's later row) and a small toolbar on the popover ground: react, reply, and a menu ("More": copy text, copy a link, and the caller's own items). An own message adds edit, and delete goes in the menu. With keyboard focus the message draws an inset ring and the same toolbar; Tab moves into it (C7). No row wash: a wash under a mention or a pressed reaction would be a wash over a wash, which the contract cannot spell. A message whose top is within 14px of the stream's top draws the toolbar inside its own top edge instead, so the scroller does not clip it.</p>
+        <p class="colh" style="margin-top:14px">Delivery states, own messages only <span>· each row drawn as if it were the latest</span></p>
+        <div class="box"><div class="st" data-new data-stream="states"></div></div>
+        <p class="lab">Sending (a clock, the text in <code>--muted-foreground</code> until it is accepted), sent (one tick), delivered (two ticks), read (two ticks in <code>--primary</code> and the word in <code>--primary-on-wash</code>), and failed: an alert glyph and "Not sent." in <code>--destructive</code>, with "Try again" and "Delete" (emits <code>resend</code> and <code>discard</code>). A state is drawn, glyph and word together, on the reader's latest own message and on any message still sending or failed; on older own messages nothing is drawn and the state is in the message's description. Delivered and Read are never told apart by colour alone: the word is always beside the ticks.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>A message is CommentMessage's grammar, at the card density</b>: a 34px face, the author at 700 and 13.5px, the time in TIME_CLASS's ink at 11px but <b>beside the name</b> rather than pushed to the end (a chat reads name and time together), the body at 13.5px with BODY_CLASS's rules for links (<code>--primary-on-wash</code>, underlined) and mentions (the info wash). The body arrives as sanitised HTML or as plain text, as <code>CommentMessage</code>'s does; the stream imports no editor.</li>
+    <li><b>A mention of the reader</b> takes the warning wash (<code>--warning-on-wash</code> on a 10% <code>--warning</code> wash, an existing pair) instead of the info wash, so a reader scanning sees their own name. Which id is the reader is the <code>me</code> prop.</li>
+    <li><b>Own messages are styled apart, not aligned apart</b>: the 3px <code>--primary</code> edge at the start of each own row (joined across a group), and the delivery state. Every message reads in the same column, so the stream stays one reading line at any width. Bubbles are the alternative (decision 2), with what they cost.</li>
+    <li><b>Grouping</b>: same author, no other row between, each within <code>groupWithin</code> (default five minutes) of the one before, and never across a day divider or the "new" divider. A reply, an edited message and a message with reactions stay in their group.</li>
+    <li><b>Day dividers</b> ("Today", "Yesterday", a weekday within the week, then "Tue 16 Dec" or with the year) are written by the family through <code>Intl</code> in the provider's language, with <code>now</code> and <code>timeZone</code>, as the message list's date. The rule is <code>--border</code>, decoration; the words carry it.</li>
+    <li><b>The "new" divider</b> sits before the first message after <code>lastSeen</code> (a key the caller gives), and stays there while the conversation is open, so the reader's place is not lost when they scroll; it moves only when the caller gives a new <code>lastSeen</code> (on reopening). <code>--primary</code> rule and <code>--primary-on-wash</code> word, both existing entries; not <code>--destructive</code>, which means an error here.</li>
+    <li><b>Edited</b> is "(edited)" after the time, in the time's ink; its title and the message's description give when. <b>Deleted</b> keeps the row and its place in the group and says "This message was deleted." in italic <code>--muted-foreground</code>; reactions and quotes of it go.</li>
+    <li><b>A reply's quote</b> is a button above the body: the quoted author at 600 and one line of their text in <code>--muted-foreground</code>, behind a 2px <code>--muted-foreground</code> edge (an existing 3:1 entry). Pressing it emits <code>jump</code> with the original's key: the stream scrolls to it if it is loaded and focuses it; if not, the caller loads the history around it (a later slice draws that, C4).</li>
+    <li><b>Reactions</b> are the shipped toggle chips: the emoji and the count, the reader's own pressed (CHIP_TOGGLE_PRESSED). The last chip, a smiley with a plus, adds one; what it opens is the caller's (the <code>reaction-picker</code> slot, decision 8). A chip's name is "Thumbs up, 2, including you. Remove your reaction". Emoji are colour pictures and cannot be measured; the count is the text the contrast table holds.</li>
+    <li><b>Typing</b>: one line at the foot, "Ingrid Sorokin is typing…", "Ingrid and Pavel are typing…", "Several people are typing…" (label contract), with three static dots (they pulse only under <code>prefers-reduced-motion: no-preference</code>). The line keeps its height when empty, so the stream does not jump.</li>
+    <li><b>System lines</b> are <code>CommentEventRow</code> as it is: a dot in the gutter, the actor at 600, the event's words, the time. They break a group.</li>
+  </ul>
+</section>
+
+<!-- ======================= C4. SCROLL ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 13 · ChatStream · C4</p>
+    <h2>C4 — Scroll: following, the jump pill, and older messages at the top <span class="prop">approved</span></h2>
+    <p>The stream grows at the bottom and is loaded backwards at the top. Four rules keep the reader's place; they are listed under the drawings and again in C7 with what is announced.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">1 · At the bottom: following</p>
+        <div class="box" style="height:300px"><div class="st fill" data-stream="tail"></div></div>
+        <p class="lab">The reader is within 24px of the bottom. A new message is drawn and the stream scrolls to keep the bottom in view. No pill.</p>
+      </div>
+      <div class="vr"><p class="colh">2 · Scrolled up: three new messages below</p>
+        <div class="box" style="height:300px"><div class="st fill" data-stream="mid"></div><span class="jump" data-new><svg class="ic"><use href="#i-down"/></svg>3 new</span></div>
+        <p class="lab">The reader is reading older messages. New ones are drawn below, out of view, and nothing moves. The pill counts them ("3 new"); pressed, it scrolls to the first of them and focuses it. Scrolled to the bottom by hand, the pill goes.</p>
+      </div>
+      <div class="vr"><p class="colh">3 · The pill with keyboard focus, and with nothing new</p>
+        <div class="box" style="height:300px"><div class="st fill" data-stream="mid"></div><span class="jump foc" data-new><svg class="ic"><use href="#i-down"/></svg>Jump to latest</span></div>
+        <p class="lab">Far from the bottom with nothing new, the pill says "Jump to latest", as the log viewer's does. It is a button after the stream in the tab order, with the outset recipe ring.</p>
+      </div>
+      <div class="vr"><p class="colh">4 · The top: load older, loading, failed, the start</p>
+        <div class="box"><div class="top" data-new><span class="bt o">Load older messages</span></div><div class="st" data-stream="head"></div></div>
+        <div class="box"><div class="top" data-new aria-busy="true"><span class="spin"><i></i>Loading older messages…</span></div><div class="st" data-stream="head"></div></div>
+        <div class="box"><div class="top" data-new><span class="err">Older messages could not be loaded.</span><span class="bt o"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div><div class="st" data-stream="head"></div></div>
+        <div class="box"><div class="start" data-new><span class="tile"><svg class="ic"><use href="#i-hash"/></svg></span><h3>Workshop team</h3><p>This is the start of the conversation. Ingrid Sorokin made the room on 2 December.</p></div><div class="st" data-stream="head"></div></div>
+        <p class="lab">With <code>hasOlder</code> the top draws "Load older messages" (and <code>autoLoad</code> asks by itself when the top scrolls near); <code>loadingOlder</code> swaps in the spinner and sets <code>aria-busy</code> on the stream; <code>olderError</code> draws the line and "Try again"; with neither more nor an error, the start: the caller's <code>start</code> slot, or the label contract's "This is the start of the conversation."</p>
+      </div>
+      <div class="vr"><p class="colh">5 · The stream's own states: first load, failed, a new conversation</p>
+        <div class="box" aria-busy="true"><div data-new style="padding:8px 0">
+          <div class="skr" style="align-items:flex-start;padding-inline:20px"><span class="c"></span><span class="s"><span class="sk" style="width:30%"></span><span class="sk" style="width:82%"></span><span class="sk" style="width:58%"></span></span></div>
+          <div class="skr" style="align-items:flex-start;padding-inline:20px"><span class="c"></span><span class="s"><span class="sk" style="width:24%"></span><span class="sk" style="width:66%"></span></span></div>
+          <div class="skr" style="align-items:flex-start;padding-inline:20px"><span class="c"></span><span class="s"><span class="sk" style="width:36%"></span><span class="sk" style="width:74%"></span></span></div>
+        </div></div>
+        <div class="box"><div class="es" data-new><span class="t" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)"><svg class="ic"><use href="#i-alert"/></svg></span><h3>Messages could not be loaded</h3><p>Check the connection and try again.</p><span class="bt o" style="margin-top:8px"><svg class="ic"><use href="#i-retry"/></svg>Try again</span></div></div>
+        <div class="box"><div class="start" data-new><span class="av"><span class="fc">SO</span><span class="bdg busy"></span></span><h3>Samuel Okonkwo</h3><p>This is the start of your conversation with Samuel Okonkwo.</p></div></div>
+        <p class="lab"><code>loading</code> draws skeleton messages (a face and two or three lines, Skeleton's PULSE) and sets <code>aria-busy</code> with the label contract's "Loading messages" in the status; <code>error</code> draws <code>EmptyState</code>'s error variant, with "Try again" when the caller listens for <code>retry</code>; a conversation with no messages draws the start, and the composer below is the only control. Reloading with messages already shown keeps them and sets only <code>aria-busy</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The scroll rules</h3>
+  <ol class="dec">
+    <li><b>Follow only at the bottom.</b> "At the bottom" is within 24px of it (a line's height of margin, so a sub-pixel or a late image does not count as leaving). It is read from the position at each scroll event and before each change to <code>messages</code> is drawn, as the log viewer reads "away". At the bottom, new messages scroll into view; away from it, nothing moves.</li>
+    <li><b>The reader's own message always scrolls to the bottom</b>, wherever the reader was: they sent it and expect to see it. A message whose author is <code>me</code> and that was not in the list before counts as sent from here.</li>
+    <li><b>Older messages load without moving what the reader sees.</b> Before prepending, the family notes the first message in view and its offset from the stream's top; after, it restores that offset. It does not rely on the browser's scroll anchoring, which is not uniform across engines, and it does the same when an image or a quote above the view changes height.</li>
+    <li><b>Opening a conversation</b> scrolls to the "new" divider if there is one (placed a third of the way down, so some read context shows above it), and to the bottom otherwise. A conversation reopened by the caller with a <code>scrollTo</code> key (a search hit, a link to a message) scrolls there and focuses that message instead.</li>
+    <li><b>The pill</b> shows while the reader is more than one stream height from the bottom, or while any message arrived that they have not scrolled to. With new ones it reads "{count} new" (the same words for every number) and goes to the first of them (aligned to the top if they do not all fit, to the bottom if they do) and focuses it; with none it reads "Jump to latest" and goes to the bottom and focuses the last message. Either way the pill then goes, so focus must land on a message, never on nothing.</li>
+    <li><b>The keys never load.</b> Home, PageUp and ArrowUp stop at the first loaded message (clamp, the listbox rule). The "Load older messages" button is the keyboard's and the screen reader's way to ask; <code>autoLoad</code> is the pointer's convenience. While older messages load, a focused message keeps focus and its place.</li>
+    <li><b>An arriving message never moves focus</b>, and a typing indicator never scrolls.</li>
+  </ol>
+</section>
+
+<!-- ======================= C5. COMPOSER ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 13 · ChatComposer · C5</p>
+    <h2>C5 — The composer <span class="prop">approved</span></h2>
+    <p><code>CommentComposer</code>'s box, its header bar and its footer, around a <code>RichEditor</code> without a toolbar, with mentions. Enter sends and Shift+Enter starts a new line (decision 4: a new submit mode for the rich editor).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">1 · Focused, with text</p>
+        <div class="cmp foc" data-new><div class="ced">Bring the 5 Nm wrench back to the board, please<span class="car"></span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Mention someone"><svg class="ic"><use href="#i-at"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="hint">Enter to send, Shift+Enter for a new line</span><span class="end"><span class="bt p">Send</span></span></div></div>
+        <p class="lab">The box's focus is CommentComposer's <code>focus-within</code> recipe: the edge turns <code>--ring</code> and the outset ring with its gap. The hint is the caller's to turn off (<code>hint</code>).</p>
+      </div>
+      <div class="vr"><p class="colh">2 · Replying</p>
+        <div class="cmp foc" data-new><div class="cbar"><svg class="ic"><use href="#i-reply"/></svg><span class="w"><b>Replying to Jonas Brecht</b><span>Who has the torque wrench? The 5 Nm one.</span></span><span class="bt io" aria-label="Cancel the reply"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="ced"><span class="car"></span><span class="ph2">Reply to Jonas Brecht</span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Mention someone"><svg class="ic"><use href="#i-at"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="end"><span class="bt p dis">Send</span></span></div></div>
+        <p class="lab">The header bar is <code>comment-composer-header</code>: <code>--foreground</code> and <code>--muted-foreground</code> on its 40% <code>--muted</code> wash (existing pairs). Escape in the editor, or the cross, cancels the reply. An empty box's Send is disabled (<code>opacity-50</code>).</p>
+      </div>
+      <div class="vr"><p class="colh">3 · Editing the last own message (↑ in an empty box)</p>
+        <div class="cmp foc" data-new><div class="cbar"><svg class="ic"><use href="#i-edit"/></svg><span class="w"><b>Editing your message</b><span>Escape to cancel, Enter to save</span></span><span class="bt io" aria-label="Cancel editing"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="ced">Yes, I'll take it at 13:30.<span class="car"></span></div><div class="cft"><span class="end"><span class="bt o">Cancel</span><span class="bt p">Save</span></span></div></div>
+        <p class="lab">The message's text moves into the box; its row in the stream keeps its text and takes nothing extra. Save and Cancel replace Send; attaching is not offered while editing (the attachments of a sent message do not change).</p>
+      </div>
+      <div class="vr"><p class="colh">4 · A mention being typed, with two files</p>
+        <div class="box" style="overflow:visible;box-shadow:none;background:transparent;padding-top:150px">
+          <div class="mlist" style="top:0;inset-inline-start:14px"><div class="r on"><span class="av xs"><span class="fc">IS</span></span><span>Ingrid Sorokin<small>Front desk</small></span></div><div class="r"><span class="av xs"><span class="fc">IP</span></span><span>Ivo Pankratz<small>Bench</small></span></div><div class="ft">↑ ↓ to choose, Enter to insert</div></div>
+          <div class="cmp foc" data-new><div class="ced">Ask <span class="mn">@Ingrid Sorokin</span> about the slot, or @I<span class="car"></span></div><div class="catt"><span class="att"><svg class="ic"><use href="#i-file"/></svg><a href="#c5">frame-scratch-1.jpg</a><span class="sz">1.2 MB</span><span class="x" aria-label="Remove frame-scratch-1.jpg"><svg class="ic"><use href="#i-x"/></svg></span></span><span class="att"><svg class="ic"><use href="#i-file"/></svg><a href="#c5">job-slip-W-1043.pdf</a><span class="sz">84 KB</span><span class="x" aria-label="Remove job-slip-W-1043.pdf"><svg class="ic"><use href="#i-x"/></svg></span></span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Mention someone"><svg class="ic"><use href="#i-at"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="end"><span class="bt p">Send</span></span></div></div>
+        </div>
+        <p class="lab">The mention list is the rich editor's own (<code>mentions</code>), unchanged: while it is open, Enter inserts the highlighted person and does not send. Files the caller has taken (<code>attachments</code>) wait in the box as <code>CommentAttachment</code>s, each with a remove button (emits <code>remove-attachment</code>). Upload progress is the caller's, through the attachment's own fields; a progress look is not drawn (a later slice).</p>
+      </div>
+      <div class="vr"><p class="colh">5 · Too long</p>
+        <div class="cmp inv" data-new><div class="ced">The full service list for the tandem: both hubs rebuilt, new bearings in the headset, …</div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="end"><span class="lim over">4,012 / 4,000</span><span class="bt p dis">Send</span></span></div></div>
+        <p class="lab">With <code>limit</code>, <code>TextLimitCounter</code> sits before Send, as in the comment composer. Over it the box takes the invalid recipe at full strength (<code>--destructive</code> edge, the halo) and Send is disabled; Enter does nothing and the counter's own live region says why.</p>
+      </div>
+      <div class="vr"><p class="colh">6 · Not allowed to write here: <code>disabled</code>, and <code>disabledReason</code> with keyboard focus</p>
+        <div class="cmp dis"><div class="ced"><span class="ph2">Message Workshop team</span></div><div class="cft"><span class="bt io"><svg class="ic"><use href="#i-clip"/></svg></span><span class="end"><span class="bt p">Send</span></span></div></div>
+        <div><div class="cmp rsn foc" data-new><div class="ced"><span class="ph2">Message Workshop team</span></div><div class="cft"><span class="bt io"><svg class="ic"><use href="#i-clip"/></svg></span><span class="end"><span class="bt p">Send</span></span></div></div><p class="creason" data-new>Only the workshop's team leads can write in this room.</p></div>
+        <p class="lab"><code>disabled</code> (upper) fades the box whole (<code>opacity-50</code>) and takes the editor out of the tab order. <code>disabledReason</code> (lower, which wins over <code>disabled</code>) keeps the editor a tab stop, read-only and <code>aria-disabled</code>, described by the reason, which is printed under the box at full strength; the half is put on the placeholder and the buttons, never on the box, so the focus ring stays whole (the switch field's and the button's rule in "Disabled").</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Enter sends; Shift+Enter breaks the line.</b> Enter does <b>not</b> send during an input method's composition (<code>isComposing</code>, or key code 229), while the mention list is open (its Enter inserts), in an empty box, or over the limit. With <code>enterSends</code> false (decision 4, the phone default the caller sets), Enter breaks the line and only Send sends; Ctrl or Cmd+Enter sends either way, as the comment composer does.</li>
+    <li><b>↑ in an empty box</b> emits <code>edit-last</code>; the caller finds the reader's latest editable message and passes it as <code>editing</code>, which draws the bar and fills the box. ↑ in a box with text moves the caret, as always.</li>
+    <li><b>Escape</b> in the editor cancels a reply or an edit when there is one (emits <code>cancel</code>); otherwise it is left to what is around (a dialog). It never clears typed text.</li>
+    <li><b>After sending</b> the box empties (the caller clears the model when it accepts the message, the comment composer's re-entry guard), focus stays in the editor, and the stream scrolls to the bottom (C4, rule 2).</li>
+    <li><b>The emoji button</b> is a slot (<code>actions</code>), not part of the family: no emoji picker is shipped (decision 8). The attach button emits <code>attach</code>; core's <code>pickFiles</code> is the caller's way to open the file chooser, and dropping files on the composer is the stage 12 drop rule (a later slice).</li>
+    <li><b>Footer controls</b> are ghost icon buttons (size sm, 28px) with the outset recipe ring; they sit on the footer's 40% <code>--muted</code> wash, where the ring reads 3.16 at worst (noix light), a new entry (C8) that the comment composer's footer already draws without one.</li>
+  </ul>
+</section>
+
+<!-- ======================= C6. PHONE ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 13 · chat · C6</p>
+    <h2>C6 — On a phone, at 360px <span class="prop">approved</span></h2>
+    <p>The list–detail frame stacked: the list until a conversation is opened, then the conversation with the frame's back control. The third phone is the same conversation at the touch control size, with Enter breaking the line.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="phones">
+      <div class="phw"><p class="lab">360px · the list</p>
+        <div class="phone"><div class="notch"></div>
+          <div class="lsh"><h3>Chats</h3><span class="sf"><svg class="ic"><use href="#i-search"/></svg>Search conversations</span></div>
+          <div class="pb"><div class="cl" data-new data-convs="all"></div></div>
+        </div>
+      </div>
+      <div class="phw"><p class="lab">360px · a direct conversation, scrolled up, two new</p>
+        <div class="phone"><div class="notch"></div>
+          <div class="ph col"><a class="back" href="#c6"><svg class="ic"><use href="#i-left"/></svg>Chats</a><div class="row"><span class="av sm"><span class="fc">ML</span><span class="bdg ok"></span></span><span class="ttl"><span class="pt">Mara Linden</span><span class="ps">Available</span></span></div></div>
+          <div class="pb"><div class="st fill" data-new data-stream="direct"></div><span class="jump" data-new><svg class="ic"><use href="#i-down"/></svg>2 new</span></div>
+          <div class="cw"><div class="cmp" data-new><div class="ced"><span class="ph2">Message Mara Linden</span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="end"><span class="bt p io" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></span></span></div></div></div>
+        </div>
+      </div>
+      <div class="phw"><p class="lab">360px · touch control size, replying</p>
+        <div class="phone touch"><div class="notch"></div>
+          <div class="ph col"><a class="back" href="#c6"><svg class="ic"><use href="#i-left"/></svg>Chats</a><div class="row"><span class="av sm"><span class="fc">ML</span><span class="bdg ok"></span></span><span class="ttl"><span class="pt">Mara Linden</span><span class="ps">Available</span></span></div></div>
+          <div class="pb"><div class="st fill" data-new data-stream="direct2"></div></div>
+          <div class="cw"><div class="cmp foc" data-new><div class="cbar"><svg class="ic"><use href="#i-reply"/></svg><span class="w"><b>Replying to Mara</b><span>Is Thursday still fine?</span></span><span class="bt io" aria-label="Cancel the reply"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="ced">Thursday 9:00 works<span class="car"></span></div><div class="cft"><span class="bt io" aria-label="Attach files"><svg class="ic"><use href="#i-clip"/></svg></span><span class="bt io" aria-label="Insert an emoji"><svg class="ic"><use href="#i-smile"/></svg></span><span class="end"><span class="bt p io" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></span></span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What was approved</h3>
+  <ul class="kb">
+    <li><b>Narrow is the family's own width</b>, a container query below 480px, never the window's: the footer drops the hint and the mention button (typing <code>@</code> still opens the list), and Send becomes an icon button named "Send". The stream's gutter keeps 34px; the stream's text is 14px.</li>
+    <li><b>The back control</b> is the frame's BACK, drawn only while the frame is stacked, above the caller's conversation head (face, name, presence word). The frame's skip link and named regions are unchanged.</li>
+    <li><b>The toolbar of a message</b> has no hover on a touch screen: a long press on a message opens its actions as a menu (the row actions' menu, from the same items), and a tap on a reaction chip toggles it. A long press is the only touch gesture the family adds, and every action it opens is also in the toolbar for the keyboard.</li>
+    <li><b>At the touch control size</b> the footer's buttons and Send are 48px, the editor's text 18px, the bar 48px high and the chips 36px high (<code>control-size.css</code> would name the new slots). The phone keyboard's return key breaks the line (<code>enterSends</code> false, decision 4).</li>
+    <li><b>The composer stays above the on-screen keyboard</b>: it is the last child of the detail column, and the stream keeps its bottom in view while the keyboard opens, if it was at the bottom (rule 1). Whether the frame's stacked detail already follows the visual viewport, or chat has to, is not determined here.</li>
+  </ul>
+</section>
+
+<!-- ======================= C7. KEYBOARD, FOCUS, ANNOUNCEMENTS ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 13 · chat · C7</p>
+    <h2>C7 — Keyboard, focus, and what is said aloud <span class="prop">approved</span></h2>
+    <p>The conversation list is one tab stop, the stream is one (with the load button before it and the pill after it), and the composer's editor and its buttons are ordinary stops in order.</p>
+  </header>
+  <h3 class="dh">Keys</h3>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Conversation list (focus on the listbox)</td><td><span class="key">↑</span> <span class="key">↓</span> <span class="key">Home</span> <span class="key">End</span></td><td>Move the active row; clamp at the ends (the listbox rule). Groups are crossed without a stop. Moving does not open: the caller decides whether the detail follows (<code>update:active</code>) or waits for Enter.</td></tr>
+      <tr><td></td><td><span class="key">Enter</span></td><td>Emits <code>open</code>; a caller showing the conversation moves focus to its composer (the main task is to write), or in the stacked frame shows the detail with focus on the composer.</td></tr>
+      <tr><td></td><td>printable keys</td><td>Type-ahead over the names (500 ms), as the tree navigation's. With a search field in the head, ↓ in the field moves into the list's rows (the field keeps focus, <code>aria-activedescendant</code>).</td></tr>
+      <tr><td>Stream (one stop, roving <code>tabindex</code> on the messages)</td><td><span class="key">↑</span> <span class="key">↓</span></td><td>Focus the previous or next message or system line; clamp at the loaded ends. Dividers are not stops: a focusable <code>role="separator"</code> is a splitter, which needs a value; their words are in the next message's description ("Today", "New"). Entering the stream by Tab lands on the message focused last, else the last message.</td></tr>
+      <tr><td></td><td><span class="key">Home</span> <span class="key">End</span> <span class="key">PgUp</span> <span class="key">PgDn</span></td><td>First and last loaded message; by the messages that fit. None loads older messages.</td></tr>
+      <tr><td></td><td><span class="key">Tab</span> <span class="key">⇧</span><span class="key">Tab</span></td><td>From a focused message, into its own controls in order (the quote, links in the text, attachments, reaction chips, the toolbar's buttons); only the focused message's controls are in the tab order. Past the last, Tab leaves the stream (to the pill if it is shown, else the composer).</td></tr>
+      <tr><td></td><td><span class="key">Enter</span></td><td>On a message: focus its toolbar's first button. On a quote: <code>jump</code>. On a failed message: focus "Try again".</td></tr>
+      <tr><td></td><td><span class="key">Esc</span></td><td>From inside a message's controls: back to the message. On a message: left to what is around.</td></tr>
+      <tr><td></td><td><span class="key">⇧</span><span class="key">F10</span>, the menu key</td><td>Open the message's "More" menu, as a row's menu opens in the tree navigation.</td></tr>
+      <tr><td>Composer (the editor)</td><td><span class="key">Enter</span> / <span class="key">⇧</span><span class="key">Enter</span></td><td>Send (with <code>enterSends</code>) / a new line. Not during a composition, not while the mention list is open, not when empty or over the limit.</td></tr>
+      <tr><td></td><td><span class="key">Ctrl</span>/<span class="key">⌘</span><span class="key">Enter</span></td><td>Send, in either mode.</td></tr>
+      <tr><td></td><td><span class="key">↑</span> in an empty box</td><td><code>edit-last</code>.</td></tr>
+      <tr><td></td><td><span class="key">Esc</span></td><td>Cancel a reply or an edit; else left to what is around. With the mention list open, closes the list first (the rich editor's held-Escape rule).</td></tr>
+      <tr><td>Anywhere in the stream or composer</td><td>—</td><td>No single-letter shortcuts: a key that acts on one letter would need a way to turn it off (WCAG 2.1.4). A caller may bind its own.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Roles and names</h3>
+  <ul class="kb">
+    <li><b>ConversationList</b>: <code>role="listbox"</code>, named by <code>label</code> (or the frame's pane); its groups <code>role="group"</code> with <code>aria-labelledby</code> on the heading; rows <code>role="option"</code>, <code>aria-selected</code> on the active one. A row's name, in a fixed order through the label contract: "Workshop team, room, 4 unread, Mentions: 1, Jonas: The truing stand is free again, 09:41"; muted adds "muted", pinned is said by the group. The badge's presence word is in the name of a direct row ("Mara Linden, available").</li>
+    <li><b>ChatStream</b>: <code>role="log"</code> with <code>aria-live="off"</code> written out (the log viewer's precedent), named by <code>label</code> ("Messages in Workshop team"), <code>aria-busy</code> while older messages load. Each message is <code>role="article"</code> with <code>aria-labelledby</code> on its author and time ("Jonas Brecht, 09:38") and <code>aria-describedby</code> on its states ("edited", "read", "2 reactions"); a later row of a group names the author all the same, because a screen reader reads rows one at a time. Dividers are <code>role="separator"</code> with their words as the name.</li>
+    <li><b>ChatComposer</b>: the editor is named by <code>label</code> ("Message Workshop team"), described by the bar ("Replying to Jonas Brecht") and by <code>disabledReason</code>.</li>
+  </ul>
+  <h3 class="dh">What is announced, and what is not</h3>
+  <p class="ns">A plain <code>role="log"</code> announces every node added to it, so it would read out a page of older messages loaded at the top, every reaction and every typing change. The stream's log is therefore silent (<code>aria-live="off"</code>), and the family writes one visually hidden <code>role="status"</code> (polite) itself, with only these sentences:</p>
+  <table class="ch">
+    <thead><tr><th>Event</th><th>Announced?</th><th>What is said</th></tr></thead>
+    <tbody>
+      <tr><td>One message from someone else arrives</td><td><b>Yes</b>, polite</td><td>"Jonas Brecht: Can you take W-1043 after lunch?" (the text cut at 140 characters; an attachment alone says its name; a mention of the reader starts "Mentions you.")</td></tr>
+      <tr><td>Several arrive within one second</td><td><b>Yes</b>, once</td><td>"New messages: 3, from Jonas Brecht and Pavel Idris" (the burst is collected for a second, then said once)</td></tr>
+      <tr><td>Messages arrive while the reader is scrolled up</td><td><b>Yes</b>, the count</td><td>"New messages below: 3", said once per burst; the texts are not read, because the reader is reading something else</td></tr>
+      <tr><td>The reader's own message is sent</td><td>No</td><td>The writer knows what they wrote; the box emptying is the cue.</td></tr>
+      <tr><td>The reader's own message fails</td><td><b>Yes</b>, polite</td><td>"Your message was not sent." Focus is not moved.</td></tr>
+      <tr><td>Older messages load at the top</td><td>Only when asked by the button</td><td>"Older messages loaded: 20", when the load came from the button (a keyboard or screen-reader request); never from <code>autoLoad</code>, never the messages themselves</td></tr>
+      <tr><td>Opening or switching a conversation</td><td>No</td><td>The stream's name changes with the head; nothing is read out of the history.</td></tr>
+      <tr><td>Someone else edits, deletes or reacts</td><td>No</td><td>The change is in the message's name and description, read when the reader gets there.</td></tr>
+      <tr><td>Delivery and read states change</td><td>No</td><td>In the message's description.</td></tr>
+      <tr><td>Someone starts or stops typing</td><td>No</td><td>The typing line is a plain text node at the stream's foot, read on request.</td></tr>
+      <tr><td>A message arrives in a conversation that is not open</td><td>No</td><td>The list's counts change silently; a notification is the application's (the toast or the notification list).</td></tr>
+      <tr><td>The document is hidden (another tab)</td><td>No</td><td>Nothing is queued: on return the pill and the "new" divider say what came.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Focus rules</h3>
+  <ul class="kb">
+    <li>An arriving message, a load of older messages, a reaction or an edit by someone else never moves focus.</li>
+    <li>A focused message that is deleted (by anyone) hands focus to the next message, else the previous one, else the composer, and only while the stream held focus (the tree navigation's refocus rule, core's <code>treeNavRefocus</code> as the model).</li>
+    <li>Reply and Edit from a message's toolbar move focus to the composer's editor with the bar drawn; cancelling returns focus to the message it came from, sending leaves it in the editor.</li>
+    <li>The pill moves focus to the message it scrolled to, because it goes away under the pointer or the key.</li>
+    <li>Delete asks first through the caller's confirm dialog (the family emits <code>delete</code> and draws nothing); the confirm dialog's own focus return applies.</li>
+  </ul>
+</section>
+
+<!-- ======================= C8. CONTRAST ======================= -->
+<section class="sec" id="c8">
+  <header>
+    <p class="n">Stage 13 · chat · C8</p>
+    <h2>C8 — Every pairing the family draws</h2>
+    <p>Figures in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes. Computed for this page with <code>packages/tokens/src/contrast.ts</code> on the gate's own paths (pair path for text: the ink on its wash over the ground; indicator path for shapes: the ink composited, read against the bare ground), and matched against <code>contract.json</code> by its fields. P is a <code>pairs</code> ordinal, I an <code>indicators</code> ordinal.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where chat draws it</th><th>Entry</th><th>Figures</th><th>Floor</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the page</td><td>names, message text, an unread preview, the composer's text, the start's title</td><td>P30</td><td class="n">19.79 18.96 17.80 15.29 17.39 15.95</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page</td><td>a read preview, times, "(edited)", deleted, typing, dividers' words, group headings, the quote's line, the placeholder</td><td>P27</td><td class="n">4.73 7.63 5.60 7.80 5.54 8.32</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on a 50% <code>--muted</code> wash over the page</td><td>a hovered conversation row</td><td>P64</td><td class="n">18.96 17.01 17.07 13.79 16.72 14.42</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on that wash</td><td>a hovered row's preview, time and glyphs; the hollow presence ring there (a ring held to the text floor)</td><td>P48</td><td class="n">4.53 6.85 5.37 7.03 5.33 7.52</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--muted</code></td><td>every ink of the active conversation row; the room tile's glyph at rest</td><td>P26</td><td class="n">18.16 14.49 16.31 12.18 15.96 12.58</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>not drawn</b>: the active row switches to <code>--foreground</code></td><td>none needed</td><td class="n"><span class="flag">4.34</span> 5.84 5.13 6.21 5.09 6.56</td><td>4.5</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>the unread count, the <code>@</code> marker, a pressed reaction chip, Send</td><td>P2</td><td class="n">9.34 9.63 9.65 6.23 5.79 6.05</td><td>4.5</td></tr>
+      <tr><td><code>--primary-on-wash</code> plain on the page</td><td>the "New" divider's word, links, an attachment's name, "Try again", "Read"</td><td>P42</td><td class="n">9.34 13.38 9.65 7.00 5.79 8.21</td><td>4.5</td></tr>
+      <tr><td><code>--info-on-wash</code> on a 10% <code>--info</code> wash over the page</td><td>a mention of someone else (BODY_CLASS's rule)</td><td>P81</td><td class="n">7.89 11.35 8.21 6.04 5.03 7.08</td><td>4.5</td></tr>
+      <tr><td><code>--warning-on-wash</code> on a 10% <code>--warning</code> wash over the page</td><td>a mention of the reader</td><td>P3</td><td class="n">6.94 10.25 6.96 9.05 6.96 9.52</td><td>4.5</td></tr>
+      <tr><td><code>--destructive</code> plain on the page</td><td>"Not sent.", "Older messages could not be loaded.", the counter over the limit</td><td>P32</td><td class="n">4.90 6.89 6.57 6.32 5.69 7.50</td><td>4.5</td></tr>
+      <tr><td><code>--background</code> on <code>--foreground</code></td><td>the jump pill (the tooltip's pairing)</td><td>P29</td><td class="n">19.80 18.96 17.80 15.29 17.39 15.95</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on <code>--accent</code></td><td>a reaction chip or a ghost button under the pointer</td><td>P40</td><td class="n">18.16 14.49 15.58 11.22 15.35 11.50</td><td>4.5</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code></td><td>the mention list's highlighted row, its name and its second line (the shipped menu row)</td><td>P44</td><td class="n">16.43 14.49 12.80 11.22 12.75 11.50</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--accent</code></td><td>the add-reaction chip's glyphs under the pointer</td><td>I53</td><td class="n">4.35 5.85 4.90 5.72 4.89 6.00</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the mention list's highlighted row's inset ring (the shipped menu row, the second kind of inset ring, unchanged)</td><td>I49, recorded</td><td class="n">8.56 10.22 8.44 5.14 <span class="flag">2.90</span> 5.92</td><td>3, not enforced</td></tr>
+      <tr><td><code>--foreground</code> on <code>--popover</code>, <code>--muted-foreground</code> on <code>--popover</code></td><td>a message's toolbar glyphs; the mention list's names and second lines</td><td>P89, P43</td><td class="n">19.79 17.17 17.80 14.11 17.39 14.59 · 4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.5</td></tr>
+      <tr><td><code>--foreground</code> on a 40% <code>--muted</code> wash over the page</td><td>the composer bar's title, the footer's glyphs</td><td>P38</td><td class="n">19.13 17.49 17.20 14.11 16.76 14.74</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on that 40% wash</td><td>the bar's quoted line, the footer's hint, the counter under the limit</td><td>P36</td><td class="n">4.57 7.04 5.41 7.20 5.34 7.69</td><td>4.5</td></tr>
+      <tr><td><code>--muted-foreground</code> on a 10% <code>--primary</code> wash</td><td><b>not drawn</b>: what an own bubble's time would be (decision 2, option B)</td><td>none</td><td class="n"><span class="flag">4.00</span> 6.47 4.76 6.72 4.81 7.18</td><td>4.5</td></tr>
+      <tr><td><code>--primary</code> against the page</td><td>the own message's edge, the "New" rule, the read ticks, the count's pill shape</td><td>I34</td><td class="n">9.34 13.38 9.65 7.00 5.79 8.21</td><td>3</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td>the active row's bar and its count</td><td>I27</td><td class="n">8.56 10.22 8.84 5.58 5.32 6.47</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: the 50% <code>--muted</code> wash over the page against <code>--primary</code> (the wash spelled as the ink)</td><td>the count on a hovered row</td><td><b>new indicator</b>, enforced; the message list's planned entry, added once for both</td><td class="n">8.95 12.00 9.25 6.32 5.57 7.42</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against the page</td><td>the quote's 2px edge, the hollow presence ring, the composer's resting edge</td><td>I40</td><td class="n">4.74 7.66 5.60 7.80 5.54 8.32</td><td>3</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--muted</code></td><td>the hollow presence ring on the active row</td><td>I45</td><td class="n">4.35 5.85 5.13 6.21 5.09 6.56</td><td>3</td></tr>
+      <tr><td><code>--success</code>, <code>--warning</code>, <code>--destructive</code> against the page</td><td>presence badges at rest; the failed glyph</td><td>I37, I55, I42</td><td class="n">5.48 … · 5.02 … · 4.90 … (worst)</td><td>3</td></tr>
+      <tr><td>the same three against <code>--muted</code></td><td>presence badges on the active row</td><td>I26, I67, I29</td><td class="n">5.02 · 4.60 · 4.50 (worst)</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: the 50% <code>--muted</code> wash against <code>--success</code></td><td>the available badge on a hovered row</td><td><b>new indicator</b>, enforced</td><td class="n">5.25 9.24 5.26 8.51 5.27 8.83</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: that wash against <code>--warning</code></td><td>the away badge on a hovered row</td><td><b>new indicator</b>, enforced; the message list's planned star entry, the same spelling</td><td class="n">4.81 9.53 4.81 8.78 4.83 9.10</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: that wash against <code>--destructive</code></td><td>the busy badge on a hovered row</td><td><b>new indicator</b>, enforced</td><td class="n">4.70 6.18 6.30 5.70 5.47 6.78</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against the page</td><td>the focused message's inset ring; the outset ring of the pill, chips, quote, buttons and the composer</td><td>I86</td><td class="n">9.34 13.38 9.65 7.00 <b>3.28</b> 8.21</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against <code>--muted</code></td><td>the active conversation row's inset focus ring</td><td>I85</td><td class="n">8.56 10.22 8.84 5.58 <b>3.01</b> 6.47</td><td>3</td></tr>
+      <tr><td><code>--ring</code> against <code>--popover</code></td><td>a toolbar button's inset ring</td><td>I84</td><td class="n">9.34 12.11 9.65 6.46 <b>3.28</b> 7.51</td><td>3</td></tr>
+      <tr data-new><td><b>NEW</b>: the 40% <code>--muted</code> wash over the page against <code>--ring</code></td><td>the outset ring of the composer's footer and bar buttons (also drawn, unmeasured, by the comment composer's footer today)</td><td><b>new indicator</b>, enforced</td><td class="n">9.03 12.34 9.32 6.46 <b>3.16</b> 7.59</td><td>3</td></tr>
+      <tr><td><code>--destructive</code> against the page</td><td>the composer's invalid edge</td><td>I42</td><td class="n">4.90 6.89 6.57 6.32 5.69 7.50</td><td>3</td></tr>
+      <tr><td><code>--border</code> against the page</td><td>dividers' rules, chip and attachment edges, the outlined count, the pane rules</td><td>I3, recorded</td><td class="n"><span class="flag">1.26</span> 1.26 1.28 1.44 1.26 1.57</td><td>3, not enforced</td></tr>
+      <tr><td><code>--muted</code> against the page</td><td>the active row's fill (the bar carries the cue); the skeleton; the room tile's ground</td><td>I68, recorded</td><td class="n"><span class="flag">1.09</span> 1.31 1.09 1.26 1.09 1.27</td><td>3, not enforced</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Five new entries, none under its floor</b>, all indicators at 3:1 spelled the gate's way round for a wash ground (the wash as the ink with <code>alpha</code> and <code>over</code>, the shape as the ground): the count and the three presence badges on a hovered conversation row, and the ring on the composer's footer wash. Two of the five (<code>--primary</code> and <code>--warning</code> against the 50% wash) are the entries the approved message list will add; whichever family lands first adds them and the other names itself as a site. <b>Thinnest readings chat leans on</b>: the active row's focus ring, 3.01 (noix light, an enforced entry with 0.01 to spare); the composer footer's ring, 3.16, and the inset ring on a message, 3.28 (both noix light); the muted ink on a hovered row, 4.53 (kingfisher light). <b>Under a floor where it is drawn</b>: the mention list's highlighted row's ring, <code>--ring</code> against <code>--accent</code>, <b>2.90 in noix light</b>, which is the shipped menu row's recorded entry and travels with the owner's navigation-ring decision (CLAUDE.md, invariant 3); chat adds no new site of its kind beyond the rich editor's own list. <b>Under a floor, and recorded rather than drawn as a cue</b>: <code>--border</code> (1.26) and <code>--muted</code> (1.09) against the page, decoration beside a cue that carries the state; <code>--muted-foreground</code> on <code>--muted</code> (4.34) and on a 10% <code>--primary</code> wash (4.00) are not drawn at all, which is the reason for the active row's ink switch and for decision 2. <b>Not measured, and named</b>: emoji (colour pictures); a face's initials (the presence family's hand measurement, by no entry); the toolbar's and the mention list's <code>ring-foreground/10</code> panel edge (CLAUDE.md's block, decoration); a mention or a link inside the composer's header bar is not drawn (the bar holds plain text); and the pairings inside the caller's heads.</p>
+</section>
+
+<!-- ======================= C9. API ======================= -->
+<section class="sec" id="c9">
+  <header>
+    <p class="n">Stage 13 · chat · C9</p>
+    <h2>C9 — The approved API, as a sketch <span class="prop">approved</span></h2>
+    <p>One family, <code>chat</code>, in both packages. <code>ConversationList</code>, <code>ChatStream</code> and <code>ChatMessage</code> are in the barrel: they import no library. <code>ChatComposer</code> imports the rich editor, so it ships behind a door of its own, <code>@noix-dev/brix-vue/chat-composer</code> and <code>@noix-dev/brix-react/chat-composer</code>, the comment composer's kind (invariant 9, ADR 0014). React takes the same names under the fixed translation. Words go through a core label module, <code>packages/core/src/labels/chat.ts</code>. Live updates come in by props (ADR 0017).</p>
+  </header>
+<pre class="code">&lt;FrameListDetail list-label="Chats" :open="openKey !== null" back-label="Chats" @back="openKey = null"&gt;
+  &lt;template #list&gt;
+    &lt;ConversationList label="Chats" :conversations="rows" v-model:active="openKey" v-model:query="query" :now="now"&gt;
+      &lt;template #head&gt;…a "new conversation" button…&lt;/template&gt;
+    &lt;/ConversationList&gt;
+  &lt;/template&gt;
+  &lt;template #detail&gt;
+    &lt;ChatStream
+      label="Messages in Workshop team" :messages="messages" :me="myId" :last-seen="lastSeenKey"
+      :typing="['Ingrid Sorokin']" :has-older="hasOlder" :loading-older="loadingOlder" auto-load
+      @load-older="loadOlder" @seen="markSeen" @react="toggleReaction" @reply="replyTo = $event"
+      @edit="editing = $event" @delete="confirmDelete" @resend="resend" @jump="loadAround"
+    /&gt;
+    &lt;ChatComposer v-model="draft" label="Message Workshop team" :mentions="people" :reply-to="replyTo"
+      :editing="editing" :attachments="staged" @submit="send" @cancel="replyTo = editing = null"
+      @edit-last="editLast" @attach="pickAndStage"&gt;
+      &lt;template #actions&gt;…the application's emoji button…&lt;/template&gt;
+    &lt;/ChatComposer&gt;
+  &lt;/template&gt;
+&lt;/FrameListDetail&gt;</pre>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Name</th><th>Kind</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td>ConversationList</td><td><code>conversations</code></td><td>prop</td><td><code>{ key, name, kind: 'direct' | 'group' | 'room', faces?: { name, initials?, src?, presence? }[], icon?, record?, last?: { author?, own?, text, date }, unread?, mentions?, muted?, pinned? }[]</code>; a conversation on a record is a room with <code>record</code> (its third line) and the caller's <code>icon</code></td></tr>
+      <tr><td></td><td><code>active</code>, <code>query</code></td><td>models</td><td>The open conversation's key; the search text: bound, the family draws the search field above the rows and the caller filters</td></tr>
+      <tr><td></td><td><code>label</code>, <code>now</code>, <code>locale</code>, <code>timeZone</code>, <code>loading</code>, <code>error</code>, <code>emptyTitle</code>, <code>emptyText</code></td><td>props</td><td>As the message list's</td></tr>
+      <tr><td></td><td><code>open</code>, <code>retry</code></td><td>events</td><td>Enter or a press on a row (the key); the failed state's button</td></tr>
+      <tr><td></td><td><code>head</code>, <code>empty</code>, <code>icon</code></td><td>slots</td><td>The caller's buttons beside the search; the empty state; a room's glyph</td></tr>
+      <tr><td>ChatStream</td><td><code>messages</code></td><td>prop</td><td><code>{ key, kind?: 'message' | 'system', author?: { id, name, initials?, src? }, date, html? | text?, edited?: date, deleted?, replyTo?: { key, author, text }, reactions?: { emoji, label, count, mine }[], attachments?: CommentAttachment props[], state?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' }[]</code>, oldest first</td></tr>
+      <tr><td></td><td><code>me</code>, <code>lastSeen</code>, <code>typing</code>, <code>groupWithin</code>, <code>scrollTo</code></td><td>props</td><td>The reader's id; the key the "new" divider follows; who is typing (names); minutes; a key to open at</td></tr>
+      <tr><td></td><td><code>hasOlder</code>, <code>loadingOlder</code>, <code>olderError</code>, <code>autoLoad</code></td><td>props</td><td>The top of the stream (C4)</td></tr>
+      <tr><td></td><td><code>loading</code>, <code>error</code></td><td>props</td><td>The stream's own first load and its failure (C4, 5)</td></tr>
+      <tr><td></td><td><code>seen</code></td><td>event</td><td>The latest message that has been in view while the document is visible, at most once a second: the caller's read marker and counts</td></tr>
+      <tr><td></td><td><code>react</code>, <code>reply</code>, <code>edit</code>, <code>delete</code>, <code>resend</code>, <code>discard</code>, <code>jump</code>, <code>load-older</code>, <code>retry</code></td><td>events</td><td>The message's key (and the emoji for <code>react</code>); <code>edit</code> and <code>delete</code> only for <code>me</code>'s messages; <code>resend</code> and <code>discard</code> for a failed message; <code>retry</code> reloads after the stream's first load failed</td></tr>
+      <tr><td></td><td><code>message-menu</code>, <code>reaction-picker</code>, <code>start</code>, <code>body</code></td><td>slots</td><td>The caller's items in "More"; what the add-reaction chip opens; the start of the conversation; a message's body drawn by the caller (<code>{ message }</code>)</td></tr>
+      <tr><td>ChatMessage</td><td>one entry of <code>messages</code>, plus <code>first</code>, <code>own</code></td><td>props</td><td>One message as the stream draws it, exported for a caller showing a single message (a pinned message, a search result); the stream is the only place that groups</td></tr>
+      <tr><td>ChatComposer</td><td><code>modelValue</code></td><td>model</td><td>The HTML text, as the comment composer's</td></tr>
+      <tr><td></td><td><code>label</code>, <code>mentions</code>, <code>replyTo</code>, <code>editing</code>, <code>attachments</code>, <code>limit</code>, <code>enterSends</code>, <code>hint</code>, <code>busy</code>, <code>disabled</code>, <code>disabledReason</code></td><td>props</td><td><code>enterSends</code> defaults to <code>true</code>; <code>mentions</code> is the rich editor's</td></tr>
+      <tr><td></td><td><code>submit</code>, <code>cancel</code>, <code>edit-last</code>, <code>attach</code>, <code>remove-attachment</code></td><td>events</td><td><code>submit</code> carries the body and, while editing, the edited key</td></tr>
+      <tr><td></td><td><code>actions</code></td><td>slot</td><td>The caller's buttons in the footer (an emoji button)</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The rich editor gains one prop</b>: <code>submitKey: 'mod-enter' | 'enter'</code> (default <code>'mod-enter'</code>, today's behaviour); with <code>'enter'</code>, plain Enter outside a composition and with the mention list shut is reported as <code>submit</code> and cancelled, and Shift+Enter breaks the line. The composer passes it from <code>enterSends</code>. <b>data-slot values</b>: <code>conversation-list</code>, <code>conversation-list-row</code>, <code>conversation-list-count</code>, <code>chat-stream</code>, <code>chat-day</code>, <code>chat-new</code>, <code>chat-message</code>, <code>chat-message-toolbar</code>, <code>chat-quote</code>, <code>chat-reactions</code>, <code>chat-state</code>, <code>chat-typing</code>, <code>chat-jump</code>, <code>chat-older</code>, <code>chat-composer</code>, <code>chat-composer-bar</code>. <b>Labels it adds</b> (the count wordings are one per number, the label contract has no plural forms): "{author}: ", "You: ", "{count} unread", "Mentions: {count}", "Muted", "Pinned", "Conversations", "Today", "Yesterday", "New", "(edited)", "This message was deleted.", "Sending", "Sent", "Delivered", "Read", "Not sent.", "Try again", "Delete", "React", "Reply", "Edit", "More", "Add a reaction", "{name} is typing…", "{first} and {second} are typing…", "Several people are typing…", "{count} new", "New messages: {count}", "New messages below: {count}", "Jump to latest", "Load older messages", "Loading messages", "Messages could not be loaded", "Loading older messages…", "Older messages could not be loaded.", "Older messages loaded: {count}", "This is the start of the conversation.", "Mentions you.", "Your message was not sent.", "Replying to {name}", "Editing your message", "Cancel the reply", "Cancel editing", "Enter to send, Shift+Enter for a new line", "Send", "Save", "Cancel", "Attach files", "Mention someone", "No conversations".</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <table class="ch">
+    <thead><tr><th>#</th><th>Point</th><th>Options</th><th>Decided</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Parts and doors</td><td>four parts, the composer behind a door · four parts in the barrel, the composer on a plain textarea · one <code>Chat</code> component</td><td><b>four parts, <code>ChatComposer</code> behind <code>chat-composer</code></b></td></tr>
+      <tr><td>2</td><td>Own messages</td><td>A: rows, own marked by a 3px <code>--primary</code> edge · B: bubbles, own at the end on a 10% <code>--primary</code> wash · C: rows, own unmarked</td><td><b>A</b></td></tr>
+      <tr><td>3</td><td>The stream's live region</td><td><code>role="log"</code> silent, plus the family's own polite status · <code>role="log"</code> polite as asked · <code>role="feed"</code></td><td><b>a silent log and the family's status</b></td></tr>
+      <tr><td>4</td><td>Enter to send</td><td>a <code>submitKey</code> prop on the rich editor, the composer's <code>enterSends</code> default true · the composer catches Enter itself · Ctrl/Cmd+Enter only, as comments</td><td><b><code>submitKey</code> on the editor; <code>enterSends</code>, default true, the caller sets false on a phone</b></td></tr>
+      <tr><td>5</td><td>Grouping window</td><td>the same minute, as the request says · five minutes · a prop</td><td><b>a prop, <code>groupWithin</code>, default five minutes</b></td></tr>
+      <tr><td>6</td><td>Message keyboard</td><td>roving focus over messages with their controls reachable only in the focused one · every control in the tab order · <code>aria-activedescendant</code></td><td><b>roving focus, controls of the focused message only</b></td></tr>
+      <tr><td>7</td><td>The conversation list</td><td>its own rows now, restating the approved message list's grammar · wait for the message list and share a row module</td><td><b>its own rows now</b>, the shared strings in one module when both exist</td></tr>
+      <tr><td>8</td><td>Emoji</td><td>a slot for the caller's picker now, a picker family later · build an emoji picker in this slice</td><td><b>slots now, a picker later</b></td></tr>
+      <tr><td>9</td><td>Scope of the first slice</td><td>all of the request · the split below</td><td><b>the split below</b></td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">The decisions, with what each costs</h3>
+  <ol class="dec">
+    <li><b>Four parts, and the composer behind a door.</b> <i>Decided:</i> the four parts, <code>ChatComposer</code> behind <code>chat-composer</code>. The composer is a rich editor, which brings the editor's optional peers; the comment composer is behind a door for exactly that reason, and the proof fails a barrel that reaches the editor. The list, the stream and a single message render HTML with restated rules, as <code>CommentMessage</code> does, and stay in the barrel. <i>Not chosen:</i> a composer on a plain <code>Textarea</code> in the barrel, because it gives up mentions as atoms, which the request asks for; one <code>Chat</code> component, because it would hide the frame the caller already has.</li>
+    <li><b>Own messages: rows with an edge, or bubbles?</b> <i>Decided:</i> A, rows, the reader's own marked by a 3px <code>--primary</code> edge (CommentMessage's level edge shape, I34 at 5.79 worst) and the delivery state. Rows keep one reading line, every pairing an existing entry, and the comment family's grammar. A later <code>layout="bubbles"</code> would have to bring its own inks. <i>Not chosen:</i> B, bubbles (own at the end on a 10% <code>--primary</code> wash, others on <code>--muted</code>), because every muted ink inside them fails (the time reads <b>4.00</b> on the own wash in kingfisher light, <b>4.34</b> on <code>--muted</code>), a mention or a link inside a bubble is a wash over a wash the contract cannot spell, and two columns halve the line length at 360px; C, rows with the own message unmarked.</li>
+    <li><b>The live region.</b> <i>Decided:</i> <code>role="log"</code> with <code>aria-live="off"</code>, as the log viewer ships, and one polite status that the family writes, with the sentences of C7. <i>Not chosen:</i> a polite log, as the request asks, because it reads every added node, so a page of older messages loaded at the top, reactions, typing changes and edits would be read out; <code>role="feed"</code>, because it has the keys but no live semantics, and screen readers treat it unevenly.</li>
+    <li><b>Enter to send needs the rich editor to change.</b> <i>Decided:</i> a <code>submitKey</code> prop on the editor (default unchanged, Ctrl/Cmd+Enter), and <code>enterSends</code> on the composer, default true; on a phone the caller sets it false, so the return key breaks lines and Send sends. <i>Not chosen:</i> the composer catching Enter itself, because it would race the mention list's own Enter and the input method's composition, which the editor already guards; Ctrl/Cmd+Enter only, as comments; choosing by reading the control size in script, because that would make a second reader of the attribute, which invariant 5 keeps to one.</li>
+    <li><b>The grouping window.</b> <i>Decided:</i> a prop, <code>groupWithin</code>, default five minutes, measured message to message, never across a divider. <i>Not chosen:</i> the same minute, as the request says, because a literal minute splits a quick exchange at 09:41:58 and 09:42:03 into two groups; a fixed five minutes with no prop.</li>
+    <li><b>How the keyboard reaches a message's actions.</b> <i>Decided:</i> the stream is one tab stop with roving focus on the messages (arrows, clamped); only the focused message's own controls are tabbable, and Escape returns to the message. <i>Not chosen:</i> every control in the tab order, because a 200-message stream would be hundreds of stops long; <code>aria-activedescendant</code>, because it cannot reach controls inside a message.</li>
+    <li><b>The conversation list's rows.</b> <i>Decided:</i> the conversation list draws its own rows now from the approved message list's strings (the active fill and bar, the row wash, ROW_FOCUS_RING, the ink switch), and whichever family lands second moves the shared strings into one class module that both import. <i>Not chosen:</i> waiting for the message list and sharing a row module, because it ties chat to that slice.</li>
+    <li><b>Emoji.</b> <i>Decided:</i> the composer's <code>actions</code> slot and the stream's <code>reaction-picker</code> slot now, filled by the caller; an emoji picker family later, which then fills both by default. <i>Not chosen:</i> an emoji picker in this slice, because a good one (search, categories, skin tones, recent ones, every name in three languages) is a family of its own.</li>
+    <li><b>Scope.</b> <i>Decided:</i> the slices below. <i>Not chosen:</i> all of the request in one slice.</li>
+  </ol>
+</section>
+
+<!-- ======================= SLICES ======================= -->
+<section class="sec" id="slices">
+  <header>
+    <p class="n">Stage 13 · chat · what goes in which slice</p>
+    <h2>Slices, and what is not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li><b>First slice</b>, in both packages: <code>ChatStream</code> and <code>ChatMessage</code> (grouping, day and "new" dividers, own edge, edited, deleted, a reply's quote with <code>jump</code> to a loaded message, reactions as chips with the <code>reaction-picker</code> slot, <code>CommentAttachment</code>s, system lines, delivery states, typing, following and the pill, loading older at the top with the offset kept, the silent log and the status sentences, roving focus); <code>ChatComposer</code> behind its door (Enter to send through the editor's new <code>submitKey</code>, the reply and edit bars, ↑ to edit, mentions, staged attachments, the limit, disabled with a reason); and <code>ConversationList</code> (rows, groups, presence, counts, muted, search in the head, loading and empty). Core: the label module, a grouping helper (<code>chatGroups(messages, { groupWithin, lastSeen, timeZone })</code> returning rows, dividers and group starts, so both packages group alike), and the day divider's formatter.</li>
+    <li><b>Second slice</b>: the touch gestures (a long press for a message's menu, which costs the platform's own long press, so selecting part of a message's text to copy needs a "Select text" item in that menu), the row menu on a conversation (pin, mute, mark unread), dropping files on the composer and the stream (stage 12's drop rule), and upload progress inside a staged attachment.</li>
+    <li><b>Later, each its own request</b>: an emoji picker family; read receipts per person in a group ("Read by Jonas and Pavel"), with faces; threads (replies opened beside the stream); search inside a conversation and jumping to a message that is not loaded (loading history around a key, with a gap above and below); pinned messages; forwarding; windowing a very long stream (the log viewer's mounting window is the precedent; fixed row heights do not hold for chat, so it needs measured heights).</li>
+    <li><b>Not part of this design, deliberately</b>: any networking, presence polling or typing timers (the caller's, by props); notifications for conversations that are not open (the toast and the notification list); voice and video; message formatting beyond what the rich editor without a toolbar gives (its keyboard marks); right-to-left drawn (every part uses logical properties and mirrors, not drawn); the density axes (a chat is not a table; the page density's spacing applies, not drawn).</li>
+    <li><b>Not determined here</b>: how a screen reader reads a <code>role="log"</code> with <code>aria-live="off"</code> whose articles move by roving focus (to be checked with two readers in the implementation); whether a 24px follow threshold holds with images that load late (measured in the browser, not here); every height on this page, which is stated from padding and line heights and not measured; and whether <code>FrameListDetail</code>'s detail pane, which is a scroller of its own (with <code>detailScrollKey</code>), takes a full-height column whose stream is the only scroller and whose composer holds still, or needs a fill option first (to be checked against the frame's code in the first slice).</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  function ic(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>';}
+
+  /* ---- conversations: kind, name, face(s), presence, preview, time, unread, mentions, flags ---- */
+  var CONVS=[
+    {k:'room',name:'Workshop team',icon:'i-hash',who:'Jonas',pv:'The truing stand is free again',tm:'09:41',un:4,at:1,pin:1},
+    {k:'direct',name:'Mara Linden',ini:'ML',pr:'ok',who:'You',pv:'Thursday morning works, bring the bike by 9.',tm:'09:20',pin:1},
+    {k:'room',name:'Job W-1043',icon:'i-wrench',rec:'Rear derailleur, long cage',who:'Tomás',pv:'The long cage arrived this morning',tm:'08:55',un:2},
+    {k:'direct',name:'Hannah Voss',ini:'HV',pr:'away',pv:'Can my partner collect the cargo bike?',tm:'Yesterday',un:1},
+    {k:'group',name:'Front desk and bench',ini:'IS',ini2:'PI',who:'Pavel',pv:'Photos of the scratch are in the job',tm:'Tue',un:7,mute:1},
+    {k:'direct',name:'Samuel Okonkwo',ini:'SO',pr:'busy',who:'You',pv:'The itemised bill is on its way.',tm:'Mon'},
+    {k:'direct',name:'Lena Hartwig',ini:'LH',pr:'unk',pv:'Thanks, see you on Saturday!',tm:'12 Dec'}
+  ];
+  function face(c){
+    if(c.k==='direct')return '<span class="av"><span class="fc">'+c.ini+'</span>'+(c.pr?'<span class="bdg '+c.pr+'"></span>':'')+'</span>';
+    if(c.k==='group')return '<span class="grp2"><span class="av"><span class="fc">'+c.ini+'</span></span><span class="av"><span class="fc">'+c.ini2+'</span></span></span>';
+    return '<span class="tile">'+ic(c.icon)+'</span>';
+  }
+  function crow(c,st,hl){
+    var cls='cr'+(c.un&&!c.mute?' un':'')+(c.un&&c.mute?' un mut':'')+(st&&st!=='rest'?' '+st:'');
+    var name=c.name;
+    if(hl){var i=name.toLowerCase().indexOf(hl);if(i>=0)name=name.slice(0,i)+'<b style="font-weight:800;text-decoration:underline">'+name.slice(i,i+hl.length)+'</b>'+name.slice(i+hl.length);}
+    var mk='';
+    if(c.mute)mk+=ic('i-belloff');
+    if(c.at)mk+='<span class="cnt at">@</span>';
+    if(c.un)mk+='<span class="cnt'+(c.mute?' o':'')+'">'+c.un+'</span>';
+    var h='<div class="'+cls+'" role="option" aria-selected="'+(/act/.test(st||'')?'true':'false')+'">'+face(c)+'<span class="bd"><span class="l1"><span class="nm">'+name+'</span><span class="tm">'+c.tm+'</span></span>';
+    h+='<span class="l2"><span class="pv">'+(c.who?'<b>'+c.who+':</b> ':'')+c.pv+'</span>'+(mk?'<span class="mk">'+mk+'</span>':'')+'</span>';
+    if(c.rec)h+='<span class="rec">'+c.rec+'</span>';
+    return h+'</span></div>';
+  }
+  document.querySelectorAll('[data-convs]').forEach(function(el){
+    var spec=el.dataset.convs, idx=spec==='all'?CONVS.map(function(_,i){return i}):spec.split(',').map(Number);
+    var states={};(el.dataset.states||'').split(',').forEach(function(s){if(!s)return;var p=s.split(':');states[p[0]]=p[1];});
+    var h='',groups=!el.dataset.nogroups,pinOpen=false,restOpen=false;
+    idx.forEach(function(ci,i){
+      var c=CONVS[ci];
+      if(groups&&c.pin&&!pinOpen){h+='<div class="cg" role="presentation">'+ic('i-pin')+'Pinned</div>';pinOpen=true;}
+      if(groups&&!c.pin&&!restOpen){h+='<div class="cg" role="presentation">Conversations</div>';restOpen=true;}
+      h+=crow(c,states[i],el.dataset.hl);
+    });
+    el.setAttribute('role','listbox');
+    el.innerHTML=h;
+  });
+
+  /* ---- messages ---- */
+  var P={JB:['Jonas Brecht','JB'],IS:['Ingrid Sorokin','IS'],PI:['Pavel Idris','PI'],NF:['Nora Feld','NF'],ML:['Mara Linden','ML']};
+  // a row: {d:day} {nw:1} {sys:[actor,words,time]} or a message {a,t,x,first,own,ed,del,q:[author,text],rx:[[emoji,count,mine]],att:[name,size],st,fail,hov,foc,tb,pend}
+  var ROOM=[
+    {d:'Yesterday'},
+    {sys:['Ingrid Sorokin','added Pavel Idris to the room.','16:02']},
+    {a:'JB',t:'16:10',x:'Who has the torque wrench? The 5 Nm one.',first:1},
+    {a:'JB',t:'16:10',x:'Need it for the carbon seatpost on the stand.'},
+    {a:'NF',t:'16:14',x:'In the second drawer, under the bench vise.',first:1,own:1,rx:[['👍',2,1]]},
+    {d:'Today'},
+    {a:'PI',t:'08:31',x:'Found it. It goes back on the board after lunch.',first:1,ed:1,q:['Jonas Brecht','Who has the torque wrench? The 5 Nm one.']},
+    {a:'IS',t:'08:40',x:'Parts delivery is in: two cassettes, the chain rings and the hub bearing set.',first:1,att:['delivery-note-1219.pdf','84 KB'],rx:[['🎉',3,0],['👀',1,0]]},
+    {nw:1},
+    {a:'JB',t:'09:38',x:'<span class="mn me">@Nora Feld</span> can you take W-1043 after lunch? The long cage arrived.',first:1},
+    {a:'JB',t:'09:39',del:1},
+    {a:'PI',t:'09:41',x:'The truing stand is free again. <span class="mn">@Jonas Brecht</span> your wheel is next.',first:1},
+    {a:'NF',t:'09:42',x:'Yes, I\'ll take it at 13:00.',first:1,own:1,st:'read'},
+    {ty:'Ingrid Sorokin is typing…'}
+  ];
+  var FOCUS=[
+    {a:'JB',t:'09:38',x:'<span class="mn me">@Nora Feld</span> can you take W-1043 after lunch? The long cage arrived.',first:1},
+    {a:'JB',t:'09:39',x:'The old one is in the parts bin if Tomás wants it back.',hov:1,tb:'other'},
+    {a:'PI',t:'09:41',x:'The truing stand is free again.',first:1},
+    {a:'NF',t:'09:42',x:'Yes, I\'ll take it at 13:00.',first:1,own:1,st:'read',foc:1,tb:'own'}
+  ];
+  var STATES=[
+    {a:'NF',t:'10:02',x:'Sending: the clock until it is accepted.',first:1,own:1,st:'sending',pend:1},
+    {a:'NF',t:'10:02',x:'Sent: one tick.',own:1,st:'sent'},
+    {a:'NF',t:'10:03',x:'Delivered: two ticks.',own:1,st:'delivered'},
+    {a:'NF',t:'10:03',x:'Read: two ticks in the primary ink.',own:1,st:'read'},
+    {a:'NF',t:'10:04',x:'The photos of the chain ring, as promised.',own:1,st:'failed'}
+  ];
+  var TAIL=[{a:'IS',t:'09:50',x:'Delivery note is filed.',first:1},{a:'PI',t:'09:51',x:'Thanks. I\'ll do the hub bearings next.',first:1},{a:'JB',t:'09:52',x:'Lunch at 12:30 today?',first:1},{a:'JB',t:'09:52',x:'Bakery on the corner.'}];
+  var MID=[{d:'Today'},{a:'PI',t:'08:31',x:'Found it. It goes back on the board after lunch.',first:1,ed:1},{a:'IS',t:'08:40',x:'Parts delivery is in: two cassettes, the chain rings and the hub bearing set.',first:1,rx:[['🎉',3,0]]},{a:'NF',t:'08:44',x:'Great, I\'ll start on the tandem.',first:1,own:1}];
+  var HEAD=[{d:'Tuesday 2 December'},{sys:['Ingrid Sorokin','made the room.','08:00']},{a:'IS',t:'08:01',x:'One place for the bench and the front desk.',first:1}];
+  var DIRECT=[{d:'Yesterday'},{a:'ML',t:'17:20',x:'The chain jumped twice on the first climb. Can I bring it back this week?',first:1},{a:'NF',t:'17:31',x:'Of course. Thursday morning? We will look at the chain and the cassette together.',first:1,own:1},{a:'ML',t:'17:40',x:'Thursday works.',first:1},{d:'Today'},{a:'NF',t:'09:20',x:'Bring the bike by 9, the stand is free then.',first:1,own:1,st:'read'}];
+  var DIRECT2=[{d:'Today'},{a:'NF',t:'09:20',x:'Bring the bike by 9, the stand is free then.',first:1,own:1,st:'read'},{nw:1},{a:'ML',t:'09:44',x:'Is Thursday still fine?',first:1},{a:'ML',t:'09:44',x:'I might be 10 minutes late.'}];
+  var STREAMS={room:ROOM,focus:FOCUS,states:STATES,tail:TAIL,mid:MID,head:HEAD,direct:DIRECT,direct2:DIRECT2};
+
+  function stateMark(s){
+    if(s==='sending')return '<span class="ds">'+ic('i-clock')+'Sending</span>';
+    if(s==='sent')return '<span class="ds">'+ic('i-check')+'Sent</span>';
+    if(s==='delivered')return '<span class="ds">'+ic('i-check2')+'Delivered</span>';
+    if(s==='read')return '<span class="ds read">'+ic('i-check2')+'Read</span>';
+    return '';
+  }
+  function toolbar(kind){
+    var b=function(id,l,f){return '<span class="bt io'+(f?' foc':'')+'" aria-label="'+l+'">'+ic(id)+'</span>';};
+    return '<span class="tb" data-new role="toolbar" aria-label="Message actions">'+b('i-smile','React')+b('i-reply','Reply')+(kind==='own'?b('i-edit','Edit'):'')+b('i-more','More')+'</span>';
+  }
+  function msg(m){
+    if(m.d)return '<div class="dv" role="separator" aria-label="'+m.d+'">'+m.d+'</div>';
+    if(m.nw)return '<div class="nw" role="separator" aria-label="New messages">New</div>';
+    if(m.ty)return '<div class="ty"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'+m.ty+'</div>';
+    if(m.sys)return '<div class="sys"><span class="mk"><i></i></span><span><span class="t"><b>'+m.sys[0]+'</b> '+m.sys[1]+'</span><span class="tm">'+m.sys[2]+'</span></span></div>';
+    var p=P[m.a],cls='msg'+(m.first?' first':'')+(m.own?' own':'')+(m.hov?' hov':'')+(m.foc?' foc':'')+(m.pend?' pend':'');
+    var h='<div class="'+cls+'" role="article" tabindex="'+(m.foc?'0':'-1')+'">';
+    h+='<span class="gt">'+(m.first?'<span class="av"><span class="fc">'+p[1]+'</span></span>':'<span class="ct">'+m.t+'</span>')+'</span><div>';
+    if(m.first)h+='<div class="mt"><span class="au">'+p[0]+'</span><time class="tm">'+m.t+'</time>'+(m.ed?'<span class="ed">(edited)</span>':'')+(m.st?stateMark(m.st):'')+'</div>';
+    if(m.q)h+='<div class="qt" role="button" tabindex="-1"><b>'+m.q[0]+'</b><span>'+m.q[1]+'</span></div>';
+    if(m.del)h+='<div class="del">This message was deleted.</div>';
+    else h+='<div class="tx">'+m.x+(!m.first&&m.st&&m.st!=='failed'?' '+stateMark(m.st):'')+'</div>';
+    if(m.st==='failed')h+='<div class="fail" data-new>'+ic('i-alert')+'<span>Not sent.</span><a href="#c3">Try again</a><a href="#c3">Delete</a></div>';
+    if(m.att)h+='<ul class="atts"><li class="att">'+ic('i-file')+'<a href="#c3">'+m.att[0]+'</a><span class="sz">'+m.att[1]+'</span></li></ul>';
+    if(m.rx){h+='<div class="rx" data-new>';m.rx.forEach(function(r){h+='<span class="chip'+(r[2]?' on':'')+'"><span class="em">'+r[0]+'</span><b>'+r[1]+'</b></span>';});h+='<span class="chip" aria-label="Add a reaction">'+ic('i-smile')+ic('i-plus')+'</span></div>';}
+    h+='</div>';
+    if(m.tb)h+=toolbar(m.tb);
+    return h+'</div>';
+  }
+  document.querySelectorAll('[data-stream]').forEach(function(el){
+    var rows=STREAMS[el.dataset.stream].slice(+(el.dataset.from||0));
+    el.setAttribute('role','log');el.setAttribute('aria-live','off');
+    el.innerHTML=rows.map(msg).join('');
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

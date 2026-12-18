@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 13, a recurrence field</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 13 mockups — a new family, `RecurrenceField`: a field for the rule an
+   event repeats by, a subset of the iCalendar repeat rule (RFC 5545 RRULE).
+   Approved by the owner on 2026-12-18, with every recommendation; not built
+   yet.
+
+   Every colour here is a role. No part is new in its look: the trigger is
+   `SelectTrigger` (select/SelectTrigger.vue), the list is `SelectContent` and
+   `SelectItem`, the builder is drawn in `Dialog` (DialogSurface.vue, the bottom
+   sheet below `md`), and inside it `SegmentedChoice`, `Chip` kind="toggle"
+   (chip/chipClasses.ts CHIP_TOGGLE, CHIP_TOGGLE_PRESSED), `RadioGroup`
+   (radio-group/radioClasses.ts), `Input`, `DatePicker` and `Button` (default,
+   outline). The layout of the builder copies the cron field's builder
+   (cron-field/CronField.vue, CRON_BUILDER_ROW). What is NEW is the family:
+   which parts it composes, the summary sentence, the wording, and core's
+   reading and writing of the rule. New compositions carry `data-new`, outlined
+   by the review bar.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Hover and focus are drawn statically. No web font is loaded.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.u{color:var(--destructive);font-weight:700}
+table.ch td.ok{color:var(--success-on-wash);font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+main :is(a,summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.w{grid-template-columns:repeat(auto-fill,minmax(min(470px,100%),1fr))}
+.cols>*{min-width:0}
+.vr{display:grid;gap:8px;justify-items:stretch;min-width:0}
+.vr>.lab{margin:0}
+.cardbg{padding:16px;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ======================= SHIPPED PARTS, RESTATED ============================= */
+/* FormField: Label `text-sm font-medium`, the field under it, gap-1.5 */
+.ff{display:grid;gap:6px;min-width:0}
+.ff>.fl{font-size:14px;font-weight:500;line-height:1}
+.ff>.fh{font-size:12px;color:var(--muted-foreground)}
+.ff>.fe{font-size:14px;color:var(--destructive)}
+/* SelectTrigger (default size): border-muted-foreground, dark:bg-input/30, dark:hover:bg-input/50,
+   the recipe's outset ring, the full-strength invalid edge, disabled:opacity-50 */
+.trg{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;max-width:440px;height:32px;padding:0 8px 0 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;color:var(--foreground);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+.trg .tv{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trg .ic{color:var(--muted-foreground)}
+.dark .trg{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.dark .trg.hov{background:color-mix(in oklab,var(--input) 50%,transparent)}
+.trg.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.trg.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .trg.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.trg.dis{opacity:.5;cursor:not-allowed}
+.trg.kept .tv{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+/* SelectContent + SelectItem: the popover panel, ring-foreground/10, p-1; a row rounded-md py-1
+   pl-1.5 pr-8 text-sm; the highlighted row bg-accent text-accent-foreground ring-2 ring-inset ring-ring */
+.lst{width:100%;max-width:440px;margin-top:4px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 24px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.opt{position:relative;display:flex;align-items:center;min-height:28px;padding:4px 32px 4px 6px;border-radius:calc(var(--radius) - 2px);font-size:14px}
+.opt.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.opt .ck{position:absolute;right:8px;top:50%;margin-top:-8px}
+.sep{height:1px;margin:4px -4px;background:var(--border)}
+/* Dialog (DialogSurface, size md): bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl */
+.dlg{width:448px;max-width:100%;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 18px 40px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.dlg>h3{margin:0;padding:18px 20px 0;font-family:var(--font-heading);font-size:16px;font-weight:600}
+.dlg>.bd{display:grid;gap:16px;padding:16px 20px}
+.dlg>.ft{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 18px}
+/* the bottom sheet below md: full width, a handle, rounded top */
+.ph{width:375px;max-width:100%;padding:0;border-radius:28px;overflow:hidden;background:color-mix(in oklab,var(--foreground) 35%,var(--background));box-shadow:0 0 0 1px var(--border),0 0 0 7px color-mix(in oklab,var(--foreground) 85%,transparent)}
+.ph .behind{height:96px}
+.sheet{border-radius:16px 16px 0 0;background:var(--popover);color:var(--popover-foreground)}
+.sheet .hd{display:grid;place-items:center;padding:8px 0 2px}
+.sheet .hd i{display:block;width:40px;height:4px;border-radius:99px;background:var(--border)}
+.sheet>h3{margin:0;padding:8px 16px 0;font-family:var(--font-heading);font-size:17px;font-weight:600}
+.sheet>.bd{display:grid;gap:16px;padding:14px 16px}
+.sheet>.ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 20px}
+/* CRON_BUILDER_ROW: a word, then its controls */
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.row>.w{font-size:14px;font-weight:500;min-width:3.2em}
+/* SegmentedChoice: the group border-muted-foreground p-0.5 rounded-lg; an option rounded-md px-2.5
+   py-1 text-[11.5px] font-semibold; chosen border-primary bg-accent-tint text-primary-on-wash;
+   resting text-muted-foreground hover:text-foreground; the recipe's outset ring */
+.sc{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:var(--radius)}
+.sc>span{padding:4px 10px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);font-size:11.5px;font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+.sc>span.on{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+.sc>span.hov{color:var(--foreground)}
+.sc>span.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.sc>span.dis{opacity:.5}
+.sc.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+/* Chip kind="toggle": CHIP_BASE + CHIP_TOGGLE (border-border, hover:bg-accent) / CHIP_TOGGLE_PRESSED */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chp{display:inline-flex;align-items:center;padding:3px 10px;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--foreground);font-size:12px;line-height:18px;white-space:nowrap}
+.chp.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chp.hov{background:var(--accent)}
+.chp.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.chp.dis{opacity:.5}
+/* Input (number) and the DatePicker's box: the field recipe */
+.inp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;color:var(--foreground);font-size:14px;font-variant-numeric:tabular-nums}
+.dark .inp{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.inp.n{width:80px}
+.inp.d{width:200px;justify-content:space-between;padding-right:4px}
+.inp.d .ib{display:grid;place-items:center;width:26px;height:26px;color:var(--muted-foreground)}
+.inp.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.inp.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .inp.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.inp.dis{opacity:.5}
+/* RadioGroup, vertical: RADIO_OPTION, RADIO_INDICATOR, RADIO_DOT, RADIO_LABEL */
+.rg{display:grid;gap:10px}
+.rd{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;column-gap:10px;font-size:13.5px}
+.rd>i{display:grid;place-items:center;width:20px;height:20px;box-sizing:border-box;border:1px solid var(--muted-foreground);border-radius:50%}
+.rd.on>i{border-color:var(--primary);background:var(--primary)}
+.rd.on>i::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary-foreground)}
+.rd.foc>i{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.rd>b{font-weight:500;line-height:20px;color:var(--foreground)}
+/* Button default and outline (size default, h-8) */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--radius);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.btn.p{background:var(--primary);color:var(--primary-foreground)}
+.btn.o{border-color:var(--border);background:var(--background);color:var(--foreground)}
+.dark .btn.o{border-color:var(--input);background:color-mix(in oklab,var(--input) 30%,transparent)}
+.btn.dis{opacity:.5;cursor:not-allowed}
+
+/* ======================= NEW COMPOSITIONS ==================================== */
+/* RECURRENCE_SUMMARY: the copy field's read-only ground, `rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm` */
+.sum{padding:6px 10px;border-radius:var(--radius);background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--foreground);font-size:14px;line-height:1.45}
+/* RECURRENCE_NOTE: the cron field's note, `text-muted-foreground text-xs`, with a glyph when it warns */
+.nt{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--muted-foreground);max-width:60ch}
+.nt .ic{width:14px;height:14px;margin-top:1px}
+.nt .ic.wg{color:var(--warning)}
+.nt .ic.lk2{color:var(--muted-foreground)}
+/* RECURRENCE_ERROR: FormField's error, `text-destructive text-sm` */
+.er{font-size:14px;color:var(--destructive)}
+
+/* ---- the touch control size (control-size.css) ---------------------------- */
+.touch .trg,.touch .inp{height:48px;border-radius:12px;font-size:18px}
+.touch .trg{padding-left:16px}
+.touch .inp.n{width:96px;padding:0 16px}
+.touch .inp.d{width:100%}
+.touch .inp.d .ib{width:48px;height:48px}
+.touch .chp{min-height:48px;padding:0 16px;font-size:15px}
+.touch .chips{gap:8px}
+.touch .sc>span{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;font-size:14px}
+.touch .rd{font-size:16px}
+.touch .btn{height:48px;font-size:16px;border-radius:12px}
+.touch .row>.w{font-size:16px}
+.touch .ff>.fl{font-size:16px}
+.touch .sum{font-size:16px;padding:10px 14px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chk" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 13 — a recurrence field</h1>
+<p class="lede"><b>APPROVED BY THE OWNER ON 2026-12-18, with every recommendation as recommended, and not built yet</b>: a select of presets that follow from the start, with "Custom…" opening the builder in a dialog (a sheet below <code>md</code>); the rule read, written and described in core (<code>recurrence.ts</code>), with no library; the rule's text as the model; a plain <code>DatePicker</code> for the last date; monthly and yearly choices that follow from the start, the weekdays free with a warning; a rule the field cannot edit kept and shown as its text; the parts that came from the start following a moved start; and count keys that read right for every number. The decisions below state each outcome. A new family, <code>RecurrenceField</code>, in the date-and-time group of both packages: the field an event form uses for the rule the event repeats by. It edits a subset of the iCalendar repeat rule (RFC 5545, the <code>RRULE</code> property): no repeat, or every <i>n</i> days, weeks, months or years; on chosen weekdays for a weekly rule; on a day of the month, on the <i>n</i>th or the last given weekday, or on the last working day for a monthly rule; and ending never, after a number of times, or on a last date. It writes a plain-language sentence for the rule, built from the label contract in every catalogue. A rule the field cannot edit is shown as it is and kept, never rewritten.</p>
+<p class="lede">The cron field (<code>CronField</code>) is the nearest precedent and is not the answer: a cron expression is a schedule for a machine, typed as text, and nobody types a repeat rule for a calendar. So the text box goes, and what stays is the cron field's shape: a field that shows the value, a builder in a dialog that sets it from presets and their own inputs, a sentence that says what it means, and the parsing, writing and describing in core with no library.</p>
+<p class="lede"><b>It is a door, whatever the decisions below say.</b> The builder's last date is a <code>DatePicker</code>, which ships only behind <code>@noix-dev/brix-vue/date-picker</code> with the date library as an optional peer (invariant 9, ADR 0014). A module that imports it cannot sit in the barrel, so the family ships as <code>@noix-dev/brix-vue/recurrence-field</code> and <code>@noix-dev/brix-react/recurrence-field</code>, declaring no peer of its own, as <code>calendar-view</code> and <code>month-navigator</code> do; the React family reaches the three date libraries only through <code>../date-picker</code>. Core's functions are in core's barrel and need nothing.</p>
+<p class="lede">Every drawing is the bicycle workshop's: the event starts on <b>Monday 18 January 2027</b> (the third Monday of the month, and not in its last week), except where a drawing names another start. Each section draws the shipped parts from their class strings and outlines the new compositions; each pane is drawn once in light and once in dark, and the review bar switches the theme.</p>
+<p class="toc"><a class="lk" href="#c1">C1 The field</a><a class="lk" href="#c2">C2 The builder</a><a class="lk" href="#c3">C3 Builder states</a><a class="lk" href="#c4">C4 On a phone</a><a class="lk" href="#c5">C5 The alternative: inline</a><a class="lk" href="#c6">C6 The sentence</a><a class="lk" href="#c7">C7 Core and the rule</a><a class="lk" href="#c8">C8 Keyboard and screen reader</a><a class="lk" href="#c9">C9 Contrast</a><a class="lk" href="#c10">C10 API</a><a class="lk" href="#decisions">Decisions</a><a class="lk" href="#not">Not part of this</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= C1. THE FIELD ======================= -->
+<section class="sec" id="c1">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C1</p>
+    <h2>C1 — The field in a form, every state it can be in <span class="prop">approved</span></h2>
+    <p>The approved layout (decision 1 A): the field composes the select's parts (<code>Select</code>, <code>SelectTrigger</code>, <code>SelectContent</code>, <code>SelectItem</code>, <code>SelectSeparator</code>); its options are the presets that follow from the start date, the current rule when it is none of them, and "Custom…", which opens the builder (C2). The trigger shows the rule's sentence. Drawn on the page and on a card.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">Rest, no repeat <span>(the value is '')</span></p><div data-f='{"v":"Does not repeat"}'></div></div>
+      <div class="vr"><p class="colh">Rest, a custom rule</p><div data-f='{"v":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div><p class="lab">A long sentence is cut with an ellipsis in the trigger; its whole text is the trigger's name and is in the list (below) and in the builder.</p></div>
+      <div class="vr"><p class="colh">Hover <span>(dark only: <code>dark:hover:bg-input/50</code>)</span></p><div data-f='{"v":"Every week on Monday","s":"hov"}'></div></div>
+      <div class="vr"><p class="colh">Focus-visible</p><div data-f='{"v":"Every week on Monday","s":"foc"}'></div></div>
+      <div class="vr"><p class="colh">Disabled</p><div data-f='{"v":"Every month on the third Monday","s":"dis"}'></div></div>
+      <div class="vr"><p class="colh">Invalid <span>(the caller's <code>aria-invalid</code>, from its form)</span></p><div data-f='{"v":"Every day","s":"inv","err":"A repeating job needs an end. Choose one."}'></div><p class="lab">The field itself never refuses a value it shows: a rule it cannot edit is kept (right). Invalid here is the form's verdict, drawn with the shipped full-strength edge and <code>FormField</code>'s error.</p></div>
+      <div class="vr"><p class="colh">A rule it cannot edit, kept <span>(decision 6 A)</span></p><div data-f='{"v":"FREQ=MONTHLY;BYMONTHDAY=1,15","s":"kept","note":"kept"}'></div><p class="lab">The rule's text as written, in the monospace face, and a note joined to the trigger's description. The presets still replace it, by an explicit choice; the builder opens on the start date's defaults and writes nothing until Apply.</p></div>
+      <div class="vr"><p class="colh">On a card</p><div class="cardbg"><div data-f='{"v":"Every month on the last weekday","label":"Repeats"}'></div><p class="lab" style="margin-top:8px">Start: Friday 29 January 2027, the last working day of its month.</p></div></div>
+    </div>
+    <div class="cols" style="margin-top:22px">
+      <div class="vr"><p class="colh">Open: the presets for a start on Monday 18 January 2027</p><div data-f='{"v":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027","s":"foc","open":1,"hl":2,"cur":"custom"}'></div><p class="lab">The presets are core's <code>recurrencePresets(start)</code>: none, every day, every week on the start's weekday, every month on its position (or on the last such weekday when the start is in the month's last seven days), every year on its date. A current rule that is none of them is listed under them, checked. The highlighted row is the listbox recipe's inset ring on <code>--accent</code>.</p></div>
+      <div class="vr touch" data-new><p class="colh">Touch control size <span>(<code>data-brix-control-size="touch"</code>)</span></p><div data-f='{"v":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div><div data-f='{"v":"FREQ=MONTHLY;BYMONTHDAY=1,15","s":"kept","note":"kept"}'></div><p class="lab">The trigger takes <code>control-size.css</code>'s select-trigger rule (48px, 18px type, 12px radius); nothing new is needed for the field itself.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C2. THE BUILDER ======================= -->
+<section class="sec" id="c2">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C2</p>
+    <h2>C2 — The builder, one dialog for every frequency <span class="prop">approved</span></h2>
+    <p>"Custom…" opens a <code>Dialog</code> (size <code>md</code>), the cron field's builder in shape: a <code>SegmentedChoice</code> for the frequency, then only the frequency's own inputs, then how it ends, then the sentence on the copy field's read-only ground. Apply writes the rule and closes; Cancel drops the draft; Apply is disabled while the draft is refused.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols w">
+      <div class="vr"><p class="colh">Weekly, every 2 weeks, Monday and Wednesday, until a date</p><div data-b='{"f":"weekly","i":"2","days":[0,2],"end":"on","until":"30/06/2027","sum":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div><p class="lab">The start's weekday is pressed when the builder opens on a new rule (decision 5). The chips show the short names and are named by the long ones.</p></div>
+      <div class="vr"><p class="colh">Monthly, on the third Monday, 6 times</p><div data-b='{"f":"monthly","i":"1","m":[["On day 18",0],["On the third Monday",1]],"end":"after","count":"6","sum":"Every month on the third Monday, 6×"}'></div><p class="lab">The two monthly choices follow from the start date (decision 5 A): its day, and its position and weekday. Nothing else is offered, so the start is always the rule's first time.</p></div>
+      <div class="vr"><p class="colh">Monthly, start Friday 29 January 2027: three choices</p><div data-b='{"f":"monthly","i":"1","m":[["On day 29",0],["On the last Friday",0],["On the last weekday",1]],"end":"never","sum":"Every month on the last weekday","start":"Friday 29 January 2027"}'></div><p class="lab">The 29th is the fifth Friday, a position the field does not offer, so "the last Friday" takes its place; it is also the month's last working day, so "the last weekday" is offered too. Choosing day 29 adds the note "Months without day 29 are skipped." (February 2027 has 28 days.)</p></div>
+      <div class="vr"><p class="colh">Yearly, never ends</p><div data-b='{"f":"yearly","i":"1","yearly":1,"end":"never","sum":"Every year on 18 January"}'></div><p class="lab">A yearly rule repeats on the start's day and month; the note says so, and there is nothing to choose.</p></div>
+      <div class="vr"><p class="colh">Daily, every 3 days</p><div data-b='{"f":"daily","i":"3","end":"never","sum":"Daily (every 3)"}'></div><p class="lab">The interval's label names its unit ("Interval in days"), so the number stands alone and no word has to agree with it; the sentence's count keys are worded the same way (C6).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C3. BUILDER STATES ======================= -->
+<section class="sec" id="c3">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C3</p>
+    <h2>C3 — The builder's refusals, its warning, and its controls' states <span class="prop">approved</span></h2>
+    <p>Three refusals, each the shipped invalid edge on the control and an error line under it, and Apply disabled. One warning that refuses nothing. Then every control in every state it has, on the dialog's panel.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols w">
+      <div class="vr"><p class="colh">No day chosen</p><div data-b='{"f":"weekly","i":"1","days":[],"end":"never","nodayerr":1,"dis":1}'></div><p class="lab">The cron field's refusal and wording ("Choose at least one day."), under a key of the family's own. The chip row is a group of toggles, so the invalid edge has nothing to sit on and the error carries it, joined to the group's description.</p></div>
+      <div class="vr"><p class="colh">An interval out of range</p><div data-b='{"f":"weekly","i":"0","iinv":1,"days":[0],"end":"never","dis":1}'></div><p class="lab">1 to 99, whole numbers. An emptied field is refused the same way. The sentence is not drawn while the draft is refused, as the cron builder drops its description.</p></div>
+      <div class="vr"><p class="colh">A last date before the start</p><div data-b='{"f":"weekly","i":"1","days":[0],"end":"on","until":"04/01/2027","uinv":1,"dis":1}'></div><p class="lab">The date field's <code>min</code> is the start, so the calendar greys earlier days out; a typed earlier date is still refused here, with the start named.</p></div>
+      <div class="vr"><p class="colh">The start is not on the pattern: a warning</p><div data-b='{"f":"weekly","i":"1","days":[1,3],"end":"after","count":"10","warn":1,"sum":"Every week on Tuesday and Thursday, 10×"}'></div><p class="lab">Monday was un-pressed. RFC 5545 counts the start as the first time even off the pattern, and calls the result undefined, so the field says so and still applies (decision 5). <code>--warning</code> glyph, muted words.</p></div>
+    </div>
+    <p class="colh" style="margin-top:22px">Each control in each state, on the panel</p>
+    <div class="dlg" style="width:auto;max-width:960px"><div class="bd" data-states></div></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C4. PHONE ======================= -->
+<section class="sec" id="c4">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C4</p>
+    <h2>C4 — On a phone: the bottom sheet <span class="prop">approved</span></h2>
+    <p>Below <code>md</code> the builder is the dialog's bottom sheet (<code>sheet</code>), as the cron builder's is; the presets list is the select's own. At 375px every row wraps inside 343px. Left: default size. Right: the touch control size, where the chips, the segments, the fields and the buttons take <code>control-size.css</code>'s sizes.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh">375px, default size</p><div class="ph"><div class="behind"></div><div data-s='{"f":"weekly","i":"2","days":[0,2],"end":"on","until":"30/06/2027","sum":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div></div></div>
+      <div class="vr"><p class="colh">375px, touch control size</p><div class="ph touch"><div class="behind" style="height:24px"></div><div data-s='{"f":"weekly","i":"2","days":[0,2],"end":"on","until":"30/06/2027","sum":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div></div><p class="lab">Seven 48px chips wrap to two rows (about 62px each at 15px type). A segment is 44px, as <code>control-size.css</code> names it. The sheet scrolls inside its 85dvh cap; the footer stays at the foot of the content, as the dialog's sheet draws it.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C5. INLINE ======================= -->
+<section class="sec" id="c5">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C5</p>
+    <h2>C5 — The alternatives to decision 1, drawn for comparison <span class="prop">not chosen</span></h2>
+    <p>B is the cron field's shape: the sentence in a read-only box with a builder button at its end, no presets. C draws the builder's controls in the form itself, always open, the sentence under them. Both draw the same controls as C2 on a card.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols w">
+      <div class="vr"><p class="colh">B · the cron field's shape</p><div class="cardbg"><div class="ff"><span class="fl">Repeats</span><div class="inp" style="width:100%;max-width:440px;justify-content:space-between;padding-right:0;background:color-mix(in oklab,var(--muted) 40%,transparent)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Weekly (every 2) on Monday and Wednesday, until 30 June 2027</span><span style="display:grid;place-items:center;width:32px;height:30px;color:var(--muted-foreground)"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span></div></div></div><p class="lab">One more press for the common cases (every week, every month), and the read-only box looks like a field that takes typing. It costs least to build: the cron field's parts.</p></div>
+      <div class="vr"><p class="colh">C · inline, always open</p><div class="cardbg" data-inline='{"f":"weekly","i":"2","days":[0,2],"end":"on","until":"30/06/2027","sum":"Weekly (every 2) on Monday and Wednesday, until 30 June 2027"}'></div><p class="lab">About 300px of form for a value most events leave at "does not repeat"; and with no Apply, every control writes the model as it changes, so a half-made rule (no day chosen) is a value the form holds. A page that wants it open can put the builder's content in a <code>Disclosure</code> later (not part of this).</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= C6. THE SENTENCE ======================= -->
+<section class="sec" id="c6">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C6</p>
+    <h2>C6 — How the sentence is built, in English, German and Polish <span class="prop">approved</span></h2>
+    <p>Core's <code>describeRecurrence(rule, { start, locale, labels })</code> builds it the way <code>describeCron</code> does: templates from the label contract with named placeholders (<code>formatLabel</code>), weekday names and dates from <code>Intl.DateTimeFormat</code> in the field's language, lists joined by <code>Intl.ListFormat</code> (conjunction). The contract has no plural forms (ADR 0035), so every template is worded where no word has to agree with a number, a weekday or a position.</p>
+  </header>
+  <ul class="kb">
+    <li><b>Three steps.</b> (1) The frequency and interval: <code>{rule}</code>. (2) What it falls on, wrapping it: <code>{rule} on {weekdays}</code>. (3) How it ends, wrapping that. Each step's template holds the previous step whole, so word order is the catalogue's, never the code's.</li>
+    <li><b>Every count key reads for every number</b>, which ADR 0035 asks of a label that holds a count: it must read right for 0, 1, 2, 5 and 22 in every catalogue without a word changing. Interval 1 and a single time still get their own keys (the ADR's "separate label for exactly one": <code>recurrenceWeekly</code>, "Every week"; <code>recurrenceTimesOne</code>, "once"), because they read better; but the count keys beside them (<code>recurrenceEveryWeeks</code>, <code>recurrenceTimes</code>) are neutral on their own, so a consumer's catalogue or a caller who reaches them with 1 is never wrong. The ADR's test is the value's, not the caller's.</li>
+    <li><b>How each language gets there.</b> English puts the number in parentheses after the frequency word (<code>Weekly (every {count})</code>) and writes times as <code>{count}×</code>. German uses an ordinal written as a numeral with a full stop, which agrees with nothing (<code>Jede {count}. Woche</code>, "jede 2. Woche"), and <code>{count}-mal</code>, which is right for every number. Polish nouns after a number take three forms (2 tygodnie, 5 tygodni, 22 tygodnie), so Polish uses an abbreviation beside the number (<code>Co {count} tyg.</code>, <code>Co {count} mies.</code>), the numeral ordinal (<code>Co {count}. dzień</code>, <code>Co {count}. rok</code>, because "dni" is wrong at 1 and "lat" and "lata" have no common abbreviation), and a colon for times (<code>liczba powtórzeń: {count}</code>). The natural plurals ("Every 2 weeks", "Alle 2 Wochen") are decision 8 B and need the ADR amended.</li>
+    <li><b>Polish weekdays have gender</b> (środa, sobota and niedziela are feminine) and after "w" take the accusative ("w środę"), while <code>Intl</code> gives the nominative. So Polish never puts a weekday after a preposition or beside an adjective: the weekdays follow a colon (<code>dni: poniedziałek i środa</code>), and a position is a numeral with a full stop or an abbreviation (<code>3. poniedziałek</code>, <code>ost. piątek</code>), which agree with nothing. German needs none of this: every weekday is masculine, and "am dritten Dienstag" is right for all seven.</li>
+    <li><b>Dates</b> come from <code>Intl</code> in full: English "30 June 2027" (en-GB; en-US writes "June 30, 2027"), German "30. Juni 2027", Polish "30 czerwca 2027", already in the genitive that "do" asks for.</li>
+    <li><b>The Polish wording is a draft</b> written for this page and read by no native speaker, as the whole Polish catalogue is (ADR 0035's amendment). An application overrides any of it.</li>
+  </ul>
+  <h3 class="dh">The keys (family <code>recurrence-field</code>, <code>RECURRENCE_FIELD_LABELS</code>)</h3>
+  <table class="ch">
+    <thead><tr><th>Key</th><th>English</th><th>German</th><th>Polish (draft)</th></tr></thead>
+    <tbody>
+      <tr><td><code>recurrenceNone</code></td><td>Does not repeat</td><td>Wiederholt sich nicht</td><td>Bez powtarzania</td></tr>
+      <tr><td><code>recurrenceDaily</code> · <code>recurrenceEveryDays</code></td><td>Every day · Daily (every {count})</td><td>Täglich · Jeden {count}. Tag</td><td>Codziennie · Co {count}. dzień</td></tr>
+      <tr><td><code>recurrenceWeekly</code> · <code>recurrenceEveryWeeks</code></td><td>Every week · Weekly (every {count})</td><td>Jede Woche · Jede {count}. Woche</td><td>Co tydzień · Co {count} tyg.</td></tr>
+      <tr><td><code>recurrenceMonthly</code> · <code>recurrenceEveryMonths</code></td><td>Every month · Monthly (every {count})</td><td>Jeden Monat · Jeden {count}. Monat</td><td>Co miesiąc · Co {count} mies.</td></tr>
+      <tr><td><code>recurrenceYearly</code> · <code>recurrenceEveryYears</code></td><td>Every year · Yearly (every {count})</td><td>Jedes Jahr · Jedes {count}. Jahr</td><td>Co roku · Co {count}. rok</td></tr>
+      <tr><td><code>recurrenceOnWeekdays</code></td><td>{rule} on {weekdays}</td><td>{rule} am {weekdays}</td><td>{rule}, dni: {weekdays}</td></tr>
+      <tr><td><code>recurrenceOnMonthDay</code></td><td>{rule} on day {day}</td><td>{rule} am {day}.</td><td>{rule}, dzień miesiąca: {day}</td></tr>
+      <tr><td><code>recurrenceOnPosition</code></td><td>{rule} on the {position} {weekday}</td><td>{rule} am {position} {weekday}</td><td>{rule}, dzień: {position} {weekday} miesiąca</td></tr>
+      <tr><td><code>recurrencePositionFirst</code> … <code>Fourth</code>, <code>recurrencePositionLast</code></td><td>first, second, third, fourth, last</td><td>ersten, zweiten, dritten, vierten, letzten</td><td>1., 2., 3., 4., ost.</td></tr>
+      <tr><td><code>recurrenceWorkday</code> (a weekday's place)</td><td>weekday</td><td>Werktag</td><td>dzień roboczy</td></tr>
+      <tr><td><code>recurrenceOnDate</code></td><td>{rule} on {date}</td><td>{rule} am {date}</td><td>{rule}, {date}</td></tr>
+      <tr><td><code>recurrenceTimesOne</code> · <code>recurrenceTimes</code></td><td>{rule}, once · {rule}, {count}×</td><td>{rule}, einmal · {rule}, {count}-mal</td><td>{rule}, jeden raz · {rule}, liczba powtórzeń: {count}</td></tr>
+      <tr><td><code>recurrenceUntil</code></td><td>{rule}, until {date}</td><td>{rule}, bis {date}</td><td>{rule}, do {date}</td></tr>
+      <tr><td><code>recurrenceKept</code></td><td>This rule cannot be changed here. It is kept as it is.</td><td>Diese Regel lässt sich hier nicht ändern. Sie bleibt, wie sie ist.</td><td>Tej reguły nie można tu zmienić. Pozostaje bez zmian.</td></tr>
+      <tr><td colspan="4" style="color:var(--muted-foreground)">The builder's words: <code>recurrenceCustom</code> (Custom… · Benutzerdefiniert … · Niestandardowa…), <code>recurrenceBuilderTitle</code> (Repeat · Wiederholung · Powtarzanie), <code>recurrenceFrequency</code> (the segment group's name: Repeats · Wiederholt sich · Powtarza się), <code>recurrenceFrequencyDaily</code> … <code>Yearly</code> (Daily, Weekly, Monthly, Yearly · Täglich, Wöchentlich, Monatlich, Jährlich · Codziennie, Co tydzień, Co miesiąc, Co roku), <code>recurrenceIntervalDays</code> … <code>Years</code> (Interval in days · Abstand in Tagen · Odstęp w dniach, and the same for weeks, months, years), <code>recurrenceOn</code> (On · Am · W dni), <code>recurrenceChoiceMonthDay</code> (On day {day} · Am {day}. · Dzień miesiąca: {day}), <code>recurrenceChoicePosition</code> (On the {position} {weekday} · Am {position} {weekday} · Dzień: {position} {weekday} miesiąca), <code>recurrenceYearlyNote</code> (On {date} every year, from the start date. · …), <code>recurrenceEnds</code> (Ends · Endet · Koniec) with <code>recurrenceEndNever</code>, <code>recurrenceEndAfter</code>, <code>recurrenceEndOn</code> (Never, After, On a date · Nie, Nach, Am Datum · Nigdy, Po, W dniu), <code>recurrenceCount</code> (Number of times · Anzahl · Liczba powtórzeń), <code>recurrenceLastDate</code> (Last date · Letztes Datum · Ostatni dzień), <code>recurrenceSummary</code> (Summary · Zusammenfassung · Podsumowanie), the notes <code>recurrenceOffStart</code> ("The start, {date}, is not on this pattern. It still counts as the first time.") and <code>recurrenceSkipsShort</code> ("Months without day {day} are skipped."), and the refusals <code>recurrenceErrorWhole</code> ("Enter a whole number from 1 to {max}.") and <code>recurrenceErrorUntil</code> ("The last date is before the start, {date}."). <code>recurrenceApply</code> (Apply · Übernehmen · Zastosuj) and <code>recurrenceErrorNoDay</code> ("Choose at least one day.") are the family's own, with the cron field's wording: moving the cron keys to <code>labels/common.ts</code> would rename keys a consumer may have overridden. <code>cancel</code> is <code>labels/common.ts</code>'s already.</td></tr>
+    </tbody>
+  </table>
+  <h3 class="dh">Rendered, and checked at 1, 2, 5 and 22</h3>
+  <table class="ch">
+    <thead><tr><th>Rule</th><th>English</th><th>German</th><th>Polish (draft)</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630</td><td>Weekly (every 2) on Monday and Wednesday, until 30 June 2027</td><td>Jede 2. Woche am Montag und Mittwoch, bis 30. Juni 2027</td><td>Co 2 tyg., dni: poniedziałek i środa, do 30 czerwca 2027</td></tr>
+      <tr><td class="mono">FREQ=WEEKLY;BYDAY=MO</td><td>Every week on Monday</td><td>Jede Woche am Montag</td><td>Co tydzień, dni: poniedziałek</td></tr>
+      <tr><td class="mono">FREQ=MONTHLY;BYDAY=3MO;COUNT=6</td><td>Every month on the third Monday, 6×</td><td>Jeden Monat am dritten Montag, 6-mal</td><td>Co miesiąc, dzień: 3. poniedziałek miesiąca, liczba powtórzeń: 6</td></tr>
+      <tr><td class="mono">FREQ=MONTHLY;BYDAY=-1WE</td><td>Every month on the last Wednesday</td><td>Jeden Monat am letzten Mittwoch</td><td>Co miesiąc, dzień: ost. środa miesiąca</td></tr>
+      <tr><td class="mono">FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1</td><td>Every month on the last weekday</td><td>Jeden Monat am letzten Werktag</td><td>Co miesiąc, dzień: ost. dzień roboczy miesiąca</td></tr>
+      <tr><td class="mono">FREQ=MONTHLY;INTERVAL=5;BYMONTHDAY=18</td><td>Monthly (every 5) on day 18</td><td>Jeden 5. Monat am 18.</td><td>Co 5 mies., dzień miesiąca: 18</td></tr>
+      <tr><td class="mono">FREQ=YEARLY;INTERVAL=22;COUNT=1</td><td>Yearly (every 22) on 18 January, once</td><td>Jedes 22. Jahr am 18. Januar, einmal</td><td>Co 22. rok, 18 stycznia, jeden raz</td></tr>
+      <tr><td class="mono">FREQ=DAILY;INTERVAL=22;COUNT=22</td><td>Daily (every 22), 22×</td><td>Jeden 22. Tag, 22-mal</td><td>Co 22. dzień, liczba powtórzeń: 22</td></tr>
+      <tr><td class="mono">FREQ=WEEKLY;INTERVAL=5;BYDAY=SA,SU;COUNT=5</td><td>Weekly (every 5) on Saturday and Sunday, 5×</td><td>Jede 5. Woche am Samstag und Sonntag, 5-mal</td><td>Co 5 tyg., dni: sobota i niedziela, liczba powtórzeń: 5</td></tr>
+      <tr><td class="mono">the count keys at 1 (never sent by the field)</td><td>Daily (every 1), 1×</td><td>Jeden 1. Tag, 1-mal</td><td>Co 1. dzień, liczba powtórzeń: 1</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">A weekly rule's weekdays are listed in the week's order from <code>weekStart</code> (Monday unless the caller says otherwise), never in the order the rule writes them. All seven read as the list of seven; the field adds no "every day" shortcut for them, because that would be a different rule. A rule the field cannot edit gets no sentence (decision 6): a sentence for part of a rule would say something the rule does not.</p>
+</section>
+
+<!-- ======================= C7. CORE ======================= -->
+<section class="sec" id="c7">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C7</p>
+    <h2>C7 — Core reads, writes and describes the rule; no library <span class="prop">approved</span></h2>
+    <p>Decision 2 A: <code>packages/core/src/recurrence.ts</code>, framework-free, in core's barrel, beside <code>cron.ts</code> and built the same way. A library would be an optional peer behind the door, and would buy the reading and writing only: the sentence has to be the label contract's in every catalogue, so it is core's either way.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>What</th><th>Core's answer</th></tr></thead>
+    <tbody>
+      <tr><td>The model</td><td>The rule's text, the value of the <code>RRULE</code> property without its name: <code>FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630</code>; <code>''</code> is no repeat (decision 3 A). A leading <code>RRULE:</code> is read and not written back.</td></tr>
+      <tr><td>The object</td><td><code>RecurrenceRule</code>: <code>{ frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; interval: number; weekdays?: Weekday[]; monthly?: { kind: 'day'; day } | { kind: 'position'; position: 1 | 2 | 3 | 4 | -1; weekday: Weekday | 'workday' }; end: { kind: 'never' } | { kind: 'count'; count } | { kind: 'until'; date } }</code>, the shape the builder edits.</td></tr>
+      <tr><td>Reading</td><td><code>parseRecurrence(text)</code> returns <code>{ kind: 'none' }</code>, <code>{ kind: 'rule', rule }</code> for a rule the builder can edit, or <code>{ kind: 'kept', text }</code> for any other text, which is never rewritten. Parts read: <code>FREQ</code>, <code>INTERVAL</code> (1 to 99), <code>BYDAY</code> (plain in a weekly rule; one weekday with an ordinal 1 to 4 or -1 in a monthly one), <code>BYMONTHDAY</code> (one day, 1 to 31), the working-day set with <code>BYSETPOS=-1</code>, <code>COUNT</code> (1 to 999), <code>UNTIL</code>, and <code>WKST</code>, which is kept and written back. A rule that leaves its day to the start (<code>FREQ=WEEKLY</code> with no <code>BYDAY</code>, <code>FREQ=MONTHLY</code> or <code>FREQ=YEARLY</code> with no day part, as many calendars write them) is read as the start's weekday, day or date, and stays editable.</td></tr>
+      <tr><td>What is kept, not edited</td><td>Sub-daily frequencies; <code>BYHOUR</code>, <code>BYMINUTE</code>, <code>BYSECOND</code>, <code>BYYEARDAY</code>, <code>BYWEEKNO</code>, <code>BYMONTH</code>; several month days or negative ones; other ordinals and other <code>BYSETPOS</code> uses; a monthly or yearly rule whose day is not the start's (decision 5); any <code>X-</code> part; and text that is not a rule at all, including one with both <code>COUNT</code> and <code>UNTIL</code>, which RFC 5545 forbids. All of them are <code>kept</code>, never an error, because the field must not destroy a value it was given.</td></tr>
+      <tr><td>Writing</td><td><code>formatRecurrence(rule, { start })</code>: parts in a fixed order (<code>FREQ</code>, <code>INTERVAL</code> only when over 1, <code>BYDAY</code>, <code>BYMONTHDAY</code>, <code>BYSETPOS</code>, <code>COUNT</code> or <code>UNTIL</code>, <code>WKST</code>), so the same rule is always the same text. <code>WKST</code> is written when <code>weekStart</code> is not Monday and a weekly rule has an interval over 1 and more than one day, because there it changes which weeks are hit.</td></tr>
+      <tr><td><code>UNTIL</code>'s form</td><td>RFC 5545 asks for <code>UNTIL</code> in the start's kind. A <code>start</code> that is a date (<code>'2027-01-18'</code>) writes a date, <code>UNTIL=20270630</code>. A start with a time writes the last moment of the chosen day in <code>timeZone</code>, as UTC: <code>UNTIL=20270630T215959Z</code> for 30 June in Europe/Berlin (summer time, so 23:59:59 there is 21:59:59 UTC). Core owns the conversion (it has <code>zonedTime.ts</code>), so no family converts dates itself.</td></tr>
+      <tr><td>The presets and the start</td><td><code>recurrencePresets(start)</code> (C1); <code>recurrenceStartChoices(start)</code>, the monthly choices of C2; <code>followStart(text, from, to)</code>, the rewrite of decision 7; <code>recurrenceOffStart(rule, start)</code>, the warning of C3.</td></tr>
+      <tr><td>The sentence</td><td><code>describeRecurrence(rule, { start, locale, labels, weekStart })</code>, C6. <code>labels</code> is the family's constant or the merged overrides, as <code>describeCron</code> takes them.</td></tr>
+      <tr><td>Size, by its precedent</td><td><code>cron.ts</code> is 867 lines with its occurrence search; this needs no occurrence search (decision 2's last sentence), so it should land well under that. Not measured: there is no code.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C8. KEYBOARD ======================= -->
+<section class="sec" id="c8">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C8</p>
+    <h2>C8 — Keyboard and screen reader <span class="prop">approved</span></h2>
+    <p>Nothing here is a new pattern: the trigger is the select's, the builder is the dialog's, and each control inside keeps its family's keys (CLAUDE.md, "Keyboard ends").</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Key or role</th><th>What happens or is read</th></tr></thead>
+    <tbody>
+      <tr><td>Trigger</td><td>role and name</td><td>The select's <code>combobox</code>, named by the <code>FormField</code> label and showing the sentence: "Repeats, Weekly (every 2) on Monday and Wednesday, until 30 June 2027". A kept rule's note is joined to its description, so its text is read after the rule.</td></tr>
+      <tr><td>Trigger</td><td>Enter, Space, ArrowDown, ArrowUp</td><td>Open the list on the checked row, as <code>SelectField</code> does.</td></tr>
+      <tr><td>List</td><td>ArrowUp, ArrowDown, Home, End, type-ahead</td><td>The select's: the arrows clamp (a listbox), type-ahead finds a row by its sentence.</td></tr>
+      <tr><td>List</td><td>Enter, Space on a preset</td><td>Writes the preset's rule (<code>update:modelValue</code>), closes, focus on the trigger.</td></tr>
+      <tr><td>List</td><td>Enter, Space on "Custom…"</td><td>Closes the list and opens the builder; the value does not change. "Custom…" is never the checked row.</td></tr>
+      <tr><td>Builder</td><td>role and name</td><td>A <code>dialog</code> named by its title, "Repeat"; focus lands on the checked frequency segment.</td></tr>
+      <tr><td>Frequency</td><td>ArrowLeft, ArrowRight, Home, End</td><td><code>SegmentedChoice</code>: a <code>radiogroup</code> named "Repeats"; the arrows choose and wrap (a radio group). The controls below change with it; focus stays on the segment.</td></tr>
+      <tr><td>Interval, number of times</td><td>typing; ArrowUp, ArrowDown</td><td><code>Input type="number"</code> with <code>min</code> and <code>max</code>, named by its label ("Interval in weeks"); a refusal is joined to its description and the field is <code>aria-invalid</code>.</td></tr>
+      <tr><td>Weekdays</td><td>Tab, Enter, Space</td><td>Seven <code>Chip kind="toggle"</code> in a <code>ChipGroup</code> named "On": each a tab stop, a button with <code>aria-pressed</code>, named by the long weekday ("Monday") while it shows "Mon". The no-day refusal is the group's description.</td></tr>
+      <tr><td>Monthly choice</td><td>arrows</td><td><code>RadioGroup</code>, named "On": one tab stop, the arrows choose and wrap.</td></tr>
+      <tr><td>Ends</td><td>arrows</td><td>A second <code>SegmentedChoice</code>, named "Ends". "After" brings the number field, "On a date" the <code>DatePicker</code> (its own keys and calendar), each named by its label.</td></tr>
+      <tr><td>Sentence</td><td>announcement</td><td>The sentence is in an <code>output</code> (role <code>status</code>, polite), named "Summary". It is said once the edits pause for 700 ms, the cron field's pause, never on every keystroke; a refusal is said the same way instead.</td></tr>
+      <tr><td>Notes</td><td>description</td><td>The off-pattern warning and the short-month note are joined to the description of the control they are about (the chip group, the monthly choice).</td></tr>
+      <tr><td>Footer</td><td>Enter on Apply; Escape</td><td>Apply writes the rule and closes; it is disabled while the draft is refused. Escape and Cancel drop the draft. Focus returns to the trigger, as it returns to the cron field's button.</td></tr>
+      <tr><td>Disabled</td><td>—</td><td>The trigger is disabled (<code>opacity-50</code>, out of the tab order); nothing opens.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= C9. CONTRAST ======================= -->
+<section class="sec" id="c9">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C9</p>
+    <h2>C9 — Contrast, every pairing the design draws</h2>
+    <p>Computed for this page with <code>packages/tokens/src/contrast.ts</code> over each pairing's own ground, reading the theme files as the gate does: the pair path for text (the ink on its share of the ground) and the indicator path for marks, so each figure matches the contract entry it names. House order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark (dark is the worse of the two preludes). Text is held to 4.5:1, an indicator to 3:1. "—" is a pairing not drawn in that mode.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Where</th><th>Figures (house order)</th><th>Worst</th><th>Contract</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on the field ground over the page / a card</td><td>the trigger's sentence; a kept rule's text</td><td>19.79 17.49 17.80 13.62 17.39 13.85 · 19.79 15.24 17.80 12.67 17.39 12.75</td><td>12.67</td><td>existing pairs (101st, 102nd)</td></tr>
+      <tr><td><code>--foreground</code> on <code>--input</code> 50% over the page (dark)</td><td>the trigger under the pointer</td><td>— 16.32 — 12.34 — 12.30</td><td>12.30</td><td>no entry: the shipped select trigger's own hover, unmeasured today; clears</td></tr>
+      <tr><td><code>--muted-foreground</code> on the page / a card</td><td>the kept note, the chevron</td><td>4.73 7.63 5.60 7.80 5.54 8.32 · 4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pairs</td></tr>
+      <tr><td><code>--destructive</code> on the page / a card</td><td>the form's error under the trigger</td><td>4.90 6.89 6.57 6.32 5.69 7.50 · 4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing pairs</td></tr>
+      <tr><td><code>--popover-foreground</code> / <code>--foreground</code> on <code>--popover</code></td><td>list rows, the dialog title, labels, radio labels, a resting chip's name</td><td>19.79 17.17 17.80 14.11 17.39 14.59</td><td>14.11</td><td>existing pairs (70th, 89th)</td></tr>
+      <tr><td><code>--accent-foreground</code> on <code>--accent</code></td><td>the highlighted list row</td><td>16.43 14.49 12.80 11.22 12.75 11.50</td><td>11.22</td><td>existing pair (44th)</td></tr>
+      <tr><td><code>--foreground</code> on <code>--accent</code></td><td>a chip under the pointer</td><td>18.16 14.49 15.58 11.22 15.35 11.50</td><td>11.22</td><td>existing pair (40th)</td></tr>
+      <tr><td><code>--primary-foreground</code> on <code>--primary</code></td><td>a pressed chip, Apply</td><td>9.34 9.63 9.65 6.23 5.79 6.05</td><td>5.79</td><td>existing pair</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--popover</code></td><td>a resting segment, the notes in the builder</td><td>4.73 6.91 5.60 7.20 5.54 7.61</td><td>4.73</td><td>existing pair (43rd)</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--accent-tint</code></td><td>the chosen segment</td><td>8.28 <b>refused</b> 8.21 6.04 5.18 7.08</td><td>5.18 where it can be read</td><td>no entry, by hand: kingfisher dark's <code>--accent-tint</code> is a <code>color-mix()</code> the maths refuses (CLAUDE.md, the second limit). This page draws two more sites of the pairing; the figure there is unknown, not a pass.</td></tr>
+      <tr><td><code>--foreground</code> on the field ground over <code>--popover</code></td><td>the interval, the number of times and the last date, typed in the dialog; Cancel's label in dark (an outline button is the same ground)</td><td>19.79 15.24 17.80 12.67 17.39 12.75</td><td>12.67</td><td><b>new entry</b>: a field inside a dialog is measured over the page and a card only. The shipped themes bind <code>--popover</code> to <code>--card</code>, so the figures equal the card's</td></tr>
+      <tr><td><code>--muted-foreground</code> on the field ground over <code>--popover</code></td><td>the date field's placeholder in the dialog</td><td>4.73 6.14 5.60 6.46 5.54 6.65</td><td>4.73</td><td><b>new entry</b>, the same reason</td></tr>
+      <tr><td><code>--foreground</code> on 40% <code>--muted</code> over <code>--popover</code></td><td>the sentence in the builder</td><td>19.13 16.15 17.20 13.34 16.76 13.82</td><td>13.34</td><td>existing pair (86th, the copy field in a dialog)</td></tr>
+      <tr><td><code>--destructive</code> on <code>--popover</code></td><td>a refusal in the builder</td><td>4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing pair (50th)</td></tr>
+      <tr><td><code>--muted-foreground</code> against the page / a card / <code>--popover</code></td><td>every field's resting edge, the segment group's edge, a radio circle</td><td>4.74 7.66 5.60 7.80 5.54 8.32 · 4.74 6.93 5.60 7.20 5.54 7.61 (card and popover)</td><td>4.74</td><td>existing indicators (40th, 39th, 46th)</td></tr>
+      <tr><td><code>--primary</code> against <code>--popover</code></td><td>a pressed chip's fill, a chosen radio circle</td><td>9.34 12.11 9.65 6.46 5.79 7.51</td><td>5.79</td><td>existing indicator (25th)</td></tr>
+      <tr><td><code>--primary</code> against <code>--accent-tint</code></td><td>the chosen segment's edge</td><td>8.28 <b>refused</b> 8.21 6.04 5.18 7.08</td><td>5.18 where it can be read</td><td>no entry, by hand, as the chosen segment's ink</td></tr>
+      <tr><td><code>--primary-foreground</code> against <code>--primary</code></td><td>a chosen radio's dot</td><td>9.34 9.63 9.65 6.23 5.79 6.05</td><td>5.79</td><td>existing indicator (82nd)</td></tr>
+      <tr><td><code>--ring</code> against the page / a card / <code>--popover</code></td><td>the recipe's outset ring, on the trigger and on every control in the dialog</td><td>9.34 13.38 9.65 7.00 3.28 8.21 · 9.34 12.11 9.65 6.46 3.28 7.51</td><td>3.28 (noix light)</td><td>existing indicators. In the dialog the gap is <code>--background</code> on <code>--popover</code>, CLAUDE.md's known deviation (1.00 in light, 1.08–1.10 in dark)</td></tr>
+      <tr><td><code>--ring</code> against <code>--accent</code></td><td>the highlighted list row's inset ring</td><td>8.56 10.22 8.44 5.14 2.90 5.92</td><td class="u">2.90, under 3 (noix light)</td><td>existing, recorded (49th): the select's shipped highlight, which travels with the owner's navigation-ring decision. Nothing new</td></tr>
+      <tr><td><code>--destructive</code> against the page / <code>--popover</code></td><td>an invalid field's edge</td><td>4.90 6.89 6.57 6.32 5.69 7.50 · 4.90 6.24 6.57 5.83 5.69 6.86</td><td>4.90</td><td>existing indicators</td></tr>
+      <tr><td><code>--warning</code> against <code>--popover</code></td><td>the warning glyph beside the off-pattern note</td><td>5.02 9.61 5.02 8.98 5.02 9.21</td><td>5.02</td><td>existing indicator (66th); the words carry the warning, the glyph is the second cue</td></tr>
+      <tr><td><code>--border</code> against <code>--popover</code></td><td>a resting chip's edge; the sheet's handle</td><td>1.26 1.32 1.28 1.33 1.26 1.43</td><td class="u">1.26, under 3</td><td>existing, recorded (47th, the handle); the chip is a new site. The resting toggle's edge is the shipped look and is recorded wherever it is drawn: the name is the content, and the pressed fill carries the state at 5.79</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Under the floor</b>: the highlighted list row's inset ring in noix light (2.90, the select's shipped highlight, recorded); a resting chip's <code>--border</code> edge and the sheet's handle (1.26 to 1.43, recorded, decoration). <b>Not measurable</b>: the chosen segment in kingfisher dark, as at every <code>SegmentedChoice</code>. <b>New entries</b>: two, <code>--foreground</code> and <code>--muted-foreground</code> on the field ground over <code>--popover</code>, which the cron builder's fields already draw unmeasured. The kept rule's monospace text is the trigger's own ink and needs nothing more.</p>
+</section>
+
+<!-- ======================= C10. API ======================= -->
+<section class="sec" id="c10">
+  <header>
+    <p class="n">Stage 13 · RecurrenceField · C10</p>
+    <h2>C10 — The API, in both packages <span class="prop">approved</span></h2>
+    <p>One component, behind its own door, and the core functions of C7. React takes the same names under the fixed translation.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Vue</th><th>React</th><th>Type, default</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>v-model</code></td><td><code>value</code>, <code>onValueChange</code>, <code>defaultValue</code></td><td><code>string</code>, <code>''</code></td><td>The rule's text (C7); <code>''</code> is no repeat. Written by a preset, by Apply, and by decision 7's rewrite. Never written for a kept rule except when the person replaces it.</td></tr>
+      <tr><td><code>start</code></td><td><code>start</code></td><td><code>string</code>, required</td><td>The event's start, <code>'YYYY-MM-DD'</code> or an ISO date-time. The presets, the monthly choices, the first weekday, the warning and <code>UNTIL</code>'s form follow from it.</td></tr>
+      <tr><td><code>timeZone</code></td><td><code>timeZone</code></td><td><code>string</code>, the environment's</td><td>The zone a start with a time is read in, and <code>UNTIL</code> is written from.</td></tr>
+      <tr><td><code>locale</code>, <code>weekStart</code></td><td><code>locale</code>, <code>weekStart</code></td><td>as <code>DatePicker</code></td><td>The language of names and dates (else the provided language, else the document's), and the first chip and the order of a sentence's weekdays.</td></tr>
+      <tr><td><code>presets</code></td><td><code>presets</code></td><td><code>boolean</code>, <code>true</code></td><td><code>false</code> lists only none, the current rule and "Custom…".</td></tr>
+      <tr><td><code>disabled</code></td><td><code>disabled</code></td><td><code>boolean</code>, <code>false</code></td><td>The trigger fades and opens nothing.</td></tr>
+      <tr><td><code>placeholder</code></td><td><code>placeholder</code></td><td>—</td><td>Not offered: the field always has a value to show ("Does not repeat").</td></tr>
+      <tr><td>event <code>start-change</code>?</td><td>—</td><td>—</td><td>None. Decision 7's rewrite is an <code>update:modelValue</code> like any other, so a form needs nothing more.</td></tr>
+      <tr><td>attributes</td><td>DOM props</td><td><code>FieldPassThrough</code>, less what the trigger writes</td><td><code>class</code> and <code>style</code> on the root; <code>id</code>, <code>aria-*</code> and listeners on the trigger, so <code>v-bind="attrs"</code> from a <code>FormField</code> reaches it, as the cron field routes them to its input.</td></tr>
+    </tbody>
+  </table>
+  <ul class="kb" style="margin-top:12px">
+    <li><b>Slots</b>: none. <code>data-slot</code>s: <code>recurrence-field</code> on the root, <code>recurrence-field-trigger</code>, <code>recurrence-field-kept-note</code>, <code>recurrence-field-builder</code>, <code>-frequency</code>, <code>-interval</code>, <code>-weekdays</code>, <code>-monthly</code>, <code>-ends</code>, <code>-count</code>, <code>-until</code>, <code>-summary</code>, <code>-note</code>, <code>-error</code>. <code>data-kept</code> on the root for a kept rule.</li>
+    <li><b>Class strings</b> (<code>recurrence-field/recurrenceFieldClasses.ts</code>, restated in React): <code>RECURRENCE_SUMMARY</code>, <code>RECURRENCE_NOTE</code>, <code>RECURRENCE_ERROR</code>, <code>RECURRENCE_KEPT</code> (the trigger's value in <code>font-mono text-[12.5px]</code>) and <code>RECURRENCE_ROW</code> (the cron builder's row). Everything else is the composed families' own. No focus ring of its own, so no new inset kind.</li>
+    <li><b>Core</b>: <code>parseRecurrence</code>, <code>formatRecurrence</code>, <code>describeRecurrence</code>, <code>recurrencePresets</code>, <code>recurrenceStartChoices</code>, <code>recurrenceOffStart</code>, <code>followStart</code>, the types <code>RecurrenceRule</code>, <code>RecurrenceReading</code>, <code>Weekday</code>, and the limits <code>RECURRENCE_INTERVAL_MAX</code> (99) and <code>RECURRENCE_COUNT_MAX</code> (999). Exported from core's barrel, documented in <code>docs/api/reference/functions.json</code> by <code>pnpm api</code>.</li>
+    <li><b>Labels</b>: <code>packages/core/src/labels/recurrence-field.ts</code>, C6's keys (with <code>recurrenceApply</code> and <code>recurrenceErrorNoDay</code> of its own, and <code>cancel</code> from <code>labels/common.ts</code>), the three catalogues and their slices (<code>pnpm labels</code>). The cron field's keys are untouched.</li>
+    <li><b>Door</b>: <code>exports</code> gains <code>./recurrence-field</code> in both packages; the family is not in either barrel; the proof's application with the date libraries renders it and its graph check holds that the bare application does not reach it; <code>DOORS_COVERED</code> is the owner's to extend (server rendering: the trigger renders on the server, the dialog only when open).</li>
+    <li><b>Usage example</b>: an event form with a start date and the field, at most 40 lines, the workshop's weekly bench clean.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 13 · approved by the owner, 2026-12-18</p>
+    <h2>Decisions</h2>
+  </header>
+  <ol class="dec">
+    <li><b>The field's shape.</b> <i>Decided:</i> A, a select of presets that follow from the start, plus "Custom…" opening the builder in a dialog (the sheet below <code>md</code>). The common cases are one choice and the form stays one line tall; it costs a list that mixes rules with an action. <code>SelectField</code> cannot carry it (it takes <code>{ value, label }</code> options, draws no separator, and shows its placeholder for <code>''</code>, which is "does not repeat" here), so the family composes the select's parts itself, with its own internal values (<code>none</code>, a preset's id, <code>current</code>, <code>custom</code>); "Custom…" is an item whose choice is not kept and opens the dialog. <i>Not chosen:</i> the search select's action rows, because a searchable list for six rows is more than this needs; B, the cron field's shape (C5), because it is one press more for every rule and the box reads like a field that takes typing; C, the builder drawn inline (C5), because it takes about 300px of form and, without Apply, a half-made rule is a value the form holds.</li>
+    <li><b>Where the rule is read and written.</b> <i>Decided:</i> A, in core, <code>recurrence.ts</code>, as <code>cron.ts</code> is: the subset is small, the rest is kept verbatim (C7), and the sentence must be the label contract's anyway. If an occurrence preview is wanted later, A grows by an occurrence search as <code>cron.ts</code> did, and the question returns then. <i>Not chosen:</i> B, a repeat-rule library as an optional peer behind a door, because it adds a peer to install, a proof application and a bundle witness for parsing a dozen parts, expands occurrences this field does not need, and builds its sentence in English word order as far as this page could tell (not verified), so it would not replace <code>describeRecurrence</code>.</li>
+    <li><b>The model.</b> <i>Decided:</i> A, the rule's text, as the cron field's model is its expression: it is what a calendar stores and sends, it round-trips a kept rule untouched, and core turns it into the object for anyone who wants one. <i>Not chosen:</i> B, the object (<code>RecurrenceRule</code>), because a kept rule would need a second shape in the model; C, either by a prop, because it is two models to test for one field.</li>
+    <li><b>The last date's control.</b> <i>Decided:</i> A, a plain <code>DatePicker</code> (with <code>min</code> = the start) under the "Ends" choice, which carries never, after and on a date. <i>Not chosen:</i> B, <code>UntilDatePicker</code>, which the request names, because its open-end button means "the period runs until today" and, pressed, shows "Today" in the box; relabelled "never" it would still draw "Today", and "after N times" would have no place.</li>
+    <li><b>The start's place in the pattern.</b> <i>Decided:</i> A, the monthly choices are the ones that follow from the start (its day; its position and weekday, or the last such weekday in the month's last seven days; the last working day when it is one), a yearly rule repeats on the start's date, and the weekdays stay free, with the start's pressed at first and a warning when it is not pressed (C3). A monthly or yearly rule never misses its own start, and the one case that can is said. <i>Not chosen:</i> B, free choices everywhere with the same warning, because it means more rules and a common warning; C, the start's weekday chip locked pressed, because it cannot be un-pressed, which surprises, and a disabled pressed chip reads as unavailable.</li>
+    <li><b>A rule the field cannot edit.</b> <i>Decided:</i> A, shown as its text in the monospace face, with "This rule cannot be changed here. It is kept as it is.", no sentence; the presets and "Custom…" can still replace it by an explicit choice. <i>Not chosen:</i> B, also describing the parts core can read but not edit, because it is more sentence code for rules the field still cannot change, and a partial sentence would say something the rule does not; C, fully read-only with no presets, because replacing such a rule would then need a clear button the family does not have.</li>
+    <li><b>When the start moves.</b> <i>Decided:</i> A, the parts that came from the old start follow the new one, and the field writes the rewritten rule (a weekly rule whose only day was the old start's weekday takes the new one; a monthly rule on the old start's day or position takes the new start's; a yearly rule follows by itself); anything the person chose differently, and a kept rule, stay. It writes the model from a prop change, which no other family does: never on the first render, and never when the value changes in the same tick as the start, so only a person moving the start causes it. The cost is that a form sees a change it did not make, and the docblock says so. <i>Not chosen:</i> B, leaving the value and showing the off-pattern warning, because the form would hold a rule its own start contradicts until someone opens the builder.</li>
+    <li><b>The count wording.</b> <i>Decided:</i> A, the only form ADR 0035 allows today: a key for exactly one, which reads naturally ("Every week", "once"), and count keys that read right for every number on their own (C6): "Weekly (every 2)", "Jede 2. Woche", "Co 2 tyg."; "6×", "6-mal", "liczba powtórzeń: 6". German and Polish read naturally; English's parentheses are the stiffest of the three. <i>Not chosen:</i> B, natural plurals ("Every 2 weeks") from 2 up, because a count key that is wrong at 1 is what the ADR's amendment of 2026-12-17 rules out, so it would need that ADR amended first, and Polish would still need A's wording; C, the cron field's unit abbreviations, because they are stiffer than A in English.</li>
+  </ol>
+</section>
+
+<!-- ======================= NOT PART ======================= -->
+<section class="sec" id="not">
+  <header>
+    <p class="n">Stage 13 · scope</p>
+    <h2>What is deliberately not part of this design</h2>
+  </header>
+  <ul class="kb">
+    <li>A preview of the next occurrences (the cron field has one). It needs an occurrence search in core, and then decision 2 again.</li>
+    <li>Exceptions and extra dates (<code>EXDATE</code>, <code>RDATE</code>), several rules on one event, and editing one occurrence of a series.</li>
+    <li>Hourly and smaller frequencies, several months in a yearly rule, several days of the month, and positions other than first to fourth and last: they are kept, not edited.</li>
+    <li>The event's start and its time: the field reads <code>start</code> and never writes it.</li>
+    <li>Time zones beyond <code>UNTIL</code>'s form: the rule repeats in the start's zone, which is the event's concern.</li>
+    <li>A builder drawn inline, or inside a <code>Disclosure</code>, as an option of the same family (decision 1 C).</li>
+    <li>A plural form in the label contract (ADR 0035 keeps it out).</li>
+    <li>Loading and error states: the field reads nothing remote.</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  var WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var WL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var FREQ=[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['yearly','Yearly']];
+  var UNIT={daily:'days',weekly:'weeks',monthly:'months',yearly:'years'};
+  var ENDS=[['never','Never'],['after','After'],['on','On a date']];
+  var uid=0;
+  function ic(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#i-'+id+'"/></svg>'}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+
+  // ---- the field: FormField + SelectTrigger (+ the open list) ----
+  function field(o){
+    var s=o.s||'', cls='trg'+(s==='kept'?' kept':'')+(s&&s!=='kept'?' '+s:'');
+    var h='<div class="ff" data-new><span class="fl">'+(o.label||'Repeats')+'</span>';
+    h+='<button type="button" class="'+cls+'" tabindex="-1" role="combobox" aria-expanded="'+(o.open?'true':'false')+'"'+(s==='dis'?' disabled':'')+(s==='inv'?' aria-invalid="true"':'')+'><span class="tv">'+esc(o.v)+'</span>'+ic('chev')+'</button>';
+    if(o.note==='kept')h+='<p class="nt">'+ic('lock','lk2')+'<span>This rule cannot be changed here. It is kept as it is.</span></p>';
+    if(o.err)h+='<p class="fe">'+o.err+'</p>';
+    if(o.open){
+      var rows=['Does not repeat','Every day','Every week on Monday','Every month on the third Monday','Every year on 18 January'];
+      h+='<div class="lst" role="listbox">';
+      rows.forEach(function(r,i){h+='<div class="opt'+(o.hl===i?' hl':'')+'" role="option">'+r+'</div>'});
+      if(o.cur==='custom')h+='<div class="opt'+(o.hl===5?' hl':'')+'" role="option" aria-selected="true">'+esc(o.v)+'<span class="ck">'+ic('chk')+'</span></div>';
+      h+='<div class="sep" role="separator"></div><div class="opt" role="option">Custom…</div></div>';
+    }
+    return h+'</div>';
+  }
+
+  // ---- the builder's content ----
+  function body(o){
+    var h='';
+    // frequency
+    h+='<div class="sc" role="radiogroup" aria-label="Repeats">'+FREQ.map(function(f){return '<span role="radio" aria-checked="'+(o.f===f[0])+'" class="'+(o.f===f[0]?'on':'')+'">'+f[1]+'</span>'}).join('')+'</div>';
+    // interval
+    h+='<div class="ff"><span class="fl">Interval in '+UNIT[o.f]+'</span><span class="inp n'+(o.iinv?' inv':'')+'">'+o.i+'</span>'+(o.iinv?'<p class="er">Enter a whole number from 1 to 99.</p>':'')+'</div>';
+    // weekly
+    if(o.f==='weekly'){
+      h+='<div class="row" data-new><span class="w">On</span><div class="chips" role="group" aria-label="On">'+WD.map(function(d,i){return '<span class="chp'+(o.days.indexOf(i)>-1?' on':'')+'" role="button" aria-pressed="'+(o.days.indexOf(i)>-1)+'" aria-label="'+WL[i]+'">'+d+'</span>'}).join('')+'</div></div>';
+      if(o.nodayerr)h+='<p class="er">Choose at least one day.</p>';
+      if(o.warn)h+='<p class="nt">'+ic('warn','wg')+'<span>The start, Monday 18 January 2027, is not on this pattern. It still counts as the first time.</span></p>';
+    }
+    if(o.f==='monthly'){
+      h+='<div class="row" data-new style="align-items:flex-start"><span class="w" style="line-height:20px">On</span><div class="rg" role="radiogroup" aria-label="On">'+o.m.map(function(m){return '<span class="rd'+(m[1]?' on':'')+'" role="radio" aria-checked="'+(!!m[1])+'"><i></i><b>'+m[0]+'</b></span>'}).join('')+'</div></div>';
+    }
+    if(o.f==='yearly')h+='<p class="nt" data-new>On 18 January every year, from the start date.</p>';
+    // ends
+    h+='<div class="row" data-new><span class="w">Ends</span><div class="sc" role="radiogroup" aria-label="Ends">'+ENDS.map(function(e){return '<span role="radio" aria-checked="'+(o.end===e[0])+'" class="'+(o.end===e[0]?'on':'')+'">'+e[1]+'</span>'}).join('')+'</div></div>';
+    if(o.end==='after')h+='<div class="ff"><span class="fl">Number of times</span><span class="inp n">'+o.count+'</span></div>';
+    if(o.end==='on')h+='<div class="ff"><span class="fl">Last date</span><span class="inp d'+(o.uinv?' inv':'')+'"><span>'+o.until+'</span><span class="ib">'+ic('cal')+'</span></span>'+(o.uinv?'<p class="er">The last date is before the start, 18 January 2027.</p>':'')+'</div>';
+    if(o.sum)h+='<output class="sum" data-new aria-label="Summary">'+esc(o.sum)+'</output>';
+    return h;
+  }
+  function foot(o){return '<button type="button" class="btn o" tabindex="-1">Cancel</button><button type="button" class="btn p'+(o.dis?' dis':'')+'" tabindex="-1"'+(o.dis?' disabled':'')+'>Apply</button>'}
+  function dialog(o){
+    return '<div class="dlg" role="dialog" aria-label="Repeat"><h3>Repeat'+(o.start?' <span style="font-size:12px;font-weight:500;color:var(--muted-foreground)">· start '+o.start+'</span>':'')+'</h3><div class="bd">'+body(o)+'</div><div class="ft">'+foot(o)+'</div></div>';
+  }
+  function sheet(o){
+    return '<div class="sheet" role="dialog" aria-label="Repeat"><div class="hd"><i></i></div><h3>Repeat</h3><div class="bd">'+body(o)+'</div><div class="ft">'+foot(o)+'</div></div>';
+  }
+
+  document.querySelectorAll('[data-f]').forEach(function(el){el.innerHTML=field(JSON.parse(el.dataset.f))});
+  document.querySelectorAll('[data-b]').forEach(function(el){el.innerHTML=dialog(JSON.parse(el.dataset.b))});
+  document.querySelectorAll('[data-s]').forEach(function(el){el.innerHTML=sheet(JSON.parse(el.dataset.s))});
+  document.querySelectorAll('[data-inline]').forEach(function(el){
+    var o=JSON.parse(el.dataset.inline);
+    el.innerHTML='<div class="ff"><span class="fl">Repeats</span></div><div style="display:grid;gap:14px;margin-top:8px">'+body(o)+'</div>';
+  });
+
+  // C3: each control in each state.
+  var st=document.querySelector('[data-states]');
+  if(st){
+    var g=function(t,inner){return '<div style="display:grid;gap:6px"><span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)">'+t+'</span><div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center">'+inner+'</div></div>'};
+    var L=function(s,x){return '<span style="display:inline-grid;gap:4px;justify-items:start"><span style="font-size:11px;color:var(--muted-foreground)">'+s+'</span>'+x+'</span>'};
+    st.innerHTML=
+      g('Weekday chip',L('rest','<span class="chp">Tue</span>')+L('hover','<span class="chp hov">Tue</span>')+L('focus-visible','<span class="chp foc">Tue</span>')+L('pressed','<span class="chp on">Mon</span>')+L('pressed, focus','<span class="chp on foc">Mon</span>')+L('disabled','<span class="chp dis">Tue</span>'))+
+      g('Segment',L('rest','<span class="sc"><span>Weekly</span></span>')+L('hover','<span class="sc"><span class="hov">Weekly</span></span>')+L('chosen','<span class="sc"><span class="on">Weekly</span></span>')+L('chosen, focus','<span class="sc"><span class="on foc">Weekly</span></span>')+L('rest, focus','<span class="sc"><span class="foc">Weekly</span></span>')+L('disabled','<span class="sc"><span class="dis">Weekly</span></span>'))+
+      g('Monthly choice',L('rest','<span class="rd"><i></i><b>On day 18</b></span>')+L('chosen','<span class="rd on"><i></i><b>On the third Monday</b></span>')+L('chosen, focus','<span class="rd on foc"><i></i><b>On the third Monday</b></span>'))+
+      g('Number and date',L('rest','<span class="inp n">2</span>')+L('focus-visible','<span class="inp n foc">2</span>')+L('invalid','<span class="inp n inv">0</span>')+L('date, placeholder','<span class="inp d"><span style="color:var(--muted-foreground)">dd/mm/yyyy</span><span class="ib">'+ic('cal')+'</span></span>'))+
+      g('Footer',L('Cancel','<button type="button" class="btn o" tabindex="-1">Cancel</button>')+L('Apply','<button type="button" class="btn p" tabindex="-1">Apply</button>')+L('Apply, refused draft','<button type="button" class="btn p dis" tabindex="-1" disabled>Apply</button>'));
+  }
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
