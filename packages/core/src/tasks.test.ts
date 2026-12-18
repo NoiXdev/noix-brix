@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    createTaskClearer,
     TASK_GROUPS,
     groupTasks,
     taskActions,
@@ -159,6 +160,57 @@ describe('taskOutcome', () => {
         expect(taskOutcome(two, [...two, task('c', 'done')])).toBeNull();
         expect(taskOutcome(two, [task('a', 'running')])).toBeNull();
         expect(taskOutcome(two, two)).toBeNull();
+    });
+});
+
+describe('createTaskClearer', () => {
+    afterEach(() => void vi.useRealTimers());
+    const done = (id: string) => ({ id, state: 'done' as const });
+
+    it('clears a done task once after its time, and never a failed or cancelled one', () => {
+        vi.useFakeTimers();
+        const clear = vi.fn();
+        const clearer = createTaskClearer(clear);
+        clearer.sync(
+            [done('a'), { id: 'b', state: 'failed' }, { id: 'c', state: 'cancelled' }],
+            500,
+        );
+        vi.advanceTimersByTime(499);
+        expect(clear).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(clear.mock.calls).toEqual([['a']]);
+        clearer.sync([done('a')], 500);
+        vi.advanceTimersByTime(1000);
+        expect(clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds while held and restarts with at least 1000 ms', () => {
+        vi.useFakeTimers();
+        const clear = vi.fn();
+        const clearer = createTaskClearer(clear);
+        clearer.sync([done('a')], 500);
+        vi.advanceTimersByTime(400);
+        clearer.setHeld(true);
+        vi.advanceTimersByTime(5000);
+        expect(clear).not.toHaveBeenCalled();
+        clearer.setHeld(false);
+        vi.advanceTimersByTime(999);
+        expect(clear).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(clear).toHaveBeenCalledWith('a');
+    });
+
+    it('drops a timer when the task stops being done, without the time, or on dispose', () => {
+        vi.useFakeTimers();
+        const clear = vi.fn();
+        const clearer = createTaskClearer(clear);
+        clearer.sync([done('a'), done('b')], 500);
+        clearer.sync([{ id: 'a', state: 'running' }, done('b')], 500);
+        clearer.sync([done('b')], undefined);
+        clearer.sync([done('c')], 500);
+        clearer.dispose();
+        vi.advanceTimersByTime(5000);
+        expect(clear).not.toHaveBeenCalled();
     });
 });
 

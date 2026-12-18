@@ -4882,6 +4882,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "createTaskClearer",
+            "kind": "function",
+            "signature": "(clear: (id: string) => void) => TaskClearer",
+            "value": null,
+            "description": "The self-clearing of finished tasks (`clearDoneAfter`), shared by `TaskList` and `TaskTray` in both component packages: `clear(id)` is called once per id when its timer runs out, never twice for the same id, even if the caller keeps the task. Never for a failed or cancelled task. It starts timers, so call it on the client only, after mount."
+          },
+          {
             "name": "groupTasks",
             "kind": "function",
             "signature": "<T extends TaskLike>(items: readonly T[]) => { group: TaskGroup; items: T[]; }[]",
@@ -4931,7 +4938,7 @@
             "description": "The tone a task's bar and state word take: the task's own `tone`, else its state's (paused and cancelled neutral, done success, failed danger), else `null`, the primary fill, for queued and running."
           }
         ],
-        "types": ["TaskAction", "TaskGroup", "TaskLike", "TaskState", "TaskTone"]
+        "types": ["TaskAction", "TaskClearer", "TaskGroup", "TaskLike", "TaskState", "TaskTone"]
       },
       {
         "id": "timeline",

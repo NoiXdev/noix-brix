@@ -3,13 +3,15 @@
  * component packages that hang a list of controls on `PopoverPanel`. It is framework-free and
  * lives here so that the Vue and React packages hold one copy, and a fix reaches both.
  *
- * WHY THE ARROWS ARE NOT OPTIONAL. The shell supplies no focus trap, so each of these panels
- * closes on Tab rather than strand focus in a portal at the end of the document — and Tab is
+ * WHY THE ARROWS ARE NOT OPTIONAL. The shell supplies no focus trap, so most of these panels
+ * close on Tab rather than strand focus in a portal at the end of the document — and Tab is
  * fired for Shift+Tab too, so both directions dismiss. That spends the only key a browser
  * gives a user for moving inside the panel. A panel that takes the Tab-close and adds no
  * arrows leaves a keyboard user on whatever the panel's open-auto-focus put focus on, with no
- * key that reaches anything else: the control is then pointer-only (WCAG 2.1.1). The arrows
- * are what pay for the Tab-close, and the two belong together.
+ * key that reaches anything else: the control is then pointer-only (WCAG 2.1.1). For the panels
+ * that close on Tab, the arrows are what pay for the Tab-close, and the two belong together. A
+ * panel that keeps the shell's Tab loop instead (`TaskTray`) offers the arrows as a second route
+ * through the same controls.
  *
  * WHY IT WRAPS. `CLAUDE.md`'s "Keyboard ends" names two shapes — a listbox clamps, a radio
  * group wraps — and says which one a control takes follows from its shape. A checkbox menu in

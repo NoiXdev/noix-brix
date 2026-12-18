@@ -138,3 +138,88 @@ export function taskOutcome(
     if (taskSummary(after).unfinished === 0) return { kind: 'all-done' };
     return { kind: 'done', id: done.id };
 }
+
+/** What `createTaskClearer` returns: the self-clearing timers of a task list or a tray. */
+export interface TaskClearer {
+    /**
+     * Brings the timers in line with `items`: a done task gets a timer of `after` ms, once per id;
+     * a task that is no longer done loses its timer. With `after` undefined no task is cleared.
+     */
+    sync(items: readonly Pick<TaskLike, 'id' | 'state'>[], after: number | undefined): void;
+    /**
+     * Holds every timer while `held` is true (the pointer or the focus is inside); on release each
+     * restarts with what it had left, but at least 1000 ms.
+     */
+    setHeld(held: boolean): void;
+    /** Clears every timer, for an unmount. */
+    dispose(): void;
+}
+
+/**
+ * The self-clearing of finished tasks (`clearDoneAfter`), shared by `TaskList` and `TaskTray` in
+ * both component packages: `clear(id)` is called once per id when its timer runs out, never twice
+ * for the same id, even if the caller keeps the task. Never for a failed or cancelled task. It
+ * starts timers, so call it on the client only, after mount.
+ */
+export function createTaskClearer(clear: (id: string) => void): TaskClearer {
+    type Timer = { handle?: ReturnType<typeof setTimeout>; left: number; at: number };
+    const timers = new Map<string, Timer>();
+    const cleared = new Set<string>();
+    let held = false;
+
+    const arm = (id: string, entry: Timer): void => {
+        entry.at = Date.now();
+        entry.handle = setTimeout(() => {
+            timers.delete(id);
+            if (cleared.has(id)) return;
+            cleared.add(id);
+            clear(id);
+        }, entry.left);
+    };
+
+    return {
+        sync(items, after) {
+            const done = new Set(
+                after === undefined
+                    ? []
+                    : items.filter((item) => item.state === 'done').map((item) => item.id),
+            );
+            for (const [id, entry] of timers) {
+                if (done.has(id)) continue;
+                if (entry.handle !== undefined) clearTimeout(entry.handle);
+                timers.delete(id);
+            }
+            if (after === undefined) return;
+            for (const id of done) {
+                if (timers.has(id) || cleared.has(id)) continue;
+                const entry: Timer = { left: after, at: Date.now() };
+                timers.set(id, entry);
+                if (!held) arm(id, entry);
+            }
+        },
+        setHeld(next) {
+            if (next === held) return;
+            held = next;
+            if (held) {
+                const now = Date.now();
+                for (const entry of timers.values()) {
+                    if (entry.handle === undefined) continue;
+                    clearTimeout(entry.handle);
+                    entry.handle = undefined;
+                    entry.left = Math.max(entry.left - (now - entry.at), 0);
+                }
+                return;
+            }
+            for (const [id, entry] of timers) {
+                if (entry.handle !== undefined) continue;
+                entry.left = Math.max(entry.left, 1000);
+                arm(id, entry);
+            }
+        },
+        dispose() {
+            for (const entry of timers.values())
+                if (entry.handle !== undefined) clearTimeout(entry.handle);
+            timers.clear();
+        },
+    };
+}
