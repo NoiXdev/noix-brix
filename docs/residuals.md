@@ -2381,10 +2381,11 @@ because each is what a Vue caller already gets:
   finishes after it on a dialog that stays open is reported too (`:2164`).
 - A selection with no width or no height is exported at one pixel on that axis rather than
   refused (`:2222`), and a canvas that yields no blob reports nothing (`:2243`).
-- In `ImageUpload`, a file whose type `accept` does not name still opens the dialog, `disabled`
-  arriving while a conversion runs does not stop the dialog opening afterwards, and Remove pressed
-  while the crop dialog is open is reported while the dialog stays open
-  (`ImageUpload.test.tsx:1160`, `:1172` and `:1191`).
+- In `ImageUpload`, `disabled` arriving while a conversion runs does not stop the dialog opening
+  afterwards, and Remove pressed while the crop dialog is open is reported while the dialog stays
+  open (`ImageUpload.test.tsx`, "still opens the dialog when disabled arrives while a conversion
+  runs" and the Remove case after it). A file whose type `accept` does not name no longer opens the
+  dialog: the dropzone refuses it since `FileUpload` checks `accept` (2026-12-18).
 
 **Nothing in either suite proves the real cropper.** Both React suites replace `cropperjs`
 module-wide, because the library drives DOM and canvas work jsdom cannot do

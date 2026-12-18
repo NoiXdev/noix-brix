@@ -1364,6 +1364,16 @@ file's readout and the sized previews it was asked for wait for a mockup.
   that are drawn and none at an edge, so the toolbar is a subset of the one `crop-variants.html`
   shows, with Reset always last. `output="rect"` draws nothing new: Apply keeps its wording and
   never shows the processing state. "Use as is" for a free ratio waits for a mockup (M3).
+- **`FileUpload` refuses a file of a type `accept` does not name** (stage 12, the owner's
+  decision O1, 2026-12-18). `accept` was the picker's hint only, so a dropped file of any type, or
+  one picked under "All files", was handed on. Now every dropped or picked file is checked with
+  core's `matchesAccept` before its size, and one of another type is refused on the existing
+  refusal line, "“{name}” is not a file type this field takes." (`fileUploadWrongType`), with the
+  dropzone `aria-invalid`, once per file and for its type even when it is too large as well. No
+  new look and no opt-in prop. `ImageUpload` draws its dropzone with `FileUpload`, so a PDF its
+  default `accept` does not name is refused there too, where it emitted `error` with
+  `uploadPdfUnsupported` before; that error stays for a PDF an explicit `accept` names without a
+  converter.
 
 ## About the files
 

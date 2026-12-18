@@ -1,5 +1,6 @@
 {
   "uploadTooLarge": "“{name}” is too large ({size}) – the maximum is {max}.",
+  "fileUploadWrongType": "“{name}” is not a file type this field takes.",
   "uploadHint": "JPG, PNG or PDF · max. {max}",
   "uploadDropzone": "Choose a file or drag it here",
   "uploadPreviewPending": "Creating preview…",

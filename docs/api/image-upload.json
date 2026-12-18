@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default with `convertPdf`, images only without it.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused. Images and PDF by default with `convertPdf`, images only without it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -234,7 +234,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default with `convertPdf`, images only without it.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused. Images and PDF by default with `convertPdf`, images only without it.",
             "kind": "prop",
             "source": "brix"
           },

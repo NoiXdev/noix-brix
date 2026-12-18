@@ -239,6 +239,67 @@ describe('FileUpload', () => {
         });
     });
 
+    describe('type check', () => {
+        // Fails if: a file whose type `accept` does not name is handed on because it was dropped
+        // or picked rather than offered: `accept` is the field's rule, not only the picker's hint.
+        it('refuses a dropped file whose type accept does not name', async () => {
+            const wrapper = mount(FileUpload, { props: { accept: 'application/pdf' } });
+            await drop(wrapper, [makeFile('notes.txt', 'text/plain')]);
+
+            expect(wrapper.emitted('select')).toBeUndefined();
+            const lines = wrapper.findAll('[data-testid="file-upload-too-large"]');
+            expect(lines.map((line) => line.text())).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+            expect(lines[0]!.attributes('role')).toBe('alert');
+            expect(wrapper.get('[role="button"]').attributes('aria-invalid')).toBe('true');
+        });
+
+        it('refuses a picked file whose type accept does not name', async () => {
+            const wrapper = mount(FileUpload, { props: { accept: 'application/pdf' } });
+            await pick(wrapper, [makeFile('notes.txt', 'text/plain')]);
+
+            expect(wrapper.emitted('select')).toBeUndefined();
+            const lines = wrapper.findAll('[data-testid="file-upload-too-large"]');
+            expect(lines.map((line) => line.text())).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+            expect(wrapper.get('[role="button"]').attributes('aria-invalid')).toBe('true');
+        });
+
+        it('hands on a dropped file accept names, by extension and by type', async () => {
+            const wrapper = mount(FileUpload, {
+                props: { accept: '.pdf, image/*', multiple: true },
+            });
+            const invoice = makeFile('Invoice 1042.PDF', '');
+            const photo = makeFile('front-wheel.jpg', 'image/jpeg');
+            await drop(wrapper, [invoice, photo]);
+
+            expect(wrapper.emitted('select')).toEqual([[invoice], [photo]]);
+            expect(wrapper.find('[data-testid="file-upload-too-large"]').exists()).toBe(false);
+        });
+
+        it('without accept every file is handed on', async () => {
+            const wrapper = mount(FileUpload, { props: { multiple: true } });
+            const notes = makeFile('notes.txt', 'text/plain');
+            const clip = makeFile('ride.mov', 'video/quicktime');
+            await drop(wrapper, [notes, clip]);
+
+            expect(wrapper.emitted('select')).toEqual([[notes], [clip]]);
+        });
+
+        it('a file over maxBytes and of a wrong type is named once, for its type', async () => {
+            const wrapper = mount(FileUpload, { props: { accept: 'image/*' } });
+            await drop(wrapper, [fileOfSize(230 * MB, 'report.pdf')]);
+
+            expect(wrapper.emitted('select')).toBeUndefined();
+            const lines = wrapper.findAll('[data-testid="file-upload-too-large"]');
+            expect(lines.map((line) => line.text())).toEqual([
+                '“report.pdf” is not a file type this field takes.',
+            ]);
+        });
+    });
+
     describe('colour', () => {
         // The drawn markup is checked for the fixed palette: a role is what a theme can restate.
         it('draws in roles only, never a fixed palette colour', async () => {

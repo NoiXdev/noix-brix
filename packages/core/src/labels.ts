@@ -679,6 +679,8 @@ export interface UiLabels {
     datePresetLastYear: string;
     /** A file over the upload limit; `{name}`, `{size}` and `{max}` are filled in. */
     uploadTooLarge: string;
+    /** A dropped or picked file whose type the field's `accept` does not name; takes `{name}`. */
+    fileUploadWrongType: string;
     /**
      * The helper line under the dropzone headline; `{max}` is filled in with the size limit
      * the component derives from its own `maxBytes`. The accepted types are plain wording:

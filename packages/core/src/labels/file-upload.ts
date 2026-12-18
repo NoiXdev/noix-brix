@@ -7,6 +7,7 @@ import { uploadPreviewPending, uploadTooLarge } from './common';
 const fileUpload = {
     uploadPreviewPending,
     uploadTooLarge,
+    fileUploadWrongType: '“{name}” is not a file type this field takes.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadDropzone: 'Choose a file or drag it here',
     uploadUploading: 'Uploading…',

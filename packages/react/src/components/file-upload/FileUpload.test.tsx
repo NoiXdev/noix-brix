@@ -457,6 +457,73 @@ describe('FileUpload', () => {
         });
     });
 
+    describe('type check', () => {
+        // Fails if: a file whose type `accept` does not name is handed on because it was dropped
+        // or picked rather than offered: `accept` is the field's rule, not only the picker's hint.
+        it('refuses a dropped file whose type accept does not name', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept="application/pdf" onSelect={onSelect} />,
+            );
+            drop(container, [makeFile('notes.txt', 'text/plain')]);
+
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(refusals(container).map((line) => line.textContent)).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+            expect(refusals(container)[0]!.getAttribute('role')).toBe('alert');
+            expect(zoneOf(container).getAttribute('aria-invalid')).toBe('true');
+        });
+
+        it('refuses a picked file whose type accept does not name', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept="application/pdf" onSelect={onSelect} />,
+            );
+            pick(container, [makeFile('notes.txt', 'text/plain')]);
+
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(refusals(container).map((line) => line.textContent)).toEqual([
+                '“notes.txt” is not a file type this field takes.',
+            ]);
+            expect(zoneOf(container).getAttribute('aria-invalid')).toBe('true');
+        });
+
+        it('hands on a dropped file accept names, by extension and by type', () => {
+            const onSelect = vi.fn();
+            const { container } = render(
+                <FileUpload accept=".pdf, image/*" multiple onSelect={onSelect} />,
+            );
+            const invoice = makeFile('Invoice 1042.PDF', '');
+            const photo = makeFile('front-wheel.jpg', 'image/jpeg');
+            drop(container, [invoice, photo]);
+
+            expect(onSelect.mock.calls).toEqual([[invoice], [photo]]);
+            expect(refusals(container)).toEqual([]);
+        });
+
+        it('without accept every file is handed on', () => {
+            const onSelect = vi.fn();
+            const { container } = render(<FileUpload multiple onSelect={onSelect} />);
+            const notes = makeFile('notes.txt', 'text/plain');
+            const clip = makeFile('ride.mov', 'video/quicktime');
+            drop(container, [notes, clip]);
+
+            expect(onSelect.mock.calls).toEqual([[notes], [clip]]);
+        });
+
+        it('a file over maxBytes and of a wrong type is named once, for its type', () => {
+            const onSelect = vi.fn();
+            const { container } = render(<FileUpload accept="image/*" onSelect={onSelect} />);
+            drop(container, [fileOfSize(230 * MB, 'report.pdf')]);
+
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(refusals(container).map((line) => line.textContent)).toEqual([
+                '“report.pdf” is not a file type this field takes.',
+            ]);
+        });
+    });
+
     describe('colour', () => {
         // The drawn markup is checked for the fixed palette: a role is what a theme can restate.
         it('draws in roles only, never a fixed palette colour', () => {

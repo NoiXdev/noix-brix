@@ -17,7 +17,7 @@
         "name": "FileUpload",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `select` — once per file, never as a list — and says under itself which files it refused for being over `maxBytes`.",
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `select` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), or over `maxBytes`.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message.",
             "kind": "prop",
             "source": "brix"
           },
@@ -203,7 +203,7 @@
         "name": "FileUpload",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `onSelect` — once per file, never as a list — and says under itself which files it refused for being over `maxBytes`.",
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `onSelect` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), or over `maxBytes`.",
         "domTarget": null,
         "props": [
           {
@@ -220,7 +220,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`.",
+            "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and a dropped or picked file of another type is refused with a message.",
             "kind": "prop",
             "source": "brix"
           },

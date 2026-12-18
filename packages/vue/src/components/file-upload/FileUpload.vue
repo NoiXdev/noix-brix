@@ -8,6 +8,7 @@ import {
     formatBytes,
     formatLabel,
     formatMegabytes,
+    matchesAccept,
     MAX_UPLOAD_BYTES,
     safeHref,
 } from '@noix-dev/brix-core';
@@ -50,7 +51,8 @@ declare const process: { env: { NODE_ENV?: string } };
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
  * accepted file on through `select` — once per file, never as a list — and says under itself
- * which files it refused for being over `maxBytes`.
+ * which files it refused: of a type `accept` does not name (dropped or picked alike), or over
+ * `maxBytes`.
  *
  * WORDING. The label and the hint come from the labels contract. The hint's limit is filled
  * from this component's own `maxBytes`, so it is true by construction: a hint that spelled
@@ -144,7 +146,10 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
     defineProps<
         {
-            /** The file types the picker offers, as for `<input type="file" accept>`. */
+            /**
+             * The file types the field takes, as for `<input type="file" accept>`: the picker offers
+             * them, and a dropped or picked file of another type is refused with a message.
+             */
             accept?: string;
             /** Lets the picker/drop deliver several files — `select` still fires once per file. */
             multiple?: boolean;
@@ -209,7 +214,10 @@ const emit = defineEmits<{
 const labels = useFamilyLabels(FILE_UPLOAD_LABELS);
 const inputRef = ref<HTMLInputElement>();
 const isDragging = ref(false);
-/** One message per file of the last pick that was too large. */
+/**
+ * One message per file of the last pick that was refused, for its type or its size. The name is
+ * older than the type check and is kept with the `file-upload-too-large` test id it draws.
+ */
 const tooLarge = ref<string[]>([]);
 
 const dropzoneRef = ref<HTMLElement>();
@@ -385,11 +393,18 @@ const shownHint = computed(
         formatLabel(labels.value.uploadHint, { max: formatMegabytes(props.maxBytes) }),
 );
 
-/** Hands on the files that fit and keeps a message for each one that does not. */
+/**
+ * Hands on the files `accept` names that fit and keeps a message for each one that does not: a
+ * file of another type is named once, for its type, whatever its size.
+ */
 function handOn(files: File[]): void {
     tooLarge.value = [];
     const images: { file: File; seen: boolean }[] = [];
     for (const file of files) {
+        if (props.accept && !matchesAccept(file, props.accept)) {
+            tooLarge.value.push(formatLabel(labels.value.fileUploadWrongType, { name: file.name }));
+            continue;
+        }
         const message = fileTooLarge(file, labels.value.uploadTooLarge, props.maxBytes);
         if (message) {
             tooLarge.value.push(message);

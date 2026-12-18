@@ -1,5 +1,6 @@
 {
   "uploadTooLarge": "„{name}“ ist zu groß ({size}) – erlaubt sind max. {max}.",
+  "fileUploadWrongType": "„{name}“ ist kein Dateityp, den dieses Feld annimmt.",
   "uploadHint": "JPG, PNG oder PDF · max. {max}",
   "uploadDropzone": "Datei wählen oder hierher ziehen",
   "uploadPreviewPending": "Vorschau wird erstellt…",

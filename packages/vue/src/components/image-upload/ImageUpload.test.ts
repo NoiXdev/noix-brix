@@ -916,11 +916,19 @@ describe('ImageUpload', () => {
             );
         });
 
-        it('refuses a dropped PDF without a converter', async () => {
+        const refusals = (wrapper: VueWrapper): string[] =>
+            wrapper.findAll('[data-testid="file-upload-too-large"]').map((line) => line.text());
+
+        // The dropzone refuses a type its `accept` does not name, dropped or picked, so a PDF
+        // without a converter stops there and never reaches the upload's own PDF check.
+        it('refuses a dropped PDF without a converter, as a type its accept does not name', async () => {
             const wrapper = mountStubbed({ convertPdf: undefined });
             await drop(wrapper, makeFile('invoice.pdf', 'application/pdf'));
 
-            expect(wrapper.emitted('error')).toEqual([['PDF files cannot be used here.']]);
+            expect(refusals(wrapper)).toEqual([
+                '“invoice.pdf” is not a file type this field takes.',
+            ]);
+            expect(wrapper.emitted('error')).toBeUndefined();
             expect(findDialog(wrapper).props('open')).toBe(false);
             expect(URL.createObjectURL).not.toHaveBeenCalled();
             expect(wrapper.emitted('select')).toBeUndefined();
@@ -929,16 +937,41 @@ describe('ImageUpload', () => {
         it('refuses a picked PDF the same way, and still opens on an image', async () => {
             const wrapper = mountStubbed({ convertPdf: undefined });
             await pick(wrapper, makeFile('invoice.pdf', 'application/pdf'));
-            expect(wrapper.emitted('error')).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(refusals(wrapper)).toEqual([
+                '“invoice.pdf” is not a file type this field takes.',
+            ]);
             expect(URL.createObjectURL).not.toHaveBeenCalled();
 
             await pick(wrapper, makeFile('photo.png', 'image/png'));
             expect(findDialog(wrapper).props('open')).toBe(true);
         });
 
+        it('refuses a file whose type accept does not name, with a converter too', async () => {
+            const wrapper = mountStubbed({ convertPdf: vi.fn() });
+            await pick(wrapper, makeFile('a.gif', 'image/gif'));
+
+            expect(refusals(wrapper)).toEqual(['“a.gif” is not a file type this field takes.']);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(findDialog(wrapper).props('open')).toBe(false);
+        });
+
+        it('reports a PDF an explicit accept lets through, without a converter', async () => {
+            const wrapper = mountStubbed({
+                convertPdf: undefined,
+                accept: 'image/png,application/pdf',
+            });
+            await drop(wrapper, makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(wrapper.emitted('error')).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(findDialog(wrapper).props('open')).toBe(false);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
         it('takes its own words for it', async () => {
             const wrapper = mountStubbed({
                 convertPdf: undefined,
+                accept: 'image/png,application/pdf',
                 labels: { pdfUnsupported: 'Only photos, please.' },
             });
             await drop(wrapper, makeFile('invoice.pdf', 'application/pdf'));

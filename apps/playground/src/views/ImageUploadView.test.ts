@@ -25,7 +25,7 @@ describe('the image upload page', () => {
         expect(page.text()).toContain('Images only');
     });
 
-    it('offers images only for the customer avatar, and says a dropped PDF cannot be used', async () => {
+    it('offers images only for the customer avatar, and refuses a dropped PDF under the dropzone', async () => {
         const page = mount(ImageUploadView, { attachTo: document.body });
         await flushPromises();
         const upload = at('image-upload-images-only')!;
@@ -39,7 +39,10 @@ describe('the image upload page', () => {
             },
         });
         await flushPromises();
-        expect(page.text()).toContain('Last event: error: PDF files cannot be used here.');
+        expect(
+            upload.querySelector('[data-testid="file-upload-too-large"]')?.textContent?.trim(),
+        ).toBe('“invoice.pdf” is not a file type this field takes.');
+        expect(page.text()).not.toContain('Last event: error');
         expect(at('crop-stage')).toBeNull();
     });
 });

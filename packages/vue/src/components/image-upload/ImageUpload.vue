@@ -28,10 +28,12 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * FLOW. A picked image opens the dialog on an object URL this component creates and revokes.
  * A PDF goes through `convertPdf` first (the consumer owns the rendering) and the converted
- * image is what is cropped and handed on as `original`. Without `convertPdf` the picker offers
- * images only (`accept` defaults to JPEG and PNG, and an explicit `accept` always wins), and a
- * PDF that arrives anyway, dropped or picked past the filter, opens no dialog and creates no
- * object URL: it emits `error` with `uploadPdfUnsupported`. A re-crop opens the dialog on
+ * image is what is cropped and handed on as `original`. Without `convertPdf` the field takes
+ * images only (`accept` defaults to JPEG and PNG, and an explicit `accept` always wins). The
+ * dropzone refuses a file of a type `accept` does not name, dropped or picked, under itself, so a
+ * PDF that arrives anyway opens no dialog. A PDF an explicit `accept` names, without
+ * `convertPdf`, opens no dialog and creates no object URL: it emits `error` with
+ * `uploadPdfUnsupported`. A re-crop opens the dialog on
  * `recropUrl`, which belongs to the caller and is never revoked, and emits `recrop` with the
  * cropped file only. `disabled`, `busy` and a running conversion block every action.
  *
@@ -142,8 +144,9 @@ const props = withDefaults(
              */
             aspectRatio?: number | AspectRatioText;
             /**
-             * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
-             * default with `convertPdf`, images only without it.
+             * The file types the field takes, as for `<input type="file" accept>`: the picker offers them,
+             * and a dropped or picked file of another type is refused. Images and PDF by default with
+             * `convertPdf`, images only without it.
              */
             accept?: string;
             /** Blocks picking, adjusting and removing. */

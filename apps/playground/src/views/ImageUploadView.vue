@@ -244,11 +244,13 @@ const openStates: OpenState[] = [
                 note="Drop or pick a picture and the crop dialog opens on it. Apply keeps the crop
                       as the thumbnail and the original for a later re-crop. A PDF is turned into a
                       picture first, by the function you pass; here it takes 0.4 seconds and gives
-                      back a drawing."
+                      back a drawing. Its `accept` names SVG as well, because the drawing the page
+                      drops for a photo is one."
             >
                 <div class="max-w-xl">
                     <ImageUpload
                         data-testid="image-upload-empty"
+                        accept="image/jpeg,image/png,image/svg+xml,application/pdf"
                         :has-file="store.kept !== null"
                         :preview-url="store.kept?.preview ?? null"
                         :recrop-url="store.kept?.recrop ?? null"
@@ -284,9 +286,9 @@ const openStates: OpenState[] = [
 
             <DemoBlock
                 title="Images only"
-                note="With no `convert-pdf` the picker offers JPEG and PNG alone, and a PDF dropped
-                      on it anyway opens nothing: `error` says it cannot be used here, and the line
-                      below shows it. `aspect-ratio` is written as '1:1' text here."
+                note="With no `convert-pdf` the field takes JPEG and PNG alone, and a PDF dropped
+                      on it anyway opens nothing: the dropzone says under itself that it does not
+                      take that type. `aspect-ratio` is written as '1:1' text here."
             >
                 <ImageUpload
                     data-testid="image-upload-images-only"

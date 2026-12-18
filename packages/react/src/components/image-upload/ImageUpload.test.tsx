@@ -157,6 +157,12 @@ async function answer(...args: Parameters<NonNullable<DialogProps['onApply']>>):
 // The real dialog is portalled to `body`, so everything it draws is read from the document.
 const byId = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
 
+/** The dropzone's refusal lines, in order. */
+const refusals = (): string[] =>
+    Array.from(document.querySelectorAll('[data-testid="file-upload-too-large"]')).map(
+        (line) => line.textContent ?? '',
+    );
+
 function need(id: string): HTMLElement {
     const found = byId(id);
     if (!found) throw new Error(`no element with data-testid="${id}"`);
@@ -1161,16 +1167,16 @@ describe('ImageUpload', () => {
             expect(dialog().open).toBe(false);
         });
 
-        it('opens the dialog on a file whose type accept does not name, as the Vue family does', async () => {
+        it('refuses a file whose type accept does not name, as the Vue family does', async () => {
             const convertPdf = vi.fn();
             mountStubbed({ convertPdf });
-            const gif = makeFile('a.gif', 'image/gif');
 
-            await pick(gif);
+            await pick(makeFile('a.gif', 'image/gif'));
 
+            expect(refusals()).toEqual(['“a.gif” is not a file type this field takes.']);
             expect(convertPdf).not.toHaveBeenCalled();
-            expect(URL.createObjectURL).toHaveBeenCalledWith(gif);
-            expect(dialog().open).toBe(true);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(dialog().open).toBe(false);
         });
 
         it('still opens the dialog when disabled arrives while a conversion runs, as the Vue family does', async () => {
@@ -1296,13 +1302,16 @@ describe('ImageUpload', () => {
             expect(accepted()).toBe('image/png');
         });
 
-        it('refuses a dropped PDF without a converter', async () => {
+        // The dropzone refuses a type its `accept` does not name, dropped or picked, so a PDF
+        // without a converter stops there and never reaches the upload's own PDF check.
+        it('refuses a dropped PDF without a converter, as a type its accept does not name', async () => {
             const onError = vi.fn();
             const onSelect = vi.fn();
             mountStubbed({ convertPdf: undefined, onError, onSelect });
             await drop(makeFile('invoice.pdf', 'application/pdf'));
 
-            expect(onError.mock.calls).toEqual([['PDF files cannot be used here.']]);
+            expect(refusals()).toEqual(['“invoice.pdf” is not a file type this field takes.']);
+            expect(onError).not.toHaveBeenCalled();
             expect(dialog().open).toBe(false);
             expect(URL.createObjectURL).not.toHaveBeenCalled();
             expect(onSelect).not.toHaveBeenCalled();
@@ -1312,17 +1321,35 @@ describe('ImageUpload', () => {
             const onError = vi.fn();
             mountStubbed({ convertPdf: undefined, onError });
             await pick(makeFile('invoice.pdf', 'application/pdf'));
-            expect(onError.mock.calls).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(refusals()).toEqual(['“invoice.pdf” is not a file type this field takes.']);
             expect(URL.createObjectURL).not.toHaveBeenCalled();
 
             await pick(makeFile('photo.png', 'image/png'));
             expect(dialog().open).toBe(true);
         });
 
+        it('reports a PDF an explicit accept lets through, without a converter', async () => {
+            const onError = vi.fn();
+            const onSelect = vi.fn();
+            mountStubbed({
+                convertPdf: undefined,
+                accept: 'image/png,application/pdf',
+                onError,
+                onSelect,
+            });
+            await drop(makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(onError.mock.calls).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(dialog().open).toBe(false);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(onSelect).not.toHaveBeenCalled();
+        });
+
         it('takes its own words for it', async () => {
             const onError = vi.fn();
             mountStubbed({
                 convertPdf: undefined,
+                accept: 'image/png,application/pdf',
                 onError,
                 labels: { pdfUnsupported: 'Only photos, please.' },
             });
