@@ -30,6 +30,7 @@ const calendarView = {
     calendarViewEvent,
     calendarViewEmptyTitle: 'Nothing planned',
     calendarViewEmptyText: 'There are no events between {start} and {end}.',
+    calendarViewEmptyDay: 'There are no events on {day}.',
     calendarViewSpan: '{start} to {end}',
     calendarViewContinued: 'continued',
     calendarViewMoreName: '{count} more on {day}',

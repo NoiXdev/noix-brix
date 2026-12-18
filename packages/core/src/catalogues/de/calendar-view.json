@@ -16,6 +16,7 @@
   "calendarViewEvent": "1 Termin",
   "calendarViewEmptyTitle": "Nichts geplant",
   "calendarViewEmptyText": "Zwischen {start} und {end} gibt es keine Termine.",
+  "calendarViewEmptyDay": "Am {day} gibt es keine Termine.",
   "calendarViewSpan": "{start} bis {end}",
   "calendarViewContinued": "Fortsetzung",
   "calendarViewMoreName": "{count} weitere am {day}"

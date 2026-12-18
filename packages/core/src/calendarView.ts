@@ -681,7 +681,9 @@ export function calendarWeek<E extends CalendarEventLike>(
  * The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day
  * ones first, on every day they cover, then the timed ones in start order). Days without events
  * are left out. A timed event across midnight is one item on its first day, or on the week's first
- * day when it began before it, so every view shows the part in range.
+ * day when it began before it, so every view shows the part in range. The compact list and the
+ * components' agenda print a day's parts with `calendarDayPieces`, which also lists a short night
+ * job on its second day.
  */
 export function calendarAgenda<E extends CalendarEventLike>(
     date: string,
@@ -702,6 +704,86 @@ export function calendarAgenda<E extends CalendarEventLike>(
         }))
         .filter((entry) => entry.events.length > 0)
         .filter((entry) => entry.day >= start && entry.day <= end);
+}
+
+/** One event's part on one day, as the compact list and the agenda print it. */
+export interface CalendarDayPiece<E> {
+    event: E;
+    /** The day the piece is drawn on, 'YYYY-MM-DD'. */
+    day: string;
+    /** The event is all-day (`allDay`, or a plain-day start). */
+    allDay: boolean;
+    /** A timed event that began on an earlier day: the piece starts at 00:00. */
+    startsBefore: boolean;
+    /** A timed event that goes on into a later day: the piece ends at 24:00. */
+    endsAfter: boolean;
+}
+
+/**
+ * The events that touch one day, each with the part of it that falls on that day: an all-day event
+ * on every day it covers, a timed event of 24 hours or more on every day it covers, and a shorter
+ * one that crosses midnight on both of its days. All-day events come first, earlier start days
+ * first and then in the order given; then the timed parts, by the minute the part starts on the
+ * day's wall clock (0 for a part that began on an earlier day), then by the event's start, then in
+ * the order given. A `day` that is not a day is today in the runtime's zone.
+ */
+export function calendarDayPieces<E extends CalendarEventLike>(
+    day: string,
+    events: readonly E[],
+    timeZone?: string,
+): CalendarDayPiece<E>[] {
+    const at = readDay(day);
+    const zone = readZone(timeZone);
+    const { placedOf } = read(events, at, at, zone);
+    const placed = [...placedOf.values()];
+    const allDay = placed.filter((p) => p.startMs === null).sort(byStart);
+    const minuteOf = (p: Placed<E>): number =>
+        p.startDay < at ? 0 : zonedMinutes(p.startMs!, zone);
+    const timed = placed
+        .filter((p) => p.startMs !== null)
+        .map((p) => ({ p, minute: minuteOf(p) }))
+        .sort((a, b) => a.minute - b.minute || a.p.startMs! - b.p.startMs! || a.p.order - b.p.order)
+        .map(({ p }) => p);
+    return [...allDay, ...timed].map((p) => ({
+        event: p.event,
+        day: at,
+        allDay: p.startMs === null,
+        startsBefore: p.startMs !== null && at > p.startDay,
+        endsAfter: p.startMs !== null && at < p.endDay,
+    }));
+}
+
+/**
+ * A day's part of an event as the compact list and the agenda print it: the all-day word for an
+ * all-day event and for a part that covers the whole day (a middle day, or a part from midnight to
+ * the next), its start to the end of the day on a first day ("14:00–24:00"), the start of the day
+ * to its end on a last day ("00:00–11:00"), and otherwise what `calendarEventTime` prints. An end
+ * at exactly the next midnight is written as the end of the day ("22:00–24:00"), in the language's
+ * way (`CalendarText.dayEnd`, else "24:00").
+ */
+export function calendarPieceTime(
+    piece: CalendarDayPiece<CalendarEventLike>,
+    text: CalendarText,
+    allDay: string,
+): string {
+    const { event } = piece;
+    if (piece.allDay || calendarIsAllDay(event)) return allDay;
+    const zone = text.timeZone;
+    const startMs = msOf(event.start);
+    const endMs = event.end === undefined ? Number.NaN : msOf(event.end);
+    const endsAtMidnight =
+        Number.isFinite(endMs) &&
+        endMs > startMs &&
+        zonedMinutes(endMs, zone) === 0 &&
+        zonedDay(endMs, zone) === addDays(piece.day, 1);
+    const fromMidnight = piece.startsBefore || zonedMinutes(startMs, zone) === 0;
+    const toMidnight = piece.endsAfter || endsAtMidnight;
+    if (fromMidnight && toMidnight) return allDay;
+    const dayStart = text.dayStart?.() ?? text.hour(0);
+    const dayEnd = text.dayEnd?.() ?? '24:00';
+    if (piece.startsBefore) return `${dayStart}–${text.time(endMs)}`;
+    if (toMidnight) return `${text.time(startMs)}–${dayEnd}`;
+    return calendarEventTime(event, text, allDay);
 }
 
 /**
@@ -743,6 +825,13 @@ export interface CalendarText {
     time(instant: string | number): string;
     /** An hour of the day as the language writes a time: "08:00". */
     hour(hour: number): string;
+    /** Midnight as the language writes the start of a day: "00:00", or "12:00 AM". */
+    dayStart?(): string;
+    /**
+     * The end of a day: "24:00" in a language that writes the 24-hour clock, in its own digits, and
+     * its own midnight in one that writes a 12-hour clock ("12:00 AM").
+     */
+    dayEnd?(): string;
 }
 
 /**
@@ -751,7 +840,7 @@ export interface CalendarText {
  * Gregorian, so every date is written in the Gregorian calendar whatever the language's own
  * calendar is (a Persian or a Buddhist year would name a different month over the same days),
  * and in the language's own digits, in headings and day numbers alike. Build it once per language
- * and zone: it holds ten formatters.
+ * and zone: it holds eleven formatters.
  */
 export function calendarText(locale: string, timeZone?: string): CalendarText {
     const zone = readZone(timeZone);
@@ -772,9 +861,16 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         ...(zone ? { timeZone: zone } : {}),
     });
     const hour = day({ hour: '2-digit', minute: '2-digit' });
+    // The end of a day is 24:00 where the language writes a 24-hour clock, else its own midnight.
+    const cycle = hour.resolvedOptions().hourCycle;
+    const endOfDay = day({ hour: '2-digit', minute: '2-digit', hourCycle: 'h24' });
+    const midnight = () => hour.format(Date.UTC(2000, 0, 1, 0));
     return {
         timeZone: zone,
         hour: (h) => hour.format(Date.UTC(2000, 0, 1, h)),
+        dayStart: midnight,
+        dayEnd: () =>
+            cycle === 'h23' || cycle === 'h24' ? endOfDay.format(Date.UTC(2000, 0, 1)) : midnight(),
         title(view, date, weekStart) {
             const at = readDay(date);
             if (view === 'month') return month.format(dayToUtc(`${at.slice(0, 7)}-01`));
@@ -826,13 +922,16 @@ export interface CalendarNameWords {
     continued?: string;
     /** The day the named piece is drawn on, 'YYYY-MM-DD'. */
     day?: string;
+    /** The day's part of the event that is named: the name then says that part's time. */
+    piece?: CalendarDayPiece<CalendarEventLike>;
 }
 
 /**
  * An event's accessible name: its time, its title, its days when it covers more than one (with
  * `words.span`), that it goes on from an earlier day (with `words.continued`, on a piece drawn on a
  * later `words.day`), and the caller's status, joined with ", ". The time is the all-day word for
- * an all-day event, the start and end for a timed event that crosses midnight, else the start.
+ * an all-day event, the start and end for a timed event that crosses midnight, else the start;
+ * with `words.piece`, it is that part's time as `calendarPieceTime` prints it.
  */
 export function calendarEventName(
     event: CalendarEventLike & { title: string; status?: string },
@@ -842,7 +941,8 @@ export function calendarEventName(
 ): string {
     const placed = place(event, 0, text.timeZone);
     let time: string;
-    if (calendarIsAllDay(event)) time = allDay;
+    if (words.piece) time = calendarPieceTime(words.piece, text, allDay);
+    else if (calendarIsAllDay(event)) time = allDay;
     else if (placed && placed.endDay !== placed.startDay && !placed.spans) {
         time = calendarEventTime(event, text, allDay);
     } else time = text.time(event.start);

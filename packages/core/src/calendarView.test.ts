@@ -3,9 +3,11 @@ import {
     addDays,
     calendarAgenda,
     calendarDate,
+    calendarDayPieces,
     calendarEventName,
     calendarEventTime,
     calendarLocale,
+    calendarPieceTime,
     calendarText,
     calendarMonth,
     calendarRange,
@@ -15,6 +17,7 @@ import {
     zonedDay,
     zonedMinutes,
     type CalendarEventLike,
+    type CalendarText,
 } from './calendarView';
 import { instantToWall } from './zonedTime';
 
@@ -748,5 +751,153 @@ describe('the calendar text', () => {
         const runtime = new Intl.DateTimeFormat().resolvedOptions().locale;
         expect(calendarLocale('not a tag!')).toBe(runtime);
         expect(calendarLocale(undefined)).toBe(runtime);
+    });
+});
+
+describe('calendarDayPieces', () => {
+    // Tuesday 8 December 14:00 to Thursday 10 December 11:00 in Berlin: a bar of 45 hours.
+    const respray = ev('respray', '2026-12-08T14:00:00+01:00', '2026-12-10T11:00:00+01:00');
+    const parts = (day: string, events: Ev[]) =>
+        calendarDayPieces(day, events, BERLIN).map((p) => [
+            p.event.id,
+            p.allDay,
+            p.startsBefore,
+            p.endsAfter,
+        ]);
+
+    it('lists a multi-day timed job on each day it touches, with its part', () => {
+        expect(parts('2026-12-08', [respray])).toEqual([['respray', false, false, true]]);
+        expect(parts('2026-12-09', [respray])).toEqual([['respray', false, true, true]]);
+        expect(parts('2026-12-10', [respray])).toEqual([['respray', false, true, false]]);
+        expect(parts('2026-12-11', [respray])).toEqual([]);
+        expect(calendarDayPieces('2026-12-09', [respray], BERLIN)[0]!.day).toBe('2026-12-09');
+    });
+
+    it('lists a short night job on both days', () => {
+        // 23:30 to 00:15 in Berlin, on the night from Wednesday 9 to Thursday 10 December.
+        const night = ev('night', '2026-12-09T22:30:00Z', '2026-12-09T23:15:00Z');
+        expect(parts('2026-12-09', [night])).toEqual([['night', false, false, true]]);
+        expect(parts('2026-12-10', [night])).toEqual([['night', false, true, false]]);
+    });
+
+    it('puts all-day events first, then pieces by their start on the day', () => {
+        const visit = ev('visit', '2026-12-10', undefined, true);
+        const bleed = ev('bleed', '2026-12-10T10:00:00+01:00', '2026-12-10T11:00:00+01:00');
+        const pads = ev('pads', '2026-12-10T10:00:00+01:00', '2026-12-10T10:30:00+01:00');
+        const soak = ev('soak', '2026-12-10T22:00:00+01:00', '2026-12-11T02:00:00+01:00');
+        expect(
+            calendarDayPieces('2026-12-10', [soak, bleed, pads, respray, visit], BERLIN).map(
+                (p) => p.event.id,
+            ),
+        ).toEqual(['visit', 'respray', 'bleed', 'pads', 'soak']);
+    });
+
+    it('lists nothing for a day no event touches', () => {
+        const wheel = ev('wheel', '2026-12-09T10:00:00Z', '2026-12-09T11:00:00Z');
+        expect(calendarDayPieces('2026-12-12', [wheel, respray], BERLIN)).toEqual([]);
+    });
+
+    it('reads a plain-day all-day event on every day it covers, never split', () => {
+        const stock = ev('stock', '2026-12-08', '2026-12-10');
+        for (const day of ['2026-12-08', '2026-12-09', '2026-12-10']) {
+            expect(parts(day, [stock])).toEqual([['stock', true, false, false]]);
+        }
+        expect(parts('2026-12-11', [stock])).toEqual([]);
+    });
+});
+
+describe('calendarPieceTime', () => {
+    const text = calendarText('en-GB', BERLIN);
+    const respray = ev('respray', '2026-12-08T14:00:00+01:00', '2026-12-10T11:00:00+01:00');
+    const timeOn = (day: string, event: Ev, using: CalendarText = text) =>
+        calendarDayPieces(day, [event], BERLIN).map((p) => calendarPieceTime(p, using, 'All day'));
+
+    it('prints a first day to 24:00, a last day from 00:00 and a middle day as the all-day word', () => {
+        expect(timeOn('2026-12-08', respray)).toEqual(['14:00–24:00']);
+        expect(timeOn('2026-12-09', respray)).toEqual(['All day']);
+        expect(timeOn('2026-12-10', respray)).toEqual(['00:00–11:00']);
+        const night = ev('night', '2026-12-09T22:30:00Z', '2026-12-09T23:15:00Z');
+        expect(timeOn('2026-12-09', night)).toEqual(['23:30–24:00']);
+        expect(timeOn('2026-12-10', night)).toEqual(['00:00–00:15']);
+    });
+
+    it('writes 24:00 for an end at the next midnight, and a midnight-to-midnight piece as the all-day word', () => {
+        const late = ev('late', '2026-12-10T22:00:00+01:00', '2026-12-11T00:00:00+01:00');
+        expect(timeOn('2026-12-10', late)).toEqual(['22:00–24:00']);
+        expect(timeOn('2026-12-11', late)).toEqual([]);
+        const whole = ev('whole', '2026-12-10T00:00:00+01:00', '2026-12-11T00:00:00+01:00');
+        expect(timeOn('2026-12-10', whole)).toEqual(['All day']);
+        expect(timeOn('2026-12-11', whole)).toEqual([]);
+        // A bar that ends at a midnight: its last day is a whole day too.
+        const two = ev('two', '2026-12-08T14:00:00+01:00', '2026-12-11T00:00:00+01:00');
+        expect(timeOn('2026-12-10', two)).toEqual(['All day']);
+    });
+
+    it('prints a piece that starts and ends on its day as calendarEventTime does', () => {
+        const wheel = ev('wheel', '2026-12-09T10:30:00Z', '2026-12-09T12:00:00Z');
+        const open = ev('open', '2026-12-09T10:30:00Z');
+        const visit = ev('visit', '2026-12-09', undefined, true);
+        for (const event of [wheel, open, visit]) {
+            expect(timeOn('2026-12-09', event)).toEqual([
+                calendarEventTime(event, text, 'All day'),
+            ]);
+        }
+        expect(timeOn('2026-12-09', wheel)).toEqual(['11:30–13:00']);
+    });
+
+    it('writes 00:00 and 24:00 from a CalendarText without the new methods', () => {
+        const plain: CalendarText = { ...text };
+        delete plain.dayStart;
+        delete plain.dayEnd;
+        expect(timeOn('2026-12-08', respray, plain)).toEqual(['14:00–24:00']);
+        expect(timeOn('2026-12-10', respray, plain)).toEqual([`${text.hour(0)}–11:00`]);
+    });
+});
+
+describe('the end of a day', () => {
+    it('writes the end of a day as 24:00 in a 24-hour language and as its own midnight in a 12-hour one', () => {
+        for (const locale of ['en-GB', 'de-DE', 'pl-PL']) {
+            const local = calendarText(locale, UTC);
+            expect(local.dayEnd!()).toBe(
+                new Intl.DateTimeFormat(locale, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h24',
+                    timeZone: 'UTC',
+                    calendar: 'gregory',
+                }).format(Date.UTC(2000, 0, 1)),
+            );
+            expect(local.dayStart!()).toBe(local.hour(0));
+        }
+        expect(calendarText('en-GB', UTC).dayEnd!()).toMatch(/^24\D00$/);
+        const us = calendarText('en-US', UTC);
+        expect(us.dayEnd!()).toBe(us.dayStart!());
+        expect(us.dayStart!()).toBe(us.hour(0));
+    });
+
+    it('names a piece by its part of the day', () => {
+        const text = calendarText('en-GB', BERLIN);
+        const respray = {
+            id: 1038,
+            title: 'Frame respray #1038',
+            start: '2026-12-08T14:00:00+01:00',
+            end: '2026-12-10T11:00:00+01:00',
+        };
+        const words = { span: '{start} to {end}', continued: 'continued' };
+        const nameOn = (day: string) =>
+            calendarEventName(respray, text, 'All day', {
+                ...words,
+                day,
+                piece: calendarDayPieces(day, [respray], BERLIN)[0]!,
+            });
+        expect(nameOn('2026-12-08')).toBe(
+            '14:00–24:00, Frame respray #1038, 8 December to 10 December',
+        );
+        expect(nameOn('2026-12-09')).toBe(
+            'All day, Frame respray #1038, 8 December to 10 December, continued',
+        );
+        expect(nameOn('2026-12-10')).toBe(
+            '00:00–11:00, Frame respray #1038, 8 December to 10 December, continued',
+        );
     });
 });

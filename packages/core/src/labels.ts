@@ -395,6 +395,8 @@ export interface UiLabels {
     calendarViewEmptyTitle: string;
     /** The text of an empty agenda; `{start}` and `{end}` are the range's first and last day. */
     calendarViewEmptyText: string;
+    /** The text of the compact presentation's empty day; `{day}` is the day's name. */
+    calendarViewEmptyDay: string;
     /** Read in the name of an event over more than one day; `{start}` and `{end}` are its days. */
     calendarViewSpan: string;
     /** Read at the end of the name of an event's piece on a later day than its first. */

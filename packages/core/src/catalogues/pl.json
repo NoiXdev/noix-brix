@@ -420,6 +420,7 @@
   "calendarViewEvent": "1 wydarzenie",
   "calendarViewEmptyTitle": "Nic nie zaplanowano",
   "calendarViewEmptyText": "Brak wydarzeń w okresie od {start} do {end}.",
+  "calendarViewEmptyDay": "Brak wydarzeń w dniu {day}.",
   "calendarViewSpan": "od {start} do {end}",
   "calendarViewContinued": "ciąg dalszy",
   "calendarViewMoreName": "{count} więcej – {day}",
