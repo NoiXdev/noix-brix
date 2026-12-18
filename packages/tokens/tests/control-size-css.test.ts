@@ -427,21 +427,17 @@ describe('control size CSS beside a page density', () => {
 
     it("outranks density's avatar rules on a recipient chip's face and a row's face", () => {
         // Density's compact and dense rules size every `record-avatar` inside a page shape. The
-        // touch rules for a recipient chip's face and a suggestion row's face are as specific and
-        // come later (the wiring imports this file after density's), so at the touch size they
-        // win; under a page density alone density's rule reaches the face (docs/residuals.md).
+        // touch rules for a recipient chip's face and a suggestion row's face step through the
+        // field's own slot, so they are more specific and win at the touch size whatever order the
+        // two files come in; under a page density alone density's rule reaches the face
+        // (docs/residuals.md).
         const density = `[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='record-avatar']`;
         for (const touch of [
-            `[data-brix-control-size='touch'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar']`,
-            `[data-brix-control-size='touch'] [data-slot='recipient-field-suggestion'] > [data-slot='record-avatar']`,
+            `[data-brix-control-size='touch'] [data-slot='recipient-field-box'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar']`,
+            `[data-brix-control-size='touch'] [data-slot='recipient-field'] [data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])`,
         ]) {
-            expect(above(specificity(touch), specificity(density)), touch).toBeGreaterThanOrEqual(
-                0,
-            );
+            expect(above(specificity(touch), specificity(density)), touch).toBeGreaterThan(0);
         }
-        expect(wiring.indexOf("@import './control-size.css';")).toBeGreaterThan(
-            wiring.indexOf("@import './density.css';"),
-        );
     });
 
     it("pins the recipient chip's touch rules", () => {
@@ -456,7 +452,9 @@ describe('control size CSS beside a page density', () => {
             'max-width': 'min(100%, 20rem)',
         });
         expect(
-            declared(`${T}[data-slot='recipient-field-chip'] > [data-slot='record-avatar']`),
+            declared(
+                `${T}[data-slot='recipient-field-box'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar']`,
+            ),
         ).toEqual({
             width: '1.75rem',
             height: '1.75rem',
@@ -474,7 +472,7 @@ describe('control size CSS beside a page density', () => {
         });
         expect(
             declared(
-                `${T}[data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])`,
+                `${T}[data-slot='recipient-field'] [data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])`,
             ),
         ).toEqual({ width: '2.125rem', height: '2.125rem', 'font-size': '0.75rem' });
     });

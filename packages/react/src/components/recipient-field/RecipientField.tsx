@@ -102,7 +102,10 @@ export type RecipientFieldProps = Omit<
     onValueChange?: (value: Recipient[]) => void;
     /** The refusal or the invalid recipient's message, or `null` once there is none. */
     onRefusalChange?: (message: string | null) => void;
-    /** The text typed, debounced by a quarter of a second, while `suggestions` are given. */
+    /**
+     * The text typed, debounced by a quarter of a second, while `suggestions` are given; `''` at
+     * once when the text empties.
+     */
     onSearch?: (term: string) => void;
     /** Recipients to offer while typing; the caller filters them, from `onSearch`. */
     suggestions?: readonly RecipientSuggestion[];
@@ -196,7 +199,8 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  * placeholder is dropped and the status line counts the recipients.
  *
  * With `suggestions` the input is a `combobox`: typing opens the list and calls `onSearch`,
- * debounced by a quarter of a second, and the caller hands back the rows, which the field does not
+ * debounced by a quarter of a second, and with `''` at once when the text empties, and the caller
+ * hands back the rows, which the field does not
  * filter except to leave out the recipients already there. People and groups sit under their own
  * headings. Nothing is highlighted until an arrow is pressed; the arrows, Home and End move the
  * highlight and clamp at the ends, and Enter or Tab on a row adds that recipient as it is. When no
@@ -280,7 +284,7 @@ export function RecipientField({
     /** A typed or pasted text read as a recipient, with the caller's contact laid over it. */
     function readText(text: string): Recipient | undefined {
         const read = readRecipient(text);
-        if (read === undefined || read.address === '') return undefined;
+        if (read === undefined) return undefined;
         const contact = resolve?.(read.address);
         return contact ? { ...read, ...contact } : read;
     }
@@ -389,7 +393,8 @@ export function RecipientField({
     /** The visually hidden rest of a chip's name. */
     function restOf(recipient: Recipient, kind: Kind): string {
         const parts: string[] = [];
-        if (recipient.group) {
+        // An invalid group is drawn as invalid: neither its glyph nor its members are said.
+        if (kind === 'group' && recipient.group) {
             parts.push(
                 labels.recipientFieldGroup,
                 formatLabel(labels.recipientFieldMembers, { count: recipient.group.count }),
@@ -493,6 +498,20 @@ export function RecipientField({
     const emitSearch = useDebouncedCallback((sent: string) => {
         if (open && sent === term) onSearch?.(sent);
     }, 250);
+
+    // Text that empties, by a key, a commit or a paste, asks for the rows of no text at once, so
+    // the caller can drop the rows of the text that was there.
+    const searchLatest = useRef({ onSearch, hasSuggestions });
+    useLayoutEffect(() => {
+        searchLatest.current = { onSearch, hasSuggestions };
+    });
+    const lastTerm = useRef(term);
+    useEffect(() => {
+        const was = lastTerm.current;
+        lastTerm.current = term;
+        const { onSearch: search, hasSuggestions: offered } = searchLatest.current;
+        if (offered && term.trim() === '' && was.trim() !== '') search?.('');
+    }, [term]);
 
     // The panel is fixed and placed against the box, as the tag input places its panel.
     const placedRef = useRef<Placed>({ left: 0, top: 0, width: 0 });
@@ -841,7 +860,7 @@ export function RecipientField({
                                                             {restOf(recipient, kind)}
                                                         </span>
                                                     </span>
-                                                    {recipient.group ? (
+                                                    {kind === 'group' && recipient.group ? (
                                                         <span
                                                             data-slot="recipient-field-chip-count"
                                                             aria-hidden="true"

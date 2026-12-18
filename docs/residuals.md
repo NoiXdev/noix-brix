@@ -6312,11 +6312,12 @@ by the suites, and has not been looked at:
   through the chips, is unseen.
 - **The touch size in a real browser.** The chip's 48px, its 20rem cap, the 28px face beside 18px
   type, a group's 18px glyph, the 32px remove button and the suggestion row's 34px face are read
-  from declared properties, not measured. The face's touch rule and the density rules for
-  `record-avatar` inside a page shape have the same specificity, and touch wins only because
-  `control-size.css` is imported after `density.css`; an application that imports them the other
-  way round gets the density's face. A compact or dense page density alone also reaches a chip's
-  face and a row's face inside `[data-brix-page-shape]`, where nothing asked it to.
+  from declared properties, not measured. The touch rules for a chip's face and a row's face step
+  through the field's own slot, so they outrank density's `record-avatar` rules inside a page shape
+  by specificity (`tokens/tests/control-size-css.test.ts`); neither file is an export, so no
+  application imports them in another order. A compact or dense page density alone still reaches a
+  chip's face and a row's face inside `[data-brix-page-shape]`, where nothing asked it to, as it
+  reaches every `RecordAvatar`; scoping density's avatar rules is the owner's.
 - **The panel's place** against the box, its flip above the box near the window's foot and its
   tracking on scroll are guarded on a real measurement and were never measured.
 
@@ -6332,3 +6333,18 @@ by the suites, and has not been looked at:
   is a later slice, and its drop bar's two indicators come with it.
 - **The duplicate's ring on a chip's own fill** is the tag input's `--warning` ring against the
   page and a card; against the chip's opaque `--muted` it is not an entry.
+
+## Recipient field: known limits left as they are
+
+- **A given value that holds one address twice** (`A@x.test` and `a@x.test`, say from a saved
+  draft) draws two chips under one key: Vue and React warn about the duplicate key, and the two
+  chips share their tooltip, their duplicate mark and their removal spinner, which are keyed by the
+  compared address. The field never adds such a pair itself.
+- **Inherited from the tag input and `Chip`, and changed in neither family alone:** a separator key
+  judges whether the text is open on the text before the caret but commits the whole text; a held
+  Delete or Backspace on a remove button removes every chip in turn, because focus moves on to the
+  next button and the key repeats (R7's "once per press" is stated for Backspace in the input
+  only); and a paste is added after the whole text, ignoring the caret and a selection.
+- **The kind of a chip is worked out several times per render** (its class, its glyph, its name,
+  its count and the standing refusal), and with it the caller's `validate`, so a `validate` that
+  does real work runs that many times per chip. It is meant to be cheap and pure.

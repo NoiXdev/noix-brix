@@ -8,17 +8,16 @@ const contacts: RecipientSuggestion[] = [
     { name: 'Tomás Oyelaran', address: 't.oyelaran@example.test', avatar: { initials: 'TO' } },
     { name: 'Workshop team', address: 'team@example.test', group: { count: 4 } },
 ];
+function matching(term: string): RecipientSuggestion[] {
+    const text = term.trim().toLowerCase();
+    return contacts.filter((c) => text && `${c.name} ${c.address}`.toLowerCase().includes(text));
+}
 const isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.toLowerCase());
 
 export function Example() {
     const [recipients, setRecipients] = useState<Recipient[]>([contacts[0]!]);
     const [shown, setShown] = useState<RecipientSuggestion[]>([]);
     const [refusal, setRefusal] = useState<string | null>(null);
-
-    function search(term: string): void {
-        const text = term.toLowerCase();
-        setShown(contacts.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text)));
-    }
 
     return (
         <FormField label="To" error={refusal ?? undefined}>
@@ -30,7 +29,7 @@ export function Example() {
                     suggestions={shown}
                     isKnown={isKnown}
                     placeholder="Add recipients"
-                    onSearch={search}
+                    onSearch={(term) => setShown(matching(term))}
                     onRefusalChange={setRefusal}
                 />
             )}

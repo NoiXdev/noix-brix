@@ -28,6 +28,13 @@ describe('isRecipientAddress', () => {
         'a@.test',
         'a@test.',
         ' a@b.c',
+        '<ann@example.test',
+        'ann@example.test>',
+        'a<b@c.d',
+        '<a@b.c>x',
+        '<ann@example.test,',
+        'a;b@example.test',
+        'a"b@example.test',
     ])('refuses %j', (text) => {
         expect(isRecipientAddress(text)).toBe(false);
     });
@@ -130,6 +137,12 @@ describe('readRecipient', () => {
             address: 'Ole <ole@example.test',
         });
     });
+
+    it('keeps a part whose brackets hold no address whole, so the check refuses it', () => {
+        expect(readRecipient('Ann <>')).toEqual({ address: 'Ann <>' });
+        expect(readRecipient('"Ann" <  >')).toEqual({ address: '"Ann" <  >' });
+        expect(readRecipient('<>')).toEqual({ address: '<>' });
+    });
 });
 
 describe('parseRecipients', () => {
@@ -142,6 +155,16 @@ describe('parseRecipients', () => {
                 { address: 'spokes@example.test' },
             ],
             rest: ['Hannah Voss <hannah.voss@example>'],
+        });
+    });
+
+    it('refuses unbalanced brackets, stray structure and an empty address', () => {
+        expect(
+            parseRecipients('<ann@example.test, ann@example.test>; a<b@c.d, <a@b.c>x, Ann <>'),
+        ).toEqual({
+            recipients: [],
+            // An open bracket holds the separators after it, up to its close.
+            rest: ['<ann@example.test, ann@example.test>', 'a<b@c.d, <a@b.c>x', 'Ann <>'],
         });
     });
 

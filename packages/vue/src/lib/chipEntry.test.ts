@@ -78,7 +78,7 @@ describe('useChipEntry', () => {
         expect(machine().marked.value).toBe('ann');
     });
 
-    it('puts every refused part back, joined, and drops a duplicate', async () => {
+    it('puts every refused part back, joined, and drops a duplicate without counting it', async () => {
         const { machine, value, refusals } = harness({}, [{ id: 'ann', text: 'Ann' }]);
         let kept = '';
         machine().commitMany('Bo,!one,ann,Cy,!two', '', (text) => {
@@ -88,8 +88,9 @@ describe('useChipEntry', () => {
         expect(value.value.map((part) => part.text)).toEqual(['Ann', 'Bo', 'Cy']);
         expect(kept).toBe('!one, !two');
         expect(refusals).toEqual(['bad !one']);
-        expect(machine().status.value).toBe('ann again');
-        expect(machine().announcement.value).toBe('added 2, refused 3');
+        // The status names the item already there, as it is drawn.
+        expect(machine().status.value).toBe('Ann again');
+        expect(machine().announcement.value).toBe('added 2, refused 2');
     });
 
     it('counts the parts a full field has no room for as not read, and says so', async () => {

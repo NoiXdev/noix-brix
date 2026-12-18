@@ -14,8 +14,10 @@ const shown = ref<RecipientSuggestion[]>([]);
 const refusal = ref<string | null>(null);
 
 function search(term: string): void {
-    const text = term.toLowerCase();
-    shown.value = contacts.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text));
+    const text = term.trim().toLowerCase();
+    shown.value = contacts.filter(
+        (c) => text && `${c.name} ${c.address}`.toLowerCase().includes(text),
+    );
 }
 const isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.toLowerCase());
 </script>

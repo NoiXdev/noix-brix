@@ -108,7 +108,8 @@ import {
  * placeholder is dropped and the status line counts the recipients.
  *
  * With `suggestions` the input is a `combobox`: typing opens the list and emits `search`, debounced
- * by a quarter of a second, and the caller hands back the rows, which the field does not filter
+ * by a quarter of a second, and `''` at once when the text empties, and the caller hands back the
+ * rows, which the field does not filter
  * except to leave out the recipients already there. People and groups sit under their own
  * headings. Nothing is highlighted until an arrow is pressed; the arrows, Home and End move the
  * highlight and clamp at the ends, and Enter or Tab on a row adds that recipient as it is. When no
@@ -192,7 +193,10 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: Recipient[]): void;
     /** The refusal or the invalid recipient's message, or `null` once there is none. */
     (e: 'refusal-change', message: string | null): void;
-    /** The text typed, debounced by a quarter of a second, while `suggestions` are given. */
+    /**
+     * The text typed, debounced by a quarter of a second, while `suggestions` are given; `''` at
+     * once when the text empties.
+     */
     (e: 'search', term: string): void;
 }>();
 
@@ -227,7 +231,7 @@ function addressRefusal(address: string): string | undefined {
 /** A typed or pasted text read as a recipient, with the caller's contact laid over it. */
 function readText(text: string): Recipient | undefined {
     const read = readRecipient(text);
-    if (read === undefined || read.address === '') return undefined;
+    if (read === undefined) return undefined;
     const contact = props.resolve?.(read.address);
     return contact ? { ...read, ...contact } : read;
 }
@@ -323,7 +327,8 @@ watch(
 /** The visually hidden rest of a chip's name. */
 function restOf(recipient: Recipient, kind: Kind): string {
     const parts: string[] = [];
-    if (recipient.group) {
+    // An invalid group is drawn as invalid: neither its glyph nor its members are said.
+    if (kind === 'group' && recipient.group) {
         parts.push(
             labels.value.recipientFieldGroup,
             formatLabel(labels.value.recipientFieldMembers, { count: recipient.group.count }),
@@ -645,6 +650,14 @@ function onInput(): void {
     if (hasSuggestions.value && term.value.trim() !== '') void emitSearch(term.value);
 }
 
+// Text that empties, by a key, a commit or a paste, asks for the rows of no text at once, so the
+// caller can drop the rows of the text that was there.
+watch(term, (now, was) => {
+    if (!hasSuggestions.value || now.trim() !== '' || was.trim() === '') return;
+    emitSearch.cancel();
+    emit('search', '');
+});
+
 function onPaste(event: Event): void {
     const paste = event as ClipboardEvent;
     const text = paste.clipboardData?.getData('text') ?? '';
@@ -817,7 +830,7 @@ const sections = computed(() =>
                                             restOf(recipient, kindOf(recipient))
                                         }}</span></span
                                     ><span
-                                        v-if="recipient.group"
+                                        v-if="kindOf(recipient) === 'group' && recipient.group"
                                         data-slot="recipient-field-chip-count"
                                         aria-hidden="true"
                                         :class="RECIPIENT_CHIP_COUNT"

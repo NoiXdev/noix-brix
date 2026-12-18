@@ -53,7 +53,9 @@ const isKnown = (r: Recipient) =>
 const resolve = (address: string) =>
     CONTACTS.find((c) => c.address.toLowerCase() === address.toLowerCase());
 const matching = (term: string): RecipientSuggestion[] => {
-    const text = term.toLowerCase();
+    const text = term.trim().toLowerCase();
+    // No text asks for no rows, so the rows of the text that was there are dropped.
+    if (text === '') return [];
     return CONTACTS.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text));
 };
 

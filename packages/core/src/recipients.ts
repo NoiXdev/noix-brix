@@ -22,11 +22,13 @@ export interface RecipientSuggestion extends Recipient {
 /** The separators a recipient field commits on and splits a paste by: a comma and a semicolon. */
 export const RECIPIENT_SEPARATORS: readonly string[] = Object.freeze([',', ';']);
 
-const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ADDRESS = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
 
 /**
- * Whether a text reads as an address: one `@`, a local part, a domain with a dot, and no spaces.
- * Deliberately loose, so that no real address is refused; the text is not trimmed first.
+ * Whether a text reads as an address: one `@`, a local part, a domain with a dot, no spaces, and
+ * none of the characters that structure a recipient list (`<`, `>`, `"`, `,` and `;`), so that a
+ * bracket left unbalanced or text beside one is refused. Deliberately loose otherwise, so that no
+ * real address is refused; the text is not trimmed first.
  */
 export function isRecipientAddress(text: string): boolean {
     return ADDRESS.test(text);
@@ -124,8 +126,9 @@ function unquote(name: string): string {
 
 /**
  * Reads one part as `Name <address>`, `"Last, First" <address>` or a bare address, without
- * checking that the address is one. Text after the closing bracket, or an unclosed bracket, keeps
- * the whole part as the address, so that the check refuses it; an empty part reads as nothing.
+ * checking that the address is one. Text after the closing bracket, an unclosed bracket, or
+ * brackets that hold no address keep the whole part as the address, so that the check refuses it
+ * (its brackets are characters the check never takes); an empty part reads as nothing.
  */
 export function readRecipient(part: string): { address: string; name?: string } | undefined {
     const text = part.trim();
@@ -135,6 +138,7 @@ export function readRecipient(part: string): { address: string; name?: string } 
     const close = text.indexOf('>', open);
     if (close < 0 || close !== text.length - 1) return { address: text };
     const address = text.slice(open + 1, close).trim();
+    if (address === '') return { address: text };
     const name = unquote(text.slice(0, open).trim()).trim();
     return name ? { name, address } : { address };
 }

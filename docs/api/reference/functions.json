@@ -3960,7 +3960,7 @@
             "kind": "function",
             "signature": "(text: string) => boolean",
             "value": null,
-            "description": "Whether a text reads as an address: one `@`, a local part, a domain with a dot, and no spaces. Deliberately loose, so that no real address is refused; the text is not trimmed first."
+            "description": "Whether a text reads as an address: one `@`, a local part, a domain with a dot, no spaces, and none of the characters that structure a recipient list (`<`, `>`, `\"`, `,` and `;`), so that a bracket left unbalanced or text beside one is refused. Deliberately loose otherwise, so that no real address is refused; the text is not trimmed first."
           },
           {
             "name": "parseRecipients",
@@ -3974,7 +3974,7 @@
             "kind": "function",
             "signature": "(part: string) => { address: string; name?: string; } | undefined",
             "value": null,
-            "description": "Reads one part as `Name <address>`, `\"Last, First\" <address>` or a bare address, without checking that the address is one. Text after the closing bracket, or an unclosed bracket, keeps the whole part as the address, so that the check refuses it; an empty part reads as nothing."
+            "description": "Reads one part as `Name <address>`, `\"Last, First\" <address>` or a bare address, without checking that the address is one. Text after the closing bracket, an unclosed bracket, or brackets that hold no address keep the whole part as the address, so that the check refuses it (its brackets are characters the check never takes); an empty part reads as nothing."
           },
           {
             "name": "RECIPIENT_SEPARATORS",

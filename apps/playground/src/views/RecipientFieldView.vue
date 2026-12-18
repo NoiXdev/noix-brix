@@ -69,8 +69,11 @@ const suggested = ref<Recipient[]>([MARA]);
 const shown = ref<RecipientSuggestion[]>([]);
 const loading = ref(false);
 function search(term: string): void {
-    const text = term.toLowerCase();
-    shown.value = CONTACTS.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text));
+    const text = term.trim().toLowerCase();
+    // No text asks for no rows, so the rows of the text that was there are dropped.
+    if (text === '') shown.value = [];
+    else
+        shown.value = CONTACTS.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(text));
 }
 
 const CLIPBOARD =

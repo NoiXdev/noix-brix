@@ -252,6 +252,46 @@ describe('RecipientField', () => {
         expect(refusals.at(-1)).toBeNull();
     });
 
+    it('refuses an unbalanced bracket and an empty pair of brackets', async () => {
+        const { wrapper, changes, refusals, input } = render();
+        const field = input().element;
+        field.value = '<ann@example.test';
+        field.setSelectionRange(17, 17);
+        await input().trigger('input');
+        await input().trigger('keydown', { key: ',' });
+        await type(wrapper, '<ann@example.test,', 'Enter');
+        expect(changes).toHaveLength(0);
+        expect(input().element.value).toBe('<ann@example.test,');
+        expect(refusals.at(-1)).toBe('<ann@example.test, is not a valid address.');
+        await type(wrapper, 'Ann <>', 'Enter');
+        expect(changes).toHaveLength(0);
+        expect(input().element.value).toBe('Ann <>');
+        expect(refusals.at(-1)).toBe('Ann <> is not a valid address.');
+    });
+
+    it('keeps the refusal standing while an invalid chip remains', async () => {
+        const { wrapper, refusals } = render({ modelValue: [{ address: 'jonas.brecht@example' }] });
+        expect(refusals).toEqual(['jonas.brecht@example is not a valid address.']);
+        await type(wrapper, 'pavel.idris@', 'Enter');
+        expect(refusals.at(-1)).toBe('pavel.idris@ is not a valid address.');
+        await type(wrapper, 'pavel.idris@x');
+        expect(refusals.at(-1)).toBe('jonas.brecht@example is not a valid address.');
+        await type(wrapper, 'pavel.idris@xy');
+        expect(refusals).toHaveLength(3);
+        expect(wrapper.get('[data-slot="recipient-field-box"]').attributes('aria-invalid')).toBe(
+            'true',
+        );
+    });
+
+    it('draws an invalid group as invalid, without its count or members', () => {
+        const { wrapper } = render({ modelValue: [{ ...TEAM, address: 'team@x' }] });
+        expect(chips(wrapper)[0]!.attributes('data-kind')).toBe('invalid');
+        expect(chips(wrapper)[0]!.find('[data-slot="recipient-field-chip-count"]').exists()).toBe(
+            false,
+        );
+        expect(labelOf(wrapper, 0)).toBe('Workshop team, team@x, not a valid address');
+    });
+
     it('leaves an empty Enter and a chord to the form, and adds once on a held Enter', async () => {
         const { wrapper, changes } = render();
         const input = wrapper.get('[data-slot="recipient-field-input"]');
@@ -310,6 +350,28 @@ describe('RecipientField', () => {
         expect(input().element.value).toBe('Hannah Voss <hannah.voss@example>');
         expect(refusals.at(-1)).toBe('hannah.voss@example is not a valid address.');
         expect(live(wrapper)).toBe('Recipients added: 4, refused: 1');
+    });
+
+    it('puts every part of a paste back when none passes', async () => {
+        const { wrapper, model, refusals, input } = render();
+        await paste(wrapper, 'pavel.idris@; jonas.brecht@example');
+        await settle();
+        expect(model.value).toEqual([]);
+        expect(input().element.value).toBe('pavel.idris@, jonas.brecht@example');
+        expect(refusals.at(-1)).toBe('pavel.idris@ is not a valid address.');
+        expect(live(wrapper)).toBe('Recipients added: 0, refused: 2');
+    });
+
+    it('drops a duplicate inside one paste and does not count it as refused', async () => {
+        const { wrapper, model, input } = render();
+        await paste(wrapper, 'spokes@example.test, SPOKES@example.test, pavel.idris@');
+        await settle();
+        expect(model.value).toEqual([{ address: 'spokes@example.test' }]);
+        expect(input().element.value).toBe('pavel.idris@');
+        expect(live(wrapper)).toBe('Recipients added: 1, refused: 1');
+        expect(wrapper.get('[data-slot="recipient-field-status"]').text()).toBe(
+            'spokes@example.test is already a recipient.',
+        );
     });
 
     it('reads only what max has room for from a paste, and says how many were left', async () => {
@@ -382,7 +444,9 @@ describe('RecipientField', () => {
             );
             await press(wrapper, 'End');
             expect(active()).toBe(3);
-            expect(input().attributes('aria-activedescendant')).toBeTruthy();
+            expect(input().attributes('aria-activedescendant')).toBe(
+                wrapper.findAll('[role="option"]')[3]!.attributes('id'),
+            );
             await press(wrapper, 'Enter');
             expect(changes.at(-1)).toEqual([TEAM]);
         });
@@ -432,6 +496,18 @@ describe('RecipientField', () => {
             expect(searches).toEqual([]);
             vi.advanceTimersByTime(250);
             expect(searches).toEqual(['ha']);
+        });
+
+        it('emits an empty search at once when the text empties, by a key or a commit', async () => {
+            vi.useFakeTimers();
+            const { wrapper, searches } = render({ suggestions });
+            await type(wrapper, 'ha');
+            await type(wrapper, '');
+            expect(searches).toEqual(['']);
+            vi.advanceTimersByTime(250);
+            expect(searches).toEqual(['']);
+            await type(wrapper, 'spokes@example.test', 'Enter');
+            expect(searches).toEqual(['', '']);
         });
 
         it('closes the list on Escape and leaves a closed Escape alone', async () => {

@@ -90,7 +90,7 @@ describe('useChipEntry', () => {
         expect(current().entry.marked).toBe('ann');
     });
 
-    it('puts every refused part back, joined, and drops a duplicate', () => {
+    it('puts every refused part back, joined, and drops a duplicate without counting it', () => {
         vi.useFakeTimers();
         const { current, refusals } = harness({}, [{ id: 'ann', text: 'Ann' }]);
         let kept = '';
@@ -105,8 +105,9 @@ describe('useChipEntry', () => {
         expect(current().value.map((part) => part.text)).toEqual(['Ann', 'Bo', 'Cy']);
         expect(kept).toBe('!one, !two');
         expect(refusals).toEqual(['bad !one']);
-        expect(current().entry.status).toBe('ann again');
-        expect(current().entry.announcement).toBe('added 2, refused 3');
+        // The status names the item already there, as it is drawn.
+        expect(current().entry.status).toBe('Ann again');
+        expect(current().entry.announcement).toBe('added 2, refused 2');
     });
 
     it('counts the parts a full field has no room for as not read, and says so', () => {

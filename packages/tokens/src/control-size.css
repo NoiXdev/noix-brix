@@ -400,11 +400,16 @@
 }
 /* A recipient chip: as wide as 20rem at most, so a long name still truncates at the touch size;
    its face 28px, pulled into the chip's start padding as the normal size's 18px face is; a group's
-   glyph 18px. A suggestion row's face, a person's or a group's, takes 34px. */
+   glyph 18px. A suggestion row's face, a person's or a group's, takes 34px. The two face rules
+   step through the field's own slot, so they outrank density's `record-avatar` rules inside a page
+   shape by specificity rather than by the order the wiring imports the two files in. */
 [data-brix-control-size='touch'] [data-slot='recipient-field-chip'] {
     max-width: min(100%, 20rem);
 }
-[data-brix-control-size='touch'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar'] {
+[data-brix-control-size='touch']
+    [data-slot='recipient-field-box']
+    [data-slot='recipient-field-chip']
+    > [data-slot='record-avatar'] {
     width: 1.75rem;
     height: 1.75rem;
     font-size: 0.6875rem;
@@ -420,6 +425,7 @@
     height: 1.125rem;
 }
 [data-brix-control-size='touch']
+    [data-slot='recipient-field']
     [data-slot='recipient-field-suggestion']
     > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group']) {
     width: 2.125rem;

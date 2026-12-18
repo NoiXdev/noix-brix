@@ -6390,10 +6390,14 @@ indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new i
   highlighted row, and focus moves on; on a text that is not an address it moves on and leaves the
   text and its error. There is no `commitOnTab` prop. `commitOnBlur`, off by default, is kept from
   the tag input.
-- **`validate` answers at once.** The record above says it may be asynchronous; the shipped prop
-  returns a message or `undefined`. A check that has to wait goes in `commit`, which holds the
-  field busy while its promise is open and refuses on a string or a rejection, as the tag input's
-  does. With a `validate` given, an invalid chip's message is `validate`'s own.
+- **`validate` answers at once, and an asynchronous check goes through `commit`**, which is the
+  route the record above approves ("through the tag input's commit hook"), so this conforms rather
+  than deviates: `validate` returns a message or `undefined`, and `commit` holds the field busy
+  while its promise is open and refuses on a string or a rejection, as the tag input's does. With a
+  `validate` given, an invalid chip's message is `validate`'s own.
+- **The default check refuses the characters that structure a list** (`<`, `>`, `"`, `,`, `;`)
+  besides spaces and a second `@`, so an unbalanced bracket, text beside a bracket and an empty
+  pair of brackets (`Ann <>`) are refused text, never a chip.
 - **The create row is the last row, and only when no suggestion row shows**: it is drawn when the
   trimmed text reads as a valid address that is not a recipient yet and the field is not full, with
   `PlusIcon` as its glyph.
@@ -6406,8 +6410,13 @@ indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new i
   `aria-hidden`, so the initials are not read before the name.
 - **The tooltip opens on keyboard focus of the remove button only** (`:focus-visible`), not on a
   press that focuses it, and on hover of the chip.
-- **`search` is asked only for text that is not empty**, debounced by a quarter of a second, and a
-  search still waiting when the list closes is dropped.
+- **`search` is asked for text that is not empty**, debounced by a quarter of a second, and with
+  `''` at once when the text empties (by a key, a commit or a paste), so a caller drops the rows of
+  the text that was there; a search still waiting when the list closes is dropped.
+- **A duplicate dropped from a paste is not counted as refused**: nothing of it is put back, and
+  the status line names the recipient already there, as it is drawn.
+- **An invalid group chip is drawn as invalid**: no member count and no "group, members" in its
+  name, since the kind's precedence puts invalid first.
 - **A suggestion row's second line is the address only when the row has a name**; a row named by
   its address draws it once.
 - **The unknown chip's edge reads 4.73 at worst, not 4.74.** The contract entries are the gate's own

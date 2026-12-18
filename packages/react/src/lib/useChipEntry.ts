@@ -424,13 +424,17 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): ChipEntry<T> {
                 added++;
                 continue;
             }
-            refusedCount++;
             first ??= outcome;
             if (outcome.kind === 'refused') firstRefusal ??= outcome.message;
             if (outcome.kind === 'duplicate') {
-                firstDuplicate ??= outcome.item;
+                // The item already there, which may have come in earlier in this paste, as drawn.
+                const had = o.key(outcome.item);
+                firstDuplicate ??= next.find((item) => o.key(item) === had) ?? outcome.item;
+                // A duplicate the field drops is named in the status line, not counted as refused:
+                // nothing of it is put back.
                 if (!o.keepsDuplicates) continue;
             }
+            refusedCount++;
             kept.push(part.trim());
         }
         const report = (): void => {
