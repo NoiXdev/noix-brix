@@ -59,6 +59,7 @@ import LockIcon from './LockIcon.vue';
 import Trash2Icon from './Trash2Icon.vue';
 import GripVerticalIcon from './GripVerticalIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
+import CircleStopIcon from './CircleStopIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
 import ArrowDownToLineIcon from './ArrowDownToLineIcon.vue';
 import ArrowRightIcon from './ArrowRightIcon.vue';
@@ -127,6 +128,7 @@ const ICONS = [
     ['Trash2Icon', Trash2Icon],
     ['GripVerticalIcon', GripVerticalIcon],
     ['CircleCheckIcon', CircleCheckIcon],
+    ['CircleStopIcon', CircleStopIcon],
     ['FileTextIcon', FileTextIcon],
     ['ArrowRightIcon', ArrowRightIcon],
     ['ArrowDownToLineIcon', ArrowDownToLineIcon],

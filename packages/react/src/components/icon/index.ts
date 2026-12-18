@@ -21,6 +21,7 @@ export { ChevronRightIcon } from './ChevronRightIcon';
 export { ChevronUpIcon } from './ChevronUpIcon';
 export { CircleAlertIcon } from './CircleAlertIcon';
 export { CircleCheckIcon } from './CircleCheckIcon';
+export { CircleStopIcon } from './CircleStopIcon';
 export { ClockIcon } from './ClockIcon';
 export { Columns3Icon } from './Columns3Icon';
 export { CopyIcon } from './CopyIcon';

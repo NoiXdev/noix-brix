@@ -21,6 +21,7 @@ export { default as ChevronRightIcon } from './ChevronRightIcon.vue';
 export { default as ChevronUpIcon } from './ChevronUpIcon.vue';
 export { default as CircleAlertIcon } from './CircleAlertIcon.vue';
 export { default as CircleCheckIcon } from './CircleCheckIcon.vue';
+export { default as CircleStopIcon } from './CircleStopIcon.vue';
 export { default as ClockIcon } from './ClockIcon.vue';
 export { default as Columns3Icon } from './Columns3Icon.vue';
 export { default as CopyIcon } from './CopyIcon.vue';
