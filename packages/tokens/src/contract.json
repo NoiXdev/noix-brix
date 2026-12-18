@@ -350,7 +350,7 @@
       "on": "--primary",
       "over": "--primary",
       "min": 4.5,
-      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill"
+      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill; calendar-view/ — the compact strip's chosen day's number on its --primary fill"
     },
     {
       "text": "--warning-on-wash",
@@ -711,7 +711,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card"
     },
     {
       "text": "--destructive",
@@ -928,7 +928,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark"
+      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark; calendar-view/ — a compact day row's title on its 50% --muted hover ground, over a card"
     },
     {
       "text": "--foreground",
@@ -1310,7 +1310,7 @@
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the inset ring marking today, on the popover surface the panel sits on; calendar-view/ — the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode; month-navigator/ — today's inset ring on a day, in a popover and on a card"
+      "site": "date-picker/CalendarPanel.vue:211 — the inset ring marking today, on the popover surface the panel sits on; calendar-view/ — the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number, and the outline 2px outside a chosen today's fill, on the card"
     },
     {
       "ink": "--brand-alt-light",
@@ -1319,7 +1319,7 @@
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the same ring in dark mode, which takes the lighter role; calendar-view/ — the same ring on today's number in dark mode, on a card; month-navigator/ — today's inset ring on a day, in a popover and on a card"
+      "site": "date-picker/CalendarPanel.vue:211 — the same ring in dark mode, which takes the lighter role; calendar-view/ — the same ring on today's number in dark mode, on a card; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number, and the outline 2px outside a chosen today's fill, on the card"
     },
     {
       "ink": "--brand-alt",
@@ -1483,7 +1483,7 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card"
     },
     {
       "ink": "--primary",
@@ -1866,7 +1866,7 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card"
     },
     {
       "ink": "--ring",
@@ -1884,7 +1884,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap"
     },
     {
       "ink": "--muted",
@@ -1892,7 +1892,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading"
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card"
     },
     {
       "ink": "--primary",
