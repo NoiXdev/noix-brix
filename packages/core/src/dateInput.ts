@@ -395,14 +395,57 @@ export function dateInvalidFor<L extends DateInvalidLabels>(
         : formatLabel(labels.dateInvalidFormat, { format: datePlaceholderFor(format, labels) });
 }
 
-/** The labels a date field's out-of-limits refusal is built from: what `dateLimitFor` reads. */
+/** The labels a date field's out-of-limits refusal is built from: what `dateLimitText` reads. */
 export type DateLimitLabels = Pick<UiLabels, 'dateBeforeMin' | 'dateAfterMax'>;
 
+/** Which bound a date broke. */
+export type DateLimit = 'min' | 'max';
+
+const PLAIN_ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
- * The error a date field shows for a date that reads but lies outside `min` or `max`: the
- * `dateBeforeMin` or `dateAfterMax` label with `{date}` the limit it broke, written in `format`.
- * `undefined` when `iso` lies within the bounds (an empty or missing bound is open).
+ * Which bound `iso` breaks: `'min'` when it lies before `min`, `'max'` when it lies after `max`,
+ * `undefined` when it lies within the bounds (an empty or missing bound is open) or when the bound
+ * it breaks is not a plain `YYYY-MM-DD` date, which no limit words can name.
  */
+export function dateLimitBroken(
+    iso: string,
+    min: string | undefined,
+    max: string | undefined,
+): DateLimit | undefined {
+    if (min && iso < min) {
+        return PLAIN_ISO_DATE.test(min) ? 'min' : undefined;
+    }
+    if (max && iso > max) {
+        return PLAIN_ISO_DATE.test(max) ? 'max' : undefined;
+    }
+    return undefined;
+}
+
+/**
+ * The error a date field shows for a date that broke `limit`: the `dateBeforeMin` or
+ * `dateAfterMax` label with `{date}` the bound, written in `format`. `undefined` when that bound
+ * is empty or not a plain `YYYY-MM-DD` date, so a caller falls back to the invalid-date words.
+ */
+export function dateLimitText(
+    limit: DateLimit,
+    min: string | undefined,
+    max: string | undefined,
+    format: DateFormatPattern,
+    labels: DateLimitLabels,
+): string | undefined {
+    const bound = limit === 'min' ? min : max;
+    if (!bound || !PLAIN_ISO_DATE.test(bound)) {
+        return undefined;
+    }
+    const date = formatIsoDate(bound, format);
+    if (date === '') {
+        return undefined;
+    }
+    return formatLabel(limit === 'min' ? labels.dateBeforeMin : labels.dateAfterMax, { date });
+}
+
+/** The words for the limit `iso` breaks, or `undefined` when it breaks none that can be named. */
 export function dateLimitFor(
     iso: string,
     min: string | undefined,
@@ -410,13 +453,8 @@ export function dateLimitFor(
     format: DateFormatPattern,
     labels: DateLimitLabels,
 ): string | undefined {
-    if (min && iso < min) {
-        return formatLabel(labels.dateBeforeMin, { date: formatIsoDate(min, format) });
-    }
-    if (max && iso > max) {
-        return formatLabel(labels.dateAfterMax, { date: formatIsoDate(max, format) });
-    }
-    return undefined;
+    const limit = dateLimitBroken(iso, min, max);
+    return limit === undefined ? undefined : dateLimitText(limit, min, max, format, labels);
 }
 
 // A trailing time: H:MM / HH:MM, or four digits (HHMM).

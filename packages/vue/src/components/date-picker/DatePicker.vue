@@ -3,9 +3,12 @@ import {
     DATE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
-    dateLimitFor,
+    dateLimitBroken,
+    dateLimitText,
+    type DateLimit,
     datePlaceholderFor,
     formatIsoDate,
+    isWithin,
     maskDateTyping,
     parseDateInput,
     zoneToday,
@@ -60,9 +63,16 @@ const props = withDefaults(
         {
             /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
             modelValue: string;
-            /** The earliest date that can be typed or picked, as ISO; no limit when empty. */
+            /**
+             * The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
+             * limit when empty. A `min` after `max` leaves no date to accept.
+             */
             min?: string;
-            /** The latest date that can be typed or picked, as ISO; no limit when empty. */
+            /**
+             * The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
+             * limit when empty. A bound in another form is still enforced, but a refusal then
+             * says the date is invalid.
+             */
             max?: string;
             /** Greys the field out; it cannot be typed into and the calendar does not open. */
             disabled?: boolean;
@@ -119,11 +129,15 @@ const settings = computed(() =>
 const typedFormat = computed(() => settings.value.format);
 const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
 const placeholder = computed(() => datePlaceholderFor(typedFormat.value, labels.value));
-/** The words for a typed date that read but broke `min` or `max`; unset for any other refusal. */
-const limitText = ref<string | undefined>(undefined);
-// Read only while `error` is set, and every commit that sets it sets this too.
+/** Which bound a refused date broke, or none for a typo; the words are made from it at render. */
+const limit = ref<DateLimit | null>(null);
+// Read only while `error` is set, and every commit that sets it sets `limit` first.
 const errorText = computed(
-    () => limitText.value ?? dateInvalidFor(typedFormat.value, labels.value),
+    () =>
+        (limit.value === null
+            ? undefined
+            : dateLimitText(limit.value, props.min, props.max, typedFormat.value, labels.value)) ??
+        dateInvalidFor(typedFormat.value, labels.value),
 );
 /** The zone whose date is today, or none for the browser's own. */
 const zone = computed(() => resolveTodayZone('DatePicker', props.timeZone));
@@ -185,14 +199,11 @@ function commit(): void {
         emitValue('');
         return;
     }
-    if (parsed.kind === 'invalid') {
-        limitText.value = undefined;
-        error.value = true;
-        return;
-    }
-    const outside = dateLimitFor(parsed.iso, props.min, props.max, typedFormat.value, labels.value);
-    if (outside !== undefined) {
-        limitText.value = outside;
+    if (parsed.kind === 'invalid' || !isWithin(parsed.iso, props.min, props.max)) {
+        limit.value =
+            parsed.kind === 'invalid'
+                ? null
+                : (dateLimitBroken(parsed.iso, props.min, props.max) ?? null);
         error.value = true;
         return;
     }

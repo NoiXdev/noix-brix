@@ -1,8 +1,10 @@
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, ref, type Ref } from 'vue';
 import DatePicker from './DatePicker.vue';
 import { provideDateFieldGuard, type DateFieldGuard } from './dateFieldGuard';
 import { useBreakpoint } from '../../lib/useBreakpoint';
@@ -254,6 +256,15 @@ describe('DatePicker bounds', () => {
         await type(wrapper, '99.99.2026');
         expect(errorText(wrapper).text()).toBe('Enter a valid date (DD.MM.YYYY).');
         expect(input(wrapper).element.validationMessage).toBe('Enter a valid date (DD.MM.YYYY).');
+    });
+
+    it('falls back to the invalid-date words for a bound that is not a plain date', async () => {
+        const wrapper = mountPicker({ modelValue: '2026-11-05', min: '2026-11-03T10:00' });
+        await type(wrapper, '02.11.2026');
+
+        expect(errorText(wrapper).text()).toBe(ERROR_TEXT);
+        expect(input(wrapper).attributes('aria-invalid')).toBe('true');
+        expect(emitted(wrapper)).toEqual([]);
     });
 
     it('accepts a typed date on the bound itself', async () => {
@@ -683,6 +694,85 @@ describe('DatePicker locale and format', () => {
         );
         expect(input(wrapper).element.value).toBe('03/05/2026');
         expect(emitted(wrapper)).toEqual([]);
+    });
+});
+
+describe('DatePicker limit words follow what is current', () => {
+    function mountUnder(
+        labels: Ref<Record<string, string>>,
+        bounds: Ref<{ min: string; max: string }>,
+    ) {
+        const Harness = defineComponent({
+            setup() {
+                provideUiLabels(labels);
+                return () => h(DatePicker, { modelValue: '2026-11-05', ...bounds.value });
+            },
+        });
+        return track(mount(Harness, { attachTo: document.body }));
+    }
+
+    it('words the limit in German and in Polish through the component', async () => {
+        for (const [catalogue, before, after] of [
+            [
+                de,
+                'Bitte ein Datum ab dem 03.11.2026 wählen.',
+                'Bitte ein Datum bis zum 09.11.2026 wählen.',
+            ],
+            [
+                pl,
+                'Wybierz datę nie wcześniejszą niż 03.11.2026.',
+                'Wybierz datę nie późniejszą niż 09.11.2026.',
+            ],
+        ] as const) {
+            const wrapper = mountUnder(
+                ref({ ...catalogue }),
+                ref({ min: '2026-11-03', max: '2026-11-09' }),
+            );
+            await type(wrapper, '02.11.2026');
+            expect(errorText(wrapper).text()).toBe(before);
+            await type(wrapper, '10.11.2026');
+            expect(errorText(wrapper).text()).toBe(after);
+        }
+    });
+
+    it('takes both limit words from a label override', async () => {
+        const wrapper = mountUnder(
+            ref({ dateBeforeMin: 'Too early, from {date}.', dateAfterMax: 'Too late, to {date}.' }),
+            ref({ min: '2026-11-03', max: '2026-11-09' }),
+        );
+        await type(wrapper, '02.11.2026');
+        expect(errorText(wrapper).text()).toBe('Too early, from 03.11.2026.');
+        await type(wrapper, '10.11.2026');
+        expect(errorText(wrapper).text()).toBe('Too late, to 09.11.2026.');
+    });
+
+    // Fails if: the sentence is kept as it was worded when the date was refused.
+    it('re-words a shown limit error when the language changes', async () => {
+        const labels = ref<Record<string, string>>({});
+        const wrapper = mountUnder(labels, ref({ min: '2026-11-03', max: '2026-11-09' }));
+        await type(wrapper, '02.11.2026');
+        expect(errorText(wrapper).text()).toBe('Choose a date on or after 03.11.2026.');
+
+        labels.value = { ...de };
+        await flushPromises();
+        expect(errorText(wrapper).text()).toBe('Bitte ein Datum ab dem 03.11.2026 wählen.');
+        expect(input(wrapper).element.validationMessage).toBe(
+            'Bitte ein Datum ab dem 03.11.2026 wählen.',
+        );
+    });
+
+    it('names the current limit when min or max changes while the error shows', async () => {
+        const bounds = ref({ min: '2026-11-03', max: '2026-11-09' });
+        const wrapper = mountUnder(ref({}), bounds);
+        await type(wrapper, '02.11.2026');
+        expect(errorText(wrapper).text()).toBe('Choose a date on or after 03.11.2026.');
+
+        bounds.value = { min: '2026-11-04', max: '2026-11-09' };
+        await flushPromises();
+        expect(errorText(wrapper).text()).toBe('Choose a date on or after 04.11.2026.');
+        expect(input(wrapper).element.validationMessage).toBe(
+            'Choose a date on or after 04.11.2026.',
+        );
     });
 });
 

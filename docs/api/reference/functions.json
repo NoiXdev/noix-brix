@@ -2400,11 +2400,25 @@
             "description": "The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder."
           },
           {
+            "name": "dateLimitBroken",
+            "kind": "function",
+            "signature": "(iso: string, min: string | undefined, max: string | undefined) => DateLimit | undefined",
+            "value": null,
+            "description": "Which bound `iso` breaks: `'min'` when it lies before `min`, `'max'` when it lies after `max`, `undefined` when it lies within the bounds (an empty or missing bound is open) or when the bound it breaks is not a plain `YYYY-MM-DD` date, which no limit words can name."
+          },
+          {
             "name": "dateLimitFor",
             "kind": "function",
             "signature": "(iso: string, min: string | undefined, max: string | undefined, format: DateFormatPattern, labels: DateLimitLabels) => string | undefined",
             "value": null,
-            "description": "The error a date field shows for a date that reads but lies outside `min` or `max`: the `dateBeforeMin` or `dateAfterMax` label with `{date}` the limit it broke, written in `format`. `undefined` when `iso` lies within the bounds (an empty or missing bound is open)."
+            "description": "The words for the limit `iso` breaks, or `undefined` when it breaks none that can be named."
+          },
+          {
+            "name": "dateLimitText",
+            "kind": "function",
+            "signature": "(limit: DateLimit, min: string | undefined, max: string | undefined, format: DateFormatPattern, labels: DateLimitLabels) => string | undefined",
+            "value": null,
+            "description": "The error a date field shows for a date that broke `limit`: the `dateBeforeMin` or `dateAfterMax` label with `{date}` the bound, written in `format`. `undefined` when that bound is empty or not a plain `YYYY-MM-DD` date, so a caller falls back to the invalid-date words."
           },
           {
             "name": "datePlaceholderFor",
@@ -2508,6 +2522,7 @@
         "types": [
           "DateFormatPattern",
           "DateInvalidLabels",
+          "DateLimit",
           "DateLimitLabels",
           "DateParse",
           "DatePlaceholderLabels",

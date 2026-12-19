@@ -8,7 +8,9 @@ import {
     RANGE_PRESETS,
     dateFormatFor,
     dateInvalidFor,
+    dateLimitBroken,
     dateLimitFor,
+    dateLimitText,
     datePlaceholderFor,
     dateTimePlaceholderFor,
     resolveDateFormat,
@@ -565,8 +567,25 @@ describe('dateLimitFor', () => {
             'Choose a date on or before 03/05/2026.',
         );
         expect(dateLimitFor('2026-03-01', '2026-03-05', '', 'DD.MM.YYYY', DE)).toBe(
-            'Bitte ein Datum am oder nach dem 05.03.2026 wählen.',
+            'Bitte ein Datum ab dem 05.03.2026 wählen.',
         );
+    });
+
+    it('falls back to the invalid-date words for a bound that is not a plain date', () => {
+        expect(dateLimitFor('2026-03-01', '2026-03-05T10:00', '', 'DD.MM.YYYY', EN)).toBe(
+            undefined,
+        );
+        expect(dateLimitFor('2026-03-09', '', '2026-3-5', 'DD.MM.YYYY', EN)).toBe(undefined);
+        expect(dateLimitBroken('2026-03-01', '2026-03-05', '2026-03-02')).toBe('min');
+        expect(dateLimitBroken('2026-03-09', '2026-03-05', '2026-03-07')).toBe('max');
+        expect(dateLimitBroken('2026-03-06', '2026-03-05', '2026-03-07')).toBe(undefined);
+    });
+
+    it('words a bound kind from the current bounds', () => {
+        expect(dateLimitText('max', '2026-03-01', '2026-03-09', 'YYYY-MM-DD', EN)).toBe(
+            'Choose a date on or before 2026-03-09.',
+        );
+        expect(dateLimitText('min', '', '2026-03-09', 'DD.MM.YYYY', EN)).toBe(undefined);
     });
 
     it('says nothing for a date within the bounds, and for open bounds', () => {

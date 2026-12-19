@@ -9,6 +9,8 @@ import {
     type ReactNode,
 } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { DatePicker, type DatePickerProps } from './DatePicker';
@@ -265,6 +267,34 @@ describe('DatePicker bounds', () => {
         type(input(container), '99.99.2026');
         expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (DD.MM.YYYY).');
         expect(input(container).validationMessage).toBe('Enter a valid date (DD.MM.YYYY).');
+    });
+
+    it('falls back to the invalid-date words for a bound that is not a plain date', () => {
+        const { container, emitted } = renderPicker({
+            value: '2026-11-05',
+            min: '2026-11-03T10:00',
+        });
+        type(input(container), '02.11.2026');
+
+        expect(errorText(container)?.textContent?.trim()).toBe(ERROR_TEXT);
+        expect(input(container).getAttribute('aria-invalid')).toBe('true');
+        expect(emitted).toEqual([]);
+    });
+
+    // Fails if: the validity message waits for the layout effect of the next render.
+    it('sets the validity message in the same call that refuses the date', () => {
+        const { container } = renderPicker({
+            value: '2026-11-05',
+            min: '2026-11-03',
+            max: '2026-11-09',
+        });
+        const el = input(container);
+        // Outside `act`, so no render or effect runs between the refusal and the read.
+        el.value = '02.11.2026';
+        valueSetter.call(el, '02.11.2026');
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+        expect(el.validationMessage).toBe('Choose a date on or after 03.11.2026.');
     });
 
     it('accepts a typed date on the bound itself', () => {
@@ -980,6 +1010,82 @@ describe('DatePicker locale and format', () => {
         expect(input(container).validationMessage).toBe('Choose a date on or before 03/01/2026.');
         expect(input(container).value).toBe('03/05/2026');
         expect(emitted).toEqual([]);
+    });
+});
+
+describe('DatePicker limit words follow what is current', () => {
+    function view(labels: Record<string, string>, min: string, max: string): ReactNode {
+        return (
+            <UiLabelsProvider labels={labels}>
+                <DatePicker value="2026-11-05" min={min} max={max} />
+            </UiLabelsProvider>
+        );
+    }
+
+    it('words the limit in German and in Polish through the component', () => {
+        for (const [catalogue, before, after] of [
+            [
+                de,
+                'Bitte ein Datum ab dem 03.11.2026 wählen.',
+                'Bitte ein Datum bis zum 09.11.2026 wählen.',
+            ],
+            [
+                pl,
+                'Wybierz datę nie wcześniejszą niż 03.11.2026.',
+                'Wybierz datę nie późniejszą niż 09.11.2026.',
+            ],
+        ] as const) {
+            const { container, unmount } = render(
+                view({ ...catalogue }, '2026-11-03', '2026-11-09'),
+            );
+            type(input(container), '02.11.2026');
+            expect(errorText(container)?.textContent?.trim()).toBe(before);
+            type(input(container), '10.11.2026');
+            expect(errorText(container)?.textContent?.trim()).toBe(after);
+            unmount();
+        }
+    });
+
+    it('takes both limit words from a label override', () => {
+        const { container } = render(
+            view(
+                { dateBeforeMin: 'Too early, from {date}.', dateAfterMax: 'Too late, to {date}.' },
+                '2026-11-03',
+                '2026-11-09',
+            ),
+        );
+        type(input(container), '02.11.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe('Too early, from 03.11.2026.');
+        type(input(container), '10.11.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe('Too late, to 09.11.2026.');
+    });
+
+    // Fails if: the sentence is kept as it was worded when the date was refused.
+    it('re-words a shown limit error when the language changes', () => {
+        const { container, rerender } = render(view({}, '2026-11-03', '2026-11-09'));
+        type(input(container), '02.11.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Choose a date on or after 03.11.2026.',
+        );
+
+        rerender(view({ ...de }, '2026-11-03', '2026-11-09'));
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Bitte ein Datum ab dem 03.11.2026 wählen.',
+        );
+        expect(input(container).validationMessage).toBe(
+            'Bitte ein Datum ab dem 03.11.2026 wählen.',
+        );
+    });
+
+    it('names the current limit when min or max changes while the error shows', () => {
+        const { container, rerender } = render(view({}, '2026-11-03', '2026-11-09'));
+        type(input(container), '02.11.2026');
+
+        rerender(view({}, '2026-11-04', '2026-11-09'));
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Choose a date on or after 04.11.2026.',
+        );
+        expect(input(container).validationMessage).toBe('Choose a date on or after 04.11.2026.');
     });
 });
 

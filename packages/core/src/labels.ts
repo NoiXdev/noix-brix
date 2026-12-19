@@ -748,7 +748,7 @@ export interface UiLabels {
     dateInvalidFormat: string;
     /**
      * The date picker's error for a typed date that reads but lies before its `min`; `{date}` is
-     * the limit in the field's own format. One wording for every date: the contract has no plurals.
+     * the limit in the field's own format.
      */
     dateBeforeMin: string;
     /** The same for a typed date after its `max`; `{date}` is the limit. */

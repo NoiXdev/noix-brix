@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A `min` after `max` leaves no date to accept.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A bound in another form is still enforced, but a refusal then says the date is invalid.",
             "kind": "prop",
             "source": "brix"
           },
@@ -269,7 +269,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A `min` after `max` leaves no date to accept.",
             "kind": "prop",
             "source": "brix"
           },
@@ -278,7 +278,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A bound in another form is still enforced, but a refusal then says the date is invalid.",
             "kind": "prop",
             "source": "brix"
           },
@@ -390,7 +390,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A `min` after `max` leaves no date to accept.",
             "kind": "prop",
             "source": "brix"
           },
@@ -399,7 +399,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
+            "description": "The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no limit when empty. A bound in another form is still enforced, but a refusal then says the date is invalid.",
             "kind": "prop",
             "source": "brix"
           },

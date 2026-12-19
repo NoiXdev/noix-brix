@@ -8,7 +8,8 @@ import { DateFieldRegistryContext } from './dateFieldGuard';
  * the component's own error, mirrored into the input's native validity.
  *
  * `setError` sets the validity in the same call, before any render, rather than from a prop the
- * field reads: an Enter that commits invalid text must block the browser's implicit submit,
+ * field reads (with `message` when the caller has words the last render does not, else the last
+ * render's): an Enter that commits invalid text must block the browser's implicit submit,
  * which follows the keydown at once. The validity also follows the error after every commit, so
  * a changed `dateInvalid` label re-words a shown error.
  *
@@ -27,7 +28,7 @@ export function useDateField(
     open: boolean;
     setOpen: (open: boolean) => void;
     error: boolean;
-    setError: (error: boolean) => void;
+    setError: (error: boolean, message?: string) => void;
     /**
      * Drops the error as state only, for a render: the validity and the guard's reading follow
      * in the layout effect below, once the render is committed.
@@ -48,9 +49,9 @@ export function useDateField(
         latest.current = { input, reseed, message: text };
     });
 
-    const setError = useCallback((next: boolean) => {
+    const setError = useCallback((next: boolean, message?: string) => {
         errorNow.current = next;
-        latest.current.input()?.setCustomValidity(next ? latest.current.message : '');
+        latest.current.input()?.setCustomValidity(next ? (message ?? latest.current.message) : '');
         setErrorState(next);
     }, []);
 
