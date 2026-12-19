@@ -67,6 +67,11 @@ export interface CalendarDayRow<E> {
      * own.
      */
     reach: number;
+    /**
+     * How many lanes of the cell the row takes: 2 for a timed row of a month drawn on two lines
+     * (`calendarMonth`'s `lines`), else 1 (a bar, "+n more" and a one-line row).
+     */
+    lanes: 1 | 2;
 }
 
 /** One day of a week as the grid draws it. */
@@ -376,6 +381,91 @@ function barsOf<E>(spanning: Placed<E>[], weekStart: string): CalendarBar<E>[] {
     });
 }
 
+/**
+ * One day of a month drawn on two lines: `capacity` counts lanes, a bar keeps its week lane and a
+ * timed row takes two free lanes in a row. When the day does not fit, the last lane is "+n more"
+ * and the rows above it hold what fits, in the order the one-line layout takes.
+ */
+function twoLineDay<E>(
+    day: string,
+    col: number,
+    bars: CalendarBar<E>[],
+    timedByDay: Map<string, Placed<E>[]>,
+    placedOf: Map<E, Placed<E>>,
+    month: string | null,
+    capacity: number,
+): CalendarDay<E> {
+    const covering = bars
+        .filter((b) => b.startCol <= col && col < b.startCol + b.span)
+        .sort((a, b) => a.lane - b.lane);
+    const timed = (timedByDay.get(day) ?? []).map((p) => p.event);
+    const piece = (event: E, kind: 'bar' | 'timed', row: number): CalendarDayRow<E> => {
+        const p = placedOf.get(event)!;
+        return {
+            kind,
+            event,
+            row,
+            starts: kind === 'timed' || p.startDay === day,
+            ends: kind === 'timed' || p.endDay === day,
+            joinsBefore: false,
+            joinsAfter: false,
+            lead: true,
+            reach: 1,
+            lanes: kind === 'timed' ? 2 : 1,
+        };
+    };
+    /** Lays the day out in the lanes under `limit`; `all` says whether everything found a place. */
+    const lay = (limit: number, moveBars: boolean): { rows: CalendarDayRow<E>[]; all: boolean } => {
+        const taken = new Set<number>();
+        const rows: CalendarDayRow<E>[] = [];
+        let all = true;
+        const waiting: CalendarBar<E>[] = [];
+        for (const bar of covering) {
+            if (bar.lane < limit) {
+                taken.add(bar.lane);
+                rows.push(piece(bar.event, 'bar', bar.lane));
+            } else if (moveBars) waiting.push(bar);
+            else all = false;
+        }
+        for (const bar of waiting) {
+            let row = 0;
+            while (taken.has(row)) row += 1;
+            if (row >= limit) {
+                all = false;
+                continue;
+            }
+            taken.add(row);
+            rows.push(piece(bar.event, 'bar', row));
+        }
+        for (const event of timed) {
+            let row = 0;
+            while (taken.has(row) || taken.has(row + 1)) row += 1;
+            if (row + 1 >= limit) {
+                all = false;
+                break;
+            }
+            taken.add(row);
+            taken.add(row + 1);
+            rows.push(piece(event, 'timed', row));
+        }
+        rows.sort((a, b) => a.row - b.row);
+        return { rows, all };
+    };
+    const total = covering.length + timed.length;
+    const whole = lay(capacity, true);
+    const fits = whole.all;
+    const rows = fits ? whole.rows : lay(capacity - 1, false).rows;
+    return {
+        day,
+        outside: month !== null && day.slice(0, 7) !== month,
+        timed,
+        all: [...covering.map((b) => b.event), ...timed],
+        rows,
+        hidden: total - rows.length,
+        moreRow: fits ? null : capacity - 1,
+    };
+}
+
 /** Fills each day of a week: which bars and timed events it holds, and which fit `capacity` rows. */
 function daysOf<E>(
     week: string[],
@@ -384,8 +474,10 @@ function daysOf<E>(
     placedOf: Map<E, Placed<E>>,
     month: string | null,
     capacity: number,
+    lines: 1 | 2 = 1,
 ): CalendarDay<E>[] {
     const days = week.map((day, col): CalendarDay<E> => {
+        if (lines === 2) return twoLineDay(day, col, bars, timedByDay, placedOf, month, capacity);
         const covering = bars
             .filter((b) => b.startCol <= col && col < b.startCol + b.span)
             .sort((a, b) => a.lane - b.lane);
@@ -407,6 +499,7 @@ function daysOf<E>(
                 joinsAfter: false,
                 lead: true,
                 reach: 1,
+                lanes: 1,
             };
         };
         const waiting: CalendarBar<E>[] = [];
@@ -533,7 +626,9 @@ function weekDays(start: string): string[] {
  * left for "+n more". A timed event of 24 hours or more across days is a bar; a shorter one that
  * crosses midnight is one item on its first day, or on the grid's first day when it began before.
  * `rows` is `Infinity` for no limit: every event of a day gets a row and no day keeps one for
- * '+n more'.
+ * '+n more'. With `lines` 2, `rows` counts lanes: a bar keeps its week's lane and a timed row takes
+ * two free lanes in a row (`lanes: 2`), and "+n more" takes the last lane when the rest does not
+ * fit; a single free lane between bars is left empty.
  */
 export function calendarMonth<E extends CalendarEventLike>(
     date: string,
@@ -541,6 +636,7 @@ export function calendarMonth<E extends CalendarEventLike>(
     events: readonly E[],
     timeZone?: string,
     rows = 3,
+    lines: 1 | 2 = 1,
 ): MonthWeek<E>[] {
     const day = readDay(date);
     const zone = readZone(timeZone);
@@ -555,7 +651,15 @@ export function calendarMonth<E extends CalendarEventLike>(
         const at = addDays(start, 7 * i);
         const bars = barsOf(spanning, at);
         weeks.push({
-            days: daysOf(weekDays(at), bars, timedByDay, placedOf, month, capacity),
+            days: daysOf(
+                weekDays(at),
+                bars,
+                timedByDay,
+                placedOf,
+                month,
+                capacity,
+                lines === 2 ? 2 : 1,
+            ),
             bars,
         });
     }
@@ -927,14 +1031,14 @@ export interface CalendarNameWords {
 }
 
 /**
- * An event's accessible name: its time, its title, its days when it covers more than one (with
- * `words.span`), that it goes on from an earlier day (with `words.continued`, on a piece drawn on a
- * later `words.day`), and the caller's status, joined with ", ". The time is the all-day word for
+ * An event's accessible name: its time, its title, its `detail`, its days when it covers more
+ * than one (with `words.span`), that it goes on from an earlier day (with `words.continued`, on a
+ * piece drawn on a later `words.day`), and the caller's status, joined with ", ". The time is the all-day word for
  * an all-day event, the start and end for a timed event that crosses midnight, else the start;
  * with `words.piece`, it is that part's time as `calendarPieceTime` prints it.
  */
 export function calendarEventName(
-    event: CalendarEventLike & { title: string; status?: string },
+    event: CalendarEventLike & { title: string; detail?: string; status?: string },
     text: CalendarText,
     allDay: string,
     words: CalendarNameWords = {},
@@ -946,7 +1050,7 @@ export function calendarEventName(
     else if (placed && placed.endDay !== placed.startDay && !placed.spans) {
         time = calendarEventTime(event, text, allDay);
     } else time = text.time(event.start);
-    const parts = [time, event.title];
+    const parts = [time, event.title, event.detail ?? ''];
     if (placed && placed.spans && placed.endDay !== placed.startDay && words.span) {
         parts.push(
             formatLabel(words.span, {

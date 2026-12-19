@@ -475,6 +475,87 @@ describe('a timed event across midnight', () => {
     });
 });
 
+describe('calendarMonth with two lines', () => {
+    const at = (h: number) => `2026-12-09T${String(h).padStart(2, '0')}:00:00Z`;
+
+    it('places a timed row in two lanes and a bar in one', () => {
+        const wed = calendarMonth(
+            '2026-12-09',
+            1,
+            [
+                ev('rack', '2026-12-09', undefined, true),
+                ev('a', at(9)),
+                ev('b', at(10)),
+                ev('c', at(11)),
+            ],
+            UTC,
+            6,
+            2,
+        )[1]!.days[2]!;
+        expect(wed.rows.map((r) => [r.event.id, r.row, r.lanes])).toEqual([
+            ['rack', 0, 1],
+            ['a', 1, 2],
+            ['b', 3, 2],
+        ]);
+        expect(wed.moreRow).toBe(5);
+        expect(wed.hidden).toBe(1);
+    });
+
+    it('skips a single free lane between bars', () => {
+        const week = calendarMonth(
+            '2026-12-09',
+            1,
+            [
+                ev('stand', '2026-12-07', '2026-12-08', true),
+                ev('truing', '2026-12-08', '2026-12-09', true),
+                ev('a', at(9)),
+            ],
+            UTC,
+            6,
+            2,
+        )[1]!;
+        expect(week.bars.map((b) => [b.event.id, b.lane])).toEqual([
+            ['stand', 0],
+            ['truing', 1],
+        ]);
+        expect(week.days[2]!.rows.map((r) => [r.event.id, r.row, r.lanes])).toEqual([
+            ['truing', 1, 1],
+            ['a', 2, 2],
+        ]);
+        expect(week.days[2]!.moreRow).toBeNull();
+    });
+
+    it('keeps one-line layout unchanged when lines is 1', () => {
+        const events = [
+            ev('rack', '2026-12-09', '2026-12-10', true),
+            ev('a', at(9)),
+            ev('b', at(10)),
+            ev('c', at(11)),
+            ev('d', at(12)),
+        ];
+        const one = calendarMonth('2026-12-09', 1, events, UTC, 3, 1);
+        expect(one).toEqual(calendarMonth('2026-12-09', 1, events, UTC));
+        expect(one[1]!.days[2]!.rows.every((r) => r.lanes === 1)).toBe(true);
+        expect(one[1]!.days[2]!.rows.map((r) => [r.event.id, r.row])).toEqual([
+            ['rack', 0],
+            ['a', 1],
+        ]);
+    });
+
+    it('lists every row in two lanes with no limit', () => {
+        const wed = calendarMonth(
+            '2026-12-09',
+            1,
+            [ev('a', at(9)), ev('b', at(10)), ev('c', at(11)), ev('d', at(12))],
+            UTC,
+            Number.POSITIVE_INFINITY,
+            2,
+        )[1]!.days[2]!;
+        expect(wed.rows.map((r) => r.row)).toEqual([0, 2, 4, 6]);
+        expect(wed.moreRow).toBeNull();
+    });
+});
+
 describe('unreadable input', () => {
     afterEach(() => vi.restoreAllMocks());
 
@@ -705,6 +786,31 @@ describe('the calendar text', () => {
         ).toBe('09:00–10:30');
         expect(calendarEventTime({ id: 4, start: '2026-12-09T08:00:00Z' }, text, 'All day')).toBe(
             '09:00',
+        );
+    });
+
+    it('adds the detail after the title', () => {
+        const bleed = {
+            id: 6,
+            title: 'Brake bleed #1045',
+            detail: 'Bench 2',
+            start: '2026-12-09T09:00:00Z',
+        };
+        expect(calendarEventName(bleed, text, 'All day')).toBe('10:00, Brake bleed #1045, Bench 2');
+    });
+
+    it('puts the detail before the span words', () => {
+        const words = { span: '{start} to {end}', continued: 'continued' };
+        const out = {
+            id: 7,
+            title: 'Bench 2 out',
+            detail: 'Parts on order',
+            status: 'Late',
+            start: '2026-12-09',
+            end: '2026-12-12',
+        };
+        expect(calendarEventName(out, text, 'All day', { ...words, day: '2026-12-10' })).toBe(
+            'All day, Bench 2 out, Parts on order, 9 December to 12 December, continued, Late',
         );
     });
 
