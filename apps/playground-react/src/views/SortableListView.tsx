@@ -6,8 +6,10 @@ import {
     Checkbox,
     FormField,
     PopoverPanel,
+    SortableGroup,
     SortableList,
     type SortableItem,
+    type SortableMove,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -36,7 +38,60 @@ const CARD_STEPS: SortableItem[] = [
     { id: 'call', label: 'Call the customer' },
 ];
 
+/** Moves an item between the lists of a record, as a group's `onMove` asks. */
+function moveIn(lists: Record<string, SortableItem[]>, { item, from, to, toIndex }: SortableMove) {
+    const next = { ...lists, [from]: lists[from]!.filter((each) => each.id !== item.id) };
+    const into = next[to]!;
+    return { ...next, [to]: [...into.slice(0, toIndex), item, ...into.slice(toIndex)] };
+}
+
+const BENCH_NAMES: Record<string, string> = {
+    'bench-1': 'Bench 1 · Mara',
+    'bench-2': 'Bench 2 · Tomás',
+};
+const BENCHES: Record<string, SortableItem[]> = {
+    'bench-1': [
+        { id: '1040', label: '#1040 Gear tune' },
+        { id: '1042', label: '#1042 Brake bleed' },
+        { id: '1051', label: '#1051 Wheel build' },
+    ],
+    'bench-2': [
+        { id: '1044', label: '#1044 Headset service' },
+        { id: '1046', label: '#1046 Wheel true' },
+    ],
+};
+
+const SECTIONS: SortableItem[] = [
+    { id: 'intake', label: 'Intake' },
+    { id: 'drivetrain', label: 'Drivetrain' },
+    { id: 'brakes', label: 'Brakes' },
+    { id: 'handover', label: 'Before handover', fixed: true },
+];
+const SECTION_STEPS: Record<string, SortableItem[]> = {
+    intake: [
+        { id: 'photos', label: 'Take photos' },
+        { id: 'frame-check', label: 'Inspect frame' },
+    ],
+    drivetrain: [
+        { id: 'chain', label: 'Lube chain' },
+        { id: 'gears', label: 'Index gears' },
+    ],
+    brakes: [],
+    handover: [
+        { id: 'clean', label: 'Clean the bike' },
+        { id: 'test-ride', label: 'Test ride', fixed: true },
+    ],
+};
+
 export function SortableListView() {
+    const [benches, setBenches] = useState(BENCHES);
+    const [sections, setSections] = useState(SECTIONS);
+    const [sectionSteps, setSectionSteps] = useState(SECTION_STEPS);
+    // Bench 2 has no truing stand, so a wheel build is refused there with the reason.
+    const moveJob = (move: SortableMove): string | void => {
+        if (move.item.id === '1051' && move.to === 'bench-2') return 'Bench 2 has no truing stand.';
+        setBenches((lists) => moveIn(lists, move));
+    };
     const [steps, setSteps] = useState(STEPS);
     const [keyboardOnly, setKeyboardOnly] = useState(STEPS);
     const [columnOrder, setColumnOrder] = useState(COLUMNS.map((column) => column.id));
@@ -99,6 +154,63 @@ export function SortableListView() {
                                     label="Repair checklist, by the handle"
                                     onReorder={setKeyboardOnly}
                                 />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Connected lists"
+                        note="Two benches in one `SortableGroup`: a job moves between them by its handle or
+                      by the keys. ArrowLeft and ArrowRight go to the other bench, and ArrowUp or
+                      ArrowDown crosses at a bench's end. Every drop asks `onMove`; moving #1051 Wheel
+                      build to Bench 2 is refused, and the reason is drawn under that bench."
+                    >
+                        <SortableGroup label="Workshop benches" onMove={moveJob}>
+                            <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
+                                {Object.entries(BENCH_NAMES).map(([id, name]) => (
+                                    <Card key={id}>
+                                        <CardContent>
+                                            <SortableList
+                                                listId={id}
+                                                label={name}
+                                                items={benches[id]!}
+                                            />
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
+                        </SortableGroup>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Sections"
+                        note="An outer list of sections, each with its steps in a nested list through
+                      `renderList`. The steps join one group, so a step moves into another section,
+                      an empty one included; Before handover is fixed, its Test ride stays last, and
+                      `accepts` keeps other sections' steps out of it."
+                    >
+                        <Card className="max-w-md">
+                            <CardContent>
+                                <SortableGroup
+                                    label="Service steps"
+                                    accepts={(_item, to) => to !== 'handover'}
+                                    onMove={(move) =>
+                                        setSectionSteps((lists) => moveIn(lists, move))
+                                    }
+                                >
+                                    <SortableList
+                                        items={sections}
+                                        label="Service sections"
+                                        onReorder={setSections}
+                                        renderList={(item) => (
+                                            <SortableList
+                                                listId={item.id}
+                                                label={`${item.label} steps`}
+                                                items={sectionSteps[item.id] ?? []}
+                                                emptyText="No steps yet."
+                                            />
+                                        )}
+                                    />
+                                </SortableGroup>
                             </CardContent>
                         </Card>
                     </DemoBlock>

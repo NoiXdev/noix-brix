@@ -16,9 +16,12 @@ describe('the sortable list page', () => {
             'By the handle only',
             'In a popover panel: the column menu',
             'In a form',
+            'Connected lists',
+            'Sections',
         ])
             expect(text).toContain(title);
-        expect(container.querySelectorAll('[data-slot="sortable-list"]')).toHaveLength(3);
+        // Three on their own, two benches, and the sections' outer list with its four.
+        expect(container.querySelectorAll('[data-slot="sortable-list"]')).toHaveLength(10);
     });
 
     it('takes the new order from a move button', () => {
@@ -31,5 +34,26 @@ describe('the sortable list page', () => {
                 .querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]'),
         ].map((row) => row.dataset.item);
         expect(rows).toEqual(['frame', 'lube', 'wheels', 'brakes', 'ride']);
+    });
+
+    it('the connected demo draws two lists in one group', () => {
+        const { container } = render(<SortableListView />);
+        const group = container.querySelector(
+            '[data-slot="sortable-group"][aria-label="Workshop benches"]',
+        )!;
+        expect(
+            [...group.querySelectorAll('ul')].map((list) => list.getAttribute('aria-label')),
+        ).toEqual(['Bench 1 · Mara', 'Bench 2 · Tomás']);
+    });
+
+    it('the sections demo draws four nested lists, one empty with its line', () => {
+        const { container } = render(<SortableListView />);
+        const group = container.querySelector(
+            '[data-slot="sortable-group"][aria-label="Service steps"]',
+        )!;
+        expect(group.querySelectorAll('[data-slot="sortable-list-nested"]')).toHaveLength(4);
+        const empty = group.querySelectorAll('[data-slot="sortable-list-empty"]');
+        expect(empty).toHaveLength(1);
+        expect(empty[0]!.textContent).toBe('No steps yet.');
     });
 });
