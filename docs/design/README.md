@@ -7288,25 +7288,30 @@ verified**: the word joiner before the arrow, not heard in a screen reader for t
 - **`CARD_FOOTER_LINKED` is written `bg-[color-mix(…)]`**, as the page's E8 proposes:
   tailwind-merge groups the arbitrary value as a background colour and drops `bg-muted/50` for it,
   so the `bg-[color:…]` spelling was not needed. A caller's `bg-*` still wins.
-- **The word joiner and the svg share one `aria-hidden` span**, with no class: the page draws the
+- **The word joiner and the svg share one `aria-hidden` span**, `CARD_LINK_ARROW_WRAP`
+  (`whitespace-nowrap`): the page draws the
   joiner, `CARD_LINK_JOINER`, as a bare text node before the svg, which put it in the link's
   computed name after the words (testing-library's name computation kept it), against E6's "the
   link's name stays the words alone". Inside the span the name is the words alone, asserted in
-  both packages. Layout does not read `aria-hidden`, so the joiner still sits between the last word
-  and the glyph, which by UAX #14 (LB11) allows no break on either side of it; no engine was
-  watched doing so. The svg keeps `data-slot="card-link-arrow"`.
+  both packages. The joiner alone did not hold the glyph: measured in Chromium on the playground's
+  card page, a title box narrower than its last word and the arrow dropped the arrow alone onto its
+  own line ("Stat tile" at 50-65px, "Containers" at 30-85px), because the engine allows a wrap
+  beside an atomic inline despite the joiner. With the span not wrapping, the only boundary left is
+  the last letter and the joiner, which the joiner holds: the arrow stayed on the word's line at
+  every width from 30 to 140px. Safari and Firefox were not measured. The svg keeps
+  `data-slot="card-link-arrow"`.
 - **The playground pages** pass `arrow` instead of drawing their own glyph, and the last link card
   carries a footer, so the kept ground is seen.
 
 What was built, from `card/cardLink.ts` in each package: `CARD_FOOTER_LINKED`, taken by
 `CardFooter` while the card's link context is set; `CARD_LINK` with `hover:underline
 focus-visible:underline underline-offset-4 decoration-from-font` added (the last is the page's
-"at the font's thickness", which E8's sketch left out); `CARD_LINK_ARROW` and `CARD_LINK_JOINER`, drawn
+"at the font's thickness", which E8's sketch left out); `CARD_LINK_ARROW`, `CARD_LINK_JOINER` and `CARD_LINK_ARROW_WRAP`, drawn
 by the title that draws the link while `Card`'s `arrow` is set (a private provide in Vue, a
 private context in React; every card provides it). The React `SettingsCard` omits `arrow` from its
 props with the other link props. Contract: no new entry; P49 names the footer as a site and P34
-the arrow. Not seen in a browser: the underline, the arrow's paint and wrapping, the footer under
-the pointer (`docs/residuals.md`, "A card as a link").
+the arrow. Not seen in a browser: the underline, the arrow's paint, the footer under the pointer;
+the arrow's wrapping was measured in Chromium only, above (`docs/residuals.md`, "A card as a link").
 
 ## Stage 13: chart column readout and area fill (`stage-13-chart-column-and-area.html`, 2026-12-18)
 

@@ -253,8 +253,11 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   a prop and a label.
 - **The cues of stage 13 were not seen in a browser either** (`docs/design/README.md`, "Stage 13:
   card link cues"): the underline under the pointer and under keyboard focus, the arrow's size,
-  gap, baseline and mirroring, and whether every engine keeps the arrow on the line of the word
-  before it with only a word joiner between. The joiner and the glyph are in one `aria-hidden`
+  gap, baseline and mirroring. The arrow's line was measured in Chromium on the playground's card
+  page: with only the word joiner, a title box narrower than its last word and the arrow dropped
+  the arrow alone onto its own line ("Stat tile" at 50-65px, "Containers" at 30-85px); with the
+  arrow's wrapper `whitespace-nowrap` (`CARD_LINK_ARROW_WRAP`) it stayed on the word's line at every
+  width from 30 to 140px. Safari and Firefox were not measured. The joiner and the glyph are in one `aria-hidden`
   span, so the link's computed name is the title's words alone (asserted in both packages); no
   screen reader was heard reading the link. The footer that kept its ground closed the item that said a linked card's footer read
   4.42 under the pointer in kingfisher light: it now reads on the enforced 50% `--muted` wash over

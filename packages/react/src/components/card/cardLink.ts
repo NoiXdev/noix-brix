@@ -57,3 +57,14 @@ export const CARD_LINK_ARROW =
  * title's words.
  */
 export const CARD_LINK_JOINER = '\u2060';
+
+/**
+ * The arrow's hidden wrapper, round the joiner and the glyph: it does not wrap. The joiner alone
+ * does not hold the glyph: measured in Chromium on the playground's card page, a title box
+ * narrower than its last word and the arrow dropped the arrow alone onto a line of its own ("Stat
+ * tile" at 50-65px, "Containers" at 30-85px), because the engine allows a wrap beside an atomic
+ * inline despite the joiner. With the wrapper not wrapping, the only boundary left is the last
+ * letter and the joiner, which is text and which the joiner holds: the arrow stayed on the word's
+ * line at every width from 30 to 140px. Safari and Firefox were not measured.
+ */
+export const CARD_LINK_ARROW_WRAP = 'whitespace-nowrap';

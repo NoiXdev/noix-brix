@@ -11,7 +11,13 @@ import { CardDescription } from './CardDescription';
 import { CardFooter } from './CardFooter';
 import { CardHeader } from './CardHeader';
 import { CardTitle } from './CardTitle';
-import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINK_ARROW, CARD_LINKED } from './cardLink';
+import {
+    CARD_FOOTER_LINKED,
+    CARD_LINK,
+    CARD_LINK_ARROW,
+    CARD_LINK_ARROW_WRAP,
+    CARD_LINKED,
+} from './cardLink';
 
 afterEach(cleanup);
 
@@ -691,7 +697,8 @@ describe('Card, link', () => {
         const hidden = anchor.lastElementChild!;
         expect(hidden.tagName.toLowerCase()).toBe('span');
         expect(hidden.getAttribute('aria-hidden')).toBe('true');
-        expect(hidden.getAttribute('class')).toBeNull();
+        expect(tokens(hidden.getAttribute('class')!)).toEqual(tokens(CARD_LINK_ARROW_WRAP));
+        expect(tokens(CARD_LINK_ARROW_WRAP)).toEqual(['whitespace-nowrap']);
         expect(hidden.firstChild!.nodeType).toBe(Node.TEXT_NODE);
         expect(hidden.firstChild!.textContent).toBe(JOINER);
         const glyph = hidden.lastElementChild!;
@@ -771,8 +778,10 @@ describe('Card, link', () => {
         );
         expect(html).toContain('data-slot="card-link-arrow"');
         expect(html).toContain('Parts on the shelf');
-        // The joiner opens the arrow's hidden wrapper.
-        expect(html).toMatch(/<span aria-hidden="true">\u2060<svg[^>]*data-slot="card-link-arrow"/);
+        // The joiner opens the arrow's hidden wrapper, which does not wrap.
+        expect(html).toMatch(
+            /<span (?=[^>]*aria-hidden="true")(?=[^>]*class="whitespace-nowrap")[^>]*>\u2060<svg[^>]*data-slot="card-link-arrow"/,
+        );
     });
 
     const FOOTER = '[data-slot="card-footer"]';

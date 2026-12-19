@@ -11,7 +11,13 @@ import CardDescription from './CardDescription.vue';
 import CardFooter from './CardFooter.vue';
 import CardHeader from './CardHeader.vue';
 import CardTitle from './CardTitle.vue';
-import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINK_ARROW, CARD_LINKED } from './cardLink';
+import {
+    CARD_FOOTER_LINKED,
+    CARD_LINK,
+    CARD_LINK_ARROW,
+    CARD_LINK_ARROW_WRAP,
+    CARD_LINKED,
+} from './cardLink';
 
 describe('Card', () => {
     it('composes header, title, description, action, content, and footer', () => {
@@ -661,7 +667,8 @@ describe('Card, link', () => {
         const hidden = anchor.lastElementChild!;
         expect(hidden.tagName.toLowerCase()).toBe('span');
         expect(hidden.getAttribute('aria-hidden')).toBe('true');
-        expect(hidden.getAttribute('class')).toBeNull();
+        expect(tokens(hidden.getAttribute('class')!)).toEqual(tokens(CARD_LINK_ARROW_WRAP));
+        expect(tokens(CARD_LINK_ARROW_WRAP)).toEqual(['whitespace-nowrap']);
         expect(hidden.firstChild!.nodeType).toBe(Node.TEXT_NODE);
         expect(hidden.firstChild!.textContent).toBe(JOINER);
         const glyph = hidden.lastElementChild!;

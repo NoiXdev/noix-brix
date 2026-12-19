@@ -4,6 +4,7 @@ import { ArrowRightIcon } from '../icon';
 import {
     CARD_LINK,
     CARD_LINK_ARROW,
+    CARD_LINK_ARROW_WRAP,
     CARD_LINK_JOINER,
     CardLinkArrowContext,
     CardLinkContext,
@@ -89,7 +90,7 @@ export function CardTitle({
                 >
                     {children}
                     {arrow ? (
-                        <span aria-hidden="true">
+                        <span aria-hidden="true" className={CARD_LINK_ARROW_WRAP}>
                             {CARD_LINK_JOINER}
                             <ArrowRightIcon
                                 data-slot="card-link-arrow"

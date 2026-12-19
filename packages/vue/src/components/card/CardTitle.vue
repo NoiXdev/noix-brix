@@ -9,6 +9,7 @@ import { ArrowRightIcon } from '../icon';
 import {
     CARD_LINK,
     CARD_LINK_ARROW,
+    CARD_LINK_ARROW_WRAP,
     CARD_LINK_JOINER,
     cardLinkArrowKey,
     cardLinkKey,
@@ -118,7 +119,7 @@ const drawn = computed(() =>
             v-bind="{ ...drawn.bind, ...drawn.on }"
             data-slot="card-link"
             :class="CARD_LINK"
-            ><slot /><span v-if="withArrow" aria-hidden="true"
+            ><slot /><span v-if="withArrow" aria-hidden="true" :class="CARD_LINK_ARROW_WRAP"
                 >{{ CARD_LINK_JOINER
                 }}<ArrowRightIcon data-slot="card-link-arrow" :class="CARD_LINK_ARROW" /></span
         ></component>
