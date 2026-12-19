@@ -3130,6 +3130,13 @@
             "description": "The labels the appearance picker family reads, with their English defaults."
           },
           {
+            "name": "AVAILABILITY_GRID_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the availability grid family reads, with their English defaults."
+          },
+          {
             "name": "BLOCKING_SCREEN_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ blockingRetry: string; blockingRetryIn: string; blockingReconnecting: string; blockingConnected: string; }>",
@@ -3777,6 +3784,7 @@
         "types": [
           "AddressFieldUiLabels",
           "AppearancePickerLabels",
+          "AvailabilityGridLabels",
           "BlockingScreenLabels",
           "BoardLabels",
           "BreadcrumbsLabels",
@@ -4418,6 +4426,98 @@
           }
         ],
         "types": ["FoldedRecipients", "MessageAddress", "MessageRecipientList"]
+      },
+      {
+        "id": "availability-grid",
+        "title": "Availability grid",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "availabilityAxis",
+            "kind": "function",
+            "signature": "(date: string, days: number, hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityAxis",
+            "value": null,
+            "description": "The axis of `days` days (1 to 7; anything else is read as the nearest) from `date`, each from `hours[0]` to `hours[1]` (whole hours, 07:00 to 19:00 when they cannot be drawn), in `timeZone` (the runtime's own when none is given). `date` is read as the calendar view reads it."
+          },
+          {
+            "name": "availabilityDrag",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, range: AvailabilityAxisRange, kind: \"move\" | \"start\" | \"end\", by: number, givenSnap: number) => AvailabilityAxisRange",
+            "value": null,
+            "description": "A range dragged `by` minutes: `move` takes the whole range, `start` and `end` one edge alone. The moved edge lands on the `snap` grid, never past the other edge less a snap, and the range stays inside the shown hours (inside its day unless the axis is continuous)."
+          },
+          {
+            "name": "availabilityInstant",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, position: number, side: \"start\" | \"end\") => string",
+            "value": null,
+            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
+          },
+          {
+            "name": "availabilityKeyMove",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, range: AvailabilityAxisRange, handle: \"time\" | \"length\", key: AvailabilityKey, givenSnap: number) => AvailabilityAxisRange",
+            "value": null,
+            "description": "A range after a key on one of its handles. `time` moves the whole range and keeps its length; `length` moves its end, never under one `snap` from the start. Both clamp at the shown hours (at the range's day unless the axis is continuous): at an end nothing moves."
+          },
+          {
+            "name": "availabilityPieces",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, start: string | number, end: string | number) => AvailabilityPiece[]",
+            "value": null,
+            "description": "A span's pieces on the axis: one per shown day it reaches, clipped to that day's shown hours. Nothing for a span that cannot be read, that ends before it starts or that misses every day."
+          },
+          {
+            "name": "availabilityPlace",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, at: number, length: number, givenSnap: number) => AvailabilityAxisRange",
+            "value": null,
+            "description": "A range of `length` minutes placed where a press landed (`at`, minutes on the axis): it starts at the grid point at or before the press, in the day pressed unless the axis is continuous, and is moved back to fit before the hours end. A length longer than the part it may use is cut to it."
+          },
+          {
+            "name": "availabilityRange",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, range: AvailabilitySpan | null | undefined) => AvailabilityAxisRange | null",
+            "value": null,
+            "description": "A range on the axis: `null` when there is none, when it cannot be read, when it lies outside the shown hours in part or whole, and, unless the axis is continuous, when it runs over two days."
+          },
+          {
+            "name": "availabilityRowEntries",
+            "kind": "function",
+            "signature": "(row: AvailabilityRowLike) => AvailabilityEntry[]",
+            "value": null,
+            "description": "What a row's cell says, in time order: its blocks and its working hours, a block before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read."
+          },
+          {
+            "name": "availabilitySnap",
+            "kind": "function",
+            "signature": "(snap: number) => number",
+            "value": null,
+            "description": "The snap step: a divisor of 60 from 5 to 60, else 15 (the calendar's step rule)."
+          },
+          {
+            "name": "availabilitySummary",
+            "kind": "function",
+            "signature": "(rows: readonly AvailabilityRowLike[], draft: AvailabilitySpan | null | undefined) => AvailabilitySummary",
+            "value": null,
+            "description": "Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is not shown; a row with a busy or out-of-office block overlapping the range is busy; a row whose every overlapping block is tentative is tentative; every other row is free. Time outside a row's working hours does not make it busy. A block that only touches the range does not overlap it."
+          }
+        ],
+        "types": [
+          "AvailabilityAccess",
+          "AvailabilityAxis",
+          "AvailabilityAxisRange",
+          "AvailabilityBlockKind",
+          "AvailabilityBlockLike",
+          "AvailabilityEntry",
+          "AvailabilityKey",
+          "AvailabilityPiece",
+          "AvailabilityRowLike",
+          "AvailabilitySpan",
+          "AvailabilityState",
+          "AvailabilitySummary"
+        ]
       },
       {
         "id": "money",

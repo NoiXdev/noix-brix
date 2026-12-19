@@ -1,0 +1,409 @@
+/**
+ * The availability grid's time axis and its range, framework-free, so that both component
+ * packages draw, move and count alike.
+ *
+ * THE AXIS is the shown days laid end to end, each from its first shown hour to its last, counted
+ * in minutes from the first day's first hour. Within a day it counts real minutes, so a span is
+ * drawn as long as it lasts; a day the clocks change on keeps its drawn length and a block is
+ * clipped to it. A range may run from one day into the next only when the shown hours meet at
+ * midnight (`[0, 24]`, `continuous`); otherwise every move stays inside the day the range starts
+ * on.
+ */
+import { addDays, calendarDate, calendarSnap, zonedDay, zonedInstant } from './calendarView';
+
+const MINUTE = 60_000;
+
+/** Whose calendar a row shows: its blocks, or one of three reasons it shows none. */
+export type AvailabilityAccess = 'shown' | 'no-permission' | 'loading' | 'error';
+
+/** What a block of busy time is: busy (the default), held only tentatively, or away. */
+export type AvailabilityBlockKind = 'busy' | 'tentative' | 'out-of-office';
+
+/** A span of time as the caller gives it: ISO strings with an offset, or epoch ms. */
+export interface AvailabilitySpan {
+    start: string | number;
+    end: string | number;
+}
+
+/** A block of a row, as the axis reads it. */
+export interface AvailabilityBlockLike extends AvailabilitySpan {
+    kind?: AvailabilityBlockKind;
+    title?: string;
+}
+
+/** A row, as the summary and the cell's words read it. */
+export interface AvailabilityRowLike {
+    id: string;
+    access?: AvailabilityAccess;
+    blocks?: readonly AvailabilityBlockLike[];
+    workingHours?: readonly AvailabilitySpan[];
+}
+
+/** The shown days and hours, laid end to end. */
+export interface AvailabilityAxis {
+    /** The shown days, 'YYYY-MM-DD', in order. */
+    readonly days: readonly string[];
+    /** The first shown minute of each day, after midnight. */
+    readonly first: number;
+    /** The last shown minute of each day, after midnight (1440 is the next midnight). */
+    readonly last: number;
+    /** The minutes one day shows. */
+    readonly span: number;
+    /** The minutes the axis shows. */
+    readonly total: number;
+    /** Whether the hours meet at midnight, so a range may run into the next day. */
+    readonly continuous: boolean;
+    /** The zone every time is read in; `undefined` for the runtime's own. */
+    readonly timeZone: string | undefined;
+}
+
+/** A range on the axis, in minutes from its start. */
+export interface AvailabilityAxisRange {
+    start: number;
+    end: number;
+}
+
+/** A piece of a span on the axis, in minutes from its start. */
+export interface AvailabilityPiece {
+    from: number;
+    to: number;
+}
+
+function msOf(value: string | number): number {
+    if (typeof value === 'number') return value;
+    return new Date(value).getTime();
+}
+
+/** Hours read as `[start, end]`, whole hours with 0 ≤ start < end ≤ 24; else 07:00 to 19:00. */
+function readHours(hours: readonly [number, number] | undefined): [number, number] {
+    const [start, end] = hours ?? [];
+    if (
+        Number.isInteger(start) &&
+        Number.isInteger(end) &&
+        start! >= 0 &&
+        end! <= 24 &&
+        start! < end!
+    ) {
+        return [start!, end!];
+    }
+    return [7, 19];
+}
+
+/**
+ * The axis of `days` days (1 to 7; anything else is read as the nearest) from `date`, each from
+ * `hours[0]` to `hours[1]` (whole hours, 07:00 to 19:00 when they cannot be drawn), in `timeZone`
+ * (the runtime's own when none is given). `date` is read as the calendar view reads it.
+ */
+export function availabilityAxis(
+    date: string,
+    days: number,
+    hours: readonly [number, number] | undefined,
+    timeZone?: string,
+): AvailabilityAxis {
+    const day = calendarDate(date) ?? zonedDay(Date.now(), timeZone);
+    const count = Number.isFinite(days) ? Math.min(7, Math.max(1, Math.round(days))) : 1;
+    const [start, end] = readHours(hours);
+    const span = (end - start) * 60;
+    return Object.freeze({
+        days: Object.freeze(Array.from({ length: count }, (_, i) => addDays(day, i))),
+        first: start * 60,
+        last: end * 60,
+        span,
+        total: span * count,
+        continuous: start === 0 && end === 24,
+        timeZone,
+    });
+}
+
+/** The instants (epoch ms) a day's shown hours start and end at. */
+function dayBounds(axis: AvailabilityAxis, index: number): [number, number] {
+    const day = axis.days[index]!;
+    return [
+        msOf(zonedInstant(day, axis.first, axis.timeZone)),
+        msOf(zonedInstant(day, axis.last, axis.timeZone)),
+    ];
+}
+
+/**
+ * A span's pieces on the axis: one per shown day it reaches, clipped to that day's shown hours.
+ * Nothing for a span that cannot be read, that ends before it starts or that misses every day.
+ */
+export function availabilityPieces(
+    axis: AvailabilityAxis,
+    start: string | number,
+    end: string | number,
+): AvailabilityPiece[] {
+    const from = msOf(start);
+    const to = msOf(end);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return [];
+    const pieces: AvailabilityPiece[] = [];
+    axis.days.forEach((_, index) => {
+        const [dayStart, dayEnd] = dayBounds(axis, index);
+        const a = Math.max(from, dayStart);
+        const b = Math.min(to, dayEnd);
+        if (b <= a) return;
+        const offset = index * axis.span;
+        const length = Math.min(axis.span, (dayEnd - dayStart) / MINUTE);
+        pieces.push({
+            from: offset + Math.min(length, (a - dayStart) / MINUTE),
+            to: offset + Math.min(length, (b - dayStart) / MINUTE),
+        });
+    });
+    return pieces;
+}
+
+/**
+ * The instant at a position on the axis, as an ISO string with the zone's offset then. A `start`
+ * on a day's boundary is the next day's first hour; an `end` there is the day before's last.
+ */
+export function availabilityInstant(
+    axis: AvailabilityAxis,
+    position: number,
+    side: 'start' | 'end',
+): string {
+    const clamped = Math.min(axis.total, Math.max(0, position));
+    let index = Math.floor(clamped / axis.span);
+    if (side === 'end' && clamped > 0 && clamped % axis.span === 0) index -= 1;
+    index = Math.min(axis.days.length - 1, Math.max(0, index));
+    return zonedInstant(
+        axis.days[index]!,
+        axis.first + (clamped - index * axis.span),
+        axis.timeZone,
+    );
+}
+
+/**
+ * A range on the axis: `null` when there is none, when it cannot be read, when it lies outside the
+ * shown hours in part or whole, and, unless the axis is continuous, when it runs over two days.
+ */
+export function availabilityRange(
+    axis: AvailabilityAxis,
+    range: AvailabilitySpan | null | undefined,
+): AvailabilityAxisRange | null {
+    if (!range) return null;
+    const from = msOf(range.start);
+    const to = msOf(range.end);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return null;
+    for (let index = 0; index < axis.days.length; index += 1) {
+        const [dayStart, dayEnd] = dayBounds(axis, index);
+        if (from < dayStart || from >= dayEnd) continue;
+        const start = index * axis.span + (from - dayStart) / MINUTE;
+        const end = start + (to - from) / MINUTE;
+        const limit = axis.continuous ? axis.total : (index + 1) * axis.span;
+        return end <= limit ? { start, end } : null;
+    }
+    return null;
+}
+
+/** The snap step: a divisor of 60 from 5 to 60, else 15 (the calendar's step rule). */
+export function availabilitySnap(snap: number): number {
+    return Number.isInteger(snap) && snap >= 5 && snap <= 60 && 60 % snap === 0 ? snap : 15;
+}
+
+/** The part of the axis a range starting at `start` may use: the whole axis, or its day. */
+function segmentOf(axis: AvailabilityAxis, start: number): [number, number] {
+    if (axis.continuous) return [0, axis.total];
+    const index = Math.min(axis.days.length - 1, Math.max(0, Math.floor(start / axis.span)));
+    return [index * axis.span, (index + 1) * axis.span];
+}
+
+/** The next point of the `snap` grid from `value` in direction `by` (an off-grid value goes to its neighbour). */
+function stepped(value: number, by: number, snap: number): number {
+    return by > 0 ? Math.floor(value / snap) * snap + snap : Math.ceil(value / snap) * snap - snap;
+}
+
+/** A key a handle takes, as a move: a snap or an hour either way, or an end. */
+export type AvailabilityKey = 'step-back' | 'step-on' | 'page-back' | 'page-on' | 'first' | 'last';
+
+/**
+ * A range after a key on one of its handles. `time` moves the whole range and keeps its length;
+ * `length` moves its end, never under one `snap` from the start. Both clamp at the shown hours (at
+ * the range's day unless the axis is continuous): at an end nothing moves.
+ */
+export function availabilityKeyMove(
+    axis: AvailabilityAxis,
+    range: AvailabilityAxisRange,
+    handle: 'time' | 'length',
+    key: AvailabilityKey,
+    givenSnap: number,
+): AvailabilityAxisRange {
+    const snap = availabilitySnap(givenSnap);
+    const [low, high] = segmentOf(axis, range.start);
+    if (handle === 'time') {
+        const length = Math.min(range.end - range.start, high - low);
+        const latest = high - length;
+        const wanted =
+            key === 'first'
+                ? low
+                : key === 'last'
+                  ? latest
+                  : key === 'page-on'
+                    ? range.start + 60
+                    : key === 'page-back'
+                      ? range.start - 60
+                      : stepped(range.start, key === 'step-on' ? 1 : -1, snap);
+        const start = Math.min(latest, Math.max(low, wanted));
+        return { start, end: start + length };
+    }
+    const shortest = range.start + snap;
+    const wanted =
+        key === 'first'
+            ? shortest
+            : key === 'last'
+              ? high
+              : key === 'page-on'
+                ? range.end + 60
+                : key === 'page-back'
+                  ? range.end - 60
+                  : stepped(range.end, key === 'step-on' ? 1 : -1, snap);
+    return { start: range.start, end: Math.min(high, Math.max(shortest, wanted)) };
+}
+
+/**
+ * A range dragged `by` minutes: `move` takes the whole range, `start` and `end` one edge alone.
+ * The moved edge lands on the `snap` grid, never past the other edge less a snap, and the range
+ * stays inside the shown hours (inside its day unless the axis is continuous).
+ */
+export function availabilityDrag(
+    axis: AvailabilityAxis,
+    range: AvailabilityAxisRange,
+    kind: 'move' | 'start' | 'end',
+    by: number,
+    givenSnap: number,
+): AvailabilityAxisRange {
+    const snap = availabilitySnap(givenSnap);
+    const [low, high] = segmentOf(axis, range.start);
+    if (kind === 'move') {
+        const length = Math.min(range.end - range.start, high - low);
+        const start = Math.min(high - length, Math.max(low, calendarSnap(range.start + by, snap)));
+        return { start, end: start + length };
+    }
+    if (kind === 'start') {
+        const start = Math.min(
+            range.end - snap,
+            Math.max(low, calendarSnap(range.start + by, snap)),
+        );
+        return { start, end: range.end };
+    }
+    const end = Math.min(high, Math.max(range.start + snap, calendarSnap(range.end + by, snap)));
+    return { start: range.start, end };
+}
+
+/**
+ * A range of `length` minutes placed where a press landed (`at`, minutes on the axis): it starts at
+ * the grid point at or before the press, in the day pressed unless the axis is continuous, and is
+ * moved back to fit before the hours end. A length longer than the part it may use is cut to it.
+ */
+export function availabilityPlace(
+    axis: AvailabilityAxis,
+    at: number,
+    length: number,
+    givenSnap: number,
+): AvailabilityAxisRange {
+    const snap = availabilitySnap(givenSnap);
+    const point = Math.min(axis.total - 1e-9, Math.max(0, at));
+    const [low, high] = segmentOf(axis, point);
+    const kept = Math.min(Math.max(snap, length), high - low);
+    const start = Math.min(high - kept, Math.max(low, Math.floor(point / snap) * snap));
+    return { start, end: start + kept };
+}
+
+/** A row's state over the range: free, busy, only tentatively held, or not shown. */
+export type AvailabilityState = 'free' | 'busy' | 'tentative' | 'hidden';
+
+/** The counts the summary prints and says, with each row's state. */
+export interface AvailabilitySummary {
+    free: number;
+    busy: number;
+    tentative: number;
+    hidden: number;
+    /** Each row's state by its id; without a range, only the rows that are not shown. */
+    states: Record<string, AvailabilityState>;
+}
+
+function overlaps(span: AvailabilitySpan, from: number, to: number): boolean {
+    const start = msOf(span.start);
+    const end = msOf(span.end);
+    return Number.isFinite(start) && Number.isFinite(end) && start < to && end > from;
+}
+
+/**
+ * Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is
+ * not shown; a row with a busy or out-of-office block overlapping the range is busy; a row whose
+ * every overlapping block is tentative is tentative; every other row is free. Time outside a row's
+ * working hours does not make it busy. A block that only touches the range does not overlap it.
+ */
+export function availabilitySummary(
+    rows: readonly AvailabilityRowLike[],
+    draft: AvailabilitySpan | null | undefined,
+): AvailabilitySummary {
+    const summary: AvailabilitySummary = { free: 0, busy: 0, tentative: 0, hidden: 0, states: {} };
+    const from = draft ? msOf(draft.start) : Number.NaN;
+    const to = draft ? msOf(draft.end) : Number.NaN;
+    const ranged = Number.isFinite(from) && Number.isFinite(to) && to > from;
+    for (const row of rows) {
+        let state: AvailabilityState;
+        if ((row.access ?? 'shown') !== 'shown') state = 'hidden';
+        else if (!ranged) continue;
+        else {
+            const over = (row.blocks ?? []).filter((block) => overlaps(block, from, to));
+            state =
+                over.length === 0
+                    ? 'free'
+                    : over.every((block) => block.kind === 'tentative')
+                      ? 'tentative'
+                      : 'busy';
+        }
+        summary.states[row.id] = state;
+        summary[state] += 1;
+    }
+    return summary;
+}
+
+/** One line of a row's cell: a block, or a span of its working hours. */
+export interface AvailabilityEntry {
+    kind: AvailabilityBlockKind | 'working-hours';
+    start: string | number;
+    end: string | number;
+    title?: string;
+}
+
+const ENTRY_ORDER: Record<AvailabilityEntry['kind'], number> = {
+    busy: 0,
+    tentative: 0,
+    'out-of-office': 0,
+    'working-hours': 1,
+};
+
+/**
+ * What a row's cell says, in time order: its blocks and its working hours, a block before the
+ * hours that start with it. Nothing for a row that does not show its calendar, or for a span that
+ * cannot be read.
+ */
+export function availabilityRowEntries(row: AvailabilityRowLike): AvailabilityEntry[] {
+    if ((row.access ?? 'shown') !== 'shown') return [];
+    const readable = (span: AvailabilitySpan) =>
+        Number.isFinite(msOf(span.start)) && Number.isFinite(msOf(span.end));
+    const entries: AvailabilityEntry[] = [
+        ...(row.blocks ?? []).filter(readable).map((block) => ({
+            kind: block.kind ?? 'busy',
+            start: block.start,
+            end: block.end,
+            ...(block.title ? { title: block.title } : {}),
+        })),
+        ...(row.workingHours ?? []).filter(readable).map((span) => ({
+            kind: 'working-hours' as const,
+            start: span.start,
+            end: span.end,
+        })),
+    ];
+    return entries
+        .map((entry, order) => ({ entry, order }))
+        .sort(
+            (a, b) =>
+                msOf(a.entry.start) - msOf(b.entry.start) ||
+                ENTRY_ORDER[a.entry.kind] - ENTRY_ORDER[b.entry.kind] ||
+                a.order - b.order,
+        )
+        .map(({ entry }) => entry);
+}

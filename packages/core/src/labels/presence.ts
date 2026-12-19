@@ -1,15 +1,23 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import {
+    presenceAvailable,
+    presenceAway,
+    presenceBusy,
+    presenceDoNotDisturb,
+    presenceMeeting,
+    presenceUnknown,
+} from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const presence = {
-    presenceAvailable: 'Available',
-    presenceBusy: 'Busy',
-    presenceMeeting: 'In a meeting',
-    presenceAway: 'Away',
-    presenceDoNotDisturb: 'Do not disturb',
-    presenceUnknown: 'Unknown',
+    presenceAvailable,
+    presenceBusy,
+    presenceMeeting,
+    presenceAway,
+    presenceDoNotDisturb,
+    presenceUnknown,
     presenceHidden: 'Status hidden',
     presenceUntil: 'until {time}',
     presenceManual: 'set by hand',

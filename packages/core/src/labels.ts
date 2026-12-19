@@ -45,6 +45,7 @@ import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MESSAGE_LIST_LABELS } from './labels/message-list';
 import { MESSAGE_READER_LABELS } from './labels/message-reader';
+import { AVAILABILITY_GRID_LABELS } from './labels/availability-grid';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
@@ -1951,6 +1952,70 @@ export interface UiLabels {
     messageReaderEmpty: string;
     /** A message body's status when the loaded message held what the frame refuses, and was cleared. */
     messageReaderUnsafe: string;
+    /** A grid's table name; takes `{days}` and `{zone}`. */
+    availabilityGridCaption: string;
+    /** A grid's toolbar line naming the zone; takes `{zone}`. */
+    availabilityGridZone: string;
+    /** A grid's column header over the names. */
+    availabilityGridPeople: string;
+    /** A grid's column header over the timeline. */
+    availabilityGridTimes: string;
+    /** A grid's word for a busy block. */
+    availabilityGridBusy: string;
+    /** A grid's word for a tentative block. */
+    availabilityGridTentative: string;
+    /** A grid's word for out-of-office time. */
+    availabilityGridOutOfOffice: string;
+    /** A grid's words for a row's working hours. */
+    availabilityGridWorkingHours: string;
+    /** A grid's span in a row's cell; takes `{what}`, `{start}` and `{end}`. */
+    availabilityGridSpan: string;
+    /** A grid row's words when the viewer may not see its calendar. */
+    availabilityGridNoPermission: string;
+    /** A grid row's hidden words while its calendar loads. */
+    availabilityGridLoading: string;
+    /** A grid row's line when its calendar could not be loaded. */
+    availabilityGridError: string;
+    /** A grid row's button that loads its calendar again. */
+    availabilityGridRetry: string;
+    /** A grid's counts over the proposed meeting; takes `{free}`, `{busy}`, `{tentative}` and `{hidden}`. */
+    availabilityGridSummary: string;
+    /** Said politely once a grid's range rests; takes `{start}`, `{end}` and `{summary}`. */
+    availabilityGridStatus: string;
+    /** The name of a grid's proposed meeting. */
+    availabilityGridDraft: string;
+    /** The name of a grid's handle that moves the meeting. */
+    availabilityGridTime: string;
+    /** The name of a grid's handle that sets the meeting's length. */
+    availabilityGridLength: string;
+    /** The time handle's value; takes `{start}`, `{end}` and `{day}`. */
+    availabilityGridTimeValue: string;
+    /** The length handle's value; takes `{duration}` (h:mm) and `{end}`. */
+    availabilityGridLengthValue: string;
+    /** A grid's band over the caller's suggestion. */
+    availabilityGridSuggested: string;
+    /** A grid's toolbar line for the suggestion; takes `{label}`, `{start}` and `{end}`. */
+    availabilityGridSuggestion: string;
+    /** A grid's button that moves the meeting to the suggestion. */
+    availabilityGridUseSuggestion: string;
+    /** A grid's phone button that moves the meeting earlier. */
+    availabilityGridEarlier: string;
+    /** A grid's phone button that moves the meeting later. */
+    availabilityGridLater: string;
+    /** A grid's phone button that shortens the meeting. */
+    availabilityGridShorter: string;
+    /** A grid's phone button that lengthens the meeting. */
+    availabilityGridLonger: string;
+    /** A grid row's cell when it is busy during the meeting. */
+    availabilityGridBusyInDraft: string;
+    /** A grid row's cell when it is held only tentatively during the meeting. */
+    availabilityGridTentativeInDraft: string;
+    /** A grid row's cell when it is free during the meeting. */
+    availabilityGridFreeInDraft: string;
+    /** A grid's empty state's title. */
+    availabilityGridEmptyTitle: string;
+    /** A grid's empty state's text. */
+    availabilityGridEmptyText: string;
 }
 
 /**
@@ -2048,6 +2113,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...NUMERIC_KEYPAD_LABELS,
     ...LOCATION_FIELD_LABELS,
     ...MESSAGE_READER_LABELS,
+    ...AVAILABILITY_GRID_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

@@ -4,9 +4,12 @@ import type { UiLabels } from '../labels';
 import {
     calendarViewEvent,
     calendarViewEvents,
+    calendarViewNextDay,
     calendarViewNextMonth,
+    calendarViewPreviousDay,
     calendarViewPreviousMonth,
     calendarViewToday,
+    calendarViewTodayLabel,
     calendarViewWeek,
     calendarViewWeekNumber,
     sortableListHintCancel,
@@ -17,7 +20,7 @@ import {
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const calendarView = {
-    calendarViewTodayLabel: 'Today',
+    calendarViewTodayLabel,
     calendarViewToday,
     calendarViewPreviousMonth,
     calendarViewNextMonth,
@@ -40,8 +43,8 @@ const calendarView = {
     calendarViewMoreName: '{count} more on {day}',
     calendarViewDay: 'Day',
     calendarViewWorkWeek: 'Work week',
-    calendarViewPreviousDay: 'Previous day',
-    calendarViewNextDay: 'Next day',
+    calendarViewPreviousDay,
+    calendarViewNextDay,
     calendarViewTentative: 'tentative',
     calendarViewCancelled: 'cancelled',
     calendarViewInstructions:

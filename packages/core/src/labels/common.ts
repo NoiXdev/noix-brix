@@ -127,6 +127,15 @@ export const changeTo: UiLabels['changeTo'] = 'to';
 /** The `calendarViewToday` label's English default. */
 export const calendarViewToday: UiLabels['calendarViewToday'] = 'today';
 
+/** The `calendarViewTodayLabel` label's English default. */
+export const calendarViewTodayLabel: UiLabels['calendarViewTodayLabel'] = 'Today';
+
+/** The `calendarViewPreviousDay` label's English default. */
+export const calendarViewPreviousDay: UiLabels['calendarViewPreviousDay'] = 'Previous day';
+
+/** The `calendarViewNextDay` label's English default. */
+export const calendarViewNextDay: UiLabels['calendarViewNextDay'] = 'Next day';
+
 /** The `calendarViewPreviousMonth` label's English default. */
 export const calendarViewPreviousMonth: UiLabels['calendarViewPreviousMonth'] = 'Previous month';
 
@@ -150,3 +159,21 @@ export const mergeFieldName: UiLabels['mergeFieldName'] = '{label}, field';
 
 /** The `mergeFieldUnknown` label's English default. */
 export const mergeFieldUnknown: UiLabels['mergeFieldUnknown'] = '{token}, unknown field';
+
+/** The `presenceAvailable` label's English default. */
+export const presenceAvailable: UiLabels['presenceAvailable'] = 'Available';
+
+/** The `presenceBusy` label's English default. */
+export const presenceBusy: UiLabels['presenceBusy'] = 'Busy';
+
+/** The `presenceMeeting` label's English default. */
+export const presenceMeeting: UiLabels['presenceMeeting'] = 'In a meeting';
+
+/** The `presenceAway` label's English default. */
+export const presenceAway: UiLabels['presenceAway'] = 'Away';
+
+/** The `presenceDoNotDisturb` label's English default. */
+export const presenceDoNotDisturb: UiLabels['presenceDoNotDisturb'] = 'Do not disturb';
+
+/** The `presenceUnknown` label's English default. */
+export const presenceUnknown: UiLabels['presenceUnknown'] = 'Unknown';

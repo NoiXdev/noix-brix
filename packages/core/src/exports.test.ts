@@ -427,6 +427,26 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_LIST_LABELS.messageListSelected).toBe('{count} selected');
     });
 
+    it("offers the availability grid's axis, moves, summary and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'availabilityAxis',
+            'availabilityDrag',
+            'availabilityInstant',
+            'availabilityKeyMove',
+            'availabilityPieces',
+            'availabilityPlace',
+            'availabilityRange',
+            'availabilityRowEntries',
+            'availabilitySnap',
+            'availabilitySummary',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(41);
+        expect(barrel.AVAILABILITY_GRID_LABELS.availabilityGridTime).toBe('Meeting time');
+    });
+
     it("offers the message reader's mail pass, frame document, folds and labels", async () => {
         const barrel = await import('./index');
         for (const name of [
