@@ -7359,7 +7359,8 @@ boxes.
   day, so the two agree on both days; with several days shown from 0 to 24 a key, a drag or a
   press works in real minutes, so a range keeps its real length across the change and never lands
   in the short day's empty hour. A range that would start or end in the long day's undrawn hour
-  steps over it whole, in the direction it moves, and a range a caller gives that starts there is
+  steps over it whole, in the direction it moves (an end moved on alone lands one step past it,
+  because the next day's first minute reads back as the hour's first), and a range a caller gives that starts there is
   drawn from the next day's first minute and written back from there once it is moved; one that ends in it is drawn to the hour's first minute, and is moved at that shorter length. An axis whose last day is the long one ends at its last drawn minute. None of it
   has been seen in a browser.
 - **A draft given without a change listener behaves differently in the two packages.** Vue's

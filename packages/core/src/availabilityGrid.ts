@@ -325,7 +325,7 @@ export function availabilityKeyMove(
     const snap = availabilitySnap(givenSnap);
     const direction = key === 'step-back' || key === 'page-back' || key === 'first' ? -1 : 1;
     if (axis.continuous) {
-        return inRealTime(axis, range, direction, handle === 'time', (real, high) =>
+        return inRealTime(axis, range, direction, handle === 'time', snap, (real, high) =>
             keyMoveIn(real, 0, high, handle, key, snap),
         );
     }
@@ -385,7 +385,7 @@ export function availabilityDrag(
         const edge = kind === 'end' ? range.end : range.start;
         const side = kind === 'end' ? 'end' : 'start';
         const realBy = toReal(axis, edge + by, side) - toReal(axis, edge, side);
-        return inRealTime(axis, range, Math.sign(by), kind === 'move', (real, high) =>
+        return inRealTime(axis, range, Math.sign(by), kind === 'move', snap, (real, high) =>
             dragIn(real, 0, high, kind, realBy, snap),
         );
     }
@@ -432,7 +432,7 @@ export function availabilityPlace(
     const point = Math.min(axis.total - 1e-9, Math.max(0, at));
     if (axis.continuous) {
         const realPoint = toReal(axis, point, 'start');
-        return inRealTime(axis, { start: point, end: point }, 1, true, (_, high) =>
+        return inRealTime(axis, { start: point, end: point }, 1, true, snap, (_, high) =>
             placeIn(realPoint, length, 0, high, snap),
         );
     }
@@ -469,6 +469,7 @@ function inRealTime(
     range: AvailabilityAxisRange,
     direction: number,
     keepsLength: boolean,
+    snap: number,
     move: (real: AvailabilityAxisRange, high: number) => AvailabilityAxisRange,
 ): AvailabilityAxisRange {
     const origin = dayBounds(axis, 0)[0];
@@ -510,8 +511,12 @@ function inRealTime(
             start += shift;
             end += shift;
         } else {
-            if (inStart) start = forward ? to : from;
-            if (inEnd) end = forward ? to : from;
+            // A lone edge goes to the nearest drawn place past the hour in its direction: a start
+            // may stand on the next day's first minute and an end on the hour's first, while an end
+            // on the next day's first minute would read back as the hour's first, so it goes one
+            // snap further; a start one snap before the hour.
+            if (inStart) start = forward ? to : from - snap;
+            if (inEnd) end = forward ? (to + snap <= high ? to + snap : from) : from;
         }
     }
     if (!clear(start, end) || end <= start) return range;

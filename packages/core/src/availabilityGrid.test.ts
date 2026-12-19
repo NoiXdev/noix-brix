@@ -632,3 +632,49 @@ describe("a range at the long day's undrawn hour (Berlin, autumn)", () => {
         expect(availabilityInstant(ending, longest.end, 'end')).toBe('2026-10-25T23:00:00+01:00');
     });
 });
+
+describe("the length handle at the long day's undrawn hour (Berlin, autumn)", () => {
+    const autumn = availabilityAxis('2026-10-24', 3, [0, 24], ZONE);
+    const end = (on: { start: number; end: number }) => availabilityInstant(autumn, on.end, 'end');
+    const from = (start: string, finish: string) =>
+        availabilityRange(autumn, { start, end: finish })!;
+
+    it('moves an end on, over the hour, a step or an hour at a time', () => {
+        const at2300 = from('2026-10-25T21:00:00+01:00', '2026-10-25T23:00:00+01:00');
+        const stepped = availabilityKeyMove(autumn, at2300, 'length', 'step-on', 15);
+        expect(end(stepped)).toBe('2026-10-26T00:15:00+01:00');
+        expect(end(availabilityKeyMove(autumn, stepped, 'length', 'step-on', 15))).toBe(
+            '2026-10-26T00:30:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at2300, 'length', 'page-on', 15))).toBe(
+            '2026-10-26T00:15:00+01:00',
+        );
+        const at2215 = from('2026-10-25T21:00:00+01:00', '2026-10-25T22:15:00+01:00');
+        expect(end(availabilityKeyMove(autumn, at2215, 'length', 'step-on', 15))).toBe(
+            '2026-10-25T22:30:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at2215, 'length', 'page-on', 15))).toBe(
+            '2026-10-26T00:15:00+01:00',
+        );
+    });
+
+    it('moves an end back, over the hour, a step or an hour at a time', () => {
+        const at0015 = from('2026-10-25T21:00:00+01:00', '2026-10-26T00:15:00+01:00');
+        const stepped = availabilityKeyMove(autumn, at0015, 'length', 'step-back', 15);
+        expect(end(stepped)).toBe('2026-10-25T23:00:00+01:00');
+        expect(end(availabilityKeyMove(autumn, stepped, 'length', 'step-back', 15))).toBe(
+            '2026-10-25T22:45:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at0015, 'length', 'page-back', 15))).toBe(
+            '2026-10-25T23:00:00+01:00',
+        );
+        const at0100 = from('2026-10-25T21:00:00+01:00', '2026-10-26T01:00:00+01:00');
+        // Midnight after the hour is the same place as its first minute: the end stands there.
+        expect(end(availabilityKeyMove(autumn, at0100, 'length', 'page-back', 15))).toBe(
+            '2026-10-25T23:00:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at0100, 'length', 'step-back', 15))).toBe(
+            '2026-10-26T00:45:00+01:00',
+        );
+    });
+});
