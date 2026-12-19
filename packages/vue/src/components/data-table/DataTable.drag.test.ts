@@ -544,6 +544,32 @@ describe('DataTable drag, the target', () => {
         expect(wrapper.emitted('rowDrop')).toBeUndefined();
     });
 
+    it('a drop area in a row cell that took the drag is the only target: the row is not marked', async () => {
+        const wrapper = mountDocs(
+            { canDrop: isFolder },
+            {
+                'cell:name': ({ row: doc }: { row: Doc }) =>
+                    doc.id === 'invoices'
+                        ? h(DropArea, null, () => h('span', { 'data-testid': 'inner' }, doc.name))
+                        : h('span', doc.name),
+            },
+        );
+        // Vue skips a listener attached in the same millisecond as the event's first one ran.
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        const inner = document.querySelector<HTMLElement>('[data-testid="inner"]')!;
+        const files = transfer(['Files']);
+        fire(inner, 'dragenter', files);
+        const over = fire(inner, 'dragover', files);
+        await nextTick();
+        expect(over.defaultPrevented).toBe(true);
+        expect(document.querySelector('[data-slot="drop-area-layer"]')).not.toBeNull();
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(false);
+        fire(inner, 'drop', files);
+        await nextTick();
+        expect(wrapper.emitted('rowDrop')).toBeUndefined();
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(false);
+    });
+
     it("a caller's table in the toolbar slot does not hide the table's own rows", async () => {
         const wrapper = mountDocs(
             { canDrop: isFolder },

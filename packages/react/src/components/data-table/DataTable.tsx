@@ -1084,7 +1084,10 @@ type BodyEntry<T> =
  * handed to the engine; a mouse cannot select text in a draggable row's cells; and in Firefox a
  * click or a selection inside a field in a draggable row may be taken by the drag (not
  * measured). The rows are read when the `rows` array changes: an item changed in place, in the
- * same array, is not seen.
+ * same array, is not seen. A drag that a target inside the table took (a crumb in the toolbar, a
+ * drop area in a cell) is that target's alone: no row is marked and no drop is handed on. A
+ * consumer's own `dragover` on the root runs first and counts the same, so one that calls
+ * `preventDefault()` turns the marking off.
  *
  * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
@@ -3042,6 +3045,14 @@ export function DataTable<T>({
         drag.current.presence ??= trackDragPresence(clearMark);
         if (entering) drag.current.presence.enter();
         else drag.current.presence.over();
+        // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag, or
+        // a consumer's own handler on the root, has answered it, so the innermost target wins: the
+        // table marks no row, claims nothing and refuses nothing.
+        if (claimedDrop(event.nativeEvent) !== null || event.defaultPrevented) {
+            drag.current.marked = null;
+            setMarkedKey(null);
+            return;
+        }
         const found = dragRowOf(event);
         if (found && canDrop(found.row, event.nativeEvent)) {
             event.preventDefault();
@@ -3055,14 +3066,15 @@ export function DataTable<T>({
         }
         drag.current.marked = null;
         setMarkedKey(null);
-        // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag,
-        // or a consumer's own handler on the root, has answered it: no row is not a refusal then.
-        if (claimedDrop(event.nativeEvent) !== null || event.defaultPrevented) return;
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
     }
 
     function ownDrop(event: ReactDragEvent<HTMLDivElement>): void {
         if (!canDrop || cardsOn) return;
+        if (claimedDrop(event.nativeEvent) !== null || event.defaultPrevented) {
+            endMark();
+            return;
+        }
         const found = dragRowOf(event);
         const key = found?.el.getAttribute('data-row-key') ?? null;
         if (found && key !== null && key === drag.current.marked) {

@@ -376,7 +376,10 @@ defineOptions({ inheritAttrs: false });
  * rather than handed to the engine; a mouse cannot select text in a draggable row's cells; and in
  * Firefox a click or a selection inside a field in a draggable row may be taken by the drag (not
  * measured). The rows are read when the `rows` array changes: an item changed in place, in the
- * same array, is not seen.
+ * same array, is not seen. A drag that a target inside the table took (a crumb in the toolbar, a
+ * drop area in a cell) is that target's alone: no row is marked and no drop is handed on. A
+ * consumer's own `dragover` on the root runs first and counts the same, so one that calls
+ * `preventDefault()` turns the marking off.
  *
  * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
@@ -3118,6 +3121,13 @@ function onDragHover(event: DragEvent, entering: boolean): void {
     if (!props.canDrop || cardsOn.value) return;
     if (entering) presenceOf().enter();
     else presenceOf().over();
+    // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag, or
+    // a consumer's own handler on the root, has answered it, so the innermost target wins: the
+    // table marks no row, claims nothing and refuses nothing.
+    if (claimedDrop(event) !== null || event.defaultPrevented) {
+        markedKey.value = null;
+        return;
+    }
     const found = dragRowOf(event);
     if (found && props.canDrop(found.row, event)) {
         event.preventDefault();
@@ -3127,9 +3137,6 @@ function onDragHover(event: DragEvent, entering: boolean): void {
         return;
     }
     markedKey.value = null;
-    // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag, or
-    // a consumer's own handler on the root, has answered it: no row is not a refusal then.
-    if (claimedDrop(event) !== null || event.defaultPrevented) return;
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
 }
 function ownDragenter(given: Event): void {
@@ -3146,6 +3153,10 @@ function ownDragleave(): void {
 function ownDrop(given: Event): void {
     const event = given as DragEvent;
     if (!props.canDrop || cardsOn.value) return;
+    if (claimedDrop(event) !== null || event.defaultPrevented) {
+        endMark();
+        return;
+    }
     const found = dragRowOf(event);
     const key = found?.el.getAttribute('data-row-key') ?? null;
     if (found && key !== null && key === markedKey.value) {

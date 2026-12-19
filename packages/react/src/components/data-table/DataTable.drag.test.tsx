@@ -500,6 +500,35 @@ describe('DataTable drag, the target', () => {
         expect(onRowDrop).not.toHaveBeenCalled();
     });
 
+    it('a drop area in a row cell that took the drag is the only target: the row is not marked', () => {
+        const onRowDrop = vi.fn();
+        drawDocs({
+            canDrop: isFolder,
+            onRowDrop,
+            cells: {
+                ...cells,
+                name: ({ row: doc }) =>
+                    doc.id === 'invoices' ? (
+                        <DropArea>
+                            <span data-testid="inner">{doc.name}</span>
+                        </DropArea>
+                    ) : (
+                        <span>{doc.name}</span>
+                    ),
+            },
+        });
+        const inner = document.querySelector<HTMLElement>('[data-testid="inner"]')!;
+        const files = transfer(['Files']);
+        fire(inner, 'dragenter', files);
+        const over = fire(inner, 'dragover', files);
+        expect(over.defaultPrevented).toBe(true);
+        expect(document.querySelector('[data-slot="drop-area-layer"]')).not.toBeNull();
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(false);
+        fire(inner, 'drop', files);
+        expect(onRowDrop).not.toHaveBeenCalled();
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(false);
+    });
+
     it("a caller's table in the toolbar slot does not hide the table's own rows", () => {
         const onRowDrop = vi.fn();
         drawDocs({
