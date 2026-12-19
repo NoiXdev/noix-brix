@@ -82,17 +82,22 @@ afterEach(() => {
 });
 
 function draw(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+    const given: Record<string, unknown> = {
+        rows,
+        date: '2026-12-10',
+        timeZone: ZONE,
+        locale: 'en-GB',
+        now: at('10:40'),
+        draft,
+        // A listener makes the draft controlled: the grid draws what it is given.
+        'onUpdate:draft': () => {},
+        layout: 'full',
+        ...props,
+    };
+    // A key given as undefined is not given at all (no listener: the draft is the grid's own).
+    for (const key of Object.keys(given)) if (given[key] === undefined) delete given[key];
     wrapper = mount(AvailabilityGrid, {
-        props: {
-            rows,
-            date: '2026-12-10',
-            timeZone: ZONE,
-            locale: 'en-GB',
-            now: at('10:40'),
-            draft,
-            layout: 'full',
-            ...props,
-        },
+        props: given as never,
         slots: slots as never,
         attachTo: document.body,
     });
@@ -535,5 +540,195 @@ describe('AvailabilityGrid, on a phone', () => {
             [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
             [{ start: '2026-12-10T15:00:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
         ]);
+    });
+});
+
+/** What a screen reader reads: the text outside every aria-hidden part. */
+const readable = (node: Node): string =>
+    node instanceof HTMLElement && node.getAttribute('aria-hidden') === 'true'
+        ? ''
+        : node.nodeType === Node.TEXT_NODE
+          ? (node.textContent ?? '')
+          : [...node.childNodes].map(readable).join('');
+
+describe('AvailabilityGrid, its model', () => {
+    it('holds a draft it is given with no listener, and moves it itself', () => {
+        const w = draw({ 'onUpdate:draft': undefined });
+        const right = () =>
+            handle('time').dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+            );
+        right();
+        right();
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
+            [{ start: '2026-12-10T15:30:00+01:00', end: '2026-12-10T16:30:00+01:00' }],
+        ]);
+    });
+
+    it('stays read-only with no draft and no listener', () => {
+        const w = draw({ draft: undefined, 'onUpdate:draft': undefined });
+        expect($('[data-slot="availability-grid-draft-time"]')).toBeNull();
+        $('[data-slot="availability-grid-timeline"]')!.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, clientX: 238 + 126, button: 0 }),
+        );
+        expect(w.emitted('update:draft')).toBeUndefined();
+    });
+});
+
+describe('AvailabilityGrid, the head', () => {
+    it('lets the pointer through the handles group to the band, the handles taking it', () => {
+        draw();
+        const group = $('[data-slot="availability-grid-draft"]')!;
+        expect(has(group, 'pointer-events-none')).toBe(true);
+        expect(has(handle('time'), 'pointer-events-auto')).toBe(true);
+        expect(has(handle('length'), 'pointer-events-auto')).toBe(true);
+    });
+
+    it("gives several days a taller head, each day's name on a line above its hours", () => {
+        draw({ days: 2 });
+        const root = $('[data-slot="availability-grid"]')!;
+        expect(root.dataset.days).toBe('several');
+        const axis = $('[data-slot="availability-grid-axis"]')!;
+        const names = [...axis.querySelectorAll('span')].filter((s) => has(s, 'pt-[3px]'));
+        expect(names.map((s) => s.textContent)).toEqual([
+            'Thursday 10 December',
+            'Friday 11 December',
+        ]);
+        const hours = [...axis.querySelectorAll('span')].filter((s) => has(s, 'top-[18px]'));
+        expect(hours.map((s) => s.textContent).slice(0, 2)).toEqual(['07:00', '08:00']);
+        expect(hours).toHaveLength(24);
+    });
+
+    it('labels each hour where it starts on a day the clocks spring forward', () => {
+        draw({
+            date: '2026-03-29',
+            hours: [0, 24],
+            now: undefined,
+            draft: { start: '2026-03-29T15:00:00+02:00', end: '2026-03-29T16:00:00+02:00' },
+        });
+        const labels = [...$('[data-slot="availability-grid-axis"]')!.querySelectorAll('span')]
+            .filter((s) => !s.dataset.slot)
+            .map((s) => [s.textContent, s.style.insetInlineStart]);
+        expect(labels.slice(1, 4)).toEqual([
+            ['01:00', `${(60 / 1440) * 100}%`],
+            ['03:00', `${(120 / 1440) * 100}%`],
+            ['04:00', `${(180 / 1440) * 100}%`],
+        ]);
+        expect(handle('time').getAttribute('aria-valuetext')).toContain('15:00 to 16:00');
+    });
+});
+
+describe('AvailabilityGrid, what it says', () => {
+    it("names each entry's day with several days, and leaves out what is not drawn", () => {
+        draw({
+            days: 2,
+            rows: [
+                {
+                    id: 'a',
+                    name: 'A',
+                    blocks: [
+                        { start: at('05:00'), end: at('06:00') },
+                        { start: at('09:00', '2026-12-11'), end: at('10:00', '2026-12-11') },
+                    ],
+                },
+            ],
+            draft: null,
+        });
+        const cell = $('[role="cell"]')!.querySelector('.sr-only:last-child')!.textContent;
+        expect(cell).toBe('Friday 11 December: Busy 09:00 to 10:00.');
+    });
+
+    it('says no presence for a row the viewer may not see', () => {
+        draw({
+            rows: [{ id: 'n', name: 'Nils Berg', presence: 'away', access: 'no-permission' }],
+        });
+        const head = readable($('[role="rowheader"]')!).replace(/\s+/g, ' ').trim();
+        expect(head).toBe('Nils Berg');
+    });
+
+    it('counts the dragged range in the summary while it is dragged', async () => {
+        draw();
+        const summary = () => $('[data-slot="availability-grid-summary"]')!.textContent;
+        expect(summary()).toContain('2 free, 1 busy, 1 tentative, 1 not shown');
+        $('[data-slot="availability-grid-band"]')!.dispatchEvent(
+            pointer('pointerdown', 238 + 480 * (672 / 720)),
+        );
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 238 + 540 * (672 / 720)));
+        await flushPromises();
+        expect(summary()).toContain('16:00');
+        expect(summary()).toContain('3 free, 0 busy, 1 tentative, 1 not shown');
+        window.dispatchEvent(pointer('pointerup', 238 + 540 * (672 / 720)));
+        await flushPromises();
+    });
+
+    it('places nothing when a block is pressed', () => {
+        const w = draw();
+        $('[data-slot="availability-grid-block"]')!.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, clientX: 238 + 126, button: 0 }),
+        );
+        expect(w.emitted('update:draft')).toBeUndefined();
+    });
+
+    it('names no zone in the caption until one can be named', () => {
+        draw({ timeZone: undefined });
+        const id = $('[data-slot="availability-grid-table"]')!.getAttribute('aria-labelledby')!;
+        expect(document.getElementById(id)!.textContent).not.toMatch(/times in/);
+    });
+
+    it('says an error row once on a phone, in the cell words and not twice', () => {
+        draw({ layout: 'compact', rows: [{ id: 'c', name: 'C', access: 'error' }] });
+        const row = $('[data-slot="availability-grid-row"]')!;
+        const said = readable(row).split('This calendar could not be loaded.').length - 1;
+        expect(said).toBe(1);
+        expect(row.textContent).toContain('Try again');
+    });
+});
+
+describe('AvailabilityGrid, in development', () => {
+    it('warns once for a date, hours and a snap it cannot read', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const w = draw({ date: '10.12.2026', hours: [19, 7], snap: 7 });
+        await w.setProps({ locale: 'de-DE' });
+        await w.setProps({ date: '10.12.2026', hours: [19, 7], snap: 7, locale: 'en-GB' });
+        const said = warn.mock.calls.map(([words]) => String(words));
+        expect(said.filter((w) => w.includes('the date "10.12.2026"'))).toHaveLength(1);
+        expect(said.filter((w) => w.includes('the hours [19,7]'))).toHaveLength(1);
+        expect(said.filter((w) => w.includes('snap to 7 minutes'))).toHaveLength(1);
+        warn.mockRestore();
+    });
+});
+
+describe('AvailabilityGrid, a tentative block in a colour', () => {
+    it("draws its dashed edge and hatch in the colour's dark mark in dark", () => {
+        draw({
+            rows: [
+                {
+                    id: 'a',
+                    name: 'A',
+                    blocks: [
+                        {
+                            start: at('09:00'),
+                            end: at('10:00'),
+                            kind: 'tentative',
+                            tone: { colour: '#1d4ed8' },
+                        },
+                    ],
+                },
+            ],
+        });
+        const block = $('[data-slot="availability-grid-block"]')!;
+        const light = block.style.getPropertyValue('--brix-block-role');
+        const dark = block.style.getPropertyValue('--brix-block-role-dark');
+        expect(light).not.toBe('');
+        expect(dark).not.toBe('');
+        expect(dark).not.toBe(light);
+        expect(
+            has(
+                block,
+                'dark:[--brix-block-ink:var(--brix-block-role-dark,var(--brix-block-role,var(--muted-foreground)))]',
+            ),
+        ).toBe(true);
     });
 });

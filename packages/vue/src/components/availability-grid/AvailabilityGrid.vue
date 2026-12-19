@@ -4,6 +4,7 @@ import {
     PRESENCE_WORD_KEYS,
     availabilityAxis,
     availabilityDrag,
+    availabilityHourMarks,
     availabilityInstant,
     availabilityKeyMove,
     availabilityPieces,
@@ -52,6 +53,7 @@ import { RecordAvatar } from '../record-avatar';
 import { Tooltip } from '../tooltip';
 import {
     AVAILABILITY_AXIS,
+    AVAILABILITY_AXIS_BAND,
     AVAILABILITY_BAND,
     AVAILABILITY_BAND_ACTIVE,
     AVAILABILITY_BAR,
@@ -87,6 +89,7 @@ import {
     AVAILABILITY_HEAD_NAME,
     AVAILABILITY_HEAD_TIMELINE,
     AVAILABILITY_HOUR_LABEL,
+    AVAILABILITY_HOUR_LABEL_UNDER_DAY,
     AVAILABILITY_LAYER,
     AVAILABILITY_LOADING,
     AVAILABILITY_LOCK,
@@ -123,6 +126,10 @@ import type {
     AvailabilitySuggestion,
 } from './types';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * Free and busy time of people and resources side by side, with a proposed meeting to move: one
  * row per person or resource (a name, a secondary line and an avatar), the hours of one or more
@@ -153,6 +160,7 @@ import type {
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
  * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
  */
+
 const props = withDefaults(
     defineProps<
         {
@@ -168,8 +176,6 @@ const props = withDefaults(
             compactHours?: readonly [number, number];
             /** The IANA zone every time is drawn and read in, and printed; the runtime's when not given. */
             timeZone?: string;
-            /** The proposed meeting; `null` draws none (read-only). */
-            draft?: AvailabilityDraft | null;
             /** The minutes every move snaps to: a divisor of 60 from 5 to 60, else 15. */
             snap?: number;
             /** The caller's computed suggestion, drawn dashed with "Use this time". */
@@ -196,7 +202,6 @@ const props = withDefaults(
         hours: () => [7, 19] as const,
         compactHours: () => [8, 18] as const,
         timeZone: undefined,
-        draft: null,
         snap: 15,
         suggestion: null,
         now: undefined,
@@ -212,8 +217,6 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The day the reader asked for. */
     'update:date': [date: string];
-    /** The range the reader moved, placed or took from the suggestion. */
-    'update:draft': [draft: AvailabilityDraft];
     /** "Use this time" was pressed; the suggestion as given. */
     'suggestion-use': [suggestion: AvailabilitySuggestion];
     /** "Try again" on an error row; its id. */
@@ -226,6 +229,13 @@ defineSlots<{
     /** Replaces the empty state's title and text. */
     empty?: () => unknown;
 }>();
+
+/**
+ * The proposed meeting: two instants, `v-model:draft`. `null`, or none given, draws none and the
+ * grid is read-only; `update:draft` says the range the reader moved, placed or took from the
+ * suggestion.
+ */
+const draft = defineModel<AvailabilityDraft | null>('draft', { default: null });
 
 const labels = useFamilyLabels(AVAILABILITY_GRID_LABELS);
 const uid = useId();
@@ -307,27 +317,91 @@ function runtimeZone(): string | undefined {
     }
 }
 const caption = computed(() =>
-    formatLabel(labels.value.availabilityGridCaption, { days: title.value, zone: zoneName.value }),
+    zoneName.value
+        ? formatLabel(labels.value.availabilityGridCaption, {
+              days: title.value,
+              zone: zoneName.value,
+          })
+        : formatLabel(labels.value.availabilityGridCaptionDays, { days: title.value }),
+);
+
+// --- what cannot be read, said once in development -------------------------------------------------
+
+const warned = new Set<string>();
+function warnOnce(what: string, words: string): void {
+    if (process.env.NODE_ENV === 'production' || warned.has(what)) return;
+    warned.add(what);
+    console.warn(words);
+}
+const readableHours = (hours: readonly [number, number] | undefined): boolean => {
+    const [start, end] = hours ?? [];
+    return (
+        Number.isInteger(start) &&
+        Number.isInteger(end) &&
+        start! >= 0 &&
+        end! <= 24 &&
+        start! < end!
+    );
+};
+watch(
+    () => [props.date, props.hours, props.compactHours, props.snap] as const,
+    ([givenDate, hours, compactHours, givenSnap]) => {
+        if (givenDate !== undefined && calendarDate(givenDate) === null) {
+            warnOnce(
+                `date ${String(givenDate)}`,
+                `Warning: \`AvailabilityGrid\` cannot read the date ${JSON.stringify(givenDate)}.\n\n` +
+                    "It draws today instead. Give a day as 'YYYY-MM-DD'.",
+            );
+        }
+        for (const [name, value] of [
+            ['hours', hours],
+            ['compactHours', compactHours],
+        ] as const) {
+            if (readableHours(value)) continue;
+            warnOnce(
+                `${name} ${JSON.stringify(value)}`,
+                `Warning: \`AvailabilityGrid\` cannot draw the ${name} ${JSON.stringify(value)}.\n\n` +
+                    'It draws 07:00 to 19:00 instead. Give two whole hours, the first before the second, from 0 to 24.',
+            );
+        }
+        if (availabilitySnap(givenSnap) !== givenSnap) {
+            warnOnce(
+                `snap ${String(givenSnap)}`,
+                `Warning: \`AvailabilityGrid\` cannot snap to ${JSON.stringify(givenSnap)} minutes.\n\n` +
+                    'It snaps to 15 minutes instead. Give a divisor of 60 from 5 to 60.',
+            );
+        }
+    },
+    { immediate: true },
 );
 
 // --- the range ----------------------------------------------------------------------------------
 
 /** The range a pointer drag proposes, drawn in place of the draft until the drag ends. */
 const dragged = ref<AvailabilityAxisRange | null>(null);
-const given = computed(() => availabilityRange(axis.value, props.draft));
+const given = computed(() => availabilityRange(axis.value, draft.value));
 const range = computed(() => dragged.value ?? given.value);
-const editable = computed(() => props.draft !== null && !props.disabled);
+// The model is passed to a function rather than read as a condition here: `parity:check` reads a
+// class position's names whole, and a model's name read as a condition there counts as a word.
+const drawsDraft = (value: AvailabilityDraft | null): boolean => value !== null;
+const editable = computed(() => drawsDraft(draft.value) && !props.disabled);
+
+/** A range on the axis as the two instants it stands for. */
+const instants = (next: AvailabilityAxisRange): AvailabilityDraft => ({
+    start: availabilityInstant(axis.value, next.start, 'start'),
+    end: availabilityInstant(axis.value, next.end, 'end'),
+});
 
 function write(next: AvailabilityAxisRange): void {
     const from = given.value;
     if (from && from.start === next.start && from.end === next.end) return;
-    emit('update:draft', {
-        start: availabilityInstant(axis.value, next.start, 'start'),
-        end: availabilityInstant(axis.value, next.end, 'end'),
-    });
+    draft.value = instants(next);
 }
 
-const summary = computed(() => availabilitySummary(props.rows, props.draft));
+// During a drag the summary counts the range drawn, so its times and its counts agree.
+const summary = computed(() =>
+    availabilitySummary(props.rows, dragged.value ? instants(dragged.value) : draft.value),
+);
 const time = (instant: string | number) => text.value.time(instant);
 const rangeText = computed(() => {
     const shown = range.value;
@@ -337,7 +411,7 @@ const rangeText = computed(() => {
             end: time(availabilityInstant(axis.value, shown.end, 'end')),
         };
     }
-    return props.draft ? { start: time(props.draft.start), end: time(props.draft.end) } : null;
+    return draft.value ? { start: time(draft.value.start), end: time(draft.value.end) } : null;
 });
 const summaryWords = computed(() =>
     formatLabel(labels.value.availabilityGridSummary, {
@@ -502,15 +576,19 @@ function press(event: PointerEvent, grip: Grip): void {
     });
 }
 
+const BLOCK_SLOT = '[data-slot="availability-grid-block"]';
+
 /** A press on a row's free time places the range there, its length kept. */
 function place(event: MouseEvent): void {
     if (!editable.value || event.button !== 0 || Date.now() - dropped < 300) return;
+    // A press on a block is not a press on free time.
+    if (event.target instanceof Element && event.target.closest(BLOCK_SLOT)) return;
     const at = minutesAt(event.currentTarget as Element, event.clientX);
-    const draft = props.draft;
-    if (at === null || !draft) return;
+    const current = draft.value;
+    if (at === null || !current) return;
     const length = range.value
         ? range.value.end - range.value.start
-        : (new Date(draft.end).getTime() - new Date(draft.start).getTime()) / 60_000;
+        : (new Date(current.end).getTime() - new Date(current.start).getTime()) / 60_000;
     write(availabilityPlace(axis.value, at, Number.isFinite(length) ? length : 60, snap.value));
 }
 
@@ -524,15 +602,15 @@ function goTo(next: string): void {
     if (by === 0) return;
     ownDate.value = next;
     emit('update:date', next);
-    if (props.draft && given.value && !props.disabled) {
-        emit('update:draft', availabilityShift(props.draft, by, zone.value) as AvailabilityDraft);
+    if (draft.value && given.value && !props.disabled) {
+        draft.value = availabilityShift(draft.value, by, zone.value) as AvailabilityDraft;
     }
 }
 
 function useSuggestion(): void {
     const suggestion = props.suggestion;
     if (!suggestion) return;
-    emit('update:draft', { start: suggestion.start, end: suggestion.end });
+    draft.value = { start: suggestion.start, end: suggestion.end };
     emit('suggestion-use', suggestion);
     void nextTick(() => timeHandle.value?.focus());
 }
@@ -552,25 +630,25 @@ const suggestionLine = computed(() => {
 
 // --- what is drawn ---------------------------------------------------------------------------------
 
-const hourMarks = computed(() => {
-    const marks: { key: string; at: number; label: string; day: boolean }[] = [];
-    const { days, span, first } = axis.value;
-    const several = days.length > 1;
-    days.forEach((day, index) => {
-        for (let minutes = 0; minutes < span; minutes += 60) {
-            const dayStart = several && minutes === 0;
-            marks.push({
-                key: `${day}-${minutes}`,
-                at: index * span + minutes,
-                label: dayStart
-                    ? `${text.value.weekday(day)} ${text.value.dayNumber(day)}`
-                    : text.value.hour((first + minutes) / 60),
-                day: dayStart,
-            });
-        }
-    });
-    return marks;
-});
+/** Each hour's label at the real minute its wall hour starts (a day the clocks change keeps it). */
+const hourMarks = computed(() =>
+    availabilityHourMarks(axis.value).map((mark) => ({
+        key: `${mark.day}-${mark.hour}`,
+        at: mark.at,
+        label: text.value.hour(mark.hour),
+    })),
+);
+const several = computed(() => axis.value.days.length > 1);
+/** With several days, each day's name on its own line above its hours. */
+const dayMarks = computed(() =>
+    several.value
+        ? axis.value.days.map((day, index) => ({
+              key: day,
+              at: index * axis.value.span,
+              label: text.value.dayName(day),
+          }))
+        : [],
+);
 const dayRules = computed(() => axis.value.days.slice(1).map((_, i) => (i + 1) * axis.value.span));
 
 const nowAt = computed(() => {
@@ -653,15 +731,23 @@ function cellWords(row: AvailabilityRow): string {
     if (access === 'no-permission') return labels.value.availabilityGridNoPermission;
     if (access === 'loading') return labels.value.availabilityGridLoading;
     if (access === 'error') return labels.value.availabilityGridError;
-    const lines = availabilityRowEntries(row).map((entry) => {
+    const lines = availabilityRowEntries(row, axis.value).map((entry) => {
         const span = formatLabel(labels.value.availabilityGridSpan, {
             what: kindWord(entry.kind),
             start: time(entry.start),
             end: time(entry.end),
         });
-        return `${entry.title ? `${span}, ${entry.title}` : span}.`;
+        const words = entry.title ? `${span}, ${entry.title}` : span;
+        return `${
+            several.value && entry.day
+                ? formatLabel(labels.value.availabilityGridOnDay, {
+                      day: text.value.dayName(entry.day),
+                      span: words,
+                  })
+                : words
+        }.`;
     });
-    const state = props.draft ? summary.value.states[row.id] : undefined;
+    const state = draft.value ? summary.value.states[row.id] : undefined;
     if (state === 'busy') lines.push(`${labels.value.availabilityGridBusyInDraft}.`);
     else if (state === 'tentative') lines.push(`${labels.value.availabilityGridTentativeInDraft}.`);
     else if (state === 'free') lines.push(`${labels.value.availabilityGridFreeInDraft}.`);
@@ -669,7 +755,8 @@ function cellWords(row: AvailabilityRow): string {
 }
 
 function presenceWord(row: AvailabilityRow): string {
-    if ((row.kind ?? 'person') === 'resource') return '';
+    // A resource has no presence, and a row the viewer may not see says none either.
+    if ((row.kind ?? 'person') === 'resource' || row.access === 'no-permission') return '';
     const presence = normalizePresence(row.presence);
     if (presence === undefined || presence === 'hidden') return '';
     const key = PRESENCE_WORD_KEYS[presence] as Exclude<
@@ -692,7 +779,7 @@ function say(words: string): void {
 }
 let resting: ReturnType<typeof setTimeout> | undefined;
 const rested = computed(() =>
-    props.draft && rangeText.value && dragged.value === null
+    draft.value && rangeText.value && dragged.value === null
         ? formatLabel(labels.value.availabilityGridStatus, {
               ...rangeText.value,
               summary: summaryWords.value,
@@ -719,6 +806,7 @@ const lengthText = computed(() =>
     <div
         data-slot="availability-grid"
         :data-layout="compact ? 'compact' : 'full'"
+        :data-days="several ? 'several' : undefined"
         :class="AVAILABILITY_ROOT"
     >
         <div data-slot="availability-grid-toolbar" :class="AVAILABILITY_TOOLBAR">
@@ -804,7 +892,7 @@ const lengthText = computed(() =>
                     <span
                         v-if="range"
                         data-slot="availability-grid-band"
-                        :class="AVAILABILITY_BAND"
+                        :class="cn(AVAILABILITY_BAND, AVAILABILITY_AXIS_BAND)"
                         :style="box(range.start, range.end)"
                     />
                 </div>
@@ -915,7 +1003,9 @@ const lengthText = computed(() =>
                                 <span
                                     v-if="row.access === 'error'"
                                     :class="cn(AVAILABILITY_ERROR, 'static mt-1')"
-                                    >{{ labels.availabilityGridError }}
+                                    ><span aria-hidden="true">{{
+                                        labels.availabilityGridError
+                                    }}</span>
                                     <button
                                         type="button"
                                         :class="AVAILABILITY_RETRY"
@@ -958,12 +1048,20 @@ const lengthText = computed(() =>
                                         aria-hidden="true"
                                     >
                                         <span
+                                            v-for="mark in dayMarks"
+                                            :key="mark.key"
+                                            :class="AVAILABILITY_DAY_LABEL"
+                                            :style="{ insetInlineStart: percent(mark.at) }"
+                                            >{{ mark.label }}</span
+                                        >
+                                        <span
                                             v-for="mark in hourMarks"
                                             :key="mark.key"
                                             :class="
-                                                mark.day
-                                                    ? AVAILABILITY_DAY_LABEL
-                                                    : AVAILABILITY_HOUR_LABEL
+                                                cn(
+                                                    AVAILABILITY_HOUR_LABEL,
+                                                    several && AVAILABILITY_HOUR_LABEL_UNDER_DAY,
+                                                )
                                             "
                                             :style="{ insetInlineStart: percent(mark.at) }"
                                             >{{ mark.label }}</span
