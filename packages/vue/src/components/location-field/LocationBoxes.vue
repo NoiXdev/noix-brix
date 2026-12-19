@@ -143,8 +143,12 @@ function refusalOf(axis: CoordinateAxis, reading: CoordinateReading): string | n
  * first; `leaving` says focus is leaving the two boxes (or Enter was pressed), the only time one
  * empty box beside a reading is refused.
  */
-function commit(first: CoordinateAxis, leaving: boolean, pasted = false): void {
-    if (!dirty.value || props.readonly) return;
+function commit(
+    first: CoordinateAxis,
+    leaving: boolean,
+    pasted = false,
+): LocationPoint | null | undefined {
+    if (!dirty.value || props.readonly) return held(props.modelValue);
     const readings = {
         lat: parseCoordinate(text.value.lat),
         lng: parseCoordinate(text.value.lng),
@@ -154,7 +158,7 @@ function commit(first: CoordinateAxis, leaving: boolean, pasted = false): void {
         if (message) {
             refuse({ axis, message });
             if (pasted) emit('status', [props.text.locationFieldPasted]);
-            return;
+            return undefined;
         }
     }
     const { lat, lng } = readings;
@@ -163,15 +167,15 @@ function commit(first: CoordinateAxis, leaving: boolean, pasted = false): void {
         text.value = { lat: '', lng: '' };
         refuse(null);
         setValue(null);
-        return;
+        return null;
     }
     if (lat.kind !== 'number' || lng.kind !== 'number') {
-        if (!leaving) return;
+        if (!leaving) return undefined;
         refuse({
             axis: lat.kind === 'empty' ? 'lat' : 'lng',
             message: props.text.locationFieldBoth,
         });
-        return;
+        return undefined;
     }
     dirty.value = false;
     refuse(null);
@@ -198,6 +202,7 @@ function commit(first: CoordinateAxis, leaving: boolean, pasted = false): void {
     };
     emit('status', lines);
     setValue(value);
+    return value;
 }
 
 function setValue(value: LocationPoint | null): void {
@@ -259,6 +264,11 @@ defineExpose({
     focus: () => inputs.value.lat?.focus(),
     /** Empties both boxes and drops a refusal. */
     clear,
+    /**
+     * Reads the boxes as Enter does and returns the point they hold, `null` when both are empty, or
+     * `undefined` when they refuse: the map dialog's Apply calls it, as a press takes no focus.
+     */
+    commit: () => commit('lat', true),
 });
 </script>
 

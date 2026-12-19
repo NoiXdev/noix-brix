@@ -340,6 +340,10 @@ export function LocationField({
     const [draft, setDraftState] = useState<LocationPoint | null>(null);
     const [draftRefusal, setDraftRefusal] = useState<string | null>(null);
     const [draftLines, setDraftLines] = useState<string[]>([]);
+    const [draftFilled, setDraftFilled] = useState(false);
+    const draftBoxes = useRef<LocationBoxesHandle>(null);
+    /** Apply waits for a point: one in the draft, or text in its boxes that Apply reads first. */
+    const canApply = draftRefusal === null && (draft !== null || draftFilled);
     const pickButton = useRef<HTMLButtonElement>(null);
     const [guard] = useState(createConfirmGuard);
     // A field that turns disabled or read-only shuts its dialog.
@@ -350,6 +354,7 @@ export function LocationField({
         setDraftState(value);
         setDraftRefusal(null);
         setDraftLines([]);
+        setDraftFilled(false);
         guard.release();
         setOpen(true);
     }
@@ -361,14 +366,16 @@ export function LocationField({
     }
 
     function apply(): void {
-        if (draft === null || draftRefusal !== null) return;
-        if (value && value.lat === draft.lat && value.lng === draft.lng) {
+        // A press takes no focus, so text typed into the dialog's boxes has not been read yet.
+        const read = draftBoxes.current ? draftBoxes.current.commit() : draft;
+        if (read === undefined || read === null || draftRefusal !== null) return;
+        if (value && value.lat === read.lat && value.lng === read.lng) {
             setOpen(false);
             return;
         }
         if (!guard.take()) return;
         setOpen(false);
-        setValue(draft);
+        setValue(read);
     }
 
     /** The dialog has no trigger of its own for the engine, so the focus goes back to the button. */
@@ -543,7 +550,7 @@ export function LocationField({
                                 <Button
                                     type="button"
                                     className={narrow ? LOCATION_FIELD_SHEET_BUTTON : undefined}
-                                    disabled={draft === null || draftRefusal !== null}
+                                    disabled={!canApply}
                                     onClick={apply}
                                 >
                                     {text.locationFieldApply}
@@ -556,6 +563,7 @@ export function LocationField({
                             className={LOCATION_FIELD_DIALOG_BODY}
                         >
                             <LocationBoxes
+                                ref={draftBoxes}
                                 value={draft}
                                 precision={places}
                                 text={text}
@@ -566,6 +574,7 @@ export function LocationField({
                                 onValueChange={setDraftState}
                                 onRefusalChange={setDraftRefusal}
                                 onStatus={setDraftLines}
+                                onFilled={setDraftFilled}
                             />
                             {draftRefusal ? (
                                 <p role="alert" className={LOCATION_FIELD_DIALOG_ERROR}>

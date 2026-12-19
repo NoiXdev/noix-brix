@@ -357,6 +357,12 @@ const open = ref(false);
 const draft = ref<LocationPoint | null>(null);
 const draftRefusal = ref<string | null>(null);
 const draftLines = ref<string[]>([]);
+const draftFilled = ref(false);
+const draftBoxes = ref<{ commit: () => LocationPoint | null | undefined } | null>(null);
+/** Apply waits for a point: one in the draft, or text in its boxes that Apply reads first. */
+const canApply = computed(
+    () => draftRefusal.value === null && (draft.value !== null || draftFilled.value),
+);
 const pickButton = ref<InstanceType<typeof Button> | null>(null);
 const guard = createConfirmGuard();
 
@@ -365,6 +371,7 @@ function openDialog(): void {
     draft.value = value.value;
     draftRefusal.value = null;
     draftLines.value = [];
+    draftFilled.value = false;
     guard.release();
     open.value = true;
 }
@@ -380,15 +387,17 @@ function setDraft(point: LocationPoint | null): void {
 }
 
 function apply(): void {
-    if (draft.value === null || draftRefusal.value !== null) return;
+    // A press takes no focus, so text typed into the dialog's boxes has not been read yet.
+    const read = draftBoxes.value ? draftBoxes.value.commit() : draft.value;
+    if (read === undefined || read === null || draftRefusal.value !== null) return;
     const current = value.value;
-    if (current && current.lat === draft.value.lat && current.lng === draft.value.lng) {
+    if (current && current.lat === read.lat && current.lng === read.lng) {
         open.value = false;
         return;
     }
     if (!guard.take()) return;
     open.value = false;
-    setValue(draft.value);
+    setValue(read);
 }
 
 /** The dialog has no trigger of its own for the engine, so the focus goes back to the button. */
@@ -552,6 +561,7 @@ function setFromMap(point: LocationPoint | null): void {
         >
             <div data-slot="location-field-dialog" :class="LOCATION_FIELD_DIALOG_BODY">
                 <LocationBoxes
+                    ref="draftBoxes"
                     :model-value="draft"
                     :precision="places"
                     :text="text"
@@ -562,6 +572,7 @@ function setFromMap(point: LocationPoint | null): void {
                     @update:model-value="draft = $event"
                     @refusal-change="draftRefusal = $event"
                     @status="draftLines = $event"
+                    @filled="draftFilled = $event"
                 />
                 <p v-if="draftRefusal" role="alert" :class="LOCATION_FIELD_DIALOG_ERROR">
                     {{ draftRefusal }}
@@ -594,7 +605,7 @@ function setFromMap(point: LocationPoint | null): void {
                 <Button
                     type="button"
                     :class="narrow ? LOCATION_FIELD_SHEET_BUTTON : undefined"
-                    :disabled="draft === null || draftRefusal !== null"
+                    :disabled="!canApply"
                     @click="apply"
                 >
                     {{ text.locationFieldApply }}

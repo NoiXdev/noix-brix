@@ -305,6 +305,36 @@ describe('LocationField', () => {
             expect(heard.values).toEqual([{ lat: 50.123457, lng: 6.5 }]);
         });
 
+        it('reads text typed into the dialog boxes when Apply is pressed with no blur', async () => {
+            const { wrapper, heard } = await mountField({}, { map: Stand });
+            await wrapper
+                .findAll('button')
+                .find((b) => b.text().includes('Pick on map'))!
+                .trigger('click');
+            await settle();
+            const dialog = document.querySelector('[data-slot="location-field-dialog"]')!;
+            const [lat, lng] = [
+                ...dialog.querySelectorAll('[data-slot="location-field-input"]'),
+            ] as HTMLInputElement[];
+            const apply = () =>
+                [...document.querySelectorAll('button')].find((b) =>
+                    b.textContent?.includes('Use this location'),
+                )!;
+            expect(apply().disabled).toBe(true);
+            for (const [input, typed] of [
+                [lat!, '50.95'],
+                [lng!, '7'],
+            ] as const) {
+                input.value = typed;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            await settle();
+            expect(apply().disabled).toBe(false);
+            apply().click();
+            await settle();
+            expect(heard.values).toEqual([{ lat: 50.95, lng: 7 }]);
+        });
+
         it('draws the map inline in an isolate box, where a set point is the value', async () => {
             const { wrapper, heard } = await mountField({ mapLayout: 'inline' }, { map: Stand });
             const box = wrapper.get('[data-slot="location-field-map"]');

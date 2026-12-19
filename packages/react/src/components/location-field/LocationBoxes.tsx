@@ -37,6 +37,11 @@ export interface LocationBoxesHandle {
     focus(): void;
     /** Empties both boxes and drops a refusal. */
     clear(): void;
+    /**
+     * Reads the boxes as Enter does and returns the point they hold, `null` when both are empty, or
+     * `undefined` when they refuse: the map dialog's Apply calls it, as a press takes no focus.
+     */
+    commit(): LocationPoint | null | undefined;
 }
 
 interface LocationBoxesProps {
@@ -194,8 +199,12 @@ export function LocationBoxes({
         onValueChange(next);
     }
 
-    function commit(from: CoordinateAxis, leaving: boolean, pasted = false): void {
-        if (!dirty.current || readOnly) return;
+    function commit(
+        from: CoordinateAxis,
+        leaving: boolean,
+        pasted = false,
+    ): LocationPoint | null | undefined {
+        if (!dirty.current || readOnly) return held(value);
         const now = typed.current;
         const readings = { lat: parseCoordinate(now.lat), lng: parseCoordinate(now.lng) };
         for (const axis of from === 'lat' ? AXES : [...AXES].reverse()) {
@@ -203,7 +212,7 @@ export function LocationBoxes({
             if (message) {
                 refuse({ axis, message });
                 if (pasted) onStatus([words.locationFieldPasted]);
-                return;
+                return undefined;
             }
         }
         const { lat, lng } = readings;
@@ -212,15 +221,15 @@ export function LocationBoxes({
             show({ lat: '', lng: '' });
             refuse(null);
             setValue(null);
-            return;
+            return null;
         }
         if (lat.kind !== 'number' || lng.kind !== 'number') {
-            if (!leaving) return;
+            if (!leaving) return undefined;
             refuse({
                 axis: lat.kind === 'empty' ? 'lat' : 'lng',
                 message: words.locationFieldBoth,
             });
-            return;
+            return undefined;
         }
         dirty.current = false;
         refuse(null);
@@ -247,6 +256,7 @@ export function LocationBoxes({
         });
         onStatus(lines);
         setValue(next);
+        return next;
     }
 
     function onInput(axis: CoordinateAxis, given: string): void {
@@ -284,6 +294,7 @@ export function LocationBoxes({
             refuse(null);
             onStatus([]);
         },
+        commit: () => commit('lat', true),
     }));
 
     const invalidOn = (axis: CoordinateAxis) => invalid || refusal?.axis === axis;

@@ -256,6 +256,23 @@ describe('LocationField', () => {
             expect(heard.values).toEqual([{ lat: 50.123457, lng: 6.5 }]);
         });
 
+        it('reads text typed into the dialog boxes when Apply is pressed with no blur', () => {
+            const { view, heard } = mountField({ map: (props) => <Stand {...props} /> });
+            fireEvent.click(button(view.container, 'Pick on map'));
+            const dialog = document.querySelector('[data-slot="location-field-dialog"]')!;
+            const [lat, lng] = [
+                ...dialog.querySelectorAll('[data-slot="location-field-input"]'),
+            ] as HTMLInputElement[];
+            expect(button(document, 'Use this location').disabled).toBe(true);
+            fireEvent.change(lat!, { target: { value: '50.95' } });
+            fireEvent.change(lng!, { target: { value: '7' } });
+            expect(button(document, 'Use this location').disabled).toBe(false);
+            act(() => {
+                button(document, 'Use this location').click();
+            });
+            expect(heard.values).toEqual([{ lat: 50.95, lng: 7 }]);
+        });
+
         it('draws the map inline in an isolate box, where a set point is the value', () => {
             const { view, heard } = mountField({
                 mapLayout: 'inline',
