@@ -295,7 +295,8 @@ function urlKeeper() {
 /**
  * Treats a stretch of CSS: every `@import` is removed and counted (the policy refuses it either
  * way), every `image-set(…)` is replaced by `none` and counted, a `url(#…)`, which names a part of
- * the mail (a gradient, a filter, a mask), stays, and each other `url(…)` keeps what may load or
+ * the mail (a gradient, a filter, a mask), stays in a property of {@link REFERENCE_PROPERTIES} and
+ * becomes `none` and is counted in any other, and each other `url(…)` keeps what may load or
  * becomes `none`. CSS that spells an address with escapes is not read past: when the text with its
  * escapes undone names more of these than the text as written, the whole stretch is dropped, and
  * the difference counted. It fails closed: when anything that may fetch is left that the
@@ -318,37 +319,106 @@ function treatCss(css: string, rules: Judge): { css: string | null; count: numbe
         count += 1;
         return 'none';
     });
-    result = result.replace(CSS_URL, (whole, double?: string, single?: string, bare?: string) => {
-        const address = (double ?? single ?? bare ?? '').trim();
-        if (isFragment(address)) return urls.keep(whole);
-        const verdict = judge(address, rules);
-        if ('keep' in verdict) {
-            return urls.keep(verdict.keep === address ? whole : `url("${verdict.keep}")`);
-        }
-        if (verdict.drop === 'remote') count += 1;
-        return 'none';
-    });
+    result = result.replace(
+        CSS_URL,
+        (whole, double?: string, single?: string, bare?: string, ...rest: unknown[]) => {
+            const address = (double ?? single ?? bare ?? '').trim();
+            if (isFragment(address)) {
+                const [offset, text] = rest as [number, string];
+                if (REFERENCE_PROPERTIES.has(propertyAt(text, offset) ?? ''))
+                    return urls.keep(whole);
+                count += 1;
+                return 'none';
+            }
+            const verdict = judge(address, rules);
+            if ('keep' in verdict) {
+                return urls.keep(verdict.keep === address ? whole : `url("${verdict.keep}")`);
+            }
+            if (verdict.drop === 'remote') count += 1;
+            return 'none';
+        },
+    );
     const survivors = fetchesIn(result);
     if (survivors > 0) return { css: null, count: count + survivors };
     return { css: urls.restore(result), count };
 }
 
 /**
- * Treats the value of an SVG attribute that may name a reference (`fill`, `stroke`, `filter`,
- * `mask`, `clip-path`, `marker-*`, `cursor`, an animation's `to` or `values`, and any other): a
- * `url(#…)` stays and every other `url(…)` becomes `none`, which nothing loads either way. `null`
- * when something that may fetch is left, or is spelled with escapes: the attribute is dropped.
+ * The properties, and the SVG attributes of the same names, that read a bare `url(#…)` as a part
+ * of the document: a paint server, a filter, a mask, a clip path or a marker. Anywhere else (a
+ * background, a border image, a list marker, a cursor, `content`) Chromium resolves the fragment
+ * against the frame's base address and requests the reader's own page.
  */
-function treatReferences(value: string): string | null {
+const REFERENCE_PROPERTIES = new Set([
+    'fill',
+    'stroke',
+    'filter',
+    'mask',
+    'clip-path',
+    'marker',
+    'marker-start',
+    'marker-mid',
+    'marker-end',
+]);
+
+/** CSS comments, an unclosed last one included. */
+const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/g;
+
+/**
+ * The property whose value holds the text at `offset`, lower-cased, or `null` when none can be
+ * read: the declaration runs from the last `;`, `{` or `}` before it, comments taken out first,
+ * so a comment cannot name another property.
+ */
+function propertyAt(css: string, offset: number): string | null {
+    const before = css.slice(0, offset).replace(CSS_COMMENT, ' ');
+    const start =
+        Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1;
+    const declared = /^\s*(-?[a-z][\w-]*)\s*:/i.exec(before.slice(start));
+    return declared === null ? null : declared[1]!.toLowerCase();
+}
+
+/**
+ * Treats the value of an SVG attribute that may name a reference: a `url(#…)` stays where
+ * `fragments` says the attribute reads it as a reference ({@link REFERENCE_PROPERTIES}) and every
+ * other `url(…)` becomes `none`, which nothing loads either way. `count` is how many `url(#…)` it
+ * took out. `value` is `null` when something that may fetch is left, or is spelled with escapes:
+ * the attribute is dropped.
+ */
+function treatReferences(
+    value: string,
+    fragments: boolean,
+): { value: string | null; count: number } {
     const plain = unescapeCss(value);
-    if (plain !== value && fetchesIn(plain) > fetchesIn(value)) return null;
+    if (plain !== value && fetchesIn(plain) > fetchesIn(value)) return { value: null, count: 0 };
     const urls = urlKeeper();
-    let result = value.replace(CSS_URL, (whole, double?: string, single?: string, bare?: string) =>
-        isFragment(double ?? single ?? bare ?? '') ? urls.keep(whole) : 'none',
+    let count = 0;
+    let result = value.replace(
+        CSS_URL,
+        (whole, double?: string, single?: string, bare?: string) => {
+            if (!isFragment(double ?? single ?? bare ?? '')) return 'none';
+            if (fragments) return urls.keep(whole);
+            count += 1;
+            return 'none';
+        },
     );
     result = replaceImageSets(result, () => 'none');
-    if (fetchesIn(result) > 0) return null;
-    return urls.restore(result);
+    if (fetchesIn(result) > 0) return { value: null, count };
+    return { value: urls.restore(result), count };
+}
+
+/** The attributes of an animation that hold the values it sets. */
+const SVG_ANIMATION_VALUES = new Set(['from', 'to', 'by', 'values']);
+
+/**
+ * Whether an attribute of an SVG element reads a `url(#…)` as a reference: one named in
+ * {@link REFERENCE_PROPERTIES}, or a value of an animation that sets one.
+ */
+function readsFragments(element: Element, attribute: Attr): boolean {
+    const name = attribute.localName.toLowerCase();
+    if (REFERENCE_PROPERTIES.has(name)) return true;
+    if (!SVG_ANIMATIONS.has(element.localName) || !SVG_ANIMATION_VALUES.has(name)) return false;
+    const target = element.getAttribute('attributeName')?.trim().toLowerCase() ?? '';
+    return REFERENCE_PROPERTIES.has(target);
 }
 
 /**
@@ -360,9 +430,11 @@ function treatReferences(value: string): string | null {
  * - an `image` and a `feImage` are judged as a picture (a `feImage` may also name a part of the
  *   mail), and a dropped one is removed and counted;
  * - any other element loses a reference that is not `#…`, except a link, which the page catches;
- * - every other attribute keeps `url(#…)` and loses every other `url(…)`.
+ * - every other attribute keeps a `url(#…)` where it reads one as a reference (a paint, a filter,
+ *   a mask, a clip path, a marker, or an animation's value for one of those) and loses every other
+ *   `url(…)`; a `url(#…)` it loses is counted.
  *
- * Returns how many remote pictures it dropped.
+ * Returns how many remote pictures and page references it dropped.
  */
 function treatSvg(doc: Document, rules: Judge): number {
     let blocked = 0;
@@ -372,7 +444,9 @@ function treatSvg(doc: Document, rules: Judge): number {
         if (SVG_ANIMATIONS.has(name)) {
             const target = element.getAttribute('attributeName')?.trim() ?? '';
             const reaches = Array.from(element.attributes).some(
-                (attribute) => treatReferences(attribute.value) !== attribute.value,
+                (attribute) =>
+                    treatReferences(attribute.value, readsFragments(element, attribute)).value !==
+                    attribute.value,
             );
             if (/(^|:)href$/i.test(target) || reaches) {
                 element.remove();
@@ -407,9 +481,10 @@ function treatSvg(doc: Document, rules: Judge): number {
         }
         for (const attribute of Array.from(element.attributes)) {
             if (attribute.localName === 'href' || attribute.name === 'style') continue;
-            const treated = treatReferences(attribute.value);
-            if (treated === null) element.removeAttributeNode(attribute);
-            else if (treated !== attribute.value) attribute.value = treated;
+            const treated = treatReferences(attribute.value, readsFragments(element, attribute));
+            blocked += treated.count;
+            if (treated.value === null) element.removeAttributeNode(attribute);
+            else if (treated.value !== attribute.value) attribute.value = treated.value;
         }
     }
     return blocked;
@@ -479,14 +554,16 @@ function originOf(pageUrl: string | undefined): string | null {
  *   cookies, and an alias of the page's host are not seen (`docs/residuals.md`);
  * - a dropped `img`, `input[type=image]` becomes the blocked box, an SVG `image` or `feImage` is
  *   removed, and `srcset` (read as HTML reads it), `poster` and `background` lose the address; CSS
- *   keeps a `url(#…)` and a `url(…)` that may load and loses the rest, and loses every `@import`
- *   and `image-set(…)`, which the policy refuses. CSS fails closed: a style attribute or a `<style>`
- *   that still names anything that may fetch afterwards is dropped whole, and counted;
+ *   keeps a `url(#…)` in a paint or reference property (`fill`, `stroke`, `filter`, `mask`,
+ *   `clip-path`, `marker…`) and a `url(…)` that may load, and loses the rest, and loses every
+ *   `@import` and `image-set(…)`, which the policy refuses. CSS fails closed: a style attribute or a
+ *   `<style>` that still names anything that may fetch afterwards is dropped whole, and counted;
  * - SVG references are judged too: an animation that would re-point one is removed, a `use` or an
  *   `mpath` stays only while it names a part of the mail, and every other attribute keeps a
- *   `url(#…)` and loses every other `url(…)`.
+ *   `url(#…)` where it is a paint or a reference and loses every other `url(…)`.
  *
- * `blocked` counts the remote addresses dropped, in both modes. Nothing else is touched. With no
+ * `blocked` counts the remote addresses dropped, and each `url(#…)` taken out because it would
+ * request the page itself, in both modes. Nothing else is touched. With no
  * HTML, `text` that has content is a plain-text mail. Neither: `null`.
  */
 export function prepareMessageMail(

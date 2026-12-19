@@ -407,6 +407,46 @@ describe('prepareMessageMail, closed against what slipped past it', () => {
         expect(mail.blocked).toBe(0);
     });
 
+    it('keeps url(#…) only where SVG reads it as a reference, never where it fetches the page', () => {
+        // Chromium resolves `background:url(#x)` against the frame's base address and requests the
+        // reader's own page (seen in the reader's browser check); only the paint and reference
+        // properties read a bare fragment as a part of the document.
+        const mail = shown(
+            '<div style="background:url(#frag6)">a</div>' +
+                '<div style="border-image:url(#b) 1;fill:url(#g)">b</div>' +
+                '<div style="background:/*;fill:*/url(#c)">c</div>' +
+                '<style>p{list-style:url(#l)}i{cursor:url(#k),auto}' +
+                'rect{stroke:url(#s);marker-end:url(#m);content:url(#t)}</style>' +
+                '<svg><rect fill="url(#g)" clip-path="url(#c)" marker-mid="url(#m)" ' +
+                'cursor="url(#k)" x="url(#x)"><animate attributeName="fill" ' +
+                'values="url(#a);url(#b)" dur="1s"/><set attributeName="cursor" to="url(#k)"/>' +
+                '</rect></svg>',
+        );
+        const doc = mail.document!;
+        const divs = Array.from(doc.querySelectorAll('div'));
+        expect(divs.map((div) => div.getAttribute('style'))).toEqual([
+            'background:none',
+            'border-image:none 1;fill:url(#g)',
+            'background:/*;fill:*/none',
+        ]);
+        expect(doc.querySelector('style')!.textContent).toBe(
+            'p{list-style:none}i{cursor:none,auto}' +
+                'rect{stroke:url(#s);marker-end:url(#m);content:none}',
+        );
+        const rect = doc.querySelector('rect')!;
+        expect(rect.getAttribute('fill')).toBe('url(#g)');
+        expect(rect.getAttribute('clip-path')).toBe('url(#c)');
+        expect(rect.getAttribute('marker-mid')).toBe('url(#m)');
+        expect(rect.getAttribute('cursor')).toBe('none');
+        expect(rect.getAttribute('x')).toBe('none');
+        expect(
+            Array.from(rect.children).map(
+                (e) => `${e.localName}:${e.getAttribute('attributeName')}`,
+            ),
+        ).toEqual(['animate:fill']);
+        expect(mail.blocked).toBe(8);
+    });
+
     it('reads a srcset as HTML does, so a data: address and a comma in an address survive', () => {
         const srcset =
             'data:image/png;base64,AAA 1x, https://cdn.example/w_100,h_100/a.png 2x,' +
