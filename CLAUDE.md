@@ -1897,9 +1897,11 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fifteen kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-five declarations**, out of
-the **one hundred and twenty-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
-board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other seventy-two are not declarations:
+the **one hundred and twenty-nine** lines that grep prints. Two more are declarations but not of a
+focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
+`BOARD_COLUMN_OVER`), an edge, and the calendar view's tentative dot
+(`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
+hollow; neither is this exception. The other seventy-two are not declarations:
 seventy assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
@@ -2120,10 +2122,10 @@ the page or the card the list sits on, the recipe's figures above (3.28 at worst
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-seven** lines: **fifty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-eight** lines: **fifty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's two), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's two), the board tray's over-limit edge and the calendar view's tentative dot, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -2351,27 +2353,32 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   nothing to close) and not the in-place `NavGroup`, whose arrows are the browser's.
 
 **A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
-family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle
-of `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes
-the panel, as Tab always does there) and `DashboardGrid`'s move handle, in both packages. The
-grid's second axis is a second dimension: the four arrows move one cell (ArrowLeft and ArrowRight
-in the reading direction), Home and End go to the first and the last column the widget fits,
-ArrowDown stops one row below the lowest other widget, and what the widget would overlap is pushed
-down; its resize handle is a second carry whose arrows change the size and stop at its limits. Space or Enter on the handle (a board card is its own
+family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
+`RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
+panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
+`CalendarView`'s hours views, in both packages. The grid's second axis is a second dimension: the
+four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
+the first and the last column the widget fits, ArrowDown stops one row below the lowest other
+widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
+arrows change the size and stop at its limits. Space or Enter on the handle (a board card is its own
 handle, and carries a grip button too) picks the item up; the arrows clamp at the ends and at a
-fixed item, the board's ArrowLeft and ArrowRight follow the reading direction; Space or Enter
-drops; Tab drops and lets the browser move on; Escape from anywhere inside the family, a control
-the caller put in an item included, puts it back and is cancelled in the window's capture phase
-(core's `carryEscapeGuard`, which ends the carry itself and never cancels an Escape that ends
-nothing), so a dialog or a panel around it stays open, also while the key is held, and the next
-Escape is theirs; any other way of leaving the handle, into such a control too, cancels. A held
-Space or Enter acts once (`isHeldCarryKey`). A press that lifts moves the focus to the handle.
-The carry belongs to the carried item's id, never to the array it was lifted from
-(`placeCarried`): a parent's re-render or a new array keeps it, and only the item leaving the
-data ends it, said as a removal. `SortableGroup` carries an item across its lists, in both
-packages: ArrowUp and ArrowDown cross into the neighbouring list at a list's end and clamp at the
-group's ends and at a fixed neighbour, ArrowLeft and ArrowRight go to the nearest place of the
-previous or next list in the reading direction, and Home and End stay within the list.
+fixed item, the board's ArrowLeft and ArrowRight follow the reading direction; Space or Enter drops;
+Tab drops and lets the browser move on; Escape from anywhere inside the family, a control the caller
+put in an item included, puts it back and is cancelled in the window's capture phase (core's
+`carryEscapeGuard`, which ends the carry itself and never cancels an Escape that ends nothing), so a
+dialog or a panel around it stays open, also while the key is held, and the next Escape is theirs;
+any other way of leaving the handle, into such a control too, cancels. A held Space or Enter acts
+once (`isHeldCarryKey`). A press that lifts moves the focus to the handle. The carry belongs to the
+carried item's id, never to the array it was lifted from (`placeCarried`): a parent's re-render or a
+new array keeps it, and only the item leaving the data ends it, said as a removal. `SortableGroup`
+carries an item across its lists, in both packages: ArrowUp and ArrowDown cross into the
+neighbouring list at a list's end and clamp at the group's ends and at a fixed neighbour, ArrowLeft
+and ArrowRight go to the nearest place of the previous or next list in the reading direction, and
+Home and End stay within the list. The calendar's carry has three axes and no handle of its own:
+Space on the block lifts it and Enter still opens it, ArrowUp and ArrowDown move it by `step`,
+ArrowLeft and ArrowRight move it to the previous or next drawn day in the reading direction, and
+Shift with ArrowUp or ArrowDown moves its end instead, all clamped to the shown hours and days;
+Space or Enter drops, and only a drop that moved says `event-change` (`onEventChange`, `by: 'key'`).
 
 **A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or

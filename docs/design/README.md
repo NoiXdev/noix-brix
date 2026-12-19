@@ -7201,8 +7201,8 @@ lands.
 
 ## Stage 13: calendar day header and longer events (`stage-13-calendar-day-header.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: the two parts the calendar view's slots work held back, added to `CalendarView` in both
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 13: calendar day header and longer events, as built" below)**: the two parts the calendar view's slots work held back, added to `CalendarView` in both
 packages. A caller's words in a day's header: beside the number in a month cell's 24px row, cut with
 an ellipsis (1A); on a second line in the week's column heads, every head 52px while the slot is
 given, `--brix-calendar-head` moving the hour column's head (2B); the header's box named in the
@@ -7229,8 +7229,8 @@ lands.
 
 ## Stage 13: calendar editing (`stage-13-calendar-edit.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: `CalendarView` in both packages gains `'day'` and `'workweek'` views with `workDays`
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 13: calendar editing, as built" below)**: `CalendarView` in both packages gains `'day'` and `'workweek'` views with `workDays`
 and a `views` list for the switch (2A), and, opt-in, creating, moving and resizing timed events by
 pointer, keyboard and touch, snapped to the caller's step and emitted for the caller to accept by
 replacing `events`. Marking empty time rides core's pointer engine through an additive `origin` on
@@ -7480,6 +7480,87 @@ row's name with the move; the owner may reopen it.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the change
 lands.
+
+## Stage 13: calendar day header and longer events, as built (`stage-13-calendar-day-header.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**: `CalendarView` takes a `day-header` slot (React
+`dayHeader`, a function of `CalendarDayScope { day, view, kind }`), an event's `detail` and
+`event-lines` (`eventLines`, 1 or 2). Core's `calendarMonth` takes `lines` and says how many lanes
+each row takes, and `calendarEventName` reads the detail after the title. No label is added by this
+half, and no contract entry: the header and the detail are new sites of existing entries.
+
+**What the shipped parts do differently from the page** (both packages unless named):
+
+- **Every row of a month carries `lanes`**, one or two, rather than only the rows that take two, so
+  a reader of the layout never infers a one-lane row from a missing field.
+- **Three constants beyond the page's**: `CALENDAR_HEAD_HEIGHT` (the `--brix-calendar-head` length,
+  36px unset, which `runOnBox` and `hoursHeadHeight` now write as a `var()` with the same value
+  unset), `CALENDAR_MORE_HEADING_ROW` (the "+n more" heading with its header) and a changed
+  `atNormalLane`, which reads the head height through the variable.
+- **`CalendarDayKind`** (`'cell' | 'column' | 'heading'`) is exported beside `CalendarDayScope`. A
+  header "drew something" when its box holds a node with text or an element after the slot ran;
+  only then is the day described by it. Vue draws the box through a private functional `DayHead`
+  with vnode hooks to see the slot's result, which carries one `eslint-disable` for the hook names.
+  The head variable is set on the root, so every head of the week is 52px while the slot is given.
+- **A two-line row carries `data-lines`**, the "+n more" panel's rows included, and draws its lines
+  with `row-gap: 0` at the touch size, the second at 13px; those rules are pinned in
+  `tokens/tests/control-size-targets.test.ts`.
+- **The accessible name prints the start only** (conflict 2): a same-day timed block's name keeps
+  `calendarEventName`'s start, and the block still shows the range.
+- **Suites and counts**: the facts and the spec's line total were recounted in the playground
+  commit.
+
+## Stage 13: calendar editing, as built (`stage-13-calendar-edit.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**: `CalendarView` gains the `'day'` and `'workweek'`
+views, `views` and `workDays`; an event's `state` (`'tentative'` or `'cancelled'`) and `editable`;
+and, opt-in, `editable` (move and resize by pointer and keyboard, `event-change` /
+`onEventChange`, `CalendarEventChange`), `selectable` (mark a range, `range-select` /
+`onRangeSelect`, `CalendarRangeSelect`) and `step`. Core gains `calendarShownDays`,
+`calendarSnap`, `zonedInstant`, `calendarMoved` and `calendarResized`, and `createPointerDrag`'s
+`press` takes an optional `origin` (ADR 0028). The family's labels are 35 keys of its own, 21 before
+this stage and 14 added (four for the views and the day's arrows, two for the states, seven for the
+carry and one for the mark), plus the sortable list's four hint words from the common set, in
+English, German and Polish. Six indicators are added (invariant 3, 111 to 117).
+
+**The rulings taken** (the plan's recommendations): the lift ring under focus is kept as planned
+(conflict 5, decision 20); the ring on a tone wash under 3:1 in noix light stays in the owner's ring
+bundle; widening `CalendarViewName` is additive and documented (the React README says it); no undo
+and no pending look after a drop.
+
+**What the shipped parts do differently from the page** (both packages unless named):
+
+- **The coarse-pointer grip zone is not an `@media` rule** (conflict 1): the class strings carry a
+  `pointer-coarse:` half and `control-size.css` restates it for the touch size, an inactive block
+  showing no grip and the active block's a 24px zone reaching 12px below its foot.
+- **The block opens its clip only while active or lifted** (conflict 7): `CALENDAR_BLOCK_OPEN`.
+- **The tentative edge** (conflict 8): the merge order keeps the solid 3px start edge, pinned by a
+  test, and a tentative bar's outline is Tailwind's inset ring rather than the page's arbitrary
+  shadow, which named a private property in a raw `var()` that the portability suite refuses. A
+  tentative month row's dot is hollow (`CALENDAR_DOT_TENTATIVE`), and `tentativeDotInk` was added
+  for its ink; the "+n more" panel's rows take the states too.
+- **A press on empty space starts at index -1** (conflict 6) through the engine's `origin`.
+- **One press handler per block** reads whether the press landed on the grip; one engine per hours
+  grid, its cursor `grabbing`; the page's `z-2` on the copy is dropped. `CALENDAR_COPY` and
+  `CALENDAR_COPY_BLOCK` were added for the copy and its card ground. Only a block that lies whole
+  on its day is editable.
+- **The day and work-week arrows.** `calendarStep` takes the week start; the work week's arrows
+  skip the days it does not show, and `text.title` takes the work days.
+- **The keyboard carry.** A carried change is `kind: 'resize'` only when the end alone changed,
+  else `'move'`. Shift with ArrowLeft or ArrowRight does nothing; an arrow with Alt, Ctrl or Meta is
+  left to the browser. Steps snap to the step grid, and a resized end stops at 24:00. The hint bar's
+  string is restated in the family (`CALENDAR_HINT`, with `CALENDAR_HINT_GROUP` added) rather than
+  imported from the sortable list.
+- **The mark.** `CALENDAR_MARK` adds the block's padding, type and `pointer-events-none` to the
+  page's look, and `CALENDAR_MARK_TIME` is added for its bold range. A press that travels marks in
+  the column it started in, upward too, keeping the pressed step; a release outside every column
+  reports the range drawn; a press on an event marks nothing.
+- **Suites**: the cases live in `CalendarView.pointer.test.*`, `CalendarView.carry.test.*` and
+  `CalendarView.mark.test.*` (the plan named one edit suite), with `calendarCascade.test.*` and
+  the private parts' own suites. The core catalogue suite names the carried event's step words
+  among the keys that read alike in two languages.
+- **Contract** (conflict 3): the mark's entries over a card are added with the lift ring's; the
+  neutral block's ring and the mark's text name existing entries.
 
 ## Stage 12: numeric keypad, as built (`stage-12-numeric-keypad.html`, 2026-12-18)
 

@@ -5441,8 +5441,9 @@ never read as saying anything about the scripts.
 - **What `event-content` draws is not read.** The name stays the one the calendar builds, unless
   `eventLabel` extends it; a caller who shows words in the slot and does not give them to
   `eventLabel` fails WCAG 2.5.3, and nothing can check it.
-- **A slot that draws more than one line is cut** to the title's one line with an ellipsis. A
-  taller event (time range, place, note) is the mockup item, not built.
+- **A slot that draws more than one line is cut** to the title's one line with an ellipsis. Since
+  stage 13 an event's `detail` takes a second line with `eventLines` 2 (and as many whole lines as
+  a week block's height leaves); separate place and note fields are not built.
 - **With `showAllEvents` a busy week makes the month taller**, with no cap, by design: every event
   of a day is in its cell, so a month of crowded days can be taller than a screen.
 - **An empty `event-content` differs between the packages.** A Vue slot that renders nothing draws
@@ -5473,6 +5474,36 @@ never read as saying anything about the scripts.
   and the core-only build, and failed at the React bare application's graph check, which named
   `calendar-view/index.ts`, `CalendarView.tsx`, `date-picker/CalendarPanel.tsx` and
   `dateDefaults.ts`. Reverted with `git checkout` of the barrel.
+- **Editing was not seen in a browser** (stage 13, 2026-12-19). Moving, resizing and marking by
+  pointer, the keyboard carry, the lifted copy over its ghost, the grip, the mark and the hint bar
+  are read from the class strings and the suites, which mock every box the engine measures; no
+  browser has painted them and no finger has dragged one. The page's "Not verified" items stand:
+  the copy over neighbours in a narrow work-week column, the grip zone's hit-testing below the
+  block, and auto-scroll at the box's edges with a finger.
+- **The grip's `pointer-coarse:` half was seen only in jsdom**, which matches no pointer media
+  query, so the suites read the class strings and the touch size's rules
+  (`tokens/src/control-size.css`) rather than a coarse pointer's cascade.
+- **The lifted copy's time line is rewritten** while it moves: the page draws the copy as a clone
+  of the block, and the clone's time is written over with the proposed range on every move, so a
+  caller's `event-content` (`eventContent`) in the clone keeps its own words while the time beside
+  it changes.
+- **No undo, and no pending look after a drop** (decision 5A): the block snaps back to where
+  `events` says it is until the caller's new array arrives, and a caller who refuses the change
+  simply does not replace `events`. A slow caller shows the old place in between.
+- **Month and all-day dragging is not offered**, nor moving across ranges, crossing midnight,
+  events of 24 hours or more, or resizing the start; only a timed single-day block of the day, work
+  week and week views moves.
+- **The lift ring is hidden under focus** (decision 20): one element shows one ring, so a block
+  carried by keyboard shows its inset focus ring and keeps the lift's shadow; the `--primary` ring
+  is drawn only while the block is lifted without focus (a pointer drag). The cascade suites pin it.
+- **The day header's description is read only after mount**: `aria-describedby` names the header's
+  box once the box is drawn, so a server render and the first frame carry no description.
+- **The lift ring over a caller's colour or custom tone has no spelling**: the contract's lift
+  entries name the four state tones' washes; a colour tone's wash is derived at run time, so the
+  ring on it is measured by hand only, as the inset ring's is ("Colour tones: what no entry can hold, and what is the owner's").
+- **The keyboard carry may lose the focus on a Tab drop across days**: the drop replaces the block's
+  node when its day changes, and the browser moves the focus from the node it left, which the suites
+  cannot reproduce in jsdom.
 
 ## Dialog on phones: what the work did not see
 
