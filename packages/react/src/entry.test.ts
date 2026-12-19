@@ -32,6 +32,8 @@ describe('the root barrel', () => {
             'CardHeader',
             'CardTitle',
             'ChangeDiff',
+            'ChatMessage',
+            'ChatStream',
             'Checkbox',
             'Chip',
             'ChipGroup',
@@ -46,6 +48,7 @@ describe('the root barrel', () => {
             'CommentThread',
             'ConfirmDialog',
             'ContextMenu',
+            'ConversationList',
             'CopyButton',
             'CopyField',
             'CronField',
@@ -705,6 +708,9 @@ describe('the comment composer door', () => {
         expect(reached).toContain('components/comments/CommentThread.tsx');
         expect(reached).not.toContain('components/comments/composer.ts');
         expect(reached).not.toContain('components/comments/CommentComposer.tsx');
+        expect(reached).toContain('components/chat/ChatStream.tsx');
+        expect(reached).not.toContain('components/chat/composer.ts');
+        expect(reached).not.toContain('components/chat/ChatComposer.tsx');
         const under = (directory: string) => reached.filter((file) => file.startsWith(directory));
         expect(under('components/rich-editor/')).toEqual([]);
         expect(under('components/chart/')).toEqual([]);
@@ -723,6 +729,46 @@ describe('the comment composer door', () => {
         expect(named((name) => name.startsWith('@lezer/'))).toEqual([]);
         expect(named((name) => name.startsWith('@internationalized/'))).toEqual([]);
         expect(named((name) => /^react-(aria|stately)(\/|$)/.test(name))).toEqual([]);
+    });
+});
+
+// The chat composer door, restated from the Vue package's own case. It carries no library of its
+// own: it is behind a door for the rich editor it imports, as the comment composer is. The list,
+// the stream and the message reach no library and are in the barrel.
+describe('the chat composer door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+    it('exports exactly ChatComposer on its subpath', async () => {
+        const door = await import('./components/chat/composer');
+        expect(Object.keys(door)).toEqual(['ChatComposer']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest = JSON.parse(read('../package.json')) as {
+            exports: Record<string, string>;
+        };
+        expect(manifest.exports['./chat-composer']).toBe('./src/components/chat/composer.ts');
+    });
+
+    it('reaches the editor family and names no library itself', () => {
+        const source = read('./components/chat/ChatComposer.tsx');
+        expect(source).toMatch(/from '\.\.\/rich-editor'/);
+        expect(source).not.toMatch(/@tiptap/);
+    });
+
+    it('is not reachable from the root barrel, by key or by name', () => {
+        expect('ChatComposer' in barrel).toBe(false);
+        expect(read('./index.ts')).not.toMatch(/ChatComposer|chat\/composer/);
+        expect(read('./components/chat/index.ts')).not.toMatch(
+            /ChatComposer|\.\/composer|ChatComposer\.tsx/,
+        );
+    });
+
+    it('leaves the list, the stream and the message in the root barrel', () => {
+        expect(Object.keys(barrel)).toEqual(
+            expect.arrayContaining(['ConversationList', 'ChatStream', 'ChatMessage']),
+        );
     });
 });
 

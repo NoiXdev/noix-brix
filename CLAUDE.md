@@ -1829,13 +1829,13 @@ they reach through `../date-picker`),
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
 diagnostics load with `import()` only when they are given), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
 and `@tiptap/extension-link`, and for the presets the same five as the Vue door, each `^3.35.1`),
-`comment-composer`, `date-picker`,
+`comment-composer`, `chat-composer`, `date-picker`,
 `date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
 and `@internationalized/date`, `^3.12.4`; ADR 0026), and `qr-code` (`uqr`, `^0.1.3`; ADR 0036),
 every library declared in the same three
-places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
+places as in the Vue package and, where the Vue package declares it too, at the same range. Three of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
-crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
+crop dialog, and `CommentComposer` and `ChatComposer` import the rich editor; the range and the date-and-time picker
 reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
 `month-navigator`, which take only the calendar's week-start rule and the private date defaults
 from there, and `recurrence-field`, which takes the week-start rule and draws a `DatePicker`. The React families drive their
@@ -1849,8 +1849,8 @@ library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer p
 `components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
 `components/image-crop-dialog/`, the three date libraries only in
 `components/date-picker/CalendarPanel.tsx`, `uqr` only in `components/qr-code/loadGenerator.ts`,
-and of the comments directory only
-`CommentComposer.tsx` imports the rich editor. The proof holds it the same two ways: its React
+of the comments directory only
+`CommentComposer.tsx` imports the rich editor, and of the chat directory only `ChatComposer.tsx`. The proof holds it the same two ways: its React
 application, with all twenty libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of
 `packages/react/src`), and one installed copy each of `@internationalized/date` and
@@ -2271,10 +2271,10 @@ its rows and its listbox draw the message list's strings, the fifteenth kind's.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-eight** lines: **fifty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-two** lines: **fifty-eight**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's two), the board tray's over-limit edge and the calendar view's tentative dot, which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two and the sixteenth's three), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in

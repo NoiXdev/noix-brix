@@ -73,6 +73,8 @@
 #   @noix-dev/brix-react/rich-editor         fourteen editor packages (six CodeMirror and Lezer, eight tiptap)
 #   @noix-dev/brix-react/comment-composer    the comment composer: behind a door because it IMPORTS
 #                                        the rich editor's family, as the Vue door is
+#   @noix-dev/brix-react/chat-composer       the chat composer: behind a door for the comment
+#                                        composer's reason, as the Vue door is
 #   @noix-dev/brix-react/date-picker         the three date families, one subpath each: the doors
 #   @noix-dev/brix-react/date-range-picker   that carry `react-aria`, `react-stately` and
 #   @noix-dev/brix-react/date-time-picker    `@internationalized/date` (ADR 0014), as the Vue three
@@ -1588,6 +1590,8 @@ import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 // The one door that carries no library of its own: it reaches tiptap only through the rich
 // editor's family, which is exactly why exporting it from the barrel reddens section 10.
 import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
+// The chat composer, the second door of that kind: it reaches tiptap only through the rich editor.
+import { ChatComposer } from '@noix-dev/brix-react/chat-composer';
 // The three date families, through their own subpaths. The second and third reach the calendar
 // only through the first's directory, as the Vue doors do.
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
@@ -1712,6 +1716,7 @@ createRoot(document.getElementById('app')).render(
                 { key: 'shared', label: 'Shared inside', reach: 1 },
             ]}
         />
+        <ChatComposer defaultValue="" label="Message Workshop team" />
         <span>{SYNTAX_ROLES.length}</span>
         <QrCode value="https://example.test/pair" label="Code for the workshop app" />
         {/* The date doors, used so a bundler resolves them. Every field starts closed, so no
@@ -1937,7 +1942,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),
 # `rich-editor-toolbar` the toolbar's `data-testid` in `components/rich-editor/RichEditor.tsx`
 # and `comment-composer-header` the header's `data-slot` in
-# `components/comments/CommentComposer.tsx`. The bar chart writes no literal of its own that the
+# `components/comments/CommentComposer.tsx`, and `chat-composer-foot` the chat composer's footer
+# `data-slot` in `components/chat/ChatComposer.tsx`. The bar chart writes no literal of its own that the
 # library does not also carry, so its witness is a bar option with the value only it gives:
 # `maxBarThickness: 28` in the source, which the minifier writes as `maxBarThickness:28`
 # (`maxBarThickness` alone would not do: it is a chart.js option name, in the bundle with the
@@ -1965,6 +1971,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
     'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
     'comment-composer-header|comment-composer-header|CommentComposer|comment-composer'
+    'chat-composer-foot|chat-composer-foot|ChatComposer|chat-composer'
     'date-field-sheet|date-field-sheet|DatePicker|date-picker'
     'until-date-picker|until-date-picker|UntilDatePicker|date-picker'
     'date-range-preset-|date-range-preset-|DateRangePicker|date-range-picker'
@@ -2221,14 +2228,14 @@ const noDoorFamilyFromBarrel = {
         // leaves a virtual optional-peer id, and the family's own modules would be in the graph if
         // the barrel exported it. The comment composer is matched by its two modules rather than
         // by its directory, because `CommentMessage` and `CommentThread` share that directory and
-        // belong in the barrel. The code editor imports its library inside an effect, a dynamic
+        // belong in the barrel, and the chat composer by its two for the same reason. The code editor imports its library inside an effect, a dynamic
         // import, and a dynamically imported module is in this graph like any other.
         const doors = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/](chart|code-editor|rich-editor)[\/]|[\/]@noix-dev[\/]brix-react[\/].*[\/]comments[\/](CommentComposer|composer)\.|(^|[\/\0:])(chart\.js([\/?:]|$)|codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]|@tiptap[\/])/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](chart|code-editor|rich-editor)[\/]|[\/]@noix-dev[\/]brix-react[\/].*[\/]comments[\/](CommentComposer|composer)\.|[\/]@noix-dev[\/]brix-react[\/].*[\/]chat[\/](ChatComposer|composer)\.|(^|[\/\0:])(chart\.js([\/?:]|$)|codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]|@tiptap[\/])/.test(id),
         );
         if (doors.length > 0) {
             throw new Error(
-                'the React root barrel reaches a chart, editor or comment-composer family, or one of their libraries (ADR 0014):\n  ' +
+                'the React root barrel reaches a chart, editor, comment-composer or chat-composer family, or one of their libraries (ADR 0014):\n  ' +
                     doors.join('\n  '),
             );
         }
@@ -3841,8 +3848,9 @@ echo "     @source reaches the emitted CSS, radix-ui arrives through the package
 echo "     and reaches the bundle through the families that wrap it, and no Vue reaches a React"
 echo "     bundle). Both React cropper subpaths are there, with cropperjs installed (PROVES: each"
 echo "     door resolves and compiles, the bundle carries both cropper families, and the library"
-echo "     reaches the bundle through the door). So are the chart, code-editor, rich-editor and"
-echo "     comment-composer subpaths, with their fifteen libraries installed (PROVES: each door"
+echo "     reaches the bundle through the door). So are the chart, code-editor, rich-editor,"
+echo "     comment-composer and chat-composer subpaths, with their fifteen libraries installed"
+echo "     (PROVES: each door"
 echo "     resolves and compiles, the bundle carries its families, and each library reaches the"
 echo "     bundle through a door and not around it). So are the three date subpaths, with"
 echo "     react-aria, react-stately and @internationalized/date installed, one copy each of the last"

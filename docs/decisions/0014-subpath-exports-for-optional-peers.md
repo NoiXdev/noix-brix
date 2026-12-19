@@ -449,6 +449,14 @@ renders it, with a family witness written in `ChatComposer.vue` alone, its foote
 `chat-composer-foot`. The bare application needs no new line: a barrel that reached the composer
 would reach the editor's directory, which its graph check already names.
 
-**Not measured for this door.** No run exported `ChatComposer` from the barrel on purpose; the
-claim that the graph check catches it rests on the comment composer's run of 2026-12-02, which
-reached the editor through the same import.
+The React door is the same, under the same name: `@noix-dev/brix-react/chat-composer` points at
+`components/chat/composer.ts` and exports `ChatComposer`, and `components/chat/index.ts` does not
+name it. The proof's React application imports and renders it, with the witness
+`chat-composer-foot` written in `ChatComposer.tsx` alone, and the bare React application's graph
+check names the chat directory's two composer modules, beside the comment composer's two and the
+editor's directory. `src/entry.test.ts` holds the door's one key, its `exports`
+entry and the barrel walk that must not reach either module.
+
+**Not measured for this door.** No run exported `ChatComposer` from either barrel on purpose; the
+claim that the graph checks catch it rests on the comment composer's runs (Vue on 2026-12-02,
+React with the slice that ported it), which reached the editor through the same import.

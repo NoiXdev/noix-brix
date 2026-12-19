@@ -105,14 +105,16 @@ A preset whose packages are missing leaves the editor without the presets, repor
 without the presets; a value that holds a mention, a table or a picture is shown read-only and
 never reported back, so the next keystroke cannot save those away.
 
-The comment composer is built on the rich editor, so it has a path of its own for the same
-reason and needs the same three packages. It brings no library of its own:
+The two composers are built on the rich editor, so each has a path of its own for the same
+reason and needs the same three packages. Neither brings a library of its own:
 
 ```tsx
+import { ChatComposer } from '@noix-dev/brix-react/chat-composer';
 import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 ```
 
-The message, the thread and their helpers draw no editor and are in the root barrel.
+The comment message, the thread and their helpers, and the conversation list, the chat stream and
+a single chat message, draw no editor and are in the root barrel.
 
 The date fields draw a calendar built on a third-party calendar library, in three packages, so
 they have a path of their own too, and those packages are optional peer dependencies in the same
@@ -663,6 +665,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   is a textbox named by `bodyLabel`, else the label contract's `commentsBody`. It clears nothing itself: set `value` to `''`
   after a post, or remount a composer that keeps its own draft with a new `key`. A parent that
   stops giving `value` leaves the draft as it is.
+- `Chat`: `ConversationList`, `ChatStream` and `ChatMessage`, with the types `ChatMessageItem`,
+  `ChatConversationItem`, `ChatQuote`, `ChatAttachment` and their parts, and `ChatComposer` from
+  `@noix-dev/brix-react/chat-composer` (see "Families behind their own path" above). The list is a
+  listbox of conversations with one active row (`active`, `defaultActive`, `onActiveChange`),
+  `onOpen` on Enter or a press, pinned rows grouped first and, with `query`, a search field as its
+  combobox. The stream draws one conversation's messages as rows, the face and the name once per
+  group, with day and new dividers; it follows new messages only at the bottom, keeps its place
+  when older ones load (`hasOlder`, `onLoadOlder`), says what arrived in a polite status of its
+  own and calls `onSeen` at most once a second. The composer sends on Enter (`enterSends`), takes
+  a reply (`replyTo`) or an edit (`editing`) and calls `onSubmit({ body, replyTo, editing })`.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

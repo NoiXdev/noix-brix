@@ -252,14 +252,16 @@ React editor builds the library's own editor and needs no wrapping package besid
 the root barrel imports the path or the library, so an application that never imports it installs
 and builds without them.
 
-The comment composer is built on the rich editor, so it is behind a path of its own as well.
+The two composers are built on the rich editor, so each is behind a path of its own as well.
 
 ```tsx
+import { ChatComposer } from '@noix-dev/brix-react/chat-composer';
 import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 ```
 
-It needs the three editor packages above and no library of its own. `CommentMessage`,
-`CommentThread` and the comment helpers draw no editor and come from the root barrel.
+They need the three editor packages above and no library of their own. `CommentMessage`,
+`CommentThread`, the comment helpers, `ConversationList`, `ChatStream` and `ChatMessage` draw no
+editor and come from the root barrel.
 
 The date fields are behind a path of their own as well, because their calendar is built on a
 third-party calendar library:

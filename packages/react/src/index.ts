@@ -98,6 +98,18 @@ export { ActiveFilters, FilterBar, ResultCount } from './components/filter-bar';
 export type { ActiveFilter } from './components/filter-bar';
 export { MessageList, MessageListHead } from './components/message-list';
 export type { MessageListItem } from './components/message-list';
+export { ChatMessage, ChatStream, ConversationList } from './components/chat';
+export type {
+    ChatAttachment,
+    ChatAuthor,
+    ChatConversationItem,
+    ChatDeliveryState,
+    ChatFace,
+    ChatKey,
+    ChatMessageItem,
+    ChatQuote,
+    ChatReaction,
+} from './components/chat';
 export { MessageBody, MessageHeader } from './components/message-reader';
 export type { MessageAction, MessageAddress, MessageScheme } from './components/message-reader';
 export { AvailabilityGrid } from './components/availability-grid';

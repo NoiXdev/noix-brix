@@ -50,6 +50,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/colour-picker', family: 'colour-picker' },
     { path: '/combobox', family: 'combobox' },
     { path: '/comments', family: 'comments' },
+    { path: '/chat', family: 'chat' },
     { path: '/confirm-dialog', family: 'confirm-dialog' },
     { path: '/containers', family: 'containers' },
     { path: '/data-table', family: 'data-table' },
