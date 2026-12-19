@@ -226,6 +226,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='month-navigator-nav']": { width: true },
     // The numeric keypad (stage 12): every key 72 x 72, OK and a caller's control in OK's cell
     // 72px high, as wide as the grid's column (at least 72px, `minmax(4.5rem, 1fr)`).
+    // A conversation row (stage 13): 64px high, the option a press lands on.
+    "[data-slot='conversation-list-row']": {},
     "[data-slot='numeric-keypad-key']": { width: true },
     "[data-slot='numeric-keypad-key'][data-key='submit']": {},
     "[data-slot='numeric-keypad'] > [data-slot='numeric-keypad-action'] > *": {},
@@ -240,6 +242,10 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { height: '1.75rem' },
         fixed: true,
         why: "the approved page's 28px bar: a press on it places the range, and the 48px buttons under the box are a phone's controls",
+    },
+    "[data-slot='chat-reactions'] [data-slot='chip'][data-kind]": {
+        declares: { 'min-height': '2.25rem' },
+        why: "36 high, the approved page's reaction chip (stage 13, C6), kept on one line",
     },
     "[data-slot='dashboard-grid-move']": {
         declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },

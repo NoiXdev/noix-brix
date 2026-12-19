@@ -741,6 +741,27 @@ describe('control size CSS beside a page density', () => {
         ).toEqual({ display: 'inline-flex', 'align-items': 'center', 'min-height': '3rem' });
     });
 
+    it("pins the chat family's touch rules: a 64px conversation row and 36px reaction chips", () => {
+        // Density names neither part, so neither needs a twin; the message list's row strings the
+        // conversation list shares carry no density rule under its own slot.
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='conversation-list-row']`)).toEqual({
+            'min-height': '4rem',
+        });
+        expect(declared(`${T}[data-slot='chat-reactions'] [data-slot='chip'][data-kind]`)).toEqual({
+            'min-height': '2.25rem',
+            'font-size': '0.875rem',
+            'line-height': '1.25rem',
+        });
+        expect(naming(['conversation-list-row', 'chat-reactions'])).toEqual([]);
+    });
+
     it("needs no twin for a data table's card parts, on which density sets only spacing", () => {
         // Density names the card and its fields, for padding and gaps (stage 10, C6); the touch
         // rules name the card's box, head line, caret, select-all row and compact column menu
