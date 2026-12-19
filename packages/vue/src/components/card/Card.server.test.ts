@@ -28,8 +28,8 @@ describe('Card on a server', () => {
             ),
         );
         expect(html).toContain('data-slot="card-link-arrow"');
-        // The server marks the slot and the arrow as fragments, so the joiner opens the arrow's.
         expect(html).toContain('Parts on the shelf');
-        expect(html).toMatch(/\u2060<svg[^>]*data-slot="card-link-arrow"/);
+        // The joiner opens the arrow's hidden wrapper.
+        expect(html).toMatch(/<span aria-hidden="true">\u2060<svg[^>]*data-slot="card-link-arrow"/);
     });
 });

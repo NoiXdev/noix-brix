@@ -7288,9 +7288,13 @@ verified**: the word joiner before the arrow, not heard in a screen reader for t
 - **`CARD_FOOTER_LINKED` is written `bg-[color-mix(…)]`**, as the page's E8 proposes:
   tailwind-merge groups the arbitrary value as a background colour and drops `bg-muted/50` for it,
   so the `bg-[color:…]` spelling was not needed. A caller's `bg-*` still wins.
-- **The word joiner is a text node of its own**, `CARD_LINK_JOINER`, between the caller's words and
-  the svg, as the page draws it. It is in the link's computed name in jsdom (a zero-width format
-  character after the words); the page's "not verified" for a screen reader stands.
+- **The word joiner and the svg share one `aria-hidden` span**, with no class: the page draws the
+  joiner, `CARD_LINK_JOINER`, as a bare text node before the svg, which put it in the link's
+  computed name after the words (testing-library's name computation kept it), against E6's "the
+  link's name stays the words alone". Inside the span the name is the words alone, asserted in
+  both packages. Layout does not read `aria-hidden`, so the joiner still sits between the last word
+  and the glyph, which by UAX #14 (LB11) allows no break on either side of it; no engine was
+  watched doing so. The svg keeps `data-slot="card-link-arrow"`.
 - **The playground pages** pass `arrow` instead of drawing their own glyph, and the last link card
   carries a footer, so the kept ground is seen.
 

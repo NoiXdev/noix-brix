@@ -658,42 +658,85 @@ describe('Card, link', () => {
     it("draws the arrow inside the link after the title's words", async () => {
         const wrapper = await linked({ href: '/parts', arrow: true });
         const anchor = wrapper.get(LINK).element;
-        const glyph = anchor.lastElementChild!;
+        const hidden = anchor.lastElementChild!;
+        expect(hidden.tagName.toLowerCase()).toBe('span');
+        expect(hidden.getAttribute('aria-hidden')).toBe('true');
+        expect(hidden.getAttribute('class')).toBeNull();
+        expect(hidden.firstChild!.nodeType).toBe(Node.TEXT_NODE);
+        expect(hidden.firstChild!.textContent).toBe(JOINER);
+        const glyph = hidden.lastElementChild!;
+        expect(hidden.children).toHaveLength(1);
         expect(glyph.getAttribute('data-slot')).toBe('card-link-arrow');
         expect(glyph.tagName.toLowerCase()).toBe('svg');
         expect(glyph.getAttribute('aria-hidden')).toBe('true');
         expect(glyph.getAttribute('focusable')).toBe('false');
         expect(glyph.getAttribute('stroke')).toBe('currentColor');
         expect(tokens(glyph.getAttribute('class')!).sort()).toEqual(tokens(CARD_LINK_ARROW).sort());
+        // The words and the joiner touch, with no space between them.
         expect(anchor.textContent).toBe(`Parts on the shelf${JOINER}`);
-        expect(glyph.previousSibling!.textContent!.endsWith(JOINER)).toBe(true);
         expect(wrapper.findAll(ARROW)).toHaveLength(1);
         wrapper.unmount();
     });
 
-    // Fails if: `arrow` draws a glyph on a card that is not a link, or in a title without the link.
+    /**
+     * The name a link takes from its content, for markup of text and elements: its text, less any
+     * subtree hidden with `aria-hidden`. The package carries no name computer, so this walks the
+     * one rule the arrow's markup reaches.
+     */
+    const nameFromContent = (node: Node): string =>
+        node.nodeType === Node.TEXT_NODE
+            ? node.textContent!
+            : node instanceof Element && node.getAttribute('aria-hidden') === 'true'
+              ? ''
+              : [...node.childNodes].map(nameFromContent).join('');
+
+    // Fails if: the arrow or its word joiner adds anything to the link's name, which stays the
+    // title's words alone.
+    it("keeps the link's name to the title's words with an arrow", async () => {
+        const wrapper = await linked({ href: '/parts', arrow: true });
+        expect(nameFromContent(wrapper.get(LINK).element)).toBe('Parts on the shelf');
+        wrapper.unmount();
+    });
+
+    // Fails if: `arrow` draws a glyph on a card that is not a link, or in a second title that does
+    // not draw the link. A refused address draws no link, so it draws no arrow either.
     it('draws the arrow only in the title that draws the link', async () => {
         const plain = await linked({ arrow: true });
         expect(plain.find(ARROW).exists()).toBe(false);
         plain.unmount();
         const refused = await linked({ href: 'javascript:alert(1)', arrow: true });
+        expect(refused.find(LINK).exists()).toBe(false);
         expect(refused.find(ARROW).exists()).toBe(false);
         refused.unmount();
         const two = await linked(
             { href: '/parts', arrow: true },
-            {
-                body: () => [
-                    h(CardTitle, () => 'First'),
-                    h(CardTitle, () => 'Second'),
-                    h(Card, () => [h(CardTitle, () => 'Inner')]),
-                ],
-            },
+            { body: () => [h(CardTitle, () => 'First'), h(CardTitle, () => 'Second')] },
         );
         await nextTick();
         const arrows = two.findAll(ARROW);
         expect(arrows).toHaveLength(1);
         expect(arrows[0]!.element.closest(LINK)!.textContent).toBe(`First${JOINER}`);
         two.unmount();
+    });
+
+    // Fails if: a card's title reads the arrow of the card around it rather than its own card's.
+    it("draws a nested linked card's title by its own card's arrow", async () => {
+        const wrapper = await linked(
+            { href: '/parts', arrow: true },
+            {
+                body: () => [
+                    h(CardTitle, () => 'Outer'),
+                    h(Card, { href: '/inner' }, () => [h(CardTitle, () => 'Inner')]),
+                ],
+            },
+        );
+        await nextTick();
+        const links = wrapper.findAll(LINK).map((link) => link.element);
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/parts', '/inner']);
+        expect(links[0]!.querySelector(ARROW)).not.toBeNull();
+        expect(links[1]!.querySelector(ARROW)).toBeNull();
+        expect(links[1]!.textContent).toBe('Inner');
+        wrapper.unmount();
     });
 
     const FOOTER = '[data-slot="card-footer"]';

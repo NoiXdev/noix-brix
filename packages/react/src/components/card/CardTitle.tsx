@@ -89,13 +89,13 @@ export function CardTitle({
                 >
                     {children}
                     {arrow ? (
-                        <>
+                        <span aria-hidden="true">
                             {CARD_LINK_JOINER}
                             <ArrowRightIcon
                                 data-slot="card-link-arrow"
                                 className={CARD_LINK_ARROW}
                             />
-                        </>
+                        </span>
                     ) : null}
                 </Link>
             ) : (

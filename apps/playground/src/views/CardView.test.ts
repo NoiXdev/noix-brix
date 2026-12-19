@@ -37,9 +37,12 @@ describe('the card page', () => {
         ];
         expect(links).toHaveLength(3);
         expect(links.map((link) => link.closest('h3') !== null)).toEqual([true, true, true]);
-        // Each title ends in the family's arrow, after a word joiner.
+        // Each title ends in the family's arrow, after a word joiner, in a hidden wrapper.
         expect(
-            links.map((link) => link.lastElementChild?.getAttribute('data-slot') ?? null),
+            links.map(
+                (link) =>
+                    link.lastElementChild?.lastElementChild?.getAttribute('data-slot') ?? null,
+            ),
         ).toEqual(['card-link-arrow', 'card-link-arrow', 'card-link-arrow']);
         expect(links.map((link) => link.textContent?.replace('\u2060', '').trim())).toEqual([
             'Stat tile',

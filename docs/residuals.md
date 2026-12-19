@@ -254,9 +254,9 @@ link, and its pseudo-element covers the card. The record of what is drawn is
 - **The cues of stage 13 were not seen in a browser either** (`docs/design/README.md`, "Stage 13:
   card link cues"): the underline under the pointer and under keyboard focus, the arrow's size,
   gap, baseline and mirroring, and whether every engine keeps the arrow on the line of the word
-  before it with only a word joiner between. The joiner is also in the link's computed name (jsdom's
-  name computation keeps it, a zero-width format character); what a screen reader says for it was
-  not heard. The footer that kept its ground closed the item that said a linked card's footer read
+  before it with only a word joiner between. The joiner and the glyph are in one `aria-hidden`
+  span, so the link's computed name is the title's words alone (asserted in both packages); no
+  screen reader was heard reading the link. The footer that kept its ground closed the item that said a linked card's footer read
   4.42 under the pointer in kingfisher light: it now reads on the enforced 50% `--muted` wash over
   a card entry, 4.53 at worst.
 - **A Vue title written on its own line keeps a space before the arrow.** Vue's whitespace

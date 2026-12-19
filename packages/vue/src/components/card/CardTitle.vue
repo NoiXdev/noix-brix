@@ -118,9 +118,9 @@ const drawn = computed(() =>
             v-bind="{ ...drawn.bind, ...drawn.on }"
             data-slot="card-link"
             :class="CARD_LINK"
-            ><slot /><template v-if="withArrow"
+            ><slot /><span v-if="withArrow" aria-hidden="true"
                 >{{ CARD_LINK_JOINER
-                }}<ArrowRightIcon data-slot="card-link-arrow" :class="CARD_LINK_ARROW" /></template
+                }}<ArrowRightIcon data-slot="card-link-arrow" :class="CARD_LINK_ARROW" /></span
         ></component>
         <slot v-else />
     </component>

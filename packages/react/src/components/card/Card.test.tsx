@@ -688,49 +688,78 @@ describe('Card, link', () => {
     it("draws the arrow inside the link after the title's words", () => {
         const { container } = linked({ href: '/parts', arrow: true });
         const anchor = container.querySelector(LINK)!;
-        const glyph = anchor.lastElementChild!;
+        const hidden = anchor.lastElementChild!;
+        expect(hidden.tagName.toLowerCase()).toBe('span');
+        expect(hidden.getAttribute('aria-hidden')).toBe('true');
+        expect(hidden.getAttribute('class')).toBeNull();
+        expect(hidden.firstChild!.nodeType).toBe(Node.TEXT_NODE);
+        expect(hidden.firstChild!.textContent).toBe(JOINER);
+        const glyph = hidden.lastElementChild!;
+        expect(hidden.children).toHaveLength(1);
         expect(glyph.getAttribute('data-slot')).toBe('card-link-arrow');
         expect(glyph.tagName.toLowerCase()).toBe('svg');
         expect(glyph.getAttribute('aria-hidden')).toBe('true');
         expect(glyph.getAttribute('focusable')).toBe('false');
         expect(glyph.getAttribute('stroke')).toBe('currentColor');
         expect(tokens(glyph.getAttribute('class')!).sort()).toEqual(tokens(CARD_LINK_ARROW).sort());
+        // The words and the joiner touch, with no space between them.
         expect(anchor.textContent).toBe(`Parts on the shelf${JOINER}`);
-        expect(glyph.previousSibling!.textContent!.endsWith(JOINER)).toBe(true);
         expect(container.querySelectorAll(ARROW)).toHaveLength(1);
     });
 
-    // Fails if: the arrow adds a word to the link's name. The computed name carries the word
-    // joiner, a zero-width format character; what a screen reader says for it is not verified.
+    // Fails if: the arrow or its word joiner adds anything to the link's name, which stays the
+    // title's words alone.
     it("keeps the link's name to the title's words with an arrow", () => {
         render(
             <Card href="/parts" arrow>
                 <CardTitle>Parts on the shelf</CardTitle>
             </Card>,
         );
-        expect(screen.getByRole('link', { name: `Parts on the shelf${JOINER}` })).toBeTruthy();
+        const link = screen.getByRole('link', { name: 'Parts on the shelf' });
+        expect(link.getAttribute('data-slot')).toBe('card-link');
+        expect(link.querySelector(ARROW)).not.toBeNull();
     });
 
-    // Fails if: `arrow` draws a glyph on a card that is not a link, or in a title without the link.
+    // Fails if: `arrow` draws a glyph on a card that is not a link, or in a second title that does
+    // not draw the link. A refused address draws no link, so it draws no arrow either.
     it('draws the arrow only in the title that draws the link', () => {
         expect(linked({ arrow: true }).container.querySelector(ARROW)).toBeNull();
         cleanup();
         const refused = linked({ href: 'javascript:alert(1)', arrow: true });
+        expect(refused.container.querySelector(LINK)).toBeNull();
         expect(refused.container.querySelector(ARROW)).toBeNull();
         cleanup();
         const body = (
             <>
                 <CardTitle>First</CardTitle>
                 <CardTitle>Second</CardTitle>
-                <Card>
-                    <CardTitle>Inner</CardTitle>
-                </Card>
             </>
         );
         const { container } = linked({ href: '/parts', arrow: true }, { body });
         const arrows = container.querySelectorAll(ARROW);
         expect(arrows).toHaveLength(1);
         expect(arrows[0]!.closest(LINK)!.textContent).toBe(`First${JOINER}`);
+    });
+
+    // Fails if: a card's title reads the arrow of the card around it rather than its own card's.
+    it("draws a nested linked card's title by its own card's arrow", () => {
+        // A link inside a link is invalid markup, and React says so; the case is about the context.
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const body = (
+            <>
+                <CardTitle>Outer</CardTitle>
+                <Card href="/inner">
+                    <CardTitle>Inner</CardTitle>
+                </Card>
+            </>
+        );
+        const { container } = linked({ href: '/parts', arrow: true }, { body });
+        error.mockRestore();
+        const links = [...container.querySelectorAll(LINK)];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/parts', '/inner']);
+        expect(links[0]!.querySelector(ARROW)).not.toBeNull();
+        expect(links[1]!.querySelector(ARROW)).toBeNull();
+        expect(links[1]!.textContent).toBe('Inner');
     });
 
     // Fails if: the arrow or its word joiner is missing from the markup a server would send.
@@ -741,9 +770,9 @@ describe('Card, link', () => {
             </Card>,
         );
         expect(html).toContain('data-slot="card-link-arrow"');
-        // The server parts two adjacent text nodes with a comment, so the joiner opens the arrow's.
         expect(html).toContain('Parts on the shelf');
-        expect(html).toMatch(/\u2060<svg[^>]*data-slot="card-link-arrow"/);
+        // The joiner opens the arrow's hidden wrapper.
+        expect(html).toMatch(/<span aria-hidden="true">\u2060<svg[^>]*data-slot="card-link-arrow"/);
     });
 
     const FOOTER = '[data-slot="card-footer"]';

@@ -33,6 +33,8 @@ export const CARD_ACTION_LINKED = 'relative';
  * opaque colour, so the card's hover ground stops at the footer's rule and the footer's secondary
  * ink stays on the ground the contract measures. Mixed in gamma sRGB, where the gate's wash
  * mixes, so the drawn and the measured colour are one. A caller's background still wins.
+ * It mixes against `--card`, so a card given a background of its own gets a footer that does
+ * not match it, as the card's hover ground already does.
  */
 export const CARD_FOOTER_LINKED = 'bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]';
 
@@ -49,5 +51,9 @@ export const CardLinkArrowContext = createContext(false);
 export const CARD_LINK_ARROW =
     'ms-[0.3em] inline-block size-[0.875em] align-[-0.1em] rtl:-scale-x-100';
 
-/** The text between the title's words and its arrow: a word joiner, so the glyph never wraps alone. */
-export const CARD_LINK_JOINER = '⁠';
+/**
+ * The text between the title's words and its arrow: a word joiner, so the glyph never wraps
+ * alone. It is drawn inside the arrow's `aria-hidden` wrapper, so the link's name stays the
+ * title's words.
+ */
+export const CARD_LINK_JOINER = '\u2060';
