@@ -7470,9 +7470,11 @@ with it.
 **Contract, as built**: one pair, the hundred-and-eighth of `pairs`: `--muted-foreground` on the
 field ground over `--popover`, enforced at 4.5:1 and 4.73 at worst (kingfisher light), the gate's own
 figure. **A ruling on plan decision 18 and page E8, for the owner**: of the three pairs the page listed
-as new, two were dropped at review. `--foreground` on that ground reads in light as the existing
-`--foreground` on `--popover` entry and in dark as the numeric keypad's entry (the same 30% `--input`
-wash over the panel), so the field is named as a site of both instead. `--destructive` on that
+as new, two were dropped at review. The typed numbers' ink is the panel's inherited
+`--popover-foreground`, not `--foreground` as the page wrote: in light it is the existing
+`--popover-foreground` on `--popover` entry, and in dark the numeric keypad's entry (the same 30%
+`--input` wash over the panel, with `--foreground`, which every shipped theme binds to the same value
+as `--popover-foreground`), so the field is named as a site of both instead. `--destructive` on that
 ground is drawn by nothing: the dialog's refusal line sits on the bare panel, which the existing
 plain `--destructive` on `--popover` entry enforces, and the field is named there.
 
