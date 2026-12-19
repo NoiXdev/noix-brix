@@ -70,6 +70,8 @@ const NOTIFICATION_HEAD =
  * that one's rule, which `from` names: both selectors match the element.
  */
 const TARGETS: Record<string, { from?: string; width?: true }> = {
+    // A sortable list's handle, 48 x 48 inside its 56px row (stage 12's page, decision 7).
+    "[data-slot='sortable-list-handle']": { width: true },
     "[data-slot='button']": {},
     "[data-slot='button'][data-size^='icon']": {
         from: "[data-slot='button']",
@@ -531,6 +533,15 @@ const NOT_A_TARGET = new Set([
     "[data-slot='dashboard-grid-move'] svg",
     "[data-slot='dashboard-grid-chrome'] > :is(button, a) svg",
     "[data-slot='dashboard-grid-resize'] svg",
+    // A sortable list's row and its pointer copy, which carry the 48px handle; the fixed lock,
+    // which takes the handle's box and is not pressed; an empty list's line and a drag's empty
+    // slot; and a nested list's indent: read, not pressed.
+    "[data-slot='sortable-list-item']",
+    "[data-slot='sortable-list-copy']",
+    "[data-slot='sortable-list-fixed']",
+    "[data-slot='sortable-list-empty']",
+    "[data-slot='sortable-list-slot']",
+    "[data-slot='sortable-list-nested']",
     // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
     // is pressed on its own.
     "[data-slot='numeric-keypad']",
@@ -590,6 +601,15 @@ describe('touch hit targets', () => {
             const naming = [...declared.keys()].filter((s) => s.includes(`[data-slot='${slot}']`));
             expect(naming, part).toEqual([]);
         }
+    });
+
+    it("the sortable list's handle is 48 × 48 at the touch size", () => {
+        const handle = declared.get("[data-slot='sortable-list-handle']")!;
+        expect([px(handle.get('min-width')), px(handle.get('min-height'))]).toEqual([48, 48]);
+        // Its 56px row holds it, and the fixed lock takes the same box.
+        expect(px(declared.get("[data-slot='sortable-list-item']")!.get('min-height'))).toBe(56);
+        const lock = declared.get("[data-slot='sortable-list-fixed']")!;
+        expect([px(lock.get('min-width')), px(lock.get('min-height'))]).toEqual([48, 48]);
     });
 
     it('puts the parts drawn inside a row in a row that is itself a target', () => {

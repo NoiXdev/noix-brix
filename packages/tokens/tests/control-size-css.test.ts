@@ -164,6 +164,46 @@ describe('control size CSS', () => {
         ]);
     });
 
+    it('reaches the sortable list by its row, handle, lock, empty line, slot and indent', () => {
+        const T = "[data-brix-control-size='touch'] ";
+        expect(
+            rules
+                .filter((rule) => rule.prelude.includes('sortable-list'))
+                .map((rule) => ({
+                    selectors: rule.selectors,
+                    declarations: rule.declarations.map(
+                        ({ property, value }) => `${property}: ${value}`,
+                    ),
+                })),
+        ).toEqual([
+            {
+                selectors: [
+                    `${T}[data-slot='sortable-list-item']`,
+                    `${T}[data-slot='sortable-list-copy']`,
+                ],
+                declarations: ['min-height: 3.5rem', 'font-size: 1.125rem'],
+            },
+            {
+                selectors: [
+                    `${T}[data-slot='sortable-list-handle']`,
+                    `${T}[data-slot='sortable-list-fixed']`,
+                ],
+                declarations: ['min-width: 3rem', 'min-height: 3rem'],
+            },
+            {
+                selectors: [
+                    `${T}[data-slot='sortable-list-empty']`,
+                    `${T}[data-slot='sortable-list-slot']`,
+                ],
+                declarations: ['min-height: 3.5rem'],
+            },
+            {
+                selectors: [`${T}[data-slot='sortable-list-nested']`],
+                declarations: ['padding-inline-start: 3.25rem'],
+            },
+        ]);
+    });
+
     it('changes one colour only: the resting toggle chip edge, to a field edge role', () => {
         const coloured = rules.flatMap((rule) =>
             rule.declarations

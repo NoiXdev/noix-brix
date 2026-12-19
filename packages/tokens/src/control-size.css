@@ -1214,6 +1214,28 @@
     height: 1rem;
 }
 
+/* ---- The sortable list: a 56px row round a 48px handle --------------------------
+   The approved page's decision 7: a row, its pointer copy, an empty list's line and a drag's empty
+   slot are 56px high, the handle is 48 x 48, and a nested list is indented past it. The fixed
+   lock takes the handle's box, so the content of a fixed row lines up with a free one's. */
+[data-brix-control-size='touch'] [data-slot='sortable-list-item'],
+[data-brix-control-size='touch'] [data-slot='sortable-list-copy'] {
+    min-height: 3.5rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='sortable-list-handle'],
+[data-brix-control-size='touch'] [data-slot='sortable-list-fixed'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='sortable-list-empty'],
+[data-brix-control-size='touch'] [data-slot='sortable-list-slot'] {
+    min-height: 3.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='sortable-list-nested'] {
+    padding-inline-start: 3.25rem;
+}
+
 /* ---- Beside a page density: touch wins the size ------------------------------
    Under the touch size no control's height, type or hit area is reduced by either density
    axis; density keeps what it does to the spacing between things (section padding, gaps, the
