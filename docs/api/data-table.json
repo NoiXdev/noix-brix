@@ -468,6 +468,15 @@
             "source": "brix"
           },
           {
+            "name": "reserveRows",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `virtual` and a `rowCount` above `rows.length`, reserves the scroll height of `rowCount` rows and draws the reserved rows in view as placeholder rows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "rowDraggable",
             "type": "RowDraggable<T>",
             "required": false,
@@ -1597,6 +1606,15 @@
             "required": false,
             "default": "false",
             "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reserveRows",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `virtual` and a `rowCount` above `rows.length`, reserves the scroll height of `rowCount` rows and draws the reserved rows in view as placeholder rows.",
             "kind": "prop",
             "source": "brix"
           },

@@ -133,6 +133,9 @@ import {
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
     BACK_TO_TOP,
+    PLACEHOLDER_END,
+    PLACEHOLDER_ROW,
+    PLACEHOLDER_WIDTHS,
     SELECTION_COUNT,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -178,6 +181,7 @@ import {
 } from './cardClasses';
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
+import Skeleton from '../empty-state/Skeleton.vue';
 import TableProgressRow from './TableProgressRow.vue';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
@@ -434,6 +438,15 @@ defineOptions({ inheritAttrs: false });
  * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
  * first row when rows are stops, else the header box, else the first sort head.
  *
+ * RESERVED ROWS (`reserveRows`, with `virtual` and a `rowCount` above `rows.length`). The scroll
+ * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
+ * (`data-slot="data-table-placeholder-row"`, `aria-hidden`, no `data-body-row`, no key): a skeleton
+ * line in each column's cell, at a fixed width per column and the column's alignment, and empty
+ * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
+ * them, so `endReached` is emitted again each time a page lands, until the window is covered.
+ * Under `reserveRows` the loading row is neither drawn nor counted while `loadingMore`; the hidden
+ * status line says `loadingText` (else `tableLoading`) instead, at once.
+ *
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
  * draws an empty cell, and an empty field on a card.
@@ -604,6 +617,11 @@ const props = withDefaults(
              */
             backToTop?: boolean;
             /**
+             * With `virtual` and a `rowCount` above `rows.length`, reserves the scroll height of
+             * `rowCount` rows and draws the reserved rows in view as placeholder rows.
+             */
+            reserveRows?: boolean;
+            /**
              * Rows as drag sources: `true` for every body row, or a function of the row, as
              * `rowActivatable` is spelled. Never on a card.
              */
@@ -663,6 +681,7 @@ const props = withDefaults(
         stickySurface: 'page',
         selectionCount: false,
         backToTop: false,
+        reserveRows: false,
         rowDraggable: false,
         dragItems: undefined,
         dragId: undefined,
@@ -794,15 +813,17 @@ const countWords = computed(() => {
     });
 });
 // The hidden status line is drawn only for a table that has something to say.
-const statusDrawn = computed(() => props.selectionCount);
-const statusText = ref('');
+const statusDrawn = computed(() => props.selectionCount || (windowed.value && props.reserveRows));
+const restedCount = ref('');
+// The loading words are said at once; the count's words once the selection has rested.
+const statusText = computed(() => (reserveLoading.value ? loadingLabel.value : restedCount.value));
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
     () => (countShown.value ? countWords.value : ''),
     (words) => {
         clearTimeout(statusTimer);
         statusTimer = setTimeout(() => {
-            statusText.value = words;
+            restedCount.value = words;
         }, SELECTION_REST_MS);
     },
 );
@@ -2166,11 +2187,28 @@ const containerStyle = computed(() =>
     windowed.value ? { style: { maxHeight: props.virtualHeight } } : {},
 );
 
-const windowCount = computed(() => (windowed.value && showsRows.value ? props.rows.length : 0));
+// Reserved rows (`reserveRows`): the window runs over `rowCount`, and its indices from
+// `rows.length` on are drawn as placeholder rows.
+const reserving = computed(
+    () =>
+        windowed.value &&
+        props.reserveRows &&
+        props.rowCount !== undefined &&
+        props.rowCount > props.rows.length,
+);
+const windowCount = computed(() =>
+    windowed.value && showsRows.value ? (reserving.value ? props.rowCount! : props.rows.length) : 0,
+);
 // The row count and the indexes are written only while rows are drawn: a loading or an empty
 // table is one with no rows to count.
 const countsRows = computed(() => windowed.value && showsRows.value);
-const loadingMoreDrawn = computed(() => props.loadingMore && showsRows.value);
+// Under `reserveRows` the loading row would sit far below the view; the status line says it.
+const loadingMoreDrawn = computed(
+    () => props.loadingMore && showsRows.value && !(windowed.value && props.reserveRows),
+);
+const reserveLoading = computed(
+    () => windowed.value && props.reserveRows && props.loadingMore && showsRows.value,
+);
 const rowCountValue = computed(() =>
     virtualRowCount({
         rows: props.rows.length,
@@ -2319,13 +2357,15 @@ watch(
         armed = true;
     },
 );
-watch([windowed, windowCount, keepIndices], refreshWindow);
+// The rows' length is named for reserved rows, whose window count (`rowCount`) stays put while a
+// page lands under the placeholders: the window must ask again.
+watch([windowed, windowCount, keepIndices, () => props.rows.length], refreshWindow);
 // A load that ends is a moment to ask again: a list too short to scroll gets no scroll to ask on.
 watch([() => props.loadingMore, () => props.loading], refreshWindow);
 
 /** The windowed body's entries: rows with their actions, the gaps, and the loading row. */
 type BodyEntry = {
-    kind: 'row' | 'gap' | 'loading';
+    kind: 'row' | 'gap' | 'loading' | 'placeholder';
     id: string | number | symbol;
     // A gap's and the loading row's `row` is never read: the template reads it on a row only.
     row: T;
@@ -2335,6 +2375,16 @@ type BodyEntry = {
 };
 const NO_ROW = undefined as unknown as T;
 const LOADING_ID = Symbol('loading-more');
+// A reserved row's key: one symbol per index, so no row key can meet it.
+const placeholderIds = new Map<number, symbol>();
+function placeholderId(index: number): symbol {
+    let id = placeholderIds.get(index);
+    if (id === undefined) {
+        id = Symbol(`placeholder-${index}`);
+        placeholderIds.set(index, id);
+    }
+    return id;
+}
 const gapIds: symbol[] = [];
 function gapId(n: number): symbol {
     gapIds[n] ??= Symbol(`gap-${n}`);
@@ -2363,6 +2413,17 @@ function entriesOf(section: { key: string | number | null; rows: T[] }, at: numb
                 continue;
             }
             for (let i = segment.start; i < segment.end; i++) {
+                if (i >= props.rows.length) {
+                    out.push({
+                        kind: 'placeholder',
+                        id: placeholderId(i),
+                        row: NO_ROW,
+                        items: [],
+                        index: i,
+                        height: 0,
+                    });
+                    continue;
+                }
                 const row = props.rows[i]!;
                 out.push({
                     kind: 'row',
@@ -3625,6 +3686,24 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     data-loading-more=""
                                     :aria-rowindex="windowed ? rows.length + 2 : undefined"
                                 />
+                                <tr
+                                    v-else-if="kind === 'placeholder'"
+                                    aria-hidden="true"
+                                    data-slot="data-table-placeholder-row"
+                                    :class="PLACEHOLDER_ROW"
+                                >
+                                    <TableCell v-if="hasSelection" class="w-px" />
+                                    <TableCell
+                                        v-for="(column, place) in visibleColumns"
+                                        :key="column.key"
+                                    >
+                                        <Skeleton
+                                            :width="PLACEHOLDER_WIDTHS[place % 4]"
+                                            :class="column.align === 'right' && PLACEHOLDER_END"
+                                        />
+                                    </TableCell>
+                                    <TableCell v-if="hasActions" class="w-px" />
+                                </tr>
                                 <tr
                                     v-else-if="kind === 'gap'"
                                     aria-hidden="true"

@@ -965,6 +965,148 @@ describe('DataTable with virtual, back to top', () => {
     });
 });
 
+describe('DataTable with virtual, reserved rows', () => {
+    const LOADED = parts(1000);
+    const placeholders = (wrapper: VueWrapper) =>
+        wrapper.findAll('[data-slot="data-table-placeholder-row"]');
+    const bodyHeight = (wrapper: VueWrapper) =>
+        spacers(wrapper).reduce((sum, row) => sum + spacerHeight(row), 0) +
+        (wrapper.findAll('tbody > tr').length - spacers(wrapper).length) * geometry.rowHeight;
+
+    it('reserves nothing with rowCount alone', async () => {
+        const wrapper = mountWindowed({ rows: LOADED, rowCount: 20000 });
+        await settle();
+        await scrollTo(wrapper, 40 + 1100 * 32);
+        expect(placeholders(wrapper)).toHaveLength(0);
+        expect(bodyHeight(wrapper)).toBe(1000 * 32);
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20001');
+    });
+
+    it('reserves the scroll height of rowCount rows and draws the reserved rows in view', async () => {
+        const wrapper = mountWindowed({ rows: LOADED, rowCount: 20000, reserveRows: true });
+        await settle();
+        expect(bodyHeight(wrapper)).toBe(20000 * 32);
+        expect(placeholders(wrapper)).toHaveLength(0);
+        await scrollTo(wrapper, 40 + 990 * 32);
+        expect(placeholders(wrapper).length).toBeGreaterThan(0);
+        expect(bodyHeight(wrapper)).toBe(20000 * 32);
+        expect(drawnKeys(wrapper).at(-1)).toBe('part-01000');
+        const drawn = wrapper
+            .findAll('tbody > tr')
+            .filter((row) => !row.attributes('data-slot')?.includes('spacer'));
+        const firstPlaceholder = drawn.findIndex(
+            (row) => row.attributes('data-slot') === 'data-table-placeholder-row',
+        );
+        expect(drawn[firstPlaceholder - 1]!.attributes('data-row-key')).toBe('part-01000');
+        await scrollTo(wrapper, 40 + 15000 * 32);
+        expect(drawnKeys(wrapper)).toEqual([]);
+        expect(placeholders(wrapper).length).toBe(
+            expectedWindow(40 + 15000 * 32).end - expectedWindow(40 + 15000 * 32).start,
+        );
+        expect(bodyHeight(wrapper)).toBe(20000 * 32);
+    });
+
+    it('draws a placeholder hidden, with a skeleton line per column and empty box and actions cells', async () => {
+        const wrapper = mountWindowed(
+            {
+                rows: LOADED,
+                rowCount: 20000,
+                reserveRows: true,
+                selectedKeys: [],
+                columns: [...columns.slice(0, 2), { key: 'stock', label: 'Stock', align: 'right' }],
+            },
+            { actions: () => h('button', 'Open') },
+        );
+        await settle();
+        await scrollTo(wrapper, 40 + 15000 * 32);
+        const row = placeholders(wrapper)[0]!;
+        expect(row.element.tagName).toBe('TR');
+        expect(row.attributes('aria-hidden')).toBe('true');
+        expect(row.classes()).toEqual(['border-b']);
+        expect(row.attributes('data-body-row')).toBeUndefined();
+        expect(row.attributes('data-row-key')).toBeUndefined();
+        expect(row.attributes('aria-rowindex')).toBeUndefined();
+        expect(row.attributes('tabindex')).toBeUndefined();
+        const cells = row.findAll('td');
+        expect(cells).toHaveLength(5);
+        expect(cells[0]!.find('[data-slot="skeleton"]').exists()).toBe(false);
+        expect(cells[4]!.find('[data-slot="skeleton"]').exists()).toBe(false);
+        const lines = row.findAll('[data-slot="skeleton"]');
+        expect(lines.map((line) => (line.element as HTMLElement).style.width)).toEqual([
+            '62%',
+            '70%',
+            '55%',
+        ]);
+        expect(lines.map((line) => line.classes().includes('ms-auto'))).toEqual([
+            false,
+            false,
+            true,
+        ]);
+    });
+
+    it('chooses the loaded rows only from the header box', async () => {
+        const wrapper = mountWindowed({
+            rows: LOADED,
+            rowCount: 20000,
+            reserveRows: true,
+            selectedKeys: [],
+        });
+        await settle();
+        await wrapper.get('[data-testid="data-table-select-all"]').trigger('click');
+        await settle();
+        expect(wrapper.props('selectedKeys' as never)).toHaveLength(1000);
+    });
+
+    it('asks for the next page each time one lands while the window sits among placeholders', async () => {
+        const wrapper = mountWindowed({ rows: LOADED, rowCount: 20000, reserveRows: true });
+        await settle();
+        await scrollTo(wrapper, 40 + 15000 * 32);
+        expect(wrapper.emitted('endReached')).toHaveLength(1);
+        await wrapper.setProps({ loadingMore: true });
+        await settle();
+        expect(wrapper.emitted('endReached')).toHaveLength(1);
+        await wrapper.setProps({ rows: parts(2000), loadingMore: false });
+        await settle();
+        expect(wrapper.emitted('endReached')).toHaveLength(2);
+        // Without loadingMore, a page that lands asks again too.
+        await wrapper.setProps({ rows: parts(3000) });
+        await settle();
+        expect(wrapper.emitted('endReached')).toHaveLength(3);
+    });
+
+    it('draws no loading row and says the loading words at once in the status line', async () => {
+        const wrapper = mountWindowed({
+            rows: LOADED,
+            rowCount: 20000,
+            reserveRows: true,
+            loadingMore: true,
+        });
+        await settle();
+        await scrollTo(wrapper, 40 + 15000 * 32);
+        expect(wrapper.find('[data-loading-more]').exists()).toBe(false);
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20001');
+        const status = wrapper.get('[data-slot="data-table-status"]');
+        expect(status.attributes('role')).toBe('status');
+        expect(status.text()).toBe('Loading data…');
+        await wrapper.setProps({ loadingMore: false });
+        expect(status.text()).toBe('');
+        await wrapper.setProps({ loadingMore: true, loadingText: 'Fetching parts' });
+        expect(status.text()).toBe('Fetching parts');
+    });
+
+    it('ignores reserveRows without virtual', async () => {
+        const wrapper = mountWindowed({
+            virtual: false,
+            rows: parts(20),
+            rowCount: 200,
+            reserveRows: true,
+        });
+        await settle();
+        expect(placeholders(wrapper)).toHaveLength(0);
+        expect(wrapper.find('[data-slot="data-table-status"]').exists()).toBe(false);
+    });
+});
+
 describe('DataTable with virtual, dragging rows', () => {
     it('a dragged row scrolled out of the window still ends cleanly', async () => {
         const wrapper = mountWindowed({ rowDraggable: true, canDrop: () => true });

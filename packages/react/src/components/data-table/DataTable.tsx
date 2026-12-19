@@ -125,6 +125,9 @@ import {
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
     BACK_TO_TOP,
+    PLACEHOLDER_END,
+    PLACEHOLDER_ROW,
+    PLACEHOLDER_WIDTHS,
     SELECTION_COUNT,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -170,6 +173,7 @@ import {
 } from './cardClasses';
 import { SortableHead } from './SortableHead';
 import { TableLoadingRow } from './TableLoadingRow';
+import { Skeleton } from '../empty-state/Skeleton';
 import { TableProgressRow } from './TableProgressRow';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -398,6 +402,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * than its own height.
      */
     backToTop?: boolean;
+    /**
+     * With `virtual` and a `rowCount` above `rows.length`, reserves the scroll height of
+     * `rowCount` rows and draws the reserved rows in view as placeholder rows.
+     */
+    reserveRows?: boolean;
     /** Called when the windowed rows reach near the last row. */
     onEndReached?: () => void;
     /**
@@ -899,7 +908,8 @@ interface WindowGeometry {
 type BodyEntry<T> =
     | { kind: 'row'; row: T; items: RowMenuAction[]; index: number }
     | { kind: 'gap'; id: string; height: number }
-    | { kind: 'loading' };
+    | { kind: 'loading' }
+    | { kind: 'placeholder'; index: number };
 
 /**
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
@@ -1173,6 +1183,15 @@ type BodyEntry<T> =
  * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
  * first row when rows are stops, else the header box, else the first sort head.
  *
+ * RESERVED ROWS (`reserveRows`, with `virtual` and a `rowCount` above `rows.length`). The scroll
+ * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
+ * (`data-slot="data-table-placeholder-row"`, `aria-hidden`, no `data-body-row`, no key): a skeleton
+ * line in each column's cell, at a fixed width per column and the column's alignment, and empty
+ * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
+ * them, so `onEndReached` is called again each time a page lands, until the window is covered.
+ * Under `reserveRows` the loading row is neither drawn nor counted while `loadingMore`; the hidden
+ * status line says `loadingText` (else `tableLoading`) instead, at once.
+ *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
  * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
  * list's sort control. Anything that draws nothing falls back to the package's own glyph.
@@ -1244,6 +1263,7 @@ export function DataTable<T>({
     stickySurface = 'page',
     selectionCount = false,
     backToTop = false,
+    reserveRows = false,
     sortIcon,
     className,
     onKeyDown,
@@ -1298,9 +1318,7 @@ export function DataTable<T>({
         count: countNumber.format(selectedKeys?.length ?? 0),
         total: countNumber.format(rows.length),
     });
-    // The hidden status line is drawn only for a table that has something to say.
-    const statusDrawn = selectionCount;
-    const [statusText, setStatusText] = useState('');
+    const [restedCount, setRestedCount] = useState('');
     const statusWords = countShown ? countWords : '';
     const statusSeen = useRef(statusWords);
     useEffect(() => {
@@ -1308,7 +1326,7 @@ export function DataTable<T>({
             return;
         }
         statusSeen.current = statusWords;
-        const timer = setTimeout(() => setStatusText(statusWords), SELECTION_REST_MS);
+        const timer = setTimeout(() => setRestedCount(statusWords), SELECTION_REST_MS);
         return () => clearTimeout(timer);
     }, [statusWords]);
 
@@ -1665,6 +1683,11 @@ export function DataTable<T>({
 
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
+    // The hidden status line is drawn only for a table that has something to say: the loading
+    // words at once under reserved rows, the count's words once the selection has rested.
+    const statusDrawn = selectionCount || (windowed && reserveRows);
+    const statusText =
+        windowed && reserveRows && loadingMore && showsRows ? loadingLabel : restedCount;
 
     // THE PANEL'S WIDTH. An expanded panel is a `colSpan` cell, so it is as wide as the table, and
     // a table wider than its scroll box would carry the panel off screen with the row cells. Its
@@ -2124,11 +2147,15 @@ export function DataTable<T>({
     // focus, so a keyboard user is not dropped on the body.
     const [pillFar, setPillFar] = useState(false);
     const [pillFocused, setPillFocused] = useState(false);
-    const windowCount = windowed && showsRows ? rows.length : 0;
+    // Reserved rows (`reserveRows`): the window runs over `rowCount`, and its indices from
+    // `rows.length` on are drawn as placeholder rows.
+    const reserving = windowed && reserveRows && rowCount !== undefined && rowCount > rows.length;
+    const windowCount = windowed && showsRows ? (reserving ? rowCount : rows.length) : 0;
     // The row count and the indexes are written only while rows are drawn: a loading or an empty
     // table is one with no rows to count.
     const countsRows = windowed && showsRows;
-    const loadingMoreDrawn = loadingMore && showsRows;
+    // Under `reserveRows` the loading row would sit far below the view; the status line says it.
+    const loadingMoreDrawn = loadingMore && showsRows && !(windowed && reserveRows);
     const rowCountValue = virtualRowCount({
         rows: rows.length,
         rowCount,
@@ -2633,6 +2660,10 @@ export function DataTable<T>({
                     continue;
                 }
                 for (let i = segment.start; i < segment.end; i++) {
+                    if (i >= rows.length) {
+                        out.push({ kind: 'placeholder', index: i });
+                        continue;
+                    }
                     const row = rows[i]!;
                     out.push({ kind: 'row', row, items: menuActions(row), index: i });
                 }
@@ -3574,6 +3605,44 @@ export function DataTable<T>({
                                                                         : undefined
                                                                 }
                                                             />
+                                                        );
+                                                    }
+                                                    if (entry.kind === 'placeholder') {
+                                                        // A row key is `n:` or `s:` and the rest,
+                                                        // so `p:` meets none of them.
+                                                        return (
+                                                            <tr
+                                                                key={`p:${entry.index}`}
+                                                                aria-hidden="true"
+                                                                data-slot="data-table-placeholder-row"
+                                                                className={PLACEHOLDER_ROW}
+                                                            >
+                                                                {hasSelection ? (
+                                                                    <TableCell className="w-px" />
+                                                                ) : null}
+                                                                {visibleColumns.map(
+                                                                    (column, place) => (
+                                                                        <TableCell key={column.key}>
+                                                                            <Skeleton
+                                                                                width={
+                                                                                    PLACEHOLDER_WIDTHS[
+                                                                                        place % 4
+                                                                                    ]
+                                                                                }
+                                                                                className={
+                                                                                    column.align ===
+                                                                                    'right'
+                                                                                        ? PLACEHOLDER_END
+                                                                                        : undefined
+                                                                                }
+                                                                            />
+                                                                        </TableCell>
+                                                                    ),
+                                                                )}
+                                                                {hasActions ? (
+                                                                    <TableCell className="w-px" />
+                                                                ) : null}
+                                                            </tr>
                                                         );
                                                     }
                                                     if (entry.kind === 'gap') {
