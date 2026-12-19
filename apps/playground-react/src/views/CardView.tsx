@@ -35,8 +35,6 @@ const PHOTO_STAND_IN =
     "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='200'><rect width='640' height='200' fill='%23b4bdbd'/></svg>";
 
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
-/** The consumer's own arrow beside a link card's title; the card draws none of its own. */
-const ARROW = ['M5 12h14', 'm12 5 7 7-7 7'];
 
 const LINK_CARDS = [
     { to: '/stat-tile', title: 'Stat tile', description: 'A number that matters, with its label.' },
@@ -45,7 +43,12 @@ const LINK_CARDS = [
         title: 'Containers',
         description: 'Boxes and sections that group a page.',
     },
-    { to: '/badge', title: 'Badge', description: 'A short word in a tone.' },
+    {
+        to: '/badge',
+        title: 'Badge',
+        description: 'A short word in a tone.',
+        footer: 'Five semantic tones',
+    },
 ];
 
 export function CardView() {
@@ -209,7 +212,9 @@ export function CardView() {
                     <DemoBlock
                         title="Link cards"
                         note="`to` makes the title a link that covers the card: one stop, named by the title,
-                      with the stat tile's hover ground and focus ring."
+                      with the stat tile's hover ground and focus ring, and an underline on the title
+                      under the pointer and on focus. `arrow` draws the arrow after the title; a
+                      footer keeps its own ground under the pointer."
                     >
                         <div className="grid gap-4 sm:grid-cols-3" data-demo="link-cards">
                             {LINK_CARDS.map((card, index) => (
@@ -218,25 +223,10 @@ export function CardView() {
                                     size="sm"
                                     to={hrefFor(card.to)}
                                     onNavigate={followRow}
+                                    arrow
                                 >
                                     <CardHeader>
-                                        <CardTitle as="h3">
-                                            {card.title}
-                                            <svg
-                                                className="ms-1 inline size-3.5 rtl:-scale-x-100"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                aria-hidden="true"
-                                            >
-                                                {ARROW.map((d) => (
-                                                    <path key={d} d={d} />
-                                                ))}
-                                            </svg>
-                                        </CardTitle>
+                                        <CardTitle as="h3">{card.title}</CardTitle>
                                         <CardDescription>{card.description}</CardDescription>
                                         {index === 0 ? (
                                             <CardAction>
@@ -261,6 +251,13 @@ export function CardView() {
                                             </CardAction>
                                         ) : null}
                                     </CardHeader>
+                                    {card.footer ? (
+                                        <CardFooter>
+                                            <span className="text-muted-foreground">
+                                                {card.footer}
+                                            </span>
+                                        </CardFooter>
+                                    ) : null}
                                 </Card>
                             ))}
                         </div>

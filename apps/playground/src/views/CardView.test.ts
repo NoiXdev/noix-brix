@@ -37,7 +37,11 @@ describe('the card page', () => {
         ];
         expect(links).toHaveLength(3);
         expect(links.map((link) => link.closest('h3') !== null)).toEqual([true, true, true]);
-        expect(links.map((link) => link.textContent?.trim())).toEqual([
+        // Each title ends in the family's arrow, after a word joiner.
+        expect(
+            links.map((link) => link.lastElementChild?.getAttribute('data-slot') ?? null),
+        ).toEqual(['card-link-arrow', 'card-link-arrow', 'card-link-arrow']);
+        expect(links.map((link) => link.textContent?.replace('\u2060', '').trim())).toEqual([
             'Stat tile',
             'Containers',
             'Badge',
@@ -48,6 +52,14 @@ describe('the card page', () => {
         )) {
             expect(card.classList.contains(hover)).toBe(true);
         }
+        // The one footer keeps its rest ground under the pointer.
+        const footers = [
+            ...document.querySelectorAll('[data-demo="link-cards"] [data-slot="card-footer"]'),
+        ];
+        expect(footers.map((footer) => footer.textContent)).toEqual(['Five semantic tones']);
+        expect(
+            footers[0]!.classList.contains('bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]'),
+        ).toBe(true);
         page.unmount();
     });
 
