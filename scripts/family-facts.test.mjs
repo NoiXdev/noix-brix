@@ -95,6 +95,7 @@ describe('familyFacts, over the real tree', () => {
             'json-viewer',
             'keycap',
             'label',
+            'location-field',
             'log-viewer',
             'menu',
             'message-list',

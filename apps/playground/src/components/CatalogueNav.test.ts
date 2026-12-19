@@ -58,7 +58,7 @@ describe('the catalogue sidebar', () => {
         const nav = mount(CatalogueNav, { global: { plugins: [router] } });
         const controls = nav.findAll('h2').find((heading) => heading.text().includes('Controls'));
 
-        expect(controls?.text()).toContain('26');
+        expect(controls?.text()).toContain('27');
         const foundations = nav
             .findAll('h2')
             .find((heading) => heading.text().includes('Foundations'));
