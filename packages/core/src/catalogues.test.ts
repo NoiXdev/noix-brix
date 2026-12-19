@@ -45,7 +45,6 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
     formFieldOptional: 'The word "(optional)" is spelled the same in German and English.',
     commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
-    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
     filterBarFold: 'The button word "Filter" is the same word in German and English.',
     cronFieldMinute: 'The field name "Minute" is the same word in German and English.',
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
