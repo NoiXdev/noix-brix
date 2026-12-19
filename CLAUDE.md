@@ -1456,7 +1456,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty-one declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1483,10 +1483,11 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty declarations
-in seventeen files draw it** (re-derived on 2026-12-19, from the grep below, after the availability
-grid's box took the card's hairline; earlier on 2026-12-19 this paragraph said nineteen in sixteen
-files, re-derived after the drop area's
+**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-one declarations
+in eighteen files draw it** (re-derived on 2026-12-19, from the grep below, which prints 52 lines,
+after the chat family's message toolbar took the panel's hairline; earlier that day twenty in
+seventeen files, after the availability grid's box took the card's hairline, and nineteen in
+sixteen files, after the drop area's
 message panel and the data table's drag chip took the panel's hairline; earlier still on 2026-12-19 it
 was re-derived after the line chart's readout moved into `chart/chartClasses.ts`, which left both
 counts as they were; on 2026-12-18 it was re-derived after the dashboard grid's edit strip took the
@@ -1513,7 +1514,8 @@ card that stands for an empty or a failed list, two declarations that are a card
 `--popover`, `drop-area/dropAreaClasses.ts`, the message panel while files are over the area, and
 `data-table/dataTableDragClasses.ts`, the chip pictured under the pointer while rows are dragged,
 both the panel's look on `--popover`, `availability-grid/availabilityGridClasses.ts`, the grid's
-box, which is a card's edge, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
+box, which is a card's edge, `chat/chatClasses.ts`, a chat message's toolbar (`CHAT_TOOLBAR`), the
+panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
 is the whole list; it prints thirty-one more lines, a comment in `menuClasses.ts` and one in
@@ -1530,7 +1532,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the twenty declarations draws.
+ring would measure, which is not what any of the twenty-one declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on

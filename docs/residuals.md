@@ -7404,6 +7404,14 @@ stub the scroller's sizes.
   composer's 48px controls and 18px text) is read from `control-size.css` and the class strings, not
   measured.
 - **The narrow composer** is a container query under 480px of its own width; not seen in Safari.
+- **A switch through an empty list** is read by the stream from `loading`: an empty list drawn
+  while not loading is a conversation of its own, and its first message an arrival. A caller that
+  switches by giving `[]` with `loading` false and then the new page has that page announced as
+  arrivals. Both docblocks say a switch goes through `loading` or replaces the array in one step;
+  no prop says it otherwise (the review's ruling).
+- **The toolbar held while its panel closes** (`data-held`) is let go at the next focus anywhere,
+  or after a second. In jsdom the focus comes back to More; in a browser the engine's exit
+  animation decides when, and whether a second is always enough has not been seen.
 - **The later slice** (decision 9): long press for a message's actions on a touch screen, the
   conversation row's menu, dropping files on the composer and upload progress are not built, so a
   touch user reaches a message's actions through its toolbar while it holds the focus only.

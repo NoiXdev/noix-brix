@@ -8921,12 +8921,32 @@ hundred-and-eleventh, the same `--ring` against the same 40% `--muted` wash over
   sending or failed. Every other one names its state in its description only.
 - **Mentions of the reader** are read from the message's `mentions` (ids), which the caller gives,
   and the warning wash is drawn on a mention whose `data-id` is the reader.
+- **Enter in a code block or a list.** With `submitKey` `enter` (the composer's `enterSends`), a
+  plain Enter is left to the editor while the caret is in a code block (a new line) or a list item
+  (a new item; on an empty item tiptap's own Enter leaves the list, and the next Enter then sends
+  from the paragraph). The composer passes no `features`, so the editor's own input rules (a fence,
+  `- `, `1. `) still make those blocks; this keeps a second line in them from being a send.
+- **An edit keeps the draft.** An edit that starts fills the box and keeps what was written; when
+  `editing` goes back to `null` without a save, the composer gives that draft back. The edit bar
+  names the key that saves: "Enter to save", or "Ctrl+Enter or Cmd+Enter to save" with
+  `enterSends` false (`chatEditingHintModEnter`).
+- **The first message of an empty conversation** is announced and counted as an arrival when the
+  empty list was drawn as a conversation (not `loading`, no `error`); a first page that follows
+  `loading` opens the conversation as before (core's `chatListChange`, `emptyShown`). A list that
+  is replaced (another conversation) drops the seen wait and the announcer's waiting burst.
 
 **What the shipped parts do differently from the page** (both packages unless named):
 
 - **The toolbar is hidden by a class, not left out.** A message's toolbar is always in the markup
   and is `invisible` until the message is hovered or holds the focus, so roving focus can reach its
-  buttons without a re-render. Only the focused message's buttons are tab stops.
+  buttons without a re-render. Only the focused message's buttons are tab stops. It is also drawn
+  while a trigger in it is open (`has-[[aria-expanded=true]]:visible`) and while its panel hands
+  the focus back (`data-held`, let go at the next focus anywhere or after a second), because a
+  hidden trigger cannot take the focus back and the pointer leaves the message for the panel.
+- **Focus after a cancelled reply or edit is the caller's.** The approved page
+  (`stage-13-chat.html`, its focus list) returns it to the message the reply or edit came from; the
+  composer does not know that message, so it leaves the focus where it is and its docblock says the
+  caller moves it.
 - **Shift+F10 and the ContextMenu key on a message open its More menu** from the message itself, not
   only from the toolbar's button, which has to be visible first.
 - **The reaction chips stay 36px at the touch size**, under the toggle chip's 48px, as the page
