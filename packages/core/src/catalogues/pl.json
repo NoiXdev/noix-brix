@@ -804,6 +804,8 @@
   "dropAreaFolder": "Folderów nie można tu przesłać.",
   "dropAreaTooMany": "Plik „{name}” przekracza limit plików na jedno upuszczenie ({max}).",
   "dropAreaUnreadable": "Nie udało się odczytać pliku „{name}”.",
+  "dropAreaUnreadableItem": "Nie udało się odczytać upuszczonego elementu.",
+  "dropAreaMoreRefused": "I jeszcze {count}",
   "numericKeypadGroup": "Klawiatura numeryczna",
   "numericKeypadBackspace": "Usuń ostatnią cyfrę",
   "numericKeypadSubmit": "OK",

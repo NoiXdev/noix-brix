@@ -1,4 +1,5 @@
 import {
+    claimDrop,
     claimedDrop,
     DROP_AREA_LABELS,
     dragHasFiles,
@@ -43,6 +44,16 @@ import type { DropAreaRefusal, DropAreaState } from './types';
 
 /** How often the panel's count of files read is written while a drop is read. */
 const READ_COUNT_MS = 200;
+
+/** How many per-file lines the refusal region lists before it counts the rest. */
+const REFUSAL_LINES = 5;
+
+/** The refusals said under the area: the summary, the lines it lists, and the rest's count. */
+interface Refusals {
+    summary: string;
+    lines: string[];
+    more: string | null;
+}
 
 /** The edge drawn for a state: dashed `--primary` while files are over, muted when refused. */
 function edgeFor(state: DropAreaState | null): string | null {
@@ -108,7 +119,10 @@ const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1) |
  * says yes) claims it with core's `claimDrop`, from a React handler or a native listener alike.
  * The area reads the claim after every inner target has run, in a listener on the document, and
  * stands back: no edge, and the panel says "Drop to upload into “{name}”". A claimed drop is the
- * inner target's; the area calls nothing for it.
+ * inner target's; the area calls nothing for it. An area claims every drag of files over it for
+ * itself, named by its `target` (else its `label`), unless a target inside it claimed the drag
+ * first, so an area round it stands back; an outer area that reads an unnamed area's claim draws
+ * nothing at all.
  *
  * REFUSING. While hovering only the files' types are known, so with an `accept` of type tokens
  * only (no `.ext`) a drag whose every item is a typed file `accept` does not name is refused at
@@ -117,13 +131,17 @@ const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1) |
  * while hovering. After a drop every file is sorted: of a type `accept` does not name, over
  * `maxBytes`, past `maxFiles`, a folder with `folders: false`, or one that could not be read. What
  * was taken is handed on once through `onFiles`, and what was refused once through `onReject`,
- * and the refusals are said under the area, a summary first, each line `role="alert"`, until the
- * next drop or `clearRefusals()` on the `ref`.
+ * and the refusals are said under the area in one `role="alert"` region, a summary first and
+ * then one line each for the first five, with "And {count} more" for the rest, until the next drop
+ * or `clearRefusals()` on the `ref`. An item the engine gave neither a path nor a file for is said
+ * as "A dropped item could not be read."
  *
  * READING. A dropped folder is walked before anything is handed on. Meanwhile the panel shows the
  * spinner, "Reading folders…" and the running count of files read (written at most every 200 ms),
  * and a visually hidden `role="status"` line, always rendered and empty at rest, says "Reading
- * folders…" once.
+ * folders…" once. A drag of files over the area while it reads keeps that panel and its drop
+ * effect is `none`, and a second drop then is prevented and taken by nobody: the panel's
+ * "Reading folders…" is the reason, and nothing is handed on or refused for it.
  *
  * DISABLED. `disabled` takes nothing and draws nothing: a drop is prevented, so the engine does
  * not open the file in the tab, and the drop effect is `none`. With `disabledReason` (which wins
@@ -169,7 +187,7 @@ export function DropArea({
     const [claimName, setClaimName] = useState<string | undefined>(undefined);
     const [readCount, setReadCount] = useState(0);
     const [status, setStatus] = useState('');
-    const [refusals, setRefusals] = useState<string[]>([]);
+    const [refusals, setRefusals] = useState<Refusals | null>(null);
 
     // What the document listeners read: the latest props and state, and the drag's bookkeeping.
     const latest = useRef({
@@ -182,11 +200,14 @@ export function DropArea({
         onFiles,
         onReject,
         labels,
-        state,
     });
 
     const drag = useRef<{
         seen: WeakSet<Event>;
+        /** The events this area claimed for itself, never read as an inner target's claim. */
+        ownClaims: WeakSet<Event>;
+        /** Whether a drop is being read, apart from what a later drag over the area shows. */
+        reading: boolean;
         listening: boolean;
         presence: DragPresence | null;
         readTimer: ReturnType<typeof setTimeout> | undefined;
@@ -194,6 +215,8 @@ export function DropArea({
         stop: () => void;
     }>({
         seen: new WeakSet(),
+        ownClaims: new WeakSet(),
+        reading: false,
         listening: false,
         presence: null,
         readTimer: undefined,
@@ -203,7 +226,7 @@ export function DropArea({
 
     function reset(): void {
         presenceOf().reset();
-        setState(null);
+        setState(drag.current.reading ? 'reading' : null);
         setClaimName(undefined);
         drag.current.stop();
     }
@@ -219,7 +242,6 @@ export function DropArea({
             onFiles,
             onReject,
             labels,
-            state,
         };
         resetRef.current = reset;
     });
@@ -251,12 +273,25 @@ export function DropArea({
             own.listening = false;
             own.stop = () => undefined;
             own.seen = new WeakSet();
+            own.ownClaims = new WeakSet();
             document.removeEventListener('dragenter', onDocumentDrag);
             document.removeEventListener('dragover', onDocumentDrag);
             document.removeEventListener('drop', onDocumentDrop);
             document.removeEventListener('dragend', onDocumentEnd, true);
             document.removeEventListener('drop', onDocumentDropCapture, true);
         };
+    }
+
+    /** The claim a target inside the area made on `event`, never the area's own. */
+    function innerClaim(event: DragEvent): { name: string } | null {
+        return drag.current.ownClaims.has(event) ? null : claimedDrop(event);
+    }
+
+    /** Claims `event` for this area unless a target inside it already did. */
+    function claimOwn(event: DragEvent): void {
+        if (claimedDrop(event) !== null) return;
+        claimDrop(event, target ?? label ?? '');
+        drag.current.ownClaims.add(event);
     }
 
     // ---- The document's, after every inner target ----------------------------------------------
@@ -266,6 +301,11 @@ export function DropArea({
         const now = latest.current;
         const transfer = event.dataTransfer;
         const withReason = now.disabledReason !== undefined;
+        if (drag.current.reading) {
+            setState('reading');
+            if (transfer) transfer.dropEffect = 'none';
+            return;
+        }
         if (now.disabled && !withReason) {
             setState(null);
             if (transfer) transfer.dropEffect = 'none';
@@ -277,9 +317,10 @@ export function DropArea({
             if (transfer) transfer.dropEffect = 'none';
             return;
         }
-        const claim = claimedDrop(event);
+        const claim = innerClaim(event);
         if (claim) {
-            setState('into');
+            // An unnamed claim is another area's: this one draws nothing over it.
+            setState(claim.name === '' ? null : 'into');
             setClaimName(claim.name);
             return;
         }
@@ -295,19 +336,21 @@ export function DropArea({
 
     function documentDrop(event: DragEvent): void {
         if (!drag.current.seen.has(event)) return;
-        const claimed = claimedDrop(event) !== null;
+        const claimed = innerClaim(event) !== null;
         resetRef.current();
         if (claimed) return;
         event.preventDefault();
         const now = latest.current;
-        if (now.disabled || now.disabledReason !== undefined) return;
+        // A drop while one is still read is refused: the reading panel stays, and says why.
+        if (now.disabled || now.disabledReason !== undefined || drag.current.reading) return;
         // Taken synchronously, inside the drop: the engine empties the transfer once it returns.
-        const reading = readDroppedFiles(event, { folders: now.folders, onProgress });
+        const walk = readDroppedFiles(event, { folders: now.folders, onProgress });
+        drag.current.reading = true;
         setState('reading');
         setStatus(now.labels.dropAreaReading);
         setReadCount(0);
         drag.current.latestCount = 0;
-        void reading.then(sort);
+        void walk.then(sort);
     }
 
     // ---- Reading and sorting a drop ------------------------------------------------------------
@@ -318,7 +361,7 @@ export function DropArea({
         if (own.readTimer !== undefined) return;
         own.readTimer = setTimeout(() => {
             own.readTimer = undefined;
-            if (latest.current.state === 'reading') setReadCount(own.latestCount);
+            if (own.reading) setReadCount(own.latestCount);
         }, READ_COUNT_MS);
     }
 
@@ -336,7 +379,11 @@ export function DropArea({
         }
         for (const path of dropped.unreadable) {
             refused.push({ name: nameOf(path), path, reason: 'unreadable' });
-            lines.push(formatLabel(words.dropAreaUnreadable, { name: path }));
+            lines.push(
+                path === ''
+                    ? words.dropAreaUnreadableItem
+                    : formatLabel(words.dropAreaUnreadable, { name: path }),
+            );
         }
         const taken: DroppedFile[] = [];
         for (const entry of dropped.files) {
@@ -368,14 +415,24 @@ export function DropArea({
         if (refused.length > 0) now.onReject?.(refused);
         setRefusals(
             refused.length > 0
-                ? [formatLabel(words.dropAreaNotUploaded, { count: refused.length }), ...lines]
-                : [],
+                ? {
+                      summary: formatLabel(words.dropAreaNotUploaded, { count: refused.length }),
+                      lines: lines.slice(0, REFUSAL_LINES),
+                      more:
+                          lines.length > REFUSAL_LINES
+                              ? formatLabel(words.dropAreaMoreRefused, {
+                                    count: lines.length - REFUSAL_LINES,
+                                })
+                              : null,
+                  }
+                : null,
         );
+        own.reading = false;
         setState(null);
         setStatus('');
     }
 
-    useImperativeHandle(ref, () => ({ clearRefusals: () => setRefusals([]) }), []);
+    useImperativeHandle(ref, () => ({ clearRefusals: () => setRefusals(null) }), []);
 
     useEffect(
         () => () => {
@@ -396,6 +453,7 @@ export function DropArea({
         event.preventDefault();
         drag.current.seen.add(native);
         startListening();
+        claimOwn(native);
     }
     function handleDragOver(event: ReactDragEvent<HTMLDivElement>) {
         onDragOver?.(event);
@@ -405,6 +463,7 @@ export function DropArea({
         event.preventDefault();
         drag.current.seen.add(native);
         startListening();
+        claimOwn(native);
     }
     function handleDragLeave(event: ReactDragEvent<HTMLDivElement>) {
         onDragLeave?.(event);
@@ -415,6 +474,7 @@ export function DropArea({
         onDrop?.(event);
         if (!dragHasFiles(event.nativeEvent)) return;
         drag.current.seen.add(event.nativeEvent);
+        claimOwn(event.nativeEvent);
     }
 
     // ---- What is drawn -------------------------------------------------------------------------
@@ -510,17 +570,28 @@ export function DropArea({
             <p data-slot="drop-area-status" role="status" className="sr-only">
                 {status}
             </p>
-            {refusals.map((line, index) => (
-                <p
-                    key={`${index}:${line}`}
-                    data-slot="drop-area-refused"
-                    role="alert"
-                    className={DROP_AREA_REFUSAL}
-                >
-                    {index > 0 ? <TriangleAlertIcon className="size-3.5 shrink-0" /> : null}
-                    {line}
-                </p>
-            ))}
+            {refusals ? (
+                <div data-slot="drop-area-refusals" role="alert">
+                    <p data-slot="drop-area-refused" className={DROP_AREA_REFUSAL}>
+                        {refusals.summary}
+                    </p>
+                    {refusals.lines.map((line, index) => (
+                        <p
+                            key={`${index}:${line}`}
+                            data-slot="drop-area-refused"
+                            className={DROP_AREA_REFUSAL}
+                        >
+                            <TriangleAlertIcon className="size-3.5 shrink-0" />
+                            {line}
+                        </p>
+                    ))}
+                    {refusals.more ? (
+                        <p data-slot="drop-area-refused" className={DROP_AREA_REFUSAL}>
+                            {refusals.more}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
         </div>
     );
 }

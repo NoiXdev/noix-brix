@@ -399,19 +399,56 @@ describe('DropArea', () => {
             expect(refused[0]!.file).toBeUndefined();
         });
 
-        it('says the refusals in order, the summary first, each an alert', async () => {
+        it('says the refusals in order in one alert, the summary first', async () => {
             draw({ accept: 'application/pdf' });
             const movie = fileOf('test-ride.mov', 'video/quicktime');
             await dropOn(root(), { items: [itemOf(fileEntry(movie, '/test-ride.mov'))] });
+            const alerts = document.querySelectorAll('[role="alert"]');
+            expect(alerts).toHaveLength(1);
+            expect(alerts[0]!.getAttribute('data-slot')).toBe('drop-area-refusals');
             const lines = refusedLines();
             expect(lines.map((line) => line.textContent!.trim())).toEqual([
                 'Files not uploaded: 1',
                 '“test-ride.mov” is not a file type that can be uploaded here.',
             ]);
             for (const line of lines) {
-                expect(line.getAttribute('role')).toBe('alert');
+                expect(line.parentElement).toBe(alerts[0]);
+                expect(line.hasAttribute('role')).toBe(false);
                 expect(line.className).toBe(DROP_AREA_REFUSAL);
             }
+        });
+
+        it('lists five of thirty refusals and counts the rest, in one alert', async () => {
+            const wrapper = draw({ accept: 'application/pdf' });
+            const movies = Array.from({ length: 30 }, (_, n) =>
+                fileOf(`test-ride-${n + 1}.mov`, 'video/quicktime'),
+            );
+            await dropOn(root(), {
+                items: movies.map((movie) => itemOf(fileEntry(movie, `/${movie.name}`))),
+            });
+            expect((wrapper.emitted('reject')![0]![0] as DropAreaRefusal[]).length).toBe(30);
+            expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
+            const lines = refusedLines().map((line) => line.textContent!.trim());
+            expect(lines).toHaveLength(7);
+            expect(lines[0]).toBe('Files not uploaded: 30');
+            expect(lines[5]).toContain('test-ride-5.mov');
+            expect(lines[6]).toBe('And 25 more');
+        });
+
+        it('says an item the engine gave no entry and no file as a dropped item', async () => {
+            const wrapper = draw();
+            const sheet = fileOf('parts.pdf', 'application/pdf');
+            await dropOn(root(), {
+                items: [
+                    itemOf(fileEntry(sheet, '/parts.pdf')),
+                    { kind: 'file', type: '', webkitGetAsEntry: () => null },
+                ],
+            });
+            expect(wrapper.emitted('files')).toHaveLength(1);
+            expect(refusedLines().map((line) => line.textContent!.trim())).toEqual([
+                'Files not uploaded: 1',
+                'A dropped item could not be read.',
+            ]);
         });
 
         it('replaces the lines on a later drop, and clearRefusals clears them', async () => {
@@ -425,6 +462,131 @@ describe('DropArea', () => {
             (wrapper.vm as unknown as { clearRefusals(): void }).clearRefusals();
             await flushPromises();
             expect(refusedLines()).toHaveLength(0);
+        });
+    });
+
+    describe('while reading', () => {
+        function slowTree(): { tree: FakeEntry; waiting: (() => void)[] } {
+            const waiting: (() => void)[] = [];
+            const files = [1, 2, 3].map((n) => fileOf(`photo-${n}.jpg`, 'image/jpeg'));
+            const tree = folderEntry(
+                'photos',
+                '/photos',
+                files.map((file) => ({
+                    ...fileEntry(file, `/photos/${file.name}`),
+                    file: (ok: (file: File) => void) => waiting.push(() => ok(file)),
+                })),
+            );
+            return { tree, waiting };
+        }
+
+        it('keeps the reading panel through a drag, and refuses a second drop', async () => {
+            const wrapper = draw();
+            const { tree, waiting } = slowTree();
+            await enter(root(), { items: [itemOf(tree)] });
+            fire(root(), 'drop', { items: [itemOf(tree)] });
+            await flushPromises();
+            const second = fileOf('invoice-114.pdf', 'application/pdf');
+            const init = { items: [itemOf(fileEntry(second, '/invoice-114.pdf'))] };
+            await enter(child(), init);
+            const over = fire(child(), 'dragover', init);
+            await flushPromises();
+            expect(over.dataTransfer!.dropEffect).toBe('none');
+            expect(layer()).toBeNull();
+            expect(message()!.textContent).toContain('Reading folders…');
+            const drop = fire(child(), 'drop', init);
+            await flushPromises();
+            expect(drop.defaultPrevented).toBe(true);
+            expect(message()!.textContent).toContain('Reading folders…');
+            while (waiting.length > 0) {
+                waiting.shift()!();
+                await flushPromises();
+            }
+            await flushPromises();
+            expect(wrapper.emitted('files')).toHaveLength(1);
+            const taken = wrapper.emitted('files')![0]![0] as DroppedFiles;
+            expect(taken.files.map((entry) => entry.file.name)).toEqual([
+                'photo-1.jpg',
+                'photo-2.jpg',
+                'photo-3.jpg',
+            ]);
+            expect(wrapper.emitted('reject')).toBeUndefined();
+            expect(message()).toBeNull();
+        });
+
+        it('holds one count timer for a walk, and none once it is sorted', async () => {
+            vi.useFakeTimers();
+            draw();
+            const { tree, waiting } = slowTree();
+            await enter(root(), { items: [itemOf(tree)] });
+            fire(root(), 'drop', { items: [itemOf(tree)] });
+            await flushPromises();
+            waiting.shift()!();
+            await flushPromises();
+            waiting.shift()!();
+            await flushPromises();
+            expect(vi.getTimerCount()).toBe(1);
+            waiting.shift()!();
+            await flushPromises();
+            await flushPromises();
+            expect(vi.getTimerCount()).toBe(0);
+        });
+    });
+
+    describe('nested', () => {
+        function nest(inner: Record<string, unknown>) {
+            const taken = { outer: 0, inner: 0 };
+            const wrapper = mount(
+                {
+                    render: () =>
+                        h(
+                            DropArea,
+                            { 'data-testid': 'outer', onFiles: () => (taken.outer += 1) },
+                            () =>
+                                h(DropArea, { ...inner, onFiles: () => (taken.inner += 1) }, () =>
+                                    h('span', { 'data-testid': 'child' }, 'Invoice 114.pdf'),
+                                ),
+                        ),
+                },
+                { attachTo: document.body },
+            );
+            return { wrapper, taken };
+        }
+
+        it('lets the inner area take the drop, and the outer one names it and stands back', async () => {
+            const { taken } = nest({ target: 'Invoices' });
+            // Vue skips a listener attached in the same millisecond as the event's first one ran,
+            // so the outer area's listeners need a real tick before the first synthetic drag.
+            await new Promise((resolve) => setTimeout(resolve, 2));
+            const sheet = fileOf('invoice-114.pdf', 'application/pdf');
+            const init = { items: [itemOf(fileEntry(sheet, '/invoice-114.pdf'))] };
+            await enter(child(), init);
+            fire(child(), 'dragover', init);
+            await flushPromises();
+            const messages = document.querySelectorAll('[data-slot="drop-area-message"]');
+            expect(messages).toHaveLength(2);
+            expect(messages[0]!.textContent).toContain('Drop files to upload them to Invoices');
+            expect(messages[1]!.textContent).toContain('Drop to upload into “Invoices”');
+            expect(document.querySelectorAll('[data-slot="drop-area-layer"]')).toHaveLength(1);
+            fire(child(), 'drop', init);
+            await flushPromises();
+            await flushPromises();
+            expect(taken).toEqual({ outer: 0, inner: 1 });
+        });
+
+        it('draws nothing in the outer area over an unnamed inner one', async () => {
+            const { taken } = nest({});
+            await new Promise((resolve) => setTimeout(resolve, 2));
+            const sheet = fileOf('invoice-114.pdf', 'application/pdf');
+            const init = { items: [itemOf(fileEntry(sheet, '/invoice-114.pdf'))] };
+            await enter(child(), init);
+            fire(child(), 'dragover', init);
+            await flushPromises();
+            expect(document.querySelectorAll('[data-slot="drop-area-message"]')).toHaveLength(1);
+            fire(child(), 'drop', init);
+            await flushPromises();
+            await flushPromises();
+            expect(taken).toEqual({ outer: 0, inner: 1 });
         });
     });
 
@@ -515,15 +677,33 @@ describe('DropArea', () => {
             expect(event.defaultPrevented).toBe(true);
         });
 
-        it('removes its document listeners when it unmounts mid-drag', async () => {
+        it('removes the very listeners it added when it unmounts mid-drag', async () => {
             const wrapper = draw();
-            const spy = vi.spyOn(document, 'removeEventListener');
+            const added = vi.spyOn(document, 'addEventListener');
+            const removed = vi.spyOn(document, 'removeEventListener');
             await enter();
-            wrapper.unmount();
-            const removed = spy.mock.calls.map((call) => call[0]);
-            expect(removed).toEqual(
-                expect.arrayContaining(['dragenter', 'dragover', 'drop', 'dragend']),
+            const ours = added.mock.calls.filter((call) =>
+                ['dragenter', 'dragover', 'drop', 'dragend'].includes(call[0]),
             );
+            expect(ours.map((call) => call[0]).sort()).toEqual([
+                'dragend',
+                'dragenter',
+                'dragover',
+                'drop',
+                'drop',
+            ]);
+            wrapper.unmount();
+            for (const [type, listener, options] of ours) {
+                expect(
+                    removed.mock.calls.some(
+                        (call) =>
+                            call[0] === type &&
+                            call[1] === listener &&
+                            Boolean(call[2]) === Boolean(options),
+                    ),
+                    `${type} removed`,
+                ).toBe(true);
+            }
         });
     });
 });

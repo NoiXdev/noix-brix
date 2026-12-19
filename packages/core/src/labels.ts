@@ -1715,6 +1715,10 @@ export interface UiLabels {
     dropAreaTooMany: string;
     /** A dropped file or folder that could not be read; takes `{name}`. */
     dropAreaUnreadable: string;
+    /** A dropped item the engine gave neither a path nor a file for, so it has no name. */
+    dropAreaUnreadableItem: string;
+    /** The last refusal line under a `DropArea` when more were refused than it lists; takes `{count}`. */
+    dropAreaMoreRefused: string;
     /** A `NumericKeypad`'s accessible name, when the caller gives it none. */
     numericKeypadGroup: string;
     /** A `NumericKeypad`'s backspace key, which takes the last digit; its accessible name. */

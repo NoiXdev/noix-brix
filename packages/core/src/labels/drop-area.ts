@@ -23,6 +23,8 @@ const dropArea = {
     dropAreaFolder: "Folders can't be uploaded here.",
     dropAreaTooMany: '“{name}” is over the limit of files per drop ({max}).',
     dropAreaUnreadable: '“{name}” could not be read.',
+    dropAreaUnreadableItem: 'A dropped item could not be read.',
+    dropAreaMoreRefused: 'And {count} more',
 } satisfies Partial<UiLabels>;
 
 /** The labels the drop area family reads, with their English defaults. */

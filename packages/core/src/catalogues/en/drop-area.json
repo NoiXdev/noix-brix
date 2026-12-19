@@ -14,5 +14,7 @@
   "dropAreaWrongType": "“{name}” is not a file type that can be uploaded here.",
   "dropAreaFolder": "Folders can't be uploaded here.",
   "dropAreaTooMany": "“{name}” is over the limit of files per drop ({max}).",
-  "dropAreaUnreadable": "“{name}” could not be read."
+  "dropAreaUnreadable": "“{name}” could not be read.",
+  "dropAreaUnreadableItem": "A dropped item could not be read.",
+  "dropAreaMoreRefused": "And {count} more"
 }

@@ -804,6 +804,8 @@
   "dropAreaFolder": "Ordner können hier nicht hochgeladen werden.",
   "dropAreaTooMany": "„{name}“ liegt über der Höchstzahl an Dateien pro Ablage ({max}).",
   "dropAreaUnreadable": "„{name}“ konnte nicht gelesen werden.",
+  "dropAreaUnreadableItem": "Ein abgelegtes Element konnte nicht gelesen werden.",
+  "dropAreaMoreRefused": "Und {count} weitere",
   "numericKeypadGroup": "Ziffernblock",
   "numericKeypadBackspace": "Letzte Ziffer löschen",
   "numericKeypadSubmit": "OK",
