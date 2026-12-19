@@ -581,6 +581,7 @@ const NOT_A_TARGET = new Set([
     // The availability grid sets its handles' size and its head row's height for its parts; the
     // handles are the slider's thumbs, and the head band beside them takes the same press.
     "[data-slot='availability-grid']",
+    "[data-slot='availability-grid'][data-days='several']",
     // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
     // is pressed on its own.
     "[data-slot='numeric-keypad']",

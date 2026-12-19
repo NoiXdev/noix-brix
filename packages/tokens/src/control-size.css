@@ -1382,12 +1382,19 @@
     > [data-slot='search-select-clear'] {
     height: auto;
 }
-/* The availability grid's handles are the slider's thumbs, 28px, and its head row grows to 52px so
-   that the larger thumbs clear the hour labels above the band. Its toolbar's and a phone's
-   buttons are buttons, already 48px here. */
+/* The availability grid's handles are the slider's thumbs, 28px, and the head grows so that they,
+   and the focus ring round them, clear the labels: the band stands 8px off the foot (the approved
+   page's touch figure), and the head is 56px, which puts a handle at 24 to 52px from the top and
+   its ring at 20 to 56px, under hour labels that end at 20px. With several days the hours stand
+   under the days' names and end at 30px, so the head is 68px and the ring starts at 32px. Its
+   toolbar's and a phone's buttons are buttons, already 48px here. */
 [data-brix-control-size='touch'] [data-slot='availability-grid'] {
     --brix-slider-thumb: 1.75rem;
-    --brix-availability-head: 3.25rem;
+    --brix-availability-head: 3.5rem;
+    --brix-availability-band-bottom: 8px;
+}
+[data-brix-control-size='touch'] [data-slot='availability-grid'][data-days='several'] {
+    --brix-availability-head: 4.25rem;
 }
 /* A phone's bar is 28px, the approved page's figure. */
 [data-brix-control-size='touch'] [data-slot='availability-grid-bar'] {
