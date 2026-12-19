@@ -337,6 +337,31 @@ describe('DropArea', () => {
             elsewhere.remove();
         });
 
+        it('takes the next drop after a callback that threw', async () => {
+            const thrown: unknown[] = [];
+            const onUnhandled = (reason: unknown) => thrown.push(reason);
+            process.on('unhandledRejection', onUnhandled);
+            try {
+                const onFiles = vi.fn<(dropped: DroppedFiles) => void>(() => {
+                    throw new Error('the bench is full');
+                });
+                draw({ onFiles });
+                const pdf = fileOf('invoice-114.pdf', 'application/pdf');
+                const init = { items: [itemOf(fileEntry(pdf, '/invoice-114.pdf'))] };
+                await dropOn(child(), init);
+                expect(onFiles).toHaveBeenCalledTimes(1);
+                expect(message()).toBeNull();
+                onFiles.mockImplementation(() => {});
+                const again = await dropOn(child(), init);
+                expect(again.defaultPrevented).toBe(true);
+                expect(onFiles).toHaveBeenCalledTimes(2);
+                expect(message()).toBeNull();
+            } finally {
+                process.off('unhandledRejection', onUnhandled);
+            }
+            expect(thrown).toHaveLength(1);
+        });
+
         it('hands on flat files once, with their paths', async () => {
             const view = draw();
             const a = fileOf('front-wheel.jpg', 'image/jpeg');

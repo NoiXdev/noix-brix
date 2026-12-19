@@ -411,8 +411,9 @@ export function DropArea({
             }
             taken.push(entry);
         }
-        if (taken.length > 0) now.onFiles?.({ ...dropped, files: taken });
-        if (refused.length > 0) now.onReject?.(refused);
+        // The area is done with this drop before the caller hears of it, so a callback that throws
+        // cannot leave it reading and refusing every later drop.
+        own.reading = false;
         setRefusals(
             refused.length > 0
                 ? {
@@ -427,9 +428,10 @@ export function DropArea({
                   }
                 : null,
         );
-        own.reading = false;
         setState(null);
         setStatus('');
+        if (taken.length > 0) now.onFiles?.({ ...dropped, files: taken });
+        if (refused.length > 0) now.onReject?.(refused);
     }
 
     useImperativeHandle(ref, () => ({ clearRefusals: () => setRefusals(null) }), []);

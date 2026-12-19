@@ -331,7 +331,7 @@ function onProgress(filesRead: number): void {
     if (readTimer !== undefined) return;
     readTimer = setTimeout(() => {
         readTimer = undefined;
-        if (state.value === 'reading') readCount.value = latestCount;
+        if (reading) readCount.value = latestCount;
     }, READ_COUNT_MS);
 }
 
@@ -380,8 +380,9 @@ function sort(dropped: DroppedFiles): void {
         }
         taken.push(entry);
     }
-    if (taken.length > 0) emit('files', { ...dropped, files: taken });
-    if (refused.length > 0) emit('reject', refused);
+    // The area is done with this drop before the caller hears of it, so a listener that throws
+    // cannot leave it reading and refusing every later drop.
+    reading = false;
     refusals.value =
         refused.length > 0
             ? {
@@ -395,9 +396,10 @@ function sort(dropped: DroppedFiles): void {
                           : null,
               }
             : null;
-    reading = false;
     state.value = null;
     status.value = '';
+    if (taken.length > 0) emit('files', { ...dropped, files: taken });
+    if (refused.length > 0) emit('reject', refused);
 }
 
 /** Takes the refusal lines away; the next drop does the same. */
