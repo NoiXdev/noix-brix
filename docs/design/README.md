@@ -7463,8 +7463,8 @@ lands.
 
 ## Stage 13: recurrence field (`stage-13-recurrence-field.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+in both packages on 2026-12-19**: a new family, `RecurrenceField`, in the date-and-time group of both packages, behind
 its own door because its last date is a `DatePicker`, editing a subset of the RFC 5545 repeat rule.
 A select of presets that follow from the start, composed from the select's parts, with "Custom…"
 opening the builder in a dialog, a sheet below `md` (1A); the rule read, written and described in
@@ -7476,8 +7476,10 @@ following it, the field writing the rewritten rule, never on the first render or
 the same tick (7A); count keys that read right for every number, as ADR 0035 allows (8A). The page's
 banner, its section tags and its decisions now say so.
 
-**The contract entries the family will add**: two pairs, `--foreground` and `--muted-foreground` on
-the field ground over `--popover`, which the cron builder's fields already draw unmeasured. **Under
+**The contract entries the family added**: two pairs, `--foreground` and `--muted-foreground` on
+the field ground over `--popover`, the hundred-and-eighth and hundred-and-ninth of `pairs`, whose
+sites name the cron builder's fields too (19.79 15.24 17.80 12.67 17.39 12.75 and 4.73 6.14 5.60
+6.46 5.54 6.65 in house order, the gate's own pair path). **Under
 the floor, and existing**: the highlighted list row's inset ring in noix light (2.90, recorded); a
 resting chip's `--border` edge and the sheet's handle (1.26 to 1.43, recorded, decoration). **Not
 measurable**: the chosen segment in kingfisher dark, as at every `SegmentedChoice`. **Not
@@ -7485,8 +7487,22 @@ verified**: that a repeat-rule library builds its sentence in English word order
 **Open**: an occurrence preview is not part of this; if it is asked for, core grows an occurrence
 search as `cron.ts` did, and decision 2 returns.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family
-lands.
+**What the shipped parts do differently from the page** (both packages):
+
+- **An empty last date refuses Apply without an error line.** The page names the error for a last
+  date before the start, which the builder draws; a last date not yet chosen only disables Apply.
+- **A monthly rule is editable only when its day part is one of the start's choices.** A rule on
+  the fourth Monday whose start is a Monday in the last week of its month is kept, as a rule the
+  field cannot edit, rather than offered under a choice the start does not give.
+- **The week starts on Monday unless `weekStart` says otherwise.** The field does not read the date
+  defaults provider; the last date's `DatePicker` inside the builder still does.
+- **The trigger takes a button's attributes**, not a text field's: it is the select's trigger, so
+  `type` and the button's keys reach it, and `disabled` is the field's own prop.
+- **The sentence names its ground.** The builder's sentence is `RECURRENCE_SUMMARY`, the page's
+  `bg-muted/40` box with `text-popover-foreground`, so its ink is the panel's on the dialog; a row's
+  first word is `RECURRENCE_ROW_WORD`, `min-w-[3.2em] font-medium`, which the page drew inline.
+- **The playground opens the builder by pointer** (a press on the trigger, a release on the last
+  row), for the reason the select's pages do; that driver has not been run in a browser.
 
 ## Stage 13: repeatable rows move buttons (`stage-13-repeatable-rows-move.html`, 2026-12-18)
 

@@ -1641,7 +1641,7 @@ an accent set all change the same utility at runtime.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-twelve — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+thirteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1652,7 +1652,9 @@ imports the crop dialog, which is why it is behind a door (the ADR's amendment o
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
 `MonthNavigator` ships as `@noix-dev/brix-vue/month-navigator` for the calendar view's reason: it
 takes the week-start rule from `date-picker/CalendarPanel.vue` and declares no peer of its own
-(the ADR's amendment of 2026-12-17).
+(the ADR's amendment of 2026-12-17). `RecurrenceField` ships as
+`@noix-dev/brix-vue/recurrence-field` for the same reason: its builder's last date is a
+`DatePicker`, and it declares no peer of its own either (the ADR's amendment of 2026-12-19).
 `RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
 `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
@@ -1709,8 +1711,8 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `calendar-view` and `month-navigator` (doors for the date libraries they reach through
-`../date-picker`),
+names `calendar-view`, `month-navigator` and `recurrence-field` (doors for the date libraries
+they reach through `../date-picker`),
 `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
@@ -1725,7 +1727,7 @@ them carry no library of their own and are doors for what they import: `ImageUpl
 crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
 reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
 `month-navigator`, which take only the calendar's week-start rule and the private date defaults
-from there. The React families drive their
+from there, and `recurrence-field`, which takes the week-start rule and draws a `DatePicker`. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where

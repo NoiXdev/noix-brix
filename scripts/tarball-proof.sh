@@ -17,6 +17,8 @@
 #   @noix-dev/brix-vue/calendar-view            the calendar view: a door because it IMPORTS the date
 #                                        picker's calendar, as the range picker does
 #   @noix-dev/brix-vue/month-navigator          the month navigator: a door for the calendar view's reason
+#   @noix-dev/brix-vue/recurrence-field         the recurrence field: a door because its last date is a
+#                                        DatePicker, which carries the date library
 #   @noix-dev/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
 #   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
@@ -75,6 +77,7 @@
 #                                        are doors for the date library alone
 #   @noix-dev/brix-react/calendar-view       the calendar view, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/month-navigator     the month navigator, a door for the same reason
+#   @noix-dev/brix-react/recurrence-field    the recurrence field, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -637,6 +640,8 @@ import { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
 // The month navigator, a door for the same reason as the calendar view.
 import { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';
+// The recurrence field, a door because its last date is the date picker.
+import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
 // The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
 // is installed in this application (a declared dependency above); the scenario at the end does not
 // declare it.
@@ -702,6 +707,7 @@ createApp({
             h(DateTimePicker, { modelValue: '2026-11-27T09:30', 'aria-label': 'Appointment' }),
             h(CalendarView, { events: [{ id: 1, title: 'Wheel build', start: '2026-11-27T09:30' }], date: '2026-11-27' }),
             h(MonthNavigator, { date: '2026-11-27', marks: [{ day: '2026-11-27' }], weekNumbers: true }),
+            h(RecurrenceField, { modelValue: 'FREQ=WEEKLY;BYDAY=FR', start: '2026-11-27', 'aria-label': 'Repeats' }),
             // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
             // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
             h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),
@@ -1583,6 +1589,8 @@ import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 // The month navigator, a door for the same reason.
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
+// The recurrence field, a door because its last date is the date picker.
+import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 // The QR code, through its own subpath: the door that carries `uqr`, installed in this application;
 // section 10's application does not declare it. The generator is loaded with `import()`.
 import { QrCode } from '@noix-dev/brix-react/qr-code';
@@ -1706,6 +1714,7 @@ createRoot(document.getElementById('app')).render(
         <DateTimePicker defaultValue="2026-12-10T14:30:00Z" aria-label="Bike pickup date and time" />
         <CalendarView events={[{ id: 1, title: 'Wheel build', start: '2026-12-10T09:30:00Z' }]} defaultDate="2026-12-10" />
         <MonthNavigator defaultDate="2026-12-10" marks={[{ day: '2026-12-10' }]} weekNumbers />
+        <RecurrenceField defaultValue="FREQ=WEEKLY;BYDAY=TH" start="2026-12-10" aria-label="Repeats" />
     </UiLabelsProvider>,
 );
 JS
@@ -1938,7 +1947,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # The calendar view's witness is its agenda day's `data-slot`, `calendar-view-agenda-day`, written
 # in `components/calendar-view/CalendarView.tsx` alone, the month navigator's its week column's
 # `data-slot`, `month-navigator-week-col`, written in `components/month-navigator/MonthNavigator.tsx`
-# alone, and the QR code's its skeleton's
+# alone, the recurrence field's its builder's `data-slot`, `recurrence-field-builder`, written in
+# `components/recurrence-field/RecurrenceField.tsx` alone, and the QR code's its skeleton's
 # `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
@@ -1953,6 +1963,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'date-time-picker-times|date-time-picker-times|DateTimePicker|date-time-picker'
     'calendar-view-agenda-day|calendar-view-agenda-day|CalendarView|calendar-view'
     'month-navigator-week-col|month-navigator-week-col|MonthNavigator|month-navigator'
+    'recurrence-field-builder|recurrence-field-builder|RecurrenceField|recurrence-field'
     'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
@@ -2218,7 +2229,7 @@ const noDoorFamilyFromBarrel = {
         // writes for one of them (the family imports the first two by subpath, so the stand-in's id
         // carries `react-aria/useCalendar` and the like, which the `[\/]` after the name matches).
         const dates = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator|recurrence-field)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
         );
         if (dates.length > 0) {
             throw new Error(

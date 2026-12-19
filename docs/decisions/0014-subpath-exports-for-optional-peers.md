@@ -408,3 +408,26 @@ The module of content rules (`prose/contentRules.ts`) now exports four strings, 
 `RICH_MERGE_FIELD_RULES`. It still imports nothing, and the editor still imports it from the barrel
 family `prose`, as the amendment of 2026-12-10 allows. `Prose` draws a chip with core's
 `createMergeFieldElement`, never with the editor's module.
+
+## Amendment (2026-12-19): the recurrence field door, a door for what it imports
+
+`@noix-dev/brix-vue/recurrence-field` and `@noix-dev/brix-react/recurrence-field` export
+`RecurrenceField`, and neither barrel names it. It is a door for the month navigator's reason: the
+builder's last date is a `DatePicker`, which carries the date library, or the three date libraries
+in React, and the field takes the week-start rule from the date fields' calendar as well. It
+declares no peer of its own and names no library itself, which each package's entry suite holds.
+The rule is read, written and described in core (`recurrence.ts`), with no library.
+
+The Vue door is in `DOORS_COVERED`: its example renders under a server and hydrates without a
+warning (ADR 0034).
+
+The proof opens it the usual ways. Its first Vue application and its React application import it
+from its subpath and render it. The React application asserts a family witness held to the
+one-writer rule, the builder's `data-slot`, `recurrence-field-builder`, written in
+`RecurrenceField.tsx` alone. The bare React application's date check now names the family's
+directory beside the month navigator. The bare Vue application needs no new line, for the month
+navigator's reason: a barrel that reached the family would reach `CalendarPanel.vue`.
+
+**Not measured for this door.** No run exported `RecurrenceField` from either barrel on purpose, so
+the claim that the graph checks catch it rests on the date fields' runs, which reach the libraries
+through the same file.

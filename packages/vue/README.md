@@ -154,7 +154,7 @@ layers; in place, an ancestor with `overflow: hidden` clips them.
 
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
 the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
-`qr-code` and `rich-editor` paths. `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
+`qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
 client-only: render them, and import the last two, on the client only.
 
 Give the language, so the server writes dates, numbers and money in it:
