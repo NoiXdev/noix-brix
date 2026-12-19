@@ -1248,6 +1248,32 @@ describe('RepeatableRows: move buttons', () => {
         expect(document.activeElement).toBe(byName('Move row 3 up: Chain'));
     });
 
+    it('keeps the focus on the moved row when a cancel leaves it where the button pointed', async () => {
+        await make({ moveButtons: true, reorder: true });
+        const handle = byName('Reorder row 1: Brake pads');
+        await focus(handle);
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        const up = byName('Move row 2 up: Brake pads');
+        await focus(up);
+        await click(up);
+        expect(emitted).toHaveLength(0);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(document.activeElement).toBe(byName('Move row 1 down: Brake pads'));
+    });
+
+    it('keeps the focus on the same button of a row whose own node moves', async () => {
+        await make({ moveButtons: true });
+        const up = byName('Move row 3 up: Inner tube');
+        await focus(up);
+        await click(up);
+        expect(names()).toEqual(['Brake pads', 'Inner tube', 'Chain']);
+        expect(document.activeElement).toBe(byName('Move row 2 up: Inner tube'));
+        await click(document.activeElement!);
+        expect(names()).toEqual(['Inner tube', 'Brake pads', 'Chain']);
+        expect(document.activeElement).toBe(byName('Move row 1 down: Inner tube'));
+    });
+
     it('moves with moveButtons and no handle', async () => {
         await make({ moveButtons: true });
         expect(document.querySelector('[data-slot="repeatable-rows-handle"]')).toBeNull();

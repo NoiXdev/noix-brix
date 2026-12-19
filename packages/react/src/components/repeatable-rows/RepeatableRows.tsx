@@ -195,9 +195,9 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * pointer's place is said once it rests there 300 ms, and `disabled` ends any carry, emitting
  * nothing. `moveButtons` draws a move-up and a move-down button before each row's remove button,
  * the sortable list's pair: a press moves the row one place, says its new position and keeps the
- * focus on the same button, or on its twin at an end. With both `parse` and `format`, a switch offers a
- * text view, whose text is kept while it does not parse and locks the rows view; without `label`
- * the switch and the text take the field's `aria-labelledby`.
+ * focus on the same button, or on its twin at an end. With both `parse` and `format`, a switch
+ * offers a text view, whose text is kept while it does not parse and locks the rows view; without
+ * `label` the switch and the text take the field's `aria-labelledby`.
  *
  * `renderDetails` draws a line under a row's cells, as wide as its columns, with `renderRow`'s
  * arguments; `field(key, label)` names a control there that is not a column, and its messages are
@@ -525,11 +525,13 @@ export function RepeatableRows<T>({
     }
 
     /**
-     * A move button's press: a carry ends first, then the row moves one place from where it really
-     * is, found by its key (the index drawn is the preview's during a carry). The focus stays on the
-     * same button of the moved row, or goes to its twin where that one has just become disabled.
+     * A move button's press: a carry ends first, then the row moves one place from where it
+     * really is, found by its key (the index drawn is the preview's during a carry). The focus
+     * stays on the same button of the moved row, or goes to its twin where that one has just
+     * become disabled.
      */
     function moveBy(draft: Draft<T>, which: 'up' | 'down'): void {
+        const carrying = carry !== null;
         if (carry !== null) cancel(carry, false);
         const list = draftsRef.current;
         const index = list.findIndex((entry) => entry.key === draft.key);
@@ -539,7 +541,15 @@ export function RepeatableRows<T>({
             key,
             list.map(() => false),
         );
-        if (index < 0 || target === index) return;
+        if (index < 0) return;
+        if (target === index) {
+            // The cancel put the row back at an end, where the pressed button is now disabled.
+            if (carrying) {
+                focusMove(draft.key, which);
+                rerender((tick) => tick + 1);
+            }
+            return;
+        }
         commit(moveItem(list, index, target));
         say(
             formatLabel(labels.sortableListMoved, {
@@ -547,9 +557,14 @@ export function RepeatableRows<T>({
                 count: list.length,
             }),
         );
+        focusMove(draft.key, which);
+    }
+
+    /** Once the rows have rendered: the pressed move button, or its twin where that is disabled. */
+    function focusMove(key: number, which: 'up' | 'down'): void {
         pendingFocus.current = () => {
             const buttons = [
-                ...(rowElement(draft.key)?.querySelectorAll<HTMLButtonElement>(
+                ...(rowElement(key)?.querySelectorAll<HTMLButtonElement>(
                     '[data-slot="repeatable-rows-move"] button',
                 ) ?? []),
             ];

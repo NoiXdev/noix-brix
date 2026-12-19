@@ -139,7 +139,7 @@ describe('KeyValueRows', () => {
     });
 
     it('passes no move buttons on to the rows, given as attributes', async () => {
-        await make({ moveButtons: true, 'move-buttons': true });
+        await make({ moveButtons: true, 'move-buttons': true, movebuttons: true });
         expect(document.querySelector('[data-slot="repeatable-rows-row"]')).not.toBeNull();
         expect(document.querySelector('[data-slot="repeatable-rows-move"]')).toBeNull();
         expect(document.querySelector('[movebuttons], [move-buttons]')).toBeNull();
