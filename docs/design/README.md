@@ -8841,13 +8841,17 @@ timeline, so it measures every grip against the same 0 to `total` minutes.
   page's 16px at 10.5px, at the axis's foot.
 - **The draft is a model in both packages**: `v-model:draft` in Vue (`defineModel`), `draft`,
   `onDraftChange` and `defaultDraft` in React. A Vue grid given a draft and no `update:draft`
-  listener holds the draft itself and moves it, as React's `defaultDraft` does; a grid with no
-  draft draws none and stays read-only in both.
+  listener holds the draft itself and moves it, as React's `defaultDraft` does, while a React grid
+  given `draft` and no `onDraftChange` does not move it (`docs/residuals.md`); a grid with no draft
+  draws none and stays read-only in both.
 - **A date, hours or a snap the grid cannot read is said once in development** (`console.warn`, the
   calendar view's pattern), and the grid draws today, 07:00 to 19:00 or a 15-minute snap.
 - **On a day the clocks change on, every place counts real minutes**: a position is written back as
   the instant that many real minutes after the day's first shown hour, and an hour's label stands
-  where its wall hour starts (none for the hour the clocks skip). The page drew no such day.
+  where its wall hour starts (none for the hour the clocks skip). A range is placed as the blocks
+  are, each end through its own day, and with several days shown from 0 to 24 the keys, the drag
+  and a press move it in real minutes, so it keeps its real length across the change. The page drew
+  no such day.
 
 **Not built**: a draft off the shown hours draws neither edges nor handles (the summary still
 counts it), so the reader moves it back with the day buttons or "Use this time"; a consumer's

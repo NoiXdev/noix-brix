@@ -7353,6 +7353,17 @@ boxes.
   family, so its "Docs" link answers 404 until it is.
 - **A day the clocks fall back on is cut at its last drawn minute.** The axis keeps every day the
   length of its shown hours, so the 25 real hours of such a day shown from 0 to 24 are drawn as 24:
-  the last real hour (23:00 to midnight by the wall clock) is not drawn, has no label and takes no
-  range, and a block in it is left out of the row's words. A short spring day ends an hour early
-  and is drawn with an empty hour at its end. Neither has been seen in a browser.
+  the last real hour (23:00 to midnight by the wall clock) is not drawn and has no label, and a
+  block in it is left out of the row's words. A short spring day ends an hour early and is drawn
+  with an empty hour at its end. A range is placed as the blocks are, each end through its own
+  day, so the two agree on both days; with several days shown from 0 to 24 a key, a drag or a
+  press works in real minutes, so a range keeps its real length across the change and never lands
+  in the short day's empty hour. A range that would start or end in the long day's undrawn hour
+  steps over it whole, in the direction it moves, and a range a caller gives that starts there is
+  drawn from the next day's first minute and written back from there once it is moved. None of it
+  has been seen in a browser.
+- **A draft given without a change listener behaves differently in the two packages.** Vue's
+  `defineModel` holds it and the grid moves it (`v-model:draft` with no `update:draft` listener),
+  while React's controlled `draft` with no `onDraftChange` stays where it is given, as every
+  controlled React prop does (`defaultDraft` is React's way to let the grid hold it). It is a
+  cross-package difference the docs page notes, beside the other `## Notes` of the family.
