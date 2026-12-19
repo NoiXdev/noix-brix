@@ -71,6 +71,13 @@ describe('parseCoordinatePair', () => {
         expect(parseCoordinatePair(' 50,9375 6,9602 ')).toEqual(['50,9375', '6,9602']);
     });
 
+    it('splits at a comma with a tab or spaces on either side of it', () => {
+        expect(parseCoordinatePair('50.9,\t6.9')).toEqual(['50.9', '6.9']);
+        expect(parseCoordinatePair('50.9 ,6.9')).toEqual(['50.9', '6.9']);
+        expect(parseCoordinatePair('50.9 , 6.9')).toEqual(['50.9', '6.9']);
+        expect(parseCoordinatePair('50.9\t6.9')).toEqual(['50.9', '6.9']);
+    });
+
     it('splits at a single comma between two point decimals', () => {
         expect(parseCoordinatePair('50.937531,6.960279')).toEqual(['50.937531', '6.960279']);
     });
@@ -94,6 +101,28 @@ describe('writing', () => {
         expect(roundCoordinate(51.25, 0)).toBe(51);
     });
 
+    it('rounds an exact typed half away from zero, whatever its binary form', () => {
+        expect(roundCoordinate(32.6573065, 6)).toBe(32.657307);
+        expect(roundCoordinate(-32.6573065, 6)).toBe(-32.657307);
+        expect(roundCoordinate(-16.3381825, 6)).toBe(-16.338183);
+        expect(roundCoordinate(65.0776145, 6)).toBe(65.077615);
+        expect(roundCoordinate(1.005, 2)).toBe(1.01);
+        expect(roundCoordinate(-1.005, 2)).toBe(-1.01);
+        expect(roundCoordinate(2.675, 2)).toBe(2.68);
+        expect(roundCoordinate(0.5, 0)).toBe(1);
+        expect(roundCoordinate(-0.5, 0)).toBe(-1);
+    });
+
+    it('keeps the ends of the ranges and never writes a negative zero', () => {
+        expect(roundCoordinate(89.9999995, 6)).toBe(90);
+        expect(roundCoordinate(179.9999995, 6)).toBe(180);
+        expect(roundCoordinate(-179.9999995, 6)).toBe(-180);
+        expect(Object.is(roundCoordinate(-0.0000001, 6), 0)).toBe(true);
+        expect(Object.is(roundCoordinate(-0, 6), 0)).toBe(true);
+        expect(roundCoordinate(0.00000001, 8)).toBe(0.00000001);
+        expect(roundCoordinate(1e-7, 8)).toBe(1e-7);
+    });
+
     it('writes a point and the shortest form, never an exponent or a negative zero', () => {
         expect(formatCoordinate(50.9375, 6)).toBe('50.9375');
         expect(formatCoordinate(51.2, 6)).toBe('51.2');
@@ -109,6 +138,8 @@ describe('writing', () => {
         expect(clampPrecision(12)).toBe(8);
         expect(clampPrecision(3.7)).toBe(3);
         expect(clampPrecision(Number.NaN)).toBe(6);
+        expect(clampPrecision(Number.POSITIVE_INFINITY)).toBe(8);
+        expect(clampPrecision(Number.NEGATIVE_INFINITY)).toBe(0);
     });
 });
 

@@ -2890,7 +2890,7 @@
             "kind": "function",
             "signature": "(precision: number) => number",
             "value": null,
-            "description": "`precision` held to a whole number of decimal places from 0 to 8; not a number gives 6."
+            "description": "`precision` held to a whole number of decimal places from 0 to 8: `Infinity` gives 8 and `-Infinity` 0, and only a value that is not a number (`NaN`) gives the default, 6."
           },
           {
             "name": "coordinateInRange",
@@ -2939,14 +2939,14 @@
             "kind": "function",
             "signature": "(text: string) => [string, string] | null",
             "value": null,
-            "description": "Splits pasted text into a latitude and a longitude, or `null` when it is not a pair. The separators, in order: a semicolon, a tab, a comma followed by whitespace, whitespace; failing those, a single comma between two point decimals (`50.937531,6.960279`), or the second of three commas (`50,9375,6,9602`). A pair is exactly two parts that each read as a number; the parts are returned as text, for the boxes to show and read."
+            "description": "Splits pasted text into a latitude and a longitude, or `null` when it is not a pair. The separators, in order: a semicolon, a comma with whitespace (a tab too) on either side of it, a tab, whitespace; failing those, a single comma between two point decimals (`50.937531,6.960279`), or the second of three commas (`50,9375,6,9602`). A pair is exactly two parts that each read as a number; the parts are returned as text, for the boxes to show and read."
           },
           {
             "name": "roundCoordinate",
             "kind": "function",
             "signature": "(value: number, precision: number) => number",
             "value": null,
-            "description": "A coordinate rounded to `precision` decimal places, half away from zero."
+            "description": "A coordinate rounded to `precision` decimal places, half away from zero, decided on its decimal digits rather than on its binary form, so a typed half (`32.6573065`, `1.005`) rounds away from zero as written. Never `-0`."
           }
         ],
         "types": ["CoordinateAxis", "CoordinateReading", "LocateErrorCode", "LocationPoint"]

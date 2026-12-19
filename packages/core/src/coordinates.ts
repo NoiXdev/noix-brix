@@ -47,7 +47,8 @@ export function parseCoordinate(text: string): CoordinateReading {
 
 /**
  * Splits pasted text into a latitude and a longitude, or `null` when it is not a pair. The
- * separators, in order: a semicolon, a tab, a comma followed by whitespace, whitespace; failing
+ * separators, in order: a semicolon, a comma with whitespace (a tab too) on either side of it, a
+ * tab, whitespace; failing
  * those, a single comma between two point decimals (`50.937531,6.960279`), or the second of
  * three commas (`50,9375,6,9602`). A pair is exactly two parts that each read as a number; the
  * parts are returned as text, for the boxes to show and read.
@@ -56,7 +57,7 @@ export function parseCoordinatePair(text: string): [string, string] | null {
     const trimmed = text.trim();
     if (trimmed === '') return null;
     let parts: string[] | null = null;
-    for (const separator of [/\s*;\s*/, /\t+/, /,\s+/, /\s+/]) {
+    for (const separator of [/\s*;\s*/, /\s+,\s*|\s*,\s+/, /\t+/, /\s+/]) {
         if (separator.test(trimmed)) {
             parts = trimmed.split(separator);
             break;
@@ -74,18 +75,50 @@ export function parseCoordinatePair(text: string): [string, string] | null {
     return reads(lat) && reads(lng) ? [lat, lng] : null;
 }
 
-/** `precision` held to a whole number of decimal places from 0 to 8; not a number gives 6. */
+/**
+ * `precision` held to a whole number of decimal places from 0 to 8: `Infinity` gives 8 and
+ * `-Infinity` 0, and only a value that is not a number (`NaN`) gives the default, 6.
+ */
 export function clampPrecision(precision: number): number {
-    if (!Number.isFinite(precision)) return DEFAULT_COORDINATE_PRECISION;
+    if (Number.isNaN(precision)) return DEFAULT_COORDINATE_PRECISION;
     return Math.min(8, Math.max(0, Math.floor(precision)));
 }
 
-/** A coordinate rounded to `precision` decimal places, half away from zero. */
+/**
+ * The digits of a non-negative number in plain decimal notation, read through its 15 significant
+ * digits. That is the decimal a person typed for any text of up to 15 significant digits (a
+ * coordinate has at most 11 at eight places), so `1.005`, whose binary form is just under it,
+ * reads as `1.005`.
+ */
+function plainDecimal(magnitude: number): { whole: string; fraction: string } {
+    const [mantissa, exponentText] = magnitude.toPrecision(15).split('e');
+    const exponent = Number(exponentText ?? '0');
+    const [head, tail = ''] = mantissa!.split('.');
+    const digits = `${head}${tail}`;
+    // Where the decimal point falls in `digits`, counted from its start.
+    const point = head!.length + exponent;
+    if (point <= 0) return { whole: '0', fraction: `${'0'.repeat(-point)}${digits}` };
+    if (point >= digits.length)
+        return { whole: digits + '0'.repeat(point - digits.length), fraction: '' };
+    return { whole: digits.slice(0, point), fraction: digits.slice(point) };
+}
+
+/**
+ * A coordinate rounded to `precision` decimal places, half away from zero, decided on its decimal
+ * digits rather than on its binary form, so a typed half (`32.6573065`, `1.005`) rounds away
+ * from zero as written. Never `-0`.
+ */
 export function roundCoordinate(value: number, precision: number): number {
+    if (!Number.isFinite(value)) return value;
     const places = clampPrecision(precision);
-    const factor = 10 ** places;
-    const rounded =
-        (Math.sign(value) * Math.round(Math.abs(value) * factor + Number.EPSILON)) / factor;
+    const { whole, fraction } = plainDecimal(Math.abs(value));
+    const padded = fraction.padEnd(places + 1, '0');
+    let kept = BigInt(`${whole}${padded.slice(0, places)}`);
+    if (padded.charCodeAt(places) >= 53) kept += 1n; // '5' or more: away from zero
+    const text = kept.toString().padStart(places + 1, '0');
+    const cut = text.length - places;
+    const magnitude = Number(places === 0 ? text : `${text.slice(0, cut)}.${text.slice(cut)}`);
+    const rounded = value < 0 ? -magnitude : magnitude;
     return rounded === 0 ? 0 : rounded;
 }
 
