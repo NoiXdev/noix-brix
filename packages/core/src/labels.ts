@@ -44,6 +44,7 @@ import { cleanUiLabels } from './labels/merge';
 import { MONEY_FIELD_LABELS } from './labels/money-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MESSAGE_LIST_LABELS } from './labels/message-list';
+import { MESSAGE_READER_LABELS } from './labels/message-reader';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
@@ -1916,6 +1917,38 @@ export interface UiLabels {
     locationFieldClear: string;
     /** Said politely after a `LocationField`'s clear button emptied it. */
     locationFieldCleared: string;
+    /** A message header's subject when the message has none. */
+    messageReaderNoSubject: string;
+    /** A message header's word for a recipient who is the reader. */
+    messageReaderSelf: string;
+    /** A message header's term for the To list. */
+    messageReaderTo: string;
+    /** A message header's term for the Cc list. */
+    messageReaderCc: string;
+    /** A message header's term for the Bcc list. */
+    messageReaderBcc: string;
+    /** A message header's toggle that opens the folded recipients; takes `{count}`. */
+    messageReaderMore: string;
+    /** A message header's toggle that folds the recipients again. */
+    messageReaderShowFewer: string;
+    /** A message header's attachment count; takes `{count}`. */
+    messageReaderAttachments: string;
+    /** A message body's banner while remote pictures are blocked. */
+    messageReaderBlocked: string;
+    /** A message body's banner's count of blocked pictures; takes `{count}`. */
+    messageReaderBlockedCount: string;
+    /** A message body's banner button that loads the blocked pictures. */
+    messageReaderShowRemote: string;
+    /** A message body's banner button that loads them and asks to always do so for the sender. */
+    messageReaderAlwaysShow: string;
+    /** Said politely once a message body's blocked pictures are shown. */
+    messageReaderShown: string;
+    /** The name of a blocked picture that has no alt text. */
+    messageReaderBlockedImage: string;
+    /** A message body's frame's name; takes `{subject}`. */
+    messageReaderFrameTitle: string;
+    /** A message body's line when the message has neither HTML nor text. */
+    messageReaderEmpty: string;
 }
 
 /**
@@ -2012,6 +2045,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DROP_AREA_LABELS,
     ...NUMERIC_KEYPAD_LABELS,
     ...LOCATION_FIELD_LABELS,
+    ...MESSAGE_READER_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

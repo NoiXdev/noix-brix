@@ -427,6 +427,40 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_LIST_LABELS.messageListSelected).toBe('{count} selected');
     });
 
+    it("offers the message reader's mail pass, frame document, folds and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'attachMessageFrame',
+            'foldRecipients',
+            'formatMessageHeaderDate',
+            'handleMessageLinkPress',
+            'isSelfAddress',
+            'measureMessageFrame',
+            'messageBaseStyle',
+            'messageFrameDocument',
+            'messageFrameEnvironment',
+            'messageFrameNavigated',
+            'messageFramePolicy',
+            'messageLinkRoute',
+            'nextFrameHeight',
+            'prepareMessageMail',
+            'readMessageRoles',
+            'readThemeLightRule',
+            'resolveMessageScheme',
+            'splitMessageActions',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.MESSAGE_HEADER_NARROW).toBe(480);
+        expect(barrel.MESSAGE_HEADER_COLLAPSE_AFTER).toBe(3);
+        expect(barrel.MESSAGE_HEADER_VISIBLE_ACTIONS).toBe(5);
+        expect(barrel.MESSAGE_FRAME_LOOP_LIMIT).toBe(3);
+        expect(barrel.MESSAGE_RECIPIENT_LISTS).toEqual(['to', 'cc', 'bcc']);
+        expect(barrel.MESSAGE_FRAME_ROLES).toHaveLength(7);
+        expect(Object.keys(barrel.MESSAGE_READER_LABELS)).toHaveLength(17);
+        expect(barrel.MESSAGE_READER_LABELS.messageReaderMore).toBe('and {count} more');
+    });
+
     it("offers the tree navigation's rows, keys, sums and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

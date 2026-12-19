@@ -3445,6 +3445,13 @@
             "description": "The labels the message list family reads, with their English defaults."
           },
           {
+            "name": "MESSAGE_READER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the message reader family reads, with their English defaults."
+          },
+          {
             "name": "METER_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ meterValueText: string; meterLeading: string; }>",
@@ -3810,6 +3817,7 @@
           "LocationFieldLabels",
           "LogViewerLabels",
           "MessageListLabels",
+          "MessageReaderLabels",
           "MeterLabels",
           "MoneyFieldLabels",
           "MonthNavigatorLabels",
@@ -4180,6 +4188,207 @@
           }
         ],
         "types": ["MessageDateOptions", "MessageListItem", "MessageListKey"]
+      },
+      {
+        "id": "message-frame",
+        "title": "Message frame",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "attachMessageFrame",
+            "kind": "function",
+            "signature": "(frame: HTMLIFrameElement, handlers: MessageFrameHandlers, initialHeight?: number) => () => void",
+            "value": null,
+            "description": "Attaches the page to a frame whose document has loaded: link presses are caught in the capture phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's on the frame's root, where the page has one), starting the loop guard from `initialHeight`. Returns the function that detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated}."
+          },
+          {
+            "name": "handleMessageLinkPress",
+            "kind": "function",
+            "signature": "(event: MouseEvent, handlers: MessageFrameHandlers) => void",
+            "value": null,
+            "description": "Handles one press in the frame's document: a press on a link is reported, then always kept from the frame, then opened by the page unless the report cancelled it. A middle press (`auxclick`) and a modified one take the same path. Exported for the suites; {@link attachMessageFrame} uses it."
+          },
+          {
+            "name": "measureMessageFrame",
+            "kind": "function",
+            "signature": "(doc: Document) => number",
+            "value": null,
+            "description": "The height the frame's content asks for: its root's box and any horizontal scrollbar."
+          },
+          {
+            "name": "messageFrameNavigated",
+            "kind": "function",
+            "signature": "(frame: HTMLIFrameElement) => boolean",
+            "value": null,
+            "description": "Whether a frame that just loaded holds something other than its written document: a navigation the pass should have made impossible. The written document is known by its base style (`style[data-brix-base]`, which the mail cannot reach from the page); a document the page cannot read at all is a navigation too. The caller then writes the document again. A frame with no `srcdoc` yet is not a navigation."
+          },
+          {
+            "name": "messageLinkRoute",
+            "kind": "function",
+            "signature": "(href: string) => MessageLinkRoute",
+            "value": null,
+            "description": "How a link in a mail is handled, by its address as written: `#…` scrolls to its target in the mail; an absolute `http:` or `https:` address is opened in a new tab; `mailto:` is reported only; anything else (a relative address, `javascript:`, `data:`, another scheme) is dropped."
+          }
+        ],
+        "types": ["MessageFrameHandlers", "MessageLinkRoute"]
+      },
+      {
+        "id": "message-mail",
+        "title": "Message mail",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "MESSAGE_FRAME_LOOP_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "How many growths in a row by the same step stop the frame from following its content."
+          },
+          {
+            "name": "MESSAGE_FRAME_ROLES",
+            "kind": "constant",
+            "signature": "readonly [\"--foreground\", \"--muted-foreground\", \"--primary-on-wash\", \"--ring\", \"--muted\", \"--background\", \"--border\"]",
+            "value": null,
+            "description": "The roles the frame's base style is written with, each as a resolved colour."
+          },
+          {
+            "name": "messageBaseStyle",
+            "kind": "function",
+            "signature": "(roles: MessageRoles, colorScheme: \"light\" | \"dark\", paper?: boolean) => string",
+            "value": null,
+            "description": "The base style written first in the frame's head. Every rule but the root's sizing is wrapped in `:where()`, so anything the mail says wins: the text and link colours, a quote's edge, a link's focus ring, the blocked box, `img { max-width: 100% }` and the body's padding. The roles are written as `--brix-*` properties so a mail's own custom properties cannot collide with them. `paper` gives the root the resolved `--background`: the light paper a coloured mail is drawn on while the page is dark. Otherwise the root is transparent and the frame shows the page's ground."
+          },
+          {
+            "name": "messageFrameDocument",
+            "kind": "function",
+            "signature": "(mail: PreparedMail, options: { roles: MessageRoles; colorScheme: \"light\" | \"dark\"; remoteContent: boolean; paper?: boolean; }) => string",
+            "value": null,
+            "description": "The whole document the frame is given as `srcdoc`: the policy `<meta>`, the referrer `<meta>` and the base style first in its head, then the mail's own head and body as the pass left them. A plain-text mail is escaped and set in one `div[data-brix-text]` that keeps its line breaks."
+          },
+          {
+            "name": "messageFrameEnvironment",
+            "kind": "function",
+            "signature": "(host: Element) => { dark: boolean; theme: string | null; }",
+            "value": null,
+            "description": "Where a message body sits: whether its page is dark, and the theme it is drawn in."
+          },
+          {
+            "name": "messageFramePolicy",
+            "kind": "function",
+            "signature": "(remoteContent: boolean) => string",
+            "value": null,
+            "description": "The policy the frame's document carries, as a `<meta http-equiv=\"Content-Security-Policy\">`: nothing is fetched but inline styles and `data:` and `blob:` pictures and fonts, no form is sent and no `<base>` applies; while `remoteContent` is on, `https:` pictures too."
+          },
+          {
+            "name": "nextFrameHeight",
+            "kind": "function",
+            "signature": "(state: FrameHeightState, measured: number) => { height: number; stopped: boolean; state: FrameHeightState; }",
+            "value": null,
+            "description": "The frame's next height after a measurement of its content, with the loop guard: a mail sized to its window (`min-height: 100vh`, a `height: 100%` chain with padding) grows the frame, which grows the window, without end. When the height grows on three measurements in a row by the same step the guard stops: the height stays where it was and the frame scrolls on its own."
+          },
+          {
+            "name": "prepareMessageMail",
+            "kind": "function",
+            "signature": "(mail: { html?: string | null; text?: string | null; }, options: MessageMailOptions) => PreparedMail | null",
+            "value": null,
+            "description": "Reads a received mail and makes it ready for the frame. With `html` that has content the mail is parsed with `DOMParser` (which runs and fetches nothing) and treated: every `<meta>`, `<base>` and `<link>` is removed; each `cid:` picture found in `inlineImages` takes its address, and an unmapped one becomes the blocked box; and while `remoteContent` is off every remote picture address is taken out and counted (an `img`, `input[type=image]` or SVG `image` becomes the blocked box; a `srcset`, a `poster` and a `background` attribute are removed; a `url(…)` in a style attribute or a `<style>` becomes `none`). Remote is anything but `data:`, `blob:` and a mapped `cid:`: a relative address would resolve against the page. Nothing else is touched. With no HTML, `text` that has content is a plain-text mail. Neither: `null`."
+          },
+          {
+            "name": "readMessageRoles",
+            "kind": "function",
+            "signature": "(host: HTMLElement, overrides: Readonly<Record<string, string>> | null) => MessageRoles",
+            "value": null,
+            "description": "The roles the frame's base style needs, each resolved to a colour as `host` sees it. A hidden probe is put inside `host`, given `overrides` (a theme's light rule) as inline custom properties, which beat the dark rule and resolve every `var()` on that one element, and read role by role through `color: var(--role)`; then it is removed. A role that resolves to nothing is `''`."
+          },
+          {
+            "name": "readThemeLightRule",
+            "kind": "function",
+            "signature": "(doc: Document, theme: string) => Record<string, string> | null",
+            "value": null,
+            "description": "The custom properties a theme declares for light mode: those of every rule whose selector is exactly `[data-brix-theme='<theme>']`, in every stylesheet the document can read (a cross-origin sheet that refuses its rules is skipped), inside `@layer`, `@media` and `@supports` too. Later rules win. `null` when no such rule is found. This is how the message reader writes a light paper while the page is dark: one document cannot draw an element outside the `.dark` scope."
+          },
+          {
+            "name": "resolveMessageScheme",
+            "kind": "function",
+            "signature": "(mail: PreparedMail, scheme: MessageScheme) => \"follow\" | \"paper\"",
+            "value": null,
+            "description": "Whether a prepared mail is drawn following the page's mode or on a light paper. `follow` and `paper` force it. `auto`: plain text follows, an HTML mail that sets colours of its own and declares no dark scheme goes on paper, and every other mail follows."
+          }
+        ],
+        "types": [
+          "FrameHeightState",
+          "MessageMailOptions",
+          "MessageRoles",
+          "MessageScheme",
+          "PreparedMail"
+        ]
+      },
+      {
+        "id": "message-reader",
+        "title": "Message reader",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "foldRecipients",
+            "kind": "function",
+            "signature": "(lists: Partial<Record<MessageRecipientList, readonly MessageAddress[] | undefined>>, collapseAfter: number, expanded: boolean) => FoldedRecipients",
+            "value": null,
+            "description": "Folds the header's recipient lists: while folded each list shows its first `collapseAfter` recipients and hides the rest; open, every list shows everything. A list that is missing or empty is left out. A `collapseAfter` that is not a finite number of at least 0 is the default, 3."
+          },
+          {
+            "name": "formatMessageHeaderDate",
+            "kind": "function",
+            "signature": "(value: Date | number | string, options: MessageDateOptions) => { text: string; iso: string; } | null",
+            "value": null,
+            "description": "The date a message header prints, in full, and the machine value for its `datetime`. On the calendar day of `now` in `timeZone` it is the time and the runtime's word for the day (\"08:30 · today\"); otherwise the weekday, the day, a short month, the year and the time (\"Wed 18 Dec 2026, 09:42\"). The wording is the runtime's (`Intl`); a locale or zone the runtime does not know is left out and the call retried. Returns `null` for a value that is not a finite time."
+          },
+          {
+            "name": "isSelfAddress",
+            "kind": "function",
+            "signature": "(address: string, self?: string | readonly string[]) => boolean",
+            "value": null,
+            "description": "Whether `address` is one of the reader's own (`self`, one address or several), compared without regard to case and surrounding space. The header draws such a recipient as \"me\"."
+          },
+          {
+            "name": "MESSAGE_HEADER_COLLAPSE_AFTER",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "How many names each recipient list shows while folded, by default."
+          },
+          {
+            "name": "MESSAGE_HEADER_NARROW",
+            "kind": "constant",
+            "signature": "number",
+            "value": "480",
+            "description": "The header's own width, in px, under which its actions fold to one and \"More\"."
+          },
+          {
+            "name": "MESSAGE_HEADER_VISIBLE_ACTIONS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "5",
+            "description": "How many actions the header draws as buttons before \"More\", by default."
+          },
+          {
+            "name": "MESSAGE_RECIPIENT_LISTS",
+            "kind": "constant",
+            "signature": "readonly MessageRecipientList[]",
+            "value": null,
+            "description": "The order the header draws its recipient lists in."
+          },
+          {
+            "name": "splitMessageActions",
+            "kind": "function",
+            "signature": "<T>(actions: readonly T[], visible: number) => { shown: T[]; more: T[]; }",
+            "value": null,
+            "description": "Splits the header's actions into the buttons it draws and the rows of its \"More\" menu: the first `visible` are buttons and the rest go in the menu, but when every action fits none is moved, and at least one is always a button. A `visible` that is not a finite number is the default, 5."
+          }
+        ],
+        "types": ["FoldedRecipients", "MessageAddress", "MessageRecipientList"]
       },
       {
         "id": "money",

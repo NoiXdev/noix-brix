@@ -1,0 +1,19 @@
+{
+  "moreActions": "Więcej działań",
+  "messageReaderNoSubject": "(bez tematu)",
+  "messageReaderSelf": "ja",
+  "messageReaderTo": "Do",
+  "messageReaderCc": "DW",
+  "messageReaderBcc": "UDW",
+  "messageReaderMore": "i jeszcze {count}",
+  "messageReaderShowFewer": "Pokaż mniej",
+  "messageReaderAttachments": "Załączniki: {count}",
+  "messageReaderBlocked": "Zablokowano obrazy zewnętrzne.",
+  "messageReaderBlockedCount": "Obrazy na innym serwerze: {count}",
+  "messageReaderShowRemote": "Pokaż je",
+  "messageReaderAlwaysShow": "Zawsze dla tego nadawcy",
+  "messageReaderShown": "Obrazy wyświetlone",
+  "messageReaderBlockedImage": "Zablokowany obraz",
+  "messageReaderFrameTitle": "Wiadomość: {subject}",
+  "messageReaderEmpty": "Ta wiadomość nie ma treści."
+}

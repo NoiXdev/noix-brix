@@ -1,0 +1,19 @@
+{
+  "moreActions": "More actions",
+  "messageReaderNoSubject": "(no subject)",
+  "messageReaderSelf": "me",
+  "messageReaderTo": "To",
+  "messageReaderCc": "Cc",
+  "messageReaderBcc": "Bcc",
+  "messageReaderMore": "and {count} more",
+  "messageReaderShowFewer": "Show fewer",
+  "messageReaderAttachments": "Attachments: {count}",
+  "messageReaderBlocked": "Remote images were blocked.",
+  "messageReaderBlockedCount": "Images on another server: {count}",
+  "messageReaderShowRemote": "Show them",
+  "messageReaderAlwaysShow": "Always for this sender",
+  "messageReaderShown": "Images shown",
+  "messageReaderBlockedImage": "Blocked image",
+  "messageReaderFrameTitle": "Message: {subject}",
+  "messageReaderEmpty": "This message has no content."
+}

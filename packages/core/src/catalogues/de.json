@@ -921,5 +921,21 @@
   "messageListAllShown": "Alle {total} angezeigt.",
   "messageListLoading": "Nachrichten werden geladen",
   "messageListEmpty": "Keine Nachrichten",
-  "messageListRetry": "Erneut versuchen"
+  "messageListRetry": "Erneut versuchen",
+  "messageReaderNoSubject": "(kein Betreff)",
+  "messageReaderSelf": "ich",
+  "messageReaderTo": "An",
+  "messageReaderCc": "Cc",
+  "messageReaderBcc": "Bcc",
+  "messageReaderMore": "und {count} weitere",
+  "messageReaderShowFewer": "Weniger anzeigen",
+  "messageReaderAttachments": "Anhänge: {count}",
+  "messageReaderBlocked": "Externe Bilder wurden blockiert.",
+  "messageReaderBlockedCount": "Bilder auf einem anderen Server: {count}",
+  "messageReaderShowRemote": "Anzeigen",
+  "messageReaderAlwaysShow": "Immer für diesen Absender",
+  "messageReaderShown": "Bilder angezeigt",
+  "messageReaderBlockedImage": "Blockiertes Bild",
+  "messageReaderFrameTitle": "Nachricht: {subject}",
+  "messageReaderEmpty": "Diese Nachricht hat keinen Inhalt."
 }
