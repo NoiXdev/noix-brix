@@ -776,3 +776,19 @@ describe('AvailabilityGrid, a tentative block in a colour', () => {
         ).toBe(true);
     });
 });
+
+describe('AvailabilityGrid, several days across a clock change', () => {
+    it('keeps the real length when a key steps the range past a short day', () => {
+        const { onDraftChange } = draw({
+            date: '2026-03-28',
+            days: 3,
+            hours: [0, 24],
+            now: undefined,
+            draft: { start: '2026-03-29T23:00:00+02:00', end: '2026-03-30T00:00:00+02:00' },
+        });
+        fireEvent.keyDown(handle('time'), { key: 'ArrowRight' });
+        expect(onDraftChange.mock.calls).toEqual([
+            [{ start: '2026-03-29T23:15:00+02:00', end: '2026-03-30T00:15:00+02:00' }],
+        ]);
+    });
+});
