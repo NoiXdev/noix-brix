@@ -7167,3 +7167,23 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   (decision 5 of the approved page): the field offers the fourth and the last place for such a
   start and reads a rule written for either, but a calendar that wrote the fourth for a start the
   field would call the last still reads back as the fourth.
+
+## Location field: what no browser has seen, and what is held
+
+- **No browser has drawn it.** The family was built and tested in jsdom only: the container query
+  that stacks the two boxes under 22rem of the field's own width, the map dialog as a bottom sheet
+  below `sm` with its two footer buttons sharing the width, the touch size's 48px box, and the
+  status lines' wrapping are read from the class strings and `control-size.css`, not seen.
+- **Geolocation has been driven by a stand-in only.** The suites replace `navigator.geolocation`
+  and `window.isSecureContext`; a real permission prompt, a real timeout and a fix's accuracy in a
+  secure context have not been tried, in either package.
+- **No screen reader has read it.** Each input is named by its full word and the unit through
+  `aria-labelledby` while the short name and the degree sign are hidden; how a reader voices the
+  pair, the group's name from the `FormField`, and the one polite live region is not heard.
+- **`LocationMap` is held** for the owner's approval of a map library, which is a new optional peer
+  and a lockfile change (`docs/design/README.md`, Stage 13: location field). Until it lands the
+  `map` slot (React: `map`) is the caller's content, and the dialog's sentence about an empty map is
+  held with it.
+- **The React field reads geolocation through `useSyncExternalStore`** with no subscription, so
+  "Use my location" is drawn after hydration as the Vue field draws it after mount; a browser that
+  gains or loses geolocation while the page is open is not followed, in either package.

@@ -7403,8 +7403,9 @@ lands.
 
 ## Stage 13: location field (`stage-13-location-field.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: two new families in both packages. `LocationField`, in the barrel: latitude and
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints;
+`LocationField` built since, `LocationMap` held** (below): two new families in both packages.
+`LocationField`, in the barrel: latitude and
 longitude as two typed boxes, usable with no map, with range checks, a precision, an optional "Use
 my location" and a clear button, and a `map` slot; `LocationMap`, behind its own door,
 `location-map`, with a raster-tile map library as an optional peer, loaded with `import()` (1a, 2a).
@@ -7428,8 +7429,40 @@ plate's outline against tiles. **Not verified**: how screen readers read a group
 controls; whether its touch handling lets a press and hold then a drag move the marker; its exact
 z-index ceiling, which `isolate` contains whatever it is.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the families
-land.
+**`LocationMap` is held, and is not built.** Choosing and installing the raster-tile map library is
+a dependency, a peer and a lockfile change, which needs the owner's approval and has not been
+given. Until then the `map` slot (React: the `map` render prop) holds the caller's own content, in
+the dialog and inline as the page draws them; the playground's pages fill it with a stand-in panel
+of two place buttons. The map's own decisions (4a, 8a, the tile props, the pin and the plate) wait
+with it.
+
+**What `LocationField` does differently from the page:**
+
+- **No `location-field-action` slot.** The locate, map and Clear buttons are `Button`s and keep
+  `data-slot="button"`, which the touch size's button rule already reaches; only the box has a slot
+  and a touch rule of its own (`location-field-box`, 48px, the field boxes' type and radius).
+- **Clear's word is the family's own key**, `locationFieldClear`: the contract has no common
+  `clear` word to name.
+- **The rounding line is worded for every number** ("Rounded, decimal places: {precision} (typed
+  {typed}).") rather than the page's plural sentence, because the label contract has no plural forms
+  (ADR 0035).
+- **The empty dialog's sentence about the map is held** with `LocationMap`: the dialog draws the
+  caller's content and says nothing of a map it does not know.
+- **"Fill both boxes" is said when focus leaves the two boxes, or on Enter**, not on a Tab from one
+  box to the other, so a person typing latitude then longitude is never refused half way.
+- **Use this location is disabled while the draft is empty or a refusal stands** in the dialog's
+  boxes, and goes through the confirm guard.
+- **A caller's `aria-invalid` marks both boxes**; a refusal marks the box it is about.
+- **The label text** that names the dialog and the Clear button is the surrounding `FormField`'s
+  label, else the field's `aria-label`.
+- **An unreadable box's example** is its placeholder, else `12.5`.
+
+**Contract, as built**: the three pairs above, the hundred-and-eighth to the hundred-and-tenth of
+`pairs`, enforced at 4.5:1: `--foreground` 12.67, `--muted-foreground` 4.73 and `--destructive`
+4.90 at worst, the gate's own figures. **Not verified**: the field in a browser at all (no dev server
+in this slice): the container query that stacks the boxes under 22rem, the dialog as a bottom sheet
+below `sm`, the touch size, geolocation in a real secure context, and a screen reader's reading of
+the boxes' names and the live region.
 
 ## Stage 13: message reader (`stage-13-message-reader.html`, 2026-12-18)
 
