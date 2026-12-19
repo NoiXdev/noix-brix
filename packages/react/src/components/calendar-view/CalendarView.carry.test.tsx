@@ -1,4 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import type { CalendarEvent } from './calendarEvent';
@@ -347,6 +348,11 @@ describe('CalendarView, the carry fix wave', () => {
             expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-07');
             expect((await key('End')).defaultPrevented).toBe(true);
             expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
+            // Ctrl takes the range's ends, which in the work week are its shown days too.
+            await key('Home', { ctrlKey: true });
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-07');
+            await key('End', { ctrlKey: true });
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
             expect(dates).not.toContain('2026-12-14');
             expect(dates).not.toContain('2026-12-04');
             w.unmount();
@@ -369,5 +375,36 @@ describe('CalendarView, the carry fix wave', () => {
             expect((await key(name, { ctrlKey: true })).defaultPrevented).toBe(false);
         }
         expect(dates).toEqual([]);
+    });
+
+    it('ends a carry whose event left the data once, after the render, under StrictMode', async () => {
+        host = document.createElement('div');
+        document.body.append(host);
+        const base = {
+            now: NOW,
+            timeZone: 'UTC',
+            locale: 'en-GB',
+            date: '2026-12-09',
+            view: 'workweek' as const,
+            editable: true,
+        };
+        const drawn = render(
+            <StrictMode>
+                <CalendarView {...base} events={events} />
+            </StrictMode>,
+            { container: host },
+        );
+        await lift();
+        drawn.rerender(
+            <StrictMode>
+                <CalendarView {...base} events={[events[1]!]} />
+            </StrictMode>,
+        );
+        await flushPromises();
+        expect(hint()).toBeNull();
+        // Said once: a second saying of the same words would carry a zero-width mark.
+        expect(document.querySelector('[data-slot="calendar-view-status"]')!.textContent).toBe(
+            'Cancelled. Fitting, Ida Roth is back on Wednesday 9 December, 09:00–10:00.',
+        );
     });
 });

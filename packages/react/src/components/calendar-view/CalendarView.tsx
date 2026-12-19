@@ -1462,6 +1462,8 @@ export function CalendarView({
     const [proposal, setProposal] = useState<Proposal | null>(null);
     const proposalRef = useRef<Proposal | null>(null);
     const pressKind = useRef<'move' | 'resize'>('move');
+    /** The minutes under the pointer when a block was pressed, read from the hours as they lay then. */
+    const pressMinutes = useRef<number | null>(null);
     const putProposal = (next: Proposal | null) => {
         proposalRef.current = next;
         setProposal(next);
@@ -1485,8 +1487,12 @@ export function CalendarView({
         const found = blockOf(id);
         if (!found) return;
         const { block, day } = found;
-        // From the event's own minutes, not its drawn box, which has a floor and a gap.
-        const moved = (state.translate.y * 60) / 40;
+        // From the event's own minutes, not its drawn box, which has a floor and a gap; and from
+        // the hours as they lie now, so a scroll while dragging is counted.
+        const target = state.target?.container ?? proposalRef.current?.day ?? day;
+        const now = state.point === null ? null : minutesAt(target, state.point.y);
+        if (now === null || pressMinutes.current === null) return;
+        const moved = now - pressMinutes.current;
         if (pressKind.current === 'resize') {
             const raw = block.top + block.height + moved;
             const end = Math.min(
@@ -1496,7 +1502,6 @@ export function CalendarView({
             putProposal({ id, kind: 'resize', day, start: block.top, end });
             return;
         }
-        const target = state.target?.container ?? proposalRef.current?.day ?? day;
         const low = firstHour * 60;
         const high = Math.max(low, Math.min(24 * 60, lastHour * 60) - block.height);
         const start = clampedStart(block.top, calendarSnap(block.top + moved, editStep), low, high);
@@ -1573,7 +1578,11 @@ export function CalendarView({
     useLayoutEffect(() => {
         latestPress.current = (event, id, resize) => {
             if (carryRef.current !== null) cancelCarryRef.current(false);
-            if (drag.state.phase === 'idle') pressKind.current = resize ? 'resize' : 'move';
+            if (drag.state.phase === 'idle') {
+                pressKind.current = resize ? 'resize' : 'move';
+                const found = blockOf(id);
+                pressMinutes.current = found ? minutesAt(found.day, event.clientY) : null;
+            }
             drag.press(event, dragId(id));
         };
     });

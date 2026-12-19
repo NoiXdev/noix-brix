@@ -51,6 +51,8 @@ const rect = (left: number, top: number, width: number, height: number) =>
     }) as DOMRect;
 
 let layout: MockInstance;
+/** How far the hours are scrolled, in px. */
+let scrolled = 0;
 
 /**
  * jsdom lays nothing out: a work week of five 100px columns from the left edge, each column's
@@ -64,11 +66,11 @@ beforeEach(() => {
         const cell = element.closest<HTMLElement>('[data-slot="calendar-view-day"]');
         const column = cell ? DAYS.indexOf(cell.dataset.day ?? '') : -1;
         if (element.dataset.slot === 'calendar-view-event' && column >= 0) {
-            const top = parseFloat(element.style.top);
+            const top = parseFloat(element.style.top) - scrolled;
             return rect(column * 100 + 3, top, 94, parseFloat(element.style.height));
         }
         if (cell && element.parentElement === cell && element !== cell.firstElementChild) {
-            return rect(column * 100, 0, 100, 960);
+            return rect(column * 100, -scrolled, 100, 960);
         }
         if (element.dataset.slot === 'calendar-view-grid') return rect(0, 0, 500, 960);
         return rect(0, 0, 0, 0);
@@ -78,6 +80,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     layout.mockRestore();
+    scrolled = 0;
 });
 
 const flushPromises = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -381,5 +384,18 @@ describe('CalendarView, the pointer fix wave', () => {
             expect(ranges).toEqual([]);
             cleanup();
         }
+    });
+    it('counts a scroll of the hours while a block is dragged', async () => {
+        const w = draw();
+        await pressAt(block('fit'), 250, 370);
+        await moveTo(250, 380);
+        // The hours scroll an hour down under a still pointer: the block follows to 10:00.
+        scrolled = 40;
+        await moveTo(250, 381);
+        await releaseAt(250, 381);
+        expect(w.changes[0]).toMatchObject({
+            start: '2026-12-09T10:15:00+00:00',
+            end: '2026-12-09T11:15:00+00:00',
+        });
     });
 });

@@ -1054,6 +1054,8 @@ interface Proposal {
 }
 const proposal = shallowRef<Proposal | null>(null);
 let pressKind: 'move' | 'resize' = 'move';
+/** The minutes under the pointer when a block was pressed, read from the hours as they lay then. */
+let pressMinutes: number | null = null;
 
 /** The editable block an id names, with its day. */
 function blockOf(id: string) {
@@ -1077,15 +1079,18 @@ function propose(state: DragState): void {
     if (!found) return;
     const { block, day } = found;
     const step = editStep.value;
-    // From the event's own minutes, not its drawn box, which has a floor and a gap.
-    const moved = (state.translate.y * 60) / 40;
+    // From the event's own minutes, not its drawn box, which has a floor and a gap; and from the
+    // hours as they lie now, so a scroll while dragging is counted.
+    const target = state.target?.container ?? proposal.value?.day ?? day;
+    const now = state.point === null ? null : minutesAt(target, state.point.y);
+    if (now === null || pressMinutes === null) return;
+    const moved = now - pressMinutes;
     if (pressKind === 'resize') {
         const raw = block.top + block.height + moved;
         const end = Math.min(24 * 60, Math.max(block.top + step, calendarSnap(raw, step)));
         proposal.value = { id, kind: 'resize', day, start: block.top, end };
         return;
     }
-    const target = state.target?.container ?? proposal.value?.day ?? day;
     const low = firstHour.value * 60;
     const high = Math.max(low, Math.min(24 * 60, lastHour.value * 60) - block.height);
     const start = clampedStart(block.top, calendarSnap(block.top + moved, step), low, high);
@@ -1171,7 +1176,11 @@ const drag = usePointerDrag(gridRef, {
 /** A press on an editable block: a move, or a resize from its grip. */
 function pressBlock(event: PointerEvent, id: string, resize: boolean): void {
     if (carry.value !== null) cancelCarry(false);
-    if (drag.state.value.phase === 'idle') pressKind = resize ? 'resize' : 'move';
+    if (drag.state.value.phase === 'idle') {
+        pressKind = resize ? 'resize' : 'move';
+        const found = blockOf(id);
+        pressMinutes = found ? minutesAt(found.day, event.clientY) : null;
+    }
     drag.press(event, dragId(id));
 }
 

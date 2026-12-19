@@ -7560,7 +7560,8 @@ and no pending look after a drop.
   the browser, so they never change the date. The run-on into the next or the previous range is
   the arrows' only.
 - **The pointer works from the event's minutes**, not from its drawn box (which has a 14px floor
-  and a 2px gap), so a short event moves and resizes from its real start and end.
+  and a 2px gap), so a short event moves and resizes from its real start and end; the pointer's
+  travel is read against the hours as they lie at each move, so a scroll while dragging counts.
 - **The mark's drag id** cannot meet an event's: the engine knows an event as `event:<id>`, and
   the mark by an id no such string takes.
 - **The mark.** `CALENDAR_MARK` adds the block's padding, type and `pointer-events-none` to the

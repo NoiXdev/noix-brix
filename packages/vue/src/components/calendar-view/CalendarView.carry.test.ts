@@ -338,6 +338,11 @@ describe('CalendarView, the carry fix wave', () => {
             const end = await key('End');
             expect(end.defaultPrevented).toBe(true);
             expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
+            // Ctrl takes the range's ends, which in the work week are its shown days too.
+            await key('Home', { ctrlKey: true });
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-07');
+            await key('End', { ctrlKey: true });
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
             expect(w.emitted('update:date')?.flat() ?? []).not.toContain('2026-12-14');
             expect(w.emitted('update:date')?.flat() ?? []).not.toContain('2026-12-04');
             w.unmount();
