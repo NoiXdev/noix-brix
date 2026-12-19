@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "family": "recurrence-field",
+  "title": "Recurrence",
+  "group": "Date & time",
+  "summary": "A field for the rule an event repeats by: a subset of the iCalendar repeat rule (RFC 5545, the value of the `RRULE` property without its name), read, written and described by core's `parseRecurrence`, `formatRecurrence` and `describeRecurrence`.",
+  "playground": {
+    "vue": "/recurrence-field",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/recurrence-field",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "RecurrenceField",
+        "importPath": "@noix-dev/brix-vue/recurrence-field",
+        "peers": ["@internationalized/date"],
+        "description": "A field for the rule an event repeats by: a subset of the iCalendar repeat rule (RFC 5545, the value of the `RRULE` property without its name), read, written and described by core's `parseRecurrence`, `formatRecurrence` and `describeRecurrence`. Its value is the rule's text; `''` is no repeat.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The rule's text; `''` is no repeat. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "start",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The event's start: `'YYYY-MM-DD'`, a wall date and time, or an instant. The presets, the monthly choices, the first weekday, the warning and the last date's form follow from it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The zone a start with a time is read in and the last date is written from.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language of the weekday names and the dates.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The first weekday chip and the order of a sentence's weekdays; Monday when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "presets",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Lists the presets that follow from the start; `false` lists only none, the rule and Custom.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out; nothing opens.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the rule's text a preset, Apply or a moved start writes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { FormField } from '@noix-dev/brix-vue';\nimport { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';\nimport { ref } from 'vue';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nconst rule = ref('FREQ=WEEKLY;BYDAY=MO');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Clean the workbench\">\n        <RecurrenceField v-bind=\"attrs\" v-model=\"rule\" start=\"2027-01-18\" />\n    </FormField>\n</template>\n"
+  },
+  "react": null
+}

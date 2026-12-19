@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as calendarView from './components/calendar-view';
 import * as monthNavigator from './components/month-navigator';
+import * as recurrenceField from './components/recurrence-field';
 import * as chart from './components/chart';
 import * as codeEditor from './components/code-editor';
 import * as commentComposer from './components/comments/composer';
@@ -437,6 +438,37 @@ describe('the month navigator door', () => {
         const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
         expect(source).not.toMatch(/month-?navigator/i);
         expect(Object.keys(barrel)).not.toContain('MonthNavigator');
+    });
+});
+
+// The recurrence field carries no library of its own: its last date is a DatePicker, which
+// carries the date library, so it is a door for the month navigator's reason (ADR 0014's
+// amendment of 2026-12-19).
+describe('the recurrence field door', () => {
+    it('exports exactly RecurrenceField on its subpath', () => {
+        expect(Object.keys(recurrenceField)).toEqual(['RecurrenceField']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./recurrence-field']).toBe(
+            './src/components/recurrence-field/index.ts',
+        );
+    });
+
+    it('takes its date field from the date picker family and names no library itself', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/recurrence-field/RecurrenceField.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/date-picker'/);
+        expect(source).not.toMatch(/from '(?:@internationalized\/date|reka-ui)'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/recurrence-?field/i);
+        expect(Object.keys(barrel)).not.toContain('RecurrenceField');
     });
 });
 

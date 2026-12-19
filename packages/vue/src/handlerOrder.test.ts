@@ -27,6 +27,7 @@ import PinField from './components/pin-field/PinField.vue';
 import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
+import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
 import MoneyField from './components/money-field/MoneyField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
@@ -1151,6 +1152,19 @@ const ROWS: Row[] = [
         part: 'the field trigger',
         mount: () =>
             h(SelectField, { options: [{ value: 'low', label: 'Low' }], ...on('keydown') }),
+        target: (root) => $(root, '[role="combobox"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => $(root, '[role="combobox"]').getAttribute('aria-expanded') === 'true',
+        veto: 'engine',
+    },
+    {
+        // The recurrence field hands every attribute but its class and style to its select's
+        // trigger, so a consumer's keydown runs where the trigger row above says.
+        family: 'recurrence-field',
+        part: 'the trigger',
+        mount: () => h(RecurrenceField, { start: '2027-01-18', modelValue: '', ...on('keydown') }),
         target: (root) => $(root, '[role="combobox"]'),
         event: 'keydown',
         init: { key: 'ArrowDown' },
@@ -3014,6 +3028,7 @@ describe('the families', () => {
             'select: the trigger, keydown',
             'select: an item, click',
             'select: the field trigger, keydown',
+            'recurrence-field: the trigger, keydown',
             'menu: a direct trigger, keydown',
             'menu: the sub trigger, click',
             'morph-select: the type trigger, keydown',

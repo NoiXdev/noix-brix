@@ -157,6 +157,7 @@ export const DOORS_COVERED: readonly string[] = [
     'date-time-picker',
     'month-navigator',
     'qr-code',
+    'recurrence-field',
     'rich-editor',
 ];
 

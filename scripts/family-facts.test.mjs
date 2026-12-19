@@ -118,6 +118,7 @@ describe('familyFacts, over the real tree', () => {
             'rating',
             'recipient-field',
             'record-avatar',
+            'recurrence-field',
             'relative-time',
             'repeatable-rows',
             'result-window',

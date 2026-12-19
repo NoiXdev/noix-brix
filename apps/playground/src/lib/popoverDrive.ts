@@ -119,3 +119,44 @@ export async function closeCronBuilder(): Promise<void> {
     need('dialog-close').click();
     await goes('dialog-footer', "the cron builder's cross");
 }
+
+/** The trigger of the recurrence field the label `label` names. */
+function recurrenceTriggerOf(label: string): HTMLElement {
+    const hits = [
+        ...document.querySelectorAll<HTMLElement>(
+            '[data-slot="recurrence-field"] [data-slot="select-trigger"]',
+        ),
+    ].filter((el) => {
+        const ids = (el.getAttribute('aria-labelledby') ?? '').split(' ');
+        return document.getElementById(ids[0] ?? '')?.textContent?.trim() === label;
+    });
+    if (hits.length !== 1) {
+        throw new Error(`${hits.length} recurrence fields labelled "${label}" on the page`);
+    }
+
+    return hits[0]!;
+}
+
+/**
+ * Opens the builder of the recurrence field labelled `label` as a pointer does: a press on the
+ * trigger opens its list, and a release on "Custom…" (the last row) opens the dialog. The rows
+ * are pointer-driven because a keyboard open lights nothing in an unfocused document.
+ */
+export async function openRecurrenceBuilder(label: string): Promise<void> {
+    const trigger = recurrenceTriggerOf(label);
+    const pointer = { bubbles: true, pointerType: 'mouse', button: 0 } as const;
+    trigger.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    if (!(await until(() => document.querySelector('[role="listbox"] [role="option"]') !== null))) {
+        throw new Error(`the list of "${label}" did not open after a press on its trigger`);
+    }
+    const custom = [...document.querySelectorAll<HTMLElement>('[role="option"]')].at(-1)!;
+    custom.dispatchEvent(new PointerEvent('pointermove', pointer));
+    custom.dispatchEvent(new PointerEvent('pointerup', pointer));
+    await appears('dialog-footer', `a release on the last row of "${label}"`);
+}
+
+/** Closes the open builder with the dialog's own cross, and waits until its footer is gone. */
+export async function closeRecurrenceBuilder(): Promise<void> {
+    need('dialog-close').click();
+    await goes('dialog-footer', "the recurrence builder's cross");
+}

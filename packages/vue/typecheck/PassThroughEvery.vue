@@ -205,6 +205,7 @@ import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { MonthNavigator } from '../src/components/month-navigator/index';
 import { QrCode } from '../src/components/qr-code/index';
+import { RecurrenceField } from '../src/components/recurrence-field/index';
 import { RichEditor } from '../src/components/rich-editor/index';
 
 /**
@@ -783,6 +784,11 @@ function noop(): void {}
     <RecordAvatar v-bind="need(RecordAvatar)" title="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" @click="noop" />
     <RecordAvatar v-bind="need(RecordAvatar)" @focus="noop" />
+    <RecurrenceField v-bind="need(RecurrenceField)" id="x" />
+    <RecurrenceField v-bind="need(RecurrenceField)" title="x" />
+    <RecurrenceField v-bind="need(RecurrenceField)" @click="noop" />
+    <RecurrenceField v-bind="need(RecurrenceField)" @focus="noop" />
+    <RecurrenceField v-bind="need(RecurrenceField)" type="button" />
     <RelativeTime v-bind="need(RelativeTime)" id="x" />
     <RelativeTime v-bind="need(RelativeTime)" title="x" />
     <RelativeTime v-bind="need(RelativeTime)" @click="noop" />

@@ -168,6 +168,7 @@ describe('the server suite itself', () => {
             'image-upload',
             'month-navigator',
             'qr-code',
+            'recurrence-field',
             'rich-editor',
         ]);
         expect([...DOOR_FAMILIES].every((family) => exampleFamilies.includes(family))).toBe(true);
@@ -205,6 +206,7 @@ describe('the server suite itself', () => {
             'date-time-picker',
             'month-navigator',
             'qr-code',
+            'recurrence-field',
             'rich-editor',
         ]);
         expect(Object.keys(DOORS_CLIENT_ONLY)).toEqual([
