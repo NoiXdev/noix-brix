@@ -7458,9 +7458,14 @@ with it.
   label, else the field's `aria-label`.
 - **An unreadable box's example** is its placeholder, else `12.5`.
 
-**Contract, as built**: the three pairs above, the hundred-and-eighth to the hundred-and-tenth of
-`pairs`, enforced at 4.5:1: `--foreground` 12.67, `--muted-foreground` 4.73 and `--destructive`
-4.90 at worst, the gate's own figures. **Not verified**: the field in a browser at all (no dev server
+**Contract, as built**: one pair, the hundred-and-eighth of `pairs`: `--muted-foreground` on the
+field ground over `--popover`, enforced at 4.5:1 and 4.73 at worst (kingfisher light), the gate's own
+figure. **A ruling on plan decision 18 and page E8, for the owner**: of the three pairs the page listed
+as new, two were dropped at review. `--foreground` on that ground reads in light as the existing
+`--foreground` on `--popover` entry and in dark as the numeric keypad's entry (the same 30% `--input`
+wash over the panel), so the field is named as a site of both instead. `--destructive` on that
+ground is drawn by nothing: the dialog's refusal line sits on the bare panel, which the existing
+plain `--destructive` on `--popover` entry enforces, and the field is named there. **Not verified**: the field in a browser at all (no dev server
 in this slice): the container query that stacks the boxes under 22rem, the dialog as a bottom sheet
 below `sm`, the touch size, geolocation in a real secure context, and a screen reader's reading of
 the boxes' names and the live region.

@@ -720,7 +720,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel; task-list/TaskList.vue — a failed task's state word and its error line on the panel; sortable-list/ — a grouped list's refusal line under the list, in a popover panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel; task-list/TaskList.vue — a failed task's state word and its error line on the panel; sortable-list/ — a grouped list's refusal line under the list, in a popover panel; location-field/ — a refusal's message under the boxes of the field's map dialog, on the bare panel; address-field/AddressField.vue — its dialog's refusal and part errors on the panel"
     },
     {
       "text": "--primary-on-wash",
@@ -1028,7 +1028,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline; recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in light, the builder dialog's typed fields (the interval, the number of times, the last date; the cron builder's rows), whose transparent field box shows the panel: --foreground on --popover"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline; recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in light, the builder dialog's typed fields (the interval, the number of times, the last date; the cron builder's rows), whose transparent field box shows the panel: --foreground on --popover; location-field/ — the typed latitude and longitude in the boxes of the field's map dialog in light, where the box's ground is transparent over the panel; address-field/AddressField.vue — the typed parts in its dialog's inputs in light, on the same ground"
     },
     {
       "text": "--foreground",
@@ -1200,7 +1200,7 @@
         }
       },
       "min": 4.5,
-      "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark); recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in dark, the builder dialog's typed fields on the field box's 30% --input wash over the panel (this entry's dark reading), and in both modes the outline Cancel button's label, on --background in light (the override) and on that wash in dark"
+      "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark); recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in dark, the builder dialog's typed fields on the field box's 30% --input wash over the panel (this entry's dark reading), and in both modes the outline Cancel button's label, on --background in light (the override) and on that wash in dark; location-field/ — the typed latitude and longitude in the boxes of the field's map dialog in dark, on the field box's 30% --input wash over the panel; address-field/AddressField.vue — the typed parts in its dialog's inputs in dark, on the same ground"
     },
     {
       "text": "--muted-foreground",
@@ -1214,32 +1214,6 @@
       },
       "min": 4.5,
       "site": "recurrence-field/RecurrenceField.vue — the last date's placeholder and its calendar glyph on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground; location-field/ — the short names, the degree sign and the placeholder in the boxes of the field's map dialog, on the field box's ground over the panel: transparent in light, a 30% wash of --input in dark; address-field/AddressField.vue — its dialog's inputs' placeholder, on the same ground"
-    },
-    {
-      "text": "--foreground",
-      "on": "--input",
-      "over": "--popover",
-      "mix": 0.3,
-      "modes": {
-        "light": {
-          "mix": 0
-        }
-      },
-      "min": 4.5,
-      "site": "location-field/ — the typed latitude and longitude in the boxes of the field's map dialog, on the field box's ground over the panel: transparent in light, a 30% wash of --input in dark; address-field/AddressField.vue — the typed parts in its dialog's inputs, on the same ground"
-    },
-    {
-      "text": "--destructive",
-      "on": "--input",
-      "over": "--popover",
-      "mix": 0.3,
-      "modes": {
-        "light": {
-          "mix": 0
-        }
-      },
-      "min": 4.5,
-      "site": "location-field/ — a refusal's message in the field's map dialog, held to the field box's ground over the panel, transparent in light and a 30% wash of --input in dark, where the message's own ground is the bare panel; address-field/AddressField.vue — the same ink in its dialog, on the same ground"
     }
   ],
   "indicators": [
