@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 14, a warning button</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 14 mockups — `variant="warning"` on `Button`, for an action that goes
+   ahead despite a warning ("Save anyway?"). Two looks are drawn: A, the
+   destructive variant's recipe in amber (a 10% `--warning` wash under
+   `--warning-on-wash`), and B, the solid warning pair (`--warning` fill under
+   `--warning-foreground`). Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: button/index.ts (`rounded-lg border border-transparent text-sm
+   font-medium`, the default size `h-8 gap-1.5 px-2.5`, `default` as
+   `bg-primary text-primary-foreground`, `destructive` as `bg-destructive/10
+   text-destructive-on-wash hover:bg-destructive/20 dark:hover:bg-destructive/30`,
+   `outline` for Cancel, the recipe's focus ring `ring-2 ring-ring ring-offset-2
+   ring-offset-background`, `disabled:opacity-50`), button/busy.ts (the reason
+   fade, each variant at half strength), dialog/DialogSurface.vue (`bg-popover
+   ring-foreground/10 rounded-2xl shadow-xl ring-1`) and the callout's warning
+   tone (`bg-warning/10 text-warning-on-wash`, `border-warning/40`).
+
+   A Tailwind opacity modifier compiles to `color-mix(in oklab, … n%,
+   transparent)`, so the page draws the washes that way; the figures below are
+   the gate's own maths (`packages/tokens/src/contrast.ts`, a wash composited in
+   gamma sRGB), which is what `pnpm theme:check` would hold an entry to.
+
+   No webfont is loaded. Each pane is drawn twice: once in light, and once in a
+   pane that carries the theme and the `dark` class itself, filled from the
+   light pane by the script. Parts that are NEW carry `data-new`, outlined by
+   the review bar. Every button is also live: point at it and tab to it.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.lab code,.ns code,table.ch code,.lede code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:96ch}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.ship{background:var(--muted);color:var(--foreground)}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:20px 24px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em}
+.grounds{display:flex;gap:10px;flex-wrap:wrap}
+.gr{display:grid;gap:6px;padding:10px 12px;border-radius:10px;justify-items:start}
+.gr.page{background:var(--background);box-shadow:inset 0 0 0 1px var(--border)}
+.gr.pop{background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.gr>small{font-size:10px;color:var(--muted-foreground);letter-spacing:.04em;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ======================= BUTTON (shipped base) ============================== */
+/* rounded-lg border border-transparent bg-clip-padding text-sm font-medium h-8 gap-1.5 px-2.5 */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;background-clip:padding-box;border-radius:var(--radius);font-size:14px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;transition:background-color .15s,color .15s}
+.b svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.b:active{transform:translateY(1px)}
+/* focus: the control-state recipe */
+.b:focus-visible,.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* disabled: opacity-50 */
+.b:disabled,.b.dis{opacity:.5;pointer-events:none}
+/* default */
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+/* outline (Cancel) */
+.b.out{border-color:var(--border);background:var(--background);color:var(--foreground)}
+.b.out:hover,.b.out.hv{background:var(--muted)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.dark .b.out:hover,.dark .b.out.hv{background:color-mix(in oklab,var(--input) 50%,transparent)}
+/* destructive, as shipped: bg-destructive/10 text-destructive-on-wash hover /20, dark hover /30 */
+.b.des{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.b.des:hover,.b.des.hv{background:color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .b.des:hover,.dark .b.des.hv{background:color-mix(in oklab,var(--destructive) 30%,transparent)}
+
+/* ======================= NEW: option A, the wash ============================= */
+/* bg-warning/10 text-warning-on-wash; hover per sub-option */
+.b.wa{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+/* A1: destructive's hover recipe, hover:bg-warning/20 dark:hover:bg-warning/30 */
+.b.wa.h1:hover,.b.wa.h1.hv{background:color-mix(in oklab,var(--warning) 20%,transparent)}
+.dark .b.wa.h1:hover,.dark .b.wa.h1.hv{background:color-mix(in oklab,var(--warning) 30%,transparent)}
+/* A2: a gentler deepening, hover:bg-warning/15 in both modes */
+.b.wa.h2:hover,.b.wa.h2.hv{background:color-mix(in oklab,var(--warning) 15%,transparent)}
+/* A3: the stronger wash with the body ink, hover:bg-warning/20 dark:/30 hover:text-foreground */
+.b.wa.h3:hover,.b.wa.h3.hv{background:color-mix(in oklab,var(--warning) 20%,transparent);color:var(--foreground)}
+.dark .b.wa.h3:hover,.dark .b.wa.h3.hv{background:color-mix(in oklab,var(--warning) 30%,transparent)}
+/* A4: inverts to the solid pair under the pointer */
+.b.wa.h4:hover,.b.wa.h4.hv{background:var(--warning);color:var(--warning-foreground)}
+/* A, disabled with a reason: bg-warning/5 text-warning-on-wash/50, no hover */
+.b.wa.rsn,.b.wa.rsn:hover{background:color-mix(in oklab,var(--warning) 5%,transparent);color:color-mix(in oklab,var(--warning-on-wash) 50%,transparent);cursor:not-allowed}
+
+/* ======================= NEW: option B, the solid pair ======================= */
+.b.wb{background:var(--warning);color:var(--warning-foreground)}
+/* B1: no hover, as `default` on a <button> (its /80 hover is for an anchor only) */
+/* B2: hover:bg-warning/80, the default variant's anchor hover */
+.b.wb.h2:hover,.b.wb.h2.hv{background:color-mix(in oklab,var(--warning) 80%,transparent)}
+/* B3: hover:bg-warning/90 */
+.b.wb.h3:hover,.b.wb.h3.hv{background:color-mix(in oklab,var(--warning) 90%,transparent)}
+/* B4: 84% of --warning mixed away from the ink, as `brand` computes its second stop */
+.b.wb.h4:hover,.b.wb.h4.hv{background:color-mix(in oklab,var(--warning) 84%,black)}
+.dark .b.wb.h4:hover,.dark .b.wb.h4.hv{background:color-mix(in oklab,var(--warning) 84%,white)}
+/* B5: the fill becomes --warning-on-wash, an ink role used as a fill */
+.b.wb.h5:hover,.b.wb.h5.hv{background:var(--warning-on-wash)}
+/* B, disabled with a reason: bg-warning/50 text-warning-foreground/50, no hover */
+.b.wb.rsn,.b.wb.rsn:hover{background:color-mix(in oklab,var(--warning) 50%,transparent);color:color-mix(in oklab,var(--warning-foreground) 50%,transparent);cursor:not-allowed}
+
+/* loading: full strength, a leading spinner, aria-busy */
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.b[aria-busy=true]{cursor:progress}
+/* the reason's tooltip: --background on --foreground, the tooltip's pair */
+.tipw{position:relative;display:inline-grid;justify-items:center;gap:6px}
+.tip{padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font-size:12px;line-height:1.35;max-width:230px}
+/* the pointer marker in the static drawings */
+.ptr{position:absolute;width:13px;height:19px;right:6px;bottom:-9px;pointer-events:none}
+.ptr svg{width:100%;height:100%;fill:var(--foreground);stroke:var(--background);stroke-width:1.5}
+
+/* ======================= DIALOG (shipped look) ============================== */
+.dlg{width:100%;max-width:440px;padding:20px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1),0 8px 10px -6px rgb(0 0 0 / .1)}
+.dlg h3{font-size:18px;font-weight:600;letter-spacing:-.005em}
+.dlg>p{margin-top:6px;font-size:14px;color:var(--muted-foreground)}
+.dlg .foot{margin-top:18px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.scrim{padding:24px;border-radius:12px;background:color-mix(in oklab,var(--foreground) 6%,var(--background))}
+/* the callout's warning tone */
+.co{margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--warning) 40%,transparent);border-radius:var(--radius);background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);font-size:14px}
+.co svg{width:16px;height:16px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.co b{display:block;font-weight:600}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tri" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+  <symbol id="i-ptr" viewBox="0 0 14 20"><path d="M1 1v15l4-4 3 7 3-1.4-3-6.6h5.5z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 14 — a warning button</h1>
+<p class="lede"><b>PROPOSAL, NOT APPROVED.</b> <code>Button</code> gets <code>variant="warning"</code>, for an action that is risky but not destructive: it goes ahead despite a warning the page has just shown. <code>Badge</code>, <code>Callout</code> and <code>ToastHost</code> already draw a warning on the theme's warning roles (<code>--warning</code>, <code>--warning-foreground</code>, <code>--warning-on-wash</code>); the button that confirms that warning is the one part still drawn in the primary colour, or in <code>destructive</code>, which says "this deletes something".</p>
+<p class="lede">The example comes from the bicycle workshop: a repair job is saved although three of its parts are not on the shelf, so the workshop asks "Save anyway?". Two looks are drawn. <b>A</b> is the destructive variant's recipe in amber, a 10% <code>--warning</code> wash under <code>--warning-on-wash</code>, with four hovers. <b>B</b> is the solid warning pair, <code>--warning</code> under <code>--warning-foreground</code>, with five. Every figure is printed under its samples, in all three themes and both modes, over the page and over a popover; a figure under 4.5 is marked <span class="under">like this</span>.</p>
+<p class="toc"><a class="lk" href="#w1">W1 Beside the shipped variants</a><a class="lk" href="#w2">W2 Option A, the wash</a><a class="lk" href="#w3">W3 Option B, the solid pair</a><a class="lk" href="#w4">W4 In a dialog</a><a class="lk" href="#w5">W5 Focus, disabled, loading, a reason</a><a class="lk" href="#w6">W6 Every figure</a><a class="lk" href="#decisions">Recommendation</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= W1 ======================= -->
+<section class="sec" id="w1">
+  <header>
+    <p class="n">Stage 14 · Button · W1</p>
+    <h2>W1 — Beside the shipped variants</h2>
+    <p><code>default</code> and <code>destructive</code> as they ship, then the two options, each at rest and under the pointer. Read the row for weight: a solid amber fill (B) is louder than the destructive wash beside it, so it would rank a warning above a deletion. A sits at the destructive variant's weight in another hue.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st"><code>default</code> <span class="prop ship">shipped</span></p><div class="row"><button type="button" class="b def">Save job</button></div></div>
+      <div class="vr"><p class="st"><code>destructive</code>, rest · hover <span class="prop ship">shipped</span></p><div class="row"><button type="button" class="b des">Delete job</button><button type="button" class="b des hv">Delete job<span class="ptr" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span></button></div></div>
+      <div class="vr"><p class="st"><code>warning</code> A, rest · hover A1</p><div class="row" data-new><button type="button" class="b wa h1">Save anyway</button><button type="button" class="b wa h1 hv">Save anyway<span class="ptr" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span></button></div></div>
+      <div class="vr"><p class="st"><code>warning</code> B, rest · hover B4</p><div class="row" data-new><button type="button" class="b wb h4">Save anyway</button><button type="button" class="b wb h4 hv">Save anyway<span class="ptr" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span></button></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>Calibration.</b> The script that measured this page reproduces the figures CLAUDE.md records for the shipped destructive button: 4.63 at rest and <span class="under">3.83</span> under the pointer in kingfisher light, <span class="under">4.14</span> in noix light, <span class="under">4.38</span> in kingfisher dark and <span class="under">3.58</span> in graphite dark over a panel. That is what the warning figures below are measured against.</p>
+  <div data-figs='["ref default","ref destructive rest","ref destructive hover"]'></div>
+</section>
+
+<!-- ======================= W2 ======================= -->
+<section class="sec" id="w2">
+  <header>
+    <p class="n">Stage 14 · Button · W2</p>
+    <h2>W2 — Option A: the destructive recipe in amber <span class="prop rec">recommended, with A1</span></h2>
+    <p><code>bg-warning/10 text-warning-on-wash</code> at rest in both modes, the ink and the wash the warning badge and callout already draw. At rest it reads 6.94 or better everywhere. Four hovers, each drawn on the page and on a popover. A1 is the destructive variant's own hover (<code>hover:bg-warning/20 dark:hover:bg-warning/30</code>); unlike the destructive button, it stays over 4.5 in every theme and mode, at 5.08 or better. It still lowers the label's contrast under the pointer, in the same direction as the destructive defect: from 8.25 to 5.08 in graphite dark over a popover. A2 is a gentler 15%. A3 lifts the ink to <code>--foreground</code> on A1's wash. A4 turns into the solid pair under the pointer.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide" data-samples='[["At rest","wa h1",""],["A1 · hover /20, dark /30","wa h1","hv"],["A2 · hover /15","wa h2","hv"],["A3 · hover /20, dark /30, ink --foreground","wa h3","hv"],["A4 · hover inverts to the solid pair","wa h4","hv"]]'></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div data-figs='["A rest wash10","A hover destr. recipe 20/30","A hover 15","A hover fg on 20/30","A hover inverts to solid"]'></div>
+  <p class="ns">Light figures barely move between themes (6.94 against 6.96 at rest), and the page and the popover read the same in light, because all three themes bind the warning roles to the same values (<code>#b45309</code>, <code>#7c4206</code> and white in light, <code>#f0b429</code>, <code>#fbbf24</code> and <code>#1a1205</code> in dark) and their light grounds are white. Dark differs by the theme's page and panel.</p>
+</section>
+
+<!-- ======================= W3 ======================= -->
+<section class="sec" id="w3">
+  <header>
+    <p class="n">Stage 14 · Button · W3</p>
+    <h2>W3 — Option B: the solid warning pair</h2>
+    <p><code>bg-warning text-warning-foreground</code>, the pair the toast's warning edge and the badge's dot fill come from. At rest the label reads 5.02 in every light mode and 9.95 in dark, and the fill reads 5.02 against a white page, so the shape is a cue of its own. The hover is the hard part. <code>default</code> draws <code>[a]:hover:bg-primary/80</code>, which only an anchor takes, so a <code>&lt;button&gt;</code> in <code>default</code> has no hover at all (B1). The same /80 fails in every light mode, and so does /90 (B2, B3). The hovers that hold are B4, 84% of <code>--warning</code> mixed away from the ink as <code>brand</code> computes its second stop, which the gate cannot read (<code>color-mix()</code>), and B5, which fills with <code>--warning-on-wash</code>: an ink role used as a fill, a pairing no entry holds today.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide" data-samples='[["At rest","wb",""],["B1 · no hover (as default on a button)","wb","hv"],["B2 · hover /80 (default on an anchor)","wb h2","hv"],["B3 · hover /90","wb h3","hv"],["B4 · hover 84% away from the ink","wb h4","hv"],["B5 · hover fill --warning-on-wash","wb h5","hv"]]'></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div data-figs='["B rest solid","B hover /80 (default recipe)","B hover /90","B hover 84% away from ink","B hover fill on-wash role","B fill vs ground (shape)"]'></div>
+  <p class="ns"><b>By hand.</b> B4's figures come from an oklab mix computed in the throwaway script, not from the gate's own path: the gate refuses a <code>color-mix()</code>, so B4 could be held by the <code>brand</code> variant's argument only (a fill moved away from its ink cannot lose contrast against it), never by an entry. B1's hover row is the rest figure, because nothing changes.</p>
+</section>
+
+<!-- ======================= W4 ======================= -->
+<section class="sec" id="w4">
+  <header>
+    <p class="n">Stage 14 · Button · W4</p>
+    <h2>W4 — In a dialog, after the warning</h2>
+    <p>The case the variant is for. The dialog's panel is <code>--popover</code>; the callout above the buttons is the warning tone, <code>--warning-on-wash</code> on a 10% <code>--warning</code> wash over <code>--popover</code>, an entry the gate already holds (6.94 at worst, kingfisher light). Cancel is <code>outline</code>. Beside each dialog, the same footer with the variants a caller reaches for today.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="st">A · the wash</p><div data-dialog="wa h1"></div></div>
+      <div class="vr"><p class="st">B · the solid pair</p><div data-dialog="wb h4"></div></div>
+      <div class="vr"><p class="st">Today: <code>default</code>, the warning carried by the callout alone <span class="prop ship">shipped</span></p><div data-dialog="def"></div></div>
+      <div class="vr"><p class="st">Today: <code>destructive</code>, which says the job is deleted <span class="prop ship">shipped</span></p><div data-dialog="des"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= W5 ======================= -->
+<section class="sec" id="w5">
+  <header>
+    <p class="n">Stage 14 · Button · W5</p>
+    <h2>W5 — Focus, disabled, loading and a reason</h2>
+    <p>Nothing here is new to the recipe; it is drawn to show it holds on both options. <b>Focus</b> is the base recipe's full-strength <code>--ring</code> on its 2px <code>--background</code> gap, never a tint of the variant's hue (the destructive variant's comment records why: a ring in its own role's tint measured 1.38-2.15). The gap is what separates the ring from B's fill. <b>Disabled</b> is <code>opacity-50</code>. <b>Loading</b> stays at full strength with a leading spinner and <code>aria-busy</code>, so its figures are the rest figures. <b>A reason</b> is the variant at half strength on its fill and ink (A: <code>bg-warning/5 text-warning-on-wash/50</code>; B: <code>bg-warning/50 text-warning-foreground/50</code>), the ring whole, the reason in a tooltip.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">A · keyboard focus</p><button type="button" class="b wa h1 foc" data-new>Save anyway</button></div>
+      <div class="vr"><p class="st">A · disabled</p><button type="button" class="b wa h1 dis" data-new disabled>Save anyway</button></div>
+      <div class="vr"><p class="st">A · loading</p><button type="button" class="b wa h1" data-new aria-busy="true" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Saving</button></div>
+      <div class="vr"><p class="st">A · disabled with a reason, focused</p><span class="tipw"><button type="button" class="b wa rsn foc" data-new aria-disabled="true" aria-describedby="r-a">Save anyway</button><span class="tip" id="r-a" role="tooltip">Pick a mechanic first</span></span></div>
+      <div class="vr"><p class="st">B · keyboard focus</p><button type="button" class="b wb h4 foc" data-new>Save anyway</button></div>
+      <div class="vr"><p class="st">B · disabled</p><button type="button" class="b wb h4 dis" data-new disabled>Save anyway</button></div>
+      <div class="vr"><p class="st">B · loading</p><button type="button" class="b wb h4" data-new aria-busy="true" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Saving</button></div>
+      <div class="vr"><p class="st">B · disabled with a reason, focused</p><span class="tipw"><button type="button" class="b wb rsn foc" data-new aria-disabled="true" aria-describedby="r-b">Save anyway</button><span class="tip" id="r-b" role="tooltip">Pick a mechanic first</span></span></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div data-figs='["ring vs ground","A reason fade (ink/50 on wash5)","B reason fade (fill/50 ink/50)"]'></div>
+  <p class="ns"><b>The reason rows are under 4.5 on purpose.</b> A halved ink is under every floor, which is what unavailable means, and CLAUDE.md ("Disabled") makes it no contract entry; the reason is read from the tooltip (<code>--background</code> on <code>--foreground</code>, an entry), not from the faded label. The ring row is the recipe's own figure against the ground beyond the gap; noix light's 3.28 is under 4.5 and carries the open mark: it clears the 3:1 an indicator needs, and it is the figure every variant has.</p>
+</section>
+
+<!-- ======================= W6 ======================= -->
+<section class="sec" id="w6">
+  <header>
+    <p class="n">Stage 14 · Button · W6</p>
+    <h2>W6 — Every figure on this page</h2>
+    <p>Ink on its ground, over the page / over a popover, in house order. Measured with <code>packages/tokens/src/contrast.ts</code> (<code>contrastRatio</code> and <code>wash</code>, a wash composited in gamma sRGB) over the roles read from <code>packages/tokens/src/themes/*.css</code> with <code>css.ts</code>, under the light selector and both dark preludes (the two dark preludes read the same in every theme). The figures are rounded to two places; a <span class="under">solid mark</span> means the figure is under its floor (4.5 for text, 3 for the two indicator rows), and an <span class="soft">open mark</span> means an indicator under 4.5 that clears its 3:1 floor.</p>
+  </header>
+  <div data-figs="all"></div>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 14 · Button · Recommendation</p>
+    <h2>Recommendation</h2>
+    <p><b>Option A with hover A1</b>: <code>bg-warning/10 hover:bg-warning/20 dark:bg-warning/10 text-warning-on-wash dark:hover:bg-warning/30</code>, the destructive variant's string in the warning role, in every theme. No theme falls back to the solid pair.</p>
+  </header>
+  <ol class="dec">
+    <li><b>The issue's own rule picks it.</b> The wash recipe is asked for, with the solid pair only where it cannot reach AA. It reaches AA everywhere: at rest 6.94 at worst (kingfisher light; 8.25 at worst in dark, graphite over a popover), and under the pointer 5.08 at worst (graphite dark over a popover; 6.04 in every light mode). The destructive button fails the same hover in five of six pairs; the warning one passes in all six, because <code>--warning-on-wash</code> sits further from its wash than <code>--destructive-on-wash</code> does.</li>
+    <li><b>The gate can hold all of it.</b> Rest is two entries the contract already has (the warning tone's 10% wash over the page and over a popover). Hover is two new <code>pairs</code> entries in the shape the destructive hover entries use: <code>--warning-on-wash</code> on <code>--warning</code> with <code>modes</code> giving 0.2 in light and 0.3 in dark, over <code>--background</code> and over <code>--popover</code>. B's only hovers that hold are B4, a <code>color-mix()</code> the gate refuses, and B5, an ink role used as a fill.</li>
+    <li><b>Weight.</b> A sits beside <code>destructive</code> at the same weight in another hue, which is the relation a warning has to a deletion. B's solid amber is the loudest thing in a dialog footer, louder than the destructive wash, and in light it has the thinnest label of any option drawn here at rest (5.02).</li>
+    <li><b>What it does not fix.</b> A1 lowers the label's contrast under the pointer, as the destructive hover does, just above the floor rather than under it (8.25 to 5.08 in graphite dark over a popover). If the owner's parked decision on the destructive hover lands on another treatment, the warning variant should take the same one, so the two read as one family. A2 (15%, 6.47 at worst, in every light mode) and A3 (<code>--foreground</code> ink, 7.15 at worst) are the fallbacks that keep more headroom; A4 trades the family look for a solid fill under the pointer.</li>
+    <li><b>The rest is the recipe, unchanged.</b> Focus is the base ring with its gap, disabled is <code>opacity-50</code>, loading stays at full strength, and a reason is <code>bg-warning/5 text-warning-on-wash/50</code> with no hover, as the destructive reason fade is. <code>aria-invalid</code> keeps the destructive edge, the same on every variant.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // Measured with packages/tokens/src/contrast.ts. Per row, six theme/mode pairs in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // each [over the page, over a popover], rounded to two places.
+  var F={"A rest wash10":[[6.94,6.94],[10.25,8.89],[6.96,6.96],[9.05,8.25],[6.96,6.96],[9.52,8.54]],"A hover destr. recipe 20/30":[[6.04,6.04],[6.26,5.45],[6.04,6.04],[5.55,5.08],[6.04,6.04],[5.82,5.26]],"A hover 15":[[6.47,6.47],[9.18,7.91],[6.47,6.47],[8.07,7.32],[6.47,6.47],[8.55,7.6]],"A hover fg on 20/30":[[15.02,15.02],[10.01,8.72],[13.51,13.51],[7.81,7.15],[13.2,13.2],[8.26,7.47]],"A hover inverts to solid":[[5.02,5.02],[9.95,9.95],[5.02,5.02],[9.95,9.95],[5.02,5.02],[9.95,9.95]],"A reason fade (ink/50 on wash5)":[[2.4,2.4],[3.62,3.49],[2.4,2.4],[3.52,3.39],[2.4,2.4],[3.55,3.4]],"B rest solid":[[5.02,5.02],[9.95,9.95],[5.02,5.02],[9.95,9.95],[5.02,5.02],[9.95,9.95]],"B hover /80 (default recipe)":[[3.54,3.54],[6.56,6.8],[3.54,3.54],[6.72,6.86],[3.54,3.54],[6.67,6.83]],"B hover /90":[[4.21,4.21],[8.14,8.23],[4.21,4.21],[8.23,8.32],[4.21,4.21],[8.2,8.29]],"B hover 84% away from ink":[[7.28,7.28],[11.12,11.12],[7.28,7.28],[11.12,11.12],[7.28,7.28],[11.12,11.12]],"B reason fade (fill/50 ink/50)":[[1.48,1.48],[1.85,1.96],[1.48,1.48],[1.94,2.01],[1.48,1.48],[1.92,1.99]],"B hover fill on-wash role":[[7.96,7.96],[11.11,11.11],[7.96,7.96],[11.11,11.11],[7.96,7.96],[11.11,11.11]],"B fill vs ground (shape)":[[5.02,5.02],[10.62,9.61],[5.02,5.02],[9.73,8.98],[5.02,5.02],[10.07,9.21]],"ref destructive rest":[[4.63,4.63],[6.23,5.49],[5.58,5.58],[5.56,5.09],[4.87,4.87],[6.53,5.88]],"ref destructive hover":[[3.83,3.83],[4.38,3.85],[4.68,4.68],[3.88,3.58],[4.14,4.14],[4.37,3.96]],"ref default":[[9.34,9.34],[9.63,9.63],[9.65,9.65],[6.23,6.23],[5.79,5.79],[6.05,6.05]],"ring vs ground":[[9.34,9.34],[13.38,12.11],[9.65,9.65],[7,6.46],[3.28,3.28],[8.21,7.51]]};
+  var LABEL={
+    "ref default":"default · --primary-foreground on --primary",
+    "ref destructive rest":"destructive, rest · --destructive-on-wash on a 10% wash",
+    "ref destructive hover":"destructive, hover · on a 20% wash, 30% in dark",
+    "A rest wash10":"A, rest · --warning-on-wash on a 10% --warning wash",
+    "A hover destr. recipe 20/30":"A1 hover · the same ink on a 20% wash, 30% in dark",
+    "A hover 15":"A2 hover · the same ink on a 15% wash",
+    "A hover fg on 20/30":"A3 hover · --foreground on a 20% wash, 30% in dark",
+    "A hover inverts to solid":"A4 hover · --warning-foreground on --warning",
+    "A reason fade (ink/50 on wash5)":"A, a reason · the ink at 50% on a 5% wash (intended)",
+    "B rest solid":"B, rest · --warning-foreground on --warning",
+    "B hover /80 (default recipe)":"B2 hover · on --warning at 80%",
+    "B hover /90":"B3 hover · on --warning at 90%",
+    "B hover 84% away from ink":"B4 hover · on 84% --warning mixed away from the ink (by hand)",
+    "B hover fill on-wash role":"B5 hover · on --warning-on-wash",
+    "B fill vs ground (shape)":"B, the fill's shape · --warning against the ground (3:1)",
+    "B reason fade (fill/50 ink/50)":"B, a reason · the ink at 50% on the fill at 50% (intended)",
+    "ring vs ground":"focus · --ring against the ground beyond its gap (3:1)"
+  };
+  // The shape and the ring are indicators, held to 3:1; everything else is text, held to 4.5:1.
+  var FLOOR={"B fill vs ground (shape)":3,"ring vs ground":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  function table(keys){
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){
+      var fl=FLOOR[k]||4.5;
+      h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(p){return '<td class="fig">'+cell(p[0],fl)+' / '+cell(p[1],fl)+'</td>'}).join('')+'</tr>';
+    });
+    return h+'</tbody></table>';
+  }
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var v=el.getAttribute('data-figs');
+    el.outerHTML=table(v==='all'?Object.keys(LABEL):JSON.parse(v));
+  });
+
+  var PTR='<span class="ptr" aria-hidden="true"><svg><use href="#i-ptr"/></svg></span>';
+  // One sample: its label, the same button over the page and over a popover.
+  document.querySelectorAll('[data-samples]').forEach(function(el){
+    el.innerHTML=JSON.parse(el.getAttribute('data-samples')).map(function(s){
+      var btn='<button type="button" class="b '+s[1]+(s[2]?' '+s[2]:'')+'">Save anyway'+(s[2]==='hv'?PTR:'')+'</button>';
+      return '<div class="vr" data-new><p class="st">'+esc(s[0])+'</p><div class="grounds"><div class="gr page"><small>Page</small>'+btn+'</div><div class="gr pop"><small>Popover</small>'+btn+'</div></div></div>';
+    }).join('');
+  });
+
+  // The dialog: a callout, then Cancel and the action.
+  document.querySelectorAll('[data-dialog]').forEach(function(el){
+    var v=el.getAttribute('data-dialog');
+    var words=v==='des'?'Delete job':(v==='def'?'Save job':'Save anyway');
+    var isNew=v.indexOf('w')===0?' data-new':'';
+    el.outerHTML='<div class="scrim"><div class="dlg" role="dialog" aria-labelledby="t-'+v.replace(/\W/g,'')+'"><h3 id="t-'+v.replace(/\W/g,'')+'">Save anyway?</h3>'
+      +'<p>Job #1042, a wheel rebuild for Mara Linden.</p>'
+      +'<div class="co" role="note"><svg aria-hidden="true"><use href="#i-tri"/></svg><div><b>Three parts are not in stock</b>Two spokes and a rim strip are on order. The job is saved, but the bench cannot start it until they arrive.</div></div>'
+      +'<div class="foot"><button type="button" class="b out">Cancel</button><button type="button" class="b '+v+'"'+isNew+'>'+words+'</button></div></div></div>';
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/id="(t-|r-)/g,'id="d$1').replace(/(aria-labelledby|aria-describedby)="(t-|r-)/g,'$1="d$2');
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
