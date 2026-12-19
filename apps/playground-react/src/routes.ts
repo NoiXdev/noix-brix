@@ -44,6 +44,7 @@ import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
 import { FileUploadView } from './views/FileUploadView';
+import { DropAreaView } from './views/DropAreaView';
 import { FilterMenuView } from './views/FilterMenuView';
 import { SortableListView } from './views/SortableListView';
 import { BoardView } from './views/BoardView';
@@ -190,6 +191,7 @@ export const routes: FamilyRoute[] = [
     { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
     { path: '/file-upload', family: 'file-upload', view: FileUploadView },
+    { path: '/drop-area', family: 'drop-area', view: DropAreaView },
     { path: '/filter-menu', family: 'filter-check-menu', view: FilterMenuView },
     { path: '/sortable-list', family: 'sortable-list', view: SortableListView },
     { path: '/board', family: 'board', view: BoardView },

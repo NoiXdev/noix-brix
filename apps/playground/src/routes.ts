@@ -637,6 +637,12 @@ export const routes = [
         component: () => import('./views/FileUploadView.vue'),
     },
     {
+        path: '/drop-area',
+        name: 'drop-area',
+        meta: { nav: 'Drop area' },
+        component: () => import('./views/DropAreaView.vue'),
+    },
+    {
         path: '/image-upload',
         name: 'image-upload',
         meta: { nav: 'Image upload' },

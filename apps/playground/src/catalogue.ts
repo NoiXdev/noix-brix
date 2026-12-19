@@ -130,6 +130,7 @@ export const catalogue: CatalogueGroup[] = [
         title: 'Files & media',
         entries: [
             shipped('File upload', 'file-upload'),
+            shipped('Drop area', 'drop-area'),
             shipped('Image upload', 'image-upload'),
             shipped('Image crop', 'image-crop-dialog'),
         ],

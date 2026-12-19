@@ -955,6 +955,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
 - `FilePreview`: the thumbnail of an uploaded file. It renders nothing without `hasFile`, shows a
   pending frame (words from `label`) while `previewUrl` is null or the picture fails to load, and
   tries again when `previewUrl` changes. `round` draws the circular form.
+- `DropArea`: a region that takes files and folders dropped from the desktop. While files are over
+  it, a dashed edge and a message panel ("Drop files to upload them", with `target` "… to
+  {target}", and `hint`); an inner target that claims the drag (a folder row) wins, and the panel
+  names it. A dropped folder is walked; `accept`, `maxBytes`, `maxFiles` and `folders` sort the
+  files, `onFiles` gets what was taken and `onReject` what was refused, said under the area until
+  the next drop or `clearRefusals()` on the `ref`. `disabledReason` says why nothing is taken;
+  `message` replaces the panel's contents. Your own buttons upload by click with core's
+  `pickFiles`.
 - `FileUpload`: a dropzone: click it, press Enter or Space on it, or drop files onto it. It calls
   `onSelect` once per accepted file, never with a list, and names under itself each file refused
   for being over `maxBytes`. `label` and `hint` replace the contract's wording, `multiple` lets one

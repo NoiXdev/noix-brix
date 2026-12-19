@@ -78,6 +78,7 @@ describe('familyFacts, over the real tree', () => {
             'dialog',
             'diff-view',
             'disclosure',
+            'drop-area',
             'dropdown',
             'duration-field',
             'empty-state',

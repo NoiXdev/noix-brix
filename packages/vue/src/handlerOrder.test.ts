@@ -110,6 +110,7 @@ import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
+import DropArea from './components/drop-area/DropArea.vue';
 import TaskList from './components/task-list/TaskList.vue';
 import TaskTray from './components/task-list/TaskTray.vue';
 import MessageList from './components/message-list/MessageList.vue';
@@ -238,7 +239,7 @@ type Row = {
     mount: () => VNode;
     target: (root: Element) => Element;
     event: string;
-    init?: KeyboardEventInit & MouseEventInit;
+    init?: FireInit;
     /** `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard). */
     veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
@@ -267,12 +268,15 @@ const on = (event: string): Record<string, unknown> => ({
 });
 const onAll = (events: string[]): Record<string, unknown> => Object.assign({}, ...events.map(on));
 
-function fire(
-    target: Element,
-    event: string,
-    init: KeyboardEventInit & MouseEventInit = {},
-): Event {
-    const base = { bubbles: true, cancelable: true, ...init };
+/**
+ * What a row's event is made with: a keyboard or mouse event's fields, and for a drag the
+ * `dataTransfer` jsdom cannot construct, defined on the event as it is made.
+ */
+type FireInit = KeyboardEventInit & MouseEventInit & { dataTransfer?: unknown };
+
+function fire(target: Element, event: string, init: FireInit = {}): Event {
+    const { dataTransfer, ...fields } = init;
+    const base = { bubbles: true, cancelable: true, ...fields };
     let made: Event;
     if (event.startsWith('key')) made = new KeyboardEvent(event, base);
     else if (event === 'blur' || event === 'focus')
@@ -281,6 +285,8 @@ function fire(
     else if (event.startsWith('pointer') || event === 'click' || event.startsWith('mouse'))
         made = new MouseEvent(event, base);
     else made = new Event(event, base);
+    if (dataTransfer !== undefined)
+        Object.defineProperty(made, 'dataTransfer', { value: dataTransfer });
     target.dispatchEvent(made);
     return made;
 }
@@ -1356,6 +1362,28 @@ const ROWS: Row[] = [
         init: { key: 'Enter' },
         effect: (event) => event.defaultPrevented,
         applied: () => inputClicks > 0,
+        veto: 'none',
+    },
+    {
+        family: 'drop-area',
+        part: 'the root',
+        mount: () => h(DropArea, { ...on('dragover') }, () => h('p', 'Job #1042')),
+        target: (root) => $(root, '[data-slot="drop-area"]'),
+        event: 'dragover',
+        init: { dataTransfer: { types: ['Files'], items: [], dropEffect: 'none' } },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-slot="drop-area-layer"]') !== null,
+        veto: 'none',
+    },
+    {
+        family: 'drop-area',
+        part: 'the root',
+        mount: () => h(DropArea, { ...on('dragenter') }, () => h('p', 'Job #1042')),
+        target: (root) => $(root, '[data-slot="drop-area"]'),
+        event: 'dragenter',
+        init: { dataTransfer: { types: ['Files'], items: [], dropEffect: 'none' } },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-slot="drop-area-layer"]') !== null,
         veto: 'none',
     },
     {
@@ -2891,6 +2919,8 @@ describe('the families', () => {
             'date-range-picker: the input, blur',
             'date-time-picker: the input, blur',
             'file-upload: the dropzone, keydown',
+            'drop-area: the root, dragover',
+            'drop-area: the root, dragenter',
             'input: the input, input',
             'input: the input, change',
             'search-field: the input, input',

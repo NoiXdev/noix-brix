@@ -55,6 +55,7 @@ import {
     DialogSurface,
     DiffView,
     Disclosure,
+    DropArea,
     Dropdown,
     DurationField,
     EmptyState,
@@ -495,6 +496,10 @@ function noop(): void {}
     <Disclosure v-bind="need(Disclosure)" title="x" />
     <Disclosure v-bind="need(Disclosure)" @click="noop" />
     <Disclosure v-bind="need(Disclosure)" @focus="noop" />
+    <DropArea v-bind="need(DropArea)" id="x" />
+    <DropArea v-bind="need(DropArea)" title="x" />
+    <DropArea v-bind="need(DropArea)" @click="noop" />
+    <DropArea v-bind="need(DropArea)" @focus="noop" />
     <Dropdown v-bind="need(Dropdown)" id="x" />
     <Dropdown v-bind="need(Dropdown)" title="x" />
     <Dropdown v-bind="need(Dropdown)" @click="noop" />

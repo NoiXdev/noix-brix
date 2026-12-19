@@ -60,6 +60,7 @@ describe('the root barrel', () => {
             'DialogSurface',
             'DiffView',
             'Disclosure',
+            'DropArea',
             'Dropdown',
             'DurationField',
             'EmptyState',

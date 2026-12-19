@@ -35,6 +35,7 @@ import CircleAlertIcon from './CircleAlertIcon.vue';
 import ClockIcon from './ClockIcon.vue';
 import Columns3Icon from './Columns3Icon.vue';
 import PenLineIcon from './PenLineIcon.vue';
+import BanIcon from './BanIcon.vue';
 import BellIcon from './BellIcon.vue';
 import BoldIcon from './BoldIcon.vue';
 import ItalicIcon from './ItalicIcon.vue';
@@ -122,6 +123,7 @@ const ICONS = [
     ['ListIcon', ListIcon],
     ['ListOrderedIcon', ListOrderedIcon],
     ['LinkIcon', LinkIcon],
+    ['BanIcon', BanIcon],
     ['BellIcon', BellIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
     ['InfoIcon', InfoIcon],

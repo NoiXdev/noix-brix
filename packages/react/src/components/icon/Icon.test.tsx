@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AtSignIcon } from './AtSignIcon';
 import { UsersIcon } from './UsersIcon';
+import { BanIcon } from './BanIcon';
 import { BellIcon } from './BellIcon';
 import { BoldIcon } from './BoldIcon';
 import { CalendarDaysIcon } from './CalendarDaysIcon';
@@ -75,6 +76,7 @@ import { ZoomInIcon } from './ZoomInIcon';
 import { ZoomOutIcon } from './ZoomOutIcon';
 
 const ICONS = [
+    ['BanIcon', BanIcon],
     ['BellIcon', BellIcon],
     ['BoldIcon', BoldIcon],
     ['CalendarDaysIcon', CalendarDaysIcon],

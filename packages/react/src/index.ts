@@ -260,6 +260,8 @@ export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';
 export type { StoredFile } from './components/file-upload';
+export { DropArea } from './components/drop-area';
+export type { DropAreaRefusal, DropAreaState } from './components/drop-area';
 export {
     Box,
     Section,

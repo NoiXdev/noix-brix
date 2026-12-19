@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "family": "drop-area",
+  "title": "Drop area",
+  "group": "Files & media",
+  "summary": "A region that takes files and folders dropped from the desktop, with a message while they are over it.",
+  "playground": {
+    "vue": "/drop-area",
+    "react": "/drop-area"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DropArea",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A region that takes files and folders dropped from the desktop, with a message while they are over it. It wraps whatever the caller puts in it (a table of documents, a whole page beside a navigation column) and draws nothing of its own at rest.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "accept",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The file types the area takes, in the `<input accept>` syntax; every type when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "folders",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether a dropped folder is walked; `false` refuses it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxBytes",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The largest file the area takes, in bytes; no limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxFiles",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many files one drop may hand on; no limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "target",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the files go into, for the panel's words (\"… to {target}\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The panel's first line while files are over the area; the label contract's when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The panel's second line in every state but reading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes nothing and draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Takes nothing, and says why in the panel while files are over the area; wins over `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "files",
+            "payload": "dropped: DroppedFiles",
+            "description": "Files were dropped and taken: every one the area took, with the folders walked.",
+            "source": "brix"
+          },
+          {
+            "name": "reject",
+            "payload": "refused: DropAreaRefusal[]",
+            "description": "A drop held files the area refused: each with its name, its path and the reason.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The region the area wraps."
+          },
+          {
+            "name": "message",
+            "props": "{ state: DropAreaState; name?: string }",
+            "description": "Replaces the panel's contents in every state; the panel's box stays."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "clearRefusals",
+            "type": "() => void",
+            "description": "Takes the refusal lines away; the next drop does the same."
+          }
+        ]
+      }
+    ],
+    "types": ["DropAreaRefusal", "DropAreaState"],
+    "example": "<script setup lang=\"ts\">\nimport { pickFiles } from '@noix-dev/brix-core';\nimport type { DroppedFiles } from '@noix-dev/brix-core';\nimport { Button, DropArea, useUiLabels } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst labels = useUiLabels();\nconst documents = ref(['quote-job-1042.pdf', 'front-wheel.jpg']);\n\nfunction add(dropped: DroppedFiles): void {\n    documents.value.push(...dropped.files.map((entry) => entry.path));\n}\n</script>\n\n<template>\n    <DropArea target=\"Job #1042\" accept=\"application/pdf,image/*\" hint=\"PDF or images\" @files=\"add\">\n        <ul>\n            <li v-for=\"name in documents\" :key=\"name\">{{ name }}</li>\n        </ul>\n        <Button @click=\"pickFiles({ multiple: true }).then(add)\">{{ labels.uploadFiles }}</Button>\n        <Button @click=\"pickFiles({ folder: true }).then(add)\">{{ labels.uploadFolder }}</Button>\n    </DropArea>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DropArea",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A region that takes files and folders dropped from the desktop, with a message while they are over it. It wraps whatever the caller puts in it (a table of documents, a whole page beside a navigation column) and draws nothing of its own at rest.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "ref",
+            "type": "Ref<{ clearRefusals(): void }>",
+            "required": false,
+            "default": null,
+            "description": "Filled with `{ clearRefusals }`, which takes the refusal lines away.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accept",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The file types the area takes, in the `<input accept>` syntax; every type when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "folders",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether a dropped folder is walked; `false` refuses it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxBytes",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The largest file the area takes, in bytes; no limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxFiles",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many files one drop may hand on; no limit when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "target",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the files go into, for the panel's words (\"… to {target}\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The panel's first line while files are over the area; the label contract's when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The panel's second line in every state but reading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes nothing and draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Takes nothing, and says why in the panel while files are over the area; wins over `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onFiles",
+            "type": "(dropped: DroppedFiles) => void",
+            "required": false,
+            "default": null,
+            "description": "Files were dropped and taken: every one the area took, with the folders walked.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onReject",
+            "type": "(refused: DropAreaRefusal[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A drop held files the area refused: each with its name, its path and the reason.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "message",
+            "type": "ReactNode | ((context: { state: DropAreaState; name?: string }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "Replaces the panel's contents in every state; the panel's box stays.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The region the area wraps.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "clearRefusals",
+            "type": "void",
+            "description": ""
+          }
+        ]
+      }
+    ],
+    "types": ["DropAreaRefusal", "DropAreaState"],
+    "example": "import { pickFiles } from '@noix-dev/brix-core';\nimport type { DroppedFiles } from '@noix-dev/brix-core';\nimport { Button, DropArea, useUiLabels } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const labels = useUiLabels();\n    const [documents, setDocuments] = useState(['quote-job-1042.pdf', 'front-wheel.jpg']);\n    const add = (dropped: DroppedFiles) =>\n        setDocuments((now) => [...now, ...dropped.files.map((entry) => entry.path)]);\n    return (\n        <DropArea\n            target=\"Job #1042\"\n            accept=\"application/pdf,image/*\"\n            hint=\"PDF or images\"\n            onFiles={add}\n        >\n            <ul>\n                {documents.map((name) => (\n                    <li key={name}>{name}</li>\n                ))}\n            </ul>\n            <Button onClick={() => void pickFiles({ multiple: true }).then(add)}>\n                {labels.uploadFiles}\n            </Button>\n            <Button onClick={() => void pickFiles({ folder: true }).then(add)}>\n                {labels.uploadFolder}\n            </Button>\n        </DropArea>\n    );\n}\n"
+  }
+}
