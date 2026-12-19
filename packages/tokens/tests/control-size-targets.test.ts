@@ -290,6 +290,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
         why: "28 x 28, the checkbox's touch box; the row it sits in is the option's target",
     },
+    // Text inside a line of names: its height is the hit target, its width its words.
+    "[data-slot='message-header-more']": {
+        declares: { 'min-height': '3rem' },
+        why: '48 high, as wide as its words ("and 3 more"); the line of names grows with it',
+    },
     // In the sheet (below 640px for a date picker, 768px for a range picker) the panel is the
     // screen's width and a day takes its seventh: 48 from a 384px screen (7 x 48, the grid's
     // 8 x 2px spacing, the sheet's 2 x 16px padding), 46.7 at 375.

@@ -729,6 +729,18 @@ describe('control size CSS beside a page density', () => {
         expect(css.includes("[data-slot='message-list-row']")).toBe(false);
     });
 
+    it("gives the message header's recipient toggle a 48px hit area", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        expect(
+            declared("[data-brix-control-size='touch'] [data-slot='message-header-more']"),
+        ).toEqual({ display: 'inline-flex', 'align-items': 'center', 'min-height': '3rem' });
+    });
+
     it("needs no twin for a data table's card parts, on which density sets only spacing", () => {
         // Density names the card and its fields, for padding and gaps (stage 10, C6); the touch
         // rules name the card's box, head line, caret, select-all row and compact column menu

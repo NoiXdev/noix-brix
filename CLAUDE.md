@@ -991,6 +991,21 @@ eighty-sixth. The same entry holds the location field's boxes in its map dialog 
 sign and placeholder) and the address field's dialog inputs, which draw the same ground; its site
 names all four. Figures are the gate's own, pair path, in all three themes and both dark preludes.
 
+**One more family, and no new entry, arrived with the message reader.** Its header draws
+`--foreground`, `--muted-foreground` and the toggle's `--primary-on-wash` plain on the page (and on a
+card, where a caller puts it), and the outset ring against the page; its actions' hover in light and
+its neutral banner are `--foreground` on `--muted`, with that ring against `--muted` (3.01 at worst,
+noix light, 0.01 to spare), a `--border` edge against `--muted` and a `--muted` fill, all recorded or
+enforced already; and inside a frame that follows the mode, the base style draws the same inks, a link's
+ring against the page (3.28 at worst, noix light) and a blocked picture's alt text on a 40% `--muted`
+wash (4.57 at worst, kingfisher light). Every one names the family as a site. On paper (a coloured mail
+in dark mode) the family takes the theme's light roles over its light `--background`, so the light
+figures are its figures. Measured by nothing: everything inside a mail that sets its own colours, the
+face's initials (the presence family's hand measurement), and the buttons' dark hovers, washes the
+contract has no entry for, as on every outline and ghost button. The banner's
+info and warning tones were rejected because the ring reads 2.85 and 2.87 on their washes in noix
+light, which no entry measures.
+
 #### Six pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
