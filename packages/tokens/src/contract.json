@@ -2228,7 +2228,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the success tone, on its 10% wash of --success over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the success tone, on its 10% wash of --success over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
     },
     {
       "ink": "--warning",
@@ -2236,7 +2236,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the warning tone, on its 10% wash of --warning over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the warning tone, on its 10% wash of --warning over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
     },
     {
       "ink": "--destructive",
@@ -2244,7 +2244,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the danger tone, on its 10% wash of --destructive over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the danger tone, on its 10% wash of --destructive over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
     },
     {
       "ink": "--info",
@@ -2252,7 +2252,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the info tone, on its 10% wash of --info over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the info tone, on its 10% wash of --info over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
     },
     {
       "ink": "--primary",
