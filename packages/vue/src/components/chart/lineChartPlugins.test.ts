@@ -1,6 +1,7 @@
 import type { Chart } from 'chart.js';
 import { describe, expect, it } from 'vitest';
 import {
+    casingPlugin,
     crosshairPlugin,
     thresholdDash,
     thresholdPlugin,
@@ -426,5 +427,143 @@ describe('thresholdDash and thresholdRank', () => {
 describe('washOf', () => {
     it('turns a hex into the same colour at a share of its strength', () => {
         expect(washOf('#aa6600', 0.08)).toBe('rgba(170, 102, 0, 0.08)');
+    });
+});
+
+describe('the casing of an area chart', () => {
+    /** A line through four points with a gap at the third, as chart.js hands its points over. */
+    function lineMeta() {
+        const data = [
+            { x: 0, y: 10 },
+            { x: 10, y: 20 },
+            { x: 20, y: null },
+            { x: 30, y: 40 },
+        ];
+        const points = data.map((point) => ({
+            x: point.x,
+            y: point.y === null ? NaN : 100 - point.y,
+            skip: point.y === null,
+        }));
+        return { data, points };
+    }
+    const cased = (color: string | undefined, index = 0) => {
+        const { data, points } = lineMeta();
+        const { chart, calls } = fakeChart([
+            { data, borderColor: '#111111' },
+            { data, borderColor: '#222222' },
+        ]);
+        (casingPlugin.beforeDatasetDraw as (c: unknown, a: unknown, o: unknown) => void)(
+            chart,
+            { index, meta: { data: points } },
+            { color },
+        );
+        return calls;
+    };
+    /** A label's plate needs the label's width: the stand-in measures 6px a character. */
+    function measuring(chart: Chart<'line'>) {
+        (chart.ctx as unknown as Record<string, unknown>).measureText = (text: string) => ({
+            width: text.length * 6,
+        });
+    }
+
+    it("cases a dataset's line in the ground, broken at its gaps", () => {
+        const calls = cased('#ffffff');
+
+        expect(calls).toContainEqual(['set strokeStyle', '#ffffff']);
+        expect(calls).toContainEqual(['set lineWidth', 5]);
+        expect(calls).toContainEqual(['set lineCap', 'round']);
+        expect(calls).toContainEqual(['set lineJoin', 'round']);
+        expect(calls).toContainEqual(['setLineDash', []]);
+        // Clipped to the plot grown by half the casing's width.
+        expect(calls).toContainEqual(['rect', -2.5, -2.5, 105, 105]);
+        expect(calls.filter((call) => call[0] === 'moveTo' || call[0] === 'lineTo')).toEqual([
+            ['moveTo', 0, 90],
+            ['lineTo', 10, 80],
+            ['moveTo', 30, 60],
+        ]);
+        expect(calls.filter((call) => call[0] === 'stroke')).toHaveLength(1);
+    });
+
+    it('draws no casing without a colour, or for a hidden dataset', () => {
+        expect(cased(undefined)).toEqual([]);
+        // The stand-in's second dataset is hidden.
+        expect(cased('#ffffff', 1)).toEqual([]);
+    });
+
+    it('cases a threshold line under its stroke and puts a plate under its label', () => {
+        const { chart, calls } = fakeChart([]);
+        measuring(chart);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            casing: '#ffffff',
+            lines: [{ value: 50, label: 'Target', line: '#666666', ink: '#666666', wash: 'w' }],
+        });
+        const widths = calls.filter((call) => call[0] === 'set lineWidth');
+        expect(widths).toEqual([
+            ['set lineWidth', 4.5],
+            ['set lineWidth', 1.5],
+        ]);
+        const casing = calls.findIndex((call) => call[0] === 'set lineWidth' && call[1] === 4.5);
+        expect(calls[casing - 1]).toEqual(['set strokeStyle', '#ffffff']);
+        // The label is 36px wide and ends 4px before the plot's right edge, above the line.
+        const plate = calls.findIndex((call) => call[0] === 'fillRect');
+        expect(calls[plate]).toEqual(['fillRect', 57, 34, 42, 12]);
+        expect(calls[plate - 1]).toEqual(['set fillStyle', '#ffffff']);
+        const text = calls.findIndex((call) => call[0] === 'fillText');
+        expect(text).toBeGreaterThan(plate);
+        expect(calls[text]).toEqual(['fillText', 'Target', 96, 46]);
+    });
+
+    it('plates a label on its band with the band over the ground', () => {
+        const { chart, calls } = fakeChart([]);
+        measuring(chart);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            casing: '#ffffff',
+            lines: [
+                { value: 70, label: 'Cap', band: 'above', line: '#a', ink: '#b', wash: 'band' },
+            ],
+        });
+        const rects = calls.filter((call) => call[0] === 'fillRect');
+        // The band itself, then the plate in the ground and the band again over it.
+        expect(rects).toEqual([
+            ['fillRect', 0, 0, 100, 30],
+            ['fillRect', 75, 14, 24, 12],
+            ['fillRect', 75, 14, 24, 12],
+        ]);
+        const fills = calls.filter((call) => call[0] === 'set fillStyle').map((call) => call[1]);
+        expect(fills).toEqual(['band', '#ffffff', 'band', '#b']);
+    });
+
+    it('draws no casing and no plate without casing', () => {
+        const lines = [{ value: 50, label: 'Target', line: '#6', ink: '#6', wash: 'w' }];
+        const plain = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, plain.chart, { lines });
+        const unset = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, unset.chart, { lines, casing: undefined });
+
+        expect(unset.calls).toEqual(plain.calls);
+        expect(plain.calls.filter((call) => call[0] === 'fillRect')).toEqual([]);
+        expect(plain.calls.filter((call) => call[0] === 'set lineWidth')).toEqual([
+            ['set lineWidth', 1.5],
+        ]);
+    });
+
+    it('cases the crosshair', () => {
+        const { chart, calls } = fakeChart([]);
+        run(crosshairPlugin.afterDatasetsDraw, chart, {
+            timestamp: 40,
+            color: '#666666',
+            ground: '#ffffff',
+            casing: '#ffffff',
+        });
+        const strokes = calls.filter(
+            (call) => call[0] === 'set lineWidth' || call[0] === 'set strokeStyle',
+        );
+        expect(strokes).toEqual([
+            ['set strokeStyle', '#ffffff'],
+            ['set lineWidth', 4],
+            ['set strokeStyle', '#666666'],
+            ['set lineWidth', 1],
+        ]);
+        expect(calls).toContainEqual(['set lineCap', 'butt']);
     });
 });

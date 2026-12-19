@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Line as LineStub } from 'vue-chartjs';
+import { Filler } from 'chart.js';
 import LineChart, { type LineSeries } from './LineChart.vue';
 
 // As the bar charts' suites do: `Line` is replaced, and what is asserted is what the component
@@ -301,7 +302,8 @@ describe('LineChart', () => {
             }),
             expect.objectContaining({ label: 'Too few', line: '#cc0000', ink: '#880000' }),
         ]);
-        expect(stub(wrapper).props('plugins')).toHaveLength(2);
+        // The crosshair, the thresholds, the casing and chart.js's filler, handed to this chart.
+        expect(stub(wrapper).props('plugins')).toHaveLength(4);
         // The values run from 2 to 8: the capacity at 12 gets a third of the range 2..12 above
         // it, and the floor at 2 the same below it, stopped at zero.
         const y = options(wrapper).scales!.y as { suggestedMin: number; suggestedMax: number };
@@ -513,6 +515,124 @@ describe('LineChart', () => {
         expect(wrapper.attributes('id')).toBe('workshop');
         expect(plot(wrapper).classes()).toContain('h-40');
         expect(plot(wrapper).classes()).not.toContain('h-64');
+    });
+
+    describe('an area', () => {
+        const AREA: LineSeries[] = SERIES.map((series, index) =>
+            index === 0 ? { ...series, area: true } : series,
+        );
+        type Plugins = Record<string, Record<string, unknown> | undefined>;
+        const pluginsOf = (wrapper: ReturnType<typeof mount>) =>
+            options(wrapper).plugins as unknown as Plugins;
+        /** What chart.js is handed, without the callbacks, which are new for every mount. */
+        const handed = (wrapper: ReturnType<typeof mount>) =>
+            JSON.parse(JSON.stringify({ data: data(wrapper), options: options(wrapper) }));
+
+        it('fills an area series with its role at 10% to the origin', () => {
+            const [bench, parts] = data(mountChart({ series: AREA })).datasets;
+            expect(bench!.fill).toBe('origin');
+            expect(bench!.backgroundColor).toBe('rgba(1, 1, 1, 0.1)');
+            expect(bench!.pointBackgroundColor).toBe('#010101');
+            expect(bench!.borderColor).toBe('#010101');
+            expect(parts!.fill).toBe(false);
+            expect(parts!.backgroundColor).toBe('#020202');
+        });
+
+        it("hands chart.js today's data and options when no series has an area", () => {
+            const today = handed(mountChart());
+            expect(
+                handed(mountChart({ series: SERIES.map((s) => ({ ...s, area: false })) })),
+            ).toEqual(today);
+            expect(today.data.datasets.map((d: { fill: unknown }) => d.fill)).toEqual([
+                false,
+                false,
+                false,
+            ]);
+            expect(Object.keys(today.options.plugins)).toEqual([
+                'legend',
+                'tooltip',
+                'brixCrosshair',
+                'brixThresholds',
+            ]);
+            expect(Object.keys(today.options.plugins.brixCrosshair)).toEqual([
+                'timestamp',
+                'index',
+                'color',
+                'ground',
+            ]);
+            expect(Object.keys(today.options.plugins.brixThresholds)).toEqual(['lines']);
+            expect(today.options.scales.y).not.toHaveProperty('beginAtZero');
+        });
+
+        it('draws the washes before the grid', () => {
+            expect(pluginsOf(mountChart({ series: AREA })).filler).toEqual({
+                drawTime: 'beforeDraw',
+                propagate: false,
+            });
+        });
+
+        it('takes zero into the automatic axis while a shown series has an area', () => {
+            const y = (props: Partial<Props>) =>
+                options(mountChart({ series: AREA, ...props })).scales!.y as Record<
+                    string,
+                    unknown
+                >;
+            expect(y({}).beginAtZero).toBe(true);
+            expect(y({ yDomain: [2, 10] })).not.toHaveProperty('beginAtZero');
+            expect(y({ hiddenSeries: ['bench'] })).not.toHaveProperty('beginAtZero');
+        });
+
+        it('takes no area past the fifth slot unless the series names its own role', () => {
+            declare({ '--warning': '#aa6600' });
+            const six = Array.from({ length: 6 }, (_, i) => ({
+                id: `s${i}`,
+                label: `Bench ${i + 1}`,
+                values: [1, 2, 3, 4],
+                area: true,
+            }));
+            expect(data(mountChart({ series: six })).datasets[5]!.fill).toBe(false);
+            expect(data(mountChart({ series: six })).datasets[4]!.fill).toBe('origin');
+            six[5] = { ...six[5]!, role: '--warning' } as (typeof six)[number];
+            const sixth = data(mountChart({ series: six })).datasets[5]!;
+            expect(sixth.fill).toBe('origin');
+            expect(sixth.backgroundColor).toBe('rgba(170, 102, 0, 0.1)');
+        });
+
+        it('cases the lines, the thresholds and the crosshair only while an area is shown', async () => {
+            const thresholds = [
+                { value: 12, label: 'Bench capacity 12', tone: 'warning' as const },
+            ];
+            const wrapper = mountChart({ series: AREA, thresholds });
+            expect(pluginsOf(wrapper).brixCasing).toEqual({ color: '#ffffff' });
+            expect(pluginsOf(wrapper).brixThresholds).toMatchObject({ casing: '#ffffff' });
+            expect(pluginsOf(wrapper).brixCrosshair).toMatchObject({ casing: '#ffffff' });
+
+            await wrapper.setProps({ hiddenSeries: ['bench'] });
+            expect(pluginsOf(wrapper)).not.toHaveProperty('brixCasing');
+            expect(pluginsOf(wrapper).brixThresholds).not.toHaveProperty('casing');
+            expect(pluginsOf(wrapper).brixCrosshair).not.toHaveProperty('casing');
+            // The filler stays: the hidden series still fills when it is shown again.
+            expect(pluginsOf(wrapper).filler).toBeDefined();
+        });
+
+        it('leaves the description, the readout and the legend as they are for an area', async () => {
+            const plain = mountChart();
+            const area = mountChart({ series: AREA });
+            await press(plain, 'Home');
+            await press(area, 'Home');
+            for (const slot of ['line-chart-readout', 'line-chart-legend', 'line-chart-status']) {
+                expect(area.get(`[data-slot="${slot}"]`).html()).toBe(
+                    plain.get(`[data-slot="${slot}"]`).html(),
+                );
+            }
+            expect(area.get('.sr-only').text()).toBe(plain.get('.sr-only').text());
+        });
+
+        it("hands chart.js's filler to the chart and never registers it", async () => {
+            const { registry } = await import('chart.js');
+            expect(stub(mountChart()).props('plugins')).toContain(Filler);
+            expect(() => registry.getPlugin('filler')).toThrow();
+        });
     });
 
     describe('without a document', () => {

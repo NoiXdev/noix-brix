@@ -1,8 +1,9 @@
 import type { Chart, Plugin } from 'chart.js';
 
 /**
- * The two drawing plugins of the line chart, private to the family: the crosshair with its points
- * and the threshold lines with their bands and labels. Each reads its state from the chart's own
+ * The drawing plugins of the line chart, private to the family: the crosshair with its points,
+ * the threshold lines with their bands and labels, and the casing a series line runs in over an
+ * area. Each reads its state from the chart's own
  * options (`plugins.brixCrosshair`, `plugins.brixThresholds`), which the component builds, so a
  * new crosshair position or threshold reaches the canvas as an options change and nothing here
  * keeps state. Every colour arrives as a value the canvas can paint, already read from its role.
@@ -19,6 +20,11 @@ export interface CrosshairOptions {
     color: string;
     /** The ground the points are ringed in, so a point stays round over a line. */
     ground: string;
+    /**
+     * The ground the line runs in while an area is shown: a 4px stroke under the 1px line, so the
+     * line reads against the ground its entry measures and not against a wash.
+     */
+    casing?: string;
 }
 
 /** One threshold as the plugin draws it. */
@@ -43,6 +49,16 @@ export interface ThresholdLine {
 
 export interface ThresholdOptions {
     lines: ThresholdLine[];
+    /**
+     * The ground while an area is shown: each line runs in a 4.5px stroke of it, and each label
+     * sits on a plate of it (and of its band, where the label sits on its band).
+     */
+    casing?: string;
+}
+
+/** The casing's state: the ground a series line runs in, or nothing while no area is shown. */
+export interface CasingOptions {
+    color?: string;
 }
 
 /** The dash of the line styles: `dashed`, `dotted` and `solid`; any other value is dashed. */
@@ -84,6 +100,16 @@ export const crosshairPlugin: Plugin<'line', CrosshairOptions> = {
         if (x === undefined || yScale === undefined) return;
         if (x < chartArea.left - 0.5 || x > chartArea.right + 0.5) return;
         ctx.save();
+        if (options.casing) {
+            ctx.strokeStyle = options.casing;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'butt';
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(Math.round(x) + 0.5, chartArea.top);
+            ctx.lineTo(Math.round(x) + 0.5, chartArea.bottom);
+            ctx.stroke();
+        }
         ctx.strokeStyle = options.color;
         ctx.lineWidth = 1;
         ctx.setLineDash([]);
@@ -205,6 +231,16 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
                 }
             }
             if (!inside) continue;
+            if (options.casing) {
+                ctx.strokeStyle = options.casing;
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'butt';
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y);
+                ctx.lineTo(chartArea.right, y);
+                ctx.stroke();
+            }
             ctx.strokeStyle = threshold.line;
             ctx.lineWidth = 1.5;
             ctx.setLineDash(threshold.dash ?? DASHED);
@@ -238,6 +274,21 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
         for (const { threshold, order } of shown) {
             const box = placed.get(order);
             if (box === undefined) continue;
+            if (options.casing) {
+                ctx.font = labelFont(chart);
+                // The plate: the ground under the label, 3px past its text on each side, and the
+                // band over it where the label sits on its band, so the label keeps its ground.
+                const width = ctx.measureText(threshold.label).width;
+                const left = chartArea.right - LABEL_GAP - width - PLATE_PAD;
+                const top = box.top - 1;
+                const plateWidth = width + 2 * PLATE_PAD;
+                ctx.fillStyle = options.casing;
+                ctx.fillRect(left, top, plateWidth, box.bottom - top);
+                if (threshold.band !== undefined && box.below === (threshold.band === 'below')) {
+                    ctx.fillStyle = threshold.wash;
+                    ctx.fillRect(left, top, plateWidth, box.bottom - top);
+                }
+            }
             ctx.fillStyle = threshold.ink;
             ctx.font = labelFont(chart);
             ctx.textAlign = 'right';
@@ -248,6 +299,57 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
                 box.below ? box.top : box.bottom,
             );
         }
+        ctx.restore();
+    },
+};
+
+/** How far a label's plate reaches past its text on each side. */
+const PLATE_PAD = 3;
+/** The casing's width under a 2px series line, and how far past the plot it may reach. */
+const CASING_WIDTH = 5;
+const CASING_REACH = CASING_WIDTH / 2;
+
+/**
+ * The casing of a series line while an area is shown: its path stroked 5px in the ground just
+ * before the line itself, broken at its gaps, so the line reads against the ground its entry
+ * measures and where two lines cross the later one cuts the earlier. chart.js draws the datasets
+ * last first, so each casing lands under its own line and over the lines drawn before it. chart.js
+ * clips a dataset only after this hook, so the casing clips itself, to the plot grown by half its
+ * width.
+ */
+export const casingPlugin: Plugin<'line', CasingOptions> = {
+    id: 'brixCasing',
+    beforeDatasetDraw(chart, { index, meta }, options) {
+        if (!options.color || !chart.isDatasetVisible(index)) return;
+        const points = meta.data as unknown as { x: number; y: number; skip?: boolean }[];
+        const values = (chart.data.datasets[index]?.data ?? []) as { y?: number | null }[];
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(
+            chartArea.left - CASING_REACH,
+            chartArea.top - CASING_REACH,
+            chartArea.right - chartArea.left + CASING_WIDTH,
+            chartArea.bottom - chartArea.top + CASING_WIDTH,
+        );
+        ctx.clip();
+        ctx.strokeStyle = options.color;
+        ctx.lineWidth = CASING_WIDTH;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        let open = false;
+        points.forEach((point, at) => {
+            if (point.skip || values[at]?.y === null) {
+                open = false;
+                return;
+            }
+            if (open) ctx.lineTo(point.x, point.y);
+            else ctx.moveTo(point.x, point.y);
+            open = true;
+        });
+        ctx.stroke();
         ctx.restore();
     },
 };

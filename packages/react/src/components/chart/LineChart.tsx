@@ -1,5 +1,5 @@
 import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
-import { Chart, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
+import { Chart, Filler, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
 import {
     CHART_LABELS,
     formatLabel,
@@ -31,11 +31,13 @@ import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import { READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE } from './chartClasses';
 import {
+    casingPlugin,
     crosshairPlugin,
     thresholdDash,
     thresholdPlugin,
     thresholdRank,
     washOf,
+    type CasingOptions,
     type CrosshairOptions,
     type ThresholdOptions,
 } from './lineChartPlugins';
@@ -54,6 +56,12 @@ export interface LineSeries {
     values: (number | null)[];
     /** A colour role by its custom property name, in place of its series role. */
     role?: string;
+    /**
+     * Fill the series: a 10% wash of its role from its line down to zero. A gap ends the area and a
+     * value alone takes none. From the sixth series on it is ignored unless the series names its own
+     * `role`. While a shown series has an area and `yDomain` is not given, the value axis includes 0.
+     */
+    area?: boolean;
 }
 
 /** A level drawn across the chart as a line with a label. */
@@ -189,6 +197,13 @@ const LEGEND_BUTTON =
  * `timeWindow`). Over a window across days of `timeZone`, the summary dates its ends and a step
  * under a day dates the first tick of each day (core's `formatTimeWindow`, `formatTimeTicks`).
  *
+ * AREA. A series with `area` fills down to zero in a 10% wash of its role, drawn first, under the
+ * grid. While a shown series has one, every line drawn over a wash runs in a casing of `ground`
+ * (a series 5px under its 2px line, a threshold 4.5px under 1.5px, the crosshair 4px under 1px)
+ * and each threshold label sits on a plate of its own ground, so each keeps the ground its
+ * contrast entry measures. chart.js's filler is handed to this chart alone, never registered, so a
+ * chart.js chart of the application's own is unaffected.
+ *
  * VALUE AXIS. Automatic from the shown series, or `yDomain`. Thresholds are always inside it: the
  * outermost one gets a third of the range past it for its band and label (core's
  * `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
@@ -249,21 +264,28 @@ export function LineChart({
     /** Each series with its slot's role, its dash and its values padded to the timestamps. */
     const lines = useMemo(
         () =>
-            series.map((line, index) => ({
-                ...line,
-                values: kept.map(({ at }) => {
-                    const value = line.values[at];
-                    return typeof value === 'number' && Number.isFinite(value) ? value : null;
-                }),
-                role:
-                    line.role !== undefined && ROLE.test(line.role)
-                        ? line.role
-                        : SERIES_ROLES[index % SERIES_ROLES.length]!,
-                dashed: index >= SERIES_ROLES.length,
-                shown: !hiddenSet.has(line.id),
-            })),
+            series.map((line, index) => {
+                const ownRole = line.role !== undefined && ROLE.test(line.role);
+                return {
+                    ...line,
+                    values: kept.map(({ at }) => {
+                        const value = line.values[at];
+                        return typeof value === 'number' && Number.isFinite(value) ? value : null;
+                    }),
+                    role: ownRole ? line.role! : SERIES_ROLES[index % SERIES_ROLES.length]!,
+                    dashed: index >= SERIES_ROLES.length,
+                    shown: !hiddenSet.has(line.id),
+                    // Past the fifth slot a role repeats, so only a series that names its own fills.
+                    area: line.area === true && (index < SERIES_ROLES.length || ownRole),
+                };
+            }),
         [series, kept, hiddenSet],
     );
+
+    // Some series fills: chart.js is handed the filler's options. Some shown series fills: the
+    // lines are cased, the labels plated and the axis takes zero.
+    const anyArea = lines.some((line) => line.area);
+    const filled = lines.some((line) => line.area && line.shown);
 
     const empty =
         stamps.length === 0 || lines.every((line) => line.values.every((value) => value === null));
@@ -360,14 +382,15 @@ export function LineChart({
                     data: line.values.map((value, at) => ({ x: stamps[at]!, y: value })),
                     hidden: !line.shown,
                     borderColor: colour,
-                    backgroundColor: colour,
+                    backgroundColor:
+                        line.area && colour !== undefined ? washOf(colour, 0.1) : colour,
                     borderWidth: 2,
                     borderDash: line.dashed ? [5, 4] : [],
                     borderCapStyle: 'round',
                     borderJoinStyle: 'round',
                     spanGaps: false,
                     tension: 0,
-                    fill: false,
+                    fill: line.area ? 'origin' : false,
                     pointRadius: alone.map((single) => (single ? 3.5 : 0)),
                     pointHoverRadius: 0,
                     pointBackgroundColor: colour,
@@ -407,10 +430,16 @@ export function LineChart({
         const levels = thresholds.map((threshold) => threshold.value);
         const y = yDomain
             ? { min: yDomain[0], max: yDomain[1] }
-            : thresholdRange(
-                  lines.filter((line) => line.shown).flatMap((line) => line.values),
-                  levels,
-              );
+            : {
+                  ...thresholdRange(
+                      lines.filter((line) => line.shown).flatMap((line) => line.values),
+                      levels,
+                  ),
+                  // An area fills to zero, so the automatic axis takes zero in while one is shown.
+                  ...(filled ? { beginAtZero: true } : {}),
+              };
+        // While an area is shown, every line drawn over a wash runs in a casing of the ground.
+        const casing = filled ? { casing: colours?.ground ?? '' } : {};
         const tickValues = axis.ticks;
         const xTick = (ms: number) =>
             formatTime
@@ -430,8 +459,14 @@ export function LineChart({
                     index: crosshairIndex,
                     color: colours?.tick ?? '',
                     ground: colours?.ground ?? '',
+                    ...casing,
                 } satisfies CrosshairOptions,
-                brixThresholds: { lines: thresholdLines } satisfies ThresholdOptions,
+                brixThresholds: { lines: thresholdLines, ...casing } satisfies ThresholdOptions,
+                ...(filled
+                    ? { brixCasing: { color: colours?.ground ?? '' } satisfies CasingOptions }
+                    : {}),
+                // The washes are drawn first, under the grid, each to zero on its own.
+                ...(anyArea ? { filler: { drawTime: 'beforeDraw', propagate: false } } : {}),
             } as ChartOptions<'line'>['plugins'],
             scales: {
                 x: {
@@ -479,11 +514,19 @@ export function LineChart({
         lines,
         formatValue,
         numberFormat,
+        filled,
+        anyArea,
     ]);
 
     // The live chart, kept as state so the readout's position can ask it during render.
     const [chart, setChart] = useState<LiveLineChart | null>(null);
-    const plugins = useMemo<Plugin<'line'>[]>(() => [crosshairPlugin, thresholdPlugin], []);
+    // chart.js's filler is this chart's own, never registered, so an application's own charts are
+    // unaffected. The plugins are handed over once, so it is always there; it draws nothing while
+    // no series fills.
+    const plugins = useMemo<Plugin<'line'>[]>(
+        () => [crosshairPlugin, thresholdPlugin, casingPlugin, Filler as Plugin<'line'>],
+        [],
+    );
 
     /** The shown series' values at the crosshair, for the readout and the status line. */
     const readout =

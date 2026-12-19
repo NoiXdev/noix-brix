@@ -148,12 +148,12 @@
   "chart": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js"],
-    "files": 16,
+    "files": 17,
     "fixed": 0,
-    "lines": 4739,
+    "lines": 5206,
     "roles": 14,
     "source": "brix",
-    "tests": 6
+    "tests": 7
   },
   "checkbox": {
     "composes": {

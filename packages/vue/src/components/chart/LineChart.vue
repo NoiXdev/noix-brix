@@ -14,6 +14,12 @@ export interface LineSeries {
     values: (number | null)[];
     /** A colour role by its custom property name, in place of its series role. */
     role?: string;
+    /**
+     * Fill the series: a 10% wash of its role from its line down to zero. A gap ends the area and a
+     * value alone takes none. From the sixth series on it is ignored unless the series names its own
+     * `role`. While a shown series has an area and `yDomain` is not given, the value axis includes 0.
+     */
+    area?: boolean;
 }
 
 /** A level drawn across the chart as a line with a label. */
@@ -36,7 +42,8 @@ export interface LineThreshold {
 </script>
 
 <script setup lang="ts">
-import type { ChartData, ChartOptions, Scale } from 'chart.js';
+import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
+import { Filler } from 'chart.js';
 import {
     CHART_LABELS,
     formatLabel,
@@ -61,11 +68,13 @@ import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import { READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE } from './chartClasses';
 import {
+    casingPlugin,
     crosshairPlugin,
     thresholdDash,
     thresholdPlugin,
     thresholdRank,
     washOf,
+    type CasingOptions,
     type CrosshairOptions,
     type ThresholdOptions,
 } from './lineChartPlugins';
@@ -97,6 +106,13 @@ import {
  * values. One timestamp is drawn as a point in the middle of a minute-wide window (core's
  * `timeWindow`). Over a window across days of `timeZone`, the summary dates its ends and a step
  * under a day dates the first tick of each day (core's `formatTimeWindow`, `formatTimeTicks`).
+ *
+ * AREA. A series with `area` fills down to zero in a 10% wash of its role, drawn first, under the
+ * grid. While a shown series has one, every line drawn over a wash runs in a casing of `ground`
+ * (a series 5px under its 2px line, a threshold 4.5px under 1.5px, the crosshair 4px under 1px)
+ * and each threshold label sits on a plate of its own ground, so each keeps the ground its
+ * contrast entry measures. chart.js's filler is handed to this chart alone, never registered, so a
+ * chart.js chart of the application's own is unaffected.
  *
  * VALUE AXIS. Automatic from the shown series, or `yDomain`. Thresholds are always inside it: the
  * outermost one gets a third of the range past it for its band and label (core's
@@ -210,18 +226,23 @@ const lines = computed(() =>
             const value = series.values[at];
             return typeof value === 'number' && Number.isFinite(value) ? value : null;
         });
+        const ownRole = series.role !== undefined && ROLE.test(series.role);
         return {
             ...series,
             values,
-            role:
-                series.role !== undefined && ROLE.test(series.role)
-                    ? series.role
-                    : SERIES_ROLES[index % SERIES_ROLES.length]!,
+            role: ownRole ? series.role! : SERIES_ROLES[index % SERIES_ROLES.length]!,
             dashed: index >= SERIES_ROLES.length,
             shown: !hiddenSet.value.has(series.id),
+            // Past the fifth slot a role repeats, so only a series that names its own fills.
+            area: series.area === true && (index < SERIES_ROLES.length || ownRole),
         };
     }),
 );
+
+/** Some series fills: chart.js is handed the filler's options. */
+const anyArea = computed(() => lines.value.some((line) => line.area));
+/** Some shown series fills: the lines are cased, the labels plated and the axis takes zero. */
+const filled = computed(() => lines.value.some((line) => line.area && line.shown));
 
 const empty = computed(
     () =>
@@ -317,14 +338,14 @@ const chartData = computed<ChartData<'line', { x: number; y: number | null }[]>>
             data: line.values.map((value, at) => ({ x: stamps.value[at]!, y: value })),
             hidden: !line.shown,
             borderColor: colour,
-            backgroundColor: colour,
+            backgroundColor: line.area ? washOf(colour, 0.1) : colour,
             borderWidth: 2,
             borderDash: line.dashed ? [5, 4] : [],
             borderCapStyle: 'round',
             borderJoinStyle: 'round',
             spanGaps: false,
             tension: 0,
-            fill: false,
+            fill: line.area ? 'origin' : false,
             pointRadius: alone.map((single) => (single ? 3.5 : 0)),
             pointHoverRadius: 0,
             pointBackgroundColor: colour,
@@ -374,10 +395,16 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     const tickValues = axis.value.ticks;
     const y = props.yDomain
         ? { min: props.yDomain[0], max: props.yDomain[1] }
-        : thresholdRange(
-              lines.value.filter((line) => line.shown).flatMap((line) => line.values),
-              levels,
-          );
+        : {
+              ...thresholdRange(
+                  lines.value.filter((line) => line.shown).flatMap((line) => line.values),
+                  levels,
+              ),
+              // An area fills to zero, so the automatic axis takes zero in while one is shown.
+              ...(filled.value ? { beginAtZero: true } : {}),
+          };
+    // While an area is shown, every line drawn over a wash runs in a casing of the ground.
+    const casing = filled.value ? { casing: colours.value.ground } : {};
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -392,8 +419,14 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 index: activeIndex.value === -1 ? null : activeIndex.value,
                 color: colours.value.tick,
                 ground: colours.value.ground,
+                ...casing,
             } satisfies CrosshairOptions,
-            brixThresholds: { lines: thresholdLines } satisfies ThresholdOptions,
+            brixThresholds: { lines: thresholdLines, ...casing } satisfies ThresholdOptions,
+            ...(filled.value
+                ? { brixCasing: { color: colours.value.ground } satisfies CasingOptions }
+                : {}),
+            // The washes are drawn first, under the grid, each to zero on its own.
+            ...(anyArea.value ? { filler: { drawTime: 'beforeDraw', propagate: false } } : {}),
         } as ChartOptions<'line'>['plugins'],
         scales: {
             x: {
@@ -428,7 +461,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     };
 });
 
-const plugins = [crosshairPlugin, thresholdPlugin];
+// chart.js's filler is this chart's own, never registered, so an application's own charts are
+// unaffected. vue-chartjs hands plugins over once, so it is always there; it draws nothing while no
+// series fills.
+const plugins = [crosshairPlugin, thresholdPlugin, casingPlugin, Filler as Plugin<'line'>];
 const chartRef = ref<{ chart: Chart<'line'> | null } | null>(null);
 
 /** The shown series' values at the crosshair, for the readout and the status line. */
