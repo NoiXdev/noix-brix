@@ -244,3 +244,69 @@ export function pinnedCellState(wrapper: string): OpenState {
         },
     };
 }
+
+const BACK_TO_TOP = '[data-slot="data-table-back-to-top"]';
+const PLACEHOLDER_ROW = '[data-slot="data-table-placeholder-row"]';
+
+/** A windowed table's box inside `wrapper`; throws when it cannot scroll on its block axis. */
+function windowedBox(wrapper: string): HTMLElement {
+    const box = within(need(wrapper), '[data-slot="table-container"]', 'table box');
+    if (box.scrollHeight <= box.clientHeight) {
+        throw new Error(
+            `the table box in "${wrapper}" does not scroll: ${box.scrollHeight}px of rows in a ${box.clientHeight}px box`,
+        );
+    }
+
+    return box;
+}
+
+/**
+ * The long tables scrolled three box heights down: each head is stuck to the top of its box, on
+ * the ground `stickySurface` names, and each box draws its Back to top pill. The pill is the
+ * element the state adds, and it is waited for on a timer, never a frame, which a hidden pane
+ * does not run.
+ */
+export function longScrolledState(wrappers: readonly string[]): OpenState {
+    return {
+        name: 'the long tables scrolled, the heads stuck and Back to top drawn',
+        open: async () => {
+            const boxes = wrappers.map(windowedBox);
+            for (const box of boxes) box.scrollTop = box.clientHeight * 3;
+            for (const wrapper of wrappers) {
+                if (!(await until(() => need(wrapper).querySelector(BACK_TO_TOP) !== null))) {
+                    throw new Error(`no Back to top pill (${BACK_TO_TOP}) in "${wrapper}"`);
+                }
+            }
+        },
+        close: async () => {
+            for (const wrapper of wrappers) {
+                within(need(wrapper), '[data-slot="table-container"]', 'table box').scrollTop = 0;
+            }
+            await until(() =>
+                wrappers.every((wrapper) => need(wrapper).querySelector(BACK_TO_TOP) === null),
+            );
+        },
+    };
+}
+
+/**
+ * The reserved table scrolled to its end, past the rows it holds: the rows in view are placeholder
+ * rows until their pages land, which takes a page's delay each. A page that has loaded every row
+ * draws none, and then the state says so rather than measuring loaded rows as placeholders.
+ */
+export function reservedScrolledState(wrapper: string): OpenState {
+    return {
+        name: 'the reserved table scrolled past its rows, placeholder rows drawn',
+        open: async () => {
+            const box = windowedBox(wrapper);
+            box.scrollTop = box.scrollHeight - box.clientHeight;
+            if (!(await until(() => need(wrapper).querySelector(PLACEHOLDER_ROW) !== null))) {
+                throw new Error(`no placeholder row (${PLACEHOLDER_ROW}) in "${wrapper}"`);
+            }
+        },
+        close: async () => {
+            within(need(wrapper), '[data-slot="table-container"]', 'table box').scrollTop = 0;
+            await until(() => need(wrapper).querySelector(PLACEHOLDER_ROW) === null);
+        },
+    };
+}

@@ -35,9 +35,12 @@ import { STAGE_FOLD, stageOptions } from '../fixtures/stageFilter';
 import { pointerHighlight } from '../lib/pointerHighlight';
 import { bays, jobsInBay } from '../../../playground/src/fixtures/bays';
 import {
+    LONG_COUNT,
     PART_COUNT,
     PART_DELAY,
     PART_PAGE,
+    RESERVED_COUNT,
+    RESERVED_PAGE,
     makeParts,
     type CataloguePart,
 } from '../../../playground/src/fixtures/parts';
@@ -343,7 +346,106 @@ const cardCells: Record<string, (state: { row: RepairJob }) => ReactNode> = {
     total: ({ row }) => formatMoney(row.totalCents),
 };
 
-const openStates: OpenState[] = [columnMenuState, sortMenuState('Dates'), pinnedCellState(MAIN)];
+const BACK_TO_TOP = '[data-slot="data-table-back-to-top"]';
+const PLACEHOLDER_ROW = '[data-slot="data-table-placeholder-row"]';
+
+/** A windowed table's box inside `wrapper`; throws when it cannot scroll on its block axis. */
+function windowedBox(wrapper: string): HTMLElement {
+    const box = within(need(wrapper), '[data-slot="table-container"]', 'table box');
+    if (box.scrollHeight <= box.clientHeight) {
+        throw new Error(
+            `the table box in "${wrapper}" does not scroll: ${box.scrollHeight}px of rows in a ${box.clientHeight}px box`,
+        );
+    }
+
+    return box;
+}
+
+/**
+ * The long tables scrolled three box heights down: each head is stuck to the top of its box, on
+ * the ground `stickySurface` names, and each box draws its Back to top pill. Restated from the Vue
+ * page's drive (`apps/playground/src/lib/dataDrive.ts`); the waits are timers, never frames.
+ */
+function longScrolledState(wrappers: readonly string[]): OpenState {
+    return {
+        name: 'the long tables scrolled, the heads stuck and Back to top drawn',
+        open: async () => {
+            const boxes = wrappers.map(windowedBox);
+            for (const box of boxes) box.scrollTop = box.clientHeight * 3;
+            for (const wrapper of wrappers) {
+                if (!(await until(() => need(wrapper).querySelector(BACK_TO_TOP) !== null))) {
+                    throw new Error(`no Back to top pill (${BACK_TO_TOP}) in "${wrapper}"`);
+                }
+            }
+        },
+        close: async () => {
+            for (const wrapper of wrappers) {
+                within(need(wrapper), '[data-slot="table-container"]', 'table box').scrollTop = 0;
+            }
+            await until(() =>
+                wrappers.every((wrapper) => need(wrapper).querySelector(BACK_TO_TOP) === null),
+            );
+        },
+    };
+}
+
+/**
+ * The reserved table scrolled to its end, past the rows it holds: the rows in view are placeholder
+ * rows until their pages land. A page that has loaded every row draws none, and then the state
+ * says so rather than measuring loaded rows as placeholders.
+ */
+function reservedScrolledState(wrapper: string): OpenState {
+    return {
+        name: 'the reserved table scrolled past its rows, placeholder rows drawn',
+        open: async () => {
+            const box = windowedBox(wrapper);
+            box.scrollTop = box.scrollHeight - box.clientHeight;
+            if (!(await until(() => need(wrapper).querySelector(PLACEHOLDER_ROW) !== null))) {
+                throw new Error(`no placeholder row (${PLACEHOLDER_ROW}) in "${wrapper}"`);
+            }
+        },
+        close: async () => {
+            within(need(wrapper), '[data-slot="table-container"]', 'table box').scrollTop = 0;
+            await until(() => need(wrapper).querySelector(PLACEHOLDER_ROW) === null);
+        },
+    };
+}
+
+// Long lists: 2,000 brake pads at once in a box of a fixed height, with the count of the chosen
+// rows and the Back to top pill, once on the page and once inside a card, whose stuck head takes
+// the card's ground. Two parts start chosen, so the count is on the page at rest.
+const LONG = 'datatable-long';
+const LONG_CARD = 'datatable-long-card';
+const LONG_HEIGHT = '20rem';
+const longRows = makeParts(1, LONG_COUNT);
+const longChosenAtFirst: (string | number)[] = ['part-00002', 'part-00003'];
+const longCells = {
+    name: ({ row }: { row: CataloguePart }) => row.name,
+    shelf: ({ row }: { row: CataloguePart }) => row.shelf,
+    stock: ({ row }: { row: CataloguePart }) => row.stock,
+};
+
+// Reserved rows: 5,000 parts known, the first page loaded, the rest placeholder rows until their
+// page lands, a page's delay after the window reaches the end of the loaded rows.
+const RESERVED = 'datatable-reserved';
+
+// The card list with its next page on the way: the "loading more" line under the last card.
+const MORE_CARDS = 'datatable-more-cards';
+const moreColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Job', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+    { key: 'total', label: 'Total', align: 'right' },
+];
+const moreRows = repairJobs.slice(0, 3);
+
+const openStates: OpenState[] = [
+    columnMenuState,
+    sortMenuState('Dates'),
+    pinnedCellState(MAIN),
+    longScrolledState([LONG, LONG_CARD]),
+    reservedScrolledState(RESERVED),
+];
 
 // The form section: the parts on one job, as lines of a form.
 const partColumns: DataTableColumn[] = [
@@ -505,6 +607,30 @@ export function DataTableView() {
     const [manyChosen, setManyChosen] = useState<(string | number)[]>([]);
     const manyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(manyTimer.current), []);
+    const [longKeys, setLongKeys] = useState(() => defaultVisibleKeys(manyColumns));
+    const [longChosen, setLongChosen] = useState(longChosenAtFirst);
+    const [longCardKeys, setLongCardKeys] = useState(() => defaultVisibleKeys(manyColumns));
+    const [longCardChosen, setLongCardChosen] = useState(longChosenAtFirst);
+    const [reservedKeys, setReservedKeys] = useState(() => defaultVisibleKeys(manyColumns));
+    const [reservedRows, setReservedRows] = useState<CataloguePart[]>(() =>
+        makeParts(1, RESERVED_PAGE),
+    );
+    const [reservedLoading, setReservedLoading] = useState(false);
+    const reservedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(reservedTimer.current), []);
+    function loadMoreReserved(): void {
+        const held = reservedRows.length;
+        if (reservedLoading || held >= RESERVED_COUNT) return;
+        setReservedLoading(true);
+        reservedTimer.current = setTimeout(() => {
+            setReservedRows((rows) => [
+                ...rows,
+                ...makeParts(held + 1, Math.min(RESERVED_PAGE, RESERVED_COUNT - held)),
+            ]);
+            setReservedLoading(false);
+        }, PART_DELAY);
+    }
+    const [moreKeys, setMoreKeys] = useState(() => defaultVisibleKeys(moreColumns));
     function loadMoreParts(): void {
         const held = manyRows.length;
         if (manyLoading || held >= PART_COUNT) return;
@@ -1385,6 +1511,109 @@ export function DataTableView() {
                             <p className="text-muted-foreground text-sm">
                                 Chosen: <b className="text-foreground">{manyChosen.length}</b>
                             </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Long lists"
+                        note="2,000 parts at once, in a box of a fixed height. The head stays at the top of
+                  the box on the ground the table sits on: the page here, a card below. While
+                  rows are chosen the toolbar says how many of the whole list, with a button
+                  that clears them, and once the box has scrolled more than its own height a
+                  Back to top pill takes the scroll and the focus back to the first row."
+                    >
+                        <div className="grid gap-6">
+                            <div data-testid={LONG} className="grid gap-3">
+                                <DataTable<CataloguePart>
+                                    aria-label="Parts in the store"
+                                    visibleKeys={longKeys}
+                                    onVisibleKeysChange={setLongKeys}
+                                    selectedKeys={longChosen}
+                                    onSelectedKeysChange={setLongChosen}
+                                    stickySurface="page"
+                                    sort={noSort}
+                                    columns={manyColumns}
+                                    rows={longRows}
+                                    rowKey={(part) => part.id}
+                                    virtualHeight={LONG_HEIGHT}
+                                    virtual
+                                    selectionCount
+                                    backToTop
+                                    cells={longCells}
+                                />
+                            </div>
+                            <div data-testid={LONG_CARD}>
+                                <Card className="gap-0 p-4">
+                                    <DataTable<CataloguePart>
+                                        aria-label="Parts in the back room"
+                                        visibleKeys={longCardKeys}
+                                        onVisibleKeysChange={setLongCardKeys}
+                                        selectedKeys={longCardChosen}
+                                        onSelectedKeysChange={setLongCardChosen}
+                                        stickySurface="card"
+                                        sort={noSort}
+                                        columns={manyColumns}
+                                        rows={longRows}
+                                        rowKey={(part) => part.id}
+                                        virtualHeight={LONG_HEIGHT}
+                                        virtual
+                                        selectionCount
+                                        backToTop
+                                        cells={longCells}
+                                    />
+                                </Card>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Rows on their way"
+                        note="5,000 parts are known and the first 250 are in. The box is as tall as all
+                  5,000, and the rows not yet in are placeholder rows; once the window reaches
+                  the end of the rows that are in, the next 250 arrive after a moment. Until
+                  every row in view is in, a screen reader hears that the data is loading."
+                    >
+                        <div data-testid={RESERVED}>
+                            <DataTable<CataloguePart>
+                                aria-label="Parts on order"
+                                visibleKeys={reservedKeys}
+                                onVisibleKeysChange={setReservedKeys}
+                                stickySurface="page"
+                                sort={noSort}
+                                columns={manyColumns}
+                                rows={reservedRows}
+                                rowKey={(part) => part.id}
+                                rowCount={RESERVED_COUNT}
+                                loadingMore={reservedLoading}
+                                virtualHeight={LONG_HEIGHT}
+                                virtual
+                                reserveRows
+                                onEndReached={loadMoreReserved}
+                                cells={longCells}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Cards, more on the way"
+                        note="A card list whose next page is on its way: a line under the last card says
+                  so, and is announced."
+                    >
+                        <div data-testid={MORE_CARDS} className="max-w-sm">
+                            <DataTable<RepairJob>
+                                aria-label="Jobs waiting for parts"
+                                visibleKeys={moreKeys}
+                                onVisibleKeysChange={setMoreKeys}
+                                cardsBelow="(min-width: 0px)"
+                                sort={noSort}
+                                columns={moreColumns}
+                                rows={moreRows}
+                                rowKey={(job) => job.id}
+                                loadingMore
+                                cells={{
+                                    id: ({ row }) => row.id,
+                                    customer: ({ row }) => customerOf(row)?.name,
+                                    service: ({ row }) => row.service,
+                                    total: ({ row }) => formatMoney(row.totalCents),
+                                }}
+                            />
                         </div>
                     </DemoBlock>
                 </>

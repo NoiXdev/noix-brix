@@ -19,22 +19,28 @@ vi.mock('../components/FamilyPage', async (importOriginal) => {
     };
 });
 
-// The windowed table's latest props, read from what the page hands it, as the Vue suite reads
-// the component's props.
+// A windowed table's latest props, by its name, read from what the page hands it, as the Vue
+// suite reads the component's props.
 interface WindowedProps {
     virtual?: boolean;
     rows: unknown[];
     loadingMore?: boolean;
     onEndReached?: () => void;
+    [prop: string]: unknown;
 }
-const windowed: { current: WindowedProps | undefined } = { current: undefined };
+const windowedByName = new Map<string, WindowedProps>();
+const windowed = {
+    get current(): WindowedProps | undefined {
+        return windowedByName.get('Parts on the shelf');
+    },
+};
 vi.mock('@noix-dev/brix-react', async (importOriginal) => {
     const real = await importOriginal<typeof import('@noix-dev/brix-react')>();
     return {
         ...real,
         DataTable: (props: Parameters<typeof real.DataTable>[0]) => {
             if (props.virtual === true) {
-                windowed.current = props as WindowedProps;
+                windowedByName.set(String(props['aria-label']), props as WindowedProps);
             }
             return real.DataTable(props);
         },
@@ -128,9 +134,12 @@ describe('the data table page', () => {
         expect(text).toContain('As cards on a narrow screen');
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('Many rows');
+        expect(text).toContain('Long lists');
+        expect(text).toContain('Rows on their way');
+        expect(text).toContain('Cards, more on the way');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(16);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(20);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -173,13 +182,15 @@ describe('the data table page', () => {
         expect(heads()).toEqual(['Tag', 'Due', 'Customer', 'Bike', 'Work notes']);
     });
 
-    it('declares the column menu, the sort menu and the pinned cell', () => {
+    it('declares the menus, the pinned cell and the scrolled long tables', () => {
         render(<DataTableView />);
 
         expect(declared.current?.map((state) => state.name)).toEqual([
             'the column menu open',
             'the sort menu open, an entry active, the first row highlighted',
             'the table scrolled sideways, the actions cell pinned',
+            'the long tables scrolled, the heads stuck and Back to top drawn',
+            'the reserved table scrolled past its rows, placeholder rows drawn',
         ]);
     });
 
@@ -226,6 +237,20 @@ describe('the data table page', () => {
         // jsdom has no layout: the scroller has no overflow, so there is nothing pinned.
         await expect(state.open()).rejects.toThrow(/does not scroll sideways/);
         expect(state.addsNoElement).toBe(true);
+    });
+
+    it('refuses to call a box that cannot scroll stuck or reserved', async () => {
+        render(<DataTableView />);
+
+        // jsdom has no layout: no box overflows, so nothing sticks and no placeholder is in view.
+        for (const name of [
+            'the long tables scrolled, the heads stuck and Back to top drawn',
+            'the reserved table scrolled past its rows, placeholder rows drawn',
+        ]) {
+            const state = named(name);
+            await expect(state.open()).rejects.toThrow(/does not scroll/);
+            expect(state.addsNoElement).toBeUndefined();
+        }
     });
 
     it('refuses to open the column menu over a panel that was left open', async () => {
@@ -451,6 +476,90 @@ describe('the many-rows table', () => {
             expect(windowed.current?.loadingMore).toBe(false);
         } finally {
             vi.useRealTimers();
+        }
+    });
+});
+
+describe('the long lists', () => {
+    const named = (label: string): WindowedProps => {
+        const found = windowedByName.get(label);
+        if (found === undefined) throw new Error(`no windowed table "${label}" on the page`);
+        return found;
+    };
+
+    // Fails if: a long table loses its window, its count, its pill or the ground its head takes.
+    it('draws 2,000 parts windowed, on the page and in a card, with the count and the pill', async () => {
+        render(<DataTableView />);
+        await settle();
+        for (const [label, surface, wrapper] of [
+            ['Parts in the store', 'page', 'datatable-long'],
+            ['Parts in the back room', 'card', 'datatable-long-card'],
+        ] as const) {
+            const shown = named(label);
+            expect(shown.rows).toHaveLength(2000);
+            expect(shown).toMatchObject({
+                virtual: true,
+                selectionCount: true,
+                backToTop: true,
+                stickySurface: surface,
+            });
+            const scope = document.querySelector(`[data-testid="${wrapper}"]`)!;
+            expect(scope.querySelectorAll('[data-testid="data-table-row"]').length).toBeLessThan(
+                100,
+            );
+            expect(
+                scope.querySelector('[data-slot="data-table-selection-count"]')?.textContent,
+            ).toBe('Selected: 2 of 2,000');
+        }
+        expect(
+            document.querySelector('[data-testid="datatable-long-card"] [data-slot="card"]'),
+        ).not.toBeNull();
+    });
+
+    // Fails if: the reserved table stops reserving, or its pages arrive without a wait.
+    it('reserves 5,000 rows and loads the next page after a moment', async () => {
+        render(<DataTableView />);
+        await settle();
+        expect(named('Parts on order')).toMatchObject({
+            virtual: true,
+            reserveRows: true,
+            rowCount: 5000,
+        });
+        expect(named('Parts on order').rows).toHaveLength(250);
+        vi.useFakeTimers();
+        try {
+            act(() => named('Parts on order').onEndReached!());
+            expect(named('Parts on order').loadingMore).toBe(true);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(600);
+            });
+            expect(named('Parts on order').rows).toHaveLength(500);
+            expect(named('Parts on order').loadingMore).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    // Fails if: the card list's "loading more" line is not on the page.
+    it('draws the card list with its loading more line', () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: media === '(min-width: 0px)',
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            })),
+        );
+        try {
+            const { container } = render(<DataTableView />);
+            const scope = container.querySelector('[data-testid="datatable-more-cards"]')!;
+            expect(scope.querySelectorAll('[data-slot="data-table-card"]')).toHaveLength(3);
+            expect(
+                scope.querySelector('[data-slot="data-table-cards-more"]')?.textContent,
+            ).toContain('Loading data…');
+        } finally {
+            vi.unstubAllGlobals();
         }
     });
 });

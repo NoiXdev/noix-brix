@@ -45,13 +45,22 @@ import {
     stageLabels,
 } from '../fixtures/workshop';
 import {
+    LONG_COUNT,
     PART_COUNT,
     PART_DELAY,
     PART_PAGE,
+    RESERVED_COUNT,
+    RESERVED_PAGE,
     makeParts,
     type CataloguePart,
 } from '../fixtures/parts';
-import { columnMenuState, pinnedCellState, sortMenuState } from '../lib/dataDrive';
+import {
+    columnMenuState,
+    longScrolledState,
+    pinnedCellState,
+    reservedScrolledState,
+    sortMenuState,
+} from '../lib/dataDrive';
 import { formatDate, formatHours, formatMoney } from '../lib/format';
 import type { OpenState } from '../lib/measureContrast';
 
@@ -336,8 +345,6 @@ const stageTone: Record<JobStage, 'neutral' | 'info' | 'success' | 'warning' | '
     cancelled: 'danger',
 };
 
-const openStates: OpenState[] = [columnMenuState(), sortMenuState('Dates'), pinnedCellState(MAIN)];
-
 // The form section: the parts on one job, as lines of a form.
 const partColumns: DataTableColumn[] = [
     { key: 'sku', label: 'Shelf no.', alwaysVisible: true },
@@ -380,6 +387,60 @@ function loadMoreParts(): void {
     }, PART_DELAY);
 }
 onBeforeUnmount(() => clearTimeout(manyTimer));
+
+/**
+ * Long lists: 2,000 brake pads at once in a box of a fixed height, with the count of the chosen
+ * rows and the Back to top pill, once on the page and once inside a card, whose stuck head takes
+ * the card's ground. Two parts start chosen, so the count is on the page at rest.
+ */
+const LONG = 'datatable-long';
+const LONG_CARD = 'datatable-long-card';
+const LONG_HEIGHT = '20rem';
+const longRows = makeParts(1, LONG_COUNT);
+const longKeys = ref(defaultVisibleKeys(manyColumns));
+const longChosen = ref<(string | number)[]>(['part-00002', 'part-00003']);
+const longCardKeys = ref(defaultVisibleKeys(manyColumns));
+const longCardChosen = ref<(string | number)[]>(['part-00002', 'part-00003']);
+
+// Reserved rows: 5,000 parts known, the first page loaded, the rest placeholder rows until their
+// page lands, a page's delay after the window reaches the end of the loaded rows.
+const RESERVED = 'datatable-reserved';
+const reservedKeys = ref(defaultVisibleKeys(manyColumns));
+const reservedRows = shallowRef<CataloguePart[]>(makeParts(1, RESERVED_PAGE));
+const reservedLoading = ref(false);
+let reservedTimer: ReturnType<typeof setTimeout> | undefined;
+function loadMoreReserved(): void {
+    const held = reservedRows.value.length;
+    if (reservedLoading.value || held >= RESERVED_COUNT) return;
+    reservedLoading.value = true;
+    reservedTimer = setTimeout(() => {
+        reservedRows.value = [
+            ...reservedRows.value,
+            ...makeParts(held + 1, Math.min(RESERVED_PAGE, RESERVED_COUNT - held)),
+        ];
+        reservedLoading.value = false;
+    }, PART_DELAY);
+}
+onBeforeUnmount(() => clearTimeout(reservedTimer));
+
+// The card list with its next page on the way: the "loading more" line under the last card.
+const MORE_CARDS = 'datatable-more-cards';
+const moreColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Job', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+    { key: 'total', label: 'Total', align: 'right' },
+];
+const moreKeys = ref(defaultVisibleKeys(moreColumns));
+const moreRows = repairJobs.slice(0, 3);
+
+const openStates: OpenState[] = [
+    columnMenuState(),
+    sortMenuState('Dates'),
+    pinnedCellState(MAIN),
+    longScrolledState([LONG, LONG_CARD]),
+    reservedScrolledState(RESERVED),
+];
 
 /**
  * The hand-built table: bays, then the stages inside each bay, from the table primitives and the
@@ -1158,6 +1219,111 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     <p class="text-muted-foreground text-sm">
                         Chosen: <b class="text-foreground">{{ manyChosen.length }}</b>
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Long lists"
+                note="2,000 parts at once, in a box of a fixed height. The head stays at the top of
+                      the box on the ground the table sits on: the page here, a card below. While
+                      rows are chosen the toolbar says how many of the whole list, with a button
+                      that clears them, and once the box has scrolled more than its own height a
+                      Back to top pill takes the scroll and the focus back to the first row."
+            >
+                <div class="grid gap-6">
+                    <div :data-testid="LONG" class="grid gap-3">
+                        <DataTable
+                            v-model:visible-keys="longKeys"
+                            v-model:selected-keys="longChosen"
+                            aria-label="Parts in the store"
+                            sticky-surface="page"
+                            :sort="noSort"
+                            :columns="manyColumns"
+                            :rows="longRows"
+                            :row-key="(part: CataloguePart) => part.id"
+                            :virtual-height="LONG_HEIGHT"
+                            virtual
+                            selection-count
+                            back-to-top
+                        >
+                            <template #cell:name="{ row }">{{ row.name }}</template>
+                            <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                            <template #cell:stock="{ row }">{{ row.stock }}</template>
+                        </DataTable>
+                    </div>
+                    <div :data-testid="LONG_CARD">
+                        <Card class="gap-0 p-4">
+                            <DataTable
+                                v-model:visible-keys="longCardKeys"
+                                v-model:selected-keys="longCardChosen"
+                                aria-label="Parts in the back room"
+                                sticky-surface="card"
+                                :sort="noSort"
+                                :columns="manyColumns"
+                                :rows="longRows"
+                                :row-key="(part: CataloguePart) => part.id"
+                                :virtual-height="LONG_HEIGHT"
+                                virtual
+                                selection-count
+                                back-to-top
+                            >
+                                <template #cell:name="{ row }">{{ row.name }}</template>
+                                <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                                <template #cell:stock="{ row }">{{ row.stock }}</template>
+                            </DataTable>
+                        </Card>
+                    </div>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Rows on their way"
+                note="5,000 parts are known and the first 250 are in. The box is as tall as all
+                      5,000, and the rows not yet in are placeholder rows; once the window reaches
+                      the end of the rows that are in, the next 250 arrive after a moment. Until
+                      every row in view is in, a screen reader hears that the data is loading."
+            >
+                <div :data-testid="RESERVED">
+                    <DataTable
+                        v-model:visible-keys="reservedKeys"
+                        aria-label="Parts on order"
+                        sticky-surface="page"
+                        :sort="noSort"
+                        :columns="manyColumns"
+                        :rows="reservedRows"
+                        :row-key="(part: CataloguePart) => part.id"
+                        :row-count="RESERVED_COUNT"
+                        :loading-more="reservedLoading"
+                        :virtual-height="LONG_HEIGHT"
+                        virtual
+                        reserve-rows
+                        @end-reached="loadMoreReserved"
+                    >
+                        <template #cell:name="{ row }">{{ row.name }}</template>
+                        <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                        <template #cell:stock="{ row }">{{ row.stock }}</template>
+                    </DataTable>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Cards, more on the way"
+                note="A card list whose next page is on its way: a line under the last card says
+                      so, and is announced."
+            >
+                <div :data-testid="MORE_CARDS" class="max-w-sm">
+                    <DataTable
+                        v-model:visible-keys="moreKeys"
+                        aria-label="Jobs waiting for parts"
+                        cards-below="(min-width: 0px)"
+                        :sort="noSort"
+                        :columns="moreColumns"
+                        :rows="moreRows"
+                        :row-key="(job: RepairJob) => job.id"
+                        loading-more
+                    >
+                        <template #cell:id="{ row }">{{ row.id }}</template>
+                        <template #cell:customer="{ row }">{{ customerOf(row)?.name }}</template>
+                        <template #cell:service="{ row }">{{ row.service }}</template>
+                        <template #cell:total="{ row }">{{ formatMoney(row.totalCents) }}</template>
+                    </DataTable>
                 </div>
             </DemoBlock>
         </template>

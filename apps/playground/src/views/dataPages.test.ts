@@ -34,13 +34,15 @@ const named = (states: OpenState[], name: string): OpenState => {
 const present = (id: string): boolean => document.querySelector(`[data-testid="${id}"]`) !== null;
 
 describe('the data table page', () => {
-    it('declares the column menu, the sort menu and the pinned cell', async () => {
+    it('declares the menus, the pinned cell and the scrolled long tables', async () => {
         const states = await declared(DataTableView);
 
         expect(states.map((state) => state.name)).toEqual([
             'the column menu open',
             'the sort menu open, an entry active',
             'the table scrolled sideways, the actions cell pinned',
+            'the long tables scrolled, the heads stuck and Back to top drawn',
+            'the reserved table scrolled past its rows, placeholder rows drawn',
         ]);
     });
 
@@ -73,6 +75,20 @@ describe('the data table page', () => {
         // jsdom has no layout: the scroller has no overflow, so there is nothing pinned.
         await expect(state.open()).rejects.toThrow(/does not scroll sideways/);
         expect(state.addsNoElement).toBe(true);
+    });
+
+    it('refuses to call a box that cannot scroll stuck or reserved', async () => {
+        const states = await declared(DataTableView);
+
+        // jsdom has no layout: no box overflows, so nothing sticks and no placeholder is in view.
+        for (const name of [
+            'the long tables scrolled, the heads stuck and Back to top drawn',
+            'the reserved table scrolled past its rows, placeholder rows drawn',
+        ]) {
+            const state = named(states, name);
+            await expect(state.open()).rejects.toThrow(/does not scroll/);
+            expect(state.addsNoElement).toBeUndefined();
+        }
     });
 });
 
@@ -282,10 +298,13 @@ describe('the data table page, stage 3 sections', () => {
             'Right-click a row',
             'Rows that open per row',
             'Many rows',
+            'Long lists',
+            'Rows on their way',
+            'Cards, more on the way',
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(15);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(19);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
@@ -384,7 +403,11 @@ describe('the many-rows table', () => {
     const manyTable = (page: ReturnType<typeof mount>) => {
         const table = page
             .findAllComponents(DataTable)
-            .find((found) => (found.props() as Record<string, unknown>).virtual === true);
+            .find(
+                (found) =>
+                    (found.props() as Record<string, unknown>).virtual === true &&
+                    found.vm.$attrs['aria-label'] === 'Parts on the shelf',
+            );
         if (table === undefined) throw new Error('no windowed table on the page');
         return table;
     };
@@ -418,6 +441,96 @@ describe('the many-rows table', () => {
             expect(many(page).loadingMore).toBe(false);
         } finally {
             vi.useRealTimers();
+        }
+    });
+});
+
+describe('the long lists', () => {
+    const table = (page: ReturnType<typeof mount>, label: string) => {
+        const found = page
+            .findAllComponents(DataTable)
+            .find((one) => one.vm.$attrs['aria-label'] === label);
+        if (found === undefined) throw new Error(`no table "${label}" on the page`);
+        return found;
+    };
+    // A generic component's props are typed `never` from outside; read them as a record.
+    const props = (page: ReturnType<typeof mount>, label: string) =>
+        table(page, label).props() as Record<string, unknown> & { rows: unknown[] };
+
+    // Fails if: a long table loses its window, its count, its pill or the ground its head takes.
+    it('draws 2,000 parts windowed, on the page and in a card, with the count and the pill', async () => {
+        const page = mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        for (const [label, surface, wrapper] of [
+            ['Parts in the store', 'page', 'datatable-long'],
+            ['Parts in the back room', 'card', 'datatable-long-card'],
+        ] as const) {
+            const shown = props(page, label);
+            expect(shown.rows).toHaveLength(2000);
+            expect(shown).toMatchObject({
+                virtual: true,
+                selectionCount: true,
+                backToTop: true,
+                stickySurface: surface,
+            });
+            const scope = document.querySelector(`[data-testid="${wrapper}"]`)!;
+            expect(scope.querySelectorAll('[data-testid="data-table-row"]').length).toBeLessThan(
+                100,
+            );
+            expect(
+                scope.querySelector('[data-slot="data-table-selection-count"]')?.textContent,
+            ).toBe('Selected: 2 of 2,000');
+        }
+        expect(
+            document.querySelector('[data-testid="datatable-long-card"] [data-slot="card"]'),
+        ).not.toBeNull();
+    });
+
+    // Fails if: the reserved table stops reserving, or its pages arrive without a wait.
+    it('reserves 5,000 rows and loads the next page after a moment', async () => {
+        const page = mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        expect(props(page, 'Parts on order')).toMatchObject({
+            virtual: true,
+            reserveRows: true,
+            rowCount: 5000,
+        });
+        expect(props(page, 'Parts on order').rows).toHaveLength(250);
+        vi.useFakeTimers();
+        try {
+            table(page, 'Parts on order').vm.$emit('endReached');
+            await flushPromises();
+            expect(props(page, 'Parts on order').loadingMore).toBe(true);
+            vi.advanceTimersByTime(600);
+            await flushPromises();
+            expect(props(page, 'Parts on order').rows).toHaveLength(500);
+            expect(props(page, 'Parts on order').loadingMore).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    // Fails if: the card list's "loading more" line is not on the page.
+    it('draws the card list with its loading more line', async () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: media === '(min-width: 0px)',
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            })),
+        );
+        try {
+            mount(DataTableView, { attachTo: document.body });
+            await flushPromises();
+            const scope = document.querySelector('[data-testid="datatable-more-cards"]')!;
+            expect(scope.querySelectorAll('[data-slot="data-table-card"]')).toHaveLength(3);
+            expect(
+                scope.querySelector('[data-slot="data-table-cards-more"]')?.textContent,
+            ).toContain('Loading data…');
+        } finally {
+            vi.unstubAllGlobals();
         }
     });
 });
