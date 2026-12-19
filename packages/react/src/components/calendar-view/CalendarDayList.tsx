@@ -169,7 +169,7 @@ export function CalendarDayList({
                                     <span
                                         className={cn(CALENDAR_AGENDA_TIME, CALENDAR_DAY_ROW_TIME)}
                                     >
-                                        {row.time}
+                                        {row.detail ? `${row.time} · ${row.detail}` : row.time}
                                     </span>
                                     {eventStatus === undefined ? null : (
                                         <span className={CALENDAR_DAY_ROW_STATUS}>

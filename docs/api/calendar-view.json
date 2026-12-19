@@ -120,6 +120,15 @@
             "source": "brix"
           },
           {
+            "name": "eventLines",
+            "type": "1 | 2",
+            "required": false,
+            "default": "1",
+            "description": "The lines of a month's timed row: `2` draws the time range and the `detail` under the title, in six lanes of a day (a bar and \"+n more\" take one).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "eventLabel",
             "type": "(scope: { event: CalendarEvent; day: string; name: string }) => string",
             "required": false,
@@ -402,6 +411,15 @@
             "required": false,
             "default": "false",
             "description": "Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "eventLines",
+            "type": "1 | 2",
+            "required": false,
+            "default": "1",
+            "description": "The lines of a month's timed row: `2` draws the time range and the `detail` under the title, in six lanes of a day (a bar and \"+n more\" take one).",
             "kind": "prop",
             "source": "brix"
           },

@@ -9,6 +9,12 @@ export interface CalendarEvent {
     end?: string | number;
     /** Written as text, never as markup. */
     title: string;
+    /**
+     * A second piece of text, a place or a note ("Bench 2"): read in the event's name after the
+     * title, drawn under a two-line month row (`eventLines` 2), in a week block that has room, in
+     * the agenda under the title and after the time in the compact day list. Written as text.
+     */
+    detail?: string;
     allDay?: boolean;
     /**
      * A state tone, a consumer's `{ wash, ink }` pair, or a colour, `{ colour: '#00c737' }` (hex,
@@ -103,6 +109,8 @@ export interface CalendarDayListRow {
     name: string;
     /** The part's time, as `calendarPieceTime` prints it. */
     time: string;
+    /** The event's detail, drawn after the time. */
+    detail?: string;
     /** The event's address from `eventHref`, when the row is a link. */
     href?: string;
     /** The tone's name (`data-tone`), its dot class and, for a tone that owns one, its style. */

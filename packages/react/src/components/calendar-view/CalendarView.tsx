@@ -71,6 +71,7 @@ import type {
 import {
     CALENDAR_AGENDA,
     CALENDAR_AGENDA_DAY,
+    CALENDAR_AGENDA_DETAIL,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
     CALENDAR_AGENDA_ROW,
@@ -83,6 +84,7 @@ import {
     CALENDAR_BAR_JOIN_BEFORE,
     CALENDAR_BAR_ON,
     CALENDAR_BLOCK,
+    CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
     CALENDAR_BOX,
@@ -97,6 +99,9 @@ import {
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
+    CALENDAR_DAY_SIX,
+    CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_TWO,
     CALENDAR_COLUMN_DAY_TWO,
     CALENDAR_COLUMN_HEADER,
     CALENDAR_HEADING_HEADER,
@@ -135,6 +140,7 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
+    blockLines,
     leadWidth,
     runOnBox,
     allDayRowHeight,
@@ -194,6 +200,11 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     eventStatus?: ReactNode | ((scope: { event: CalendarEvent }) => ReactNode);
     /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
     showAllEvents?: boolean;
+    /**
+     * The lines of a month's timed row: `2` draws the time range and the `detail` under the title,
+     * in six lanes of a day (a bar and "+n more" take one).
+     */
+    eventLines?: 1 | 2;
     /**
      * In place of an event's title wherever it is drawn, inside the title's own box: one line, cut
      * with an ellipsis. A node, or a function of the event, the view, the day and the kind. The
@@ -271,6 +282,8 @@ type EventButtonProps = {
     onNavigate?: LinkNavigate;
     name: string;
     time?: string;
+    /** The lanes a month row takes: 2 draws the time range and the detail on a second line. */
+    lanes?: 1 | 2;
     tabIndex: number;
     row?: number;
     rowBase?: number;
@@ -356,6 +369,7 @@ const EventButton = memo(function EventButton({
     content,
     name,
     time = '',
+    lanes = 1,
     tabIndex,
     row = 0,
     rowBase = 2,
@@ -385,9 +399,18 @@ const EventButton = memo(function EventButton({
         content === undefined
             ? event.title
             : (contentOf(content, { event, view, day, kind }) ?? event.title);
+    /** A two-line row's second line: the time range and the detail. */
+    const secondLine = [time, event.detail]
+        .filter((part) => part !== undefined && part !== '')
+        .join(' · ');
+    // A block's whole lines, and whether it draws its time and its detail.
+    const hasDetail = event.detail !== undefined && event.detail !== '';
+    const lines = blockLines(height);
+    const showTime = !hasDetail || lines >= 2;
+    const showDetail = hasDetail && lines >= 3;
     const classes =
         kind === 'timed'
-            ? CALENDAR_ROW
+            ? cn(CALENDAR_ROW, lanes === 2 && CALENDAR_ROW_TWO)
             : cn(
                   kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK,
                   tone.wash,
@@ -409,7 +432,10 @@ const EventButton = memo(function EventButton({
                   insetInlineStart: `calc(3px + ${share} * ${column})`,
                   width: `calc(${share})`,
               }
-            : { ...own, gridRow: String(row + rowBase) };
+            : {
+                  ...own,
+                  gridRow: lanes === 2 ? `${row + rowBase} / span 2` : String(row + rowBase),
+              };
     return (
         <Root
             {...root.props}
@@ -429,8 +455,17 @@ const EventButton = memo(function EventButton({
                         className={cn(CALENDAR_DOT, tone.dot)}
                         style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
                     />
-                    <span className={CALENDAR_TIME}>{time}</span>
-                    <span className={CALENDAR_LABEL}>{title}</span>
+                    {lanes === 2 ? (
+                        <>
+                            <span className={CALENDAR_LABEL}>{title}</span>
+                            <span className={CALENDAR_ROW_DETAIL}>{secondLine}</span>
+                        </>
+                    ) : (
+                        <>
+                            <span className={CALENDAR_TIME}>{time}</span>
+                            <span className={CALENDAR_LABEL}>{title}</span>
+                        </>
+                    )}
                 </>
             ) : kind === 'bar' ? (
                 <span
@@ -442,7 +477,15 @@ const EventButton = memo(function EventButton({
             ) : (
                 <>
                     <span className={CALENDAR_BLOCK_TITLE}>{title}</span>
-                    <span className={CALENDAR_BLOCK_TIME}>{time}</span>
+                    {showTime ? <span className={CALENDAR_BLOCK_TIME}>{time}</span> : null}
+                    {showDetail ? (
+                        <span
+                            className={CALENDAR_BLOCK_DETAIL}
+                            style={{ '--brix-block-lines': String(lines - 2) } as CSSProperties}
+                        >
+                            {event.detail}
+                        </span>
+                    ) : null}
                 </>
             )}
         </Root>
@@ -496,19 +539,26 @@ function ListRow({
             data-tone={tone.name}
             data-event={String(event.id)}
             aria-label={name}
-            className={cn(CALENDAR_ROW, 'w-full')}
+            className={cn(CALENDAR_ROW, 'w-full', event.detail && CALENDAR_ROW_TWO)}
         >
             <span
                 className={cn(CALENDAR_DOT, tone.dot)}
                 style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
             />
-            <span className={CALENDAR_TIME}>{calendarEventTime(event, text, allDay)}</span>
+            {event.detail ? null : (
+                <span className={CALENDAR_TIME}>{calendarEventTime(event, text, allDay)}</span>
+            )}
             <span className={CALENDAR_LABEL}>
                 {content === undefined
                     ? event.title
                     : (contentOf(content, { event, view: 'month', day, kind: 'timed' }) ??
                       event.title)}
             </span>
+            {event.detail ? (
+                <span className={CALENDAR_ROW_DETAIL}>
+                    {`${calendarEventTime(event, text, allDay)} · ${event.detail}`}
+                </span>
+            ) : null}
         </Root>
     );
 }
@@ -618,6 +668,7 @@ export function CalendarView({
     onDayOpen,
     eventStatus,
     showAllEvents = false,
+    eventLines = 1,
     eventContent,
     eventLabel,
     eventHref,
@@ -993,6 +1044,8 @@ export function CalendarView({
     // --- the views -----------------------------------------------------------------------------------
     // Laid out again only for new events, a new range, zone, language or week start.
     const monthKey = date.slice(0, 7);
+    /** The month draws its timed rows on two lines. */
+    const twoLines = eventLines === 2;
     const weekKey = range.start;
     const month = useMemo(
         () =>
@@ -1002,10 +1055,11 @@ export function CalendarView({
                       weekStartDay,
                       events,
                       zone,
-                      showAllEvents ? Number.POSITIVE_INFINITY : 3,
+                      showAllEvents ? Number.POSITIVE_INFINITY : twoLines ? 6 : 3,
+                      twoLines ? 2 : 1,
                   )
                 : [],
-        [view, monthKey, weekStartDay, events, zone, showAllEvents],
+        [view, monthKey, weekStartDay, events, zone, showAllEvents, twoLines],
     );
     const week = useMemo(
         () => (view === 'week' ? calendarWeek(weekKey, weekStartDay, events, zone) : null),
@@ -1120,6 +1174,7 @@ export function CalendarView({
             event: piece.event,
             name: eventName(piece.event, date, piece),
             time: calendarPieceTime(piece, text, allDay),
+            detail: piece.event.detail,
             href: hrefOf(piece.event),
             tone: name,
             dot,
@@ -1200,6 +1255,7 @@ export function CalendarView({
             data-slot="calendar-view"
             data-view={view}
             data-layout={compact ? 'compact' : 'full'}
+            data-lines={twoLines ? '2' : undefined}
             className={cn(CALENDAR_ROOT, className)}
             style={
                 hasHeader ? ({ ...style, '--brix-calendar-head': '52px' } as CSSProperties) : style
@@ -1367,6 +1423,7 @@ export function CalendarView({
                                         tabIndex={isActive ? 0 : -1}
                                         className={cn(
                                             CALENDAR_DAY,
+                                            twoLines && CALENDAR_DAY_SIX,
                                             showAllEvents && CALENDAR_DAY_ALL,
                                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                                         )}
@@ -1401,10 +1458,17 @@ export function CalendarView({
                                                 onNavigate={navigate}
                                                 name={eventName(item.event, cell.day)}
                                                 time={
-                                                    item.kind === 'timed'
-                                                        ? text.time(item.event.start)
-                                                        : ''
+                                                    item.kind !== 'timed'
+                                                        ? ''
+                                                        : item.lanes === 2
+                                                          ? calendarEventTime(
+                                                                item.event,
+                                                                text,
+                                                                allDay,
+                                                            )
+                                                          : text.time(item.event.start)
                                                 }
+                                                lanes={item.lanes}
                                                 tabIndex={isActive ? 0 : -1}
                                                 row={item.row}
                                                 starts={item.starts}
@@ -1802,6 +1866,11 @@ export function CalendarView({
                                                 {eventStatus === undefined ? null : (
                                                     <span>{statusOf(event)}</span>
                                                 )}
+                                                {event.detail ? (
+                                                    <span className={CALENDAR_AGENDA_DETAIL}>
+                                                        {event.detail}
+                                                    </span>
+                                                ) : null}
                                             </Root>
                                         </li>
                                     );

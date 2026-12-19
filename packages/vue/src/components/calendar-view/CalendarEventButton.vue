@@ -12,13 +12,17 @@ import {
     CALENDAR_BAR_ON,
     CALENDAR_BAR_TITLE,
     CALENDAR_BLOCK,
+    CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
     CALENDAR_DOT,
     CALENDAR_EDGE,
     CALENDAR_LABEL,
     CALENDAR_ROW,
+    CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_TWO,
     CALENDAR_TIME,
+    blockLines,
     leadWidth,
     ownsStyle,
     toneParts,
@@ -48,8 +52,10 @@ const props = withDefaults(
         href?: string;
         /** The accessible name: time, title and status. */
         name: string;
-        /** The time printed in a row (the start) or a block (start and end). */
+        /** The time printed in a row (the start, or start and end on two lines) or a block (start and end). */
         time?: string;
+        /** The lanes a month row takes: 2 draws the time range and the detail on a second line. */
+        lanes?: 1 | 2;
         tabindex: number;
         /** The row of the day cell, 0 first. */
         row?: number;
@@ -77,6 +83,7 @@ const props = withDefaults(
         content: undefined,
         href: undefined,
         time: '',
+        lanes: 1,
         row: 0,
         rowBase: 2,
         starts: true,
@@ -125,8 +132,20 @@ const Content: FunctionalComponent<{
 }> = (given) => given.draw(given.scope);
 Content.props = ['draw', 'scope'];
 
+/** A two-line row's second line: the time range and the detail. */
+const secondLine = computed(() =>
+    [props.time, props.event.detail]
+        .filter((part) => part !== undefined && part !== '')
+        .join(' · '),
+);
+/** A block's whole lines, and whether it draws its time and its detail. */
+const hasDetail = computed(() => props.event.detail !== undefined && props.event.detail !== '');
+const lines = computed(() => blockLines(props.height));
+const showTime = computed(() => !hasDetail.value || lines.value >= 2);
+const showDetail = computed(() => hasDetail.value && lines.value >= 3);
+
 const classes = computed(() => {
-    if (props.kind === 'timed') return CALENDAR_ROW;
+    if (props.kind === 'timed') return cn(CALENDAR_ROW, props.lanes === 2 && CALENDAR_ROW_TWO);
     const base = props.kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK;
     return cn(
         base,
@@ -152,7 +171,8 @@ const boxStyle = computed(() => {
             width: `calc(${share})`,
         };
     }
-    return { ...own, gridRow: String(props.row + props.rowBase) };
+    const row = props.row + props.rowBase;
+    return { ...own, gridRow: props.lanes === 2 ? `${row} / span 2` : String(row) };
 });
 
 function onKeydown(event: KeyboardEvent): void {
@@ -192,12 +212,22 @@ function onKeydown(event: KeyboardEvent): void {
                 :class="cn(CALENDAR_DOT, tone.dot)"
                 :style="ownsStyle(tone.name) ? tone.style : undefined"
             />
-            <span :class="CALENDAR_TIME">{{ time }}</span>
-            <span :class="CALENDAR_LABEL"
-                ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
-                    event.title
-                }}</template></span
-            >
+            <template v-if="lanes === 2">
+                <span :class="CALENDAR_LABEL"
+                    ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
+                        event.title
+                    }}</template></span
+                >
+                <span :class="CALENDAR_ROW_DETAIL">{{ secondLine }}</span>
+            </template>
+            <template v-else>
+                <span :class="CALENDAR_TIME">{{ time }}</span>
+                <span :class="CALENDAR_LABEL"
+                    ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
+                        event.title
+                    }}</template></span
+                >
+            </template>
         </template>
         <span
             v-else-if="kind === 'bar'"
@@ -215,7 +245,13 @@ function onKeydown(event: KeyboardEvent): void {
                     event.title
                 }}</template></span
             >
-            <span :class="CALENDAR_BLOCK_TIME">{{ time }}</span>
+            <span v-if="showTime" :class="CALENDAR_BLOCK_TIME">{{ time }}</span>
+            <span
+                v-if="showDetail"
+                :class="CALENDAR_BLOCK_DETAIL"
+                :style="{ '--brix-block-lines': String(lines - 2) }"
+                >{{ event.detail }}</span
+            >
         </template>
     </component>
 </template>

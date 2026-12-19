@@ -73,6 +73,7 @@ import type {
 import {
     CALENDAR_AGENDA,
     CALENDAR_AGENDA_DAY,
+    CALENDAR_AGENDA_DETAIL,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
     CALENDAR_AGENDA_ROW,
@@ -90,6 +91,9 @@ import {
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
+    CALENDAR_DAY_SIX,
+    CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_TWO,
     CALENDAR_COLUMN_DAY_TWO,
     CALENDAR_COLUMN_HEADER,
     CALENDAR_HEADING_HEADER,
@@ -267,6 +271,8 @@ const props = withDefaults(
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
             /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
             showAllEvents?: boolean;
+            /** The lines of a month's timed row: `2` draws the time range and the `detail` under the title, in six lanes of a day (a bar and "+n more" take one). */
+            eventLines?: 1 | 2;
             /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
             eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
             /** How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks. */
@@ -288,6 +294,7 @@ const props = withDefaults(
         now: undefined,
         titleAs: 'h2',
         showAllEvents: false,
+        eventLines: 1,
         eventLabel: undefined,
         eventHref: undefined,
         layout: 'auto',
@@ -742,6 +749,8 @@ const weekdays = computed(() =>
 // The events are read raw, so every view follows a new array and none follows one changed in
 // place: one rule for all three, and the React package's.
 const eventList = computed(() => toRaw(props.events));
+/** The month draws its timed rows on two lines. */
+const twoLines = computed(() => props.eventLines === 2);
 const month = computed(() =>
     view.value === 'month'
         ? calendarMonth(
@@ -749,7 +758,8 @@ const month = computed(() =>
               weekStartDay.value,
               eventList.value,
               zone.value,
-              props.showAllEvents ? Number.POSITIVE_INFINITY : 3,
+              props.showAllEvents ? Number.POSITIVE_INFINITY : twoLines.value ? 6 : 3,
+              twoLines.value ? 2 : 1,
           )
         : [],
 );
@@ -927,6 +937,7 @@ const dayRows = computed<CalendarDayListRow[]>(() =>
             event: piece.event,
             name: eventName(piece.event, date.value, piece),
             time: calendarPieceTime(piece, text.value, labels.value.calendarViewAllDay),
+            detail: piece.event.detail,
             href: hrefOf(piece.event),
             tone: name,
             dot,
@@ -991,6 +1002,7 @@ const emptyText = computed(() =>
         data-slot="calendar-view"
         :data-view="view"
         :data-layout="compact ? 'compact' : 'full'"
+        :data-lines="twoLines ? '2' : undefined"
         :class="CALENDAR_ROOT"
         :style="$slots['day-header'] ? { '--brix-calendar-head': '52px' } : undefined"
     >
@@ -1123,6 +1135,7 @@ const emptyText = computed(() =>
                     :class="
                         cn(
                             CALENDAR_DAY,
+                            twoLines && CALENDAR_DAY_SIX,
                             showAllEvents && CALENDAR_DAY_ALL,
                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                         )
@@ -1162,7 +1175,14 @@ const emptyText = computed(() =>
                         :content="$slots['event-content'] ? drawContent : undefined"
                         :href="hrefOf(item.event)"
                         :name="eventName(item.event, cell.day)"
-                        :time="item.kind === 'timed' ? rowTime(item.event) : ''"
+                        :time="
+                            item.kind !== 'timed'
+                                ? ''
+                                : item.lanes === 2
+                                  ? calendarEventTime(item.event, text, labels.calendarViewAllDay)
+                                  : rowTime(item.event)
+                        "
+                        :lanes="item.lanes"
                         :tabindex="cell.day === activeDay ? 0 : -1"
                         :row="item.row"
                         :starts="item.starts"
@@ -1231,7 +1251,13 @@ const emptyText = computed(() =>
                                         :data-tone="toneParts(item.tone).name"
                                         :data-event="String(item.id)"
                                         :aria-label="eventName(item, cell.day)"
-                                        :class="cn(CALENDAR_ROW, 'w-full')"
+                                        :class="
+                                            cn(
+                                                CALENDAR_ROW,
+                                                'w-full',
+                                                item.detail && CALENDAR_ROW_TWO,
+                                            )
+                                        "
                                         @click="
                                             hrefOf(item) === undefined
                                                 ? undefined
@@ -1246,7 +1272,7 @@ const emptyText = computed(() =>
                                                     : undefined
                                             "
                                         />
-                                        <span :class="CALENDAR_TIME">{{
+                                        <span v-if="!item.detail" :class="CALENDAR_TIME">{{
                                             calendarEventTime(item, text, labels.calendarViewAllDay)
                                         }}</span>
                                         <span :class="CALENDAR_LABEL"
@@ -1260,6 +1286,9 @@ const emptyText = computed(() =>
                                                 }"
                                             /><template v-else>{{ item.title }}</template></span
                                         >
+                                        <span v-if="item.detail" :class="CALENDAR_ROW_DETAIL">{{
+                                            `${calendarEventTime(item, text, labels.calendarViewAllDay)} · ${item.detail}`
+                                        }}</span>
                                     </component>
                                 </li>
                             </ul>
@@ -1507,6 +1536,9 @@ const emptyText = computed(() =>
                             <span v-if="$slots['event-status']"
                                 ><slot name="event-status" :event="piece.event"
                             /></span>
+                            <span v-if="piece.event.detail" :class="CALENDAR_AGENDA_DETAIL">{{
+                                piece.event.detail
+                            }}</span>
                         </component>
                     </li>
                 </ol>

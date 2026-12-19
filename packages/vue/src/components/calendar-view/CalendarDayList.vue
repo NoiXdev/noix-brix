@@ -158,7 +158,7 @@ function onKeydown(event: KeyboardEvent): void {
                         /><template v-else>{{ row.event.title }}</template></span
                     >
                     <span :class="cn(CALENDAR_AGENDA_TIME, CALENDAR_DAY_ROW_TIME)">{{
-                        row.time
+                        row.detail ? `${row.time} · ${row.detail}` : row.time
                     }}</span>
                     <span v-if="$slots['event-status']" :class="CALENDAR_DAY_ROW_STATUS"
                         ><slot name="event-status" :event="row.event"
