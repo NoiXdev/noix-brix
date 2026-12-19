@@ -1255,7 +1255,27 @@ describe('RepeatableRows: move buttons', () => {
         await press(handle, ' ');
         await press(document.activeElement!, 'ArrowDown');
         const up = byName('Move row 2 up: Brake pads');
+        // The click in the focus's own task, before the handle's blur ends the carry.
+        await act(async () => {
+            up.focus();
+            up.click();
+        });
+        await settle();
+        expect(emitted).toHaveLength(0);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(document.activeElement).toBe(byName('Move row 1 down: Brake pads'));
+    });
+
+    it("keeps the focus on the moved row when the handle's blur cancels before the click", async () => {
+        await make({ moveButtons: true, reorder: true });
+        const handle = byName('Reorder row 1: Brake pads');
+        await focus(handle);
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        const up = byName('Move row 2 up: Brake pads');
+        // A pointer's order: the press focuses the button, the blur's cancel runs, then the click.
         await focus(up);
+        await settle();
         await click(up);
         expect(emitted).toHaveLength(0);
         expect(document.querySelector('[aria-pressed="true"]')).toBeNull();

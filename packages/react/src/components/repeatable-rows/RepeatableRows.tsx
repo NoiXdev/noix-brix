@@ -722,8 +722,25 @@ export function RepeatableRows<T>({
         setTimeout(() => {
             if (carryRef.current === current && document.activeElement !== handleOf(current.key)) {
                 cancel(current, false);
+                keepMoveFocus();
             }
         }, 0);
+    }
+
+    /**
+     * A pointer press on a move button focuses it before its click, so the handle's blur ends
+     * the carry first, and a row the cancel puts back at an end disables the focused button
+     * before the click arrives. The focus stays on that row's move buttons, as `moveBy` keeps it.
+     */
+    function keepMoveFocus(): void {
+        const active = document.activeElement;
+        const pair = active?.closest<HTMLElement>('[data-slot="repeatable-rows-move"]');
+        const row = pair?.closest<HTMLElement>('[data-slot="repeatable-rows-row"]');
+        if (pair == null || row == null || !root.current?.contains(row)) return;
+        const index = [...pair.querySelectorAll('button')].indexOf(active as HTMLButtonElement);
+        if (index < 0) return;
+        focusMove(Number(row.dataset.row), index === 0 ? 'up' : 'down');
+        rerender((tick) => tick + 1);
     }
 
     // While a row is carried, an Escape aimed inside the rows is cancelled before a dialog
