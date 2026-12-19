@@ -115,6 +115,16 @@ import {
     PINNED_CELL_WASH,
 } from './pinned';
 import {
+    STICKY_HEAD_CARD,
+    STICKY_HEAD_CARD_EDGE,
+    STICKY_HEAD_CARD_LIFT,
+    STICKY_HEAD_PAGE,
+    STICKY_HEAD_PAGE_EDGE,
+    STICKY_HEAD_PAGE_LIFT,
+    STICKY_HEAD_SURFACE,
+    STICKY_SURFACE_TOP,
+} from './virtualClasses';
+import {
     CELL_DROP_MARK,
     DRAG_PREVIEW,
     DRAG_PREVIEW_COUNT,
@@ -367,6 +377,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowCount?: number;
     /** The next page is on its way: the loading row is drawn after the last row. */
     loadingMore?: boolean;
+    /**
+     * The surface a windowed table that is not `flush` sits on, which its stuck head takes as its
+     * ground: `'page'` (`--background`) or `'card'` (`--card`).
+     */
+    stickySurface?: 'page' | 'card';
     /** Called when the windowed rows reach near the last row. */
     onEndReached?: () => void;
     /**
@@ -836,9 +851,24 @@ const STICKY_HEADER = '[&_tr]:border-b-0';
 const SPACER_ROW = 'border-0';
 const SPACER_CELL = 'p-0';
 
-/** A head cell's sticky classes, while a flush table is windowed. */
-function stickyHeadClass(on: boolean): string[] | undefined {
-    return on ? [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE] : undefined;
+/**
+ * A head cell's sticky classes: on the pinned wash while a flush table is windowed, on the named
+ * surface while any other table is.
+ */
+function stickyHeadClass(
+    flushSticky: boolean,
+    surfaceSticky: boolean,
+    surface: 'page' | 'card',
+): string[] | undefined {
+    if (flushSticky) {
+        return [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE];
+    }
+    if (!surfaceSticky) {
+        return undefined;
+    }
+    return surface === 'card'
+        ? [STICKY_HEAD_SURFACE, STICKY_HEAD_CARD, STICKY_HEAD_CARD_EDGE, STICKY_HEAD_CARD_LIFT]
+        : [STICKY_HEAD_SURFACE, STICKY_HEAD_PAGE, STICKY_HEAD_PAGE_EDGE, STICKY_HEAD_PAGE_LIFT];
 }
 
 /** The sizes a windowed table's drawn window was computed from. */
@@ -1095,7 +1125,10 @@ type BodyEntry<T> =
  * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
  * through every density and the touch size, so a windowed table draws one line per row. The
  * first render draws the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header sticks to the
- * top of the box on the opaque wash its pinned actions head draws. The column widths the first
+ * top of the box on the opaque wash its pinned actions head draws; any other windowed header
+ * sticks 4px down, inside the box's ring room, on the surface `stickySurface` names (`'page'`, the
+ * default, or `'card'`), with its 1px rule always and a lifted shadow while the box is scrolled
+ * (`data-stuck` on the header row). The column widths the first
  * window draws are measured and held (`table-fixed`), and measured again when the visible
  * columns, the box's width or the row height change. The tab stop, the row whose menu is open and
  * the row that holds focus stay drawn wherever the scroll is. The keys reach rows that are not
@@ -1179,6 +1212,7 @@ export function DataTable<T>({
     rowCount,
     loadingMore = false,
     onEndReached,
+    stickySurface = 'page',
     sortIcon,
     className,
     onKeyDown,
@@ -2016,6 +2050,10 @@ export function DataTable<T>({
     }, [virtualGroup, virtualTree, virtualPanel]);
 
     const sticky = windowed && flush;
+    // A windowed head that is not flush sticks on the named surface.
+    const surfaceSticky = windowed && !flush;
+    // Whether the box is scrolled, set only when it flips.
+    const [stuck, setStuck] = useState(false);
     const windowCount = windowed && showsRows ? rows.length : 0;
     // The row count and the indexes are written only while rows are drawn: a loading or an empty
     // table is one with no rows to count.
@@ -2226,7 +2264,14 @@ export function DataTable<T>({
             }
         }
         const thead = box.querySelector('thead');
-        now.stickyHeight = sticky && thead !== null ? thead.getBoundingClientRect().height : 0;
+        now.stickyHeight =
+            thead === null
+                ? 0
+                : sticky
+                  ? thead.getBoundingClientRect().height
+                  : surfaceSticky
+                    ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
+                    : 0;
         if (before > 0 && now.rowHeight !== before) {
             if (justFroze.current) {
                 justFroze.current = false;
@@ -2266,6 +2311,7 @@ export function DataTable<T>({
         const onScroll = (): void => {
             sizes.current.scrollTop = box.scrollTop;
             sizes.current.viewport = box.clientHeight;
+            setStuck(box.scrollTop > 0);
             handlers.current.refreshWindow();
         };
         const onSizes = (): void => {
@@ -2292,6 +2338,7 @@ export function DataTable<T>({
             boxRef.current = null;
             measuredRow.current = null;
             setFrozen(null);
+            setStuck(false);
         };
     }, [windowed]);
 
@@ -3256,14 +3303,18 @@ export function DataTable<T>({
                         ) || undefined
                     }
                 >
-                    <TableHeader className={sticky ? STICKY_HEADER : undefined}>
+                    <TableHeader className={windowed ? STICKY_HEADER : undefined}>
                         <TableRow
                             className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}
                             aria-rowindex={countsRows ? 1 : undefined}
+                            data-stuck={surfaceSticky && stuck ? '' : undefined}
                         >
                             {hasSelection ? (
                                 <TableHead
-                                    className={cn('w-px', stickyHeadClass(sticky))}
+                                    className={cn(
+                                        'w-px',
+                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
+                                    )}
                                     style={frozenStyle('select')}
                                     onKeyDown={
                                         windowed
@@ -3293,7 +3344,9 @@ export function DataTable<T>({
                                 <SortableHead
                                     key={column.key}
                                     column={frozenColumn(column)}
-                                    className={cn(stickyHeadClass(sticky))}
+                                    className={cn(
+                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
+                                    )}
                                     sort={sort}
                                     clearable={sortCycle !== 'asc-desc'}
                                     onCycle={cycleSort}
@@ -3306,7 +3359,7 @@ export function DataTable<T>({
                                     className={cn(
                                         'w-px',
                                         flush && [PINNED_CELL, PINNED_CELL_WASH],
-                                        stickyHeadClass(sticky),
+                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
                                     )}
                                     style={frozenStyle('actions')}
                                 >

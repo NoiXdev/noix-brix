@@ -123,6 +123,16 @@ import {
     PINNED_CELL_WASH,
 } from './pinned';
 import {
+    STICKY_HEAD_CARD,
+    STICKY_HEAD_CARD_EDGE,
+    STICKY_HEAD_CARD_LIFT,
+    STICKY_HEAD_PAGE,
+    STICKY_HEAD_PAGE_EDGE,
+    STICKY_HEAD_PAGE_LIFT,
+    STICKY_HEAD_SURFACE,
+    STICKY_SURFACE_TOP,
+} from './virtualClasses';
+import {
     CELL_DROP_MARK,
     DRAG_PREVIEW,
     DRAG_PREVIEW_COUNT,
@@ -387,7 +397,10 @@ defineOptions({ inheritAttrs: false });
  * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
  * through every density and the touch size, so a windowed table draws one line per row. The
  * server and the first client render draw the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's
- * header sticks to the top of the box on the opaque wash its pinned actions head draws. The column
+ * header sticks to the top of the box on the opaque wash its pinned actions head draws; any other
+ * windowed header sticks 4px down, inside the box's ring room, on the surface `stickySurface`
+ * names (`'page'`, the default, or `'card'`), with its 1px rule always and a lifted shadow while
+ * the box is scrolled (`data-stuck` on the header row). The column
  * widths the first window draws are measured and held (`table-fixed`), and measured again when
  * the visible columns, the box's width or the row height change. The tab stop, the row whose menu
  * is open and the row that holds focus stay drawn wherever the scroll is. The keys reach rows that
@@ -557,6 +570,11 @@ const props = withDefaults(
             /** The next page is on its way: the loading row is drawn after the last row. */
             loadingMore?: boolean;
             /**
+             * The surface a windowed table that is not `flush` sits on, which its stuck head takes
+             * as its ground: `'page'` (`--background`) or `'card'` (`--card`).
+             */
+            stickySurface?: 'page' | 'card';
+            /**
              * Rows as drag sources: `true` for every body row, or a function of the row, as
              * `rowActivatable` is spelled. Never on a card.
              */
@@ -613,6 +631,7 @@ const props = withDefaults(
         virtualHeight: 'min(70vh, 40rem)',
         rowCount: undefined,
         loadingMore: false,
+        stickySurface: 'page',
         rowDraggable: false,
         dragItems: undefined,
         dragId: undefined,
@@ -2022,8 +2041,28 @@ const SPACER_ROW = 'border-0';
 const SPACER_CELL = 'p-0';
 
 const sticky = computed(() => windowed.value && props.flush);
+// A windowed head that is not flush sticks on the named surface.
+const surfaceSticky = computed(() => windowed.value && !props.flush);
+// Whether the box is scrolled, written only when it flips.
+const stuck = ref(false);
 const stickyHead = computed(() =>
-    sticky.value ? [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE] : undefined,
+    sticky.value
+        ? [STICKY_HEAD, PINNED_CELL_WASH, STICKY_HEAD_RULE]
+        : surfaceSticky.value
+          ? props.stickySurface === 'card'
+              ? [
+                    STICKY_HEAD_SURFACE,
+                    STICKY_HEAD_CARD,
+                    STICKY_HEAD_CARD_EDGE,
+                    STICKY_HEAD_CARD_LIFT,
+                ]
+              : [
+                    STICKY_HEAD_SURFACE,
+                    STICKY_HEAD_PAGE,
+                    STICKY_HEAD_PAGE_EDGE,
+                    STICKY_HEAD_PAGE_LIFT,
+                ]
+          : undefined,
 );
 const containerClass = computed(() =>
     windowed.value
@@ -2333,7 +2372,14 @@ function measureWindow(): void {
         }
     }
     const thead = box.querySelector('thead');
-    sizes.stickyHeight = sticky.value && thead !== null ? thead.getBoundingClientRect().height : 0;
+    sizes.stickyHeight =
+        thead === null
+            ? 0
+            : sticky.value
+              ? thead.getBoundingClientRect().height
+              : surfaceSticky.value
+                ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
+                : 0;
     if (before > 0 && sizes.rowHeight !== before) {
         onRowHeightChange();
     }
@@ -2357,6 +2403,10 @@ function onBoxScroll(): void {
     }
     sizes.scrollTop = boxEl.scrollTop;
     sizes.viewport = boxEl.clientHeight;
+    const scrolled = boxEl.scrollTop > 0;
+    if (stuck.value !== scrolled) {
+        stuck.value = scrolled;
+    }
     refreshWindow();
 }
 
@@ -2399,6 +2449,7 @@ function stopWindowing(): void {
     boxEl = null;
     measuredRow = null;
     frozen.value = null;
+    stuck.value = false;
 }
 
 onMounted(() => {
@@ -3330,10 +3381,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 ) || undefined
             "
         >
-            <TableHeader :class="sticky ? STICKY_HEADER : undefined">
+            <TableHeader :class="windowed ? STICKY_HEADER : undefined">
                 <TableRow
                     :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')"
                     :aria-rowindex="countsRows ? 1 : undefined"
+                    :data-stuck="surfaceSticky && stuck ? '' : undefined"
                 >
                     <TableHead
                         v-if="hasSelection"

@@ -432,7 +432,8 @@ describe('DataTable with virtual', () => {
         it('PageDown moves by the page and clamps', async () => {
             const wrapper = mountWindowed({ rowActivatable: true });
             await settle();
-            const page = pageRows(640, 0, 32);
+            // The head sticks 4px down on the page, so a page is the rows under it.
+            const page = pageRows(640, geometry.head + 4, 32);
             rowEl(wrapper, 1)!.focus();
             const event = key(rowEl(wrapper, 1)!, 'PageDown');
             expect(event.defaultPrevented).toBe(true);
@@ -743,12 +744,71 @@ describe('DataTable with virtual', () => {
         );
     });
 
-    it('a non-flush windowed header is as today', async () => {
+    it('a non-flush windowed header sticks on the page by default', async () => {
+        const wrapper = mountWindowed({ selectedKeys: [], rowActions: menuActions });
+        await settle();
+        const heads = wrapper.findAll('thead th');
+        expect(heads.length).toBe(5);
+        for (const head of heads) {
+            for (const name of ['sticky', 'top-1', 'z-10', 'bg-background']) {
+                expect(head.classes()).toContain(name);
+            }
+            expect(head.classes()).toContain(
+                'shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--background)]',
+            );
+            expect(head.classes()).toContain(
+                '[[data-stuck]_&]:shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--background),0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]',
+            );
+            expect(head.classes()).not.toContain('top-0');
+            for (const name of PINNED_CELL_WASH.split(' ')) {
+                expect(head.classes()).not.toContain(name);
+            }
+        }
+        expect(wrapper.get('thead').classes()).toContain('[&_tr]:border-b-0');
+    });
+
+    it('a non-flush windowed header sticks on a card with stickySurface card', async () => {
+        const wrapper = mountWindowed({ stickySurface: 'card' });
+        await settle();
+        for (const head of wrapper.findAll('thead th')) {
+            expect(head.classes()).toContain('bg-card');
+            expect(head.classes()).not.toContain('bg-background');
+            expect(head.classes()).toContain(
+                'shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--card)]',
+            );
+        }
+    });
+
+    it('writes data-stuck on the header row while the box is scrolled', async () => {
         const wrapper = mountWindowed();
+        await settle();
+        const headRow = () => wrapper.get('thead tr');
+        expect(headRow().attributes('data-stuck')).toBeUndefined();
+        await scrollTo(wrapper, 3200);
+        expect(headRow().attributes('data-stuck')).toBe('');
+        await scrollTo(wrapper, 0);
+        expect(headRow().attributes('data-stuck')).toBeUndefined();
+    });
+
+    it('a flush windowed header takes no surface and no data-stuck', async () => {
+        const wrapper = mountWindowed({ flush: true, stickySurface: 'card' });
+        await settle();
+        await scrollTo(wrapper, 3200);
+        expect(wrapper.get('thead tr').attributes('data-stuck')).toBeUndefined();
+        for (const head of wrapper.findAll('thead th')) {
+            expect(head.classes()).toContain('top-0');
+            expect(head.classes()).not.toContain('bg-card');
+        }
+    });
+
+    it('a table without virtual ignores stickySurface', async () => {
+        const wrapper = mountWindowed({ virtual: false, stickySurface: 'card', rows: parts(20) });
         await settle();
         for (const head of wrapper.findAll('thead th')) {
             expect(head.classes()).not.toContain('sticky');
+            expect(head.classes()).not.toContain('bg-card');
         }
+        expect(wrapper.get('thead').classes()).not.toContain('[&_tr]:border-b-0');
     });
 
     it('freezes the column widths it measured', async () => {

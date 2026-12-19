@@ -441,6 +441,15 @@
             "source": "brix"
           },
           {
+            "name": "stickySurface",
+            "type": "'page' | 'card'",
+            "required": false,
+            "default": "'page'",
+            "description": "The surface a windowed table that is not `flush` sits on, which its stuck head takes as its ground: `'page'` (`--background`) or `'card'` (`--card`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "rowDraggable",
             "type": "RowDraggable<T>",
             "required": false,
@@ -1543,6 +1552,15 @@
             "required": false,
             "default": "false",
             "description": "The next page is on its way: the loading row is drawn after the last row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "stickySurface",
+            "type": "'page' | 'card'",
+            "required": false,
+            "default": "'page'",
+            "description": "The surface a windowed table that is not `flush` sits on, which its stuck head takes as its ground: `'page'` (`--background`) or `'card'` (`--card`).",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,0 +1,21 @@
+/*
+ * The class strings of the parts a long windowed table adds, restated in each component package.
+ *
+ * THE STUCK HEAD. A windowed head that is not flush sticks 4px down, inside the box's ring room, on the surface the caller
+ * names, and covers the 4px above it in that colour, so no row shows through the ring room while
+ * the header box's outset ring still paints over it. The rule and the cover are one shadow value;
+ * while stuck (`data-stuck` on the header row, which does not itself stick) one more value adds
+ * the lift.
+ */
+/** How far a stuck head sits below the box's top: the ring room, `top-1`. */
+export const STICKY_SURFACE_TOP = 4;
+export const STICKY_HEAD_SURFACE = 'sticky top-1 z-10';
+export const STICKY_HEAD_PAGE = 'bg-background';
+export const STICKY_HEAD_CARD = 'bg-card';
+export const STICKY_HEAD_PAGE_EDGE =
+    'shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--background)]';
+export const STICKY_HEAD_CARD_EDGE = 'shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--card)]';
+export const STICKY_HEAD_PAGE_LIFT =
+    '[[data-stuck]_&]:shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--background),0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+export const STICKY_HEAD_CARD_LIFT =
+    '[[data-stuck]_&]:shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--card),0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
