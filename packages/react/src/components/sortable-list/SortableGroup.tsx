@@ -115,7 +115,9 @@ const GROUP_KEYS = new Set<string>([
  * handle, the reason is announced assertively and drawn under the list that refused it for 6
  * seconds or until the next lift. A drop where the item started asks nothing. While an answer is
  * pending the item stays where it was dropped and no carry starts. `accepts` refuses a list in
- * advance: the keys pass it by and a pointer over it lands nowhere new.
+ * advance: the keys pass it by and a pointer over it lands nowhere new. A grouped list needs
+ * `onMove` to keep a crossing: without it nothing moves the item, so it goes back where it was
+ * and the drop is said as a cancel.
  *
  * On a handle, ArrowUp and ArrowDown move one place and cross into the next list at a list's end,
  * ArrowLeft and ArrowRight go to the nearest place of the previous or next list in the reading
@@ -129,6 +131,9 @@ const GROUP_KEYS = new Set<string>([
  * empty, and the copy is drawn in the group's root, so a card around a list does not clip it.
  * Over a list that does not accept the item, or that has no free place, the drop lands where the
  * item came from and asks nothing.
+ *
+ * The root keeps its own `role="group"` and its `aria-label` from `label` over a caller's props,
+ * where the Vue twin lets a fallthrough attribute win.
  */
 export function SortableGroup<T extends SortableItem>({
     label,
@@ -284,6 +289,17 @@ export function SortableGroup<T extends SortableItem>({
     const handleOf = (id: string) =>
         rowOf(id)?.querySelector<HTMLElement>(':scope > [data-slot="sortable-list-handle"]') ??
         null;
+    /** The first handle of the group's lists, in document order. */
+    const firstHandle = () =>
+        ordered()
+            .map((entry) =>
+                entry
+                    .list()
+                    ?.querySelector<HTMLElement>(
+                        ':scope > li > [data-slot="sortable-list-handle"]',
+                    ),
+            )
+            .find((found) => found != null) ?? null;
 
     // Puts the focus where a move left it, after the rows have moved, in whichever list shows it.
     useLayoutEffect(() => {
@@ -310,7 +326,8 @@ export function SortableGroup<T extends SortableItem>({
     });
 
     // The focus that went with a removed carried item goes to the row that took its place, else
-    // to the one above it, else to the list's first handle; a focus elsewhere stays where it is.
+    // to the one above it, else to the list's first handle, else, when the list itself has left,
+    // to the first handle of the group; a focus elsewhere stays where it is.
     useLayoutEffect(() => {
         if (removedAt === null) return;
         const lost = document.activeElement;
@@ -322,7 +339,8 @@ export function SortableGroup<T extends SortableItem>({
             near ??
             entryOf(removedAt.list)
                 ?.list()
-                ?.querySelector<HTMLElement>(':scope > li > [data-slot="sortable-list-handle"]')
+                ?.querySelector<HTMLElement>(':scope > li > [data-slot="sortable-list-handle"]') ??
+            firstHandle()
         )?.focus();
         // eslint-disable-next-line react-hooks/exhaustive-deps -- handleOf reads the live DOM
     }, [removedAt]);
@@ -395,7 +413,10 @@ export function SortableGroup<T extends SortableItem>({
             return;
         }
         setPending(null);
-        if (typeof answer === 'string') {
+        if (live.current.onMove === undefined) {
+            // Nothing moved the item, so it is where it was: said as a cancel, never as a drop.
+            say(cancelledLine(shown));
+        } else if (typeof answer === 'string') {
             const reason = answer;
             setRefusal({
                 list: move.to,
@@ -499,6 +520,23 @@ export function SortableGroup<T extends SortableItem>({
         );
     };
 
+    /**
+     * The element a list is reached by: its outer row when the list is nested, so a pointer over a
+     * section's heading is over that section's list, but only a row inside the group that holds
+     * this one list; a row that holds two lists, or one outside the group, would be one box for
+     * both, so the list is its own `ul` there.
+     */
+    const outerOf = (element: HTMLElement): HTMLElement => {
+        const row = element.closest<HTMLElement>('[data-slot="sortable-list-item"]');
+        const group = root.current;
+        if (row === null || group === null || !group.contains(row)) return element;
+        const held = entries.current.filter((each) => {
+            const list = each.list();
+            return list !== null && row.contains(list);
+        });
+        return held.length === 1 ? row : element;
+    };
+
     const drag = usePointerDrag(root, {
         axis: 'both',
         // Every list, in document order: a nested list is its outer row, so a pointer over a
@@ -511,8 +549,7 @@ export function SortableGroup<T extends SortableItem>({
                     const row = rowOf(item.id);
                     return row === null ? [] : [{ id: item.id, element: row }];
                 });
-                const outer = element.closest('[data-slot="sortable-list-item"]') ?? element;
-                return [{ id: entry.id, element: outer, items: rows }];
+                return [{ id: entry.id, element: outerOf(element), items: rows }];
             }),
         // Never a refusal: over a list with no place for the item, it lands where it came from.
         constrain: (target, id, from) => {
@@ -595,12 +632,13 @@ export function SortableGroup<T extends SortableItem>({
         const anchor = root.current;
         const current = carryRef.current;
         if (element === null || anchor === null || origin === null || current === null) return;
+        // `absolute` places from the padding box, inside the root's own border.
         const box = anchor.getBoundingClientRect();
         const nests = rowOf(current.id)?.querySelector(
             ':scope > [data-slot="sortable-list-nested"]',
         );
-        element.style.left = `${origin.left - box.left + translate.x}px`;
-        element.style.top = `${origin.top - box.top + translate.y}px`;
+        element.style.left = `${origin.left - box.left - anchor.clientLeft + translate.x}px`;
+        element.style.top = `${origin.top - box.top - anchor.clientTop + translate.y}px`;
         element.style.width = `${origin.width}px`;
         // A row that holds a list is copied as its line only, which sizes itself.
         if (nests == null) element.style.height = `${origin.height}px`;
@@ -614,11 +652,34 @@ export function SortableGroup<T extends SortableItem>({
         if (host !== null && source != null) host.replaceChildren(...dragCopyOf(source).childNodes);
     }, [copiedId]);
 
+    /**
+     * The carried item leaving every list ends the carry, and says so. Asked once the commit is
+     * over, so that every list reads its new items and a list that left is out of the document:
+     * an item the caller moves from one list to another is in the second one by then.
+     */
+    const checkRemovedSoon = () => {
+        queueMicrotask(() => {
+            const current = carryRef.current;
+            if (current === null || findItem(current.id) !== null) return;
+            setCarry(null);
+            if (current.by === 'pointer') dragRef.current?.cancel();
+            say(formatLabel(labels.sortableListRemoved, { label: current.label }));
+            // Its row is where the rows showed it: the preview place, or a pointer drag's ghost.
+            setRemovedAt(
+                current.by === 'pointer'
+                    ? { list: current.home.list, place: current.homePlace }
+                    : { list: current.at.list, place: current.at.place },
+            );
+        });
+    };
+
     const context: SortableGroupContext = {
         register(entry) {
             entries.current = [...entries.current, entry];
             return () => {
                 entries.current = entries.current.filter((each) => each !== entry);
+                // A list that leaves may take the carried item with it.
+                checkRemovedSoon();
             };
         },
         shownFor(list, items) {
@@ -647,18 +708,7 @@ export function SortableGroup<T extends SortableItem>({
                 const engine = dragRef.current;
                 queueMicrotask(() => engine.remeasure());
             }
-            // The carried item leaving every list ends the carry, and says so.
-            const current = carryRef.current;
-            if (current === null || findItem(current.id) !== null) return;
-            setCarry(null);
-            if (current.by === 'pointer') dragRef.current?.cancel();
-            say(formatLabel(labels.sortableListRemoved, { label: current.label }));
-            // Its row is where the rows showed it: the preview place, or a pointer drag's ghost.
-            setRemovedAt(
-                current.by === 'pointer'
-                    ? { list: current.home.list, place: current.homePlace }
-                    : { list: current.at.list, place: current.at.place },
-            );
+            checkRemovedSoon();
         },
         keydown(event, list, item, index) {
             // While an answer is pending, or a pointer drags, the keys move nothing.

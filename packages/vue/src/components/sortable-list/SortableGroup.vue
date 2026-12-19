@@ -58,7 +58,9 @@ import {
  * stays on its handle, the reason is announced assertively and drawn under the list that refused
  * it for 6 seconds or until the next lift. A drop where the item started asks nothing. While an
  * answer is pending the item stays where it was dropped and no carry starts. `accepts` refuses a
- * list in advance: the keys pass it by and a pointer over it lands nowhere new.
+ * list in advance: the keys pass it by and a pointer over it lands nowhere new. A grouped list
+ * needs `@move` to keep a crossing: without it nothing moves the item, so it goes back where it
+ * was and the drop is said as a cancel.
  *
  * On a handle, ArrowUp and ArrowDown move one place and cross into the next list at a list's end,
  * ArrowLeft and ArrowRight go to the nearest place of the previous or next list in the reading
@@ -231,6 +233,15 @@ function rowOf(id: string): HTMLElement | null {
 }
 const handleOf = (id: string) =>
     rowOf(id)?.querySelector<HTMLElement>(':scope > [data-slot="sortable-list-handle"]') ?? null;
+/** The first handle of the group's lists, in document order. */
+const firstHandle = () =>
+    ordered()
+        .map((entry) =>
+            entry
+                .list()
+                ?.querySelector<HTMLElement>(':scope > li > [data-slot="sortable-list-handle"]'),
+        )
+        .find((found) => found != null) ?? null;
 
 /** Puts the focus back on a handle after the rows have moved, in whichever list now shows it. */
 function refocus(id: string, scroll = false): void {
@@ -309,7 +320,10 @@ async function ask(
         return;
     }
     pending.value = null;
-    if (typeof answer === 'string') {
+    if (props.onMove === undefined) {
+        // Nothing moved the item, so it is where it was: said as a cancel, never as a drop.
+        say(cancelledLine(shown));
+    } else if (typeof answer === 'string') {
         refusal.value = {
             list: move.to,
             text: formatLabel(labels.value.sortableListRefusedLine, {
@@ -508,31 +522,41 @@ function moveBy(list: string, item: SortableItem, which: 'up' | 'down'): void {
     });
 }
 
-// The carried item leaving every list ends the carry, and says so.
+// The carried item leaving every list ends the carry, and says so; when its list left too, the
+// focus goes to the group's first handle.
 const gone = computed(() => carry.value !== null && findItem(carry.value.id) === null);
-watch(gone, (isGone) => {
-    const current = carry.value;
-    if (!isGone || current === null) return;
-    carry.value = null;
-    if (current.by === 'pointer') drag.cancel();
-    say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
-    // Its row is where the rows show it: the preview place, or a pointer drag's ghost.
-    const place = current.by === 'pointer' ? current.homePlace : current.at.place;
-    const list = current.by === 'pointer' ? current.home.list : current.at.list;
-    void nextTick(() => {
-        const lost = document.activeElement;
-        if (lost !== null && lost !== document.body && lost.isConnected) return;
-        const near = [place.before, place.after]
-            .map((id) => (id === null ? null : handleOf(id)))
-            .find((found) => found !== null);
-        (
-            near ??
-            entryOf(list)
-                ?.list()
-                ?.querySelector<HTMLElement>(':scope > li > [data-slot="sortable-list-handle"]')
-        )?.focus();
-    });
-});
+// After the render, so that an item the caller moves from one list to another is in the second
+// one by then, and a list that left is out of the document.
+watch(
+    gone,
+    (isGone) => {
+        const current = carry.value;
+        if (!isGone || current === null) return;
+        carry.value = null;
+        if (current.by === 'pointer') drag.cancel();
+        say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
+        // Its row is where the rows show it: the preview place, or a pointer drag's ghost.
+        const place = current.by === 'pointer' ? current.homePlace : current.at.place;
+        const list = current.by === 'pointer' ? current.home.list : current.at.list;
+        void nextTick(() => {
+            const lost = document.activeElement;
+            if (lost !== null && lost !== document.body && lost.isConnected) return;
+            const near = [place.before, place.after]
+                .map((id) => (id === null ? null : handleOf(id)))
+                .find((found) => found !== null);
+            (
+                near ??
+                entryOf(list)
+                    ?.list()
+                    ?.querySelector<HTMLElement>(
+                        ':scope > li > [data-slot="sortable-list-handle"]',
+                    ) ??
+                firstHandle()
+            )?.focus();
+        });
+    },
+    { flush: 'post' },
+);
 
 // While the keys carry, an Escape from anywhere inside the group, a row's own control included,
 // ends the carry and is hidden from a dialog or a panel around it (core's `carryEscapeGuard`).
@@ -598,6 +622,23 @@ function followPointer(target: DragTarget): void {
     );
 }
 
+/**
+ * The element a list is reached by: its outer row when the list is nested, so a pointer over a
+ * section's heading is over that section's list, but only a row inside the group that holds this
+ * one list; a row that holds two lists, or one outside the group, would be one box for both, so
+ * the list is its own `ul` there.
+ */
+function outerOf(element: HTMLElement): HTMLElement {
+    const row = element.closest<HTMLElement>('[data-slot="sortable-list-item"]');
+    const group = root.value;
+    if (row === null || group === null || !group.contains(row)) return element;
+    const held = entries.value.filter((each) => {
+        const list = each.list();
+        return list !== null && row.contains(list);
+    });
+    return held.length === 1 ? row : element;
+}
+
 const drag = usePointerDrag(root, {
     axis: 'both',
     // Every list, in document order: a nested list is its outer row, so a pointer over a
@@ -610,8 +651,7 @@ const drag = usePointerDrag(root, {
                 const row = rowOf(item.id);
                 return row === null ? [] : [{ id: item.id, element: row }];
             });
-            const outer = element.closest('[data-slot="sortable-list-item"]') ?? element;
-            return [{ id: entry.id, element: outer, items: rows }];
+            return [{ id: entry.id, element: outerOf(element), items: rows }];
         }),
     // Never a refusal: over a list with no place for the item, it lands where it came from.
     constrain: (target, id, from) => {
@@ -706,11 +746,12 @@ const copyStyle = computed(() => {
     if (!pointerDragging.value || origin === null || element === null || current === null) {
         return null;
     }
+    // `absolute` places from the padding box, inside the root's own border.
     const box = element.getBoundingClientRect();
     const nests = rowOf(current.id)?.querySelector(':scope > [data-slot="sortable-list-nested"]');
     return {
-        left: `${origin.left - box.left + translate.x}px`,
-        top: `${origin.top - box.top + translate.y}px`,
+        left: `${origin.left - box.left - element.clientLeft + translate.x}px`,
+        top: `${origin.top - box.top - element.clientTop + translate.y}px`,
         width: `${origin.width}px`,
         // A row that holds a list is copied as its line only, which sizes itself.
         ...(nests == null ? { height: `${origin.height}px` } : {}),

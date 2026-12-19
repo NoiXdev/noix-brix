@@ -221,6 +221,16 @@ describe('SortableList in a SortableGroup, by pointer', () => {
         expect(groupRoot().className).not.toContain('relative');
     });
 
+    it('the copy is placed inside a bordered root’s border, from its padding box', async () => {
+        await make();
+        Object.defineProperty(groupRoot(), 'clientLeft', { value: 3, configurable: true });
+        Object.defineProperty(groupRoot(), 'clientTop', { value: 2, configurable: true });
+        await dragTo(handle('#1040 Gear tune'), 410, 125);
+        expect(copy()!.style.left).toBe('397px');
+        expect(copy()!.style.top).toBe('113px');
+        await releaseAt(410, 125);
+    });
+
     it('a release over Bench 2 asks onMove with to "bench-2" and the line’s index', async () => {
         await make();
         await dragTo(handle('#1040 Gear tune'), 410, 125);
@@ -391,5 +401,95 @@ describe('SortableList in a SortableGroup, nested, by pointer', () => {
         expect(row('drivetrain').className).toContain('opacity-40');
         await releaseAt(10, 330);
         expect(moves).toHaveLength(0);
+    });
+});
+
+describe('SortableList in a SortableGroup, two lists in one row, by pointer', () => {
+    /** One outer row, Wheels, 100..240, holds Front at x = 0 and Rear at x = 400, from y = 140. */
+    function layOutPair() {
+        layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const boxes = new Map<Element, DOMRect>();
+            const outer = document.querySelector('ul[aria-label="Wheels"]');
+            [...document.querySelectorAll('ul')]
+                .filter((ul) => ul !== outer)
+                .forEach((ul, at) => {
+                    let y = 140;
+                    for (const each of ul.querySelectorAll(
+                        ':scope > [data-slot="sortable-list-item"]',
+                    )) {
+                        boxes.set(each, rect(at * 400, y, 300, 40));
+                        y += 40;
+                    }
+                    boxes.set(ul, rect(at * 400, 140, 300, Math.max(y - 140, 40)));
+                });
+            const wheels = outer?.querySelector(':scope > [data-slot="sortable-list-item"]');
+            if (wheels != null) boxes.set(wheels, rect(0, 100, 800, 140));
+            if (outer !== null) boxes.set(outer, rect(0, 100, 800, 140));
+            if (this.matches('[data-slot="sortable-group"]')) return rect(0, 0, 800, 600);
+            return boxes.get(this) ?? rect(0, 0, 0, 0);
+        });
+    }
+    const Pair = defineComponent({
+        setup() {
+            const wheels: Record<string, SortableItem[]> = {
+                front: [
+                    { id: 'spokes', label: 'True spokes' },
+                    { id: 'hub', label: 'Service hub' },
+                ],
+                rear: [
+                    { id: 'tyre', label: 'Seat tyre' },
+                    { id: 'cassette', label: 'Clean cassette' },
+                ],
+            };
+            return () =>
+                h(
+                    SortableGroup,
+                    {
+                        label: 'Wheel jobs',
+                        onMove: (move: SortableMove) => {
+                            moves.push(move);
+                        },
+                    },
+                    () =>
+                        h(
+                            SortableList,
+                            { label: 'Wheels', items: [{ id: 'wheels', label: 'Wheels' }] },
+                            {
+                                list: () =>
+                                    h(
+                                        'div',
+                                        ['front', 'rear'].map((id) =>
+                                            h(SortableList, {
+                                                key: id,
+                                                listId: id,
+                                                label: `${id} wheel`,
+                                                items: wheels[id]!,
+                                            }),
+                                        ),
+                                    ),
+                            },
+                        ),
+                );
+        },
+    });
+
+    it('each list is reached by its own box, not by the row they share', async () => {
+        moves.length = 0;
+        layOutPair();
+        mounted.push(mount(Pair, { attachTo: document.body }));
+        await wait();
+        await pressAt(handle('True spokes'), 10, 150);
+        await moveTo(20, 150);
+        await moveTo(410, 150);
+        const line = document.querySelector('[data-slot="sortable-list-drop"]')!;
+        expect(listOf('rear wheel').contains(line)).toBe(true);
+        expect(listOf('rear wheel').className).toContain(BAR);
+        expect(listOf('front wheel').className).not.toContain(BAR);
+        await releaseAt(410, 150);
+        expect(moves).toEqual([
+            { item: { id: 'spokes', label: 'True spokes' }, from: 'front', to: 'rear', toIndex: 0 },
+        ]);
     });
 });

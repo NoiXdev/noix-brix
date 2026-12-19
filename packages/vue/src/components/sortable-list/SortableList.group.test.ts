@@ -43,6 +43,10 @@ const Host = defineComponent({
             default: () => ({ 'bench-1': BENCH_1, 'bench-2': BENCH_2 }),
         },
         groupAttrs: { type: Object, default: () => ({}) },
+        /** No `@move` at all: nothing moves an item between the lists. */
+        noMove: { type: Boolean, default: false },
+        /** The lists the caller no longer draws. */
+        hidden: { type: Array as PropType<string[]>, default: () => [] },
         listProps: { type: Object, default: () => ({}) },
     },
     setup(props, { expose }) {
@@ -69,27 +73,31 @@ const Host = defineComponent({
                 {
                     label: 'Workshop benches',
                     accepts: props.accepts,
-                    onMove: (move: SortableMove) => {
-                        moves.push(move);
-                        const answer = props.answer?.(move);
-                        if (answer === undefined) apply(move);
-                        return answer;
-                    },
+                    onMove: props.noMove
+                        ? undefined
+                        : (move: SortableMove) => {
+                              moves.push(move);
+                              const answer = props.answer?.(move);
+                              if (answer === undefined) apply(move);
+                              return answer;
+                          },
                     ...props.groupAttrs,
                 },
                 () =>
                     h(
                         'div',
-                        Object.keys(lists.value).map((id) =>
-                            h(SortableList, {
-                                key: id,
-                                listId: id,
-                                label: names[id] ?? id,
-                                items: lists.value[id]!,
-                                onReorder: (next: SortableItem[]) => reorders.push(next),
-                                ...props.listProps,
-                            }),
-                        ),
+                        Object.keys(lists.value)
+                            .filter((id) => !props.hidden.includes(id))
+                            .map((id) =>
+                                h(SortableList, {
+                                    key: id,
+                                    listId: id,
+                                    label: names[id] ?? id,
+                                    items: lists.value[id]!,
+                                    onReorder: (next: SortableItem[]) => reorders.push(next),
+                                    ...props.listProps,
+                                }),
+                            ),
                     ),
             );
     },
@@ -172,9 +180,13 @@ describe('SortableList in a SortableGroup', () => {
         brake.focus();
         await keys(' ');
         expect(liveText()).toBe('#1042 Brake bleed picked up, Bench 1 · Mara, position 2 of 2.');
-        await press(brake, 'ArrowDown');
-        // jsdom fires no blur when the focused element is removed; Chrome does.
+        // jsdom fires no blur when the focused element is removed; Chrome does, in the same task
+        // as the key, before the refocus: the blur's check has to come after that refocus.
+        brake.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+        );
         brake.dispatchEvent(new FocusEvent('blur'));
+        await flushPromises();
         await wait(10);
         const moved = handle('#1042 Brake bleed');
         expect(listOf('Bench 2 · Tomás').contains(moved)).toBe(true);
@@ -396,6 +408,109 @@ describe('SortableList in a SortableGroup', () => {
         expect(clean(document.getElementById(id)?.textContent)).toBe(
             'Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels. Left and right arrows move to another list.',
         );
+    });
+
+    it('the carried item removed from the data ends the carry, says so and focuses a neighbour', async () => {
+        const wrapper = await make();
+        handle('#1042 Brake bleed').focus();
+        await keys(' ');
+        wrapper.vm.lists = {
+            ...wrapper.vm.lists,
+            'bench-1': wrapper.vm.lists['bench-1']!.filter((item) => item.id !== '1042'),
+        };
+        await flushPromises();
+        await wait();
+        expect(liveText()).toBe('#1042 Brake bleed was removed.');
+        expect(document.querySelector('[data-slot="sortable-group-hint"]')).toBeNull();
+        expect(document.activeElement).toBe(handle('#1040 Gear tune'));
+    });
+
+    it('the list holding the carried item leaving ends the carry, disarms the guard and keeps the focus in the group', async () => {
+        const wrapper = await make();
+        handle('#1044 Headset service').focus();
+        await keys(' ');
+        expect(document.querySelector('[data-slot="sortable-group-hint"]')).not.toBeNull();
+        await wrapper.setProps({ hidden: ['bench-2'] });
+        await flushPromises();
+        await wait();
+        expect(liveText()).toBe('#1044 Headset service was removed.');
+        expect(document.querySelector('[data-slot="sortable-group-hint"]')).toBeNull();
+        expect(document.activeElement).toBe(handle('#1040 Gear tune'));
+        // The guard is off: a later Escape reaches a listener outside the group.
+        const outside = vi.fn();
+        document.addEventListener('keydown', outside);
+        await keys('Escape');
+        document.removeEventListener('keydown', outside);
+        expect(outside).toHaveBeenCalledTimes(1);
+    });
+
+    it('the caller moving the carried item to another list mid-carry does not say it was removed', async () => {
+        const wrapper = await make();
+        handle('#1040 Gear tune').focus();
+        await keys(' ');
+        wrapper.vm.apply({ item: BENCH_1[0]!, from: 'bench-1', to: 'bench-2', toIndex: 0 });
+        await flushPromises();
+        await wait();
+        expect(liveText()).not.toContain('removed');
+        expect(handle('#1040 Gear tune').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('Escape after a crossing puts the item back home, says the home list, focuses its handle and is consumed', async () => {
+        await make();
+        handle('#1040 Gear tune').focus();
+        await keys(' ', 'ArrowRight');
+        expect(orderOf('Bench 2 · Tomás')).toEqual(['1040', '1044', '1046']);
+        const outside = vi.fn();
+        document.addEventListener('keydown', outside);
+        await keys('Escape');
+        document.removeEventListener('keydown', outside);
+        expect(outside).not.toHaveBeenCalled();
+        expect(liveText()).toBe(
+            'Cancelled. #1040 Gear tune is back in Bench 1 · Mara, position 1 of 2.',
+        );
+        expect(orderOf('Bench 1 · Mara')).toEqual(['1040', '1042']);
+        expect(orderOf('Bench 2 · Tomás')).toEqual(['1044', '1046']);
+        expect(document.activeElement).toBe(handle('#1040 Gear tune'));
+        expect(listOf('Bench 1 · Mara').contains(document.activeElement)).toBe(true);
+        expect(moves).toHaveLength(0);
+    });
+
+    it('Tab drops a crossing and leaves the focus to the browser', async () => {
+        await make();
+        handle('#1040 Gear tune').focus();
+        await keys(' ', 'ArrowRight');
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        document.activeElement!.dispatchEvent(tab);
+        await flushPromises();
+        await wait();
+        expect(tab.defaultPrevented).toBe(false);
+        expect(moves).toEqual([{ item: BENCH_1[0], from: 'bench-1', to: 'bench-2', toIndex: 0 }]);
+        expect(liveText()).toBe('#1040 Gear tune dropped in Bench 2 · Tomás, position 1 of 3.');
+        expect(document.querySelector('[data-slot="sortable-group-hint"]')).toBeNull();
+    });
+
+    it('Home and End stay within the list the carry is in', async () => {
+        await make();
+        handle('#1040 Gear tune').focus();
+        await keys(' ', 'ArrowRight', 'End');
+        expect(orderOf('Bench 2 · Tomás')).toEqual(['1044', '1046', '1040']);
+        expect(liveText()).toBe('Bench 2 · Tomás, position 3 of 3.');
+        await keys('Home');
+        expect(orderOf('Bench 2 · Tomás')).toEqual(['1040', '1044', '1046']);
+        expect(liveText()).toBe('Bench 2 · Tomás, position 1 of 3.');
+        expect(orderOf('Bench 1 · Mara')).toEqual(['1042']);
+    });
+
+    it('a crossing dropped with no @move goes back home and is said as a cancel, not a drop', async () => {
+        await make({ noMove: true });
+        handle('#1040 Gear tune').focus();
+        await keys(' ', 'ArrowRight', ' ');
+        expect(liveText()).toBe(
+            'Cancelled. #1040 Gear tune is back in Bench 1 · Mara, position 1 of 2.',
+        );
+        expect(orderOf('Bench 1 · Mara')).toEqual(['1040', '1042']);
+        expect(orderOf('Bench 2 · Tomás')).toEqual(['1044', '1046']);
+        expect(alertText()).toBe('');
     });
 });
 
