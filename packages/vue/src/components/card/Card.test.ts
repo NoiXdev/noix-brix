@@ -627,6 +627,16 @@ describe('Card, link', () => {
         wrapper.unmount();
     });
 
+    // Fails if: a linked card's title loses its underline under the pointer or under keyboard
+    // focus, the cue that is not colour beside the faint hover ground.
+    it("underlines a linked card's title under the pointer and under keyboard focus", async () => {
+        for (const token of ['hover:underline', 'focus-visible:underline', 'underline-offset-4'])
+            expect(tokens(CARD_LINK)).toContain(token);
+        const wrapper = await linked({ href: '/parts' });
+        expect(tokens(wrapper.get(LINK).element.className)).toEqual(tokens(CARD_LINK));
+        wrapper.unmount();
+    });
+
     const FOOTER = '[data-slot="card-footer"]';
     const withFooter = (footerClass?: string) => () => [
         h(CardHeader, () => [h(CardTitle, () => 'Parts on the shelf')]),

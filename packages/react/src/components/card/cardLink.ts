@@ -11,8 +11,14 @@ export const CardLinkContext = createContext<DrawnLink | null>(null);
 export const CARD_LINKED =
     'relative hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] has-[[data-slot=card-link]:focus-visible]:ring-2 has-[[data-slot=card-link]:focus-visible]:ring-ring has-[[data-slot=card-link]:focus-visible]:ring-offset-2 has-[[data-slot=card-link]:focus-visible]:ring-offset-background';
 
-/** The link inside a title: no look of its own, and a pseudo-element that covers the card. */
-export const CARD_LINK = 'text-inherit no-underline outline-none after:absolute after:inset-0';
+/**
+ * The link inside a title: the title's own ink, a pseudo-element that covers the card, and an
+ * underline under the pointer and under keyboard focus, beside the card's ring. The cover is part
+ * of the link, so pointing anywhere on the card underlines the title, but not over the lifted
+ * action, which is not the link.
+ */
+export const CARD_LINK =
+    'text-inherit no-underline outline-none after:absolute after:inset-0 hover:underline focus-visible:underline underline-offset-4';
 
 /**
  * A card's action in a linked card: positioned, so it is painted above the link's cover. It is

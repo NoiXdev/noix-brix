@@ -36,8 +36,9 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  * above the cover; a control in the description, the content or the footer needs `relative` of its
  * own to stay pressable. Text in a linked card cannot be selected with the pointer. A linked card
  * takes the interactive stat tile's hover ground and its focus ring, shown on the card while its
- * link has keyboard focus. Do not put a linked card inside a linked card. A consumer's listener on
- * the card runs after the link has acted (the DOM's order: the link is inside the card), so a
+ * link has keyboard focus, and its title is underlined under the pointer and under keyboard
+ * focus. Do not put a linked card inside a linked card. A consumer's listener on the card runs
+ * after the link has acted (the DOM's order: the link is inside the card), so a
  * `preventDefault()` there stops nothing. A card with a link and no title draws no link at all.
  *
  * @slot default - - The card's parts: a header, content and a footer.
