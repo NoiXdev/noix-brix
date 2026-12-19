@@ -212,3 +212,46 @@ describe('DataTable selectionCount', () => {
         expect(html).not.toContain('data-table-selection-count');
     });
 });
+
+describe('DataTable cards loading more', () => {
+    const more = () => document.querySelector<HTMLElement>('[data-slot="data-table-cards-more"]');
+
+    it('draws the line after the list and before the footer while loadingMore', () => {
+        stubCards();
+        const { rerender } = mountTable({
+            rows: parts(3),
+            cardsBelow: 'md',
+            loadingMore: true,
+            footer: '3 parts',
+        });
+        const line = more()!;
+        expect(line.getAttribute('role')).toBe('status');
+        expect(line.textContent).toBe('Loading data…');
+        for (const name of ['text-muted-foreground', 'justify-center', 'py-4']) {
+            expect(line.classList).toContain(name);
+        }
+        expect(line.classList).not.toContain('px-4');
+        expect(line.querySelector('span')!.getAttribute('aria-hidden')).toBe('true');
+        expect(line.querySelector('span')!.classList).toContain('animate-spin');
+        expect(line.previousElementSibling?.getAttribute('data-slot')).toBe('data-table-cards');
+        expect(line.nextElementSibling?.getAttribute('data-slot')).toBe('data-table-footer');
+        expect(
+            document.querySelector('[data-slot="data-table-cards"]')!.hasAttribute('aria-busy'),
+        ).toBe(false);
+        rerender({ loadingText: 'Fetching parts', flush: true });
+        expect(more()!.textContent).toBe('Fetching parts');
+        expect(more()!.classList).toContain('px-4');
+        rerender({ loadingMore: false });
+        expect(more()).toBe(null);
+    });
+
+    it('draws no line without rows or in the table', () => {
+        stubCards();
+        const empty = mountTable({ rows: [], cardsBelow: 'md', loadingMore: true });
+        expect(more()).toBe(null);
+        empty.view.unmount();
+        vi.unstubAllGlobals();
+        mountTable({ rows: parts(3), loadingMore: true });
+        expect(more()).toBe(null);
+    });
+});

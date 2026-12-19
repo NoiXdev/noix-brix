@@ -95,3 +95,10 @@ export const CARD_STATE_FLUSH = 'border-border border-t px-4 text-sm';
 
 /** The footer, under the list. */
 export const CARD_FOOTER = 'px-2.5 py-2';
+
+/** The line under the cards while more are loading (`loadingMore` with rows); `flush` adds `px-4`. */
+export const CARDS_MORE =
+    'text-muted-foreground flex items-center justify-center gap-2 py-4 text-sm';
+/** That line's spinner, the table's loading spinner restated. */
+export const CARDS_MORE_SPINNER =
+    'h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none';

@@ -160,6 +160,8 @@ import {
     CARD_FLUSH,
     CARD_FOCUS_RING,
     CARD_FOOTER,
+    CARDS_MORE,
+    CARDS_MORE_SPINNER,
     CARD_GROUP,
     CARD_GROUP_BAND,
     CARD_GROUP_LIST,
@@ -420,7 +422,9 @@ defineOptions({ inheritAttrs: false });
  * table carries `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the
  * footer) and every drawn row its `aria-rowindex`. Near the end (within a page of rows) it emits
  * `endReached`, once until the number of rows changes or the window leaves the end, never while
- * `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any table with rows, draws the loading row after the last row.
+ * `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any table with rows, draws the loading row after the last row,
+ * and in the cards a `role="status"` line (`data-slot="data-table-cards-more"`, a spinner and
+ * `loadingText`, else `tableLoading`) after the list and before the footer.
  * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
  * (`parentKey` without `treeFlat`) and with an `expanded` slot, and silently while the cards are
  * drawn: the table is then drawn exactly as without it.
@@ -4066,6 +4070,15 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <CardItems v-else :rows="section.rows" />
                 </template>
             </ul>
+            <!-- After the list and its groups, before the footer: more cards are on their way. -->
+            <div
+                v-if="loadingMore && showsRows"
+                data-slot="data-table-cards-more"
+                role="status"
+                :class="cn(CARDS_MORE, flush && 'px-4')"
+            >
+                <span aria-hidden="true" :class="CARDS_MORE_SPINNER" />{{ loadingLabel }}
+            </div>
             <div
                 v-if="$slots.footer"
                 data-slot="data-table-footer"

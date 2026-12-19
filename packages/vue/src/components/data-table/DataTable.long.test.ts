@@ -231,3 +231,61 @@ function mountWithToolbar() {
     mounted.push(wrapper);
     return wrapper;
 }
+
+describe('DataTable cards loading more', () => {
+    const more = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-cards-more"]');
+
+    it('draws the line after the list and before the footer while loadingMore', async () => {
+        stubCards();
+        const wrapper = mount(DataTable as never, {
+            attachTo: document.body,
+            props: {
+                'aria-label': 'Parts',
+                columns,
+                rows: parts(3),
+                rowKey: (row: Part) => row.id,
+                sort: null,
+                columnMenu: false,
+                cardsBelow: 'md',
+                loadingMore: true,
+            } as never,
+            slots: { ...cells, footer: () => '3 parts' } as never,
+        });
+        mounted.push(wrapper);
+        await flushPromises();
+        const line = more(wrapper);
+        expect(line.attributes('role')).toBe('status');
+        expect(line.text()).toBe('Loading data…');
+        expect(line.classes()).toEqual(
+            expect.arrayContaining(['text-muted-foreground', 'justify-center', 'py-4']),
+        );
+        expect(line.classes()).not.toContain('px-4');
+        expect(line.get('span').attributes('aria-hidden')).toBe('true');
+        expect(line.get('span').classes()).toContain('animate-spin');
+        expect(line.element.previousElementSibling?.getAttribute('data-slot')).toBe(
+            'data-table-cards',
+        );
+        expect(line.element.nextElementSibling?.getAttribute('data-slot')).toBe(
+            'data-table-footer',
+        );
+        expect(wrapper.get('[data-slot="data-table-cards"]').attributes('aria-busy')).toBe(
+            undefined,
+        );
+        await wrapper.setProps({ loadingText: 'Fetching parts', flush: true } as never);
+        expect(more(wrapper).text()).toBe('Fetching parts');
+        expect(more(wrapper).classes()).toContain('px-4');
+        await wrapper.setProps({ loadingMore: false } as never);
+        expect(more(wrapper).exists()).toBe(false);
+    });
+
+    it('draws no line without rows or in the table', async () => {
+        stubCards();
+        const empty = mountTable({ rows: [], cardsBelow: 'md', loadingMore: true });
+        await flushPromises();
+        expect(more(empty).exists()).toBe(false);
+        vi.unstubAllGlobals();
+        const table = mountTable({ rows: parts(3), loadingMore: true });
+        await flushPromises();
+        expect(more(table).exists()).toBe(false);
+    });
+});
