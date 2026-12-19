@@ -221,15 +221,44 @@ export function availabilityInstant(
     position: number,
     side: 'start' | 'end',
 ): string {
+    return isoAt(instantAt(axis, position, side), axis.timeZone);
+}
+
+/** The instant (epoch ms) at a position on the axis: `availabilityInstant` before formatting. */
+function instantAt(axis: AvailabilityAxis, position: number, side: 'start' | 'end'): number {
     const clamped = Math.min(axis.total, Math.max(0, position));
     let index = Math.floor(clamped / axis.span);
     if (side === 'end' && clamped > 0 && clamped % axis.span === 0) index -= 1;
     index = Math.min(axis.days.length - 1, Math.max(0, index));
     const [dayStart, dayEnd] = dayBounds(axis, index);
-    return isoAt(
-        Math.min(dayEnd, dayStart + (clamped - index * axis.span) * MINUTE),
-        axis.timeZone,
-    );
+    return Math.min(dayEnd, dayStart + (clamped - index * axis.span) * MINUTE);
+}
+
+/**
+ * The position of an instant on the axis, through the shown day it falls in (a `start` in
+ * `[dayStart, dayEnd)`, an `end` in `(dayStart, dayEnd]`), as `availabilityPieces` places it: that
+ * many real minutes into the day, no further than the day's last drawn minute. With the day's index
+ * and whether it was cut there; `null` for an instant outside every shown day.
+ */
+function positionAt(
+    axis: AvailabilityAxis,
+    ms: number,
+    side: 'start' | 'end',
+): { position: number; index: number; cut: boolean } | null {
+    for (let index = 0; index < axis.days.length; index += 1) {
+        const [dayStart, dayEnd] = dayBounds(axis, index);
+        const inside =
+            side === 'start' ? ms >= dayStart && ms < dayEnd : ms > dayStart && ms <= dayEnd;
+        if (!inside) continue;
+        const offset = (ms - dayStart) / MINUTE;
+        const length = dayLength(axis, index);
+        return {
+            position: index * axis.span + Math.min(length, offset),
+            index,
+            cut: offset > length,
+        };
+    }
+    return null;
 }
 
 /**
@@ -244,15 +273,12 @@ export function availabilityRange(
     const from = msOf(range.start);
     const to = msOf(range.end);
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return null;
-    for (let index = 0; index < axis.days.length; index += 1) {
-        const [dayStart, dayEnd] = dayBounds(axis, index);
-        if (from < dayStart || from >= dayEnd) continue;
-        const start = index * axis.span + (from - dayStart) / MINUTE;
-        const end = start + (to - from) / MINUTE;
-        const limit = axis.continuous ? axis.total : index * axis.span + dayLength(axis, index);
-        return end <= limit ? { start, end } : null;
-    }
-    return null;
+    // Each end through its own day, as the pieces are placed, so the range and the blocks agree.
+    const start = positionAt(axis, from, 'start');
+    const end = positionAt(axis, to, 'end');
+    if (!start || !end || end.position <= start.position) return null;
+    if (!axis.continuous && (start.index !== end.index || start.cut || end.cut)) return null;
+    return { start: start.position, end: end.position };
 }
 
 /** The snap step: a divisor of 60 from 5 to 60, else 15 (the calendar's step rule). */
@@ -297,7 +323,24 @@ export function availabilityKeyMove(
     givenSnap: number,
 ): AvailabilityAxisRange {
     const snap = availabilitySnap(givenSnap);
+    const direction = key === 'step-back' || key === 'page-back' || key === 'first' ? -1 : 1;
+    if (axis.continuous) {
+        return inRealTime(axis, range, direction, handle === 'time', (real, high) =>
+            keyMoveIn(real, 0, high, handle, key, snap),
+        );
+    }
     const [low, high] = segmentOf(axis, range.start);
+    return keyMoveIn(range, low, high, handle, key, snap);
+}
+
+function keyMoveIn(
+    range: AvailabilityAxisRange,
+    low: number,
+    high: number,
+    handle: 'time' | 'length',
+    key: AvailabilityKey,
+    snap: number,
+): AvailabilityAxisRange {
     if (handle === 'time') {
         const length = Math.min(range.end - range.start, high - low);
         const latest = high - length;
@@ -337,7 +380,27 @@ export function availabilityDrag(
     givenSnap: number,
 ): AvailabilityAxisRange {
     const snap = availabilitySnap(givenSnap);
+    if (axis.continuous) {
+        // The pointer moves over drawn minutes: the edge it holds goes where the pointer is.
+        const edge = kind === 'end' ? range.end : range.start;
+        const side = kind === 'end' ? 'end' : 'start';
+        const realBy = toReal(axis, edge + by, side) - toReal(axis, edge, side);
+        return inRealTime(axis, range, Math.sign(by), kind === 'move', (real, high) =>
+            dragIn(real, 0, high, kind, realBy, snap),
+        );
+    }
     const [low, high] = segmentOf(axis, range.start);
+    return dragIn(range, low, high, kind, by, snap);
+}
+
+function dragIn(
+    range: AvailabilityAxisRange,
+    low: number,
+    high: number,
+    kind: 'move' | 'start' | 'end',
+    by: number,
+    snap: number,
+): AvailabilityAxisRange {
     if (kind === 'move') {
         const length = Math.min(range.end - range.start, high - low);
         const start = Math.min(high - length, Math.max(low, calendarSnap(range.start + by, snap)));
@@ -367,10 +430,85 @@ export function availabilityPlace(
 ): AvailabilityAxisRange {
     const snap = availabilitySnap(givenSnap);
     const point = Math.min(axis.total - 1e-9, Math.max(0, at));
+    if (axis.continuous) {
+        const realPoint = toReal(axis, point, 'start');
+        return inRealTime(axis, { start: point, end: point }, 1, true, (_, high) =>
+            placeIn(realPoint, length, 0, high, snap),
+        );
+    }
     const [low, high] = segmentOf(axis, point);
+    return placeIn(point, length, low, high, snap);
+}
+
+function placeIn(
+    point: number,
+    length: number,
+    low: number,
+    high: number,
+    snap: number,
+): AvailabilityAxisRange {
     const kept = Math.min(Math.max(snap, length), high - low);
     const start = Math.min(high - kept, Math.max(low, Math.floor(point / snap) * snap));
     return { start, end: start + kept };
+}
+
+/** Real minutes from the axis's first instant to a position on it. */
+function toReal(axis: AvailabilityAxis, position: number, side: 'start' | 'end'): number {
+    return (instantAt(axis, position, side) - dayBounds(axis, 0)[0]) / MINUTE;
+}
+
+/**
+ * A move on a continuous axis, worked in real minutes: the range is read as the instants it stands
+ * for, `move` works on them between 0 and the axis's real end, and the result is placed back
+ * through each end's own day. So a move keeps the range's real length across a day the clocks
+ * change on, and a short day's empty tail is never reached. The hour a long day does not draw is
+ * stepped over in the move's `direction`, the whole range with it when it keeps its length.
+ */
+function inRealTime(
+    axis: AvailabilityAxis,
+    range: AvailabilityAxisRange,
+    direction: number,
+    keepsLength: boolean,
+    move: (real: AvailabilityAxisRange, high: number) => AvailabilityAxisRange,
+): AvailabilityAxisRange {
+    const origin = dayBounds(axis, 0)[0];
+    const high = (dayBounds(axis, axis.days.length - 1)[1] - origin) / MINUTE;
+    const real = move(
+        { start: toReal(axis, range.start, 'start'), end: toReal(axis, range.end, 'end') },
+        high,
+    );
+    // The undrawn hours of long days, in real minutes.
+    const hidden: [number, number][] = [];
+    axis.days.forEach((_, index) => {
+        const [dayStart, dayEnd] = dayBounds(axis, index);
+        const from = (dayStart - origin) / MINUTE + axis.span;
+        const to = (dayEnd - origin) / MINUTE;
+        if (to > from) hidden.push([from, to]);
+    });
+    const into = (at: number) => hidden.find(([from, to]) => at > from && at < to);
+    let { start, end } = real;
+    for (const [from, to] of hidden) {
+        const startIn = start > from && start < to;
+        const endIn = end > from && end < to;
+        if (!startIn && !endIn) continue;
+        const forward = direction >= 0;
+        if (keepsLength) {
+            // The whole range steps over the hour, in the direction it moves.
+            const shift = forward ? to - start : from - end;
+            if ((forward && end + shift <= high) || (!forward && start + shift >= 0)) {
+                start += shift;
+                end += shift;
+            }
+        } else {
+            if (startIn) start = forward ? to : from;
+            if (endIn) end = forward ? to : from;
+        }
+    }
+    if (into(start) || into(end) || end <= start) ({ start, end } = real);
+    const place = (at: number, side: 'start' | 'end') =>
+        positionAt(axis, origin + at * MINUTE, side)?.position ??
+        (side === 'start' ? 0 : axis.total);
+    return { start: place(start, 'start'), end: place(end, 'end') };
 }
 
 /** A row's state over the range: free, busy, only tentatively held, or not shown. */

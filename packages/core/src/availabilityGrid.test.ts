@@ -488,3 +488,93 @@ describe('availabilityRowEntries over an axis', () => {
         ]);
     });
 });
+
+describe('several days shown from 0 to 24 across a clock change (Berlin)', () => {
+    const autumn = availabilityAxis('2026-10-24', 3, [0, 24], ZONE);
+    const spring = availabilityAxis('2026-03-28', 3, [0, 24], ZONE);
+    const cover = (pieces: { from: number; to: number }[]) => ({
+        start: pieces[0]!.from,
+        end: pieces.at(-1)!.to,
+    });
+
+    it('places a range where its pieces are drawn', () => {
+        // Autumn: from 22:30 on the long day, over its undrawn last hour, to 00:30 the next.
+        const late = { start: '2026-10-25T22:30:00+01:00', end: '2026-10-26T00:30:00+01:00' };
+        expect(availabilityRange(autumn, late)).toEqual({ start: 2850, end: 2910 });
+        expect(cover(availabilityPieces(autumn, late.start, late.end))).toEqual({
+            start: 2850,
+            end: 2910,
+        });
+        // A range starting in the undrawn hour is drawn from the next day's first minute.
+        const hidden = { start: '2026-10-25T23:30:00+01:00', end: '2026-10-26T00:30:00+01:00' };
+        expect(availabilityRange(autumn, hidden)).toEqual(
+            cover(availabilityPieces(autumn, hidden.start, hidden.end)),
+        );
+        // Spring: from 23:30 on the short day to 00:30 the next, over the short day's empty tail.
+        const short = { start: '2026-03-29T23:30:00+02:00', end: '2026-03-30T00:30:00+02:00' };
+        expect(availabilityRange(spring, short)).toEqual({ start: 2790, end: 2910 });
+        expect(cover(availabilityPieces(spring, short.start, short.end))).toEqual({
+            start: 2790,
+            end: 2910,
+        });
+    });
+
+    it('writes a range back as the instants it was read from', () => {
+        for (const [axis, range] of [
+            [autumn, { start: '2026-10-25T22:30:00+01:00', end: '2026-10-26T00:30:00+01:00' }],
+            [autumn, { start: '2026-10-25T01:30:00+02:00', end: '2026-10-25T02:30:00+01:00' }],
+            [spring, { start: '2026-03-29T23:30:00+02:00', end: '2026-03-30T00:30:00+02:00' }],
+            [spring, { start: '2026-03-28T23:00:00+01:00', end: '2026-03-29T04:00:00+02:00' }],
+        ] as const) {
+            const on = availabilityRange(axis, range)!;
+            expect(availabilityInstant(axis, on.start, 'start')).toBe(range.start);
+            expect(availabilityInstant(axis, on.end, 'end')).toBe(range.end);
+        }
+    });
+
+    it('keeps the real length when a key steps a range across the change', () => {
+        const instants = (axis: typeof spring, on: { start: number; end: number }) => [
+            availabilityInstant(axis, on.start, 'start'),
+            availabilityInstant(axis, on.end, 'end'),
+        ];
+        // Spring: 23:00 to midnight on the short day, one step on.
+        const springRange = availabilityRange(spring, {
+            start: '2026-03-29T23:00:00+02:00',
+            end: '2026-03-30T00:00:00+02:00',
+        })!;
+        const springOn = availabilityKeyMove(spring, springRange, 'time', 'step-on', 15);
+        expect(instants(spring, springOn)).toEqual([
+            '2026-03-29T23:15:00+02:00',
+            '2026-03-30T00:15:00+02:00',
+        ]);
+        expect(
+            instants(spring, availabilityKeyMove(spring, springOn, 'time', 'step-back', 15)),
+        ).toEqual(['2026-03-29T23:00:00+02:00', '2026-03-30T00:00:00+02:00']);
+        // Autumn: 21:30 to 22:30 on the long day, a step on, then an hour on into the undrawn hour,
+        // which the range steps over whole.
+        const autumnRange = availabilityRange(autumn, {
+            start: '2026-10-25T21:30:00+01:00',
+            end: '2026-10-25T22:30:00+01:00',
+        })!;
+        const autumnOn = availabilityKeyMove(autumn, autumnRange, 'time', 'step-on', 15);
+        expect(instants(autumn, autumnOn)).toEqual([
+            '2026-10-25T21:45:00+01:00',
+            '2026-10-25T22:45:00+01:00',
+        ]);
+        const over = availabilityKeyMove(autumn, autumnOn, 'time', 'page-on', 15);
+        expect(instants(autumn, over)).toEqual([
+            '2026-10-26T00:00:00+01:00',
+            '2026-10-26T01:00:00+01:00',
+        ]);
+        // A drag and a place on the same axis keep the length too.
+        const dragged = availabilityDrag(spring, springRange, 'move', 15, 15);
+        expect(instants(spring, dragged)).toEqual([
+            '2026-03-29T23:15:00+02:00',
+            '2026-03-30T00:15:00+02:00',
+        ]);
+        expect(instants(spring, availabilityPlace(spring, 1440 + 1350, 60, 15))).toEqual([
+            '2026-03-29T23:30:00+02:00',
+            '2026-03-30T00:30:00+02:00',
+        ]);
+    });
+});
