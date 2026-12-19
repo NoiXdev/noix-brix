@@ -36,7 +36,7 @@ import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
+import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
 import {
     MenuContent,
     MenuGroup,
@@ -132,6 +132,7 @@ import {
     STICKY_HEAD_PAGE_LIFT,
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
+    BACK_TO_TOP,
     SELECTION_COUNT,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -428,6 +429,11 @@ defineOptions({ inheritAttrs: false });
  * mount and empty at rest, takes the count's words once the selection has rested for 500 ms, so a
  * range is one announcement.
  *
+ * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
+ * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
+ * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
+ * first row when rows are stops, else the header box, else the first sort head.
+ *
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
  * draws an empty cell, and an empty field on a card.
@@ -593,6 +599,11 @@ const props = withDefaults(
              */
             selectionCount?: boolean;
             /**
+             * With `virtual`, draws a Back to top pill at the box's foot once the box has
+             * scrolled more than its own height.
+             */
+            backToTop?: boolean;
+            /**
              * Rows as drag sources: `true` for every body row, or a function of the row, as
              * `rowActivatable` is spelled. Never on a card.
              */
@@ -651,6 +662,7 @@ const props = withDefaults(
         loadingMore: false,
         stickySurface: 'page',
         selectionCount: false,
+        backToTop: false,
         rowDraggable: false,
         dragItems: undefined,
         dragId: undefined,
@@ -2485,6 +2497,10 @@ function onBoxScroll(): void {
     if (stuck.value !== scrolled) {
         stuck.value = scrolled;
     }
+    const far = props.backToTop && boxEl.scrollTop > boxEl.clientHeight;
+    if (pillFar.value !== far) {
+        pillFar.value = far;
+    }
     refreshWindow();
 }
 
@@ -2528,6 +2544,7 @@ function stopWindowing(): void {
     measuredRow = null;
     frozen.value = null;
     stuck.value = false;
+    pillFar.value = false;
 }
 
 onMounted(() => {
@@ -2611,6 +2628,32 @@ function frozenHead(key: string): Record<string, unknown> {
 function frozenColumn(column: DataTableColumn): DataTableColumn {
     const width = frozen.value?.[column.key];
     return width === undefined ? column : { ...column, width: `${width}px` };
+}
+
+// BACK TO TOP (`backToTop`): drawn once the box is more than a box height down, and kept while it
+// holds focus, so a keyboard user is not dropped on the body.
+const pillFar = ref(false);
+const pillFocused = ref(false);
+const pillDrawn = computed(
+    () => windowed.value && props.backToTop && (pillFar.value || pillFocused.value),
+);
+
+function backToTopPress(): void {
+    if (boxEl !== null) {
+        boxEl.scrollTop = 0;
+        sizes.scrollTop = 0;
+    }
+    pillFar.value = false;
+    const first = stopKeys.value[0];
+    if (first !== undefined) {
+        revealRow(first);
+        return;
+    }
+    const target =
+        rootEl.value?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]') ??
+        rootEl.value?.querySelector<HTMLElement>('[data-testid="sortable-head-button"]');
+    refreshWindow();
+    target?.focus();
 }
 
 // KEYS INTO ROWS THAT ARE NOT DRAWN. A windowed row moves by its position among the stops, not
@@ -3346,7 +3389,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
     <div
         ref="rootEl"
         data-testid="data-table"
-        :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
+        :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3', backToTop && windowed && 'relative')"
         v-bind="
             consumerFirst(rootAttrs(), {
                 onKeydown: ownKeydown,
@@ -3967,6 +4010,18 @@ const BoundColumnMenu: FunctionalComponent = () =>
             />
             <span ref="previewLabelEl" data-slot="data-table-drag-label" />
         </div>
+        <!-- After the box and its footer, which are inside it: the root's foot is the box's. -->
+        <button
+            v-if="pillDrawn"
+            type="button"
+            data-slot="data-table-back-to-top"
+            :class="BACK_TO_TOP"
+            @focus="pillFocused = true"
+            @blur="pillFocused = false"
+            @click="backToTopPress"
+        >
+            <ArrowUpIcon aria-hidden="true" />{{ labels.tableBackToTop }}
+        </button>
         <span
             v-if="statusDrawn"
             role="status"

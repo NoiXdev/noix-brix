@@ -987,6 +987,16 @@
     min-height: 3rem;
 }
 
+/* ---- A long data table's pill ------------------------------------------------------
+   Stage 13's approved page. The Back to top pill a windowed table draws at its box's foot
+   (`data-table-back-to-top`) is at least 48px high at the touch size (a minimum beats its `h-7`), its words 16px and its inline
+   padding 20px. */
+[data-brix-control-size='touch'] [data-slot='data-table-back-to-top'] {
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+    font-size: 1rem;
+}
+
 /* ---- A data table's cards ---------------------------------------------------------
    Stage 10's approved page (C3, C4, C5). The card's own box (`data-table-card-select`, the label
    round its checkbox) is a 48 x 48 hit target drawn into the card's padding by a negative

@@ -875,6 +875,96 @@ describe('DataTable with virtual', () => {
     });
 });
 
+describe('DataTable with virtual, back to top', () => {
+    const pill = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-back-to-top"]');
+
+    it('draws no pill and no relative root without backToTop', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        await scrollTo(wrapper, 5000);
+        expect(pill(wrapper).exists()).toBe(false);
+        expect(wrapper.classes()).not.toContain('relative');
+    });
+
+    it('draws the pill once the box has scrolled more than its height', async () => {
+        const wrapper = mountWindowed({ backToTop: true });
+        await settle();
+        expect(wrapper.classes()).toContain('relative');
+        expect(pill(wrapper).exists()).toBe(false);
+        await scrollTo(wrapper, geometry.viewport);
+        expect(pill(wrapper).exists()).toBe(false);
+        await scrollTo(wrapper, geometry.viewport + 1);
+        const button = pill(wrapper);
+        expect(button.element.tagName).toBe('BUTTON');
+        expect(button.attributes('type')).toBe('button');
+        expect(button.text()).toBe('Back to top');
+        expect(button.get('svg').attributes('aria-hidden')).toBe('true');
+        expect(button.classes()).toEqual(
+            expect.arrayContaining(['bg-foreground', 'text-background', 'absolute', 'z-10']),
+        );
+        // A child of the root after the box, whose foot is the root's.
+        expect(button.element.parentElement).toBe(wrapper.element);
+        expect(
+            box(wrapper).compareDocumentPosition(button.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        await scrollTo(wrapper, 100);
+        expect(pill(wrapper).exists()).toBe(false);
+    });
+
+    it('stays drawn while it holds focus', async () => {
+        const wrapper = mountWindowed({ backToTop: true });
+        await settle();
+        await scrollTo(wrapper, 2000);
+        (pill(wrapper).element as HTMLElement).focus();
+        await scrollTo(wrapper, 100);
+        expect(pill(wrapper).exists()).toBe(true);
+        (pill(wrapper).element as HTMLElement).blur();
+        await settle();
+        expect(pill(wrapper).exists()).toBe(false);
+    });
+
+    it('scrolls to the top and focuses the first row when rows are stops', async () => {
+        const wrapper = mountWindowed({ backToTop: true, rowActivatable: true });
+        await settle();
+        await scrollTo(wrapper, 20000);
+        await pill(wrapper).trigger('click');
+        await settle();
+        expect(box(wrapper).scrollTop).toBe(0);
+        expect(document.activeElement).toBe(rowEl(wrapper, 1));
+        expect(pill(wrapper).exists()).toBe(false);
+    });
+
+    it('focuses the header box without stops, and the first sort head without a box', async () => {
+        const boxed = mountWindowed({ backToTop: true, selectedKeys: [] });
+        await settle();
+        await scrollTo(boxed, 20000);
+        await pill(boxed).trigger('click');
+        await settle();
+        expect(box(boxed).scrollTop).toBe(0);
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('data-table-select-all');
+        boxed.unmount();
+        mounted.splice(mounted.indexOf(boxed), 1);
+        vi.restoreAllMocks();
+
+        const sorted = mountWindowed({
+            backToTop: true,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, ...columns.slice(1)],
+        });
+        await settle();
+        await scrollTo(sorted, 20000);
+        await pill(sorted).trigger('click');
+        await settle();
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+    });
+
+    it('ignores backToTop without virtual', async () => {
+        const wrapper = mountWindowed({ virtual: false, backToTop: true, rows: parts(20) });
+        await settle();
+        expect(wrapper.classes()).not.toContain('relative');
+        expect(pill(wrapper).exists()).toBe(false);
+    });
+});
+
 describe('DataTable with virtual, dragging rows', () => {
     it('a dragged row scrolled out of the window still ends cleanly', async () => {
         const wrapper = mountWindowed({ rowDraggable: true, canDrop: () => true });

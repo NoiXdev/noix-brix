@@ -27,3 +27,7 @@ export const SELECTION_COUNT =
 export const TABLE_STATUS = 'sr-only';
 /** How long a selection rests before the status line reads its count. */
 export const SELECTION_REST_MS = 500;
+
+/** The pill a windowed table draws at its box's foot once it has scrolled a box height. */
+export const BACK_TO_TOP =
+    'bg-foreground text-background absolute start-1/2 bottom-3 z-10 inline-flex h-7 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-[0_4px_14px_color-mix(in_oklab,var(--foreground)_22%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';

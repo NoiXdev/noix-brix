@@ -459,6 +459,15 @@
             "source": "brix"
           },
           {
+            "name": "backToTop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "rowDraggable",
             "type": "RowDraggable<T>",
             "required": false,
@@ -1579,6 +1588,15 @@
             "required": false,
             "default": "false",
             "description": "Prints \"Selected: {count} of {total}\" and a Clear selection button at the head of the toolbar while rows are chosen, and announces the count once the selection has rested. Read with `selectedKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backToTop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height.",
             "kind": "prop",
             "source": "brix"
           },

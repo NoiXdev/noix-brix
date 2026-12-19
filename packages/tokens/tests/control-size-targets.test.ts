@@ -181,6 +181,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='row-actions-trigger']",
     },
     "[data-slot='data-table-sort']": {},
+    // A long data table's Back to top pill (stage 13): 48px high, its width from its words.
+    "[data-slot='data-table-back-to-top']": {},
     // A data table's cards (stage 10): the card's box label 48 x 48, the kebab in a card the row
     // kebab's, a caret 48 x 48, the select-all row at least 48px high and the compact column menu
     // trigger 48 x 48.

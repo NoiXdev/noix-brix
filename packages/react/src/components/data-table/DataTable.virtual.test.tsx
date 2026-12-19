@@ -787,6 +787,95 @@ describe('DataTable with virtual', () => {
     });
 });
 
+describe('DataTable with virtual, back to top', () => {
+    const pill = () => document.querySelector<HTMLElement>('[data-slot="data-table-back-to-top"]');
+    const root = () => document.querySelector<HTMLElement>('[data-testid="data-table"]')!;
+
+    it('draws no pill and no relative root without backToTop', async () => {
+        await mountWindowed();
+        await scrollTo(5000);
+        expect(pill()).toBe(null);
+        expect(root().classList).not.toContain('relative');
+    });
+
+    it('draws the pill once the box has scrolled more than its height', async () => {
+        await mountWindowed({ backToTop: true });
+        expect(root().classList).toContain('relative');
+        expect(pill()).toBe(null);
+        await scrollTo(geometry.viewport);
+        expect(pill()).toBe(null);
+        await scrollTo(geometry.viewport + 1);
+        const button = pill()!;
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.getAttribute('type')).toBe('button');
+        expect(button.textContent).toBe('Back to top');
+        expect(button.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+        for (const name of ['bg-foreground', 'text-background', 'absolute', 'z-10']) {
+            expect(button.classList).toContain(name);
+        }
+        // A child of the root after the box, whose foot is the root's.
+        expect(button.parentElement).toBe(root());
+        expect(
+            box().compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        await scrollTo(100);
+        expect(pill()).toBe(null);
+    });
+
+    it('stays drawn while it holds focus', async () => {
+        await mountWindowed({ backToTop: true });
+        await scrollTo(2000);
+        act(() => pill()!.focus());
+        await scrollTo(100);
+        expect(pill()).not.toBe(null);
+        act(() => pill()!.blur());
+        await settle();
+        expect(pill()).toBe(null);
+    });
+
+    it('scrolls to the top and focuses the first row when rows are stops', async () => {
+        await mountWindowed({ backToTop: true, rowActivatable: true });
+        await scrollTo(20000);
+        act(() => {
+            fireEvent.click(pill()!);
+        });
+        await settle();
+        expect(box().scrollTop).toBe(0);
+        expect(document.activeElement).toBe(rowEl(1));
+        expect(pill()).toBe(null);
+    });
+
+    it('focuses the header box without stops, and the first sort head without a box', async () => {
+        const boxed = await mountWindowed({ backToTop: true, initial: [] });
+        await scrollTo(20000);
+        act(() => {
+            fireEvent.click(pill()!);
+        });
+        await settle();
+        expect(box().scrollTop).toBe(0);
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('data-table-select-all');
+        boxed.view.unmount();
+        vi.restoreAllMocks();
+
+        await mountWindowed({
+            backToTop: true,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, ...columns.slice(1)],
+        });
+        await scrollTo(20000);
+        act(() => {
+            fireEvent.click(pill()!);
+        });
+        await settle();
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+    });
+
+    it('ignores backToTop without virtual', async () => {
+        await mountWindowed({ virtual: false, backToTop: true, rows: parts(20) });
+        expect(root().classList).not.toContain('relative');
+        expect(pill()).toBe(null);
+    });
+});
+
 describe('DataTable with virtual, dragging rows', () => {
     it('a dragged row scrolled out of the window still ends cleanly', async () => {
         await mountWindowed({ rowDraggable: true, canDrop: () => true });

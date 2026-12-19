@@ -11,6 +11,7 @@ export { default as ArrowUpRightIcon } from './ArrowUpRightIcon.vue';
 export { default as ArrowDownRightIcon } from './ArrowDownRightIcon.vue';
 export { default as ArrowDownToLineIcon } from './ArrowDownToLineIcon.vue';
 export { default as ArrowRightIcon } from './ArrowRightIcon.vue';
+export { default as ArrowUpIcon } from './ArrowUpIcon.vue';
 export { default as BanIcon } from './BanIcon.vue';
 export { default as BellIcon } from './BellIcon.vue';
 export { default as BoldIcon } from './BoldIcon.vue';

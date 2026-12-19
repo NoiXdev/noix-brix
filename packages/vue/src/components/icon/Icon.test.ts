@@ -67,6 +67,7 @@ import CircleStopIcon from './CircleStopIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
 import ArrowDownToLineIcon from './ArrowDownToLineIcon.vue';
 import ArrowRightIcon from './ArrowRightIcon.vue';
+import ArrowUpIcon from './ArrowUpIcon.vue';
 import DownloadIcon from './DownloadIcon.vue';
 import CopyIcon from './CopyIcon.vue';
 import EyeIcon from './EyeIcon.vue';
@@ -137,6 +138,7 @@ const ICONS = [
     ['CircleStopIcon', CircleStopIcon],
     ['FileTextIcon', FileTextIcon],
     ['ArrowRightIcon', ArrowRightIcon],
+    ['ArrowUpIcon', ArrowUpIcon],
     ['ArrowDownToLineIcon', ArrowDownToLineIcon],
     ['DownloadIcon', DownloadIcon],
     ['CopyIcon', CopyIcon],

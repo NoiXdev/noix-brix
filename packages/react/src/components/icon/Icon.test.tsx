@@ -33,6 +33,7 @@ import { ArrowDownToLineIcon } from './ArrowDownToLineIcon';
 import { Trash2Icon } from './Trash2Icon';
 import { GripVerticalIcon } from './GripVerticalIcon';
 import { ArrowRightIcon } from './ArrowRightIcon';
+import { ArrowUpIcon } from './ArrowUpIcon';
 import { DownloadIcon } from './DownloadIcon';
 import { CopyIcon } from './CopyIcon';
 import { EyeIcon } from './EyeIcon';
@@ -106,6 +107,7 @@ const ICONS = [
     ['ListOrderedIcon', ListOrderedIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
     ['ArrowRightIcon', ArrowRightIcon],
+    ['ArrowUpIcon', ArrowUpIcon],
     ['ArrowDownToLineIcon', ArrowDownToLineIcon],
     ['DownloadIcon', DownloadIcon],
     ['CopyIcon', CopyIcon],

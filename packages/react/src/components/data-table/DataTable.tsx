@@ -27,7 +27,7 @@ import type { LinkNavigate } from '../../lib/linkPress';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
+import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
 import { useUiLanguage } from '../../language';
 import {
     MenuContent,
@@ -124,6 +124,7 @@ import {
     STICKY_HEAD_PAGE_LIFT,
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
+    BACK_TO_TOP,
     SELECTION_COUNT,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -392,6 +393,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * with `selectedKeys`.
      */
     selectionCount?: boolean;
+    /**
+     * With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more
+     * than its own height.
+     */
+    backToTop?: boolean;
     /** Called when the windowed rows reach near the last row. */
     onEndReached?: () => void;
     /**
@@ -1162,6 +1168,11 @@ type BodyEntry<T> =
  * from mount and empty at rest, takes the count's words once the selection has rested for 500 ms,
  * so a range is one announcement.
  *
+ * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
+ * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
+ * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
+ * first row when rows are stops, else the header box, else the first sort head.
+ *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
  * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
  * list's sort control. Anything that draws nothing falls back to the package's own glyph.
@@ -1232,6 +1243,7 @@ export function DataTable<T>({
     onEndReached,
     stickySurface = 'page',
     selectionCount = false,
+    backToTop = false,
     sortIcon,
     className,
     onKeyDown,
@@ -2108,6 +2120,10 @@ export function DataTable<T>({
     const surfaceSticky = windowed && !flush;
     // Whether the box is scrolled, set only when it flips.
     const [stuck, setStuck] = useState(false);
+    // Back to top: drawn once the box is more than a box height down, and kept while it holds
+    // focus, so a keyboard user is not dropped on the body.
+    const [pillFar, setPillFar] = useState(false);
+    const [pillFocused, setPillFocused] = useState(false);
     const windowCount = windowed && showsRows ? rows.length : 0;
     // The row count and the indexes are written only while rows are drawn: a loading or an empty
     // table is one with no rows to count.
@@ -2348,9 +2364,21 @@ export function DataTable<T>({
     }
 
     // The handlers the listeners call are the latest render's.
-    const handlers = useRef({ measureWindow, refreshWindow, afterWindowRender, revealAfterLeave });
+    const handlers = useRef({
+        measureWindow,
+        refreshWindow,
+        afterWindowRender,
+        revealAfterLeave,
+        backToTop,
+    });
     useLayoutEffect(() => {
-        handlers.current = { measureWindow, refreshWindow, afterWindowRender, revealAfterLeave };
+        handlers.current = {
+            measureWindow,
+            refreshWindow,
+            afterWindowRender,
+            revealAfterLeave,
+            backToTop,
+        };
     });
 
     // The scroll listener and the observers, attached while windowed; StrictMode leaves one of each.
@@ -2366,6 +2394,7 @@ export function DataTable<T>({
             sizes.current.scrollTop = box.scrollTop;
             sizes.current.viewport = box.clientHeight;
             setStuck(box.scrollTop > 0);
+            setPillFar(handlers.current.backToTop && box.scrollTop > box.clientHeight);
             handlers.current.refreshWindow();
         };
         const onSizes = (): void => {
@@ -2393,6 +2422,7 @@ export function DataTable<T>({
             measuredRow.current = null;
             setFrozen(null);
             setStuck(false);
+            setPillFar(false);
         };
     }, [windowed]);
 
@@ -2427,6 +2457,27 @@ export function DataTable<T>({
     // KEYS INTO ROWS THAT ARE NOT DRAWN. A windowed row moves by its position among the stops,
     // not among the rows drawn beside it; the target is scrolled clear of the sticky header,
     // drawn, and focused once it is in the document.
+    // BACK TO TOP (`backToTop`): a press scrolls the box to the top and moves focus to the first
+    // stop, else the header box, else the first sort head.
+    function backToTopPress(): void {
+        const box = boxRef.current;
+        if (box !== null) {
+            box.scrollTop = 0;
+            sizes.current.scrollTop = 0;
+        }
+        setPillFar(false);
+        const first = stopKeys[0];
+        if (first !== undefined) {
+            revealRow(first);
+            return;
+        }
+        const target =
+            rootEl.current?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]') ??
+            rootEl.current?.querySelector<HTMLElement>('[data-testid="sortable-head-button"]');
+        refreshWindow();
+        target?.focus();
+    }
+
     function revealRow(key: string | number): void {
         setPendingFocus({ key });
         const index = keyIndex.get(String(key));
@@ -3194,7 +3245,12 @@ export function DataTable<T>({
             {...rootProps}
             ref={setRoot}
             data-testid="data-table"
-            className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
+            className={cn(
+                'flex flex-col',
+                flush ? 'gap-0' : 'gap-3',
+                backToTop && windowed && 'relative',
+                className,
+            )}
             onKeyDown={onRootKeyDown}
             onPointerDown={(event) => {
                 onPointerDown?.(event);
@@ -4066,6 +4122,20 @@ export function DataTable<T>({
                     />
                     <span ref={previewLabelEl} data-slot="data-table-drag-label" />
                 </div>
+            ) : null}
+            {/* After the box and its footer, which are inside it: the root's foot is the box's. */}
+            {windowed && backToTop && (pillFar || pillFocused) ? (
+                <button
+                    type="button"
+                    data-slot="data-table-back-to-top"
+                    className={BACK_TO_TOP}
+                    onFocus={() => setPillFocused(true)}
+                    onBlur={() => setPillFocused(false)}
+                    onClick={backToTopPress}
+                >
+                    <ArrowUpIcon aria-hidden="true" />
+                    {labels.tableBackToTop}
+                </button>
             ) : null}
             {statusDrawn ? (
                 <span role="status" data-slot="data-table-status" className={TABLE_STATUS}>

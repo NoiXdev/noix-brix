@@ -11,6 +11,7 @@ export { ArrowUpRightIcon } from './ArrowUpRightIcon';
 export { ArrowDownRightIcon } from './ArrowDownRightIcon';
 export { ArrowDownToLineIcon } from './ArrowDownToLineIcon';
 export { ArrowRightIcon } from './ArrowRightIcon';
+export { ArrowUpIcon } from './ArrowUpIcon';
 export { BanIcon } from './BanIcon';
 export { BellIcon } from './BellIcon';
 export { BoldIcon } from './BoldIcon';

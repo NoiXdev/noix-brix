@@ -746,6 +746,19 @@ describe('control size CSS beside a page density', () => {
         expect(css.includes("[data-slot='data-table-card-fields']")).toBe(false);
     });
 
+    it("pins a long data table's pill at the touch size, which no density names", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        expect(
+            declared("[data-brix-control-size='touch'] [data-slot='data-table-back-to-top']"),
+        ).toEqual({ 'min-height': '3rem', 'padding-inline': '1.25rem', 'font-size': '1rem' });
+        expect(naming(['data-table-back-to-top'])).toEqual([]);
+    });
+
     it("keeps the row kebab's glyph and its cell's padding beside a table density", () => {
         // Density sets the cell's block padding and, when dense, the kebab's type; touch drops the
         // actions cell's padding to 0 and keeps the kebab's 18px glyph, each a rule that outranks
