@@ -1215,6 +1215,24 @@ export interface UiLabels {
     sortableListHintCancel: string;
     /** The name printed on the Space key cap in a sortable list's hint. */
     sortableListKeySpace: string;
+    /** Announced when an item of a grouped list is picked up; `{label}`, `{list}`, `{position}`, `{count}`. */
+    sortableListPickedUpIn: string;
+    /** Announced after each move of an item carried in a group; `{list}`, `{position}`, `{count}`. */
+    sortableListMovedIn: string;
+    /** Announced when an item carried in a group is put down; `{label}`, `{list}`, `{position}`, `{count}`. */
+    sortableListDroppedIn: string;
+    /** Announced when a move in a group is cancelled and the item is back; `{label}`, `{list}`, `{position}`, `{count}`. */
+    sortableListCancelledIn: string;
+    /** Announced assertively when a group's caller refuses a move; `{label}`, `{reason}`. */
+    sortableListRefused: string;
+    /** The line drawn under the list that refused a move; `{label}`, `{reason}`. */
+    sortableListRefusedLine: string;
+    /** What an empty list of a group says when it is given no `emptyText`. */
+    sortableListEmpty: string;
+    /** The visible hint beside the left and right arrow keys while an item is carried in a group. */
+    sortableListHintList: string;
+    /** Read after a grouped handle's instructions: how a carried item changes lists. */
+    sortableListGroupInstructions: string;
     /** The spoken name of a board column's count; `{count}` is the number of cards. */
     boardCount: string;
     /** The spoken name of a board column's count when the column has a limit; `{count}`, `{limit}`. */

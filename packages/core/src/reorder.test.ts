@@ -4,11 +4,15 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    groupPlaces,
+    groupTarget,
     isHeldCarryKey,
+    nearestGroupPlace,
     moveItem,
     placeCarried,
     reorderKeyAction,
     reorderTarget,
+    type SortableGroupList,
 } from './reorder';
 
 describe('moveItem', () => {
@@ -375,5 +379,184 @@ describe('isHeldCarryKey', () => {
         expect(isHeldCarryKey({ key: 'Escape', repeat: true })).toBe(false);
         expect(isHeldCarryKey({ key: ' ', repeat: false })).toBe(false);
         expect(isHeldCarryKey({ key: 'ArrowDown', repeat: true })).toBe(false);
+    });
+});
+
+/** A list of a group: `F` is a fixed item, `f` a free one, with the carried item left out. */
+function groupList(id: string, marks: string, accepts = true): SortableGroupList {
+    return { id, fixed: [...marks].map((mark) => mark === 'F'), accepts };
+}
+
+describe('groupPlaces', () => {
+    it('home list: the free run', () => {
+        expect(groupPlaces(groupList('a', 'FfF'), { list: 'a', index: 1 })).toEqual([1, 2]);
+    });
+    it('home list, no fixed item', () => {
+        expect(groupPlaces(groupList('a', 'ff'), { list: 'a', index: 0 })).toEqual([0, 1, 2]);
+    });
+    it('another list, a gap beside a fixed end is closed', () => {
+        const home = { list: 'a', index: 0 };
+        expect(groupPlaces(groupList('b', 'Ff'), home)).toEqual([1, 2]);
+        expect(groupPlaces(groupList('b', 'fF'), home)).toEqual([0, 1]);
+    });
+    it('another list, between two fixed items is closed', () => {
+        expect(groupPlaces(groupList('b', 'fFFf'), { list: 'a', index: 0 })).toEqual([0, 1, 3, 4]);
+    });
+    it('only a fixed item offers nothing', () => {
+        expect(groupPlaces(groupList('b', 'F'), { list: 'a', index: 0 })).toEqual([]);
+    });
+    it('an empty list is one place', () => {
+        expect(groupPlaces(groupList('b', ''), { list: 'a', index: 0 })).toEqual([0]);
+    });
+    it('a refused list offers nothing', () => {
+        expect(groupPlaces(groupList('b', 'ff', false), { list: 'a', index: 0 })).toEqual([]);
+    });
+    it('the home list ignores accepts', () => {
+        expect(groupPlaces(groupList('a', 'ff', false), { list: 'a', index: 1 })).toEqual([
+            0, 1, 2,
+        ]);
+    });
+});
+
+describe('nearestGroupPlace', () => {
+    it('takes the nearest open place, the lower one on a tie', () => {
+        const home = { list: 'a', index: 0 };
+        expect(nearestGroupPlace(groupList('b', 'fFFf'), 2, home)).toBe(1);
+        expect(nearestGroupPlace(groupList('b', 'Ff'), 0, home)).toBe(1);
+    });
+    it('clamps into the run on the home list', () => {
+        expect(nearestGroupPlace(groupList('a', 'FfF'), 0, { list: 'a', index: 1 })).toBe(1);
+        expect(nearestGroupPlace(groupList('a', 'FfF'), 3, { list: 'a', index: 1 })).toBe(2);
+    });
+    it('is null where there is no place', () => {
+        expect(nearestGroupPlace(groupList('b', 'F'), 0, { list: 'a', index: 0 })).toBeNull();
+    });
+});
+
+describe('groupTarget', () => {
+    const home = { list: 'a', index: 0 };
+    const lists = [groupList('a', 'ff'), groupList('b', ''), groupList('c', 'Ff')];
+    it('ArrowDown moves one place within the list', () => {
+        expect(groupTarget(lists, { list: 'a', index: 0 }, 'ArrowDown', home)).toEqual({
+            list: 'a',
+            index: 1,
+        });
+    });
+    it("ArrowDown at a list's end enters the next list at its first place", () => {
+        expect(groupTarget(lists, { list: 'a', index: 2 }, 'ArrowDown', home)).toEqual({
+            list: 'b',
+            index: 0,
+        });
+    });
+    it('ArrowDown into a list whose first item is fixed stays', () => {
+        expect(groupTarget(lists, { list: 'b', index: 0 }, 'ArrowDown', home)).toEqual({
+            list: 'b',
+            index: 0,
+        });
+    });
+    it('a list with no place at all is skipped by ArrowDown', () => {
+        const three = [
+            groupList('a', 'ff'),
+            groupList('b', ''),
+            groupList('x', 'F'),
+            groupList('d', 'f'),
+        ];
+        expect(groupTarget(three, { list: 'b', index: 0 }, 'ArrowDown', home)).toEqual({
+            list: 'd',
+            index: 0,
+        });
+    });
+    it("ArrowUp at a list's start enters the previous list at its end", () => {
+        expect(groupTarget(lists, { list: 'b', index: 0 }, 'ArrowUp', home)).toEqual({
+            list: 'a',
+            index: 2,
+        });
+    });
+    it('ArrowUp clamps at a fixed neighbour', () => {
+        const withD = [groupList('a', 'ff'), groupList('d', 'Ff')];
+        expect(groupTarget(withD, { list: 'd', index: 1 }, 'ArrowUp', home)).toEqual({
+            list: 'd',
+            index: 1,
+        });
+    });
+    it("clamps at the group's first and last place", () => {
+        expect(groupTarget(lists, { list: 'a', index: 0 }, 'ArrowUp', home)).toEqual({
+            list: 'a',
+            index: 0,
+        });
+        expect(groupTarget(lists, { list: 'c', index: 2 }, 'ArrowDown', home)).toEqual({
+            list: 'c',
+            index: 2,
+        });
+    });
+    it('a refused list is skipped by ArrowDown', () => {
+        const refused = [groupList('a', 'ff'), groupList('b', '', false), groupList('d', 'f')];
+        expect(groupTarget(refused, { list: 'a', index: 2 }, 'ArrowDown', home)).toEqual({
+            list: 'd',
+            index: 0,
+        });
+    });
+    it('ArrowRight lands at the nearest index', () => {
+        const withD = [groupList('a', 'ff'), groupList('d', 'f')];
+        expect(groupTarget(withD, { list: 'a', index: 1 }, 'ArrowRight', home)).toEqual({
+            list: 'd',
+            index: 1,
+        });
+        expect(groupTarget(withD, { list: 'a', index: 2 }, 'ArrowRight', home)).toEqual({
+            list: 'd',
+            index: 1,
+        });
+    });
+    it('ArrowRight skips a list with no place', () => {
+        const skip = [groupList('a', 'ff'), groupList('x', 'F'), groupList('d', 'f')];
+        expect(groupTarget(skip, { list: 'a', index: 0 }, 'ArrowRight', home)).toEqual({
+            list: 'd',
+            index: 0,
+        });
+        expect(groupTarget(skip, { list: 'd', index: 0 }, 'ArrowRight', home)).toEqual({
+            list: 'd',
+            index: 0,
+        });
+    });
+    it('ArrowLeft and ArrowRight follow the reading direction', () => {
+        const withD = [groupList('a', 'ff'), groupList('d', 'f')];
+        expect(groupTarget(withD, { list: 'a', index: 0 }, 'ArrowLeft', home, 'rtl')).toEqual({
+            list: 'd',
+            index: 0,
+        });
+        expect(groupTarget(withD, { list: 'd', index: 0 }, 'ArrowRight', home, 'rtl')).toEqual({
+            list: 'a',
+            index: 0,
+        });
+    });
+    it('Home and End walk the free run', () => {
+        const run = [groupList('a', 'ff'), groupList('d', 'fFff')];
+        expect(groupTarget(run, { list: 'd', index: 3 }, 'Home', home)).toEqual({
+            list: 'd',
+            index: 2,
+        });
+        expect(groupTarget(run, { list: 'd', index: 3 }, 'End', home)).toEqual({
+            list: 'd',
+            index: 4,
+        });
+    });
+    it('ArrowUp from a middle gap never crosses', () => {
+        const middle = [groupList('a', 'ff'), groupList('d', 'fFf')];
+        expect(groupTarget(middle, { list: 'd', index: 2 }, 'ArrowUp', home)).toEqual({
+            list: 'd',
+            index: 2,
+        });
+        expect(groupTarget(middle, { list: 'd', index: 1 }, 'ArrowUp', home)).toEqual({
+            list: 'd',
+            index: 0,
+        });
+    });
+    it('returning to the home list lands in its run', () => {
+        // The home list is free, fixed, free with the carried item first: without it, fixed, free.
+        const back = [groupList('a', 'Ff'), groupList('d', 'fff')];
+        expect(groupTarget(back, { list: 'd', index: 2 }, 'ArrowLeft', home)).toEqual({
+            list: 'a',
+            index: 0,
+        });
     });
 });

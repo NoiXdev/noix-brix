@@ -32,6 +32,16 @@ const sortableList = {
     sortableListKeySpace,
     sortableListMoveUp: 'Move {label} up',
     sortableListMoveDown: 'Move {label} down',
+    sortableListPickedUpIn: '{label} picked up, {list}, position {position} of {count}.',
+    sortableListMovedIn: '{list}, position {position} of {count}.',
+    sortableListDroppedIn: '{label} dropped in {list}, position {position} of {count}.',
+    sortableListCancelledIn:
+        'Cancelled. {label} is back in {list}, position {position} of {count}.',
+    sortableListRefused: '{label} was not moved: {reason}',
+    sortableListRefusedLine: '{label} cannot go here: {reason}',
+    sortableListEmpty: 'Nothing here yet.',
+    sortableListHintList: 'other list',
+    sortableListGroupInstructions: 'Left and right arrows move to another list.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the sortable list family reads, with their English defaults. */

@@ -4559,6 +4559,20 @@
             "description": "The place of a pointer drag's target, as `placeCarried` reads it, so that a pointer drag and the keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`): `index` is the insertion index among `others`, the container's items with the carried one left out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others, carried, place)` then puts the item exactly where the drop line or the slot showed it. A fractional index is truncated, one outside `others` is clamped to it, and one that is not a number reads as the end."
           },
           {
+            "name": "groupPlaces",
+            "kind": "function",
+            "signature": "(list: SortableGroupList, home: SortableGroupPlace) => number[]",
+            "value": null,
+            "description": "The places a carried item may land in one list of a group, as insertion indexes among the list's items without it, in order. In the list it came from (`home`) they are its free run, so nothing passes a fixed item. In another list a gap is open unless it is before a fixed first item, after a fixed last one or between two fixed items; an empty list has one place, and a list that does not accept the item has none."
+          },
+          {
+            "name": "groupTarget",
+            "kind": "function",
+            "signature": "(lists: readonly SortableGroupList[], at: SortableGroupPlace, key: SortableGroupKey, home: SortableGroupPlace, dir?: \"ltr\" | \"rtl\") => SortableGroupPlace",
+            "value": null,
+            "description": "Where a carried item goes for `key` in a group of lists, as the second axis of `reorderTarget`. ArrowUp and ArrowDown move one gap within the list and stop at a fixed neighbour; only from the list's first gap (ArrowUp) or its last (ArrowDown) do they cross, to the nearest earlier or later list that has a place, at its entry end (its last gap going up, its first going down). When that entry gap is closed, or no list is left that way, the place stays. Home and End walk the current list's free run. ArrowLeft and ArrowRight follow the reading direction `dir` and go to the previous or next list that has a place, at its open place nearest the current index (core's `nearestGroupPlace`), skipping a list with none."
+          },
+          {
             "name": "isHeldCarryKey",
             "kind": "function",
             "signature": "(event: Pick<KeyboardEvent, \"key\" | \"repeat\">) => boolean",
@@ -4571,6 +4585,13 @@
             "signature": "<T>(items: readonly T[], from: number, to: number) => T[]",
             "value": null,
             "description": "A copy of `items` with the item at `from` moved to `to`; the input is never changed. A `from` or `to` outside the list gives an unchanged copy."
+          },
+          {
+            "name": "nearestGroupPlace",
+            "kind": "function",
+            "signature": "(list: SortableGroupList, index: number, home: SortableGroupPlace) => number | null",
+            "value": null,
+            "description": "The open place of `list` nearest `index`, the lower one on a tie; in the home list that is the index clamped into the item's free run. `null` where the list offers no place."
           },
           {
             "name": "placeCarried",
@@ -4600,7 +4621,10 @@
           "CarryEscapeGuard",
           "CarryPlace",
           "ReorderKey",
-          "ReorderKeyAction"
+          "ReorderKeyAction",
+          "SortableGroupKey",
+          "SortableGroupList",
+          "SortableGroupPlace"
         ]
       },
       {

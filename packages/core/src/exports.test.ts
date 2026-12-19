@@ -219,6 +219,9 @@ describe('package exports', () => {
         expect(typeof barrel.carryPlaceOfTarget).toBe('function');
         expect(typeof barrel.carryEscapeGuard).toBe('function');
         expect(typeof barrel.isHeldCarryKey).toBe('function');
+        expect(typeof barrel.groupPlaces).toBe('function');
+        expect(typeof barrel.nearestGroupPlace).toBe('function');
+        expect(typeof barrel.groupTarget).toBe('function');
         expect(typeof barrel.reconcileDrafts).toBe('function');
         expect(typeof barrel.sameRow).toBe('function');
     });

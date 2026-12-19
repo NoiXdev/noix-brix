@@ -291,3 +291,137 @@ export function carryEscapeGuard(
 export function isHeldCarryKey(event: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean {
     return event.repeat && (event.key === ' ' || event.key === 'Enter');
 }
+
+/** One list of a sortable group, as the carry reads it, in the group's order. */
+export interface SortableGroupList {
+    id: string;
+    /** Whether each of its items is fixed, in order, with the carried item left out. */
+    fixed: readonly boolean[];
+    /** Whether the carried item may land in it; the list it came from always may. */
+    accepts: boolean;
+}
+
+/** A place in a group: a list's id and the insertion index among its items without the carried one. */
+export interface SortableGroupPlace {
+    list: string;
+    index: number;
+}
+
+/** The keys that move a carried item within and between the lists of a group. */
+export type SortableGroupKey =
+    'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End';
+
+/**
+ * The places a carried item may land in one list of a group, as insertion indexes among the
+ * list's items without it, in order. In the list it came from (`home`) they are its free run, so
+ * nothing passes a fixed item. In another list a gap is open unless it is before a fixed first
+ * item, after a fixed last one or between two fixed items; an empty list has one place, and a
+ * list that does not accept the item has none.
+ */
+export function groupPlaces(list: SortableGroupList, home: SortableGroupPlace): number[] {
+    const { fixed } = list;
+    if (list.id === home.list) {
+        // The free run of the item at its home index, read with the item back in its place.
+        const full = [...fixed.slice(0, home.index), false, ...fixed.slice(home.index)];
+        const first = reorderTarget(home.index, 'Home', full);
+        const last = reorderTarget(home.index, 'End', full);
+        const run: number[] = [];
+        for (let at = first; at <= last; at += 1) run.push(at);
+        return run;
+    }
+    if (!list.accepts) return [];
+    const n = fixed.length;
+    const places: number[] = [];
+    for (let gap = 0; gap <= n; gap += 1) {
+        const before = gap > 0 && fixed[gap - 1] === true;
+        const after = gap < n && fixed[gap] === true;
+        const closed = (gap === 0 && after) || (gap === n && before) || (before && after);
+        if (!closed) places.push(gap);
+    }
+    return places;
+}
+
+/**
+ * The open place of `list` nearest `index`, the lower one on a tie; in the home list that is the
+ * index clamped into the item's free run. `null` where the list offers no place.
+ */
+export function nearestGroupPlace(
+    list: SortableGroupList,
+    index: number,
+    home: SortableGroupPlace,
+): number | null {
+    let best: number | null = null;
+    for (const place of groupPlaces(list, home)) {
+        if (best === null || Math.abs(place - index) < Math.abs(best - index)) best = place;
+    }
+    return best;
+}
+
+/**
+ * Where a carried item goes for `key` in a group of lists, as the second axis of `reorderTarget`.
+ * ArrowUp and ArrowDown move one gap within the list and stop at a fixed neighbour; only from the
+ * list's first gap (ArrowUp) or its last (ArrowDown) do they cross, to the nearest earlier or later
+ * list that has a place, at its entry end (its last gap going up, its first going down). When that
+ * entry gap is closed, or no list is left that way, the place stays. Home and End walk the current
+ * list's free run. ArrowLeft and ArrowRight follow the reading direction `dir` and go to the
+ * previous or next list that has a place, at its open place nearest the current index (core's
+ * `nearestGroupPlace`), skipping a list with none.
+ */
+export function groupTarget(
+    lists: readonly SortableGroupList[],
+    at: SortableGroupPlace,
+    key: SortableGroupKey,
+    home: SortableGroupPlace,
+    dir: 'ltr' | 'rtl' = 'ltr',
+): SortableGroupPlace {
+    const current = lists.findIndex((list) => list.id === at.list);
+    const list = lists[current];
+    if (list === undefined) return at;
+    const { fixed } = list;
+    const n = fixed.length;
+    const free = (item: number) => item >= 0 && item < n && fixed[item] !== true;
+    const placesOf = (other: SortableGroupList) => groupPlaces(other, home);
+    /** The nearest list with a place from `current` towards `step`, or none. */
+    const nextWithPlace = (step: number) => {
+        for (let next = current + step; next >= 0 && next < lists.length; next += step) {
+            const other = lists[next]!;
+            const places = placesOf(other);
+            if (places.length > 0) return { list: other, places };
+        }
+        return null;
+    };
+    switch (key) {
+        case 'ArrowUp': {
+            if (at.index > 0) return free(at.index - 1) ? { ...at, index: at.index - 1 } : at;
+            const found = nextWithPlace(-1);
+            if (found === null) return at;
+            const entry = found.list.fixed.length;
+            return found.places.includes(entry) ? { list: found.list.id, index: entry } : at;
+        }
+        case 'ArrowDown': {
+            if (at.index < n) return free(at.index) ? { ...at, index: at.index + 1 } : at;
+            const found = nextWithPlace(1);
+            if (found === null) return at;
+            return found.places.includes(0) ? { list: found.list.id, index: 0 } : at;
+        }
+        case 'Home': {
+            let index = at.index;
+            while (index > 0 && free(index - 1)) index -= 1;
+            return { ...at, index };
+        }
+        case 'End': {
+            let index = at.index;
+            while (index < n && free(index)) index += 1;
+            return { ...at, index };
+        }
+        case 'ArrowLeft':
+        case 'ArrowRight': {
+            const forward = (key === 'ArrowRight') === (dir === 'ltr');
+            const found = nextWithPlace(forward ? 1 : -1);
+            if (found === null) return at;
+            const target = Math.min(at.index, found.list.fixed.length);
+            const index = nearestGroupPlace(found.list, target, home);
+            return index === null ? at : { list: found.list.id, index };
+        }
+    }
+}
