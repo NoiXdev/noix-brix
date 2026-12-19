@@ -890,6 +890,18 @@ describe('StackedBarChart', () => {
             expect(panel()).toBeNull();
             expect(remove).toHaveBeenCalledWith('pointerdown', listener, true);
         });
+
+        it('takes its outside-press listener off when the mouse reads a column', () => {
+            const add = vi.spyOn(document, 'addEventListener');
+            const remove = vi.spyOn(document, 'removeEventListener');
+            columnChart();
+            point('pointerDown', 1, 0, 'touch');
+            const listener = outsideListener(add);
+            point('pointerMove', 2);
+
+            expect(heading()).toBe('Week 3');
+            expect(remove).toHaveBeenCalledWith('pointerdown', listener, true);
+        });
     });
 
     describe('without a document', () => {

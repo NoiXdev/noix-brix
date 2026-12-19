@@ -150,7 +150,7 @@
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js"],
     "files": 17,
     "fixed": 0,
-    "lines": 5255,
+    "lines": 5267,
     "roles": 14,
     "source": "brix",
     "tests": 7
