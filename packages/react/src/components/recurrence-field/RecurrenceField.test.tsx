@@ -184,6 +184,12 @@ describe('RecurrenceField, the field', () => {
         expect(trigger().className).not.toContain('max-w-md');
     });
 
+    it('takes a type and keeps its trigger a plain button, which a form never submits by', async () => {
+        render(<RecurrenceField start={START} value="" type="submit" />);
+        await settle();
+        expect(trigger().getAttribute('type')).toBe('button');
+    });
+
     it('is named by a FormField label', async () => {
         render(
             <FormField label="Repeats">
@@ -343,6 +349,54 @@ describe('RecurrenceField, the builder', () => {
         );
     });
 
+    it('puts the focus on the checked frequency when it opens', async () => {
+        await mountField({ value: 'FREQ=MONTHLY;BYMONTHDAY=18' });
+        await openBuilder();
+        const monthly = inDialog('[data-testid="recurrence-frequency-monthly"]');
+        expect(monthly?.getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(monthly);
+    });
+
+    it('drops the draft on Escape and returns the focus', async () => {
+        const { values } = await mountField({ value: 'FREQ=DAILY' });
+        await openBuilder();
+        typeInto('[data-slot="recurrence-field-interval"] input', '3');
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        await settle();
+        await settle();
+        expect(values).toEqual([]);
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it('says nothing when it opens, only once an edit pauses', async () => {
+        await mountField({ value: 'FREQ=DAILY' });
+        await openBuilder();
+        const status = () => inDialog('[role="status"]')!.textContent;
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+        expect(status()).toBe('');
+        fireEvent.click(button('Cancel')!);
+        await settle();
+        // A second opening says nothing either.
+        await openBuilder();
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+        expect(status()).toBe('');
+    });
+
+    it('waits the same pause for a sentence that comes back', async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        const status = () => inDialog('[role="status"]')!.textContent;
+        fireEvent.click(chip(3));
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+        expect(status()).toBe('Every week on Monday and Wednesday');
+        fireEvent.click(chip(3));
+        fireEvent.click(chip(3));
+        expect(status()).toBe('');
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+        expect(status()).toBe('Every week on Monday and Wednesday');
+    });
+
     it('says the sentence politely once the edits pause', async () => {
         await mountField({ value: '' });
         await openBuilder();
@@ -389,6 +443,31 @@ describe('RecurrenceField, a moved start', () => {
         const { values, again } = await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO' });
         await again({ start: '2027-01-26', value: 'FREQ=WEEKLY;BYDAY=TU,FR' });
         expect(values).toEqual([]);
+    });
+
+    it("moves a monthly rule's day, place or last working day with the start", async () => {
+        const day = await mountField({ value: 'FREQ=MONTHLY;BYMONTHDAY=18' });
+        await day.again({ start: '2027-01-26' });
+        day.view.unmount();
+        const place = await mountField({ value: 'FREQ=MONTHLY;BYDAY=3MO' });
+        await place.again({ start: '2027-01-26' });
+        place.view.unmount();
+        // Friday 29 January 2027, the month's last working day.
+        const workday = await mountField({
+            value: 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+            start: '2027-01-29',
+        });
+        await workday.again({ start: '2027-02-26' });
+        workday.view.unmount();
+        const leaves = await mountField({
+            value: 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+            start: '2027-01-29',
+        });
+        await leaves.again({ start: '2027-01-26' });
+        expect(day.values).toEqual(['FREQ=MONTHLY;BYMONTHDAY=26']);
+        expect(place.values).toEqual(['FREQ=MONTHLY;BYDAY=-1TU']);
+        expect(workday.values).toEqual([]);
+        expect(leaves.values).toEqual(['FREQ=MONTHLY;BYDAY=-1TU']);
     });
 
     it('leaves a kept rule and a part the person chose', async () => {

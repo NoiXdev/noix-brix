@@ -33,6 +33,7 @@ import { Button } from '../button';
 import { Chip, ChipGroup } from '../chip';
 import { DatePicker } from '../date-picker';
 import { resolveWeekStart } from '../date-picker/CalendarPanel';
+import { useDateDefaults } from '../date-picker/dateDefaults';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
 import { LockIcon, TriangleAlertIcon } from '../icon';
@@ -58,7 +59,7 @@ import {
 
 export type RecurrenceFieldProps = Omit<
     ComponentPropsWithRef<'button'>,
-    'value' | 'defaultValue' | 'children' | 'disabled' | 'type'
+    'value' | 'defaultValue' | 'children' | 'disabled'
 > & {
     /** The rule's text; `''` is no repeat. Give it and the caller owns it. */
     value?: string;
@@ -150,7 +151,6 @@ export function RecurrenceField({
     const labels = useFamilyLabels(RECURRENCE_FIELD_LABELS);
     const keptNoteId = useId();
     const onId = useId();
-    const endsId = useId();
     const summaryId = useId();
     const noDayId = useId();
     const offStartId = useId();
@@ -170,7 +170,9 @@ export function RecurrenceField({
         provided ||
         (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
         new Intl.DateTimeFormat().resolvedOptions().locale;
-    const firstWeekday = resolveWeekStart(weekStart ?? 'mon', locale);
+    // The week start the date fields take: the prop, else the date defaults, else Monday.
+    const defaults = useDateDefaults();
+    const firstWeekday = resolveWeekStart(weekStart ?? defaults.weekStart ?? 'mon', locale);
     const startOptions = { start, timeZone };
     const startDate = recurrenceStartDate(start, { timeZone });
 
@@ -238,8 +240,10 @@ export function RecurrenceField({
     const [count, setCount] = useState('1');
     const [until, setUntil] = useState('');
     const [weekStartRead, setWeekStartRead] = useState<Weekday | undefined>(undefined);
-    // What the live region last said, and for which sentence: a change clears it at once.
-    const [announced, setAnnounced] = useState<string | null>(null);
+    // Which change of the sentence the live region last said: a change clears it at once.
+    const [announced, setAnnounced] = useState(-1);
+    const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(opening.current), []);
 
     const choices = recurrenceStartChoices(start, { timeZone });
 
@@ -262,14 +266,14 @@ export function RecurrenceField({
         setCount(String(end.kind === 'count' ? end.count : 1));
         setUntil(end.kind === 'until' ? end.date : '');
         setWeekStartRead(rule?.weekStart);
-        setAnnounced(null);
         setOpen(true);
     }
 
     function choose(next: string): void {
         if (next === 'custom') {
             // The list closes and gives the focus back to the trigger first; the dialog opens after.
-            setTimeout(openBuilder, 0);
+            clearTimeout(opening.current);
+            opening.current = setTimeout(openBuilder, 0);
             return;
         }
         if (next === 'current' || next === chosen) return;
@@ -332,17 +336,41 @@ export function RecurrenceField({
         untilError;
 
     const spoken = draftSentence ?? refusal ?? '';
+    // Every change of the sentence while the builder is open is an edit, and counts; the one that
+    // comes with opening is not, since that sentence is on the screen already (page C8).
+    const [heard, setHeard] = useState({ spoken, open, change: 0, edited: false });
+    if (heard.spoken !== spoken || heard.open !== open) {
+        const opened = open && !heard.open;
+        setHeard({
+            spoken,
+            open,
+            change: heard.change + 1,
+            edited: open && !opened && (heard.edited || heard.spoken !== spoken),
+        });
+    }
     useEffect(() => {
-        if (!open) return undefined;
-        const pause = setTimeout(() => setAnnounced(spoken), 700);
+        if (!open || !heard.edited) return undefined;
+        const pause = setTimeout(() => setAnnounced(heard.change), 700);
         return () => clearTimeout(pause);
-    }, [open, spoken]);
-    const announcement = open && announced === spoken ? spoken : '';
+    }, [open, heard.change, heard.edited]);
+    const announcement = open && heard.edited && announced === heard.change ? spoken : '';
 
     function apply(): void {
         if (!draft) return;
         setCurrent(formatRecurrence(draft, { ...startOptions, weekStart: firstWeekday }));
         setOpen(false);
+    }
+
+    // The focus starts on the checked frequency (page C8), not on the close button.
+    function focusFrequency(event: Event): void {
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement)) return;
+        const checked = panel.querySelector<HTMLElement>(
+            '[data-slot="recurrence-field-frequency"] [role="radio"][aria-checked="true"]',
+        );
+        if (!checked) return;
+        event.preventDefault();
+        checked.focus();
     }
 
     function returnFocus(event: Event): void {
@@ -467,6 +495,7 @@ export function RecurrenceField({
                 title={labels.recurrenceBuilderTitle}
                 size="md"
                 sheet={narrow}
+                onOpenAutoFocus={focusFrequency}
                 onCloseAutoFocus={returnFocus}
                 footer={
                     <>
@@ -595,9 +624,7 @@ export function RecurrenceField({
                     ) : null}
 
                     <div data-slot="recurrence-field-ends" className={RECURRENCE_ROW}>
-                        <span id={endsId} className={RECURRENCE_ROW_WORD}>
-                            {labels.recurrenceEnds}
-                        </span>
+                        <span className={RECURRENCE_ROW_WORD}>{labels.recurrenceEnds}</span>
                         <SegmentedChoice
                             value={endKind}
                             options={endOptions}
