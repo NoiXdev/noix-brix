@@ -83,7 +83,7 @@ describe('Button', () => {
     });
 
     // The warning variant is the destructive recipe in the warning role (stage 14, `contract.json`):
-    // rest is the badge's and the callout's own entries, and the hover's two entries hold the 20%
+    // rest is the badge's and the callout's own entries, and the hover's three entries hold the 20%
     // wash (30% in dark) at 4.5 in every theme and mode, which the destructive hover does not.
     // Pinning the classes keeps the entries true to what is drawn.
     it('draws the warning variant as a 10% warning wash under the gated wash ink', () => {
@@ -1103,6 +1103,10 @@ describe('Button: disabled with a reason', () => {
             mount(Button, { props: { variant, disabledReason: REASON } })
                 .get('[data-slot="button"]')
                 .classes();
+        const warning = classesOf('warning');
+        expect(warning).not.toContain('hover:bg-warning/20');
+        expect(warning).not.toContain('dark:hover:bg-warning/30');
+        expect(warning).toContain('hover:bg-warning/5');
         const secondary = classesOf('secondary');
         expect(secondary).not.toContain('hover:bg-secondary/80');
         expect(secondary).toContain('hover:bg-secondary/50');

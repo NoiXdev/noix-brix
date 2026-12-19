@@ -8879,7 +8879,7 @@ hundred-and-fourteenth of `pairs`), `--warning-on-wash` on `--warning` at 0.2, 0
 page, a card and a popover, enforced at 4.5, where the destructive hover entries are recorded under
 their floor. The figures are in CLAUDE.md, invariant 3.
 
-**Deviations from the page.** None in the look. The page's open item stands: A1 lowers the label's
+**Deviations from the page.** None in the look. The page promised two hover entries, over the page and over a popover; the build adds a third, over a card, because a button on a card is drawn. The page's open item stands: A1 lowers the label's
 contrast under the pointer (8.25 to 5.08 in graphite dark over a panel), as the destructive hover
 does. If the parked destructive-hover decision lands on another treatment, the warning variant takes
 the same one; the pin in each `Button` suite names exactly the two hover classes, so that change is

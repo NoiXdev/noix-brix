@@ -71,7 +71,7 @@ export const buttonVariants = cva(
                 // every light mode). It still lowers the label's contrast under the pointer, in
                 // the direction the destructive hover does; should the parked destructive hover
                 // take another treatment, this variant takes the same one, so the two stay one
-                // family. The two hover entries are in `contract.json`. The focus ring is the
+                // family. The three hover entries (page, card, popover) are in `contract.json`. The focus ring is the
                 // base recipe's, for the destructive variant's reason, and a reason's fade is in
                 // `busy.ts`.
                 warning:

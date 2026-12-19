@@ -532,7 +532,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover; toast/ToastHost.vue — a warning toast's glyph badge, the same wash under the same ink; button/index.ts — the warning variant at rest on a dialog's panel, 8.25 at worst (graphite dark)"
+      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover; toast/ToastHost.vue — a warning toast's glyph badge, the same wash under the same ink; button/index.ts — the warning variant at rest on a dialog's panel, 6.94 at worst (kingfisher light), 8.25 at worst in dark"
     },
     {
       "text": "--destructive-on-wash",
