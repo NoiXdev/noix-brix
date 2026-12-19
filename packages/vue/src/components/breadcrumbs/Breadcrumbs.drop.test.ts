@@ -27,7 +27,7 @@ const items: BreadcrumbItem[] = [
 function draw(props: Record<string, unknown> = {}) {
     const wrapper = mount(Breadcrumbs as never, {
         attachTo: document.body,
-        props: { items, ...props },
+        props: { items, ...props } as never,
     }) as VueWrapper;
     mounted.push(wrapper);
     return wrapper;
