@@ -2371,8 +2371,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the browser. The grid is drawn left to right in every reading direction.
   A slider clamps too, and `AvailabilityGrid`'s two (`role="slider"`, a tab stop each) are the
   first beside `Slider`'s thumbs: the time handle moves the whole range and the length handle its
-  end, one snap per arrow (ArrowLeft and ArrowRight in the reading direction), an hour per PageUp
-  and PageDown, and to the first or last place with Home and End, and a key at an end moves and
+  end, one snap per arrow (ArrowLeft and ArrowRight in the reading direction), an hour onto the snap grid per
+  PageUp and PageDown, and to the first or last place with Home and End, and a key at an end moves and
   emits nothing, in both packages. An arrow, Page key, Home or End with Alt, Ctrl or Meta is the
   browser's.
 

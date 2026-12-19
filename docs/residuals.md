@@ -7351,3 +7351,8 @@ boxes.
   reader and was stable across runs here; the files were committed as written.
 - **The docs site is behind**: `npm run brix:sync` in the docs repository has not been run for this
   family, so its "Docs" link answers 404 until it is.
+- **A day the clocks fall back on is cut at its last drawn minute.** The axis keeps every day the
+  length of its shown hours, so the 25 real hours of such a day shown from 0 to 24 are drawn as 24:
+  the last real hour (23:00 to midnight by the wall clock) is not drawn, has no label and takes no
+  range, and a block in it is left out of the row's words. A short spring day ends an hour early
+  and is drawn with an empty hour at its end. Neither has been seen in a browser.

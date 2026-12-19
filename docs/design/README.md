@@ -8820,6 +8820,34 @@ timeline, so it measures every grip against the same 0 to `total` minutes.
   words in the tooltip and in the row's cell.
 - **"Use this time" moves the focus to the time handle**, so a keyboard user lands on the range it
   just moved.
+- **The head is the page's 44px, and 56px with several days**, where each day's name (11.5px, weight 700) has a line of its own at the top and the hours stand under it at 18px, as the page's two-line
+  heads do. An hour label's line is 12px (`leading-3`), not 16. The band is 20px at 11px bold, 4px
+  off the head's foot, and a handle is centred on it, so a 16px handle stands 22 to 38px from the
+  top and its focus ring 18 to 42px, clear of hour labels that end at 16px (30px under several
+  days' names, against a ring from 30px). At the touch size the band stands 8px off the foot (the page's figure) and the head is 56px, 68px with
+  several days, so a 28px handle and its ring stay inside the head and clear of the labels; the
+  first build's 52px head let the ring spill about 5px below it.
+- **The handles' group lets the pointer through** (`pointer-events-none`, the handles
+  `pointer-events-auto`), so a press on the band between the handles drags the band.
+- **A block is the page's**: inset 8px top and bottom, 5px radius, 11.5px at 15px, weight 600, a 5px
+  gap; the first build drew 9px, 4px, 11px and 4px, fixed in the fix wave.
+- **The order of a row's controls is the DOM's, which puts an error row's "Try again" (in the
+  table) before the handles' group (laid over the head after the table)**. The page's A6 says
+  both "the group first" and "after the table"; the order that ships is the second, kept because
+  the group is drawn over the head row it sits on and moving it ahead of the table would part it
+  from the table it describes.
+- **On a phone the four range buttons have no card round them**, and the axis prints every second
+  hour from the first without the page's last-hour label at the end; the band on that axis is the
+  page's 16px at 10.5px, at the axis's foot.
+- **The draft is a model in both packages**: `v-model:draft` in Vue (`defineModel`), `draft`,
+  `onDraftChange` and `defaultDraft` in React. A Vue grid given a draft and no `update:draft`
+  listener holds the draft itself and moves it, as React's `defaultDraft` does; a grid with no
+  draft draws none and stays read-only in both.
+- **A date, hours or a snap the grid cannot read is said once in development** (`console.warn`, the
+  calendar view's pattern), and the grid draws today, 07:00 to 19:00 or a 15-minute snap.
+- **On a day the clocks change on, every place counts real minutes**: a position is written back as
+  the instant that many real minutes after the day's first shown hour, and an hour's label stands
+  where its wall hour starts (none for the hour the clocks skip). The page drew no such day.
 
 **Not built**: a draft off the shown hours draws neither edges nor handles (the summary still
 counts it), so the reader moves it back with the day buttons or "Use this time"; a consumer's

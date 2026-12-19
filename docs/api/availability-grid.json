@@ -75,15 +75,6 @@
             "source": "brix"
           },
           {
-            "name": "draft",
-            "type": "AvailabilityDraft | null",
-            "required": false,
-            "default": "null",
-            "description": "The proposed meeting; `null` draws none (read-only).",
-            "kind": "prop",
-            "source": "brix"
-          },
-          {
             "name": "snap",
             "type": "number",
             "required": false,
@@ -163,20 +154,29 @@
             "description": "The toolbar title's element.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "draft",
+            "type": "AvailabilityDraft | null",
+            "required": false,
+            "default": "null",
+            "description": "The proposed meeting: two instants, `v-model:draft`. `null`, or none given, draws none and the\ngrid is read-only; `update:draft` says the range the reader moved, placed or took from the\nsuggestion.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": ["v-model:date", "v-model:draft"],
+        "models": ["v-model:draft", "v-model:date"],
         "events": [
+          {
+            "name": "update:draft",
+            "payload": "value: AvailabilityDraft | null",
+            "description": "Emitted with the new value when `draft` changes.",
+            "source": "brix"
+          },
           {
             "name": "update:date",
             "payload": "date: string",
             "description": "The day the reader asked for.",
-            "source": "brix"
-          },
-          {
-            "name": "update:draft",
-            "payload": "draft: AvailabilityDraft",
-            "description": "The range the reader moved, placed or took from the suggestion.",
             "source": "brix"
           },
           {
