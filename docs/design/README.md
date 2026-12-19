@@ -1190,7 +1190,8 @@ the first is a deliberate loss, the other two are accepted.
   with the list overflowing) and wheel, trackpad, drag and keyboard scrolling still work (the
   arrow keys scroll the focused tab into view). **The cost is an affordance:** the only cue
   that more tabs exist is the clipped text at the edge. Two cues a tab bar could add later,
-  neither built: a fade at the clipped edge, or arrow buttons that scroll the bar. Hiding the
+  neither built: a fade at the clipped edge, or arrow buttons that scroll the bar. (The
+  active tab is brought into view, see below; the cues above are still not built.) Hiding the
   scrollbar was chosen over reserving a gutter, which would change the look whether or not the
   list overflows. Kept in place by a test; do not tidy `no-scrollbar` off the class list.
 - **A 4px hit-test band above the bar.** The scroller's padding box reaches 4px above the
@@ -1205,6 +1206,19 @@ The link bar (`kind="links"`) draws no look of its own: its root, rule, `nav` an
 tab bar's root, rule, list and trigger classes unchanged, the current link is drawn by the same
 `data-[state=active]` utilities, and a link item without `to` is the resting trigger as a span.
 Its count label is `sr-only`, which is no look.
+
+**The active tab is scrolled into view** (a behaviour, not a look; no mockup). Where the bar scrolls
+(`overflow` `scroll`, or `menu` above its breakpoint; not `wrap`, not the pill variant, not the
+menu button) the list's own `scrollLeft` is set so the active trigger is whole inside the list by
+the least distance, with 4px (the focus ring's gap and width, `TAB_SCROLL_INSET`) kept at the edge
+it is brought to, and the range clamps the move, so the first tab shows the list's start padding.
+It jumps as the bar mounts or replaces the menu button and moves smoothly on a later change of
+value, unless `prefers-reduced-motion: reduce`. `scrollIntoView` is not used, because it also moves
+the page and every scrolling ancestor. The geometry is core's `tabScrollTarget` (right-to-left
+ranges `-overflow` to `0`); each package measures and scrolls in its private `tabs/scrollActive.ts`.
+Keyboard focus is not fought: the browser has already scrolled a focused trigger into view when the
+value follows it, so the sum finds nothing to move. Not followed: a bar that gains tabs, resizes
+or finishes loading a font after the value last changed.
 
 ## Table and Dialog: the same 4px, and what it costs them
 

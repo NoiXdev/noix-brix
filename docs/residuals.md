@@ -7368,3 +7368,12 @@ boxes.
   while React's controlled `draft` with no `onDraftChange` stays where it is given, as every
   controlled React prop does (`defaultDraft` is React's way to let the grid hold it). It is a
   cross-package difference the docs page notes, beside the other `## Notes` of the family.
+
+## Tabs: the active tab is placed on mount and on a change of value only
+
+The bar scrolls its active tab into view as it mounts, as it replaces the menu button and when the
+value changes (`tabs/scrollActive.ts`, core's `tabScrollTarget`). It does not watch the list's
+size or its items, so a bar that gains tabs, is resized, or finishes loading its font after
+the value last changed can leave the active tab clipped until the next change. A resize observer
+would close it; it was left out so the family adds no listener to every bar. Measured only in jsdom
+with stubbed layout, never in a browser.

@@ -182,7 +182,8 @@ const phone = ref('alerts');
             <DemoBlock
                 title="More tabs than fit"
                 note="The underline bar scrolls sideways rather than wrapping. Narrow the window and
-                      step through with the arrow keys: the focused tab keeps its whole ring."
+                      step through with the arrow keys: the focused tab keeps its whole ring, and the
+                      chosen tab is scrolled into view (the bar only, never the page)."
             >
                 <div class="max-w-md">
                     <Tabs v-model="crowded" :items="many" list-label="Many sections">

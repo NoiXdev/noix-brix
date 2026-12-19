@@ -5703,6 +5703,29 @@
         "types": ["StepperPosition", "StepperState", "StepperStep"]
       },
       {
+        "id": "tab-scroll",
+        "title": "Tab scroll",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "TAB_SCROLL_INSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "4",
+            "description": "The room kept between the trigger and the list's edge, in CSS pixels: the focus ring's 2px gap plus its 2px width, so a trigger brought into view is brought in with its ring."
+          },
+          {
+            "name": "tabScrollTarget",
+            "kind": "function",
+            "signature": "(input: TabScrollInput) => number | null",
+            "value": null,
+            "description": "The `scrollLeft` that shows the trigger whole by the least distance, or `null` when nothing has to move: the list does not overflow, the trigger is already inside the visible box (less the inset), or the move would be lost to the scroll range."
+          }
+        ],
+        "types": ["TabScrollInput", "TabScrollSpan"]
+      },
+      {
         "id": "time-series",
         "title": "Time series",
         "family": null,

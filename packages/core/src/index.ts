@@ -158,6 +158,7 @@ export * from './sectionSpy';
 export * from './slider';
 export * from './sparkline';
 export * from './stepper';
+export * from './tabScroll';
 export * from './timeSeries';
 export * from './segmentShares';
 export * from './meter';

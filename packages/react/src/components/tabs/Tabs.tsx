@@ -27,6 +27,7 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { scrollActiveTab } from './scrollActive';
 import type { TabItem, TabsChange } from './tabItem';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -148,6 +149,16 @@ const TRIGGER_WIDTH = {
  * more residuals: the scroller's 4px band above the triggers takes pointer events meant for
  * whatever precedes the bar, and a caller's `overflow-hidden` flush against the top of a
  * Tabs clips the ring's 4px.
+ *
+ * THE ACTIVE TAB IS KEPT IN VIEW. With `overflow` `scroll` or `menu` (above the breakpoint), the tab
+ * list is scrolled, by the list's own `scrollLeft` and never an ancestor or the page, so that the
+ * active trigger is whole inside it by the least distance, with the focus ring's 4px kept at the
+ * edge: at once as the bar mounts or replaces the menu button, and on a change of value smoothly
+ * unless the person prefers reduced motion. Nothing moves where the bar does not overflow, with
+ * `wrap`, in the pill variant, or while the menu button is drawn. A trigger that focus has already
+ * scrolled to needs no move, so a key press along the bar is not fought. The sum is core's
+ * `tabScrollTarget`, right-to-left included. A bar that gains tabs or resizes is not followed
+ * until the value changes.
  *
  * Wraps the Radix tabs rather than being a row of buttons: that is what makes the arrow keys,
  * the roving tabindex and the trigger/panel wiring correct. The wiring in particular is the
@@ -276,6 +287,18 @@ export function Tabs({
     // Whether the viewport is at `menuBelow` or wider; true where it cannot be asked.
     const wide = useBreakpoint(menuBelow ?? 'md', { initial: true });
     const menuMode = overflow === 'menu' && !wide;
+    // The active tab is brought into view by scrolling the list, at once on mount and when the bar
+    // replaces the menu, and on a change of value smoothly unless reduced motion is asked for
+    // (`scrollActive.ts`). Keyboard focus already scrolls itself to the trigger it moves to, which
+    // then needs no move.
+    const bar = useRef<HTMLDivElement>(null);
+    const drawn = useRef<boolean | null>(null);
+    const scrolls = !pill && overflow !== 'wrap';
+    useEffect(() => {
+        const jump = drawn.current !== !menuMode;
+        drawn.current = !menuMode;
+        if (scrolls && !menuMode) scrollActiveTab(bar.current, jump);
+    }, [current, menuMode, scrolls]);
     const triggerClass = cn(
         FOCUS_RING,
         'inline-flex items-center gap-1.5 whitespace-nowrap',
@@ -492,6 +515,7 @@ export function Tabs({
         <Root {...rest} {...rootProps} className={cn('flex flex-col', className)}>
             {menu ?? (
                 <div
+                    ref={bar}
                     data-slot="tabs-bar"
                     className={
                         cn(pill ? undefined : 'border-border border-b', barClass) || undefined

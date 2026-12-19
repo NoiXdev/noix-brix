@@ -10,7 +10,7 @@ let menuSeq = 0;
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import type { BreakpointName } from '@noix-dev/brix-core';
-import { computed, watchEffect, type HTMLAttributes } from 'vue';
+import { computed, nextTick, onMounted, ref, watch, watchEffect, type HTMLAttributes } from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -27,6 +27,7 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { scrollActiveTab } from './scrollActive';
 import type { TabItem, TabsChange } from './tabItem';
 
 /**
@@ -50,6 +51,16 @@ import type { TabItem, TabsChange } from './tabItem';
  * triggers do not move. The 1px rule is the border of a non-scrolling parent, because a
  * border on the scroller would sit outside its clip; the active underline, drawn on the
  * trigger, then meets the rule instead of floating above it.
+ *
+ * THE ACTIVE TAB IS KEPT IN VIEW. With `overflow` `scroll` or `menu` (above the breakpoint), the tab
+ * list is scrolled, by the list's own `scrollLeft` and never an ancestor or the page, so that the
+ * active trigger is whole inside it by the least distance, with the focus ring's 4px kept at the
+ * edge: at once as the bar mounts or replaces the menu button, and on a change of value smoothly
+ * unless the person prefers reduced motion. Nothing moves where the bar does not overflow, with
+ * `wrap`, in the pill variant, or while the menu button is drawn. A trigger that focus has already
+ * scrolled to needs no move, so a key press along the bar is not fought. The sum is core's
+ * `tabScrollTarget`, right-to-left included. A bar that gains tabs or resizes is not followed
+ * until the value changes.
  *
  * The scroller takes `no-scrollbar`, and that is load-bearing: a space-taking horizontal
  * scrollbar sits in the band below the triggers and floats the underline off the rule by its
@@ -289,6 +300,32 @@ function panelBind(item: TabItem): Record<string, unknown> {
     };
 }
 
+/**
+ * The element around the tab list, which is not drawn while the bar is the menu button. The active
+ * tab is brought into view by scrolling the list, at once on mount and when the bar replaces the
+ * menu, and on a change of value smoothly unless reduced motion is asked for (`scrollActive.ts`).
+ * Keyboard focus already scrolls itself to the trigger it moves to, which then needs no move.
+ */
+const bar = ref<HTMLElement | null>(null);
+const scrolls = computed(() => !pill.value && props.overflow !== 'wrap');
+onMounted(() => {
+    if (scrolls.value) scrollActiveTab(bar.value, true);
+});
+watch(
+    () => props.modelValue,
+    () => {
+        if (scrolls.value) void nextTick(() => scrollActiveTab(bar.value, false));
+    },
+    { flush: 'post' },
+);
+watch(
+    menuMode,
+    (menu) => {
+        if (!menu && scrolls.value) void nextTick(() => scrollActiveTab(bar.value, true));
+    },
+    { flush: 'post' },
+);
+
 const listClass = computed(() =>
     pill.value
         ? 'flex flex-wrap gap-1'
@@ -436,6 +473,7 @@ const countClass = computed(() =>
         </MenuRoot>
         <div
             v-else
+            ref="bar"
             data-slot="tabs-bar"
             :class="cn(pill ? undefined : 'border-border border-b', props.barClass)"
         >
