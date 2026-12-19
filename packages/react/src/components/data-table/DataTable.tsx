@@ -1182,7 +1182,8 @@ type BodyEntry<T> =
  * and a Clear selection button, which calls `onSelectedKeysChange` with `[]` and moves focus to
  * the header box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there
  * from mount and empty at rest, takes the count's words once the selection has rested for 500 ms,
- * so a range is one announcement.
+ * so a range is one announcement: the count, its label or the language changing arms it, and a
+ * page that lands and moves the total does not.
  *
  * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
  * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
@@ -1195,8 +1196,10 @@ type BodyEntry<T> =
  * line in each column's cell, at a fixed width per column and the column's alignment, and empty
  * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
  * them, so `onEndReached` is called again each time a page lands, until the window is covered.
- * Under `reserveRows` the loading row is neither drawn nor counted while `loadingMore`; the hidden
- * status line says `loadingText` (else `tableLoading`) instead, at once.
+ * While placeholder rows are reserved the loading row is neither drawn nor counted under
+ * `loadingMore`; the hidden status line says `loadingText` (else `tableLoading`) instead, at once,
+ * and is empty again when the page lands. With nothing reserved (no `rowCount`, or none above
+ * `rows.length`) the ordinary loading row is drawn and counted.
  *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
  * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
@@ -1315,26 +1318,16 @@ export function DataTable<T>({
     // status line once the selection has rested.
     const providedLanguage = useUiLanguage();
     const countShown = selectionCount && hasSelection && (selectedKeys?.length ?? 0) > 0;
-    const countNumber = new Intl.NumberFormat(
+    const countLanguage =
         providedLanguage ||
-            (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
-            undefined,
-    );
+        (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
+        undefined;
+    // One formatter per language, not one per render: a scroll renders the table too.
+    const countNumber = useMemo(() => new Intl.NumberFormat(countLanguage), [countLanguage]);
     const countWords = formatLabel(labels.tableSelectedCount, {
         count: countNumber.format(selectedKeys?.length ?? 0),
         total: countNumber.format(rows.length),
     });
-    const [restedCount, setRestedCount] = useState('');
-    const statusWords = countShown ? countWords : '';
-    const statusSeen = useRef(statusWords);
-    useEffect(() => {
-        if (statusSeen.current === statusWords) {
-            return;
-        }
-        statusSeen.current = statusWords;
-        const timer = setTimeout(() => setRestedCount(statusWords), SELECTION_REST_MS);
-        return () => clearTimeout(timer);
-    }, [statusWords]);
 
     const expandedSet = new Set(expandedKeys);
 
@@ -1689,11 +1682,6 @@ export function DataTable<T>({
 
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
-    // The hidden status line is drawn only for a table that has something to say: the loading
-    // words at once under reserved rows, the count's words once the selection has rested.
-    const statusDrawn = selectionCount || (windowed && reserveRows);
-    const statusText =
-        windowed && reserveRows && loadingMore && showsRows ? loadingLabel : restedCount;
 
     // THE PANEL'S WIDTH. An expanded panel is a `colSpan` cell, so it is as wide as the table, and
     // a table wider than its scroll box would carry the panel off screen with the row cells. Its
@@ -2160,8 +2148,60 @@ export function DataTable<T>({
     // The row count and the indexes are written only while rows are drawn: a loading or an empty
     // table is one with no rows to count.
     const countsRows = windowed && showsRows;
-    // Under `reserveRows` the loading row would sit far below the view; the status line says it.
-    const loadingMoreDrawn = loadingMore && showsRows && !(windowed && reserveRows);
+    // While placeholder rows stand for the page on its way, the loading row would sit far below
+    // the view and the status line says it. With nothing reserved (no `rowCount`, or no more than
+    // the rows given) the ordinary loading row is drawn.
+    const loadingMoreDrawn = loadingMore && showsRows && !reserving;
+    const reserveLoading = reserving && loadingMore && showsRows;
+
+    // The hidden status line is drawn only for a table that has something to say: the loading
+    // words at once under reserved rows, the count's words once the selection has rested.
+    const statusDrawn = selectionCount || (windowed && reserveRows);
+    const [restedCount, setRestedCount] = useState('');
+    const statusText = reserveLoading ? loadingLabel : restedCount;
+    // The count is said when the selection or its wording changes, never because a page landed
+    // and moved the total: the key holds the count, the label and the language, and not the rows.
+    const countKey = countShown
+        ? [selectedKeys?.length, labels.tableSelectedCount, countLanguage].join('|')
+        : '';
+    const countSpoken = useRef({
+        key: countKey,
+        words: '',
+        loading: reserveLoading,
+        owed: false,
+    });
+    countSpoken.current.words = countShown ? countWords : '';
+    countSpoken.current.loading = reserveLoading;
+    useEffect(() => {
+        const spoken = countSpoken.current;
+        if (spoken.key === countKey) {
+            return;
+        }
+        spoken.key = countKey;
+        const timer = setTimeout(() => {
+            // Said while the loading words held the line, so it is said once they leave.
+            if (spoken.loading) {
+                spoken.owed = true;
+                return;
+            }
+            setRestedCount(spoken.words);
+        }, SELECTION_REST_MS);
+        return () => clearTimeout(timer);
+    }, [countKey]);
+    // When the loading words leave, the line says nothing again, unless a count was owed.
+    const wasLoading = useRef(reserveLoading);
+    useEffect(() => {
+        if (wasLoading.current === reserveLoading) {
+            return;
+        }
+        wasLoading.current = reserveLoading;
+        if (reserveLoading) {
+            return;
+        }
+        const spoken = countSpoken.current;
+        setRestedCount(spoken.owed ? spoken.words : '');
+        spoken.owed = false;
+    }, [reserveLoading]);
     const rowCountValue = virtualRowCount({
         rows: rows.length,
         rowCount,

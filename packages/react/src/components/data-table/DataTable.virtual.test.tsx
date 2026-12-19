@@ -999,6 +999,90 @@ describe('DataTable with virtual, reserved rows', () => {
         expect(status().textContent).toBe('Fetching parts');
     });
 
+    it('draws the ordinary loading row when nothing is reserved, and says nothing in the status line', async () => {
+        for (const rowCount of [undefined, 1000, 600]) {
+            const { view } = await mountWindowed({
+                rows: LOADED,
+                rowCount,
+                reserveRows: true,
+                loadingMore: true,
+            });
+            await scrollTo(40 + 990 * 32);
+            expect(placeholders()).toHaveLength(0);
+            expect(document.querySelector('[data-loading-more]')).not.toBe(null);
+            expect(document.querySelector('[data-slot="data-table-status"]')!.textContent).toBe('');
+            // The loaded rows, the head and the loading row.
+            expect(table().getAttribute('aria-rowcount')).toBe('1002');
+            view.unmount();
+            vi.restoreAllMocks();
+        }
+    });
+
+    describe('the status line', () => {
+        type Counting = { rows?: Part[]; loadingMore?: boolean; chosen: SelectionKey[] };
+        const status = () => document.querySelector('[data-slot="data-table-status"]')!;
+        async function mountCounting(first: Counting) {
+            stubLayout();
+            const draw = ({ rows = LOADED, loadingMore = false, chosen }: Counting) => (
+                <DataTable<Part>
+                    aria-label="Parts"
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    sort={null}
+                    columnMenu={false}
+                    cells={cells}
+                    virtual
+                    rowCount={20000}
+                    reserveRows
+                    selectionCount
+                    loadingMore={loadingMore}
+                    selectedKeys={chosen}
+                    onSelectedKeysChange={() => {}}
+                />
+            );
+            const view = render(draw(first));
+            await settle();
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            return {
+                show: (next: Counting) => act(() => view.rerender(draw(next))),
+                wait: (ms: number) => act(() => vi.advanceTimersByTime(ms)),
+            };
+        }
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('says the count once per selection, not again when a page lands', async () => {
+            const { show, wait } = await mountCounting({ chosen: [] });
+            show({ chosen: ['part-00001', 'part-00002'] });
+            wait(500);
+            expect(status().textContent).toBe('Selected: 2 of 1,000');
+            show({ chosen: ['part-00001', 'part-00002'], loadingMore: true });
+            expect(status().textContent).toBe('Loading data…');
+            show({ chosen: ['part-00001', 'part-00002'], rows: parts(2000) });
+            // The stale count is not said again, and the new total alone says nothing.
+            expect(status().textContent).toBe('');
+            wait(1000);
+            expect(status().textContent).toBe('');
+            expect(
+                document.querySelector('[data-slot="data-table-selection-count"]')!.textContent,
+            ).toBe('Selected: 2 of 2,000');
+            show({ chosen: ['part-00001', 'part-00002', 'part-00003'], rows: parts(2000) });
+            wait(500);
+            expect(status().textContent).toBe('Selected: 3 of 2,000');
+        });
+
+        it('says a count that rested while the loading words held the line once they leave', async () => {
+            const { show, wait } = await mountCounting({ chosen: [], loadingMore: true });
+            show({ chosen: ['part-00001'], loadingMore: true });
+            wait(500);
+            expect(status().textContent).toBe('Loading data…');
+            show({ chosen: ['part-00001'], rows: parts(2000) });
+            expect(status().textContent).toBe('Selected: 1 of 2,000');
+        });
+    });
+
     it('ignores reserveRows without virtual', async () => {
         await mountWindowed({ virtual: false, rows: parts(20), rowCount: 200, reserveRows: true });
         expect(placeholders()).toHaveLength(0);

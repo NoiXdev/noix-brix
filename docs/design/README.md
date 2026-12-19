@@ -8619,10 +8619,16 @@ placeholder bars against the page and a card).
   so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`
   and the status line `sr-only`, so the root's foot is still the box's. Its touch rule is a
   `min-height` of 3rem, which the hit-target suite asks for and which outranks its `h-7`.
-- **Placeholder widths repeat** after the fourth column (62%, 70%, 55%, 70%). Under `reserveRows`
-  the loading row is not drawn whenever `virtual` holds, also when every announced row is loaded.
+- **Placeholder widths repeat** after the fourth column (62%, 70%, 55%, 70%). The loading row
+  gives way to the status line only while placeholder rows are reserved (`rowCount` above
+  `rows.length`). With `reserveRows` and no `rowCount`, or one no larger than the rows given, the
+  ordinary loading row is drawn and counted, because nothing else on screen would show the page on
+  its way.
 - **The status line** is drawn for a table given `selectionCount`, or `reserveRows` with
-  `virtual`, and is empty at rest.
+  `virtual`, and is empty at rest. It says the loading words while placeholders stand for a page
+  and is empty again when the page lands. It says the count when the count, its label or the
+  language changes, never because a landed page moved the total; a count that rests while the
+  loading words hold the line is said when they leave.
 
 **Not built: the windowed card list (L6).** It is the windowed table's machinery a second time
 against the page's scroll (each card measured by key, the stop and an open menu kept drawn, keys

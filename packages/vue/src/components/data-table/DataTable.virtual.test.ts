@@ -1094,6 +1094,85 @@ describe('DataTable with virtual, reserved rows', () => {
         expect(status.text()).toBe('Fetching parts');
     });
 
+    it('draws the ordinary loading row when nothing is reserved, and says nothing in the status line', async () => {
+        for (const rowCount of [undefined, 1000, 600]) {
+            const wrapper = mountWindowed({
+                rows: LOADED,
+                rowCount,
+                reserveRows: true,
+                loadingMore: true,
+            });
+            await settle();
+            await scrollTo(wrapper, 40 + 990 * 32);
+            expect(placeholders(wrapper)).toHaveLength(0);
+            expect(wrapper.find('[data-loading-more]').exists()).toBe(true);
+            expect(wrapper.get('[data-slot="data-table-status"]').text()).toBe('');
+            // The loaded rows, the head and the loading row.
+            expect(wrapper.get('table').attributes('aria-rowcount')).toBe('1002');
+            wrapper.unmount();
+        }
+    });
+
+    it('says the count once per selection, not again when a page lands', async () => {
+        const wrapper = mountWindowed({
+            rows: LOADED,
+            rowCount: 20000,
+            reserveRows: true,
+            selectionCount: true,
+            selectedKeys: [],
+        });
+        await settle();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const status = wrapper.get('[data-slot="data-table-status"]');
+            await wrapper.setProps({ selectedKeys: ['part-00001', 'part-00002'] });
+            vi.advanceTimersByTime(500);
+            await nextTick();
+            expect(status.text()).toBe('Selected: 2 of 1,000');
+            await wrapper.setProps({ loadingMore: true });
+            expect(status.text()).toBe('Loading data…');
+            await wrapper.setProps({ rows: parts(2000), loadingMore: false });
+            // The stale count is not said again, and the new total alone says nothing.
+            expect(status.text()).toBe('');
+            vi.advanceTimersByTime(1000);
+            await nextTick();
+            expect(status.text()).toBe('');
+            expect(wrapper.get('[data-slot="data-table-selection-count"]').text()).toBe(
+                'Selected: 2 of 2,000',
+            );
+            await wrapper.setProps({ selectedKeys: ['part-00001', 'part-00002', 'part-00003'] });
+            vi.advanceTimersByTime(500);
+            await nextTick();
+            expect(status.text()).toBe('Selected: 3 of 2,000');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('says a count that rested while the loading words held the line once they leave', async () => {
+        const wrapper = mountWindowed({
+            rows: LOADED,
+            rowCount: 20000,
+            reserveRows: true,
+            selectionCount: true,
+            selectedKeys: [],
+            loadingMore: true,
+        });
+        await settle();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const status = wrapper.get('[data-slot="data-table-status"]');
+            await wrapper.setProps({ selectedKeys: ['part-00001'] });
+            vi.advanceTimersByTime(500);
+            await nextTick();
+            expect(status.text()).toBe('Loading data…');
+            await wrapper.setProps({ rows: parts(2000), loadingMore: false });
+            expect(status.text()).toBe('Selected: 1 of 2,000');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('ignores reserveRows without virtual', async () => {
         const wrapper = mountWindowed({
             virtual: false,

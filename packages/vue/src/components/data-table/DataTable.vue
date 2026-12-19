@@ -437,7 +437,8 @@ defineOptions({ inheritAttrs: false });
  * and a Clear selection button, which emits `update:selectedKeys` with `[]` and moves focus to the
  * header box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there from
  * mount and empty at rest, takes the count's words once the selection has rested for 500 ms, so a
- * range is one announcement.
+ * range is one announcement: the count, its label or the language changing arms it, and a page that
+ * lands and moves the total does not.
  *
  * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
  * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
@@ -450,8 +451,10 @@ defineOptions({ inheritAttrs: false });
  * line in each column's cell, at a fixed width per column and the column's alignment, and empty
  * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
  * them, so `endReached` is emitted again each time a page lands, until the window is covered.
- * Under `reserveRows` the loading row is neither drawn nor counted while `loadingMore`; the hidden
- * status line says `loadingText` (else `tableLoading`) instead, at once.
+ * While placeholder rows are reserved the loading row is neither drawn nor counted under
+ * `loadingMore`; the hidden status line says `loadingText` (else `tableLoading`) instead, at once,
+ * and is empty again when the page lands. With nothing reserved (no `rowCount`, or none above
+ * `rows.length`) the ordinary loading row is drawn and counted.
  *
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
@@ -811,25 +814,38 @@ const language = useLanguageOrRuntime(() => undefined);
 const countShown = computed(
     () => props.selectionCount && hasSelection.value && (props.selectedKeys?.length ?? 0) > 0,
 );
-const countWords = computed(() => {
-    const number = new Intl.NumberFormat(language.value);
-    return formatLabel(labels.value.tableSelectedCount, {
-        count: number.format(props.selectedKeys?.length ?? 0),
-        total: number.format(props.rows.length),
-    });
-});
+const countNumber = computed(() => new Intl.NumberFormat(language.value));
+const countWords = computed(() =>
+    formatLabel(labels.value.tableSelectedCount, {
+        count: countNumber.value.format(props.selectedKeys?.length ?? 0),
+        total: countNumber.value.format(props.rows.length),
+    }),
+);
 // The hidden status line is drawn only for a table that has something to say.
 const statusDrawn = computed(() => props.selectionCount || (windowed.value && props.reserveRows));
 const restedCount = ref('');
 // The loading words are said at once; the count's words once the selection has rested.
 const statusText = computed(() => (reserveLoading.value ? loadingLabel.value : restedCount.value));
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
+// Said while the loading words held the line, so it is said once they leave.
+let countOwed = false;
+// The count is said when the selection or its wording changes, never because a page landed and
+// moved the total: the key holds the count, the label and the language, and not the rows.
 watch(
-    () => (countShown.value ? countWords.value : ''),
-    (words) => {
+    () =>
+        countShown.value
+            ? [props.selectedKeys?.length, labels.value.tableSelectedCount, language.value].join(
+                  '|',
+              )
+            : '',
+    () => {
         clearTimeout(statusTimer);
         statusTimer = setTimeout(() => {
-            restedCount.value = words;
+            if (reserveLoading.value) {
+                countOwed = true;
+                return;
+            }
+            restedCount.value = countShown.value ? countWords.value : '';
         }, SELECTION_REST_MS);
     },
 );
@@ -2212,12 +2228,19 @@ const windowCount = computed(() =>
 // The row count and the indexes are written only while rows are drawn: a loading or an empty
 // table is one with no rows to count.
 const countsRows = computed(() => windowed.value && showsRows.value);
-// Under `reserveRows` the loading row would sit far below the view; the status line says it.
-const loadingMoreDrawn = computed(
-    () => props.loadingMore && showsRows.value && !(windowed.value && props.reserveRows),
-);
-const reserveLoading = computed(
-    () => windowed.value && props.reserveRows && props.loadingMore && showsRows.value,
+// While placeholder rows stand for the page on its way, the loading row would sit far below the
+// view and the status line says it. With nothing reserved (no `rowCount`, or no more than the
+// rows given) the ordinary loading row is drawn.
+const loadingMoreDrawn = computed(() => props.loadingMore && showsRows.value && !reserving.value);
+const reserveLoading = computed(() => reserving.value && props.loadingMore && showsRows.value);
+// When the loading words leave, the line says nothing again, unless a count was owed.
+watch(
+    () => reserveLoading.value,
+    (now) => {
+        if (now) return;
+        restedCount.value = countOwed && countShown.value ? countWords.value : '';
+        countOwed = false;
+    },
 );
 const rowCountValue = computed(() =>
     virtualRowCount({
