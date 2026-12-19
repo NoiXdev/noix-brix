@@ -57,6 +57,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/date-time-picker', family: 'date-time-picker' },
     { path: '/calendar-view', family: 'calendar-view' },
     { path: '/month-navigator', family: 'month-navigator' },
+    { path: '/recurrence-field', family: 'recurrence-field' },
     { path: '/description-list', family: 'description-list' },
     { path: '/dialog', family: 'dialog' },
     { path: '/dropdown', family: 'dropdown' },

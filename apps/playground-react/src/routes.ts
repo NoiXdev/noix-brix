@@ -38,6 +38,7 @@ import { DateRangePickerView } from './views/DateRangePickerView';
 import { DateTimePickerView } from './views/DateTimePickerView';
 import { CalendarViewView } from './views/CalendarViewView';
 import { MonthNavigatorView } from './views/MonthNavigatorView';
+import { RecurrenceFieldView } from './views/RecurrenceFieldView';
 import { TreeNavView } from './views/TreeNavView';
 import { DescriptionListView } from './views/DescriptionListView';
 import { DialogView } from './views/DialogView';
@@ -182,6 +183,7 @@ export const routes: FamilyRoute[] = [
     { path: '/date-time-picker', family: 'date-time-picker', view: DateTimePickerView },
     { path: '/calendar-view', family: 'calendar-view', view: CalendarViewView },
     { path: '/month-navigator', family: 'month-navigator', view: MonthNavigatorView },
+    { path: '/recurrence-field', family: 'recurrence-field', view: RecurrenceFieldView },
     {
         path: '/description-list',
         family: 'description-list',

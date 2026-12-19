@@ -1,0 +1,267 @@
+import { mergeUiLabels } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import { useState } from 'react';
+import { Button, FormField, UiLabelsProvider } from '@noix-dev/brix-react';
+import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import {
+    closeRecurrenceBuilder,
+    openRecurrenceBuilder,
+} from '../../../playground/src/lib/popoverDrive';
+
+// The bench clean starts on Monday 18 January 2027; every rule on the page counts from it.
+const START = '2027-01-18';
+
+/** The German catalogue for the one block that shows it; the rest of the page stays English. */
+const GERMAN = mergeUiLabels(de);
+
+/**
+ * What the page hands the contrast instrument on top of the resting page. The builder's dialog is
+ * drawn only while open and is portalled to `document.body`.
+ *
+ * - **A weekly rule**: the builder open on two weekdays and a last date.
+ * - **A monthly rule**: the builder open on the monthly choices.
+ *
+ * Each opens as a pointer does, a press on the field's trigger and a release on "Custom…", and
+ * closes through the dialog's cross. A dialog that does not appear throws, naming it.
+ */
+const openStates: OpenState[] = [
+    {
+        name: 'the builder open on a weekly rule',
+        open: () => openRecurrenceBuilder('Clean the workbench'),
+        close: () => closeRecurrenceBuilder(),
+    },
+    {
+        name: 'the builder open on a monthly rule',
+        open: () => openRecurrenceBuilder('Check the compressor'),
+        close: () => closeRecurrenceBuilder(),
+    },
+];
+
+export function RecurrenceFieldView() {
+    const [none, setNone] = useState('');
+    const [weekly, setWeekly] = useState('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
+    const [monthly, setMonthly] = useState('FREQ=MONTHLY;BYDAY=3MO');
+    const [kept, setKept] = useState('FREQ=MONTHLY;BYMONTHDAY=1,15');
+    const [german, setGerman] = useState('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
+    const [moved, setMoved] = useState('FREQ=WEEKLY;BYDAY=MO');
+    const [movedStart, setMovedStart] = useState(START);
+    const [inspection, setInspection] = useState('FREQ=YEARLY');
+    const [saved, setSaved] = useState('none yet');
+
+    return (
+        <FamilyPage
+            family="recurrence-field"
+            crumb="Date & time · Recurrence"
+            title="Recurrence"
+            openStates={openStates}
+            lead="A field for the rule an event repeats by: a subset of the iCalendar repeat rule, held
+              as its text. The presets follow from the start; Custom opens a builder of the
+              frequency, the interval, the days and how it ends. A rule the field cannot edit is
+              shown as it is written and kept."
+            variants={
+                <>
+                    <DemoBlock
+                        title="No repeat"
+                        note="An empty rule. The list offers the presets that follow from the start: every
+                      day, every week on its weekday, every month on its place in the month, every
+                      year on its date."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Service the lathe">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={none}
+                                        onValueChange={setNone}
+                                        start={START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A weekly rule"
+                        note="Two weekdays every second week, until a last date. A rule that is none of the
+                      presets is listed under them, checked."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Clean the workbench">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={weekly}
+                                        onValueChange={setWeekly}
+                                        start={START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A monthly rule"
+                        note="The third Monday, which the start falls on. The builder offers the day of the
+                      month and the place of the weekday."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Check the compressor">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={monthly}
+                                        onValueChange={setMonthly}
+                                        start={START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                </>
+            }
+            states={
+                <>
+                    <DemoBlock
+                        title="A rule the field cannot edit"
+                        note="Two days of the month in one rule. It is shown as written, with a note, and
+                      kept until a preset or the builder replaces it."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Order inner tubes">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={kept}
+                                        onValueChange={setKept}
+                                        start={START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A moved start"
+                        note="The weekday came from the start, so it follows the start when it moves."
+                    >
+                        <div className="grid max-w-md gap-2">
+                            <FormField label="Sharpen the chisels">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={moved}
+                                        onValueChange={setMoved}
+                                        start={movedStart}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setMovedStart((was) =>
+                                            was === START ? '2027-01-26' : START,
+                                        )
+                                    }
+                                >
+                                    Move the start
+                                </Button>
+                                <span className="text-muted-foreground text-xs">
+                                    Start {movedStart}, rule {moved}
+                                </span>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock title="Disabled" note="Faded, and nothing opens.">
+                        <div className="grid max-w-md">
+                            <FormField label="Locked rule" disabled>
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value="FREQ=DAILY"
+                                        start={START}
+                                        locale="en-GB"
+                                        disabled
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="German wording"
+                        note="The same field under the German catalogue, with German names and dates."
+                    >
+                        <UiLabelsProvider labels={GERMAN}>
+                            <div className="grid max-w-md">
+                                <FormField label="Werkbank reinigen">
+                                    {({ attrs }) => (
+                                        <RecurrenceField
+                                            {...attrs}
+                                            value={german}
+                                            onValueChange={setGerman}
+                                            start={START}
+                                            locale="de-DE"
+                                        />
+                                    )}
+                                </FormField>
+                            </div>
+                        </UiLabelsProvider>
+                    </DemoBlock>
+                </>
+            }
+            form={
+                <DemoBlock
+                    title="A rule in a form"
+                    note="The form saves the rule's text as the field holds it."
+                >
+                    <form
+                        className="grid max-w-xl gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            setSaved(inspection || 'no repeat');
+                        }}
+                    >
+                        <FormField label="Yearly safety inspection">
+                            {({ attrs }) => (
+                                <RecurrenceField
+                                    {...attrs}
+                                    value={inspection}
+                                    onValueChange={setInspection}
+                                    start={START}
+                                    locale="en-GB"
+                                />
+                            )}
+                        </FormField>
+                        <div className="flex items-center gap-2">
+                            <Button type="submit">Save</Button>
+                        </div>
+                        <p className="text-muted-foreground text-xs">Last saved: {saved}</p>
+                    </form>
+                </DemoBlock>
+            }
+            usage={
+                <DemoBlock title="Usage">
+                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                        <code>{`import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+import { describeRecurrence, parseRecurrence } from '@noix-dev/brix-core';
+
+<FormField label="Clean the workbench">
+    {({ attrs }) => (
+        <RecurrenceField {...attrs} value={rule} onValueChange={setRule} start="2027-01-18" />
+    )}
+</FormField>
+
+The value is the rule's text, '' for no repeat. Core's parseRecurrence, formatRecurrence and
+describeRecurrence do the same work outside the field.`}</code>
+                    </pre>
+                </DemoBlock>
+            }
+        />
+    );
+}

@@ -1,0 +1,29 @@
+/**
+ * The recurrence field's class strings: five compositions of shipped looks. Every other part is
+ * the composed families' own (the select, the dialog, the segmented choice, the chips, the radio
+ * group, the input, the date field, the button). The other component package holds the same
+ * strings, and `pnpm parity:check` fails on a difference.
+ */
+
+/** The builder's sentence: the copy field's read-only ground on the dialog's panel. */
+export const RECURRENCE_SUMMARY =
+    'bg-muted/40 text-popover-foreground rounded-lg px-2.5 py-1.5 text-sm';
+
+/**
+ * A note: the cron field's note ink and size, with a glyph when it warns or says the rule is
+ * kept. The glyph's colour is the caller's (`--warning` on the warning).
+ */
+export const RECURRENCE_NOTE =
+    'text-muted-foreground flex items-start gap-1.5 text-xs [&_svg]:mt-px [&_svg]:size-3.5 [&_svg]:shrink-0';
+
+/** A refusal in the builder: `FormField`'s error ink and size. */
+export const RECURRENCE_ERROR = 'text-destructive text-sm';
+
+/** The trigger's text for a rule the field keeps: the rule as written, in the monospace face. */
+export const RECURRENCE_KEPT = 'font-mono text-[12.5px]';
+
+/** A row of the builder: a word, then its controls (the cron builder's row). */
+export const RECURRENCE_ROW = 'flex flex-wrap items-center gap-2 text-sm';
+
+/** The word that starts a row. */
+export const RECURRENCE_ROW_WORD = 'min-w-[3.2em] font-medium';

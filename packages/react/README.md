@@ -128,6 +128,7 @@ import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
+import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 ```
 
 An application that never imports the paths installs and builds without the library.
@@ -620,6 +621,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `max`, `weekStart`, `weekNumbers` (pressable with `onWeekSelect`), `large`, `locale`,
   `timeZone`, `now`, `prevIcon` and `nextIcon` work as on the date fields' calendar. The grid is
   one tab stop; the arrows, Home, End and the page keys move it, and stop at `min` and `max`.
+- `RecurrenceField`, from `@noix-dev/brix-react/recurrence-field` (see "Families behind their
+  own path" above): a field for the rule an event repeats by, a subset of the iCalendar repeat
+  rule held as its text (`value`, `onValueChange`, `defaultValue`; `''` is no repeat). Its select
+  lists the presets that follow from `start` (`presets={false}` leaves them out), the current rule
+  and "Custom…", which opens a builder: the frequency, the interval, the weekdays, the monthly
+  choices that follow from the start, and how it ends, with a last date no earlier than the start.
+  A rule it cannot edit is shown as written and kept, and a moved `start` rewrites the parts that
+  came from it. `timeZone`, `locale`, `weekStart` and `disabled` work as on the date fields.
+  Core's `parseRecurrence`, `formatRecurrence` and `describeRecurrence` do the same work outside
+  the field.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

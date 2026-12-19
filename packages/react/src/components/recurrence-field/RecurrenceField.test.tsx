@@ -1,0 +1,421 @@
+import { mergeUiLabels } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { StrictMode, useState, type ComponentProps } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { installDomShims } from '../../test/dom';
+import { FormField } from '../form-field';
+import { RecurrenceField } from './RecurrenceField';
+
+installDomShims();
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+});
+
+/** The engine mounts on a layout effect and moves the focus on an effect and a timer. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+
+// The bicycle workshop's bench clean starts on Monday 18 January 2027.
+const START = '2027-01-18';
+
+type Props = ComponentProps<typeof RecurrenceField>;
+
+/** A parent that owns the value, as an application does, and records what the field reported. */
+function Wired({ heard, ...props }: Props & { heard: string[] }) {
+    const [value, setValue] = useState(props.value);
+    const [seen, setSeen] = useState(props.value);
+    if (props.value !== seen) {
+        setSeen(props.value);
+        setValue(props.value);
+    }
+    return (
+        <RecurrenceField
+            {...props}
+            value={value}
+            onValueChange={(next) => {
+                heard.push(next);
+                setValue(next);
+            }}
+        />
+    );
+}
+
+async function mountField(props: Partial<Props> = {}) {
+    const values: string[] = [];
+    const base = { start: START, locale: 'en-GB', ...props } as Props;
+    const view = render(
+        <StrictMode>
+            <Wired {...base} heard={values} />
+        </StrictMode>,
+    );
+    await settle();
+    const again = async (next: Partial<Props>) => {
+        view.rerender(
+            <StrictMode>
+                <Wired {...base} {...next} heard={values} />
+            </StrictMode>,
+        );
+        await settle();
+    };
+    return { view, values, again };
+}
+
+const trigger = (): HTMLButtonElement =>
+    document.querySelector<HTMLButtonElement>('[data-slot="select-trigger"]')!;
+const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+const rowTexts = () => rows().map((row) => row.textContent?.trim());
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const inDialog = (selector: string) => dialog()?.querySelector<HTMLElement>(selector) ?? null;
+const button = (name: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+        (entry) => entry.textContent?.trim() === name,
+    );
+
+async function openList(): Promise<void> {
+    fireEvent.pointerDown(trigger(), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    await settle();
+}
+
+async function choose(name: string): Promise<void> {
+    await openList();
+    const row = rows().find((entry) => entry.textContent?.trim() === name);
+    if (!row) throw new Error(`no row named "${name}" in ${JSON.stringify(rowTexts())}`);
+    fireEvent.click(row);
+    await settle();
+    await settle();
+}
+
+const openBuilder = () => choose('Custom…');
+
+function typeInto(selector: string, text: string): void {
+    fireEvent.change(inDialog(selector)!, { target: { value: text } });
+}
+
+const chip = (weekday: number) =>
+    inDialog(`[data-slot="chip"][data-weekday="${weekday}"]`) as HTMLElement;
+
+describe('RecurrenceField, the field', () => {
+    it('shows no repeat for an empty value', async () => {
+        await mountField({ value: '' });
+        expect(document.querySelector('[data-slot="recurrence-field"]')).not.toBeNull();
+        expect(trigger().textContent).toContain('Does not repeat');
+    });
+
+    it('lists the presets that follow from the start, the current rule and Custom', async () => {
+        await mountField({ value: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630' });
+        expect(trigger().textContent).toContain(
+            'Weekly (every 2) on Monday and Wednesday, until 30 June 2027',
+        );
+        await openList();
+        expect(rowTexts()).toEqual([
+            'Does not repeat',
+            'Every day',
+            'Every week on Monday',
+            'Every month on the third Monday',
+            'Every year on 18 January',
+            'Weekly (every 2) on Monday and Wednesday, until 30 June 2027',
+            'Custom…',
+        ]);
+        expect(document.querySelector('[data-slot="select-separator"]')).not.toBeNull();
+        expect(rows()[5]!.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('checks the preset a rule is in other words, and does not rewrite it', async () => {
+        const { values } = await mountField({ value: 'FREQ=WEEKLY' });
+        await openList();
+        expect(rows()[2]!.getAttribute('aria-selected')).toBe('true');
+        expect(rows()).toHaveLength(6);
+        expect(values).toEqual([]);
+    });
+
+    it('writes a preset, and no repeat as an empty text', async () => {
+        const { values } = await mountField({ value: '' });
+        await choose('Every month on the third Monday');
+        expect(values).toEqual(['FREQ=MONTHLY;BYDAY=3MO']);
+        await choose('Does not repeat');
+        expect(values).toEqual(['FREQ=MONTHLY;BYDAY=3MO', '']);
+    });
+
+    it('lists only none, the rule and Custom without presets', async () => {
+        await mountField({ value: 'FREQ=DAILY', presets: false });
+        await openList();
+        expect(rowTexts()).toEqual(['Does not repeat', 'Every day', 'Custom…']);
+    });
+
+    it('keeps a rule it cannot edit as its text, with a note on the trigger', async () => {
+        const { values } = await mountField({ value: 'FREQ=MONTHLY;BYMONTHDAY=1,15' });
+        const root = document.querySelector('[data-slot="recurrence-field"]')!;
+        expect(root.getAttribute('data-kept')).toBe('');
+        expect(trigger().querySelector('.font-mono')?.textContent).toBe(
+            'FREQ=MONTHLY;BYMONTHDAY=1,15',
+        );
+        const note = document.querySelector('[data-slot="recurrence-field-kept-note"]')!;
+        expect(note.textContent).toBe('This rule cannot be changed here. It is kept as it is.');
+        expect(trigger().getAttribute('aria-describedby')).toContain(note.id);
+        expect(values).toEqual([]);
+    });
+
+    it('opens the builder from Custom, which writes nothing', async () => {
+        const { values } = await mountField({ value: 'FREQ=DAILY' });
+        await openBuilder();
+        expect(dialog()?.textContent).toContain('Repeat');
+        expect(values).toEqual([]);
+        expect(trigger().textContent).toContain('Every day');
+    });
+
+    it('hands its props to the trigger and its className to the root', async () => {
+        render(
+            <RecurrenceField
+                start={START}
+                value=""
+                id="bench-repeat"
+                aria-invalid="true"
+                className="max-w-md"
+            />,
+        );
+        await settle();
+        expect(trigger().id).toBe('bench-repeat');
+        expect(trigger().getAttribute('aria-invalid')).toBe('true');
+        const root = document.querySelector('[data-slot="recurrence-field"]')!;
+        expect(root.className).toContain('max-w-md');
+        expect(trigger().className).not.toContain('max-w-md');
+    });
+
+    it('is named by a FormField label', async () => {
+        render(
+            <FormField label="Repeats">
+                {({ attrs }) => <RecurrenceField {...attrs} start={START} value="" />}
+            </FormField>,
+        );
+        await settle();
+        const label = document.getElementById(trigger().getAttribute('aria-labelledby')!);
+        expect(label?.textContent).toContain('Repeats');
+    });
+
+    it('opens nothing while disabled', async () => {
+        await mountField({ value: '', disabled: true });
+        expect(trigger().disabled).toBe(true);
+        await openList();
+        expect(rows()).toHaveLength(0);
+    });
+});
+
+describe('RecurrenceField, the builder', () => {
+    it("opens a new rule on weekly with the start's weekday pressed", async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        expect(
+            inDialog('[data-testid="recurrence-frequency-weekly"]')?.getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(chip(1).getAttribute('aria-pressed')).toBe('true');
+        expect(chip(1).getAttribute('aria-label')).toBe('Monday');
+        expect(chip(1).textContent?.trim()).toBe('Mon');
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Every week on Monday',
+        );
+    });
+
+    it('applies a weekly rule every two weeks until a date, and returns the focus', async () => {
+        const { values } = await mountField({ value: '' });
+        await openBuilder();
+        typeInto('[data-slot="recurrence-field-interval"] input', '2');
+        fireEvent.click(chip(3));
+        fireEvent.click(inDialog('[data-testid="recurrence-end-on"]')!);
+        await settle();
+        const until = inDialog('[data-slot="recurrence-field-until"] input')!;
+        fireEvent.change(until, { target: { value: '30.06.2027' } });
+        fireEvent.blur(until);
+        await settle();
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Weekly (every 2) on Monday and Wednesday, until 30 June 2027',
+        );
+        fireEvent.click(button('Apply')!);
+        await settle();
+        await settle();
+        expect(values).toEqual(['FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630']);
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it('drops the draft on Cancel and returns the focus', async () => {
+        const { values } = await mountField({ value: 'FREQ=DAILY' });
+        await openBuilder();
+        typeInto('[data-slot="recurrence-field-interval"] input', '3');
+        fireEvent.click(button('Cancel')!);
+        await settle();
+        await settle();
+        expect(values).toEqual([]);
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it('refuses no day, with the error joined to the group', async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        fireEvent.click(chip(1));
+        const error = inDialog('[data-slot="recurrence-field-error"]')!;
+        expect(error.textContent?.trim()).toBe('Choose at least one day.');
+        expect(inDialog('[data-slot="chip-group"]')?.getAttribute('aria-describedby')).toContain(
+            error.id,
+        );
+        expect(button('Apply')!.disabled).toBe(true);
+        expect(inDialog('[data-slot="recurrence-field-summary"]')).toBeNull();
+    });
+
+    it('refuses an interval out of range', async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        typeInto('[data-slot="recurrence-field-interval"] input', '0');
+        expect(dialog()?.textContent).toContain('Enter a whole number from 1 to 99.');
+        expect(
+            inDialog('[data-slot="recurrence-field-interval"] input')?.getAttribute('aria-invalid'),
+        ).toBe('true');
+        expect(button('Apply')!.disabled).toBe(true);
+        typeInto('[data-slot="recurrence-field-interval"] input', '');
+        expect(button('Apply')!.disabled).toBe(true);
+    });
+
+    it('refuses a number of times out of range', async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        fireEvent.click(inDialog('[data-testid="recurrence-end-after"]')!);
+        await settle();
+        typeInto('[data-slot="recurrence-field-count"] input', '1000');
+        expect(dialog()?.textContent).toContain('Enter a whole number from 1 to 999.');
+        expect(button('Apply')!.disabled).toBe(true);
+        typeInto('[data-slot="recurrence-field-count"] input', '6');
+        expect(button('Apply')!.disabled).toBe(false);
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Every week on Monday, 6×',
+        );
+    });
+
+    it('refuses a last date before the start, naming the start', async () => {
+        await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270104' });
+        await openBuilder();
+        expect(dialog()?.textContent).toContain(
+            'The last date is before the start, 18 January 2027.',
+        );
+        expect(button('Apply')!.disabled).toBe(true);
+    });
+
+    it('warns when the start is off the weekly pattern and still applies', async () => {
+        const { values } = await mountField({ value: '' });
+        await openBuilder();
+        fireEvent.click(chip(2));
+        fireEvent.click(chip(1));
+        const note = inDialog('[data-slot="recurrence-field-note"]')!;
+        expect(note.textContent?.trim()).toBe(
+            'The start, 18 January 2027, is not on this pattern. It still counts as the first time.',
+        );
+        expect(note.querySelector('svg')?.getAttribute('class')).toContain('text-warning');
+        expect(inDialog('[data-slot="chip-group"]')?.getAttribute('aria-describedby')).toContain(
+            note.id,
+        );
+        fireEvent.click(button('Apply')!);
+        await settle();
+        expect(values).toEqual(['FREQ=WEEKLY;BYDAY=TU']);
+    });
+
+    it('offers the monthly choices that follow from the start', async () => {
+        const { values } = await mountField({ value: '', start: '2027-01-29' });
+        await openBuilder();
+        fireEvent.click(inDialog('[data-testid="recurrence-frequency-monthly"]')!);
+        await settle();
+        expect(dialog()!.textContent).toContain('On day 29');
+        expect(dialog()!.textContent).toContain('On the last Friday');
+        expect(dialog()!.textContent).toContain('On the last weekday');
+        expect(dialog()!.textContent).toContain('Months without day 29 are skipped.');
+        fireEvent.click(button('Apply')!);
+        await settle();
+        expect(values).toEqual(['FREQ=MONTHLY;BYMONTHDAY=29']);
+    });
+
+    it('says a yearly rule repeats on the start, with nothing to choose', async () => {
+        await mountField({ value: 'FREQ=YEARLY' });
+        await openBuilder();
+        expect(dialog()!.textContent).toContain('On 18 January every year, from the start date.');
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Every year on 18 January',
+        );
+    });
+
+    it('says the sentence politely once the edits pause', async () => {
+        await mountField({ value: '' });
+        await openBuilder();
+        const status = () => inDialog('[role="status"]')!.textContent;
+        fireEvent.click(chip(3));
+        expect(status()).toBe('');
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+        expect(status()).toBe('Every week on Monday and Wednesday');
+    });
+
+    it('names the interval by its unit', async () => {
+        await mountField({ value: 'FREQ=DAILY;INTERVAL=3' });
+        await openBuilder();
+        expect(dialog()!.textContent).toContain('Interval in days');
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Daily (every 3)',
+        );
+    });
+
+    it('opens a kept rule on the start defaults and writes nothing until Apply', async () => {
+        const { values } = await mountField({ value: 'FREQ=HOURLY' });
+        await openBuilder();
+        expect(chip(1).getAttribute('aria-pressed')).toBe('true');
+        expect(values).toEqual([]);
+        fireEvent.click(button('Apply')!);
+        await settle();
+        expect(values).toEqual(['FREQ=WEEKLY;BYDAY=MO']);
+    });
+});
+
+describe('RecurrenceField, a moved start', () => {
+    it('does not write on the first render', async () => {
+        const { values } = await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO' });
+        expect(values).toEqual([]);
+    });
+
+    it('writes the rewritten rule when the start moves alone', async () => {
+        const { values, again } = await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO' });
+        await again({ start: '2027-01-26' });
+        expect(values).toEqual(['FREQ=WEEKLY;BYDAY=TU']);
+    });
+
+    it('writes nothing when the value changes in the same render', async () => {
+        const { values, again } = await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO' });
+        await again({ start: '2027-01-26', value: 'FREQ=WEEKLY;BYDAY=TU,FR' });
+        expect(values).toEqual([]);
+    });
+
+    it('leaves a kept rule and a part the person chose', async () => {
+        const kept = await mountField({ value: 'FREQ=HOURLY' });
+        await kept.again({ start: '2027-01-26' });
+        kept.view.unmount();
+        const chosen = await mountField({ value: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+        await chosen.again({ start: '2027-01-26' });
+        expect(kept.values).toEqual([]);
+        expect(chosen.values).toEqual([]);
+    });
+});
+
+describe('RecurrenceField, its words', () => {
+    it("takes the label contract's wording and the field's language", async () => {
+        render(
+            <UiLabelsProvider labels={mergeUiLabels(de)}>
+                <RecurrenceField
+                    start={START}
+                    locale="de-DE"
+                    value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630"
+                />
+            </UiLabelsProvider>,
+        );
+        await settle();
+        expect(trigger().textContent).toContain(
+            'Jede 2. Woche am Montag und Mittwoch, bis 30. Juni 2027',
+        );
+    });
+});
