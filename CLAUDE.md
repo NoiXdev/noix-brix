@@ -319,9 +319,10 @@ mix with `--card`. A toned value (`valueTone`) on that ground, measured the same
 7.36 10.94 7.35 10.26 7.34 10.56 in `--success-on-wash`, 8.95 11.27 9.23 6.04 5.53 7.04 in
 `--primary-on-wash` and, muted under a neutral state, the 4.53 above: all over 4.5, though the 28px
 bold value is large text and held to 3:1 only. A linked `Card` (`to`, `href`) draws the same ground under the
-pointer, with the same figures for its description and its title; its footer's 50% `--muted` wash
-over that ground reads 4.42 6.14 5.26 6.46 5.19 6.82, **under 4.5 in kingfisher light**, and travels
-with the destructive-hover decision too (`docs/residuals.md`).
+pointer, with the same figures for its description and its title; its footer keeps its rest ground
+there (`CARD_FOOTER_LINKED`, the 50% `--muted` wash over `--card` drawn as one opaque sRGB colour),
+so its secondary ink reads on the forty-ninth of `pairs`, 4.53 at worst (kingfisher light), where a
+wash over the hover ground read 4.42 before.
 
 **Four pairs arrived with the timer chip**, the thirty-sixth to the thirty-ninth of `pairs`: the resting ground of a chip, a
 40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink

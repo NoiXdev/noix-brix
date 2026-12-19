@@ -226,19 +226,6 @@ when the first is removed.
 link, and its pseudo-element covers the card. The record of what is drawn is
 `docs/design/README.md`, "Card as a link". Left open:
 
-- **The footer under the pointer reads under 4.5 in kingfisher light.** `CardFooter` is a 50%
-  `--muted` wash; on a hovered linked card it composites over the hover ground, a wash over a wash
-  that no entry can spell (the hover ground is a `color-mix()`, which the gate refuses). By hand,
-  with the gate's maths (`packages/tokens/src/contrast.ts`; the oklab midpoint of `--muted` and
-  `--card` for the hover ground, then the gate's gamma-sRGB 50% wash of `--muted` over it), its
-  `--muted-foreground` reads **4.42** 6.14 5.26 6.46 5.19 6.82 in house order (kingfisher light,
-  kingfisher dark, graphite light, graphite dark, noix light, noix dark), against 4.53 6.36 5.37
-  6.70 5.33 7.07 at rest. The same method reproduces the stat tile's published hover figures
-  exactly (the description's 4.53 6.43 5.35 6.72 5.30 7.13 and the title's 18.96 15.97 17.02 13.18
-  16.61 13.68), which is how it was checked. It travels with the hovered stat tile's danger badge
-  (4.43) and the destructive-hover decision (controller's ruling O1). **Repair:** a footer that
-  keeps its rest ground under the pointer, or a linked card that takes no footer, which is a look to
-  draw first.
 - **Text in a linked card cannot be selected with the pointer**: the cover takes the drag
   (controller's ruling O3). **Repair:** none planned; the pattern is what was asked for.
 - **A control in the content or the footer is under the cover** unless the consumer gives it
@@ -264,6 +251,14 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   the `color-mix()` ground and the `after:` cover.
 - **No `target`, no `download`, no new-tab wording** (controller's ruling O2). A later request adds
   a prop and a label.
+- **The cues of stage 13 were not seen in a browser either** (`docs/design/README.md`, "Stage 13:
+  card link cues"): the underline under the pointer and under keyboard focus, the arrow's size,
+  gap, baseline and mirroring, and whether every engine keeps the arrow on the line of the word
+  before it with only a word joiner between. The joiner is also in the link's computed name (jsdom's
+  name computation keeps it, a zero-width format character); what a screen reader says for it was
+  not heard. The footer that kept its ground closed the item that said a linked card's footer read
+  4.42 under the pointer in kingfisher light: it now reads on the enforced 50% `--muted` wash over
+  a card entry, 4.53 at worst.
 
 ### Row selection leaves nine things open
 

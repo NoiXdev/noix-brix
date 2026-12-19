@@ -6792,6 +6792,8 @@ ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. O
 - **O1, a linked card's footer under the pointer: controller's ruling, the owner may change it.**
   Built as planned: the footer is not redesigned and its figure under hover is recorded in
   `docs/residuals.md` ("A card as a link"), travelling with the destructive-hover decision.
+  Superseded since by stage 13 ("Stage 13: card link cues"): a linked card's footer keeps its rest
+  ground, and the residual is closed.
 - **O2, no `target`, no `download`, no new-tab wording: controller's ruling, the owner may change
   it.** The card takes neither prop and draws no ", opens in a new tab" label.
 - **O3, the stretched link costs text selection: controller's ruling, the owner may change it.**
@@ -6800,6 +6802,7 @@ ring-offset-2 ring-offset-background`, as `INTERACTIVE` draws it, on the root. O
   the family's own (the playground pages draw their own arrow inside the title, as a consumer
   would; the icon family is not in the barrel, so the page draws an inline glyph rather than
   `ArrowRightIcon`), no hover or focus cue on the title itself, and no changed footer look.
+  Built since, from the approved page, by stage 13 ("Stage 13: card link cues").
 
 **Deviations from the plan:**
 
@@ -7258,8 +7261,8 @@ lands.
 
 ## Stage 13: card link cues (`stage-13-card-link-cues.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: **a change to a shipped family**, `Card` with `to` or `href` in both packages (above,
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built in both packages on 2026-12-19**: **a change to a shipped family**, `Card` with `to` or `href` in both packages (above,
 "Card as a link"), for the three parts that were held. A linked card's footer keeps its rest ground
 under the pointer, one class string (B); an opt-in `arrow` on `Card`, off by default (B), drawn as
 `arrow-right` in the title's ink at 0.875em with a 0.3em gap and mirrored by `rtl:-scale-x-100`; and
@@ -7275,8 +7278,30 @@ rejected options**: the footer as shipped (A), 4.42; the title in `--primary` (C
 **Not measured**: an arrow or a cue under an accent set, a caller's own footer ink. **Not
 verified**: the word joiner before the arrow, not heard in a screen reader for this page.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the change
-lands.
+**What the shipped parts do differently from the page:**
+
+- **The glyph is the icon family's `ArrowRightIcon`**, `M5 12h14M13 6l6 6-6 6`, not the page's
+  `M5 12h14` and `m12 5 7 7-7 7`: its head is a little shorter (it starts at 13 and 6, where the
+  page's starts at 12 and 5). Its size, gap, baseline, ink, stroke and mirroring are the page's:
+  `CARD_LINK_ARROW` is `ms-[0.3em] inline-block size-[0.875em] align-[-0.1em] rtl:-scale-x-100`,
+  and `cn` drops the icon's own `size-4`. One arrow in the system, rather than a second spelling.
+- **`CARD_FOOTER_LINKED` is written `bg-[color-mix(…)]`**, as the page's E8 proposes:
+  tailwind-merge groups the arbitrary value as a background colour and drops `bg-muted/50` for it,
+  so the `bg-[color:…]` spelling was not needed. A caller's `bg-*` still wins.
+- **The word joiner is a text node of its own**, `CARD_LINK_JOINER`, between the caller's words and
+  the svg, as the page draws it. It is in the link's computed name in jsdom (a zero-width format
+  character after the words); the page's "not verified" for a screen reader stands.
+- **The playground pages** pass `arrow` instead of drawing their own glyph, and the last link card
+  carries a footer, so the kept ground is seen.
+
+What was built, from `card/cardLink.ts` in each package: `CARD_FOOTER_LINKED`, taken by
+`CardFooter` while the card's link context is set; `CARD_LINK` with `hover:underline
+focus-visible:underline underline-offset-4` added; `CARD_LINK_ARROW` and `CARD_LINK_JOINER`, drawn
+by the title that draws the link while `Card`'s `arrow` is set (a private provide in Vue, a
+private context in React; every card provides it). The React `SettingsCard` omits `arrow` from its
+props with the other link props. Contract: no new entry; P49 names the footer as a site and P34
+the arrow. Not seen in a browser: the underline, the arrow's paint and wrapping, the footer under
+the pointer (`docs/residuals.md`, "A card as a link").
 
 ## Stage 13: chart column readout and area fill (`stage-13-chart-column-and-area.html`, 2026-12-18)
 
