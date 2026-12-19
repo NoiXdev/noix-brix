@@ -3,6 +3,7 @@ export type {
     CalendarDayKind,
     CalendarDayScope,
     CalendarEvent,
+    CalendarEventChange,
     CalendarEventKind,
     CalendarEventScope,
     CalendarLayout,

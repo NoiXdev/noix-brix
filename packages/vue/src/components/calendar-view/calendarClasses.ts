@@ -140,10 +140,11 @@ export const CALENDAR_TENTATIVE =
 
 /**
  * A tentative bar: no wash, a 1px inset outline in the tone's edge role, which takes no room, and
- * the 3px start edge kept. Merged in CALENDAR_TENTATIVE's place.
+ * the 3px start edge kept. Merged in CALENDAR_TENTATIVE's place. The outline is Tailwind's inset
+ * ring, whose variables are not the focus ring's, so a focused bar keeps it.
  */
 export const CALENDAR_BAR_TENTATIVE =
-    'bg-transparent bg-clip-padding shadow-[inset_0_0_0_1px_var(--brix-tone-edge)] dark:shadow-[inset_0_0_0_1px_var(--brix-tone-edge-dark)]';
+    'bg-transparent bg-clip-padding inset-ring inset-ring-(color:--brix-tone-edge) dark:inset-ring-(color:--brix-tone-edge-dark)';
 
 /** A tentative month row's dot: hollow, a 1.5px ring in the dot's own colour (`tentativeDotInk`). */
 export const CALENDAR_DOT_TENTATIVE = 'bg-transparent ring-[1.5px] ring-inset ring-current';
@@ -324,6 +325,49 @@ export const CALENDAR_BLOCK =
     'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 export const CALENDAR_BLOCK_TITLE = 'truncate font-bold';
 export const CALENDAR_BLOCK_TIME = 'truncate tabular-nums';
+
+/**
+ * An editable block (`editable`): a grab cursor, no text selection and no touch callout, and the
+ * group its resize grip's bar reads its hover and its active state from.
+ */
+export const CALENDAR_BLOCK_EDITABLE =
+    'group/event cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]';
+
+/** The block a pointer drag left behind, while its copy shows where it would land. */
+export const CALENDAR_BLOCK_GHOST = 'opacity-40';
+
+/**
+ * The active editable block's overflow, and the lifted one's: open, so the resize grip's zone can
+ * reach below the block and keep its pointer events. The title and the time truncate on their own.
+ */
+export const CALENDAR_BLOCK_OPEN = 'overflow-visible';
+
+/** A lifted event, the sortable list's lifted row: above its neighbours, a primary ring and a shadow. */
+export const CALENDAR_LIFTED =
+    'z-10 ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
+/**
+ * The pointer drag's copy, snapped to the slot it would land in: the whole day column less 3px on
+ * each side, whatever the overlap columns, over an opaque card so nothing it passes over shows
+ * through its wash. The block's picture is drawn inside it (`CALENDAR_COPY_BLOCK`).
+ */
+export const CALENDAR_COPY = 'pointer-events-none absolute inset-x-[3px] rounded-[5px] bg-card';
+
+/** The block inside the copy: the block's own look, filling the copy. */
+export const CALENDAR_COPY_BLOCK = 'static size-full';
+
+/**
+ * The resize grip of an editable block: a 6px zone at its lower edge holding a 16x3 bar, shown
+ * under the pointer and on the active block. A coarse pointer draws it on the active block only, as
+ * a 24px zone half below the block with a 20x4 bar; the touch size does the same in
+ * `control-size.css`.
+ */
+export const CALENDAR_GRIP =
+    'absolute inset-x-0 bottom-0 grid h-1.5 cursor-ns-resize items-end justify-items-center pb-0.5 pointer-coarse:hidden pointer-coarse:group-data-active/event:grid pointer-coarse:-bottom-3 pointer-coarse:h-6 pointer-coarse:items-start pointer-coarse:pt-1.5';
+
+/** The grip's bar, in the block's ink. */
+export const CALENDAR_GRIP_BAR =
+    'h-[3px] w-4 rounded-[2px] bg-current opacity-0 group-hover/event:opacity-100 group-data-active/event:opacity-100 pointer-coarse:h-1 pointer-coarse:w-5';
 
 /**
  * A block's detail, under its time, in the block's own tone ink at weight 400: as many whole lines

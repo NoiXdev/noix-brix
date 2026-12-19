@@ -8,12 +8,16 @@ import {
     calendarGridKey,
     calendarLocale,
     calendarMonth,
+    calendarMoved,
+    calendarResized,
+    calendarSnap,
     calendarPieceTime,
     calendarRange,
     calendarShownDays,
     calendarStep,
     calendarText,
     calendarWeek,
+    dragCopyOf,
     formatLabel,
     isTimeZone,
     isoWeek,
@@ -22,6 +26,7 @@ import {
     type BreakpointName,
     type CalendarDayPiece,
     type CalendarText,
+    type DragState,
     type WeekStart,
 } from '@noix-dev/brix-core';
 import {
@@ -39,12 +44,14 @@ import {
     type FocusEvent,
     type KeyboardEvent,
     type MouseEvent,
+    type PointerEvent as ReactPointerEvent,
     type ReactNode,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import { usePointerDrag } from '../../lib/usePointerDrag';
 import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
@@ -63,6 +70,7 @@ import type {
     CalendarDayListRow,
     CalendarDayScope,
     CalendarEvent,
+    CalendarEventChange,
     CalendarEventScope,
     CalendarLayout,
     CalendarRange,
@@ -84,55 +92,63 @@ import {
     CALENDAR_BAR_JOIN_AFTER,
     CALENDAR_BAR_JOIN_BEFORE,
     CALENDAR_BAR_ON,
+    CALENDAR_BAR_TENTATIVE,
+    CALENDAR_BAR_TITLE,
     CALENDAR_BLOCK,
     CALENDAR_BLOCK_DETAIL,
+    CALENDAR_BLOCK_EDITABLE,
+    CALENDAR_BLOCK_GHOST,
+    CALENDAR_BLOCK_OPEN,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
-    CALENDAR_CANCELLED,
     CALENDAR_BOX,
+    CALENDAR_CANCELLED,
     CALENDAR_COLUMN,
-    CALENDAR_COLUMN_DAY,
-    CALENDAR_COLUMN_HEAD,
-    CALENDAR_COLUMN_NUMBER,
     CALENDAR_COLUMNS,
     CALENDAR_COLUMNS_WEEKS,
+    CALENDAR_COLUMN_DAY,
+    CALENDAR_COLUMN_DAY_TWO,
+    CALENDAR_COLUMN_HEAD,
+    CALENDAR_COLUMN_HEADER,
+    CALENDAR_COLUMN_NUMBER,
+    CALENDAR_COPY,
+    CALENDAR_COPY_BLOCK,
     CALENDAR_DAY,
     CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
-    CALENDAR_DAY_SIX,
-    CALENDAR_ROW_DETAIL,
-    CALENDAR_ROW_TWO,
-    CALENDAR_COLUMN_DAY_TWO,
-    CALENDAR_COLUMN_HEADER,
-    CALENDAR_HEADING_HEADER,
-    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
+    CALENDAR_DAY_SIX,
     CALENDAR_DOT,
     CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
+    CALENDAR_GRIP,
+    CALENDAR_GRIP_BAR,
     CALENDAR_HEAD,
+    CALENDAR_HEADING_HEADER,
     CALENDAR_HEAD_CELL,
     CALENDAR_HOUR,
-    CALENDAR_HOUR_FIRST,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
+    CALENDAR_HOUR_FIRST,
     CALENDAR_LABEL,
-    CALENDAR_BAR_TENTATIVE,
-    CALENDAR_BAR_TITLE,
-    CALENDAR_RUN_ON_LAYER,
-    CALENDAR_RUN_ON_TITLE,
+    CALENDAR_LIFTED,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
+    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_MORE_LIST,
     CALENDAR_MORE_PANEL,
     CALENDAR_NOW,
     CALENDAR_NOW_DOT,
     CALENDAR_ROOT,
     CALENDAR_ROW,
+    CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_TWO,
+    CALENDAR_RUN_ON_LAYER,
+    CALENDAR_RUN_ON_TITLE,
     CALENDAR_STATUS,
     CALENDAR_SWITCH,
     CALENDAR_TENTATIVE,
@@ -145,15 +161,15 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
-    blockLines,
-    leadWidth,
-    runOnBox,
     allDayRowHeight,
     allDayRowTracks,
+    blockLines,
     hoursHeadHeight,
-    toneInk,
+    leadWidth,
     ownsStyle,
+    runOnBox,
     tentativeDotInk,
+    toneInk,
     toneParts,
 } from './calendarClasses';
 
@@ -202,6 +218,12 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     onEventOpen?: (event: CalendarEvent) => void;
     /** Called with a day on Enter; the day takes Enter only when this is given. Never in the compact presentation. */
     onDayOpen?: (day: string) => void;
+    /** Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `onEventChange` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still. */
+    editable?: boolean;
+    /** The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15. */
+    step?: number;
+    /** Called once an editable event is dropped somewhere new: the caller moves it by giving new `events`. */
+    onEventChange?: (change: CalendarEventChange) => void;
     /**
      * The end of an agenda row, inside its button: a node, or a function of the event. The row's
      * name is the event's time, title and `status`, so what this draws is not read: give the event
@@ -309,6 +331,16 @@ type EventButtonProps = {
     height?: number;
     column?: number;
     columns?: number;
+    /** A block that can be moved and resized: it draws the grip and calls `onPress`. */
+    editable?: boolean;
+    /** The block a pointer drag left behind. */
+    ghost?: boolean;
+    /** The editable block pressed or focused last, which shows its grip. */
+    active?: boolean;
+    /** A pointer went down on an editable block: `resize` when it went down on the grip. */
+    onPress?: (event: ReactPointerEvent<HTMLElement>, id: string, resize: boolean) => void;
+    /** An editable block was pressed or focused. */
+    onActivate?: (id: string) => void;
     onOpen: (event: CalendarEvent) => void;
 };
 
@@ -394,6 +426,11 @@ const EventButton = memo(function EventButton({
     height = 0,
     column = 0,
     columns = 1,
+    editable = false,
+    ghost = false,
+    active = false,
+    onPress,
+    onActivate,
     href,
     onNavigate,
     onOpen,
@@ -436,7 +473,21 @@ const EventButton = memo(function EventButton({
                   kind === 'bar' && joinsBefore && CALENDAR_BAR_JOIN_BEFORE,
                   kind === 'bar' && joinsAfter && CALENDAR_BAR_JOIN_AFTER,
                   kind === 'bar' && !lead && CALENDAR_BAR_FOLLOW,
+                  editable && CALENDAR_BLOCK_EDITABLE,
+                  editable && active && CALENDAR_BLOCK_OPEN,
+                  ghost && CALENDAR_BLOCK_GHOST,
               );
+    /** A press on an editable block: the grip's when it went down inside it. */
+    const onPointerDown = editable
+        ? (pressed: ReactPointerEvent<HTMLElement>) => {
+              onActivate?.(String(event.id));
+              const grip =
+                  pressed.target instanceof Element &&
+                  pressed.target.closest('[data-slot="calendar-view-grip"]') !== null;
+              onPress?.(pressed, String(event.id), grip);
+          }
+        : undefined;
+    const onFocus = editable ? () => onActivate?.(String(event.id)) : undefined;
     const own = kind === 'timed' ? {} : tone.style;
     const share = `(100% - 6px) / ${columns}`;
     const style =
@@ -460,12 +511,17 @@ const EventButton = memo(function EventButton({
             data-lines={kind === 'timed' && lanes === 2 ? '2' : undefined}
             data-tone={tone.name}
             data-state={event.state}
+            data-editable={editable ? '' : undefined}
+            data-active={editable && active ? '' : undefined}
+            data-ghost={ghost ? '' : undefined}
             data-event={String(event.id)}
             aria-label={name}
             tabIndex={tabIndex}
             className={classes}
             style={style as CSSProperties}
             onKeyDown={onEventKeyDown}
+            onPointerDown={onPointerDown}
+            onFocus={onFocus}
         >
             {kind === 'timed' ? (
                 <>
@@ -521,6 +577,15 @@ const EventButton = memo(function EventButton({
                             style={{ '--brix-block-lines': String(lines - 2) } as CSSProperties}
                         >
                             {event.detail}
+                        </span>
+                    ) : null}
+                    {editable ? (
+                        <span
+                            aria-hidden="true"
+                            data-slot="calendar-view-grip"
+                            className={CALENDAR_GRIP}
+                        >
+                            <span className={CALENDAR_GRIP_BAR} />
                         </span>
                     ) : null}
                 </>
@@ -605,6 +670,15 @@ function ListRow({
             ) : null}
         </Root>
     );
+}
+
+/** Where a pointer drag would put its event: the day and the start and end minutes. */
+interface Proposal {
+    id: string;
+    kind: 'move' | 'resize';
+    day: string;
+    start: number;
+    end: number;
 }
 
 /** The views drawn as hour columns. */
@@ -725,6 +799,9 @@ export function CalendarView({
     now,
     titleAs = 'h2',
     onEventOpen,
+    editable = false,
+    step = 15,
+    onEventChange,
     onDayOpen,
     eventStatus,
     showAllEvents = false,
@@ -1245,6 +1322,195 @@ export function CalendarView({
         };
     };
     const lanes = week?.lanes ?? 0;
+
+    // --- editing -------------------------------------------------------------------------------
+    const stepWarned = useRef(false);
+    const stepValid = Number.isInteger(step) && step >= 5 && step <= 60 && 60 % step === 0;
+    const editStep = stepValid ? step : 15;
+    useEffect(() => {
+        if (stepValid || stepWarned.current || process.env.NODE_ENV === 'production') return;
+        stepWarned.current = true;
+        console.warn(
+            `[brix] CalendarView: step ${String(step)} is not a divisor of 60 from 5 to 60; 15 is used.`,
+        );
+    }, [stepValid, step]);
+
+    /** A timed block that can be moved: under `editable`, whole on its day, not cancelled, not kept still. */
+    const editableBlock = (block: {
+        event: CalendarEvent;
+        startsBefore: boolean;
+        endsAfter: boolean;
+    }) =>
+        editable &&
+        block.event.editable !== false &&
+        block.event.state !== 'cancelled' &&
+        !block.startsBefore &&
+        !block.endsAfter;
+
+    /** The hours body of each shown day, the drag's containers; filled by the bodies' refs. */
+    const bodies = useRef(new Map<string, HTMLElement>());
+    const [activeEvent, setActiveEvent] = useState<string | null>(null);
+    /** Where a pointer drag would put its event: the day and the start and end minutes. */
+    const [proposal, setProposal] = useState<Proposal | null>(null);
+    const proposalRef = useRef<Proposal | null>(null);
+    const pressKind = useRef<'move' | 'resize'>('move');
+    const putProposal = (next: Proposal | null) => {
+        proposalRef.current = next;
+        setProposal(next);
+    };
+
+    /** The editable block an id names, with its day. */
+    const blockOf = (id: string) => {
+        if (!week) return null;
+        const block = week.timed.find((t) => String(t.event.id) === id && editableBlock(t));
+        return block ? { block, day: week.days[block.day]! } : null;
+    };
+    /** Minutes after midnight at `y`, a viewport coordinate, in the hours body of `day`. */
+    const minutesAt = (day: string, y: number): number | null => {
+        const body = bodies.current.get(day);
+        if (!body) return null;
+        return firstHour * 60 + ((y - body.getBoundingClientRect().top) * 60) / 40;
+    };
+    const propose = (state: DragState) => {
+        if (state.id === null || state.origin === null) return;
+        const found = blockOf(state.id);
+        if (!found) return;
+        const { block, day } = found;
+        if (pressKind.current === 'resize') {
+            const raw = minutesAt(day, state.origin.bottom + state.translate.y);
+            if (raw === null) return;
+            const end = Math.min(
+                24 * 60,
+                Math.max(block.top + editStep, calendarSnap(raw, editStep)),
+            );
+            putProposal({ id: state.id, kind: 'resize', day, start: block.top, end });
+            return;
+        }
+        const target = state.target?.container ?? proposalRef.current?.day ?? day;
+        const raw = minutesAt(target, state.origin.top + state.translate.y);
+        if (raw === null) return;
+        const low = firstHour * 60;
+        const high = Math.max(low, Math.min(24 * 60, lastHour * 60) - block.height);
+        const start = Math.min(high, Math.max(low, calendarSnap(raw, editStep)));
+        putProposal({ id: state.id, kind: 'move', day: target, start, end: start + block.height });
+    };
+    const placedOf = (event: CalendarEvent, wanted: Proposal) =>
+        wanted.kind === 'move'
+            ? calendarMoved(event, { day: wanted.day, minutes: wanted.start }, zone)
+            : calendarResized(event, wanted.end, zone);
+    const dropAt = (id: string) => {
+        const wanted = proposalRef.current;
+        putProposal(null);
+        const found = blockOf(id);
+        if (!wanted || wanted.id !== id || !found) return;
+        const { block, day } = found;
+        if (
+            wanted.day === day &&
+            wanted.start === block.top &&
+            wanted.end === block.top + block.height
+        ) {
+            return;
+        }
+        const placed = placedOf(block.event, wanted);
+        onEventChange?.({
+            event: block.event,
+            start: placed.start,
+            end: placed.end,
+            kind: wanted.kind,
+            by: 'pointer',
+        });
+    };
+    const drag = usePointerDrag(gridRef, {
+        containers: () => {
+            if (!editable || !week) return [];
+            return week.days.flatMap((day) => {
+                const body = bodies.current.get(day);
+                if (!body) return [];
+                const items = [
+                    ...body.querySelectorAll<HTMLElement>(
+                        ':scope > [data-slot="calendar-view-event"][data-editable]',
+                    ),
+                ].map((element) => ({ id: element.dataset.event ?? '', element }));
+                return [{ id: day, element: body, items }];
+            });
+        },
+        axis: 'both',
+        cursor: 'grabbing',
+        onChange: (state) => {
+            if (state.phase === 'dragging') propose(state);
+        },
+        onDrop: ({ id }) => {
+            dropAt(id);
+            pressKind.current = 'move';
+        },
+        onCancel: () => {
+            putProposal(null);
+            pressKind.current = 'move';
+        },
+    });
+    // Stable, so a memoised block is not drawn again for a new function.
+    const latestPress = useRef<
+        (event: ReactPointerEvent<HTMLElement>, id: string, resize: boolean) => void
+    >(() => {});
+    useLayoutEffect(() => {
+        latestPress.current = (event, id, resize) => {
+            if (drag.state.phase === 'idle') pressKind.current = resize ? 'resize' : 'move';
+            drag.press(event, id);
+        };
+    });
+    const pressBlock = useCallback(
+        (event: ReactPointerEvent<HTMLElement>, id: string, resize: boolean) =>
+            latestPress.current(event, id, resize),
+        [],
+    );
+    const activate = useCallback((id: string) => setActiveEvent(id), []);
+
+    const copyFound = proposal ? blockOf(proposal.id) : null;
+    const copyBox = proposal ? blockBox(proposal.start, proposal.end - proposal.start) : null;
+    const copyTone = copyFound ? toneParts(copyFound.block.event.tone) : null;
+    const copyTime =
+        proposal && copyFound
+            ? calendarEventTime(
+                  { ...copyFound.block.event, ...placedOf(copyFound.block.event, proposal) },
+                  text,
+                  allDay,
+              )
+            : '';
+    /** The copy's time line: the proposed range, on the span the block prints its time in. */
+    const writeCopyTime = (element: HTMLElement, words: string) => {
+        let time = [...element.children].find((child) =>
+            child.classList.contains(CALENDAR_BLOCK_TIME.split(' ')[1]!),
+        );
+        if (!time) {
+            time = document.createElement('span');
+            time.className = CALENDAR_BLOCK_TIME;
+            element.firstElementChild?.after(time);
+        }
+        time.textContent = words;
+    };
+    /**
+     * Fills the copy with a picture of the dragged block (core's `dragCopyOf`, never the content
+     * drawn a second time), without its grip, and writes the proposed range on its time line.
+     */
+    const fillCopy = (element: HTMLDivElement | null) => {
+        const wanted = proposalRef.current;
+        if (element === null || wanted === null) return;
+        const found = blockOf(wanted.id);
+        const body = found ? bodies.current.get(found.day) : undefined;
+        const source = body
+            ? [...body.children].find(
+                  (child) =>
+                      child instanceof HTMLElement &&
+                      child.dataset.slot === 'calendar-view-event' &&
+                      child.dataset.event === wanted.id,
+              )
+            : undefined;
+        if (!source) return;
+        const picture = dragCopyOf(source);
+        picture.querySelector('[data-slot="calendar-view-grip"]')?.remove();
+        element.replaceChildren(...picture.childNodes);
+        writeCopyTime(element, copyTime);
+    };
     let nowTop: number | null = null;
     if (week && week.days.includes(today)) {
         const minutes = zonedMinutes(nowMs, zone);
@@ -1840,6 +2106,10 @@ export function CalendarView({
                                                 </div>
                                             </div>
                                             <div
+                                                ref={(element) => {
+                                                    if (element) bodies.current.set(day, element);
+                                                    else bodies.current.delete(day);
+                                                }}
                                                 className={CALENDAR_HOURS_BODY}
                                                 style={{
                                                     height: `${(lastHour - firstHour) * 40}px`,
@@ -1870,10 +2140,54 @@ export function CalendarView({
                                                             height={box.height}
                                                             column={block.column}
                                                             columns={block.columns}
+                                                            editable={editableBlock(block)}
+                                                            ghost={
+                                                                proposal !== null &&
+                                                                proposal.id ===
+                                                                    String(block.event.id) &&
+                                                                editableBlock(block)
+                                                            }
+                                                            active={
+                                                                activeEvent ===
+                                                                String(block.event.id)
+                                                            }
+                                                            onPress={pressBlock}
+                                                            onActivate={activate}
                                                             onOpen={openEvent}
                                                         />
                                                     );
                                                 })}
+                                                {proposal !== null &&
+                                                proposal.day === day &&
+                                                copyBox &&
+                                                copyTone ? (
+                                                    <div
+                                                        aria-hidden="true"
+                                                        data-slot="calendar-view-copy"
+                                                        className={cn(
+                                                            CALENDAR_COPY,
+                                                            CALENDAR_LIFTED,
+                                                        )}
+                                                        style={{
+                                                            top: `${copyBox.top}px`,
+                                                            height: `${copyBox.height}px`,
+                                                        }}
+                                                    >
+                                                        <div
+                                                            ref={fillCopy}
+                                                            className={cn(
+                                                                CALENDAR_BLOCK,
+                                                                copyTone.wash,
+                                                                copyFound!.block.event.state ===
+                                                                    'tentative' &&
+                                                                    CALENDAR_TENTATIVE,
+                                                                CALENDAR_EDGE,
+                                                                CALENDAR_COPY_BLOCK,
+                                                            )}
+                                                            style={copyTone.style as CSSProperties}
+                                                        />
+                                                    </div>
+                                                ) : null}
                                                 {nowTop !== null && day === today ? (
                                                     <span
                                                         aria-hidden="true"

@@ -14,12 +14,17 @@ import {
     CALENDAR_BAR_TITLE,
     CALENDAR_BLOCK,
     CALENDAR_BLOCK_DETAIL,
+    CALENDAR_BLOCK_EDITABLE,
+    CALENDAR_BLOCK_GHOST,
+    CALENDAR_BLOCK_OPEN,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
     CALENDAR_CANCELLED,
     CALENDAR_DOT,
     CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
+    CALENDAR_GRIP,
+    CALENDAR_GRIP_BAR,
     CALENDAR_LABEL,
     CALENDAR_ROW,
     CALENDAR_ROW_DETAIL,
@@ -81,6 +86,12 @@ const props = withDefaults(
         height?: number;
         column?: number;
         columns?: number;
+        /** A block that can be moved and resized: it draws the grip and asks for `press`. */
+        editable?: boolean;
+        /** The block a pointer drag left behind. */
+        ghost?: boolean;
+        /** The editable block pressed or focused last, which shows its grip. */
+        active?: boolean;
     }>(),
     {
         view: 'month',
@@ -102,12 +113,19 @@ const props = withDefaults(
         height: 0,
         column: 0,
         columns: 1,
+        editable: false,
+        ghost: false,
+        active: false,
     },
 );
 
 const emit = defineEmits<{
     /** The reader pressed the event. */
     open: [event: CalendarEvent];
+    /** A pointer went down on an editable block: `resize` when it went down on the grip. */
+    press: [event: PointerEvent, resize: boolean];
+    /** An editable block was pressed or focused. */
+    activate: [];
 }>();
 
 const tone = computed(() => toneParts(props.event.tone));
@@ -166,8 +184,25 @@ const classes = computed(() => {
         props.kind === 'bar' && props.joinsBefore && CALENDAR_BAR_JOIN_BEFORE,
         props.kind === 'bar' && props.joinsAfter && CALENDAR_BAR_JOIN_AFTER,
         props.kind === 'bar' && !props.lead && CALENDAR_BAR_FOLLOW,
+        props.editable && CALENDAR_BLOCK_EDITABLE,
+        props.editable && props.active && CALENDAR_BLOCK_OPEN,
+        props.ghost && CALENDAR_BLOCK_GHOST,
     );
 });
+
+/** A press on an editable block: the grip's when it went down inside it. */
+function onPointerdown(event: PointerEvent): void {
+    if (!props.editable) return;
+    emit('activate');
+    const grip =
+        event.target instanceof Element &&
+        event.target.closest('[data-slot="calendar-view-grip"]') !== null;
+    emit('press', event, grip);
+}
+
+function onFocusin(): void {
+    if (props.editable) emit('activate');
+}
 
 const boxStyle = computed(() => {
     const own = props.kind === 'timed' ? {} : tone.value.style;
@@ -212,12 +247,17 @@ function onKeydown(event: KeyboardEvent): void {
         :data-lines="kind === 'timed' && lanes === 2 ? '2' : undefined"
         :data-tone="tone.name"
         :data-state="event.state"
+        :data-editable="editable ? '' : undefined"
+        :data-active="editable && active ? '' : undefined"
+        :data-ghost="ghost ? '' : undefined"
         :data-event="String(event.id)"
         :aria-label="name"
         :tabindex="tabindex"
         :class="classes"
         :style="boxStyle"
         @keydown="onKeydown"
+        @pointerdown="onPointerdown"
+        @focusin="onFocusin"
     >
         <template v-if="kind === 'timed'">
             <span
@@ -275,6 +315,13 @@ function onKeydown(event: KeyboardEvent): void {
                 :style="{ '--brix-block-lines': String(lines - 2) }"
                 >{{ event.detail }}</span
             >
+            <span
+                v-if="editable"
+                aria-hidden="true"
+                data-slot="calendar-view-grip"
+                :class="CALENDAR_GRIP"
+                ><span :class="CALENDAR_GRIP_BAR"
+            /></span>
         </template>
     </component>
 </template>

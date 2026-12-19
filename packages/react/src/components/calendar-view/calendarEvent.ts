@@ -20,6 +20,8 @@ export interface CalendarEvent {
      * strikes the title, and a block's time. Written as `data-state` and read in the name.
      */
     state?: 'tentative' | 'cancelled';
+    /** `false` keeps this event still under the calendar's `editable`. */
+    editable?: boolean;
     allDay?: boolean;
     /**
      * A state tone, a consumer's `{ wash, ink }` pair, or a colour, `{ colour: '#00c737' }` (hex,
@@ -35,6 +37,19 @@ export interface CalendarEvent {
     tone?: StateTone | CustomTone | ColourTone;
     /** The caller's word for the event's state, read as part of its name. */
     status?: string;
+}
+
+/**
+ * What `event-change` reports: the event, its new start and end as ISO strings with the zone's
+ * offset, whether it was moved or its end changed, and by what.
+ */
+export interface CalendarEventChange {
+    /** The caller's own event object. */
+    event: CalendarEvent;
+    start: string;
+    end: string;
+    kind: 'move' | 'resize';
+    by: 'pointer' | 'key';
 }
 
 /** The views: a month, a week, its work days, one day, and the week's agenda. */

@@ -174,6 +174,24 @@
             "source": "brix"
           },
           {
+            "name": "editable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `event-change` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": "15",
+            "description": "The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "eventHref",
             "type": "(event: CalendarEvent) => string | undefined",
             "required": false,
@@ -214,6 +232,12 @@
             "payload": "day: string",
             "description": "Enter on a day; only offered when something listens.",
             "source": "brix"
+          },
+          {
+            "name": "event-change",
+            "payload": "change: CalendarEventChange",
+            "description": "An editable event was dropped somewhere new: the caller moves it by giving new `events`.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -240,6 +264,7 @@
       "CalendarDayKind",
       "CalendarDayScope",
       "CalendarEvent",
+      "CalendarEventChange",
       "CalendarEventKind",
       "CalendarEventScope",
       "CalendarLayout",
@@ -433,6 +458,33 @@
             "source": "brix"
           },
           {
+            "name": "editable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `onEventChange` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": "15",
+            "description": "The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEventChange",
+            "type": "(change: CalendarEventChange) => void",
+            "required": false,
+            "default": null,
+            "description": "Called once an editable event is dropped somewhere new: the caller moves it by giving new `events`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "eventStatus",
             "type": "ReactNode | ((scope: { event: CalendarEvent }) => ReactNode)",
             "required": false,
@@ -533,6 +585,7 @@
       "CalendarDayKind",
       "CalendarDayScope",
       "CalendarEvent",
+      "CalendarEventChange",
       "CalendarEventKind",
       "CalendarEventScope",
       "CalendarLayout",
