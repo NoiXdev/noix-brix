@@ -96,6 +96,7 @@ import {
     withRangeSelected,
     withRowSelected,
     claimDrop,
+    claimedDrop,
     defaultDragItems,
     dragKeys,
     isRowDraggable,
@@ -158,6 +159,7 @@ import {
     CARD_TITLE,
     CARDS,
     CARDS_FLUSH,
+    ROW_FOCUS_RING,
 } from './cardClasses';
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
@@ -1157,14 +1159,6 @@ const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 // the one it always had.
 const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
 
-// The focus ring of an activatable row is the control-state recipe's inset form, for the reason
-// `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
-// ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
-// over the row's own fill, which is the washes above while the pointer is over the row or the row
-// is chosen; that ink on those grounds has not been measured.
-const ROW_FOCUS_RING =
-    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-
 const head = computed(() => headSelection(pageKeys.value, props.selectedKeys ?? []));
 
 function selectRow(row: T, on: boolean): void {
@@ -1599,6 +1593,9 @@ function rowsBox(row: Element): Element | null {
 }
 
 const rootEl = ref<HTMLElement | null>(null);
+// The table's own box (`Table`'s container), so a drag finds this table's rows and no other's: a
+// caller's table in the toolbar slot comes before it under the root.
+const ownTable = ref<{ $el: Element } | null>(null);
 
 const atBody = (): boolean =>
     document.activeElement === null || document.activeElement === document.body;
@@ -3026,13 +3023,14 @@ const isFaded = (row: T): boolean =>
 const isMarked = (row: T): boolean =>
     markedKey.value !== null && markedKey.value === String(props.rowKey(row));
 
-// The body row of THIS table an event came from, and its row in the data, or null. The first
-// table under the root is its own (a table nested in a cell or a panel comes after it), which
-// holds whatever `data-testid` a caller gave the root.
+// The body row of THIS table an event came from, and its row in the data, or null. The row's
+// table has to sit directly in this table's own box, so a table nested in a cell or a panel, or a
+// caller's table in the toolbar slot, is not read as this one whatever `data-testid` it carries.
 function dragRowOf(event: Event): { el: HTMLElement; row: T } | null {
     const target = event.target as Element | null;
     const el = target?.closest?.<HTMLElement>('tr[data-testid="data-table-row"][data-row-key]');
-    if (!el || el.closest('table') !== (rootEl.value?.querySelector('table') ?? null)) return null;
+    const box = ownTable.value?.$el ?? null;
+    if (!el || box === null || el.closest('table')?.parentElement !== box) return null;
     const key = el.getAttribute('data-row-key');
     const at = key === null ? undefined : keyIndex.value.get(key);
     const row =
@@ -3124,6 +3122,9 @@ function onDragHover(event: DragEvent, entering: boolean): void {
         return;
     }
     markedKey.value = null;
+    // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag, or
+    // a consumer's own handler on the root, has answered it: no row is not a refusal then.
+    if (claimedDrop(event) !== null || event.defaultPrevented) return;
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
 }
 function ownDragenter(given: Event): void {
@@ -3298,6 +3299,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
 
         <Table
             v-if="!cardsOn"
+            ref="ownTable"
             :aria-label="gridName('aria-label')"
             :aria-labelledby="gridName('aria-labelledby')"
             :aria-rowcount="countsRows ? rowCountValue : undefined"

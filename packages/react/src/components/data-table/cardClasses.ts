@@ -37,6 +37,16 @@ export const CARD_MENU_OPEN_WASH =
 export const CARD_FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
+/**
+ * The focus ring of an activatable row is the control-state recipe's inset form, for the reason
+ * `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
+ * ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
+ * over the row's own fill, which is the row's wash while the pointer is over the row or the row is
+ * chosen. Kept here beside the card's ring, which a `flush` card swaps for it.
+ */
+export const ROW_FOCUS_RING =
+    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
 /** The head line: the caret, the box, the title, the status and the kebab. */
 export const CARD_HEAD = 'flex min-h-6 items-center gap-2';
 

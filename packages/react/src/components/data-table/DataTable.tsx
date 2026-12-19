@@ -95,6 +95,7 @@ import {
     type DragPresence,
     type RowDraggable,
     claimDrop,
+    claimedDrop,
     defaultDragItems,
     dragKeys,
     isRowDraggable,
@@ -150,6 +151,7 @@ import {
     CARD_TITLE,
     CARDS,
     CARDS_FLUSH,
+    ROW_FOCUS_RING,
 } from './cardClasses';
 import { SortableHead } from './SortableHead';
 import { TableLoadingRow } from './TableLoadingRow';
@@ -736,14 +738,6 @@ const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 // the row only while its menu is open, beside `data-menu-open`, so a resting row's class list is
 // the one it always had.
 const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
-
-// The focus ring of an activatable row is the control-state recipe's inset form, for the reason
-// `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
-// ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
-// over the row's own fill, which is the washes above while the pointer is over the row or the row
-// is chosen; that ink on those grounds has not been measured.
-const ROW_FOCUS_RING =
-    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 // One step of indent: the caret's 20px and its 4px gap, so a child's caret sits under its
 // parent's content.
@@ -2939,7 +2933,18 @@ export function DataTable<T>({
         presence: DragPresence | null;
         clearFaded: () => void;
         endMark: () => void;
-    }>({ lastPointer: null, presence: null, clearFaded: () => {}, endMark: () => {} });
+        /** `markedKey` as the handlers last wrote it, which a drop reads before React renders. */
+        marked: string | null;
+    }>({
+        lastPointer: null,
+        presence: null,
+        clearFaded: () => {},
+        endMark: () => {},
+        marked: null,
+    });
+    // A box for this table's own `Table`, so a drag finds this table's rows and no other's: a
+    // caller's table in the toolbar slot comes before it under the root.
+    const ownTable = useRef<HTMLDivElement | null>(null);
     const isFaded = (row: T): boolean => fadedKeys.size > 0 && fadedKeys.has(String(rowKey(row)));
     const isMarked = (row: T): boolean => markedKey !== null && markedKey === String(rowKey(row));
     const draggedItems = (keys: (string | number)[]): DraggedItem[] =>
@@ -2952,6 +2957,7 @@ export function DataTable<T>({
         document.removeEventListener('drop', drag.current.clearFaded, true);
     }, []);
     const clearMark = useCallback(() => {
+        drag.current.marked = null;
         setMarkedKey(null);
         document.removeEventListener('dragend', drag.current.endMark, true);
     }, []);
@@ -2968,14 +2974,15 @@ export function DataTable<T>({
         };
     }, [clearFaded, endMark]);
 
-    // The body row of THIS table an event came from, and its row in the data, or null. The first
-    // table under the root is its own (a table nested in a cell or a panel comes after it), which
-    // holds whatever `data-testid` a caller gave the root.
+    // The body row of THIS table an event came from, and its row in the data, or null. The row's
+    // table has to sit directly in this table's own box, so a table nested in a cell or a panel,
+    // or a caller's table in the toolbar slot, is not read as this one whatever `data-testid` it
+    // carries.
     function dragRowOf(event: { target: EventTarget }): { el: HTMLElement; row: T } | null {
         const target = event.target instanceof Element ? event.target : null;
         const el = target?.closest<HTMLElement>('tr[data-testid="data-table-row"][data-row-key]');
-        if (!el || el.closest('table') !== (rootEl.current?.querySelector('table') ?? null))
-            return null;
+        const box = ownTable.current;
+        if (!el || box === null || el.closest('table')?.parentElement !== box) return null;
         const key = el.getAttribute('data-row-key');
         const at = key === null ? undefined : keyIndex.get(key);
         const row = at !== undefined ? rows[at] : rows.find((one) => String(rowKey(one)) === key);
@@ -3033,14 +3040,19 @@ export function DataTable<T>({
         const found = dragRowOf(event);
         if (found && canDrop(found.row, event.nativeEvent)) {
             event.preventDefault();
-            if (markedKey === null) {
+            if (drag.current.marked === null) {
                 document.addEventListener('dragend', drag.current.endMark, true);
             }
-            setMarkedKey(found.el.getAttribute('data-row-key'));
+            drag.current.marked = found.el.getAttribute('data-row-key');
+            setMarkedKey(drag.current.marked);
             claimDrop(event.nativeEvent, draggedItems([rowKey(found.row)])[0]?.label ?? '');
             return;
         }
+        drag.current.marked = null;
         setMarkedKey(null);
+        // A target inside the table (a crumb in a slot, a drop area in a cell) that took the drag,
+        // or a consumer's own handler on the root, has answered it: no row is not a refusal then.
+        if (claimedDrop(event.nativeEvent) !== null || event.defaultPrevented) return;
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
     }
 
@@ -3048,7 +3060,7 @@ export function DataTable<T>({
         if (!canDrop || cardsOn) return;
         const found = dragRowOf(event);
         const key = found?.el.getAttribute('data-row-key') ?? null;
-        if (found && key !== null && key === markedKey) {
+        if (found && key !== null && key === drag.current.marked) {
             event.preventDefault();
             const dropped = rowKey(found.row);
             claimDrop(event.nativeEvent, draggedItems([dropped])[0]?.label ?? '');
@@ -3206,6 +3218,7 @@ export function DataTable<T>({
 
             {cardsOn ? null : (
                 <Table
+                    ref={ownTable}
                     aria-label={gridNames[0]}
                     aria-labelledby={gridNames[1]}
                     aria-rowcount={countsRows ? rowCountValue : undefined}

@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { claimedDrop, DRAG_ITEMS_TYPE, type DataTableColumn } from '@noix-dev/brix-core';
+import Breadcrumbs from '../breadcrumbs/Breadcrumbs.vue';
 import DropArea from '../drop-area/DropArea.vue';
+import { ROW_FOCUS_RING } from './cardClasses';
 import DataTable from './DataTable.vue';
 import {
     CELL_DROP_MARK,
@@ -468,6 +470,9 @@ describe('DataTable drag, the target', () => {
             { attachTo: document.body },
         );
         mounted.push(wrapper as VueWrapper);
+        // Vue skips a listener attached in the same millisecond as the event's first one ran, so
+        // the area's own listeners need a real tick before the first synthetic drag.
+        await new Promise((resolve) => setTimeout(resolve, 2));
         const files = transfer(['Files']);
         fire(cellOf('invoices'), 'dragenter', files);
         fire(cellOf('invoices'), 'dragover', files);
@@ -482,7 +487,7 @@ describe('DataTable drag, the target', () => {
         mountDocs({ canDrop: isFolder, rowActivatable: true });
         fire(cellOf('invoices'), 'dragenter');
         await nextTick();
-        expect(row('invoices').className).toContain('focus-visible:ring-inset');
+        expect(row('invoices').className).toContain(ROW_FOCUS_RING);
         expect(row('invoices').className).toContain(ROW_DROP_MARK);
     });
 
@@ -494,8 +499,64 @@ describe('DataTable drag, the target', () => {
             onDrop: (event: DragEvent) => order.push(`drop ${event.defaultPrevented}`),
         });
         fire(cellOf('invoices'), 'dragover');
-        fire(cellOf('invoices'), 'drop');
+        const drop = fire(cellOf('invoices'), 'drop');
+        // The row was marked by the dragover, so the table did prevent the drop, after the consumer.
         expect(order).toEqual(['dragover false', 'drop false']);
+        expect(drop.defaultPrevented).toBe(true);
+    });
+
+    it('a drop in the same task as the dragover that marked the row is taken', () => {
+        const wrapper = mountDocs({ canDrop: isFolder });
+        const data = transfer();
+        fire(cellOf('invoices'), 'dragover', data);
+        const drop = fire(cellOf('invoices'), 'drop', data);
+        expect(drop.defaultPrevented).toBe(true);
+        expect(wrapper.emitted('rowDrop')).toHaveLength(1);
+    });
+
+    it('a crumb in the toolbar that took the drag gets the drop, and the table does not refuse it', async () => {
+        const crumbDrop = vi.fn();
+        const wrapper = mountDocs(
+            { canDrop: isFolder },
+            {
+                toolbar: () =>
+                    h(Breadcrumbs, {
+                        items: [
+                            { label: 'Documents', to: '/documents' },
+                            { label: 'Invoices', to: '/documents/invoices' },
+                            { label: 'Quote 1042.pdf' },
+                        ],
+                        canDrop: () => true,
+                        onCrumbDrop: crumbDrop,
+                    } as never),
+            },
+        );
+        const link = document.querySelector<HTMLElement>('[data-slot="breadcrumbs-link"]')!;
+        const data = transfer();
+        const over = fire(link, 'dragover', data);
+        await nextTick();
+        expect(over.defaultPrevented).toBe(true);
+        expect(data.dropEffect).toBe('move');
+        expect(claimedDrop(over)).toEqual({ name: 'Documents' });
+        const drop = fire(link, 'drop', data);
+        expect(drop.defaultPrevented).toBe(true);
+        expect(crumbDrop).toHaveBeenCalledTimes(1);
+        expect(wrapper.emitted('rowDrop')).toBeUndefined();
+    });
+
+    it("a caller's table in the toolbar slot does not hide the table's own rows", async () => {
+        const wrapper = mountDocs(
+            { canDrop: isFolder },
+            {
+                toolbar: () => h('table', [h('tbody', [h('tr', [h('td', 'Spoke tension')])])]),
+            },
+        );
+        const over = fire(cellOf('invoices'), 'dragover');
+        await nextTick();
+        expect(over.defaultPrevented).toBe(true);
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(true);
+        fire(cellOf('invoices'), 'drop');
+        expect(wrapper.emitted('rowDrop')).toHaveLength(1);
     });
 });
 
