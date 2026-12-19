@@ -1,6 +1,13 @@
 {
   "cancel": "Abbrechen",
   "moreActions": "Weitere Aktionen",
+  "presenceAvailable": "Verfügbar",
+  "presenceBusy": "Beschäftigt",
+  "presenceMeeting": "In einer Besprechung",
+  "presenceAway": "Abwesend",
+  "presenceDoNotDisturb": "Nicht stören",
+  "presenceUnknown": "Unbekannt",
+  "presenceHidden": "Status verborgen",
   "chatListAuthor": "{author}: ",
   "chatListYou": "Du: ",
   "chatListUnread": "Ungelesen: {count}",

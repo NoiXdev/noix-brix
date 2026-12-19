@@ -6,6 +6,7 @@ import {
     presenceAway,
     presenceBusy,
     presenceDoNotDisturb,
+    presenceHidden,
     presenceMeeting,
     presenceUnknown,
 } from './common';
@@ -18,7 +19,7 @@ const presence = {
     presenceAway,
     presenceDoNotDisturb,
     presenceUnknown,
-    presenceHidden: 'Status hidden',
+    presenceHidden,
     presenceUntil: 'until {time}',
     presenceManual: 'set by hand',
     presenceName: '{name}, {state}',

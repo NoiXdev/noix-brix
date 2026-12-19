@@ -177,3 +177,6 @@ export const presenceDoNotDisturb: UiLabels['presenceDoNotDisturb'] = 'Do not di
 
 /** The `presenceUnknown` label's English default. */
 export const presenceUnknown: UiLabels['presenceUnknown'] = 'Unknown';
+
+/** The `presenceHidden` label's English default. */
+export const presenceHidden: UiLabels['presenceHidden'] = 'Status hidden';

@@ -1,7 +1,17 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
-import { cancel, moreActions } from './common';
+import {
+    cancel,
+    moreActions,
+    presenceAvailable,
+    presenceBusy,
+    presenceMeeting,
+    presenceAway,
+    presenceDoNotDisturb,
+    presenceUnknown,
+    presenceHidden,
+} from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const chat = {
@@ -73,6 +83,13 @@ const chat = {
     chatAttach: 'Attach files',
     chatMention: 'Mention someone',
     chatRemoveAttachment: 'Remove {name}',
+    presenceAvailable,
+    presenceBusy,
+    presenceMeeting,
+    presenceAway,
+    presenceDoNotDisturb,
+    presenceUnknown,
+    presenceHidden,
 } satisfies Partial<UiLabels>;
 
 /** The labels the chat family reads, with their English defaults. */
