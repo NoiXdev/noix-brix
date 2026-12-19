@@ -612,6 +612,20 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
   language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust
   the grid. A crowded month day draws two rows and "+n more", which opens the day's list.
+- `AvailabilityGrid`, with the types `AvailabilityRow`, `AvailabilityBlock`, `AvailabilityDraft`,
+  `AvailabilitySuggestion`, `AvailabilityRowScope` and `AvailabilityTone`: free and busy time of
+  people and resources side by side, with a proposed meeting to move. `rows` give each person or
+  resource its blocks (`busy`, `tentative`, `out-of-office`, `working-hours`, with a state or
+  colour `tone`), its working hours, a presence and an `access` (`no-permission`, `loading`,
+  `error`, with `onRetry`). `draft` (two instants) and `date` follow the prop translation
+  (`onDraftChange`, `defaultDraft`, `onDateChange`, `defaultDate`); with no draft the grid is
+  read-only. Two `role="slider"` handles move the whole range and its end, a pointer drags them,
+  the band or either edge, and a press on a row places the range, all snapped to `snap` minutes;
+  `onDraftChange` is called once per key, button or drag. A `suggestion` is drawn dashed with "Use
+  this time" (`onSuggestionUse`). `days`, `hours`, `timeZone`, `locale`, `now`, `disabled` and
+  `invalid` adjust it; below `compactBelow` (or with `layout="compact"`) one bar per row and four
+  buttons stand in for the timeline. `row` and `empty` replace the name lines and the empty state.
+  It imports no date library and is in the barrel.
 - `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
   path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
   `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,

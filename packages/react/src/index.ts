@@ -100,6 +100,15 @@ export { MessageList, MessageListHead } from './components/message-list';
 export type { MessageListItem } from './components/message-list';
 export { MessageBody, MessageHeader } from './components/message-reader';
 export type { MessageAction, MessageAddress, MessageScheme } from './components/message-reader';
+export { AvailabilityGrid } from './components/availability-grid';
+export type {
+    AvailabilityBlock,
+    AvailabilityDraft,
+    AvailabilityRow,
+    AvailabilityRowScope,
+    AvailabilitySuggestion,
+    AvailabilityTone,
+} from './components/availability-grid';
 export { StatTile, StatSummary } from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';
 export { Stepper } from './components/stepper';

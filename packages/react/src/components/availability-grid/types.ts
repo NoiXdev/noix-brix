@@ -1,0 +1,60 @@
+import type { AvailabilityAccess, AvailabilityBlockKind, Presence } from '@noix-dev/brix-core';
+import type { AvailabilityTone } from './availabilityGridClasses';
+
+/** A span of busy time in a row; the caller's data, read and never changed. */
+export interface AvailabilityBlock {
+    /** An instant: an ISO string with an offset, or epoch ms. */
+    start: string | number;
+    /** An instant, exclusive. */
+    end: string | number;
+    /** `busy` (the default), `tentative` (a dashed edge over a hatch) or `out-of-office`. */
+    kind?: AvailabilityBlockKind;
+    /** Drawn where the block is wide enough and read in the row's cell. Written as text. */
+    title?: string;
+    /**
+     * A state tone in place of the neutral default: the block is the tone's dot fill under its
+     * gated foreground. A consumer's `{ wash, ink }` pair or a colour is drawn as its fill alone,
+     * with no title on it (the title stays in the tooltip and the row's cell).
+     */
+    tone?: AvailabilityTone;
+}
+
+/** One person or resource the grid draws as a row; the caller's data, read and never changed. */
+export interface AvailabilityRow {
+    id: string;
+    /** The row's name: printed, and its header for a screen reader. Written as text. */
+    name: string;
+    /** The line under the name: a role, a place. */
+    secondary?: string;
+    /** `person` (the default) draws the round avatar, `resource` the record avatar's square face. */
+    kind?: 'person' | 'resource';
+    /** The face's picture. */
+    src?: string | null;
+    /** Replaces the initials derived from `name`. */
+    initials?: string;
+    /** A person's presence: the avatar's badge and a word in the row's name. */
+    presence?: Presence;
+    /** `shown` (the default), or why the row draws no blocks: `no-permission`, `loading`, `error`. */
+    access?: AvailabilityAccess;
+    /** The busy time, in any order. */
+    blocks?: readonly AvailabilityBlock[];
+    /** The spans the row works; time outside them is drawn as `--muted`. None draws none. */
+    workingHours?: readonly { start: string | number; end: string | number }[];
+}
+
+/** The proposed meeting: two instants, ISO strings with the zone's offset when the grid writes them. */
+export interface AvailabilityDraft {
+    start: string | number;
+    end: string | number;
+}
+
+/** The caller's computed suggestion, drawn dashed with "Use this time". */
+export interface AvailabilitySuggestion extends AvailabilityDraft {
+    /** Replaces "Everyone free" in the toolbar's line. */
+    label?: string;
+}
+
+/** What the `row` slot is given. */
+export interface AvailabilityRowScope {
+    row: AvailabilityRow;
+}
