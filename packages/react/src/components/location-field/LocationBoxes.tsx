@@ -5,7 +5,7 @@ import {
     holdableLocation,
     parseCoordinate,
     parseCoordinatePair,
-    roundCoordinate,
+    roundTypedCoordinate,
     type CoordinateAxis,
     type CoordinateReading,
     type LocationFieldLabels,
@@ -253,8 +253,9 @@ export function LocationBoxes({
             );
         }
         const next = {
-            lat: roundCoordinate(lat.value, precision),
-            lng: roundCoordinate(lng.value, precision),
+            // Rounded on the digits as typed, so the rounding line's typed text and its result agree.
+            lat: roundTypedCoordinate(now.lat, precision) ?? lat.value,
+            lng: roundTypedCoordinate(now.lng, precision) ?? lng.value,
         };
         show({
             lat: formatCoordinate(next.lat, precision),

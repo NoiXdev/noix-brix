@@ -6,7 +6,7 @@ import {
     holdableLocation,
     parseCoordinate,
     parseCoordinatePair,
-    roundCoordinate,
+    roundTypedCoordinate,
     type CoordinateAxis,
     type CoordinateReading,
     type LocationFieldLabels,
@@ -200,8 +200,9 @@ function commit(
         );
     }
     const value = {
-        lat: roundCoordinate(lat.value, props.precision),
-        lng: roundCoordinate(lng.value, props.precision),
+        // Rounded on the digits as typed, so the rounding line's typed text and its result agree.
+        lat: roundTypedCoordinate(text.value.lat, props.precision) ?? lat.value,
+        lng: roundTypedCoordinate(text.value.lng, props.precision) ?? lng.value,
     };
     text.value = {
         lat: formatCoordinate(value.lat, props.precision),

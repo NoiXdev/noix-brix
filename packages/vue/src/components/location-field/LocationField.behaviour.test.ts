@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { FormField } from '../form-field';
 import LocationField from './LocationField.vue';
 
@@ -167,6 +168,16 @@ describe('LocationField values and attributes', () => {
         expect(lat!.value).toBe('10');
     });
 
+    it('rounds typed text on its digits: past 15 of them, just under and just over a half', async () => {
+        const { wrapper, heard } = await mountField({ modelValue: null });
+        const [lat, lng] = inputsIn(wrapper.element);
+        await typeInto(lat!, '50.1234564999999999');
+        await typeInto(lng!, '6.1234565000000001');
+        await enter(lng!);
+        expect(heard.values).toEqual([{ lat: 50.123456, lng: 6.123457 }]);
+        expect(wrapper.text()).toContain('(typed 50.1234564999999999)');
+    });
+
     it('says refusal-change null on a parent value and on unmount', async () => {
         const { wrapper, heard } = await mountField({ modelValue: null });
         const [lat] = inputsIn(wrapper.element);
@@ -263,6 +274,16 @@ describe('LocationField: Use my location', () => {
     afterEach(() => {
         delete (navigator as { geolocation?: unknown }).geolocation;
         Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+    });
+
+    it('is not drawn on the server, where nothing can be pressed before mount', async () => {
+        const html = await renderToString(
+            createSSRApp({
+                render: () => h(LocationField, { 'aria-label': 'Pick-up point', locate: true }),
+            }),
+        );
+        expect(html).toContain('data-slot="location-field"');
+        expect(html).not.toContain('Use my location');
     });
 
     it('is not drawn without a secure context', async () => {
