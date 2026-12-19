@@ -652,6 +652,15 @@ export function SortableGroup<T extends SortableItem>({
         if (host !== null && source != null) host.replaceChildren(...dragCopyOf(source).childNodes);
     }, [copiedId]);
 
+    // Whether the group is mounted: a removal check queued as it unmounts runs after it.
+    const alive = useRef(false);
+    useLayoutEffect(() => {
+        alive.current = true;
+        return () => {
+            alive.current = false;
+        };
+    }, []);
+
     /**
      * The carried item leaving every list ends the carry, and says so. Asked once the commit is
      * over, so that every list reads its new items and a list that left is out of the document:
@@ -659,6 +668,8 @@ export function SortableGroup<T extends SortableItem>({
      */
     const checkRemovedSoon = () => {
         queueMicrotask(() => {
+            // A group that has left with its lists has nothing to end and no one to tell.
+            if (!alive.current) return;
             const current = carryRef.current;
             if (current === null || findItem(current.id) !== null) return;
             setCarry(null);

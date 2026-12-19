@@ -444,6 +444,26 @@ describe('SortableList in a SortableGroup', () => {
         expect(outside).toHaveBeenCalledTimes(1);
     });
 
+    it('the whole group leaving mid-carry ends quietly: no removal check, no throw, no console error or warning', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const wrapper = await make();
+        handle('#1044 Headset service').focus();
+        await keys(' ');
+        const live = document.querySelector('[data-slot="sortable-group-live"]')!;
+        const before = clean(live.textContent);
+        mounted.splice(mounted.indexOf(wrapper), 1);
+        expect(() => wrapper.unmount()).not.toThrow();
+        await flushPromises();
+        await wait();
+        // The watch that ends a carry is stopped with the group: it never says the item left.
+        expect(clean(live.textContent)).toBe(before);
+        expect(errors).not.toHaveBeenCalled();
+        expect(warnings).not.toHaveBeenCalled();
+        errors.mockRestore();
+        warnings.mockRestore();
+    });
+
     it('the caller moving the carried item to another list mid-carry does not say it was removed', async () => {
         const wrapper = await make();
         handle('#1040 Gear tune').focus();

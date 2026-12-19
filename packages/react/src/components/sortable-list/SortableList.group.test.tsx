@@ -451,6 +451,28 @@ describe('SortableList in a SortableGroup', () => {
         expect(outside).toHaveBeenCalledTimes(1);
     });
 
+    it('the whole group leaving mid-carry ends quietly: no announcement, no throw, no console error', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const said: string[] = [];
+        const { unmount } = render(<Host />);
+        await wait();
+        await focus(handle('#1044 Headset service'));
+        await keys(' ');
+        const live = document.querySelector('[data-slot="sortable-group-live"]')!;
+        const watcher = new MutationObserver(() => said.push(clean(live.textContent)));
+        watcher.observe(live, { childList: true, characterData: true, subtree: true });
+        expect(() => unmount()).not.toThrow();
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        await wait();
+        watcher.disconnect();
+        expect(said).toEqual([]);
+        expect(errors).not.toHaveBeenCalled();
+        errors.mockRestore();
+    });
+
     it('the caller moving the carried item to another list mid-carry does not say it was removed', async () => {
         await make();
         await focus(handle('#1040 Gear tune'));

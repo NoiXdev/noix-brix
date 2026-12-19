@@ -7037,6 +7037,12 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   reason to say and no label for a sentence without one.
 - **Item ids are unique across a group, and nothing checks it**: two lists holding the same id find
   the first one.
+- **The test of a move between lists mid-carry does not catch the deferred removal check**: the
+  caller's move updates both lists in one synchronous batch, so the Vue test passes with the watch
+  back on `flush: 'pre'` (measured); only React's, with the check made synchronous, goes red.
+- **React's guard against a removal check after the whole group has left is not caught by its
+  test**: React 19 drops a state update on an unmounted component silently, so the test passes with
+  the guard removed. The Vue group needs no guard: its watch stops with the group (probed).
 - **The group's hint bar is the group root's last child**, so a consumer that makes the group root
   itself a grid puts the bar in a cell of it; the docblock asks for an element of the caller's own
   inside the group.
