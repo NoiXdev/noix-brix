@@ -10,21 +10,26 @@ import {
     CALENDAR_BAR_JOIN_AFTER,
     CALENDAR_BAR_JOIN_BEFORE,
     CALENDAR_BAR_ON,
+    CALENDAR_BAR_TENTATIVE,
     CALENDAR_BAR_TITLE,
     CALENDAR_BLOCK,
     CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
+    CALENDAR_CANCELLED,
     CALENDAR_DOT,
+    CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
     CALENDAR_LABEL,
     CALENDAR_ROW,
     CALENDAR_ROW_DETAIL,
     CALENDAR_ROW_TWO,
+    CALENDAR_TENTATIVE,
     CALENDAR_TIME,
     blockLines,
     leadWidth,
     ownsStyle,
+    tentativeDotInk,
     toneParts,
 } from './calendarClasses';
 
@@ -144,12 +149,17 @@ const lines = computed(() => blockLines(props.height));
 const showTime = computed(() => !hasDetail.value || lines.value >= 2);
 const showDetail = computed(() => hasDetail.value && lines.value >= 3);
 
+const tentative = computed(() => props.event.state === 'tentative');
+const cancelled = computed(() => props.event.state === 'cancelled');
 const classes = computed(() => {
     if (props.kind === 'timed') return cn(CALENDAR_ROW, props.lanes === 2 && CALENDAR_ROW_TWO);
     const base = props.kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK;
+    // The order matters: the tentative look after the wash drops it, and the start edge after the
+    // tentative look keeps its 3px width over the bare `border`.
     return cn(
         base,
         tone.value.wash,
+        tentative.value && (props.kind === 'bar' ? CALENDAR_BAR_TENTATIVE : CALENDAR_TENTATIVE),
         props.starts && CALENDAR_EDGE,
         props.kind === 'bar' && !props.starts && CALENDAR_BAR_FROM,
         props.kind === 'bar' && !props.ends && CALENDAR_BAR_ON,
@@ -201,6 +211,7 @@ function onKeydown(event: KeyboardEvent): void {
         :data-kind="kind"
         :data-lines="kind === 'timed' && lanes === 2 ? '2' : undefined"
         :data-tone="tone.name"
+        :data-state="event.state"
         :data-event="String(event.id)"
         :aria-label="name"
         :tabindex="tabindex"
@@ -210,11 +221,18 @@ function onKeydown(event: KeyboardEvent): void {
     >
         <template v-if="kind === 'timed'">
             <span
-                :class="cn(CALENDAR_DOT, tone.dot)"
+                :class="
+                    cn(
+                        CALENDAR_DOT,
+                        tone.dot,
+                        tentative && CALENDAR_DOT_TENTATIVE,
+                        tentative && tentativeDotInk(tone.name),
+                    )
+                "
                 :style="ownsStyle(tone.name) ? tone.style : undefined"
             />
             <template v-if="lanes === 2">
-                <span :class="CALENDAR_LABEL"
+                <span :class="cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)"
                     ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
                         event.title
                     }}</template></span
@@ -223,7 +241,7 @@ function onKeydown(event: KeyboardEvent): void {
             </template>
             <template v-else>
                 <span :class="CALENDAR_TIME">{{ time }}</span>
-                <span :class="CALENDAR_LABEL"
+                <span :class="cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)"
                     ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
                         event.title
                     }}</template></span
@@ -232,7 +250,7 @@ function onKeydown(event: KeyboardEvent): void {
         </template>
         <span
             v-else-if="kind === 'bar'"
-            :class="cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)"
+            :class="cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE, cancelled && CALENDAR_CANCELLED)"
             :style="lead && titled ? leadWidth(reach) : undefined"
             ><template v-if="lead && titled"
                 ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
@@ -241,12 +259,16 @@ function onKeydown(event: KeyboardEvent): void {
             ></span
         >
         <template v-else>
-            <span :class="CALENDAR_BLOCK_TITLE"
+            <span :class="cn(CALENDAR_BLOCK_TITLE, cancelled && CALENDAR_CANCELLED)"
                 ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
                     event.title
                 }}</template></span
             >
-            <span v-if="showTime" :class="CALENDAR_BLOCK_TIME">{{ time }}</span>
+            <span
+                v-if="showTime"
+                :class="cn(CALENDAR_BLOCK_TIME, cancelled && CALENDAR_CANCELLED)"
+                >{{ time }}</span
+            >
             <span
                 v-if="showDetail"
                 :class="CALENDAR_BLOCK_DETAIL"

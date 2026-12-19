@@ -81,43 +81,47 @@ import {
     CALENDAR_AGENDA_TIME,
     CALENDAR_ALL_DAY,
     CALENDAR_BOX,
+    CALENDAR_CANCELLED,
     CALENDAR_COLUMN,
-    CALENDAR_COLUMN_DAY,
-    CALENDAR_COLUMN_HEAD,
-    CALENDAR_COLUMN_NUMBER,
     CALENDAR_COLUMNS,
     CALENDAR_COLUMNS_WEEKS,
+    CALENDAR_COLUMN_DAY,
+    CALENDAR_COLUMN_DAY_TWO,
+    CALENDAR_COLUMN_HEAD,
+    CALENDAR_COLUMN_HEADER,
+    CALENDAR_COLUMN_NUMBER,
     CALENDAR_DAY,
     CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
-    CALENDAR_DAY_SIX,
-    CALENDAR_ROW_DETAIL,
-    CALENDAR_ROW_TWO,
-    CALENDAR_COLUMN_DAY_TWO,
-    CALENDAR_COLUMN_HEADER,
-    CALENDAR_HEADING_HEADER,
-    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
+    CALENDAR_DAY_SIX,
     CALENDAR_DOT,
+    CALENDAR_DOT_TENTATIVE,
     CALENDAR_HEAD,
+    CALENDAR_HEADING_HEADER,
     CALENDAR_HEAD_CELL,
     CALENDAR_HOUR,
-    CALENDAR_HOUR_FIRST,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
+    CALENDAR_HOUR_FIRST,
     CALENDAR_LABEL,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
+    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_MORE_LIST,
     CALENDAR_MORE_PANEL,
     CALENDAR_NOW,
     CALENDAR_NOW_DOT,
     CALENDAR_ROOT,
     CALENDAR_ROW,
+    CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_TWO,
+    CALENDAR_RUN_ON_LAYER,
+    CALENDAR_RUN_ON_TITLE,
     CALENDAR_STATUS,
     CALENDAR_SWITCH,
     CALENDAR_TIME,
@@ -129,14 +133,13 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
-    CALENDAR_RUN_ON_LAYER,
-    CALENDAR_RUN_ON_TITLE,
-    runOnBox,
     allDayRowHeight,
     allDayRowTracks,
     hoursHeadHeight,
-    toneInk,
     ownsStyle,
+    runOnBox,
+    tentativeDotInk,
+    toneInk,
     toneParts,
 } from './calendarClasses';
 
@@ -809,9 +812,17 @@ function eventName(
         continued: labels.value.calendarViewContinued,
         day,
         piece,
+        state: stateWord(event),
     });
     const given = props.eventLabel?.({ event, day: day ?? '', name });
     return typeof given === 'string' && given !== '' ? given : name;
+}
+
+/** An event's state as its name reads it, or nothing. */
+function stateWord(event: CalendarEvent): string | undefined {
+    if (event.state === 'tentative') return labels.value.calendarViewTentative;
+    if (event.state === 'cancelled') return labels.value.calendarViewCancelled;
+    return undefined;
 }
 
 function rowTime(event: CalendarEvent): string {
@@ -1348,6 +1359,7 @@ const emptyText = computed(() =>
                                         data-kind="timed"
                                         :data-lines="item.detail ? '2' : undefined"
                                         :data-tone="toneParts(item.tone).name"
+                                        :data-state="item.state"
                                         :data-event="String(item.id)"
                                         :aria-label="eventName(item, cell.day)"
                                         :class="
@@ -1364,7 +1376,16 @@ const emptyText = computed(() =>
                                         "
                                     >
                                         <span
-                                            :class="cn(CALENDAR_DOT, toneParts(item.tone).dot)"
+                                            :class="
+                                                cn(
+                                                    CALENDAR_DOT,
+                                                    toneParts(item.tone).dot,
+                                                    item.state === 'tentative' &&
+                                                        CALENDAR_DOT_TENTATIVE,
+                                                    item.state === 'tentative' &&
+                                                        tentativeDotInk(toneParts(item.tone).name),
+                                                )
+                                            "
                                             :style="
                                                 ownsStyle(toneParts(item.tone).name)
                                                     ? toneParts(item.tone).style
@@ -1374,7 +1395,14 @@ const emptyText = computed(() =>
                                         <span v-if="!item.detail" :class="CALENDAR_TIME">{{
                                             calendarEventTime(item, text, labels.calendarViewAllDay)
                                         }}</span>
-                                        <span :class="CALENDAR_LABEL"
+                                        <span
+                                            :class="
+                                                cn(
+                                                    CALENDAR_LABEL,
+                                                    item.state === 'cancelled' &&
+                                                        CALENDAR_CANCELLED,
+                                                )
+                                            "
                                             ><Content
                                                 v-if="$slots['event-content']"
                                                 :scope="{

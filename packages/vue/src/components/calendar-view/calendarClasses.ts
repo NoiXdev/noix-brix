@@ -130,6 +130,50 @@ export const CALENDAR_BAR =
 export const CALENDAR_EDGE =
     'border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]';
 
+/**
+ * A tentative block: no wash, a 1px dashed edge in the tone's edge role all round, its start side
+ * solid. Merged after the wash and before CALENDAR_EDGE, so `bg-transparent` drops the wash and the
+ * edge's 3px start width wins over the bare `border`; the padding gives back the 1px the edge takes.
+ */
+export const CALENDAR_TENTATIVE =
+    'bg-transparent border border-dashed border-(color:--brix-tone-edge) dark:border-(color:--brix-tone-edge-dark) [border-inline-start-style:solid] py-[2px] pe-[5px]';
+
+/**
+ * A tentative bar: no wash, a 1px inset outline in the tone's edge role, which takes no room, and
+ * the 3px start edge kept. Merged in CALENDAR_TENTATIVE's place.
+ */
+export const CALENDAR_BAR_TENTATIVE =
+    'bg-transparent bg-clip-padding shadow-[inset_0_0_0_1px_var(--brix-tone-edge)] dark:shadow-[inset_0_0_0_1px_var(--brix-tone-edge-dark)]';
+
+/** A tentative month row's dot: hollow, a 1.5px ring in the dot's own colour (`tentativeDotInk`). */
+export const CALENDAR_DOT_TENTATIVE = 'bg-transparent ring-[1.5px] ring-inset ring-current';
+
+/** A cancelled event's title, and a block's time: struck through. A month row's time is not. */
+export const CALENDAR_CANCELLED = 'line-through';
+
+/**
+ * The colour a tentative dot's ring takes: the tone's dot role as an ink, so `ring-current` draws
+ * it. A colour tone's mark differs by mode and says so.
+ */
+export function tentativeDotInk(name: string): string {
+    switch (name) {
+        case 'info':
+            return 'text-info';
+        case 'success':
+            return 'text-success';
+        case 'warning':
+            return 'text-warning';
+        case 'danger':
+            return 'text-destructive';
+        case 'custom':
+            return 'text-(color:--brix-tone-wash)';
+        case 'colour':
+            return 'text-(color:--brix-tone-mark) dark:text-(color:--brix-tone-mark-dark)';
+        default:
+            return 'text-muted-foreground';
+    }
+}
+
 /** A piece that goes on from the day before or into the day after. */
 export const CALENDAR_BAR_FROM = 'rounded-s-none';
 export const CALENDAR_BAR_ON = 'rounded-e-none';

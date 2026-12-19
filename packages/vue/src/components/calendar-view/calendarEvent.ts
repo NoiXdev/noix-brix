@@ -15,6 +15,11 @@ export interface CalendarEvent {
      * the agenda under the title and after the time in the compact day list. Written as text.
      */
     detail?: string;
+    /**
+     * `tentative` drops the wash and dashes the edge (a hollow dot on a month row); `cancelled`
+     * strikes the title, and a block's time. Written as `data-state` and read in the name.
+     */
+    state?: 'tentative' | 'cancelled';
     allDay?: boolean;
     /**
      * A state tone, a consumer's `{ wash, ink }` pair, or a colour, `{ colour: '#00c737' }` (hex,

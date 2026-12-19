@@ -38,6 +38,8 @@ const calendarView = {
     calendarViewWorkWeek: 'Work week',
     calendarViewPreviousDay: 'Previous day',
     calendarViewNextDay: 'Next day',
+    calendarViewTentative: 'tentative',
+    calendarViewCancelled: 'cancelled',
 } satisfies Partial<UiLabels>;
 
 /** The labels the calendar view family reads, with their English defaults. */

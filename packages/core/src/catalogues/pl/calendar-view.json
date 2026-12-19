@@ -23,5 +23,7 @@
   "calendarViewDay": "Dzień",
   "calendarViewWorkWeek": "Tydzień roboczy",
   "calendarViewPreviousDay": "Poprzedni dzień",
-  "calendarViewNextDay": "Następny dzień"
+  "calendarViewNextDay": "Następny dzień",
+  "calendarViewTentative": "wstępne",
+  "calendarViewCancelled": "odwołane"
 }

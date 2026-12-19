@@ -581,7 +581,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card; repeatable-rows/ — a move button's chevron on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads); settings/SettingsFigure.vue — a figure in a settings row's hint, on a card; settings/SettingsListItem.vue — an item's title in a list of rows, on a card; slider/ — the value above the track, and at the end of a field's label line, on a card; repeatable-rows/ — a move button's chevron on a card; calendar-view/calendarClasses.ts — a tentative neutral block's or bar's title and time, which drop the wash, on a card"
     },
     {
       "text": "--destructive",
@@ -908,21 +908,21 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card; chart/LineChart.vue — a threshold label off its band"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative warning block's or bar's title and time, which drop the wash, on a card"
     },
     {
       "text": "--destructive-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card; chart/LineChart.vue — a threshold label off its band"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative danger block's or bar's title and time, which drop the wash, on a card"
     },
     {
       "text": "--success-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card; pin-field/ — the line under the second row that says the codes match, and its tick, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card; pin-field/ — the line under the second row that says the codes match, and its tick, on a card; calendar-view/calendarClasses.ts — a tentative success block's or bar's title and time, which drop the wash, on a card"
     },
     {
       "text": "--foreground",
@@ -998,7 +998,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card"
     },
     {
       "text": "--foreground",
@@ -1502,13 +1502,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative warning block's 1px dashed edge and a bar's 1px outline, on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card; calendar-view/calendarClasses.ts — a tentative danger block's 1px dashed edge and a bar's 1px outline, on a card"
     },
     {
       "ink": "--success",
@@ -1520,7 +1520,7 @@
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card; presence/ — an Avatar's available badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative success block's 1px dashed edge and a bar's 1px outline, on a card"
     },
     {
       "ink": "--muted-foreground",
@@ -1698,7 +1698,7 @@
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative info block's 1px dashed edge and a bar's 1px outline, on a card"
     },
     {
       "ink": "--info",

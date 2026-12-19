@@ -432,6 +432,8 @@
   "calendarViewWorkWeek": "Tydzień roboczy",
   "calendarViewPreviousDay": "Poprzedni dzień",
   "calendarViewNextDay": "Następny dzień",
+  "calendarViewTentative": "wstępne",
+  "calendarViewCancelled": "odwołane",
   "statTileNoValue": "Brak danych",
   "statTileLoading": "Wczytywanie: {label}",
   "statTileError": "Nie udało się wczytać tej wartości",

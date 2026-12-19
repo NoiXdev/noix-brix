@@ -432,6 +432,8 @@
   "calendarViewWorkWeek": "Work week",
   "calendarViewPreviousDay": "Previous day",
   "calendarViewNextDay": "Next day",
+  "calendarViewTentative": "tentative",
+  "calendarViewCancelled": "cancelled",
   "statTileNoValue": "No data",
   "statTileLoading": "Loading {label}",
   "statTileError": "This figure could not be loaded",

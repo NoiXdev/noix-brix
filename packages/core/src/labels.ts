@@ -413,6 +413,10 @@ export interface UiLabels {
     calendarViewPreviousDay: string;
     /** The name of the button that shows the day after, in the day view. */
     calendarViewNextDay: string;
+    /** Read in a tentative event's name, after its title and detail. */
+    calendarViewTentative: string;
+    /** Read in a cancelled event's name, after its title and detail. */
+    calendarViewCancelled: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */

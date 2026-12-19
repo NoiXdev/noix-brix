@@ -88,6 +88,7 @@ import {
     CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
+    CALENDAR_CANCELLED,
     CALENDAR_BOX,
     CALENDAR_COLUMN,
     CALENDAR_COLUMN_DAY,
@@ -110,6 +111,7 @@ import {
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
     CALENDAR_DOT,
+    CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
     CALENDAR_HEAD,
     CALENDAR_HEAD_CELL,
@@ -119,6 +121,7 @@ import {
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
     CALENDAR_LABEL,
+    CALENDAR_BAR_TENTATIVE,
     CALENDAR_BAR_TITLE,
     CALENDAR_RUN_ON_LAYER,
     CALENDAR_RUN_ON_TITLE,
@@ -132,6 +135,7 @@ import {
     CALENDAR_ROW,
     CALENDAR_STATUS,
     CALENDAR_SWITCH,
+    CALENDAR_TENTATIVE,
     CALENDAR_TIME,
     CALENDAR_TITLE,
     CALENDAR_TITLE_WEEK,
@@ -149,6 +153,7 @@ import {
     hoursHeadHeight,
     toneInk,
     ownsStyle,
+    tentativeDotInk,
     toneParts,
 } from './calendarClasses';
 
@@ -413,12 +418,18 @@ const EventButton = memo(function EventButton({
     const lines = blockLines(height);
     const showTime = !hasDetail || lines >= 2;
     const showDetail = hasDetail && lines >= 3;
+    const tentative = event.state === 'tentative';
+    /** A cancelled event's title, and a block's time, are struck through. */
+    const cancelled = event.state === 'cancelled';
+    // The order matters: the tentative look after the wash drops it, and the start edge after the
+    // tentative look keeps its 3px width over the bare `border`.
     const classes =
         kind === 'timed'
             ? cn(CALENDAR_ROW, lanes === 2 && CALENDAR_ROW_TWO)
             : cn(
                   kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK,
                   tone.wash,
+                  tentative && (kind === 'bar' ? CALENDAR_BAR_TENTATIVE : CALENDAR_TENTATIVE),
                   starts && CALENDAR_EDGE,
                   kind === 'bar' && !starts && CALENDAR_BAR_FROM,
                   kind === 'bar' && !ends && CALENDAR_BAR_ON,
@@ -448,6 +459,7 @@ const EventButton = memo(function EventButton({
             data-kind={kind}
             data-lines={kind === 'timed' && lanes === 2 ? '2' : undefined}
             data-tone={tone.name}
+            data-state={event.state}
             data-event={String(event.id)}
             aria-label={name}
             tabIndex={tabIndex}
@@ -458,32 +470,51 @@ const EventButton = memo(function EventButton({
             {kind === 'timed' ? (
                 <>
                     <span
-                        className={cn(CALENDAR_DOT, tone.dot)}
+                        className={cn(
+                            CALENDAR_DOT,
+                            tone.dot,
+                            tentative && CALENDAR_DOT_TENTATIVE,
+                            tentative && tentativeDotInk(tone.name),
+                        )}
                         style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
                     />
                     {lanes === 2 ? (
                         <>
-                            <span className={CALENDAR_LABEL}>{title}</span>
+                            <span className={cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)}>
+                                {title}
+                            </span>
                             <span className={CALENDAR_ROW_DETAIL}>{secondLine}</span>
                         </>
                     ) : (
                         <>
                             <span className={CALENDAR_TIME}>{time}</span>
-                            <span className={CALENDAR_LABEL}>{title}</span>
+                            <span className={cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)}>
+                                {title}
+                            </span>
                         </>
                     )}
                 </>
             ) : kind === 'bar' ? (
                 <span
-                    className={cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)}
+                    className={cn(
+                        CALENDAR_LABEL,
+                        CALENDAR_BAR_TITLE,
+                        cancelled && CALENDAR_CANCELLED,
+                    )}
                     style={lead && titled ? leadWidth(reach) : undefined}
                 >
                     {lead && titled ? title : ''}
                 </span>
             ) : (
                 <>
-                    <span className={CALENDAR_BLOCK_TITLE}>{title}</span>
-                    {showTime ? <span className={CALENDAR_BLOCK_TIME}>{time}</span> : null}
+                    <span className={cn(CALENDAR_BLOCK_TITLE, cancelled && CALENDAR_CANCELLED)}>
+                        {title}
+                    </span>
+                    {showTime ? (
+                        <span className={cn(CALENDAR_BLOCK_TIME, cancelled && CALENDAR_CANCELLED)}>
+                            {time}
+                        </span>
+                    ) : null}
                     {showDetail ? (
                         <span
                             className={CALENDAR_BLOCK_DETAIL}
@@ -544,18 +575,24 @@ function ListRow({
             data-kind="timed"
             data-lines={event.detail ? '2' : undefined}
             data-tone={tone.name}
+            data-state={event.state}
             data-event={String(event.id)}
             aria-label={name}
             className={cn(CALENDAR_ROW, 'w-full', event.detail && CALENDAR_ROW_TWO)}
         >
             <span
-                className={cn(CALENDAR_DOT, tone.dot)}
+                className={cn(
+                    CALENDAR_DOT,
+                    tone.dot,
+                    event.state === 'tentative' && CALENDAR_DOT_TENTATIVE,
+                    event.state === 'tentative' && tentativeDotInk(tone.name),
+                )}
                 style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
             />
             {event.detail ? null : (
                 <span className={CALENDAR_TIME}>{calendarEventTime(event, text, allDay)}</span>
             )}
-            <span className={CALENDAR_LABEL}>
+            <span className={cn(CALENDAR_LABEL, event.state === 'cancelled' && CALENDAR_CANCELLED)}>
                 {content === undefined
                     ? event.title
                     : (contentOf(content, { event, view: 'month', day, kind: 'timed' }) ??
@@ -1080,7 +1117,19 @@ export function CalendarView({
         day?: string,
         piece?: CalendarDayPiece<CalendarEvent>,
     ) => {
-        const name = calendarEventName(event, text, allDay, { span, continued, day, piece });
+        const state =
+            event.state === 'tentative'
+                ? labels.calendarViewTentative
+                : event.state === 'cancelled'
+                  ? labels.calendarViewCancelled
+                  : undefined;
+        const name = calendarEventName(event, text, allDay, {
+            span,
+            continued,
+            day,
+            piece,
+            state,
+        });
         const given: unknown = eventLabel?.({ event, day: day ?? '', name });
         return typeof given === 'string' && given !== '' ? given : name;
     };

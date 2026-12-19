@@ -432,6 +432,8 @@
   "calendarViewWorkWeek": "Arbeitswoche",
   "calendarViewPreviousDay": "Vorheriger Tag",
   "calendarViewNextDay": "Nächster Tag",
+  "calendarViewTentative": "vorläufig",
+  "calendarViewCancelled": "abgesagt",
   "statTileNoValue": "Keine Daten",
   "statTileLoading": "{label} wird geladen",
   "statTileError": "Dieser Wert konnte nicht geladen werden",
