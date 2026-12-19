@@ -73,4 +73,36 @@ describe('DataTable on the server', () => {
         expect(html.match(/data-slot="data-table-spacer"/g)).toHaveLength(1);
         expect(html).toMatch(/<table[^>]*aria-rowcount="20001"/);
     });
+
+    // Fails if: a draggable table reads the document while it renders, writes `draggable` on a row
+    // of a table that drags nothing, or puts the drag preview inside the table element.
+    it('draws draggable rows and the drag preview outside the table, and none without the prop', async () => {
+        expect(typeof document).toBe('undefined');
+        const render = (more: Record<string, unknown>) =>
+            renderToString(
+                createSSRApp({
+                    render: () =>
+                        h(DataTable, {
+                            'aria-label': 'Jobs on the bench',
+                            columns,
+                            rows,
+                            rowKey: (row: unknown) => (row as Job).id,
+                            sort: null,
+                            columnMenu: false,
+                            ...more,
+                        } as never),
+                }),
+            );
+        const plain = await render({});
+        expect(plain).not.toContain('draggable');
+        expect(plain).not.toContain('data-table-drag-preview');
+        const html = await render({ rowDraggable: true, canDrop: () => true });
+        expect(html).toMatch(
+            /<tr[^>]*draggable="true"[^>]*data-testid="data-table-row"|<tr[^>]*data-testid="data-table-row"[^>]*draggable="true"/,
+        );
+        expect(html).toMatch(
+            /<\/table><\/div><div data-slot="data-table-drag-preview" aria-hidden="true"/,
+        );
+        expect(html).not.toContain('data-drop-target');
+    });
 });

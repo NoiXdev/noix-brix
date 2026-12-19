@@ -111,7 +111,7 @@ describe('the data table page', () => {
         }
     });
 
-    it('renders its sections and its fifteen data tables', () => {
+    it('renders its sections and its sixteen data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
@@ -120,6 +120,7 @@ describe('the data table page', () => {
         expect(text).toContain('Rows that open per row');
         expect(text).toContain('Rows that are links');
         expect(text).toContain('Parts on the shelf, as a tree');
+        expect(text).toContain('Documents');
         expect(text).toContain('Your own columns');
         expect(text).toContain('Small table');
         expect(text).toContain('Right-click a row');
@@ -129,7 +130,7 @@ describe('the data table page', () => {
         expect(text).toContain('Many rows');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(15);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(16);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

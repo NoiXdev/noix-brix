@@ -8,7 +8,16 @@ import {
     useRef,
     useState,
 } from 'react';
-import type { ComponentProps, ElementType, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import type {
+    ComponentProps,
+    DragEvent as ReactDragEvent,
+    ElementType,
+    KeyboardEvent,
+    MouseEvent,
+    PointerEvent as ReactPointerEvent,
+    ReactNode,
+    Ref,
+} from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
@@ -82,6 +91,15 @@ import {
     type VirtualWindow,
     type DataTableColumn,
     type RowActivatable,
+    type DraggedItem,
+    type DragPresence,
+    type RowDraggable,
+    claimDrop,
+    defaultDragItems,
+    dragKeys,
+    isRowDraggable,
+    trackDragPresence,
+    writeDragItems,
     type SelectionKey,
     type SortCycle,
     type TableSort,
@@ -89,10 +107,19 @@ import {
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
+    PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
+import {
+    CELL_DROP_MARK,
+    DRAG_PREVIEW,
+    DRAG_PREVIEW_COUNT,
+    PINNED_CELL_DROP_MARK,
+    ROW_DRAGGED,
+    ROW_DROP_MARK,
+} from './dataTableDragClasses';
 import {
     CARD,
     CARD_ACTIONS,
@@ -356,6 +383,27 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * `Pagination` is its usual content.
      */
     footer?: ReactNode;
+    /**
+     * Rows as drag sources: `true` for every body row, or a function of the row, as
+     * `rowActivatable` is spelled. Never on a card.
+     */
+    rowDraggable?: RowDraggable<T>;
+    /**
+     * What the dragged keys are in the payload, asked with the keys in the selection's order;
+     * core's `defaultDragItems` when left out.
+     */
+    dragItems?: (keys: (string | number)[]) => DraggedItem[];
+    /** The payload's source; an id of the table's own when left out. */
+    dragId?: string;
+    /**
+     * Rows as drop targets: whether this row takes what is dragged over it, asked on every
+     * `dragenter` and `dragover` with the row and the native event. Without it no row is a target.
+     */
+    canDrop?: (row: T, event: DragEvent) => boolean;
+    /** Called when something was dropped on a row `canDrop` took it for: its key and the drop's event. */
+    onRowDrop?: (payload: { key: string | number; event: DragEvent }) => void;
+    /** Called when a drag of rows began, after its payload was written: the keys it carries. */
+    onRowDragStart?: (payload: { keys: (string | number)[]; event: DragEvent }) => void;
 };
 
 // The row link's class: the breadcrumbs link (`breadcrumbs/Breadcrumbs.tsx`, `LINK`) without its
@@ -789,6 +837,8 @@ class RowTargets<T> {
 // shadow that travels with them (a row's collapsed border stays with the table).
 // The index of a table that is not windowed: it has none.
 const EMPTY_INDEX: ReadonlyMap<string, number> = new Map();
+/** No row faded: one empty set, so clearing a fade that is not there renders nothing. */
+const EMPTY_KEYS: ReadonlySet<string> = new Set();
 const VIRTUAL_BOX = 'overflow-y-auto [overflow-anchor:none]';
 const STICKY_HEAD = 'sticky top-0 z-10';
 const STICKY_HEAD_RULE = 'shadow-[inset_0_-1px_0_var(--border)]';
@@ -1023,6 +1073,25 @@ type BodyEntry<T> =
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret,
  * the select-all row, the sort control and the column menu's trigger are 48px targets.
  *
+ * DRAGGING ROWS (`rowDraggable`, `canDrop`). With `rowDraggable` (`true`, or a function of the
+ * row, as `rowActivatable` is spelled) a body row of the table layout is `draggable`, a press on
+ * any part of it starting the drag, a link or a picture included. The drag carries the row's key,
+ * or, from a chosen row, every chosen key in the selection's order, the keys of rows not on this
+ * page included; `dragItems` says what each key is (core's `defaultDragItems` when left out) and
+ * `dragId` is the payload's source. The payload is core's (`writeDragItems`): its JSON, a line of
+ * text per item, and a chip pictured under the pointer that names the row, or counts the rows
+ * (`dataTableDragCount`). The rows it carries fade while it lasts; `onRowDragStart` says it began.
+ * A drag that follows a touch is cancelled, so a finger scrolls the table. With `canDrop` a row it
+ * answers `true` for takes what is dragged over it: the row is marked with a 10% `--primary` wash
+ * inside a dashed `--primary` edge and `data-drop-target`, the drop is claimed with the row's
+ * label (so a `DropArea` round the table stands back), and a drop on it calls `onRowDrop` with the
+ * key and the drop's own native event, which the caller reads (`readDragItems`,
+ * `readDroppedFiles`). A marked row's cells take the body ink; a caller's own
+ * `text-muted-foreground` inside a cell keeps its ink, so switch it while `data-drop-target` is on
+ * the row. Neither applies to the cards. The keyboard way is the caller's: a "Move to…" row action
+ * and selection button (`moveTo`) opening a dialog of its own. A consumer's `onPointerDown` and
+ * drag handlers run before the table's.
+ *
  * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
  * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
@@ -1116,6 +1185,19 @@ export function DataTable<T>({
     sortIcon,
     className,
     onKeyDown,
+    rowDraggable = false,
+    dragItems,
+    dragId,
+    canDrop,
+    onRowDrop,
+    onRowDragStart,
+    onPointerDown,
+    onDragStart,
+    onDragEnd,
+    onDragEnter,
+    onDragOver,
+    onDragLeave,
+    onDrop,
     ref,
     ...rest
 }: DataTableProps<T>) {
@@ -2849,6 +2931,139 @@ export function DataTable<T>({
         />
     ) : null;
 
+    // DRAGGING ROWS. The source side: the last pointer's type, the rows a drag carries (faded while
+    // it lasts) and the chip the engine pictures. The target side: the one row marked under a drag,
+    // and the presence that lets the mark go when the drag leaves or the engine loses it.
+    const previewEl = useRef<HTMLDivElement | null>(null);
+    const previewCountEl = useRef<HTMLSpanElement | null>(null);
+    const previewLabelEl = useRef<HTMLSpanElement | null>(null);
+    const [fadedKeys, setFadedKeys] = useState<ReadonlySet<string>>(EMPTY_KEYS);
+    const [markedKey, setMarkedKey] = useState<string | null>(null);
+    const drag = useRef<{
+        lastPointer: string | null;
+        presence: DragPresence | null;
+        clearFaded: () => void;
+        endMark: () => void;
+    }>({ lastPointer: null, presence: null, clearFaded: () => {}, endMark: () => {} });
+    const isFaded = (row: T): boolean => fadedKeys.size > 0 && fadedKeys.has(String(rowKey(row)));
+    const isMarked = (row: T): boolean => markedKey !== null && markedKey === String(rowKey(row));
+    const draggedItems = (keys: (string | number)[]): DraggedItem[] =>
+        (dragItems ?? defaultDragItems)(keys);
+
+    // One pair of document listeners each, stable for the table's lifetime, read through the ref.
+    const clearFaded = useCallback(() => {
+        setFadedKeys((now) => (now.size === 0 ? now : EMPTY_KEYS));
+        document.removeEventListener('dragend', drag.current.clearFaded, true);
+        document.removeEventListener('drop', drag.current.clearFaded, true);
+    }, []);
+    const clearMark = useCallback(() => {
+        setMarkedKey(null);
+        document.removeEventListener('dragend', drag.current.endMark, true);
+    }, []);
+    const endMark = useCallback(() => {
+        drag.current.presence?.reset();
+        clearMark();
+    }, [clearMark]);
+    useEffect(() => {
+        drag.current.clearFaded = clearFaded;
+        drag.current.endMark = endMark;
+        return () => {
+            clearFaded();
+            endMark();
+        };
+    }, [clearFaded, endMark]);
+
+    // The body row of THIS table an event came from, and its row in the data, or null. The first
+    // table under the root is its own (a table nested in a cell or a panel comes after it), which
+    // holds whatever `data-testid` a caller gave the root.
+    function dragRowOf(event: { target: EventTarget }): { el: HTMLElement; row: T } | null {
+        const target = event.target instanceof Element ? event.target : null;
+        const el = target?.closest<HTMLElement>('tr[data-testid="data-table-row"][data-row-key]');
+        if (!el || el.closest('table') !== (rootEl.current?.querySelector('table') ?? null))
+            return null;
+        const key = el.getAttribute('data-row-key');
+        const at = key === null ? undefined : keyIndex.get(key);
+        const row = at !== undefined ? rows[at] : rows.find((one) => String(rowKey(one)) === key);
+        return row === undefined ? null : { el, row };
+    }
+
+    function ownPointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
+        drag.current.lastPointer = event.pointerType || null;
+    }
+
+    function ownDragStart(event: ReactDragEvent<HTMLDivElement>): void {
+        if (rowDraggable === false || cardsOn) return;
+        const found = dragRowOf(event);
+        if (!found) return;
+        if (drag.current.lastPointer === 'touch' || !isRowDraggable(rowDraggable, found.row)) {
+            event.preventDefault();
+            return;
+        }
+        const keys = dragKeys(rowKey(found.row), selectedKeys);
+        const items = draggedItems(keys);
+        // Filled before the write: the engine pictures the chip as it stands at `dragstart`.
+        if (previewCountEl.current && previewLabelEl.current) {
+            const many = keys.length > 1;
+            previewCountEl.current.hidden = !many;
+            previewCountEl.current.textContent = many ? String(keys.length) : '';
+            previewLabelEl.current.textContent = many
+                ? formatLabel(labels.dataTableDragCount, { count: keys.length })
+                : (items[0]?.label ?? '');
+        }
+        writeDragItems(
+            event.nativeEvent,
+            { source: dragId ?? `data-table-${tableScope}`, items },
+            { preview: previewEl.current ?? undefined },
+        );
+        setFadedKeys(new Set(keys.map(String)));
+        document.addEventListener('dragend', drag.current.clearFaded, true);
+        document.addEventListener('drop', drag.current.clearFaded, true);
+        onRowDragStart?.({ keys, event: event.nativeEvent });
+    }
+
+    // A rows change that takes every faded row away lets the fade go, adjusted while rendering.
+    const [fadeRows, setFadeRows] = useState(rows);
+    if (fadeRows !== rows) {
+        setFadeRows(rows);
+        if (fadedKeys.size > 0 && !rows.some((row) => fadedKeys.has(String(rowKey(row))))) {
+            setFadedKeys(EMPTY_KEYS);
+        }
+    }
+
+    function onDragHover(event: ReactDragEvent<HTMLDivElement>, entering: boolean): void {
+        if (!canDrop || cardsOn) return;
+        drag.current.presence ??= trackDragPresence(clearMark);
+        if (entering) drag.current.presence.enter();
+        else drag.current.presence.over();
+        const found = dragRowOf(event);
+        if (found && canDrop(found.row, event.nativeEvent)) {
+            event.preventDefault();
+            if (markedKey === null) {
+                document.addEventListener('dragend', drag.current.endMark, true);
+            }
+            setMarkedKey(found.el.getAttribute('data-row-key'));
+            claimDrop(event.nativeEvent, draggedItems([rowKey(found.row)])[0]?.label ?? '');
+            return;
+        }
+        setMarkedKey(null);
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+    }
+
+    function ownDrop(event: ReactDragEvent<HTMLDivElement>): void {
+        if (!canDrop || cardsOn) return;
+        const found = dragRowOf(event);
+        const key = found?.el.getAttribute('data-row-key') ?? null;
+        if (found && key !== null && key === markedKey) {
+            event.preventDefault();
+            const dropped = rowKey(found.row);
+            claimDrop(event.nativeEvent, draggedItems([dropped])[0]?.label ?? '');
+            endMark();
+            onRowDrop?.({ key: dropped, event: event.nativeEvent });
+            return;
+        }
+        endMark();
+    }
+
     return (
         <div
             {...rootProps}
@@ -2856,6 +3071,34 @@ export function DataTable<T>({
             data-testid="data-table"
             className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
             onKeyDown={onRootKeyDown}
+            onPointerDown={(event) => {
+                onPointerDown?.(event);
+                ownPointerDown(event);
+            }}
+            onDragStart={(event) => {
+                onDragStart?.(event);
+                ownDragStart(event);
+            }}
+            onDragEnd={(event) => {
+                onDragEnd?.(event);
+                clearFaded();
+            }}
+            onDragEnter={(event) => {
+                onDragEnter?.(event);
+                onDragHover(event, true);
+            }}
+            onDragOver={(event) => {
+                onDragOver?.(event);
+                onDragHover(event, false);
+            }}
+            onDragLeave={(event) => {
+                onDragLeave?.(event);
+                if (canDrop) drag.current.presence?.leave();
+            }}
+            onDrop={(event) => {
+                onDrop?.(event);
+                ownDrop(event);
+            }}
         >
             {toolbar !== undefined || drawsColumnMenu || drawsSort ? (
                 <div
@@ -3166,6 +3409,18 @@ export function DataTable<T>({
                                                                         : undefined
                                                                 }
                                                                 {...treeRowProps(row)}
+                                                                draggable={
+                                                                    !cardsOn &&
+                                                                    isRowDraggable(
+                                                                        rowDraggable,
+                                                                        row,
+                                                                    )
+                                                                        ? 'true'
+                                                                        : undefined
+                                                                }
+                                                                data-drop-target={
+                                                                    isMarked(row) ? '' : undefined
+                                                                }
                                                                 aria-rowindex={
                                                                     windowed ? index + 2 : undefined
                                                                 }
@@ -3198,6 +3453,8 @@ export function DataTable<T>({
                                                                     isMenuOf(row) &&
                                                                         rowMenu!.open &&
                                                                         MENU_OPEN_ROW_WASH,
+                                                                    isFaded(row) && ROW_DRAGGED,
+                                                                    isMarked(row) && ROW_DROP_MARK,
                                                                 )}
                                                                 onClick={(event) =>
                                                                     onRowClick(event, row)
@@ -3230,7 +3487,11 @@ export function DataTable<T>({
                                                             >
                                                                 {hasSelection ? (
                                                                     <TableCell
-                                                                        className="w-px"
+                                                                        className={cn(
+                                                                            'w-px',
+                                                                            isMarked(row) &&
+                                                                                CELL_DROP_MARK,
+                                                                        )}
                                                                         data-selection-cell=""
                                                                         onClickCapture={
                                                                             windowed
@@ -3268,7 +3529,13 @@ export function DataTable<T>({
                                                                     </TableCell>
                                                                 ) : null}
                                                                 {hasExpansion ? (
-                                                                    <TableCell className="w-px pr-0">
+                                                                    <TableCell
+                                                                        className={cn(
+                                                                            'w-px pr-0',
+                                                                            isMarked(row) &&
+                                                                                CELL_DROP_MARK,
+                                                                        )}
+                                                                    >
                                                                         <ExpandCaret
                                                                             data-testid={`data-table-expand-${rowKey(row)}`}
                                                                             expanded={isExpanded(
@@ -3317,6 +3584,8 @@ export function DataTable<T>({
                                                                                         'max-w-0',
                                                                                     column.class,
                                                                                     column.cellClass,
+                                                                                    isMarked(row) &&
+                                                                                        CELL_DROP_MARK,
                                                                                 )}
                                                                             >
                                                                                 {framed(
@@ -3395,6 +3664,13 @@ export function DataTable<T>({
                                                                                 isMenuOf(row) &&
                                                                                 rowMenu!.open &&
                                                                                 PINNED_CELL_MENU_OPEN_WASH,
+                                                                            flush &&
+                                                                                canDrop &&
+                                                                                PINNED_CELL_DROP_WASH,
+                                                                            isMarked(row) &&
+                                                                                (flush
+                                                                                    ? PINNED_CELL_DROP_MARK
+                                                                                    : CELL_DROP_MARK),
                                                                         )}
                                                                         data-actions-cell=""
                                                                     >
@@ -3621,6 +3897,23 @@ export function DataTable<T>({
                         </div>
                     ) : null}
                 </>
+            ) : null}
+            {/* Outside the table: a div inside tbody would be moved out by the HTML parser. */}
+            {!cardsOn && rowDraggable !== false ? (
+                <div
+                    ref={previewEl}
+                    data-slot="data-table-drag-preview"
+                    aria-hidden="true"
+                    className={DRAG_PREVIEW}
+                >
+                    <span
+                        ref={previewCountEl}
+                        data-slot="data-table-drag-count"
+                        className={DRAG_PREVIEW_COUNT}
+                        hidden
+                    />
+                    <span ref={previewLabelEl} data-slot="data-table-drag-label" />
+                </div>
             ) : null}
         </div>
     );

@@ -730,3 +730,32 @@ describe('DataTable with virtual', () => {
         expect(html).toMatch(/<table[^>]*aria-rowcount="20001"/);
     });
 });
+
+describe('DataTable with virtual, dragging rows', () => {
+    it('a dragged row scrolled out of the window still ends cleanly', async () => {
+        await mountWindowed({ rowDraggable: true, canDrop: () => true });
+        const first = rowEl(1)!;
+        expect(first.getAttribute('draggable')).toBe('true');
+        const start = new Event('dragstart', { bubbles: true, cancelable: true });
+        Object.defineProperty(start, 'dataTransfer', {
+            value: { setData: () => {}, clearData: () => {}, setDragImage: () => {}, types: [] },
+        });
+        act(() => {
+            first.dispatchEvent(start);
+        });
+        await settle();
+        expect(rowEl(1)!.className).toContain('opacity-40');
+        // The drag preview is not a row: it sits outside the table, beyond the spacer rows.
+        const preview = document.querySelector('[data-slot="data-table-drag-preview"]')!;
+        expect(preview.closest('table')).toBeNull();
+        await scrollTo(5000 * 32);
+        expect(rowEl(1)).toBeNull();
+        act(() => {
+            document.dispatchEvent(new Event('dragend'));
+        });
+        await scrollTo(0);
+        expect(rowEl(1)!.className).not.toContain('opacity-40');
+        expect(document.querySelectorAll('[data-drop-target]')).toHaveLength(0);
+        expect(spacers().every((row) => !row.hasAttribute('draggable'))).toBe(true);
+    });
+});

@@ -1594,6 +1594,63 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'data-table',
+        part: 'the root',
+        mount: () =>
+            h(
+                DataTable as Component,
+                {
+                    columns: [{ key: 'name', label: 'Name' }],
+                    rows: [{ id: 1, name: 'Ada' }],
+                    rowKey: (row: { id: number }) => row.id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    canDrop: () => true,
+                    ...on('dragover'),
+                },
+                { 'cell:name': () => 'Ada' },
+            ),
+        target: (root) => $(root, '[data-testid="data-table-row"] td'),
+        event: 'dragover',
+        init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-drop-target]') !== null,
+        veto: 'none',
+    },
+    {
+        family: 'data-table',
+        part: 'the root',
+        mount: () =>
+            h(
+                DataTable as Component,
+                {
+                    columns: [{ key: 'name', label: 'Name' }],
+                    rows: [{ id: 1, name: 'Ada' }],
+                    rowKey: (row: { id: number }) => row.id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    canDrop: () => true,
+                    onRowDrop: note('dropped'),
+                    ...on('drop'),
+                },
+                { 'cell:name': () => 'Ada' },
+            ),
+        prepare: (root) => {
+            const cell = $(root, '[data-testid="data-table-row"] td');
+            const enter = new Event('dragenter', { bubbles: true, cancelable: true });
+            Object.defineProperty(enter, 'dataTransfer', {
+                value: { types: [], dropEffect: 'move' },
+            });
+            cell.dispatchEvent(enter);
+        },
+        target: (root) => $(root, '[data-testid="data-table-row"] td'),
+        event: 'drop',
+        init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'tree-nav',
         part: 'the root',
         mount: () =>
@@ -2319,7 +2376,7 @@ const DOCUMENT_LEVEL: Record<string, string> = {
     'context-menu':
         "The same two as row-actions: a target is registered with core's registry, and the open menu is the row actions' menu.",
     'data-table':
-        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu.",
+        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing.",
     'tree-nav':
         "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
@@ -2934,6 +2991,8 @@ describe('the families', () => {
             'chip: the toggle, click',
             'copy: the button, click',
             'data-table: the root, keydown',
+            'data-table: the root, dragover',
+            'data-table: the root, drop',
             'tree-nav: the root, keydown',
             'tree-nav: the root, dragover',
             'context-menu: the target, contextmenu',

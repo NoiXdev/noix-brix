@@ -304,12 +304,12 @@
       "icon": { "deps": [], "files": 76, "fixed": 0, "lines": 2644, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 24,
+    "files": 26,
     "fixed": 0,
-    "lines": 14321,
-    "roles": 98,
+    "lines": 15206,
+    "roles": 111,
     "source": "brix",
-    "tests": 13
+    "tests": 14
   },
   "date-picker": {
     "composes": {

@@ -95,8 +95,17 @@ import {
     withPageSelected,
     withRangeSelected,
     withRowSelected,
+    claimDrop,
+    defaultDragItems,
+    dragKeys,
+    isRowDraggable,
+    trackDragPresence,
+    writeDragItems,
     type BreakpointName,
     type DataTableColumn,
+    type DraggedItem,
+    type DragPresence,
+    type RowDraggable,
     type RowActivatable,
     type SelectionKey,
     type SortCycle,
@@ -106,10 +115,19 @@ import {
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
+    PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
+import {
+    CELL_DROP_MARK,
+    DRAG_PREVIEW,
+    DRAG_PREVIEW_COUNT,
+    PINNED_CELL_DROP_MARK,
+    ROW_DRAGGED,
+    ROW_DROP_MARK,
+} from './dataTableDragClasses';
 import {
     CARD,
     CARD_ACTIONS,
@@ -334,6 +352,24 @@ defineOptions({ inheritAttrs: false });
  * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the
  * select-all row, the sort control and the column menu's trigger are 48px targets.
  *
+ * DRAGGING ROWS (`rowDraggable`, `canDrop`). With `rowDraggable` (`true`, or a function of the
+ * row, as `rowActivatable` is spelled) a body row of the table layout is `draggable`, a press on
+ * any part of it starting the drag, a link or a picture included. The drag carries the row's key,
+ * or, from a chosen row, every chosen key in the selection's order, the keys of rows not on this
+ * page included; `dragItems` says what each key is (core's `defaultDragItems` when left out) and
+ * `dragId` is the payload's source. The payload is core's (`writeDragItems`): its JSON, a line of
+ * text per item, and a chip pictured under the pointer that names the row, or counts the rows
+ * (`dataTableDragCount`). The rows it carries fade while it lasts; `rowDragStart` says it began. A
+ * drag that follows a touch is cancelled, so a finger scrolls the table. With `canDrop` a row it
+ * answers `true` for takes what is dragged over it: the row is marked with a 10% `--primary` wash
+ * inside a dashed `--primary` edge and `data-drop-target`, the drop is claimed with the row's
+ * label (so a `DropArea` round the table stands back), and a drop on it emits `rowDrop` with the
+ * key and the drop's own event, which the caller reads (`readDragItems`, `readDroppedFiles`). A
+ * marked row's cells take the body ink; a caller's own `text-muted-foreground` inside a
+ * `cell:<key>` slot keeps its ink, so switch it while `data-drop-target` is on the row. Neither
+ * applies to the cards. The keyboard way is the caller's: a "Move to…" row action and selection
+ * button (`moveTo`) opening a dialog of its own.
+ *
  * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
  * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
@@ -509,6 +545,24 @@ const props = withDefaults(
             rowCount?: number;
             /** The next page is on its way: the loading row is drawn after the last row. */
             loadingMore?: boolean;
+            /**
+             * Rows as drag sources: `true` for every body row, or a function of the row, as
+             * `rowActivatable` is spelled. Never on a card.
+             */
+            rowDraggable?: RowDraggable<T>;
+            /**
+             * What the dragged keys are in the payload, asked with the keys in the selection's
+             * order; core's `defaultDragItems` when left out.
+             */
+            dragItems?: (keys: (string | number)[]) => DraggedItem[];
+            /** The payload's source; an id of the table's own when left out. */
+            dragId?: string;
+            /**
+             * Rows as drop targets: whether this row takes what is dragged over it, asked on every
+             * `dragenter` and `dragover` with the row and the native event. Without it no row is a
+             * target.
+             */
+            canDrop?: (row: T, event: DragEvent) => boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -548,6 +602,10 @@ const props = withDefaults(
         virtualHeight: 'min(70vh, 40rem)',
         rowCount: undefined,
         loadingMore: false,
+        rowDraggable: false,
+        dragItems: undefined,
+        dragId: undefined,
+        canDrop: undefined,
     },
 );
 
@@ -571,6 +629,10 @@ const emit = defineEmits<{
     (e: 'update:openKeys', keys: (string | number)[]): void;
     /** The windowed rows reached near the last row. */
     (e: 'endReached'): void;
+    /** Something was dropped on a row `canDrop` took it for: the row's key and the drop's event. */
+    (e: 'rowDrop', payload: { key: string | number; event: DragEvent }): void;
+    /** A drag of rows began, after its payload was written: the keys it carries. */
+    (e: 'rowDragStart', payload: { keys: (string | number)[]; event: DragEvent }): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -2941,6 +3003,166 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
     );
 }
 
+// DRAGGING ROWS. The source side: the last pointer's type, the rows a drag carries (faded while it
+// lasts) and the chip the engine pictures. The target side: the one row marked under a drag, and
+// the presence that lets the mark go when the drag leaves or the engine loses it.
+// The chip is drawn after the cards' branch, outside the table: a div inside tbody would be moved
+// out by the HTML parser and break hydration.
+const previewEl = ref<HTMLElement | null>(null);
+const previewCountEl = ref<HTMLElement | null>(null);
+const previewLabelEl = ref<HTMLElement | null>(null);
+const fadedKeys = shallowRef<ReadonlySet<string>>(new Set());
+const markedKey = ref<string | null>(null);
+let lastPointer: string | null = null;
+let presence: DragPresence | null = null;
+
+const draggedItems = (keys: (string | number)[]): DraggedItem[] =>
+    (props.dragItems ?? defaultDragItems)(keys);
+
+function dragRowAttrs(row: T): Record<string, string | undefined> {
+    return {
+        // Never `draggable="false"`: an enumerated attribute written with a value is a statement.
+        draggable: !cardsOn.value && isRowDraggable(props.rowDraggable, row) ? 'true' : undefined,
+        'data-drop-target': isMarked(row) ? '' : undefined,
+    };
+}
+const isFaded = (row: T): boolean =>
+    fadedKeys.value.size > 0 && fadedKeys.value.has(String(props.rowKey(row)));
+const isMarked = (row: T): boolean =>
+    markedKey.value !== null && markedKey.value === String(props.rowKey(row));
+
+// The body row of THIS table an event came from, and its row in the data, or null. The first
+// table under the root is its own (a table nested in a cell or a panel comes after it), which
+// holds whatever `data-testid` a caller gave the root.
+function dragRowOf(event: Event): { el: HTMLElement; row: T } | null {
+    const target = event.target as Element | null;
+    const el = target?.closest?.<HTMLElement>('tr[data-testid="data-table-row"][data-row-key]');
+    if (!el || el.closest('table') !== (rootEl.value?.querySelector('table') ?? null)) return null;
+    const key = el.getAttribute('data-row-key');
+    const at = key === null ? undefined : keyIndex.value.get(key);
+    const row =
+        at !== undefined
+            ? props.rows[at]
+            : props.rows.find((one) => String(props.rowKey(one)) === key);
+    return row === undefined ? null : { el, row };
+}
+
+function ownPointerdown(given: Event): void {
+    const event = given as PointerEvent;
+    lastPointer = event.pointerType || null;
+}
+
+function clearFaded(): void {
+    if (fadedKeys.value.size > 0) fadedKeys.value = new Set();
+    document.removeEventListener('dragend', clearFaded, true);
+    document.removeEventListener('drop', clearFaded, true);
+}
+
+function ownDragstart(given: Event): void {
+    const event = given as DragEvent;
+    if (props.rowDraggable === false || cardsOn.value) return;
+    const found = dragRowOf(event);
+    if (!found) return;
+    if (lastPointer === 'touch' || !isRowDraggable(props.rowDraggable, found.row)) {
+        event.preventDefault();
+        return;
+    }
+    const keys = dragKeys(props.rowKey(found.row), props.selectedKeys);
+    const items = draggedItems(keys);
+    // Filled before the write: the engine pictures the chip as it stands at `dragstart`.
+    if (previewCountEl.value && previewLabelEl.value) {
+        const many = keys.length > 1;
+        previewCountEl.value.hidden = !many;
+        previewCountEl.value.textContent = many ? String(keys.length) : '';
+        previewLabelEl.value.textContent = many
+            ? formatLabel(labels.value.dataTableDragCount, { count: keys.length })
+            : (items[0]?.label ?? '');
+    }
+    writeDragItems(
+        event,
+        { source: props.dragId ?? `data-table-${tableScope}`, items },
+        { preview: previewEl.value ?? undefined },
+    );
+    fadedKeys.value = new Set(keys.map(String));
+    document.addEventListener('dragend', clearFaded, true);
+    document.addEventListener('drop', clearFaded, true);
+    emit('rowDragStart', { keys, event });
+}
+
+function ownDragend(): void {
+    clearFaded();
+}
+
+// A rows change that takes every faded row away lets the fade go.
+watch(
+    () => props.rows,
+    (rows) => {
+        if (fadedKeys.value.size === 0) return;
+        const left = new Set(rows.map((row) => String(props.rowKey(row))));
+        if (![...fadedKeys.value].some((key) => left.has(key))) clearFaded();
+    },
+);
+
+function clearMark(): void {
+    markedKey.value = null;
+    document.removeEventListener('dragend', endMark, true);
+}
+function endMark(): void {
+    presence?.reset();
+    clearMark();
+}
+function presenceOf(): DragPresence {
+    presence ??= trackDragPresence(clearMark);
+    return presence;
+}
+
+function onDragHover(event: DragEvent, entering: boolean): void {
+    if (!props.canDrop || cardsOn.value) return;
+    if (entering) presenceOf().enter();
+    else presenceOf().over();
+    const found = dragRowOf(event);
+    if (found && props.canDrop(found.row, event)) {
+        event.preventDefault();
+        if (markedKey.value === null) document.addEventListener('dragend', endMark, true);
+        markedKey.value = found.el.getAttribute('data-row-key');
+        claimDrop(event, draggedItems([props.rowKey(found.row)])[0]?.label ?? '');
+        return;
+    }
+    markedKey.value = null;
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+}
+function ownDragenter(given: Event): void {
+    const event = given as DragEvent;
+    onDragHover(event, true);
+}
+function ownDragover(given: Event): void {
+    const event = given as DragEvent;
+    onDragHover(event, false);
+}
+function ownDragleave(): void {
+    if (props.canDrop && presence) presence.leave();
+}
+function ownDrop(given: Event): void {
+    const event = given as DragEvent;
+    if (!props.canDrop || cardsOn.value) return;
+    const found = dragRowOf(event);
+    const key = found?.el.getAttribute('data-row-key') ?? null;
+    if (found && key !== null && key === markedKey.value) {
+        event.preventDefault();
+        const rowKey = props.rowKey(found.row);
+        claimDrop(event, draggedItems([rowKey])[0]?.label ?? '');
+        endMark();
+        emit('rowDrop', { key: rowKey, event });
+        return;
+    }
+    endMark();
+}
+
+onBeforeUnmount(() => {
+    clearFaded();
+    endMark();
+});
+
 /** A run of cards: one per row, each with its actions asked once in this render. */
 const CardItems: FunctionalComponent<{ rows: T[] }> = (run) =>
     withMenus(run.rows).map(({ row, items }) => cardItem(row, items));
@@ -2984,7 +3206,18 @@ const BoundColumnMenu: FunctionalComponent = () =>
         ref="rootEl"
         data-testid="data-table"
         :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
-        v-bind="consumerFirst(rootAttrs(), { onKeydown: ownKeydown })"
+        v-bind="
+            consumerFirst(rootAttrs(), {
+                onKeydown: ownKeydown,
+                onPointerdown: ownPointerdown,
+                onDragstart: ownDragstart,
+                onDragend: ownDragend,
+                onDragenter: ownDragenter,
+                onDragover: ownDragover,
+                onDragleave: ownDragleave,
+                onDrop: ownDrop,
+            })
+        "
     >
         <div
             v-if="$slots.toolbar || columnMenu || (cardsOn && sortList.length > 0)"
@@ -3220,6 +3453,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     v-bind="{
                                         ...treeRowAttrs(row),
                                         ...windowedRowAttrs(index, row),
+                                        ...dragRowAttrs(row),
                                     }"
                                     :data-menu-open="menuOpen(row) ? '' : undefined"
                                     :aria-haspopup="
@@ -3232,6 +3466,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             hasExpansion && isExpanded(row) && 'border-b-0',
                                             hasSelection && SELECTED_ROW_WASH,
                                             menuOpen(row) && MENU_OPEN_ROW_WASH,
+                                            isFaded(row) && ROW_DRAGGED,
+                                            isMarked(row) && ROW_DROP_MARK,
                                         )
                                     "
                                     @click="onRowClick($event, row)"
@@ -3241,7 +3477,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 >
                                     <TableCell
                                         v-if="hasSelection"
-                                        class="w-px"
+                                        :class="cn('w-px', isMarked(row) && CELL_DROP_MARK)"
                                         data-selection-cell
                                         v-bind="selectionCellListeners()"
                                     >
@@ -3253,7 +3489,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             @update:model-value="(on) => selectRow(row, on)"
                                         />
                                     </TableCell>
-                                    <TableCell v-if="hasExpansion" class="w-px pr-0">
+                                    <TableCell
+                                        v-if="hasExpansion"
+                                        :class="cn('w-px pr-0', isMarked(row) && CELL_DROP_MARK)"
+                                    >
                                         <ExpandCaret
                                             :data-testid="`data-table-expand-${rowKey(row)}`"
                                             :expanded="isExpanded(row)"
@@ -3277,6 +3516,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 column.truncate && 'max-w-0',
                                                 column.class,
                                                 column.cellClass,
+                                                isMarked(row) && CELL_DROP_MARK,
                                             )
                                         "
                                     >
@@ -3376,6 +3616,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 flush &&
                                                     menuOpen(row) &&
                                                     PINNED_CELL_MENU_OPEN_WASH,
+                                                flush && canDrop && PINNED_CELL_DROP_WASH,
+                                                isMarked(row) &&
+                                                    (flush
+                                                        ? PINNED_CELL_DROP_MARK
+                                                        : CELL_DROP_MARK),
                                             )
                                         "
                                         data-actions-cell
@@ -3553,5 +3798,20 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 <slot name="footer" />
             </div>
         </template>
+        <div
+            v-if="!cardsOn && rowDraggable !== false"
+            ref="previewEl"
+            data-slot="data-table-drag-preview"
+            aria-hidden="true"
+            :class="DRAG_PREVIEW"
+        >
+            <span
+                ref="previewCountEl"
+                data-slot="data-table-drag-count"
+                :class="DRAG_PREVIEW_COUNT"
+                hidden
+            />
+            <span ref="previewLabelEl" data-slot="data-table-drag-label" />
+        </div>
     </div>
 </template>

@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { endFilesDrag, holdFilesOver } from '../../../playground/src/lib/dropAreaDrive';
+import { endFilesDrag, filesEvent, holdFilesOver } from '../../../playground/src/lib/dropAreaDrive';
 import { DropAreaView } from './DropAreaView';
 
 afterEach(async () => {
@@ -11,12 +11,33 @@ afterEach(async () => {
 });
 
 describe('the drop area page', () => {
+    it('a folder row of the table inside the area claims the files and the area names it', () => {
+        render(<DropAreaView />);
+        const folder = document.querySelector(
+            '[data-testid="drop-area-table"] tr[data-row-key="invoices"]',
+        )!;
+        act(() => {
+            filesEvent(folder, 'dragenter');
+            filesEvent(folder, 'dragover');
+        });
+        expect(folder.hasAttribute('data-drop-target')).toBe(true);
+        const area = document.querySelector('[data-testid="drop-area-table"]')!;
+        expect(area.querySelector('[data-slot="drop-area-message"]')!.textContent).toContain(
+            'Invoices',
+        );
+        act(() => {
+            filesEvent(folder, 'dragleave');
+            document.dispatchEvent(new Event('dragend'));
+        });
+    });
+
     it('renders its sections and the family it takes its facts from', () => {
         const { container } = render(<DropAreaView />);
         expect(container.querySelector('h1')!.textContent).toBe('Drop area');
         for (const title of [
             "Over the job's documents",
             'A page-high region beside a navigation column',
+            'Around a table whose folders take files',
             'Disabled with a reason',
         ])
             expect(container.textContent).toContain(title);

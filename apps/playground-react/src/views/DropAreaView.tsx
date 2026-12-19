@@ -4,6 +4,7 @@ import { Button, DropArea, SegmentedChoice, Switch, useUiLabels } from '@noix-de
 import type { DropAreaRefusal } from '@noix-dev/brix-react';
 import { useEffect, useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
+import { DocumentsTable } from '../components/DocumentsTable';
 import { FamilyPage } from '../components/FamilyPage';
 import {
     dropAreaOpenStates,
@@ -157,6 +158,19 @@ export function DropAreaView() {
                                 <p className="font-semibold">Mara Linden</p>
                                 <p className="text-muted-foreground">Three jobs on file.</p>
                             </div>
+                        </DropArea>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Around a table whose folders take files"
+                        note="A folder row that takes the files (`canDrop`) claims the drop: the area draws no edge, its message names the folder, and the row is marked. Over any other row the area takes the files as usual."
+                    >
+                        <DropArea
+                            data-testid="drop-area-table"
+                            className="max-w-2xl rounded-xl"
+                            target="Job #1042"
+                            onFiles={take}
+                        >
+                            <DocumentsTable files testid="drop-area-documents-table" />
                         </DropArea>
                     </DemoBlock>
                 </>

@@ -32,6 +32,7 @@ import {
 } from '@noix-dev/brix-vue';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
+import DocumentsTable from '../components/DocumentsTable.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { bays, jobsInBay } from '../fixtures/bays';
@@ -691,6 +692,18 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     <p class="text-muted-foreground mt-2 text-sm">
                         Opened: <b class="text-foreground">{{ shelfOpened }}</b>
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Documents"
+                note="A document row drags (`rowDraggable`): the whole selection when the row is
+                      chosen, its own key otherwise, and the rows it carries fade. A folder row
+                      takes documents (`canDrop`) and is marked while they are over it; a drop moves
+                      them. Move to…, a row action and a button over the table, is the keyboard way:
+                      it asks for the folder in a dialog."
+            >
+                <div class="max-w-2xl">
+                    <DocumentsTable />
                 </div>
             </DemoBlock>
             <DemoBlock

@@ -60,3 +60,11 @@ export const PINNED_CELL_HOVER_WASH =
  */
 export const PINNED_CELL_SELECTED_WASH =
     '[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+
+/**
+ * The class a pinned body cell adds in a table whose rows take drops, so that it takes a
+ * drop-marked row's wash instead of staying card-coloured beside it: the 10% `--primary` tint of
+ * `ROW_DROP_MARK` mixed onto the card, selected by the row's own `data-drop-target`.
+ */
+export const PINNED_CELL_DROP_WASH =
+    '[tr[data-drop-target]>&]:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))]';

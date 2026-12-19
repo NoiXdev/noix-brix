@@ -439,6 +439,42 @@
             "description": "The next page is on its way: the loading row is drawn after the last row.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "rowDraggable",
+            "type": "RowDraggable<T>",
+            "required": false,
+            "default": "false",
+            "description": "Rows as drag sources: `true` for every body row, or a function of the row, as `rowActivatable` is spelled. Never on a card.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragItems",
+            "type": "(keys: (string | number)[]) => DraggedItem[]",
+            "required": false,
+            "default": "undefined",
+            "description": "What the dragged keys are in the payload, asked with the keys in the selection's order; core's `defaultDragItems` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragId",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The payload's source; an id of the table's own when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(row: T, event: DragEvent) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Rows as drop targets: whether this row takes what is dragged over it, asked on every `dragenter` and `dragover` with the row and the native event. Without it no row is a target.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [
@@ -496,6 +532,18 @@
             "name": "endReached",
             "payload": "",
             "description": "The windowed rows reached near the last row.",
+            "source": "brix"
+          },
+          {
+            "name": "rowDrop",
+            "payload": "payload: { key: string | number; event: DragEvent }",
+            "description": "Something was dropped on a row `canDrop` took it for: the row's key and the drop's event.",
+            "source": "brix"
+          },
+          {
+            "name": "rowDragStart",
+            "payload": "payload: { keys: (string | number)[]; event: DragEvent }",
+            "description": "A drag of rows began, after its payload was written: the keys it carries.",
             "source": "brix"
           }
         ],
@@ -1532,6 +1580,60 @@
             "default": null,
             "description": "The table's footer: one row inside the table, across every column, drawn in every state. A `Pagination` is its usual content.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "rowDraggable",
+            "type": "RowDraggable<T>",
+            "required": false,
+            "default": "false",
+            "description": "Rows as drag sources: `true` for every body row, or a function of the row, as `rowActivatable` is spelled. Never on a card.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragItems",
+            "type": "(keys: (string | number)[]) => DraggedItem[]",
+            "required": false,
+            "default": null,
+            "description": "What the dragged keys are in the payload, asked with the keys in the selection's order; core's `defaultDragItems` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragId",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The payload's source; an id of the table's own when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(row: T, event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Rows as drop targets: whether this row takes what is dragged over it, asked on every `dragenter` and `dragover` with the row and the native event. Without it no row is a target.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRowDrop",
+            "type": "(payload: { key: string | number; event: DragEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when something was dropped on a row `canDrop` took it for: its key and the drop's event.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRowDragStart",
+            "type": "(payload: { keys: (string | number)[]; event: DragEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a drag of rows began, after its payload was written: the keys it carries.",
+            "kind": "callback",
             "source": "brix"
           }
         ],

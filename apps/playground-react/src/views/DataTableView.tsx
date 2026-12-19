@@ -28,6 +28,7 @@ import {
 } from '@noix-dev/brix-react';
 import type { DataTableColumn, RowAction, RowMenuAction, TableSort } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
+import { DocumentsTable } from '../components/DocumentsTable';
 import { FamilyPage } from '../components/FamilyPage';
 import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { STAGE_FOLD, stageOptions } from '../fixtures/stageFilter';
@@ -859,6 +860,14 @@ export function DataTableView() {
                             <p className="text-muted-foreground mt-2 text-sm">
                                 Opened: <b className="text-foreground">{shelfOpened}</b>
                             </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Documents"
+                        note="A document row drags (`rowDraggable`): the whole selection when the row is chosen, its own key otherwise, and the rows it carries fade. A folder row takes documents (`canDrop`) and is marked while they are over it; a drop moves them. Move to…, a row action and a button over the table, is the keyboard way: it asks for the folder in a dialog."
+                    >
+                        <div className="max-w-2xl">
+                            <DocumentsTable />
                         </div>
                     </DemoBlock>
                     <DemoBlock

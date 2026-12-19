@@ -1,7 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
-import { endFilesDrag, holdFilesOver } from '../lib/dropAreaDrive';
+import { endFilesDrag, filesEvent, holdFilesOver } from '../lib/dropAreaDrive';
 import DropAreaView from './DropAreaView.vue';
 
 enableAutoUnmount(afterEach);
@@ -10,6 +10,24 @@ afterEach(async () => {
 });
 
 describe('the drop area page', () => {
+    it('a folder row of the table inside the area claims the files and the area names it', async () => {
+        mount(DropAreaView, { attachTo: document.body });
+        await flushPromises();
+        const folder = document.querySelector(
+            '[data-testid="drop-area-table"] tr[data-row-key="invoices"]',
+        )!;
+        filesEvent(folder, 'dragenter');
+        filesEvent(folder, 'dragover');
+        await flushPromises();
+        expect(folder.hasAttribute('data-drop-target')).toBe(true);
+        const area = document.querySelector('[data-testid="drop-area-table"]')!;
+        expect(area.querySelector('[data-slot="drop-area-message"]')!.textContent).toContain(
+            'Invoices',
+        );
+        filesEvent(folder, 'dragleave');
+        document.dispatchEvent(new Event('dragend'));
+    });
+
     it('renders its sections and the family it takes its facts from', async () => {
         const page = mount(DropAreaView, { attachTo: document.body });
         await flushPromises();
@@ -17,6 +35,7 @@ describe('the drop area page', () => {
         for (const title of [
             "Over the job's documents",
             'A page-high region beside a navigation column',
+            'Around a table whose folders take files',
             'Disabled with a reason',
         ])
             expect(page.text()).toContain(title);
