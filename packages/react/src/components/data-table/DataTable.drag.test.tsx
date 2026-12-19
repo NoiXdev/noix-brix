@@ -453,6 +453,21 @@ describe('DataTable drag, the target', () => {
         expect(drop.defaultPrevented).toBe(true);
     });
 
+    it("stands down for a dragover and a drop the consumer's handler on the root prevented", () => {
+        const onRowDrop = vi.fn();
+        drawDocs({
+            canDrop: isFolder,
+            onRowDrop,
+            onDragOver: (event) => event.preventDefault(),
+            onDrop: (event) => event.preventDefault(),
+        });
+        // The innermost target wins, and a consumer's answer on the root runs first and counts.
+        fire(cellOf('invoices'), 'dragover');
+        expect(row('invoices').hasAttribute('data-drop-target')).toBe(false);
+        fire(cellOf('invoices'), 'drop');
+        expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
     it('a drop in the same task as the dragover that marked the row is taken', () => {
         const onRowDrop = vi.fn();
         drawDocs({ canDrop: isFolder, onRowDrop });

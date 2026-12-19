@@ -162,6 +162,21 @@ describe('Breadcrumbs, dropping on a crumb', () => {
         expect(event.defaultPrevented).toBe(true);
     });
 
+    it("stands down for a dragover and a drop the consumer's handler on the nav prevented", () => {
+        const onCrumbDrop = vi.fn();
+        draw({
+            canDrop: () => true,
+            onCrumbDrop,
+            onDragOver: (event) => event.preventDefault(),
+            onDrop: (event) => event.preventDefault(),
+        });
+        // The innermost target wins, and a consumer's answer on the nav runs first and counts.
+        fire(crumb('Customers'), 'dragover');
+        expect(document.querySelector('[data-drop-target]')).toBeNull();
+        fire(crumb('Customers'), 'drop');
+        expect(onCrumbDrop).not.toHaveBeenCalled();
+    });
+
     it('inside a DropArea a crumb that says yes makes the area stand back', () => {
         render(
             <DropArea>

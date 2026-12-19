@@ -240,7 +240,10 @@ type Row = {
     target: (root: Element) => Element;
     event: string;
     init?: FireInit;
-    /** `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard). */
+    /**
+     * `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard, a link
+     * door's `navigate`, and the data table's and the breadcrumbs' drop targets).
+     */
     veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
     prepare?: (root: Element) => Promise<void> | void;
@@ -1615,7 +1618,9 @@ const ROWS: Row[] = [
         init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
         effect: (event) => event.defaultPrevented,
         applied: (root) => root.querySelector('[data-drop-target]') !== null,
-        veto: 'none',
+        // The table stands back for a drag something answered first, a consumer's `preventDefault()`
+        // on the root included, so the innermost target wins: no row is marked or handed the drop.
+        veto: 'guard',
     },
     {
         family: 'data-table',
@@ -1648,7 +1653,9 @@ const ROWS: Row[] = [
         init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
         effect: (event) => event.defaultPrevented,
         applied: emittedAny,
-        veto: 'none',
+        // The table stands back for a drag something answered first, a consumer's `preventDefault()`
+        // on the root included, so the innermost target wins: no row is marked or handed the drop.
+        veto: 'guard',
     },
     {
         family: 'tree-nav',
@@ -1701,7 +1708,9 @@ const ROWS: Row[] = [
         init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
         effect: (event) => event.defaultPrevented,
         applied: (root) => root.querySelector('[data-drop-target]') !== null,
-        veto: 'none',
+        // The trail stands back for a drag something answered first, a consumer's `preventDefault()`
+        // on the nav included, so the innermost target wins: no crumb is marked or handed the drop.
+        veto: 'guard',
     },
     {
         family: 'breadcrumbs',
@@ -1726,7 +1735,9 @@ const ROWS: Row[] = [
         init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
         effect: (event) => event.defaultPrevented,
         applied: emittedAny,
-        veto: 'none',
+        // The trail stands back for a drag something answered first, a consumer's `preventDefault()`
+        // on the nav included, so the innermost target wins: no crumb is marked or handed the drop.
+        veto: 'guard',
     },
     {
         family: 'context-menu',

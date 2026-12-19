@@ -2495,8 +2495,11 @@ code:
   also reads it in its hover and focus highlight and in the choice a released press makes, and
   this is not every listener that reads it. So it does not stop a menu row's choice on a click or
   Enter, the popover trigger's click or the select list's keys, which the React parts veto. In a family the package draws itself there is
-  no veto (`Label`'s double-click guard is the one exception: it stands down when the
-  consumer's `onMouseDown` already prevented the default). In the families that wrap
+  no veto (`Label`'s double-click guard is one exception: it stands down when the
+  consumer's `onMouseDown` already prevented the default; the data table's rows and the
+  breadcrumbs' crumbs as drop targets are the other, in both packages: they stand down for a
+  `dragover` or `drop` the consumer's handler on the root already prevented, because the
+  innermost target wins). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
   private, so no consumer prop reaches its library part and what follows has nothing to act on
   there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
