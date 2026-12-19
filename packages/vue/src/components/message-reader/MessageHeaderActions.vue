@@ -12,12 +12,13 @@ import {
 import type { MessageAction } from './types';
 
 /**
- * The message header's actions, private to it: drawn once, beside the subject, or under the
- * recipients on a narrow header (`below`), so their place in the reading order is where they are
- * seen. A row in "More" that is unavailable with a reason stays focusable, is described by its
- * reason, draws its glyph and words faded and chooses nothing (the menu part writes the row's
- * `aria-disabled` itself, from `disabled`, so the row carries `data-disabled-reason` instead); one
- * that is unavailable without a reason is disabled, and skipped.
+ * The message header's actions, private to it: drawn once, after the recipients, and placed by
+ * layout alone, beside the subject on a wide header and under the recipients on a narrow one
+ * (`below`), so crossing the width remounts nothing. A row in "More" that is unavailable with a
+ * reason stays focusable, is described by its reason, draws its glyph and words faded and chooses
+ * nothing (the menu part writes the row's `aria-disabled` itself, from `disabled`, so the row
+ * carries `data-disabled-reason` instead); one that is unavailable without a reason is disabled,
+ * and skipped.
  */
 const props = defineProps<{
     /** The actions, split into the row and "More". */

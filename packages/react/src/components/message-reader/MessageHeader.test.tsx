@@ -225,6 +225,44 @@ describe('MessageHeader', () => {
         expect(actions().classList.contains('ms-auto')).toBe(false);
     });
 
+    it('keeps the actions mounted across 480px: a focused action keeps focus, an open More stays open', () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const resize = (width: number) =>
+            act(() =>
+                callback!(
+                    [{ contentRect: { width } } as ResizeObserverEntry],
+                    {} as ResizeObserver,
+                ),
+            );
+        const header = draw({ actions: ACTIONS });
+        const block = header.querySelector('[data-slot="message-header-actions"]')!;
+        const reply = header.querySelector<HTMLElement>('[data-action="reply"]')!;
+        act(() => reply.focus());
+        resize(360);
+        expect(header.querySelector('[data-slot="message-header-actions"]')).toBe(block);
+        expect(header.querySelector('[data-action="reply"]')).toBe(reply);
+        expect(document.activeElement).toBe(reply);
+        expect(block.className).toContain('order-1');
+        resize(720);
+        expect(document.activeElement).toBe(reply);
+        const more = header.querySelector('[data-action="more"]')!;
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        expect(document.querySelector('[role="menu"]')).not.toBeNull();
+        resize(360);
+        expect(header.querySelector('[data-action="more"]')).toBe(more);
+        expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    });
+
     it('keeps a reasoned row in More focusable, described by its reason, and choosing nothing', () => {
         const onAction = vi.fn();
         const header = draw({

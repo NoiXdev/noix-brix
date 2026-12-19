@@ -228,6 +228,44 @@ describe('MessageHeader', () => {
         vi.unstubAllGlobals();
     });
 
+    it('keeps the actions mounted across 480px: a focused action keeps focus, an open More stays open', async () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const resize = async (width: number) => {
+            callback!([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver);
+            await nextTick();
+            await flushPromises();
+        };
+        const header = render({ actions: ACTIONS });
+        const block = header.get('[data-slot="message-header-actions"]').element;
+        const reply = header.get('[data-action="reply"]').element as HTMLElement;
+        reply.focus();
+        await resize(360);
+        expect(header.get('[data-slot="message-header-actions"]').element).toBe(block);
+        expect(header.get('[data-action="reply"]').element).toBe(reply);
+        expect(document.activeElement).toBe(reply);
+        expect(block.className).toContain('order-1');
+        await resize(720);
+        expect(document.activeElement).toBe(reply);
+        const more = header.get('[data-action="more"]').element;
+        await header.get('[data-action="more"]').trigger('click');
+        await flushPromises();
+        expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+        await resize(360);
+        expect(header.get('[data-action="more"]').element).toBe(more);
+        expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+        vi.unstubAllGlobals();
+    });
+
     it('keeps a reasoned row in More focusable, described by its reason, and choosing nothing', async () => {
         const header = render({
             actions: [

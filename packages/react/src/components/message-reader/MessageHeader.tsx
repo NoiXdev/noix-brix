@@ -41,7 +41,6 @@ import {
     MESSAGE_HEADER_SUBJECT,
     MESSAGE_HEADER_SUBJECT_EMPTY,
     MESSAGE_HEADER_TERM,
-    MESSAGE_HEADER_TOP,
     MESSAGE_HEADER_WHO,
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
@@ -157,9 +156,11 @@ function names(
  * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
  * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
  * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
- * pointer going down. Below 480px of the header's own width the actions fold to the first and
- * "More" and move under the recipients, aligned to the start (drawn there, so they are read where
- * they are seen), the face drops to `sm` and the indent goes. Pressing one calls `onAction` with
+ * pointer going down. They are drawn once, after the recipients, and the layout puts them beside
+ * the subject on a wide header. Below 480px of the header's own width they fold to the first and
+ * "More" and stay under the recipients, aligned to the start, where they are read; the face drops
+ * to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a focused action
+ * and an open "More" stay. Pressing one calls `onAction` with
  * its key. There is no destructive look: a delete is a ghost icon button. A disabled action with a
  * reason stays focusable and says why: a button by the shipped `disabledReason`, a row in "More"
  * by being described by its reason, faded, and choosing nothing (the menu part writes the row's
@@ -258,8 +259,8 @@ export function MessageHeader({
     const split = splitMessageActions(actions, narrow ? 1 : visibleActions);
     const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
 
-    // Drawn once, beside the subject or under the recipients on a narrow header, so the actions
-    // are read where they are seen.
+    // Drawn once, after the recipients; the layout puts it beside the subject when the header is
+    // wide, so crossing 480px moves it and remounts nothing.
     const actionsBlock = actions.length > 0 && (
         <div
             data-slot="message-header-actions"
@@ -349,20 +350,17 @@ export function MessageHeader({
             data-narrow={narrow ? '' : undefined}
             className={cn(MESSAGE_HEADER, className)}
         >
-            <div className={MESSAGE_HEADER_TOP}>
-                {createElement(
-                    `h${headingLevel}`,
-                    {
-                        'data-slot': 'message-header-subject',
-                        className: cn(
-                            MESSAGE_HEADER_SUBJECT,
-                            !hasSubject && MESSAGE_HEADER_SUBJECT_EMPTY,
-                        ),
-                    },
-                    hasSubject ? subject : labels.messageReaderNoSubject,
-                )}
-                {!narrow && actionsBlock}
-            </div>
+            {createElement(
+                `h${headingLevel}`,
+                {
+                    'data-slot': 'message-header-subject',
+                    className: cn(
+                        MESSAGE_HEADER_SUBJECT,
+                        !hasSubject && MESSAGE_HEADER_SUBJECT_EMPTY,
+                    ),
+                },
+                hasSubject ? subject : labels.messageReaderNoSubject,
+            )}
             <div className={MESSAGE_HEADER_FROM}>
                 <Avatar
                     name={senderName || from.address}
@@ -428,7 +426,7 @@ export function MessageHeader({
                     ))}
                 </dl>
             )}
-            {narrow && actionsBlock}
+            {actionsBlock}
             {hasMeta && (
                 <div data-slot="message-header-meta" className={MESSAGE_HEADER_META}>
                     {attachments > 0 && (

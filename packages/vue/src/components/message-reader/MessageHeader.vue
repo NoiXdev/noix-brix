@@ -36,7 +36,6 @@ import {
     MESSAGE_HEADER_SUBJECT,
     MESSAGE_HEADER_SUBJECT_EMPTY,
     MESSAGE_HEADER_TERM,
-    MESSAGE_HEADER_TOP,
     MESSAGE_HEADER_WHO,
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
@@ -74,13 +73,14 @@ defineOptions({ inheritAttrs: false });
  *
  * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
  * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
- * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. Below 480px of the
- * header's own width the actions fold to the first and "More" and move under the recipients,
- * aligned to the start (drawn there, so they are read where they are seen), the face drops to `sm`
- * and the indent goes. Pressing one emits `action` with its key. There is no destructive look: a
- * delete is a ghost icon button. A disabled action with a reason stays focusable and says why: a
- * button by the shipped `disabledReason`, a row in "More" by being described by its reason, faded,
- * and choosing nothing.
+ * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. They are drawn once,
+ * after the recipients, and the layout puts them beside the subject on a wide header. Below 480px
+ * of the header's own width they fold to the first and "More" and stay under the recipients,
+ * aligned to the start, where they are read; the face drops to `sm` and the indent goes. Crossing
+ * 480px moves them and remounts nothing, so a focused action and an open "More" stay. Pressing
+ * one emits `action` with its key. There is no destructive look: a delete is a ghost icon button.
+ * A disabled action with a reason stays focusable and says why: a button by the shipped
+ * `disabledReason`, a row in "More" by being described by its reason, faded, and choosing nothing.
  *
  * Attributes and `class` land on the root. The width is read after mount, so a server and the
  * first render draw the wide header.
@@ -273,22 +273,13 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
         :data-narrow="narrow ? '' : undefined"
         :class="cn(MESSAGE_HEADER, props.class)"
     >
-        <div :class="MESSAGE_HEADER_TOP">
-            <component
-                :is="heading"
-                data-slot="message-header-subject"
-                :class="cn(MESSAGE_HEADER_SUBJECT, !hasSubject && MESSAGE_HEADER_SUBJECT_EMPTY)"
-            >
-                {{ hasSubject ? props.subject : labels.messageReaderNoSubject }}
-            </component>
-            <MessageHeaderActions
-                v-if="props.actions.length > 0 && !narrow"
-                :split="split"
-                :below="false"
-                :more-label="labels.moreActions"
-                @action="emit('action', $event)"
-            />
-        </div>
+        <component
+            :is="heading"
+            data-slot="message-header-subject"
+            :class="cn(MESSAGE_HEADER_SUBJECT, !hasSubject && MESSAGE_HEADER_SUBJECT_EMPTY)"
+        >
+            {{ hasSubject ? props.subject : labels.messageReaderNoSubject }}
+        </component>
         <div :class="MESSAGE_HEADER_FROM">
             <Avatar
                 :name="senderName || props.from.address"
@@ -345,10 +336,11 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
                 </dd>
             </template>
         </dl>
+        <!-- Drawn once, after the recipients; the layout puts it beside the subject when wide. -->
         <MessageHeaderActions
-            v-if="props.actions.length > 0 && narrow"
+            v-if="props.actions.length > 0"
             :split="split"
-            below
+            :below="narrow"
             :more-label="labels.moreActions"
             @action="emit('action', $event)"
         />

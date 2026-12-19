@@ -2,11 +2,14 @@
 // `parity:check` holds the two equal. Every colour is a role; the frame's inside is drawn by the
 // base style core writes, not by these strings.
 
-/** The header's root: a container, so its indent and its folds follow its own width. */
+/**
+ * The header's root: a container, so its indent and its folds follow its own width, and a wrapping
+ * row whose first line is the subject with the actions at its end (they wrap under it when it is
+ * short of room). Every other part takes a whole line of its own, after them by `order`, so the
+ * actions, drawn once after the recipients, move between the two places by layout alone.
+ */
 export const MESSAGE_HEADER =
-    '@container/message-header grid gap-3 border-b px-5 pt-4 pb-3.5 text-[13px] text-foreground';
-/** The subject's row, with the actions at its end; they wrap under it when it is narrow. */
-export const MESSAGE_HEADER_TOP = 'flex flex-wrap items-start gap-x-4 gap-y-2.5';
+    '@container/message-header flex flex-wrap items-start gap-x-4 gap-y-3 border-b px-5 pt-4 pb-3.5 text-[13px] text-foreground';
 /** The subject, the same at every heading level, never cut. */
 export const MESSAGE_HEADER_SUBJECT =
     'm-0 min-w-0 flex-[1_1_22ch] font-heading text-xl leading-[1.3] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]';
@@ -15,11 +18,11 @@ export const MESSAGE_HEADER_SUBJECT_EMPTY = 'font-semibold text-muted-foreground
 /** The actions. */
 export const MESSAGE_HEADER_ACTIONS = 'ms-auto flex flex-wrap items-center gap-1.5';
 /** The actions on a narrow header, under the recipients and aligned to the start. */
-export const MESSAGE_HEADER_ACTIONS_BELOW = 'ms-0';
+export const MESSAGE_HEADER_ACTIONS_BELOW = 'order-1 ms-0';
 /** The glyph and the words of a "More" row that is unavailable with a reason; the reason is not. */
 export const MESSAGE_HEADER_MENU_FADED = 'opacity-50';
 /** The sender's row: the face, the name and address, the date at its end. */
-export const MESSAGE_HEADER_FROM = 'flex min-w-0 items-start gap-2.5';
+export const MESSAGE_HEADER_FROM = 'order-1 flex min-w-0 basis-full items-start gap-2.5';
 /** The sender's name and address. */
 export const MESSAGE_HEADER_WHO = 'grid min-w-0 flex-1 gap-px';
 /** The sender's name. */
@@ -32,7 +35,7 @@ export const MESSAGE_HEADER_DATE =
     'ms-auto shrink-0 pt-px text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums';
 /** The recipients' description list, indented to the sender's name until the header is narrow. */
 export const MESSAGE_HEADER_RECIPIENTS =
-    'm-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-[3px] ps-11 text-[12.5px] leading-[18px] @max-[480px]/message-header:ps-0';
+    'order-1 m-0 grid basis-full grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-[3px] ps-11 text-[12.5px] leading-[18px] @max-[480px]/message-header:ps-0';
 /** "To", "Cc", "Bcc". */
 export const MESSAGE_HEADER_TERM = 'text-muted-foreground';
 /** One list of names. */
@@ -46,7 +49,7 @@ export const MESSAGE_HEADER_MORE =
     'inline cursor-pointer rounded-[3px] font-semibold whitespace-nowrap text-primary-on-wash underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 /** The meta line: the attachment count and the caller's items. */
 export const MESSAGE_HEADER_META =
-    'flex flex-wrap items-center gap-x-3.5 gap-y-1 ps-11 text-[12.5px] text-muted-foreground @max-[480px]/message-header:ps-0';
+    'order-1 flex basis-full flex-wrap items-center gap-x-3.5 gap-y-1 ps-11 text-[12.5px] text-muted-foreground @max-[480px]/message-header:ps-0';
 /** One item of the meta line, with its glyph. */
 export const MESSAGE_HEADER_META_ITEM = 'inline-flex items-center gap-[5px] [&_svg]:size-3.5';
 /** A visually hidden part. */

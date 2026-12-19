@@ -111,8 +111,11 @@ function imagesKeyOf(images: Readonly<Record<string, string>> | undefined): stri
  * script, event attribute and nested document (`<iframe>`, `<object>`, `<embed>` and their kind,
  * counted nowhere), maps each `cid:` picture through `inlineImages`, and takes out every remote
  * picture address the reader has not allowed, leaving a box of the picture's size with its alt
- * text. Shown pictures are only absolute `https:` addresses of another origin than the page's: a
- * relative or a same-origin one is taken out as if blocked. Once loaded, the frame's document is
+ * text. Shown pictures are only absolute `https:` addresses whose origin, as written, is not the
+ * page's: a relative or a same-origin one is taken out as if blocked. That judges the address, not
+ * where it leads, and is no boundary: a redirect back to the page's origin, a same-site host of
+ * another name and an alias of the page's host still reach the page's server, so a reader serves
+ * nothing that changes state on a GET. Once loaded, the frame's document is
  * checked for anything the pass removed; if one is found, an empty document is written and a
  * status says so. A navigation the frame should never have made is undone on every load. The page
  * around the frame must allow `style-src 'unsafe-inline'` and `img-src data: blob:` (and `https:`
