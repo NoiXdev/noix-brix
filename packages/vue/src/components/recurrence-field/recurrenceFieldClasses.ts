@@ -5,9 +5,9 @@
  * strings, and `pnpm parity:check` fails on a difference.
  */
 
-/** The builder's sentence: the copy field's read-only ground on the dialog's panel. */
+/** The builder's sentence: the copy field's read-only ground and ink on the dialog's panel. */
 export const RECURRENCE_SUMMARY =
-    'bg-muted/40 text-popover-foreground rounded-lg px-2.5 py-1.5 text-sm';
+    'bg-muted/40 text-foreground rounded-lg px-2.5 py-1.5 text-sm';
 
 /**
  * A note: the cron field's note ink and size, with a glyph when it warns or says the rule is

@@ -1006,7 +1006,7 @@
       "over": "--popover",
       "mix": 0.4,
       "min": 4.5,
-      "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark; presence/ — the same PresenceChip words on the wash over a popover"
+      "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark; presence/ — the same PresenceChip words on the wash over a popover; recurrence-field/recurrenceFieldClasses.ts — the builder's sentence (RECURRENCE_SUMMARY), --foreground on its 40% --muted ground over the dialog's --popover"
     },
     {
       "text": "--muted-foreground",
@@ -1028,7 +1028,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline; recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in light, the builder dialog's typed fields (the interval, the number of times, the last date; the cron builder's rows), whose transparent field box shows the panel: --foreground on --popover"
     },
     {
       "text": "--foreground",
@@ -1200,20 +1200,7 @@
         }
       },
       "min": 4.5,
-      "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark)"
-    },
-    {
-      "text": "--foreground",
-      "on": "--input",
-      "over": "--popover",
-      "mix": 0.3,
-      "modes": {
-        "light": {
-          "mix": 0
-        }
-      },
-      "min": 4.5,
-      "site": "recurrence-field/RecurrenceField.vue — the interval, the number of times and the last date as typed, and the outline Cancel button's label in dark, on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground"
+      "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark); recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in dark, the builder dialog's typed fields on the field box's 30% --input wash over the panel (this entry's dark reading), and in both modes the outline Cancel button's label, on --background in light (the override) and on that wash in dark"
     },
     {
       "text": "--muted-foreground",

@@ -7476,10 +7476,11 @@ following it, the field writing the rewritten rule, never on the first render or
 the same tick (7A); count keys that read right for every number, as ADR 0035 allows (8A). The page's
 banner, its section tags and its decisions now say so.
 
-**The contract entries the family added**: two pairs, `--foreground` and `--muted-foreground` on
-the field ground over `--popover`, the hundred-and-eighth and hundred-and-ninth of `pairs`, whose
-sites name the cron builder's fields too (19.79 15.24 17.80 12.67 17.39 12.75 and 4.73 6.14 5.60
-6.46 5.54 6.65 in house order, the gate's own pair path). **Under
+**The contract entry the family added**: one pair, `--muted-foreground` on the field ground over
+`--popover`, the hundred-and-eighth of `pairs`, whose site names the cron builder's fields too (4.73
+6.14 5.60 6.46 5.54 6.65 in house order, the gate's own pair path). The typed fields' `--foreground`
+is the eighty-ninth in light and the hundred-and-seventh in dark, which name the family, and the
+builder's sentence is the eighty-sixth. **Under
 the floor, and existing**: the highlighted list row's inset ring in noix light (2.90, recorded); a
 resting chip's `--border` edge and the sheet's handle (1.26 to 1.43, recorded, decoration). **Not
 measurable**: the chosen segment in kingfisher dark, as at every `SegmentedChoice`. **Not
@@ -7498,9 +7499,8 @@ search as `cron.ts` did, and decision 2 returns.
   defaults provider; the last date's `DatePicker` inside the builder still does.
 - **The trigger takes a button's attributes**, not a text field's: it is the select's trigger, so
   `type` and the button's keys reach it, and `disabled` is the field's own prop.
-- **The sentence names its ground.** The builder's sentence is `RECURRENCE_SUMMARY`, the page's
-  `bg-muted/40` box with `text-popover-foreground`, so its ink is the panel's on the dialog; a row's
-  first word is `RECURRENCE_ROW_WORD`, `min-w-[3.2em] font-medium`, which the page drew inline.
+- **A row's first word is a constant.** It is `RECURRENCE_ROW_WORD`, `min-w-[3.2em] font-medium`,
+  which the page drew inline.
 - **The playground opens the builder by pointer** (a press on the trigger, a release on the last
   row), for the reason the select's pages do; that driver has not been run in a browser.
 
