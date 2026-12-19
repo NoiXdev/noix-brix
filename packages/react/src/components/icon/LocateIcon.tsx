@@ -2,7 +2,8 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A ring with a dot in the middle and four ticks on its edge, the glyph of a find-my-position action.
+ * A ring with a dot in the middle and four ticks on its edge, the glyph of a find-my-position
+ * action.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the
