@@ -147,6 +147,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='tag-input-suggestion']": {},
     "[data-slot='recipient-field-box']": {},
     "[data-slot='recipient-field-suggestion']": {},
+    // The location field's box (a press hands the caret to the number inside it).
+    "[data-slot='location-field-box']": {},
     // The search field's box; its clear button is in `UNDER`.
     "[data-slot='search-field']": {},
     // The folded filter bar's Filter button; its width is its label's.
@@ -429,6 +431,7 @@ const NOT_A_TARGET = new Set([
     "[data-slot='until-date-picker'] > [data-slot='date-picker'] > div",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
+    "[data-slot='location-field-box'] > input",
     // The time picker's text: 16px in, and clear of the 48px clock at its end.
     "[data-slot='input']:has(> [data-slot='time-picker-trigger']) > input",
     `${DATES} > div > input`,
@@ -907,6 +910,7 @@ describe('touch hit targets', () => {
             "[data-slot='tag-input-suggestion']",
             "[data-slot='recipient-field-box']",
             "[data-slot='recipient-field-suggestion']",
+            "[data-slot='location-field-box']",
             "[data-slot='search-field']",
             "[data-slot='filter-bar-fold']",
             "[data-slot='nav-item']",

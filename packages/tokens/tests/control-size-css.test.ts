@@ -433,7 +433,7 @@ describe('control size CSS beside a page density', () => {
         ).toEqual([]);
     });
 
-    it('needs no twin for the list fields, the search field and the fold, on which density sets nothing', () => {
+    it('needs no twin for the list fields, the location field, the search field and the fold, on which density sets nothing', () => {
         // None of these parts is named by a density rule, nor reached by one through another slot:
         // density's field rules name the `input`, `select-trigger`, `search-select` and date
         // slots, and its page-head rules only a head's own children.
@@ -449,6 +449,9 @@ describe('control size CSS beside a page density', () => {
             'recipient-field-chip',
             'recipient-field-remove',
             'recipient-field-suggestion',
+            'location-field',
+            'location-field-box',
+            'location-field-input',
             'search-field',
             'search-field-clear',
             'filter-bar',

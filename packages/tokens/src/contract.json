@@ -1213,7 +1213,33 @@
         }
       },
       "min": 4.5,
-      "site": "recurrence-field/RecurrenceField.vue — the last date's placeholder and its calendar glyph on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground"
+      "site": "recurrence-field/RecurrenceField.vue — the last date's placeholder and its calendar glyph on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground; location-field/ — the short names, the degree sign and the placeholder in the boxes of the field's map dialog, on the field box's ground over the panel: transparent in light, a 30% wash of --input in dark; address-field/AddressField.vue — its dialog's inputs' placeholder, on the same ground"
+    },
+    {
+      "text": "--foreground",
+      "on": "--input",
+      "over": "--popover",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "location-field/ — the typed latitude and longitude in the boxes of the field's map dialog, on the field box's ground over the panel: transparent in light, a 30% wash of --input in dark; address-field/AddressField.vue — the typed parts in its dialog's inputs, on the same ground"
+    },
+    {
+      "text": "--destructive",
+      "on": "--input",
+      "over": "--popover",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "location-field/ — a refusal's message in the field's map dialog, held to the field box's ground over the panel, transparent in light and a 30% wash of --input in dark, where the message's own ground is the bare panel; address-field/AddressField.vue — the same ink in its dialog, on the same ground"
     }
   ],
   "indicators": [

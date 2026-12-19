@@ -242,6 +242,17 @@
     border-radius: 0.75rem;
     font-size: 1.125rem;
 }
+/* A location field's box: a field's 48px, type and radius, as the duration field's box takes them
+   through the input slot. The number inside takes the box's type rather than its own `md:text-sm`;
+   its actions are buttons, reached by the button rule. */
+[data-brix-control-size='touch'] [data-slot='location-field-box'] {
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='location-field-box'] > input {
+    font-size: inherit;
+}
 /* The search field's box, and its clear button inside it. The box's `h-8` is a height, which the
    48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges; the clear
    button is 48 wide and exactly that inner height (48 x 46, `UNDER`), so it fills the box's
