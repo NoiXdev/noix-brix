@@ -370,6 +370,16 @@ export const CALENDAR_GRIP_BAR =
     'h-[3px] w-4 rounded-[2px] bg-current opacity-0 group-hover/event:opacity-100 group-data-active/event:opacity-100 pointer-coarse:h-1 pointer-coarse:w-5';
 
 /**
+ * The keys a keyboard carry takes, under the grid while an event is carried: the sortable list's
+ * hint bar, restated (`SORTABLE_HINT`).
+ */
+export const CALENDAR_HINT =
+    'mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted-foreground';
+
+/** One group of keys and its word in the hint bar. */
+export const CALENDAR_HINT_GROUP = 'inline-flex items-center gap-1.5';
+
+/**
  * A block's detail, under its time, in the block's own tone ink at weight 400: as many whole lines
  * as fit, the count written as `--brix-block-lines` (`blockLines`, less the title and the time).
  */

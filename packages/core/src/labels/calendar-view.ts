@@ -9,6 +9,10 @@ import {
     calendarViewToday,
     calendarViewWeek,
     calendarViewWeekNumber,
+    sortableListHintCancel,
+    sortableListHintDrop,
+    sortableListHintMove,
+    sortableListKeySpace,
 } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
@@ -40,6 +44,18 @@ const calendarView = {
     calendarViewNextDay: 'Next day',
     calendarViewTentative: 'tentative',
     calendarViewCancelled: 'cancelled',
+    calendarViewInstructions:
+        'Press Space to pick up. Arrow keys move, Shift with Up or Down changes the end. Space drops. Escape cancels. Enter opens.',
+    calendarViewPickedUp: '{event} picked up, {day}, {time}.',
+    calendarViewMoved: '{day}, {time}.',
+    calendarViewDropped: '{event} dropped on {day}, {time}.',
+    calendarViewCarryCancelled: 'Cancelled. {event} is back on {day}, {time}.',
+    calendarViewHintDay: 'day',
+    calendarViewHintEnd: 'end',
+    sortableListHintMove,
+    sortableListHintDrop,
+    sortableListHintCancel,
+    sortableListKeySpace,
 } satisfies Partial<UiLabels>;
 
 /** The labels the calendar view family reads, with their English defaults. */

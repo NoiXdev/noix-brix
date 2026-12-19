@@ -25,5 +25,16 @@
   "calendarViewPreviousDay": "Previous day",
   "calendarViewNextDay": "Next day",
   "calendarViewTentative": "tentative",
-  "calendarViewCancelled": "cancelled"
+  "calendarViewCancelled": "cancelled",
+  "calendarViewInstructions": "Press Space to pick up. Arrow keys move, Shift with Up or Down changes the end. Space drops. Escape cancels. Enter opens.",
+  "calendarViewPickedUp": "{event} picked up, {day}, {time}.",
+  "calendarViewMoved": "{day}, {time}.",
+  "calendarViewDropped": "{event} dropped on {day}, {time}.",
+  "calendarViewCarryCancelled": "Cancelled. {event} is back on {day}, {time}.",
+  "calendarViewHintDay": "day",
+  "calendarViewHintEnd": "end",
+  "sortableListHintMove": "move",
+  "sortableListHintDrop": "drop",
+  "sortableListHintCancel": "cancel",
+  "sortableListKeySpace": "Space"
 }

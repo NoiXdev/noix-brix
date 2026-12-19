@@ -17,8 +17,10 @@ import {
     calendarStep,
     calendarText,
     calendarWeek,
+    carryEscapeGuard,
     dragCopyOf,
     formatLabel,
+    isHeldCarryKey,
     isTimeZone,
     isoWeek,
     zonedDay,
@@ -26,6 +28,7 @@ import {
     type BreakpointName,
     type CalendarDayPiece,
     type CalendarText,
+    type CarryEscapeGuard,
     type DragState,
     type WeekStart,
 } from '@noix-dev/brix-core';
@@ -64,6 +67,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
 import { CalendarDayList } from './CalendarDayList';
+import { CalendarHint } from './CalendarHint';
 import { CalendarStrip } from './CalendarStrip';
 import type {
     CalendarDayKind,
@@ -341,6 +345,10 @@ type EventButtonProps = {
     onPress?: (event: ReactPointerEvent<HTMLElement>, id: string, resize: boolean) => void;
     /** An editable block was pressed or focused. */
     onActivate?: (id: string) => void;
+    /** The block the keyboard carries: lifted, and drawn across its whole column. */
+    lifted?: boolean;
+    /** The id of the instructions an editable block is described by. */
+    describedBy?: string;
     onOpen: (event: CalendarEvent) => void;
 };
 
@@ -431,6 +439,8 @@ const EventButton = memo(function EventButton({
     active = false,
     onPress,
     onActivate,
+    lifted = false,
+    describedBy,
     href,
     onNavigate,
     onOpen,
@@ -476,6 +486,7 @@ const EventButton = memo(function EventButton({
                   editable && CALENDAR_BLOCK_EDITABLE,
                   editable && active && CALENDAR_BLOCK_OPEN,
                   ghost && CALENDAR_BLOCK_GHOST,
+                  lifted && CALENDAR_LIFTED,
               );
     /** A press on an editable block: the grip's when it went down inside it. */
     const onPointerDown = editable
@@ -514,8 +525,10 @@ const EventButton = memo(function EventButton({
             data-editable={editable ? '' : undefined}
             data-active={editable && active ? '' : undefined}
             data-ghost={ghost ? '' : undefined}
+            data-lifted={lifted ? '' : undefined}
             data-event={String(event.id)}
             aria-label={name}
+            aria-describedby={describedBy}
             tabIndex={tabIndex}
             className={classes}
             style={style as CSSProperties}
@@ -672,6 +685,18 @@ function ListRow({
     );
 }
 
+/** Where the keyboard carries an event, and where it was picked up. */
+interface Carry {
+    id: string;
+    day: string;
+    start: number;
+    end: number;
+    home: { day: string; start: number; end: number };
+    /** The event as it was picked up, for the words said when it leaves the events. */
+    event: CalendarEvent;
+}
+type CarryPlace = Pick<Carry, 'day' | 'start' | 'end'>;
+
 /** Where a pointer drag would put its event: the day and the start and end minutes. */
 interface Proposal {
     id: string;
@@ -756,6 +781,20 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * `workDays` (ISO weekdays, 1 Monday to 7 Sunday; Monday to Friday by default, invalid and repeated
  * ones dropped) in the week's order. In the day view the arrows and PageUp and PageDown move a day;
  * in the work week the arrows cross into the next or the previous range at its ends.
+ *
+ * `editable` lets the reader move a timed block of the day, work-week and week views, one that lies
+ * whole on its day and is neither cancelled nor `editable: false`. A pointer drags the block to
+ * another time or day, and its end by the grip at its foot (a mouse or a pen after 4px, a finger
+ * after a 250 ms press held still); the block left behind fades and a copy shows the proposed
+ * range, snapped to `step`. On the keyboard, Space picks the focused block up and it is drawn
+ * across its whole column; Up and Down move it a step, Left and Right a shown day in the reading
+ * direction, Shift with Up or Down changes its end, Space or Enter drops it, Tab drops it and moves
+ * on, and Escape puts it back, hidden from a dialog around the calendar. The focus leaving it puts
+ * it back too, a held Space acts once, each step is said in the status line, and a hint bar under
+ * the grid shows the keys. Enter on a block that is not carried still opens it. A drop somewhere
+ * new reports the new start and end, as ISO strings with the zone's offset, once to
+ * `onEventChange`; the caller moves the event. The carry follows the event's id, so a new `events`
+ * array keeps it and the event leaving `events` ends it.
  *
  * The compact presentation is for a phone: the toolbar without the view switch, titled by the
  * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
@@ -1044,6 +1083,12 @@ export function CalendarView({
     const activeDay = inRange(activeOwn) ? activeOwn : startDay();
 
     const gridRef = useRef<HTMLDivElement>(null);
+    /** The carry's key handler, which is drawn after the grid's own (`carryKeyDown`). */
+    const carryKeyDownRef = useRef<(event: KeyboardEvent<HTMLElement>) => boolean>(() => false);
+    /** The keyboard's carry, as the window's listeners and the pointer read it between renders. */
+    const carryRef = useRef<Carry | null>(null);
+    /** Puts a carried event back (`cancelCarry`), for the handlers drawn before it. */
+    const cancelCarryRef = useRef<(focus: boolean) => void>(() => {});
     /** The day a key moved to, focused once the grid draws it and only from inside the grid. */
     const focusWanted = useRef<string | null>(null);
     useEffect(() => {
@@ -1065,6 +1110,7 @@ export function CalendarView({
     };
 
     const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (carryKeyDownRef.current(event)) return;
         const target = event.target as HTMLElement;
         if (target.getAttribute('role') !== 'gridcell') return;
         const day = target.getAttribute('data-day')!;
@@ -1454,6 +1500,7 @@ export function CalendarView({
     >(() => {});
     useLayoutEffect(() => {
         latestPress.current = (event, id, resize) => {
+            if (carryRef.current !== null) cancelCarryRef.current(false);
             if (drag.state.phase === 'idle') pressKind.current = resize ? 'resize' : 'move';
             drag.press(event, id);
         };
@@ -1511,6 +1558,298 @@ export function CalendarView({
         element.replaceChildren(...picture.childNodes);
         writeCopyTime(element, copyTime);
     };
+    // --- the keyboard carry ----------------------------------------------------------------------
+    /** The keyboard's carry, drawn from the carried event's id rather than from the events array. */
+    const [carryState, setCarryState] = useState<Carry | null>(null);
+    /** Sets the carry, and at once the ref the window's listeners read between two renders. */
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
+    const carriedFound = carryState ? blockOf(carryState.id) : null;
+    const instructionsId = `${rootId}-instructions`;
+
+    /** The ISO start and end a carry's place gives its event; `kind` is `resize` when only the end moved. */
+    const carryPlaced = (event: CalendarEvent, to: CarryPlace, home: Carry['home']) => {
+        const moved = calendarMoved(event, { day: to.day, minutes: to.start }, zone);
+        const resized = to.end - to.start !== home.end - home.start;
+        const placed = resized ? calendarResized({ ...event, ...moved }, to.end, zone) : moved;
+        const kind: CalendarEventChange['kind'] =
+            resized && to.day === home.day && to.start === home.start ? 'resize' : 'move';
+        return { ...placed, kind };
+    };
+    /** The words of a place: its day and its time. */
+    const carryWords = (event: CalendarEvent, to: CarryPlace, home: Carry['home']) => {
+        const placed = carryPlaced(event, to, home);
+        return {
+            event: event.title,
+            day: text.dayName(to.day),
+            time: calendarEventTime(
+                { ...event, start: placed.start, end: placed.end },
+                text,
+                allDay,
+            ),
+        };
+    };
+
+    // The carried event leaving the events ends the carry, and says so.
+    if (carryState !== null && carriedFound === null) {
+        setCarryState(null);
+        say(
+            formatLabel(
+                labels.calendarViewCarryCancelled,
+                carryWords(carryState.event, carryState.home, carryState.home),
+            ),
+        );
+    }
+    const carry = carriedFound ? carryState : null;
+    useLayoutEffect(() => {
+        carryRef.current = carry;
+    });
+    const carryTime =
+        carry && carriedFound ? carryWords(carriedFound.block.event, carry, carry.home).time : '';
+
+    /** A column's blocks, the carried one drawn where the carry has it, across its whole column. */
+    const hourBlocks = (col: number) => {
+        if (!week) return [];
+        const day = week.days[col];
+        const list: (typeof week.timed)[number][] = [];
+        for (const block of week.timed) {
+            if (carry !== null && String(block.event.id) === carry.id) {
+                if (carry.day === day) {
+                    list.push({
+                        ...block,
+                        day: col,
+                        top: carry.start,
+                        height: carry.end - carry.start,
+                        column: 0,
+                        columns: 1,
+                    });
+                }
+                continue;
+            }
+            if (block.day === col) list.push(block);
+        }
+        return list;
+    };
+
+    const blockElement = (id: string) =>
+        [
+            ...(gridRef.current?.querySelectorAll<HTMLElement>(
+                '[data-slot="calendar-view-event"][data-kind="block"]',
+            ) ?? []),
+        ].find((element) => element.dataset.event === id) ?? null;
+    /** The carried block that wants the focus back once it is drawn in another place. */
+    const refocusWanted = useRef<string | null>(null);
+    useLayoutEffect(() => {
+        const id = refocusWanted.current;
+        if (id === null) return;
+        refocusWanted.current = null;
+        const element = blockElement(id);
+        if (element !== null && document.activeElement !== element) element.focus();
+    });
+
+    const lift = (id: string) => {
+        const found = blockOf(id);
+        if (!found) return;
+        const { block, day } = found;
+        const home = { day, start: block.top, end: block.top + block.height };
+        setCarry({ id, ...home, home, event: block.event });
+        setActiveEvent(id);
+        say(formatLabel(labels.calendarViewPickedUp, carryWords(block.event, home, home)));
+    };
+    /** Ends a carry where it is; the drop is emitted by key when the event moved. */
+    const dropCarry = (focus: boolean) => {
+        const current = carryRef.current;
+        setCarry(null);
+        const found = current ? blockOf(current.id) : null;
+        if (!current || !found) return;
+        const { home } = current;
+        const event = found.block.event;
+        say(formatLabel(labels.calendarViewDropped, carryWords(event, current, home)));
+        if (current.day !== home.day || current.start !== home.start || current.end !== home.end) {
+            const placed = carryPlaced(event, current, home);
+            onEventChange?.({
+                event,
+                start: placed.start,
+                end: placed.end,
+                kind: placed.kind,
+                by: 'key',
+            });
+        }
+        if (focus) refocusWanted.current = current.id;
+    };
+    /** Puts a carried event back where it was picked up. */
+    const cancelCarry = (focus: boolean) => {
+        const current = carryRef.current;
+        setCarry(null);
+        const found = current ? blockOf(current.id) : null;
+        if (!current || !found) return;
+        const { home } = current;
+        say(
+            formatLabel(
+                labels.calendarViewCarryCancelled,
+                carryWords(found.block.event, home, home),
+            ),
+        );
+        if (focus) refocusWanted.current = current.id;
+    };
+    /** Moves the carry by a key, clamped to the shown hours and days, and says where it is. */
+    const moveCarry = (key: string, shift: boolean, rtl: boolean) => {
+        const current = carryRef.current;
+        const found = current ? blockOf(current.id) : null;
+        if (!current || !found || !week) return;
+        const next = { ...current };
+        const down = key === 'ArrowDown';
+        if ((key === 'ArrowUp' || down) && shift) {
+            const end = down
+                ? Math.floor(current.end / editStep) * editStep + editStep
+                : Math.ceil(current.end / editStep) * editStep - editStep;
+            next.end = Math.min(24 * 60, Math.max(current.start + editStep, end));
+        } else if (key === 'ArrowUp' || down) {
+            const length = current.end - current.start;
+            const low = firstHour * 60;
+            const high = Math.max(low, Math.min(24 * 60, lastHour * 60) - length);
+            const start = down
+                ? Math.floor(current.start / editStep) * editStep + editStep
+                : Math.ceil(current.start / editStep) * editStep - editStep;
+            next.start = Math.min(high, Math.max(low, start));
+            next.end = next.start + length;
+        } else {
+            const forward = (key === 'ArrowRight') !== rtl;
+            const at = week.days.indexOf(current.day);
+            const to = Math.max(0, Math.min(week.days.length - 1, at + (forward ? 1 : -1)));
+            next.day = week.days[to]!;
+        }
+        if (next.day === current.day && next.start === current.start && next.end === current.end) {
+            return;
+        }
+        setCarry(next);
+        say(
+            formatLabel(
+                labels.calendarViewMoved,
+                carryWords(found.block.event, next, current.home),
+            ),
+        );
+        if (next.day !== current.day) refocusWanted.current = current.id;
+    };
+    /**
+     * The carry's keys on an editable block: Space lifts it; while it is carried the arrows move it,
+     * Shift with Up or Down changes its end, Space or Enter drops it, Tab drops it and lets the
+     * browser move on, and Home, End and the page keys do nothing. Escape is the guard's.
+     */
+    const carryKeyDown = (event: KeyboardEvent<HTMLElement>): boolean => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return false;
+        if (
+            target.dataset.slot !== 'calendar-view-event' ||
+            !target.hasAttribute('data-editable')
+        ) {
+            return false;
+        }
+        const id = target.dataset.event ?? '';
+        const current = carryRef.current;
+        if (isHeldCarryKey(event) && (event.key === ' ' || current !== null)) {
+            event.preventDefault();
+            return true;
+        }
+        if (current === null || current.id !== id) {
+            if (event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey) return false;
+            if (drag.state.phase !== 'idle') return false;
+            event.preventDefault();
+            if (current !== null) cancelCarry(false);
+            lift(id);
+            return true;
+        }
+        switch (event.key) {
+            case ' ':
+            case 'Enter':
+                event.preventDefault();
+                dropCarry(true);
+                return true;
+            case 'Tab':
+                dropCarry(false);
+                return true;
+            case 'Home':
+            case 'End':
+            case 'PageUp':
+            case 'PageDown':
+                event.preventDefault();
+                return true;
+            case 'ArrowUp':
+            case 'ArrowDown':
+            case 'ArrowLeft':
+            case 'ArrowRight':
+                if (event.altKey || event.ctrlKey || event.metaKey) return true;
+                if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                    return true;
+                }
+                event.preventDefault();
+                moveCarry(event.key, event.shiftKey, isRtl(target));
+                return true;
+        }
+        return true;
+    };
+    /** The focus leaving the carried block, by anything but Tab, puts the event back. */
+    const carryBlurCheck = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(carryBlurCheck.current), []);
+    useLayoutEffect(() => {
+        cancelCarryRef.current = cancelCarry;
+    });
+    const onCarryBlur = () => {
+        const current = carryRef.current;
+        if (current === null) return;
+        clearTimeout(carryBlurCheck.current);
+        // Later than the refocus after a move to another day, which happens in a layout effect.
+        carryBlurCheck.current = setTimeout(() => {
+            const element = gridRef.current
+                ? [
+                      ...gridRef.current.querySelectorAll<HTMLElement>(
+                          '[data-slot="calendar-view-event"][data-kind="block"]',
+                      ),
+                  ].find((block) => block.dataset.event === current.id)
+                : undefined;
+            if (carryRef.current === current && document.activeElement !== element) {
+                cancelCarryRef.current(false);
+            }
+        }, 0);
+    };
+
+    // While an event is carried, an Escape from anywhere in the calendar puts it back and is hidden
+    // from a dialog or a panel around it (core's `carryEscapeGuard`); the next Escape is theirs.
+    const carryGuard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(
+            () => gridRef.current?.closest('[data-slot="calendar-view"]') ?? null,
+            (event) => {
+                const current = carryRef.current;
+                if (current === null) return;
+                const element = gridRef.current
+                    ? [
+                          ...gridRef.current.querySelectorAll<HTMLElement>(
+                              '[data-slot="calendar-view-event"][data-kind="block"]',
+                          ),
+                      ].find((block) => block.dataset.event === current.id)
+                    : undefined;
+                cancelCarryRef.current(event.target === element);
+            },
+        );
+        carryGuard.current = made;
+        return () => {
+            made.dispose();
+            carryGuard.current = null;
+        };
+    }, []);
+    const carrying = carry !== null;
+    useEffect(() => {
+        if (carrying) carryGuard.current?.arm();
+        else carryGuard.current?.disarm();
+    }, [carrying]);
+
+    useLayoutEffect(() => {
+        carryKeyDownRef.current = carryKeyDown;
+    });
+
     let nowTop: number | null = null;
     if (week && week.days.includes(today)) {
         const minutes = zonedMinutes(nowMs, zone);
@@ -2020,11 +2359,12 @@ export function CalendarView({
                             className={CALENDAR_WEEK_GRID}
                             style={daysStyle}
                             onKeyDown={onGridKeyDown}
+                            onBlur={onCarryBlur}
                         >
                             <div role="row" className="contents">
                                 {week.days.map((day, col) => {
                                     const isActive = day === activeDay;
-                                    const blocks = week.timed.filter((t) => t.day === col);
+                                    const blocks = hourBlocks(col);
                                     return (
                                         <div
                                             key={day}
@@ -2128,11 +2468,16 @@ export function CalendarView({
                                                             href={hrefOf(block.event)}
                                                             onNavigate={navigate}
                                                             name={eventName(block.event, day)}
-                                                            time={calendarEventTime(
-                                                                block.event,
-                                                                text,
-                                                                allDay,
-                                                            )}
+                                                            time={
+                                                                carry !== null &&
+                                                                carry.id === String(block.event.id)
+                                                                    ? carryTime
+                                                                    : calendarEventTime(
+                                                                          block.event,
+                                                                          text,
+                                                                          allDay,
+                                                                      )
+                                                            }
                                                             tabIndex={isActive ? 0 : -1}
                                                             starts={!block.startsBefore}
                                                             ends={!block.endsAfter}
@@ -2153,6 +2498,15 @@ export function CalendarView({
                                                             }
                                                             onPress={pressBlock}
                                                             onActivate={activate}
+                                                            lifted={
+                                                                carry !== null &&
+                                                                carry.id === String(block.event.id)
+                                                            }
+                                                            describedBy={
+                                                                editableBlock(block)
+                                                                    ? instructionsId
+                                                                    : undefined
+                                                            }
                                                             onOpen={openEvent}
                                                         />
                                                     );
@@ -2345,6 +2699,23 @@ export function CalendarView({
                 </div>
             ) : null}
 
+            {carry !== null ? (
+                <CalendarHint
+                    labels={{
+                        move: labels.sortableListHintMove,
+                        day: labels.calendarViewHintDay,
+                        end: labels.calendarViewHintEnd,
+                        drop: labels.sortableListHintDrop,
+                        cancel: labels.sortableListHintCancel,
+                        space: labels.sortableListKeySpace,
+                    }}
+                />
+            ) : null}
+            {editable && hoursView ? (
+                <span id={instructionsId} className={CALENDAR_STATUS}>
+                    {labels.calendarViewInstructions}
+                </span>
+            ) : null}
             <span
                 data-slot="calendar-view-status"
                 role="status"

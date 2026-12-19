@@ -417,6 +417,20 @@ export interface UiLabels {
     calendarViewTentative: string;
     /** Read in a cancelled event's name, after its title and detail. */
     calendarViewCancelled: string;
+    /** Describes an editable event: how the keyboard moves it and changes its end. */
+    calendarViewInstructions: string;
+    /** Said when the keyboard picks an event up: its title, its day and its time. */
+    calendarViewPickedUp: string;
+    /** Said for each step of a carried event: the day and the time it would take. */
+    calendarViewMoved: string;
+    /** Said when a carried event is dropped: its title, its day and its time. */
+    calendarViewDropped: string;
+    /** Said when a carry is cancelled: the event is back where it was. */
+    calendarViewCarryCancelled: string;
+    /** The hint bar's word beside the Left and Right keys during a carry. */
+    calendarViewHintDay: string;
+    /** The hint bar's word beside Shift with Up and Down during a carry. */
+    calendarViewHintEnd: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */

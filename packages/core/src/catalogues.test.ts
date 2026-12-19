@@ -45,6 +45,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
     formFieldOptional: 'The word "(optional)" is spelled the same in German and English.',
     commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
+    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
     filterBarFold: 'The button word "Filter" is the same word in German and English.',
     cronFieldMinute: 'The field name "Minute" is the same word in German and English.',
     cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
@@ -52,6 +53,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in German as in English.',
+    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
 };
 
 /**
@@ -71,6 +73,7 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     timeZoneRegionAustralia: 'The region "Australia" is spelled the same in Polish and English.',
     iconPickerGroupSport: 'The group heading "Sport" is the same word in Polish and English.',
     commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
+    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
     tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in Polish and English.',
     tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Polish and English.',
     navMenu: 'The button word "Menu" is the same word in Polish and English.',

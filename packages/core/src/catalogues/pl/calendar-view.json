@@ -25,5 +25,16 @@
   "calendarViewPreviousDay": "Poprzedni dzień",
   "calendarViewNextDay": "Następny dzień",
   "calendarViewTentative": "wstępne",
-  "calendarViewCancelled": "odwołane"
+  "calendarViewCancelled": "odwołane",
+  "calendarViewInstructions": "Naciśnij Spację, aby podnieść. Strzałki przesuwają, Shift ze strzałką w górę lub w dół zmienia koniec. Spacja upuszcza. Escape anuluje. Enter otwiera.",
+  "calendarViewPickedUp": "Podniesiono: {event}, {day}, {time}.",
+  "calendarViewMoved": "{day}, {time}.",
+  "calendarViewDropped": "Upuszczono: {event}, {day}, {time}.",
+  "calendarViewCarryCancelled": "Anulowano. {event} – z powrotem: {day}, {time}.",
+  "calendarViewHintDay": "dzień",
+  "calendarViewHintEnd": "koniec",
+  "sortableListHintMove": "przesuń",
+  "sortableListHintDrop": "upuść",
+  "sortableListHintCancel": "anuluj",
+  "sortableListKeySpace": "Spacja"
 }

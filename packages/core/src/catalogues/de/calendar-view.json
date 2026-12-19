@@ -25,5 +25,16 @@
   "calendarViewPreviousDay": "Vorheriger Tag",
   "calendarViewNextDay": "Nächster Tag",
   "calendarViewTentative": "vorläufig",
-  "calendarViewCancelled": "abgesagt"
+  "calendarViewCancelled": "abgesagt",
+  "calendarViewInstructions": "Mit Leertaste aufnehmen. Pfeiltasten verschieben, Umschalt mit Auf oder Ab ändert das Ende. Leertaste legt ab. Escape bricht ab. Enter öffnet.",
+  "calendarViewPickedUp": "{event} aufgenommen, {day}, {time}.",
+  "calendarViewMoved": "{day}, {time}.",
+  "calendarViewDropped": "{event} abgelegt auf {day}, {time}.",
+  "calendarViewCarryCancelled": "Abgebrochen. {event} ist zurück auf {day}, {time}.",
+  "calendarViewHintDay": "Tag",
+  "calendarViewHintEnd": "Ende",
+  "sortableListHintMove": "verschieben",
+  "sortableListHintDrop": "ablegen",
+  "sortableListHintCancel": "abbrechen",
+  "sortableListKeySpace": "Leertaste"
 }

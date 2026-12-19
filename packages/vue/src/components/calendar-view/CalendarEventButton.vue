@@ -26,6 +26,7 @@ import {
     CALENDAR_GRIP,
     CALENDAR_GRIP_BAR,
     CALENDAR_LABEL,
+    CALENDAR_LIFTED,
     CALENDAR_ROW,
     CALENDAR_ROW_DETAIL,
     CALENDAR_ROW_TWO,
@@ -92,6 +93,10 @@ const props = withDefaults(
         ghost?: boolean;
         /** The editable block pressed or focused last, which shows its grip. */
         active?: boolean;
+        /** The block the keyboard carries: lifted, and drawn across its whole column. */
+        lifted?: boolean;
+        /** The id of the instructions an editable block is described by. */
+        describedBy?: string;
     }>(),
     {
         view: 'month',
@@ -116,6 +121,8 @@ const props = withDefaults(
         editable: false,
         ghost: false,
         active: false,
+        lifted: false,
+        describedBy: undefined,
     },
 );
 
@@ -187,6 +194,7 @@ const classes = computed(() => {
         props.editable && CALENDAR_BLOCK_EDITABLE,
         props.editable && props.active && CALENDAR_BLOCK_OPEN,
         props.ghost && CALENDAR_BLOCK_GHOST,
+        props.lifted && CALENDAR_LIFTED,
     );
 });
 
@@ -250,8 +258,10 @@ function onKeydown(event: KeyboardEvent): void {
         :data-editable="editable ? '' : undefined"
         :data-active="editable && active ? '' : undefined"
         :data-ghost="ghost ? '' : undefined"
+        :data-lifted="lifted ? '' : undefined"
         :data-event="String(event.id)"
         :aria-label="name"
+        :aria-describedby="describedBy"
         :tabindex="tabindex"
         :class="classes"
         :style="boxStyle"
