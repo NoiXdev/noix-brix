@@ -214,3 +214,26 @@ by the focus moving onto the button only where a press focuses a button; in Safa
 on macOS, a press does not, and that panel stays open (`docs/residuals.md`). If a consumer needs to hear a
 refused press, the guard moves behind the consumer and the busy button vetoes in its own handler
 instead, which a consumer that calls `stopImmediatePropagation()` would then get around.
+
+## Amendment (2026-12-19): drop targets that stand down for an answered drag
+
+The decision's exception for `Label`'s double-click guard gains two more, in both packages: the
+data table's rows and the breadcrumbs' crumbs as drop targets (`canDrop`). Each reads, first in its
+`dragenter`, `dragover` and `drop` handlers on the root, whether something already answered the
+drag, by claiming it with core's `claimDrop` or by preventing its default. If something did, the
+row or the crumb is not marked, nothing is claimed, no drop effect is written and no drop is
+handed on. A consumer's own handler on the table's or the trail's root runs before that check, by
+the rule above, so a consumer's `preventDefault()` there is an answer too, and the part stands
+down. `handlerOrder.test.ts` holds the four rows as `guard`, and each React drag suite pins the
+same veto.
+
+Why: the innermost target wins. A drop area in a row's cell, or a crumb in a table's toolbar, has to
+be the only target marked and the only one given the drop. And a native target inside the part,
+one that prevents the drag without calling `claimDrop`, must still win, so the check cannot read
+the claim alone; it cannot tell that target from a consumer's handler on the root, and treats both
+alike.
+
+What it costs: a root `dragover` that only prevents the default to allow a drop, or to keep the
+browser from opening a dropped file, turns the row and crumb marking off. Such a handler belongs
+on an ancestor instead. The cost is recorded in `docs/residuals.md`. If it turns out wrong, the
+check reads the claim only, and a native target inside the part has to claim the drag to win.
