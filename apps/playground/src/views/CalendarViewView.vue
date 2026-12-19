@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, FormField } from '@noix-dev/brix-vue';
+import { Badge, FormField, SegmentedChoice } from '@noix-dev/brix-vue';
 import {
     CalendarView,
     type CalendarEvent,
@@ -9,7 +9,13 @@ import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
-import { benchCalendar, benchCalendarPhone, benchNow } from '../fixtures/benchCalendar';
+import {
+    benchCalendar,
+    benchCalendarDetails,
+    benchCalendarPhone,
+    benchDayHeaders,
+    benchNow,
+} from '../fixtures/benchCalendar';
 import { categoryCalendar } from '../fixtures/jobCategories';
 
 const zone = 'Europe/Berlin';
@@ -29,6 +35,13 @@ const phoneDate = ref('2026-12-10');
 const colourMonthDate = ref('2026-12-14');
 const colourWeekDate = ref('2026-12-14');
 const colourWeekView = ref<CalendarViewName>('week');
+const detailDate = ref('2026-12-09');
+const detailView = ref<CalendarViewName>('month');
+const detailLines = ref<'1' | '2'>('2');
+const lineOptions = [
+    { value: '1', label: 'One line' },
+    { value: '2', label: 'Two lines' },
+];
 
 /** The bench a booking is on, read by its id: the calendar's events carry no such field. */
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
@@ -235,6 +248,37 @@ const linkedHref = (event: CalendarEvent) =>
                         :hours="[8, 16]"
                         data-testid="calendar-colour-week"
                     />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Day header and details"
+                note="A `day-header` slot writes above two days, beside the month's number, under
+                      the week's weekday and after the agenda's and the '+n more' panel's day name;
+                      the day is described by it. Four bookings carry their bench as `detail`,
+                      read in the name and drawn under the title with `event-lines` 2, in a tall
+                      enough week block and in the agenda."
+            >
+                <div class="grid gap-3" data-testid="calendar-day-header">
+                    <SegmentedChoice
+                        :model-value="detailLines"
+                        :options="lineOptions"
+                        group-label="Event lines"
+                        testid-prefix="calendar-lines"
+                        @update:model-value="(value: string) => (detailLines = value as '1' | '2')"
+                    />
+                    <CalendarView
+                        v-model:date="detailDate"
+                        v-model:view="detailView"
+                        :events="benchCalendarDetails"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        :event-lines="detailLines === '2' ? 2 : 1"
+                        data-testid="calendar-details"
+                    >
+                        <template #day-header="{ day }">{{ benchDayHeaders[day] }}</template>
+                    </CalendarView>
                 </div>
             </DemoBlock>
 

@@ -1,7 +1,8 @@
 import { useCallback, useState, type MouseEvent } from 'react';
-import { Badge, FormField } from '@noix-dev/brix-react';
+import { Badge, FormField, SegmentedChoice } from '@noix-dev/brix-react';
 import {
     CalendarView,
+    type CalendarDayScope,
     type CalendarEvent,
     type CalendarEventScope,
     type CalendarViewName,
@@ -11,7 +12,9 @@ import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
     benchCalendar,
+    benchCalendarDetails,
     benchCalendarPhone,
+    benchDayHeaders,
     benchNow,
 } from '../../../playground/src/fixtures/benchCalendar';
 import { categoryCalendar } from '../../../playground/src/fixtures/jobCategories';
@@ -28,6 +31,13 @@ const linkedLabel = ({ event, name }: { event: CalendarEvent; name: string }) =>
 /** A job's record: the playground has one, for #1042. */
 const linkedHref = (event: CalendarEvent) =>
     event.title.includes('#1042') ? '/jobs/w-1042' : undefined;
+const lineOptions = [
+    { value: '1', label: 'One line' },
+    { value: '2', label: 'Two lines' },
+];
+/** What the workshop writes above a day; a module function, so it is one value every render. */
+const dayHeader = ({ day }: CalendarDayScope) => benchDayHeaders[day];
+
 /** The title and the bench after it; a module function, so every event keeps its memo. */
 const linkedContent = ({ event }: CalendarEventScope) => {
     const bench = benchOf(event);
@@ -52,6 +62,9 @@ export function CalendarViewView() {
     const [colourMonthDate, setColourMonthDate] = useState('2026-12-14');
     const [colourWeekDate, setColourWeekDate] = useState('2026-12-14');
     const [colourWeekView, setColourWeekView] = useState<CalendarViewName>('week');
+    const [detailDate, setDetailDate] = useState('2026-12-09');
+    const [detailView, setDetailView] = useState<CalendarViewName>('month');
+    const [detailLines, setDetailLines] = useState<'1' | '2'>('2');
     // A page of this application, which the reference shows below instead of routing.
     const route = useCallback((to: string, event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
@@ -267,6 +280,37 @@ export function CalendarViewView() {
                                 locale="en-GB"
                                 hours={[8, 16]}
                                 data-testid="calendar-colour-week"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Day header and details"
+                        note="A `dayHeader` writes above two days, beside the month's number, under
+                      the week's weekday and after the agenda's and the '+n more' panel's day name;
+                      the day is described by it. Four bookings carry their bench as `detail`,
+                      read in the name and drawn under the title with `eventLines` 2, in a tall
+                      enough week block and in the agenda."
+                    >
+                        <div className="grid gap-3" data-testid="calendar-day-header">
+                            <SegmentedChoice
+                                value={detailLines}
+                                options={lineOptions}
+                                groupLabel="Event lines"
+                                testidPrefix="calendar-lines"
+                                onValueChange={(value) => setDetailLines(value as '1' | '2')}
+                            />
+                            <CalendarView
+                                date={detailDate}
+                                onDateChange={setDetailDate}
+                                view={detailView}
+                                onViewChange={setDetailView}
+                                events={benchCalendarDetails}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                eventLines={detailLines === '2' ? 2 : 1}
+                                dayHeader={dayHeader}
+                                data-testid="calendar-details"
                             />
                         </div>
                     </DemoBlock>

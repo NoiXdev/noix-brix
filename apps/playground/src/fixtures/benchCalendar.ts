@@ -114,3 +114,14 @@ export const benchCalendarPhone: BenchEvent[] = [
         end: '2026-12-11T02:00:00+01:00',
     },
 ];
+
+/** The same December with each of the four booked benches as the event's `detail`. */
+export const benchCalendarDetails: (BenchEvent & { detail?: string })[] = benchCalendar.map(
+    (booking) => (booking.bench === undefined ? booking : { ...booking, detail: booking.bench }),
+);
+
+/** What the workshop writes above two days: a closed bench and the day the parts come in. */
+export const benchDayHeaders: Record<string, string> = {
+    '2026-12-12': 'Bench closed',
+    '2026-12-10': 'Parts day',
+};

@@ -40,6 +40,7 @@ describe('the calendar view page', () => {
             'Sunday first',
             'Beside a date field',
             'Colour tones',
+            'Day header and details',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -64,6 +65,7 @@ describe('the calendar view page', () => {
             'month',
             'month',
             'week',
+            'month',
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
@@ -139,5 +141,24 @@ describe('the calendar view page', () => {
             .filter((message) => message.startsWith('[brix]'));
         expect(said).toHaveLength(1);
         expect(said[0]).toContain('"oklch(0.72 0.3 145)" is outside sRGB');
+    });
+
+    it('draws the day headers and the details on one or two lines', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="calendar-details"]');
+        expect(block.attributes('data-lines')).toBe('2');
+        const parts = block.get('[data-day="2026-12-10"] [data-slot="calendar-view-day-header"]');
+        expect(parts.text()).toBe('Parts day');
+        expect(block.get('[data-day="2026-12-10"]').attributes('aria-describedby')).toBe(
+            parts.attributes('id'),
+        );
+        expect(block.get('[data-day="2026-12-12"]').text()).toContain('Bench closed');
+        const wheel = block.get('[data-event="wheel"]');
+        expect(wheel.attributes('aria-label')).toContain('Wheel build #1042, Bench 2');
+        expect(wheel.text()).toContain('· Bench 2');
+        await page.get('[data-testid="calendar-lines-1"]').trigger('click');
+        await flushPromises();
+        expect(block.attributes('data-lines')).toBeUndefined();
     });
 });
