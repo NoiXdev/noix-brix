@@ -6973,6 +6973,31 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   would be taller than the window; a box bounded by a layout rather than by `virtualHeight` and
   shorter than its rows is not warned about.
 
+## Data table long lists: what no browser has seen, and what is left
+
+The stage 13 parts of `DataTable` (`stickySurface`, `selectionCount`, `backToTop`, `reserveRows`
+and the cards' loading line) were built in both packages with every suite in jsdom, which lays
+nothing out. Nothing below was run in a browser or heard with a screen reader.
+
+- **The windowed card list (L6) is not built**, in either package, and neither is
+  `virtualCardWindow` in core: each card measured by key against the page's scroll, the stop and an
+  open menu kept drawn, keys moving to cards not drawn, and `aria-setsize` and `aria-posinset`.
+  `virtual` stays ignored while the cards are drawn.
+- **`backToTop` does nothing in the cards** until L6 is built. The approved page draws the cards'
+  pill at `sticky bottom-3` against the page's scroll; it is not drawn, and the prop's docblock
+  says so.
+- **The count can be larger than the total.** The count is `selectedKeys.length` and the total
+  `rows.length`, as approved, so a caller that chooses keys whose rows are not loaded prints, say,
+  "Selected: 20,000 of 1,000". Whether the total should be the larger of the two is the owner's.
+- **A placeholder row's height** is the window's row height, set as its style, so the scroll
+  height holds whatever a loaded row holds. Seen in jsdom only: that a `tr` with that height draws
+  exactly as tall as a loaded row (its rule included) at each density and at the touch size is
+  unmeasured.
+- **The stuck head's lift and its 4px cover**, the pill at the box's foot and its touch size, and
+  the count group's wrap in a narrow toolbar are unseen.
+- **What a screen reader says** when the status line takes the loading words and the count is
+  reasoned, not heard. A selection given at mount is not announced.
+
 ## Dashboard grid: what no browser has seen
 
 - **Nothing of the family has been seen in a browser**, only in jsdom: the container-query

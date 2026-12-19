@@ -463,7 +463,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height.",
+            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height. It does nothing while the cards are drawn, where `virtual` is ignored: the cards' pill waits for the windowed card list.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1605,7 +1605,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height.",
+            "description": "With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more than its own height. It does nothing while the cards are drawn, where `virtual` is ignored: the cards' pill waits for the windowed card list.",
             "kind": "prop",
             "source": "brix"
           },

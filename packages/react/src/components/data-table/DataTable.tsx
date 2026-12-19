@@ -403,7 +403,8 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     selectionCount?: boolean;
     /**
      * With `virtual`, draws a Back to top pill at the box's foot once the box has scrolled more
-     * than its own height.
+     * than its own height. It does nothing while the cards are drawn, where `virtual` is
+     * ignored: the cards' pill waits for the windowed card list.
      */
     backToTop?: boolean;
     /**
@@ -1186,52 +1187,53 @@ type BodyEntry<T> =
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
  * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
  * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
- * through every density and the touch size, so a windowed table draws one line per row. The
- * first render draws the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header sticks to the
- * top of the box on the opaque wash its pinned actions head draws; any other windowed header
- * sticks 4px down, inside the box's ring room, on the surface `stickySurface` names (`'page'`, the
- * default, or `'card'`), with its 1px rule always and a lifted shadow while the box is scrolled
- * (`data-stuck` on the header row). The column widths the first
- * window draws are measured and held (`table-fixed`), and measured again when the visible
- * columns, the box's width or the row height change. The tab stop, the row whose menu is open and
- * the row that holds focus stay drawn wherever the scroll is. The keys reach rows that are not
- * drawn: the arrows, `Home`, `End`, and `PageUp` and `PageDown`, which move by the rows that fit
- * under the header and are taken only here. The header box picks every row, drawn or not; a
- * Shift-press on a row's box sets the range from the last box pressed without Shift, and Ctrl+A
- * or Cmd+A on a row or a box picks every row, both only here. While it draws rows, the table
- * carries `aria-rowcount` (the header, the rows or `rowCount`, the loading row and the footer)
- * and every drawn row its `aria-rowindex`. Near the end (within a page of rows) it calls
- * `onEndReached`, once until the number of rows changes or the window leaves the end, never while
- * `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any table with rows, draws the loading row after the last row,
- * and in the cards a `role="status"` line (`data-slot="data-table-cards-more"`, a spinner and
- * `loadingText`, else `tableLoading`) after the list and before the footer.
- * `virtual` is ignored, with one warning in development, with `groupKey`, with a tree
- * (`parentKey` without `treeFlat`) and with an `expanded` render prop, and silently while the
- * cards are drawn: the table is then drawn exactly as without it.
+ * through every density and the touch size, so a windowed table draws one line per row. The first
+ * render draws the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header sticks to the top of
+ * the box on the opaque wash its pinned actions head draws; any other windowed header sticks 4px
+ * down, inside the box's ring room, on the surface `stickySurface` names (`'page'`, the default, or
+ * `'card'`), with its 1px rule always and a lifted shadow while the box is scrolled (`data-stuck`
+ * on the header row). The column widths the first window draws are measured and held
+ * (`table-fixed`), and measured again when the visible columns, the box's width or the row height
+ * change. The tab stop, the row whose menu is open and the row that holds focus stay drawn wherever
+ * the scroll is. The keys reach rows that are not drawn: the arrows, `Home`, `End`, and `PageUp`
+ * and `PageDown`, which move by the rows that fit under the header and are taken only here. The
+ * header box picks every row, drawn or not; a Shift-press on a row's box sets the range from the
+ * last box pressed without Shift, and Ctrl+A or Cmd+A on a row or a box picks every row, both only
+ * here. While it draws rows, the table carries `aria-rowcount` (the header, the rows or `rowCount`,
+ * the loading row and the footer) and every drawn row its `aria-rowindex`. Near the end (within a
+ * page of rows) it calls `onEndReached`, once until the number of rows changes or the window leaves
+ * the end, never while `loading` or `loadingMore`, and again as either ends. `loadingMore`, in any
+ * table with rows, draws the loading row after the last row, and in the cards a `role="status"`
+ * line (`data-slot="data-table-cards-more"`, a spinner and `loadingText`, else `tableLoading`)
+ * after the list and before the footer. `virtual` is ignored, with one warning in development, with
+ * `groupKey`, with a tree (`parentKey` without `treeFlat`) and with an `expanded` render prop, and
+ * silently while the cards are drawn: the table is then drawn exactly as without it.
  *
  * SELECTED COUNT (`selectionCount`, with `selectedKeys`, in the table and the cards). While rows
- * are chosen the toolbar leads with "Selected: {count} of {total}" (`tableSelectedCount`; the
- * count is `selectedKeys.length`, the total `rows.length`, both grouped in the page's language)
- * and a Clear selection button, which calls `onSelectedKeysChange` with `[]` and moves focus to
- * the header box, or where that is disabled the first sort head, else the table's box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there
- * from mount and empty at rest, takes the count's words once the selection has rested for 500 ms,
- * so a range is one announcement: the count, its label or the language changing arms it, and a
- * page that lands and moves the total does not.
+ * are chosen the toolbar leads with "Selected: {count} of {total}" (`tableSelectedCount`; the count
+ * is `selectedKeys.length`, which can pass the total when chosen keys' rows are not loaded, the
+ * total `rows.length`, both grouped in the page's language) and a Clear selection button, which
+ * calls `onSelectedKeysChange` with `[]` and moves focus to the header box, or where that is
+ * disabled the first sort head, else the table's box. A visually hidden `role="status"` line
+ * (`data-slot="data-table-status"`), there from mount and empty at rest, takes the count's words
+ * once the selection has rested for 500 ms, so a range is one announcement: the count, its label or
+ * the language changing arms it, and a page that lands and moves the total does not.
  *
- * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
- * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
- * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
- * first row when rows are stops, else the header box unless it is disabled, else the first sort
- * head, else the table's box (given `tabindex="-1"` the first time it needs it). The head's lift
- * and the pill read the box's scroll position on every scroll and once as the window starts, so a
- * box that mounts already scrolled draws them at once.
+ * BACK TO TOP (`backToTop`, with `virtual`, in the table only: the cards draw no pill). Once the
+ * box has scrolled more than its own height a pill (`data-slot="data-table-back-to-top"`,
+ * `tableBackToTop`) is drawn centred at the box's foot, and stays while it holds focus. A press
+ * scrolls the box to the top at once and moves focus to the first row when rows are stops, else the
+ * header box unless it is disabled, else the first sort head, else the table's box (given
+ * `tabindex="-1"` the first time it needs it). The head's lift and the pill read the box's scroll
+ * position on every scroll and once as the window starts, so a box that mounts already scrolled
+ * draws them at once.
  *
  * RESERVED ROWS (`reserveRows`, with `virtual` and a `rowCount` above `rows.length`). The scroll
  * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
  * (`data-slot="data-table-placeholder-row"`, `aria-hidden`, no `data-body-row`, no key): a skeleton
- * line in each column's cell, at a fixed width per column and the column's alignment, and empty
- * box and actions cells, each as tall as the window counts a row (a loaded row's measured height,
- * which follows the control size). The window reaches the end of the loaded rows wherever it sits among
+ * line in each column's cell, at a fixed width per column and the column's alignment, and empty box
+ * and actions cells, each as tall as the window counts a row (a loaded row's measured height, which
+ * follows the control size). The window reaches the end of the loaded rows wherever it sits among
  * them, so `onEndReached` is called again each time a page lands, until the window is covered.
  * While placeholder rows are reserved the loading row is neither drawn nor counted under
  * `loadingMore`; the hidden status line says `loadingText` (else `tableLoading`) instead, at once,

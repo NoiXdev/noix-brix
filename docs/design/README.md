@@ -8616,7 +8616,11 @@ placeholder bars against the page and a card).
   no `toolbar` slot, then the column menu, as the page draws it. In the cards the group leads the
   same toolbar before the sort control, where the page's phone draws it on a second line under the
   sort and the columns; the toolbar wraps, so a narrow one breaks after the group instead.
-- **The count is `selectedKeys.length`**, so a chosen key whose row is not loaded is counted.
+- **The count is `selectedKeys.length`**, so a chosen key whose row is not loaded is counted, and
+  the count can then be larger than the total: a caller that chooses all 20,000 keys with 1,000
+  rows loaded prints "Selected: 20,000 of 1,000". The owner approved `rows.length` as the total;
+  whether the total should be the larger of the two is the owner's (`docs/residuals.md`, "Data
+  table long lists").
 - **The pill is drawn after the drag preview**, as the root's last child but for the status line,
   so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`
   and the status line `sr-only`, so the root's foot is still the box's. Its touch rule is a
@@ -8643,4 +8647,5 @@ placeholder bars against the page and a card).
 against the page's scroll (each card measured by key, the stop and an open menu kept drawn, keys
 moving to cards not drawn, `aria-setsize` and `aria-posinset`), in both packages, and did not fit
 the slice; `virtualCardWindow` was not added either. `virtual` stays ignored while the cards are
-drawn.
+drawn, and so does `backToTop`: the cards' pill (`sticky bottom-3` against the page, page L3) is
+built on L6 and is not drawn. Both are in `docs/residuals.md` ("Data table long lists").
