@@ -7176,8 +7176,8 @@ tone were re-checked in `badge/index.ts` before the leading mark restated them, 
 
 ## Stage 13: availability grid (`stage-13-availability-grid.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 13: message reader, as built" below)**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
 per person or resource across the hours of one or more days, the caller supplying every block and
 any suggestion, in the barrel with its time maths from core only, importing no date library; a
 block drawn in its tone's dot fill at full strength (A); busy in the neutral tone (A); the meeting range's 10% wash in the head band only, across the rows two 2px `--primary` edges
@@ -7511,8 +7511,8 @@ keyboard user reaches the inline scroll of a wide mail with no link; whether a `
 family reads a theme's light values while the page is dark (to be settled in the plan); the `srcdoc`
 document's referrer and policy; the row heights at the touch size.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family
-lands.
+**What the shipped parts do differently from the page:** in "Stage 13: message reader, as built"
+below.
 
 ## Stage 13: recurrence field (`stage-13-recurrence-field.html`, 2026-12-18)
 
@@ -8657,3 +8657,51 @@ moving to cards not drawn, `aria-setsize` and `aria-posinset`), in both packages
 the slice; `virtualCardWindow` was not added either. `virtual` stays ignored while the cards are
 drawn, and so does `backToTop`: the cards' pill (`sticky bottom-3` against the page, page L3) is
 built on L6 and is not drawn. Both are in `docs/residuals.md` ("Data table long lists").
+
+## Stage 13: message reader, as built (`stage-13-message-reader.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**: a new family, `message-reader`, in the barrel of
+both packages, exporting `MessageHeader` and `MessageBody` and the types `MessageAction`,
+`MessageAddress` and `MessageScheme`, with no wrapper. Core gains the mail pass
+(`prepareMessageMail`, `resolveMessageScheme`), the frame document (`messageFrameDocument`,
+`messageFramePolicy`, `messageBaseStyle`), the light rule and role reading (`readThemeLightRule`,
+`messageFrameEnvironment`, `readMessageRoles`), the link routing and the height guard
+(`messageLinkRoute`, `handleMessageLinkPress`, `attachMessageFrame`, `measureMessageFrame`,
+`nextFrameHeight`, `messageFrameNavigated`), the header's folds, date and action split
+(`foldRecipients`, `isSelfAddress`, `formatMessageHeaderDate`, `splitMessageActions`), and the
+family's labels, 16 keys of its own and the common `moreActions`, in English, German and Polish. No
+contract entry is added; the family is named as a site on the entries it reuses (invariant 3), and
+`control-size.css` gives the recipient toggle a 48px hit height.
+
+**The open items the page left to the plan, settled in code:**
+
+- **A theme's light values while the page is dark.** The body reads the theme's light rule
+  (`[data-brix-theme='<theme>']`, exactly) from the CSSOM, grouping rules included and a
+  cross-origin sheet skipped, puts its custom properties inline on a hidden probe inside its root,
+  reads each role through `color: var(--role)` and removes the probe. With no light rule found the
+  current values are used (a residual). Accent sets are not read.
+- **Re-theming** writes the base style again in place, from a `MutationObserver` on `<html>` and on
+  the closest theme element.
+- **Remote** is everything but `data:`, `blob:` and a mapped `cid:`, a relative address included.
+
+**What the shipped parts do differently from the page** (both packages unless named):
+
+- **`MessageBody` takes `subject`** beside `title`, for the default frame name "Message: {subject}";
+  B9 lists `title` only.
+- **The narrow header keeps the actions under the subject.** B6 also moves them under the
+  recipients, left-aligned; that order change is not built.
+- **The date always carries the weekday.** B2's fourth case drops it; not built.
+- **The banner's slot is a wrapper.** `Callout` writes its own `data-slot`, so
+  `data-slot="message-body-banner"` is a `div` around it; the look is unchanged.
+- **No banner while `loading`.** A body still being fetched draws the skeleton alone.
+- **A navigation of the frame is known by the base style.** The plan read the frame's address; the
+  shipped check (`messageFrameNavigated`) asks whether the frame's head still holds the base style
+  the page wrote, which reads the same in every engine and in the suites. On a navigation the
+  document is written once more.
+- **The frame's document is written on mount** in React as in Vue, though the React package
+  promises no server render: the base style needs the resolved roles.
+- **React only:** "More" opens on the pointer going down (and Enter, Space, ArrowDown), as every
+  composed React menu does (ADR 0023), where the Vue one opens on the click; `inlineImages` is
+  compared by its entries, so a new map with the same entries on every render writes nothing again.
+
+**Not verified in a browser** (`docs/residuals.md`, "Message reader: what no browser has seen").

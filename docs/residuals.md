@@ -7218,3 +7218,30 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 - **The React field reads geolocation through `useSyncExternalStore`** with no subscription, so
   "Use my location" is drawn after hydration as the Vue field draws it after mount; a browser that
   gains or loses geolocation while the page is open is not followed, in either package.
+
+## Message reader: what no browser has seen
+
+Every item here was settled in jsdom only, which loads no `srcdoc`, lays nothing out and runs no
+frame; the suites exercise the wiring against a jsdom frame's own blank document.
+
+- **Space and PageDown from a link in the frame.** A frame sized to its content cannot scroll, so a
+  key that scrolls inside it may do nothing rather than scroll the page; not seen in any engine.
+- **The inline scroll of a wide mail.** A mail wider than its host scrolls sideways inside the
+  frame; how a keyboard user reaches that scroll in a mail with no link has not been tried.
+- **The policy and referrer `<meta>` in a `srcdoc` document** are assumed to be honoured in all
+  three engines; not checked. Nor is how the page's own policy and referrer combine with them.
+- **A mail whose root is in `vh` units** while the frame's height is set: the loop guard is held by
+  core's suite only, with three equal growths; no real mail has been seen to stop.
+- **A `ResizeObserver` from the page on the frame's root** is seen in no engine; Safari and Firefox
+  in particular.
+- **The light rule's fallback.** With no light rule readable (a cross-origin stylesheet, a theme of
+  another shape) a coloured mail on paper in dark mode takes the dark roles over the light paper;
+  the ink is the mail's own there, but the base style's link and quote would be the dark ones.
+- **Accent sets are not read** into the frame: a role an accent set rebinds keeps the theme's value
+  in the mail.
+- **"Open in new tab" from the context menu** on a link in the frame is the browser's, and no
+  handler sees it; whether the sandbox lets it through differs by engine and has not been checked.
+- **Row heights at the touch size**, the toggle's 48px hit height included, are read from
+  `control-size.css` and not measured.
+- **Focus after "Show them"** moves to the body's wrapper, which has no ring of its own
+  (`outline-none`); not seen with a screen reader.
