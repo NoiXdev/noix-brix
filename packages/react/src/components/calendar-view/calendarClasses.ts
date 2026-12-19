@@ -61,6 +61,19 @@ export const CALENDAR_WEEK_NUMBER =
 export const CALENDAR_DAY =
     'grid min-w-0 grid-rows-[24px_repeat(3,20px)] content-start border-s border-border px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
+/**
+ * The number and the day header side by side in the cell's 24px first row; drawn only when the
+ * `day-header` slot is given, so a cell without it keeps today's markup.
+ */
+export const CALENDAR_DAY_HEAD = 'flex min-w-0 items-center gap-1';
+
+/** The day header's box beside the number: the default look, the caller's content inside. */
+export const CALENDAR_DAY_HEADER =
+    'min-w-0 flex-1 truncate text-[10.5px] leading-[22px] font-semibold text-muted-foreground';
+
+/** A month day of `eventLines` 2: six 20px lanes under the number. */
+export const CALENDAR_DAY_SIX = 'grid-rows-[24px_repeat(6,20px)]';
+
 /** The first day of a week when no week number stands before it. */
 export const CALENDAR_DAY_FIRST = 'border-s-0';
 
@@ -85,6 +98,16 @@ export const CALENDAR_TODAY_RING =
 /** A timed event's row in a month cell and in a crowded day's list. */
 export const CALENDAR_ROW =
     'relative my-px flex min-w-0 items-center gap-[5px] rounded px-1.5 text-start text-[11.5px] leading-[18px] whitespace-nowrap text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/**
+ * A month row on two lines, over CALENDAR_ROW (tailwind-merge drops its `flex`): the dot and the
+ * title, then the time range and the detail under the title.
+ */
+export const CALENDAR_ROW_TWO =
+    'row-span-2 grid grid-cols-[7px_minmax(0,1fr)] content-center gap-x-[5px]';
+
+/** The second line of a two-line row: the time range and the detail, joined with " · ". */
+export const CALENDAR_ROW_DETAIL = 'col-start-2 truncate text-muted-foreground';
 
 /** The 7px dot of a row; the tone's dot class follows it. */
 export const CALENDAR_DOT = 'size-[7px] shrink-0 rounded-full';
@@ -145,9 +168,15 @@ export const CALENDAR_RUN_ON_TITLE =
 export const CALENDAR_LANE = 'var(--brix-calendar-lane, 20px)';
 
 /**
+ * The week's day head: 36px, unless the `day-header` slot is given, which sets
+ * `--brix-calendar-head` to 52px on the week. The hour column's head and the run-on titles read it.
+ */
+export const CALENDAR_HEAD_HEIGHT = 'var(--brix-calendar-head, 36px)';
+
+/**
  * Where a run-on title of the week stands, in the layer over the seven columns: from its first
  * column's start, past the column's 1px border, the cell's 4px padding and the piece's 6px, to its
- * last column's end, less the cell's 4px and the piece's 6px; 40px down (the 36px day head, the
+ * last column's end, less the cell's 4px and the piece's 6px; the day head and 4px down (the
  * row's 3px padding and the piece's 1px margin) and one lane per lane.
  */
 export function runOnBox(
@@ -158,7 +187,7 @@ export function runOnBox(
     return {
         insetInlineStart: `calc(${col} * 100% / 7 + 11px)`,
         width: `calc(${reach} * 100% / 7 - 21px)`,
-        top: `calc(40px + ${lane} * ${CALENDAR_LANE})`,
+        top: `calc(${CALENDAR_HEAD_HEIGHT} + 4px + ${lane} * ${CALENDAR_LANE})`,
     };
 }
 
@@ -172,9 +201,9 @@ export function allDayRowTracks(lanes: number): string {
     return `repeat(${Math.max(1, lanes)}, ${CALENDAR_LANE})`;
 }
 
-/** The hour column's head: the 36px day head and the all-day row beside it. */
+/** The hour column's head: the day head and the all-day row beside it. */
 export function hoursHeadHeight(lanes: number): string {
-    return `calc(36px + ${allDayRowHeight(lanes)})`;
+    return `calc(${CALENDAR_HEAD_HEIGHT} + ${allDayRowHeight(lanes)})`;
 }
 
 /** The ink of a tone alone, for a title drawn apart from its wash. */
@@ -224,6 +253,13 @@ export const CALENDAR_COLUMN =
 export const CALENDAR_COLUMN_HEAD = 'sticky top-0 z-10 bg-card';
 export const CALENDAR_COLUMN_DAY =
     'h-9 border-b border-border px-2 py-[7px] text-[11.5px] font-semibold text-muted-foreground truncate';
+/** Every column head while the `day-header` slot is given: 52px, the header under the weekday. */
+export const CALENDAR_COLUMN_DAY_TWO = 'h-13';
+
+/** The day header under a column's weekday. */
+export const CALENDAR_COLUMN_HEADER =
+    'block truncate text-[10.5px] leading-4 font-semibold text-muted-foreground';
+
 export const CALENDAR_COLUMN_NUMBER =
     'ms-1 inline-grid h-[22px] min-w-[22px] place-items-center rounded-full text-xs text-foreground tabular-nums';
 export const CALENDAR_ALL_DAY = 'grid content-start border-b border-border px-1 py-[3px]';
@@ -237,6 +273,20 @@ export const CALENDAR_BLOCK =
     'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 export const CALENDAR_BLOCK_TITLE = 'truncate font-bold';
 export const CALENDAR_BLOCK_TIME = 'truncate tabular-nums';
+
+/**
+ * A block's detail, under its time, in the block's own tone ink at weight 400: as many whole lines
+ * as fit, the count written as `--brix-block-lines` (`blockLines`, less the title and the time).
+ */
+export const CALENDAR_BLOCK_DETAIL = 'line-clamp-(--brix-block-lines) break-words font-normal';
+
+/**
+ * How many whole lines a block of `height` pixels holds: 3px of padding top and bottom, and each
+ * line 15px with a 1px gap. Never under 1, the title.
+ */
+export function blockLines(height: number): number {
+    return Math.max(1, Math.floor((height - 5) / 16));
+}
 
 /** The now line, 2px of `--primary` with an 8px dot, only in the week that holds today. */
 export const CALENDAR_NOW = 'pointer-events-none absolute inset-x-0 h-0.5 bg-primary';
@@ -253,6 +303,19 @@ export const CALENDAR_AGENDA_ROW =
     'grid w-full grid-cols-[96px_10px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-start text-[13px] text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 export const CALENDAR_AGENDA_TIME = 'text-xs text-muted-foreground tabular-nums';
 export const CALENDAR_AGENDA_DOT = 'size-2 rounded-full';
+
+/** An agenda row's detail, under its title. */
+export const CALENDAR_AGENDA_DETAIL = 'col-start-3 truncate text-xs text-muted-foreground';
+
+/**
+ * The day header in a heading (the agenda's, the "+n more" panel's and the compact day list's),
+ * after the day's name.
+ */
+export const CALENDAR_HEADING_HEADER =
+    'min-w-0 truncate text-[11.5px] font-semibold text-muted-foreground';
+
+/** The "+n more" panel's heading while the `day-header` slot is given (after CALENDAR_MORE_HEADING). */
+export const CALENDAR_MORE_HEADING_ROW = 'flex items-center gap-2';
 
 /** The compact presentation's week strip: seven days over the day list, the rule between them. */
 export const CALENDAR_STRIP = 'grid grid-cols-7 border-b border-border p-1';

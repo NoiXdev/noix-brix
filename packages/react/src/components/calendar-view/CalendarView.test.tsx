@@ -12,6 +12,9 @@ import {
     CALENDAR_EDGE,
     CALENDAR_LABEL,
     CALENDAR_RUN_ON_TITLE,
+    blockLines,
+    hoursHeadHeight,
+    runOnBox,
     toneParts,
     type CalendarTone,
 } from './calendarClasses';
@@ -88,13 +91,15 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 
 /**
  * A week's lane-sized lengths at the normal size: `var(--brix-calendar-lane, 20px)` takes its
- * fallback, as it does with no touch size, and the `calc()` and `max()` around it are worked out,
+ * fallback (and the day head, `var(--brix-calendar-head, 36px)`, its own), as it does with no touch size, and the `calc()` and `max()` around it are worked out,
  * so a figure can be held to the pixel value the component drew before the lane was a property.
  * The lengths are sums of products (`calc(40px + 2 * 20px)`) and a `max()` of such sums, nested
  * in a `calc()` or not; this reads exactly those, by hand, and fails on anything else.
  */
 function atNormalLane(value: string): number {
-    const source = value.replaceAll('var(--brix-calendar-lane, 20px)', '20px');
+    const source = value
+        .replaceAll('var(--brix-calendar-lane, 20px)', '20px')
+        .replaceAll('var(--brix-calendar-head, 36px)', '36px');
     const tokens = source.match(/calc\(|max\(|\d+(?:\.\d+)?(?:px)?|[+*(),]/g) ?? [];
     expect(tokens.join('')).toBe(source.replaceAll(' ', ''));
     let at = 0;
@@ -1615,5 +1620,32 @@ describe("CalendarView, a day's parts in the agenda", () => {
             'bench',
         ]);
         expect(timeOf(rowsOn('2026-12-11')[0]!)).toBe('All day');
+    });
+});
+
+describe('CalendarView, the day head and block lengths', () => {
+    it('runOnBox reads the head variable', () => {
+        expect(runOnBox(2, 3, 1)).toEqual({
+            insetInlineStart: 'calc(2 * 100% / 7 + 11px)',
+            width: 'calc(3 * 100% / 7 - 21px)',
+            top: 'calc(var(--brix-calendar-head, 36px) + 4px + 1 * var(--brix-calendar-lane, 20px))',
+        });
+        // Unset, the top is the 40px it always was.
+        expect(atNormalLane(runOnBox(0, 1, 2).top)).toBe(80);
+    });
+
+    it('hoursHeadHeight reads the head variable', () => {
+        expect(hoursHeadHeight(1)).toBe(
+            'calc(var(--brix-calendar-head, 36px) + max(26px, calc(1 * var(--brix-calendar-lane, 20px) + 6px)))',
+        );
+        expect(atNormalLane(hoursHeadHeight(2))).toBe(36 + 46);
+    });
+
+    it('blockLines counts whole 16px lines', () => {
+        expect(blockLines(30)).toBe(1);
+        expect(blockLines(37)).toBe(2);
+        expect(blockLines(58)).toBe(3);
+        // Under one line is still the title.
+        expect(blockLines(14)).toBe(1);
     });
 });
