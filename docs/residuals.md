@@ -7028,7 +7028,13 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **The outer list targets by row midpoints**, so over a tall section a pointer drag of a section
   lands before or after it by the section's middle, which can be far from the pointer.
 - **A list whose entry end is fixed blocks ArrowUp and ArrowDown** from the neighbouring list; the
-  keys stay, and ArrowLeft and ArrowRight are the way past it.
+  keys stay, and ArrowLeft and ArrowRight are the way past it. The exit side clamps the same way: a
+  list whose last item is fixed cannot be left by ArrowDown, nor one whose first item is fixed by
+  ArrowUp, and ArrowLeft and ArrowRight are the way out of it.
+- **A grouped list with no `@move` or `onMove` keeps nothing.** A crossing it drops goes back where
+  it was and is said with the cancelled line, naming the home list, not with the refusal line the
+  fix wave asked for: a refusal line carries the caller's reason, and with no handler there is no
+  reason to say and no label for a sentence without one.
 - **Item ids are unique across a group, and nothing checks it**: two lists holding the same id find
   the first one.
 - **The group's hint bar is the group root's last child**, so a consumer that makes the group root

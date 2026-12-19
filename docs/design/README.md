@@ -8248,18 +8248,38 @@ reach every `SortableList`, grouped or not.
   directories.
 - **ArrowUp and ArrowDown clamp at a fixed entry end** (decision 4 read strictly): a list whose
   first row is fixed offers no place above it, so ArrowDown from the list above stays rather than
-  skipping that list; ArrowLeft and ArrowRight are the way past it.
+  skipping that list; ArrowLeft and ArrowRight are the way past it. The exit side clamps too: a
+  list whose last row is fixed cannot be left by ArrowDown, nor one whose first row is fixed by
+  ArrowUp, and ArrowLeft and ArrowRight are the way out.
 - The group names itself with `role="group"` and `aria-label`, because none of the contract's
   sentences has a place for the group's label.
 - The React context module is `sortableGroupContext.ts`, because `sortableGroup.ts` would resolve
   to `SortableGroup.tsx` on a case-insensitive filesystem (the shape "For React contributors"
   records). Its context has one member the Vue one keeps empty, `itemsChanged`: a React list says
   after each change of its items that the group should look for its carried item, where the Vue
-  group watches the items itself.
+  group watches the items itself. The React group asks once the commit is over (a microtask), and
+  also when a list leaves the group, so that an item the caller moves from one list to another is
+  in the second one by then and a list that unmounts with the carried item ends the carry; the Vue
+  watch runs after the render (`flush: 'post'`) for the same reason. When the carried item's list
+  has left, the focus goes to the group's first handle.
+- **A nested list is reached by its outer row only when that row holds this one list** and lies
+  inside the group's root; a row that holds two grouped lists, or one outside the group, would be
+  one box for both, so each list is reached by its own `ul` there.
+- The copy is placed from the root's padding box: the root's `clientLeft` and `clientTop` are
+  taken off, so a bordered root does not shift it by its border.
+- **A drop with no `@move` or `onMove` is said as a cancel.** Nothing moves the item, so it stays
+  home, and the group says the cancelled line naming the home list rather than "dropped in". The
+  fix wave's ruling asked for the line a refused move gets; that line carries the caller's reason,
+  and with no handler there is none, so the cancelled line, which names where the item is, is
+  said instead (`docs/residuals.md`).
+- React keeps the group root's own `role="group"` and its `aria-label` from `label` over a
+  caller's props; in Vue a fallthrough attribute wins, the package difference "For React
+  contributors" records.
 
 **Contract:** no new entry. The new parts are sites of the entries that hold them, found by ink and
-ground: `--primary` against a card, a popover and the page (the target bar, the empty slot, the
-copy's lifted edge over the page), `--muted-foreground` on the page, a card and a popover (the
+ground: `--primary` against a card, a popover and the page (the target bar, the empty slot and the
+copy's lifted edge, on each), `--muted-foreground` on the page, a card and a popover (the
 empty line, the group's hint bar), `--destructive` on the page, a card and a popover (the refusal
-line), and the recorded `--border` against a card (the empty line's dashed edge). `pnpm
+line), and the recorded `--border` against a card and against the page (the empty line's dashed
+edge, in a card and on the page). `pnpm
 theme:check` reads them unchanged.
