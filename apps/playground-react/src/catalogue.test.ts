@@ -102,7 +102,7 @@ describe('the catalogue', () => {
         fixture.routes = [{ path: '/badge', family: 'badge', view: View }];
         const { familyCount, portedCount } = await load();
         expect(portedCount).toBe(1);
-        expect(familyCount).toBe(113);
+        expect(familyCount).toBe(114);
     });
 });
 
