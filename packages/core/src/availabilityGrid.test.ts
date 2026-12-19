@@ -578,3 +578,57 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
         ]);
     });
 });
+
+describe("a range at the long day's undrawn hour (Berlin, autumn)", () => {
+    const autumn = availabilityAxis('2026-10-24', 3, [0, 24], ZONE);
+    const ending = availabilityAxis('2026-10-23', 3, [0, 24], ZONE);
+    const instants = (axis: typeof autumn, on: { start: number; end: number }) => [
+        availabilityInstant(axis, on.start, 'start'),
+        availabilityInstant(axis, on.end, 'end'),
+    ];
+
+    it('steps an hour-long range over the hour whole, on and back', () => {
+        const before = availabilityRange(autumn, {
+            start: '2026-10-25T22:00:00+01:00',
+            end: '2026-10-25T23:00:00+01:00',
+        })!;
+        const on = availabilityKeyMove(autumn, before, 'time', 'page-on', 15);
+        expect(on.end).toBeGreaterThan(on.start);
+        expect(instants(autumn, on)).toEqual([
+            '2026-10-26T00:00:00+01:00',
+            '2026-10-26T01:00:00+01:00',
+        ]);
+        const after = availabilityRange(autumn, {
+            start: '2026-10-26T00:00:00+01:00',
+            end: '2026-10-26T01:00:00+01:00',
+        })!;
+        const back = availabilityKeyMove(autumn, after, 'time', 'page-back', 15);
+        expect(back.end).toBeGreaterThan(back.start);
+        expect(instants(autumn, back)).toEqual([
+            '2026-10-25T22:00:00+01:00',
+            '2026-10-25T23:00:00+01:00',
+        ]);
+    });
+
+    it('ends an axis that ends on the long day at its last drawn minute', () => {
+        const range = availabilityRange(ending, {
+            start: '2026-10-25T10:00:00+01:00',
+            end: '2026-10-25T11:00:00+01:00',
+        })!;
+        const last = availabilityKeyMove(ending, range, 'time', 'last', 15);
+        expect(last).toEqual({ start: 4260, end: 4320 });
+        expect(instants(ending, last)).toEqual([
+            '2026-10-25T22:00:00+01:00',
+            '2026-10-25T23:00:00+01:00',
+        ]);
+        const placed = availabilityPlace(ending, ending.total - 5, 60, 15);
+        expect(placed).toEqual({ start: 4260, end: 4320 });
+        expect(instants(ending, placed)).toEqual([
+            '2026-10-25T22:00:00+01:00',
+            '2026-10-25T23:00:00+01:00',
+        ]);
+        // The length handle's last place is that minute too.
+        const longest = availabilityKeyMove(ending, range, 'length', 'last', 15);
+        expect(availabilityInstant(ending, longest.end, 'end')).toBe('2026-10-25T23:00:00+01:00');
+    });
+});

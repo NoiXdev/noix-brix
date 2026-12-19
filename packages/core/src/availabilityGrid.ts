@@ -472,12 +472,14 @@ function inRealTime(
     move: (real: AvailabilityAxisRange, high: number) => AvailabilityAxisRange,
 ): AvailabilityAxisRange {
     const origin = dayBounds(axis, 0)[0];
-    const high = (dayBounds(axis, axis.days.length - 1)[1] - origin) / MINUTE;
+    const lastDay = axis.days.length - 1;
+    // The last drawn real minute: a long last day's undrawn hour is not reachable.
+    const high = (dayBounds(axis, lastDay)[0] - origin) / MINUTE + dayLength(axis, lastDay);
     const real = move(
         { start: toReal(axis, range.start, 'start'), end: toReal(axis, range.end, 'end') },
         high,
     );
-    // The undrawn hours of long days, in real minutes.
+    // The undrawn hours of long days, in real minutes: [from, to), `to` the next day's start.
     const hidden: [number, number][] = [];
     axis.days.forEach((_, index) => {
         const [dayStart, dayEnd] = dayBounds(axis, index);
@@ -485,30 +487,40 @@ function inRealTime(
         const to = (dayEnd - origin) / MINUTE;
         if (to > from) hidden.push([from, to]);
     });
-    const into = (at: number) => hidden.find(([from, to]) => at > from && at < to);
+    // A start on the hour's first minute is in it, and so is an end on its last.
+    const startIn = (at: number, [from, to]: [number, number]) => at >= from && at < to;
+    const endIn = (at: number, [from, to]: [number, number]) => at > from && at <= to;
+    const clear = (start: number, end: number) =>
+        start >= 0 &&
+        end <= high &&
+        hidden.every((hour) => !startIn(start, hour) && !endIn(end, hour));
     let { start, end } = real;
-    for (const [from, to] of hidden) {
-        const startIn = start > from && start < to;
-        const endIn = end > from && end < to;
-        if (!startIn && !endIn) continue;
-        const forward = direction >= 0;
+    const forward = direction >= 0;
+    for (const hour of hidden) {
+        const [from, to] = hour;
+        const inStart = startIn(start, hour);
+        const inEnd = endIn(end, hour);
+        if (!inStart && !inEnd) continue;
         if (keepsLength) {
-            // The whole range steps over the hour, in the direction it moves.
-            const shift = forward ? to - start : from - end;
-            if ((forward && end + shift <= high) || (!forward && start + shift >= 0)) {
-                start += shift;
-                end += shift;
-            }
+            // The whole range steps over the hour, in the direction it moves, else the other way.
+            const on = to - start;
+            const back = from - end;
+            const [first, second] = forward ? [on, back] : [back, on];
+            const shift = clear(start + first, end + first) ? first : second;
+            start += shift;
+            end += shift;
         } else {
-            if (startIn) start = forward ? to : from;
-            if (endIn) end = forward ? to : from;
+            if (inStart) start = forward ? to : from;
+            if (inEnd) end = forward ? to : from;
         }
     }
-    if (into(start) || into(end) || end <= start) ({ start, end } = real);
+    if (!clear(start, end) || end <= start) return range;
     const place = (at: number, side: 'start' | 'end') =>
         positionAt(axis, origin + at * MINUTE, side)?.position ??
         (side === 'start' ? 0 : axis.total);
-    return { start: place(start, 'start'), end: place(end, 'end') };
+    const placed = { start: place(start, 'start'), end: place(end, 'end') };
+    // Never a range whose end is not after its start: then nothing moves.
+    return placed.end > placed.start ? placed : range;
 }
 
 /** A row's state over the range: free, busy, only tentatively held, or not shown. */
