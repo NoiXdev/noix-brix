@@ -222,6 +222,9 @@ function setValue(value: LocationPoint | null): void {
 function onInput(axis: CoordinateAxis, event: Event): void {
     text.value = { ...text.value, [axis]: (event.target as HTMLInputElement).value };
     dirty.value = true;
+    // A keystroke ends the echo: a parent value that arrives after it is the parent's, even when
+    // it equals the boxes' last write, and it is shown over the typed text.
+    lastWritten = null;
     refuse(null);
     emit('status', []);
 }

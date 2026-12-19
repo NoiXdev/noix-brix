@@ -269,6 +269,9 @@ export function LocationBoxes({
     function onInput(axis: CoordinateAxis, given: string): void {
         show({ ...typed.current, [axis]: given });
         dirty.current = true;
+        // A keystroke ends the echo: a parent value that arrives after it is the parent's, even
+        // when it equals the boxes' last write, and it is shown over the typed text.
+        lastWritten.current = null;
         refuse(null);
         onStatus([]);
     }

@@ -38,4 +38,16 @@ describe('LocationBoxes', () => {
         );
         expect(wrapper.get('input').attributes('readonly')).toBeDefined();
     });
+
+    it("overwrites typed text with a parent value equal to the boxes' last write", async () => {
+        const wrapper = mount(LocationBoxes, { props: { ...base, modelValue: null } });
+        const [lat, lng] = wrapper.findAll('input');
+        await lat!.setValue('50.95');
+        await lng!.setValue('7');
+        await lng!.trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('update:modelValue')).toEqual([[{ lat: 50.95, lng: 7 }]]);
+        await lat!.setValue('51');
+        await wrapper.setProps({ modelValue: { lat: 50.95, lng: 7 } });
+        expect(lat!.element.value).toBe('50.95');
+    });
 });

@@ -114,16 +114,16 @@ describe('LocationField values and attributes', () => {
         expect(lat!.getAttribute('aria-invalid')).toBe('true');
     });
 
-    it("keeps typed text when the parent echoes the boxes' own last write", () => {
+    it('keeps the written text through an echo, and a later value wins over a keystroke', () => {
         const { view, heard, rerender } = mountField({ value: null });
         const [lat, lng] = inputsIn(view.container);
-        typeInto(lat!, '50.95');
+        typeInto(lat!, '50,95');
         typeInto(lng!, '7');
         enter(lng!);
         expect(heard.values).toEqual([{ lat: 50.95, lng: 7 }]);
-        typeInto(lat!, '51');
         rerender({ value: { lat: 50.95, lng: 7 } });
-        expect(lat!.value).toBe('51');
+        expect([lat!.value, lng!.value]).toEqual(['50.95', '7']);
+        typeInto(lat!, '51');
         rerender({ value: { lat: 10, lng: 20 } });
         expect(lat!.value).toBe('10');
     });

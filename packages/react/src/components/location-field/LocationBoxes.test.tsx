@@ -1,5 +1,5 @@
 import { LOCATION_FIELD_LABELS } from '@noix-dev/brix-core';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LocationBoxes } from './LocationBoxes';
 
@@ -43,5 +43,20 @@ describe('LocationBoxes', () => {
             view.container.querySelector('[data-slot="location-field-box"]')!.className,
         ).toContain('border-dashed');
         expect(view.container.querySelector('input')!.readOnly).toBe(true);
+    });
+
+    it("overwrites typed text with a parent value equal to the boxes' last write", () => {
+        const written: unknown[] = [];
+        const view = render(
+            <LocationBoxes {...base} value={null} onValueChange={(v) => written.push(v)} />,
+        );
+        const [lat, lng] = [...view.container.querySelectorAll('input')] as HTMLInputElement[];
+        fireEvent.change(lat!, { target: { value: '50.95' } });
+        fireEvent.change(lng!, { target: { value: '7' } });
+        fireEvent.keyDown(lng!, { key: 'Enter' });
+        expect(written).toEqual([{ lat: 50.95, lng: 7 }]);
+        fireEvent.change(lat!, { target: { value: '51' } });
+        view.rerender(<LocationBoxes {...base} value={{ lat: 50.95, lng: 7 }} />);
+        expect(lat!.value).toBe('50.95');
     });
 });

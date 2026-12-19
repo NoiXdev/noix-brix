@@ -152,17 +152,17 @@ describe('LocationField values and attributes', () => {
         expect(lat!.getAttribute('aria-invalid')).toBe('true');
     });
 
-    it("keeps typed text when the parent echoes the boxes' own last write", async () => {
+    it('keeps the written text through an echo, and a later value wins over a keystroke', async () => {
         const { wrapper, heard } = await mountField({ modelValue: null });
         const [lat, lng] = inputsIn(wrapper.element);
-        await typeInto(lat!, '50.95');
+        await typeInto(lat!, '50,95');
         await typeInto(lng!, '7');
         await enter(lng!);
         expect(heard.values).toEqual([{ lat: 50.95, lng: 7 }]);
-        await typeInto(lat!, '51');
         await wrapper.setProps({ modelValue: { lat: 50.95, lng: 7 } });
         await settle();
-        expect(lat!.value).toBe('51');
+        expect([lat!.value, lng!.value]).toEqual(['50.95', '7']);
+        await typeInto(lat!, '51');
         await wrapper.setProps({ modelValue: { lat: 10, lng: 20 } });
         await settle();
         expect(lat!.value).toBe('10');
