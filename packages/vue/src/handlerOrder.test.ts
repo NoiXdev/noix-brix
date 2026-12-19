@@ -117,6 +117,7 @@ import TaskList from './components/task-list/TaskList.vue';
 import TaskTray from './components/task-list/TaskTray.vue';
 import MessageList from './components/message-list/MessageList.vue';
 import MessageListHead from './components/message-list/MessageListHead.vue';
+import ChatMessage from './components/chat/ChatMessage.vue';
 import ChatStream from './components/chat/ChatStream.vue';
 import ConversationList from './components/chat/ConversationList.vue';
 import MessageBody from './components/message-reader/MessageBody.vue';
@@ -1560,6 +1561,26 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'chat',
+        part: "a message's own keys",
+        mount: () =>
+            h(ChatMessage, {
+                message: {
+                    key: 'm1',
+                    author: { id: 'a', name: 'Mara Linden' },
+                    date: '2026-12-18T08:00:00Z',
+                    text: 'Chain',
+                },
+                ...on('keydown'),
+            }),
+        target: (root) => $(root, '[data-slot="chat-message"]'),
+        event: 'keydown',
+        init: { key: 'F10', shiftKey: true },
+        effect: (event) => event.defaultPrevented,
+        applied: () => document.querySelector('[data-slot="chat-copy-text"]') !== null,
+        veto: 'none',
+    },
+    {
         family: 'chip',
         part: 'the toggle',
         mount: () => h(Chip, { label: 'Repairs', kind: 'toggle', ...on('click') }),
@@ -2438,7 +2459,7 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
-    chat: "The conversation list's listbox and its rows, and the stream's messages and their controls, act; a consumer listener lands on the root around them.",
+    chat: "The conversation list's listbox and its rows, and the stream's messages and their controls, act; a consumer listener lands on the list's or the stream's root around them. A message drawn alone runs its own keys after the consumer's (in the rows above).",
     'message-reader':
         "The header's toggle and its action buttons, and the body's banner buttons, act; a consumer listener lands on the header's or the body's root around them, never on the frame.",
     'message-list':
@@ -3159,6 +3180,7 @@ describe('the families', () => {
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
             'rating: the slider, keydown',
+            "chat: a message's own keys, keydown",
             'chip: the toggle, click',
             'copy: the button, click',
             'data-table: the root, keydown',

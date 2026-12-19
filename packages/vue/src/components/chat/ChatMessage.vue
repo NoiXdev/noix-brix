@@ -15,6 +15,7 @@ import {
 import { computed, nextTick, onMounted, onUpdated, ref, useAttrs, useId, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import type { ElementPassThrough } from '../../lib/passThrough';
@@ -69,7 +70,8 @@ import {
  *
  * Under the pointer or with focus in it, a small toolbar on the popover ground: React (only while
  * the `reaction-picker` slot is given), Reply, Edit (own messages) and More, a menu of Copy text,
- * Copy link (with `linkFor`), the caller's `message-menu` items and Delete (own messages). A
+ * Copy link (with `linkFor`), the caller's `message-menu` items and Delete (own messages), which
+ * Shift+F10 or the menu key on the focused message opens too (after a consumer's `keydown`). A
  * reply's quote is a button that emits `jump` with the original's key. Reactions are toggle chips
  * that emit `react` with the emoji; the add chip opens the `reaction-picker` slot. A deleted
  * message says so in italic and loses its reactions and quote. The message is a tab stop of the
@@ -235,7 +237,18 @@ watch(
     () => void nextTick(syncStops),
 );
 
-const rootAttrs = (): Record<string, unknown> => ({ ...attrs, class: undefined });
+/** Shift+F10 or the menu key on the message itself opens its More menu. */
+const menuOpen = ref(false);
+function onKeydown(event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget || props.message.deleted) return;
+    if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+        event.preventDefault();
+        menuOpen.value = true;
+    }
+}
+
+const rootAttrs = (): Record<string, unknown> =>
+    consumerFirst({ ...attrs, class: undefined }, { onKeydown: onKeydown as Listener });
 </script>
 
 <template>
@@ -507,7 +520,7 @@ const rootAttrs = (): Record<string, unknown> => ({ ...attrs, class: undefined }
                 >
                     <PenLineIcon aria-hidden="true" />
                 </Button>
-                <MenuRoot>
+                <MenuRoot v-model:open="menuOpen">
                     <MenuTrigger as-child>
                         <Button
                             variant="ghost"

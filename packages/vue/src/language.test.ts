@@ -17,6 +17,7 @@ import { CronField } from './components/cron-field';
 import { FilterCheckMenu } from './components/filter-check-menu';
 import CalendarPanel from './components/date-picker/CalendarPanel.vue';
 import { MessageList } from './components/message-list';
+import { ConversationList } from './components/chat';
 import { MessageHeader } from './components/message-reader';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
@@ -290,6 +291,33 @@ const MORE: (Omit<Family, 'open' | 'de'> & { de: RegExp; fallback: RegExp })[] =
         fr: /déc/,
         en: /Dec/,
         fallback: /Dec/,
+    },
+    {
+        name: 'ConversationList',
+        draw: (locale) =>
+            defineComponent(
+                () => () =>
+                    h(ConversationList, {
+                        label: 'Chats',
+                        conversations: [
+                            {
+                                key: 'c1',
+                                name: 'Workshop team',
+                                kind: 'room',
+                                last: { text: 'Chain ordered', date: '2026-11-05T10:00:00Z' },
+                            },
+                        ],
+                        now: '2026-12-11T12:00:00Z',
+                        timeZone: 'UTC',
+                        locale,
+                    }),
+            ),
+        read: (container) =>
+            container.querySelector('[data-slot="conversation-list-time"]')?.textContent ?? '',
+        de: /5\. Nov/,
+        fr: /5 nov/,
+        en: /Nov/,
+        fallback: /Nov/,
     },
     {
         name: 'MessageHeader',

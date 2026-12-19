@@ -176,6 +176,15 @@ describe('ChatStream', () => {
         expect(document.activeElement).toBe(last);
     });
 
+    it('opens a message menu with Shift+F10 on the message', async () => {
+        stream();
+        const last = articles().at(-1)!;
+        last.focus();
+        await press(last, 'F10', { shiftKey: true });
+        await settle();
+        expect(document.querySelector('[data-slot="chat-copy-text"]')).not.toBeNull();
+    });
+
     it('says one arrival from someone else, after the burst window', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const host = stream();

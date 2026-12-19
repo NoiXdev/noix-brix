@@ -374,15 +374,6 @@ function onKeydown(event: KeyboardEvent): void {
         }
         return;
     }
-    if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
-        const more = item.querySelector<HTMLElement>('[data-slot="chat-more"]');
-        if (!more) return;
-        event.preventDefault();
-        more.focus();
-        more.dispatchEvent(
-            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-        );
-    }
 }
 
 function onFocusin(event: FocusEvent): void {
