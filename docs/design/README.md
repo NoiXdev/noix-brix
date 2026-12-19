@@ -8315,6 +8315,16 @@ What the shipped parts do differently from the page:
   `unreadable`, beside `type`, `size`, `count` and `folder`. Without `maxBytes` no size is checked.
 - **`clearRefusals()`** takes the refusal lines away before the next drop; the summary line draws no
   glyph of its own. The refused panel's "no" glyph is a new `BanIcon` in both icon sets.
+- **The refusals are one `role="alert"` region**, not one alert per line: the summary, then a line
+  each for the first five refusals, then "And {count} more" (`dropAreaMoreRefused`, with no glyph),
+  so a drop of thirty refused files is one announcement. An item the engine gave neither an entry
+  nor a file is said as "A dropped item could not be read." (`dropAreaUnreadableItem`).
+- **A drop while one is read is refused.** A drag of files over the area while it walks a folder
+  keeps the reading panel, with a drop effect of `none`, and a second drop is prevented and taken
+  by nobody; the panel's "Reading folders…" is the reason, and no word was added.
+- **An area claims the drag of files over it** with its `target`, else its `label`, unless a
+  target inside it claimed first, so an area nested in another wins and the outer one stands back
+  and names it; over an unnamed inner area the outer one draws nothing.
 - **The area's edge takes the region's radius** with `rounded-[inherit]`, so a region flush with
   the screen draws a square edge.
 - **The area reads an inner claim in a document listener** for `dragenter`, `dragover` and `drop`,
@@ -8333,8 +8343,13 @@ What the shipped parts do differently from the page:
 - **The default source is an id of the table's own** (`data-table-<id>`), from the id it already
   takes; `dragId` names another.
 - **`draggable` is on the body rows only**, never on an expanded row's panel row, which carries the
-  same `data-row-key`. The table finds its own rows by its own first `table` element, so a caller's
-  `data-testid` on the table does not break the drag.
+  same `data-row-key`. The table finds its own rows through its own table's box, so neither a
+  caller's `data-testid` on the table nor a caller's table in the toolbar slot breaks the drag.
+- **A table or a trail stands back for a drag a target inside it took**: with no row or crumb of
+  its own under a `dragover` it writes the `none` drop effect only when nothing inside it claimed
+  or prevented the drag, so a crumb in a table's toolbar takes its drop.
+- **The pinned actions cell's drop wash names `data-drop-target` twice**, to outrank the hover,
+  chosen and menu-open washes, which it ties with otherwise and which Tailwind emits later.
 - **A drop is claimed on the `drop` event too**, with the row's or the crumb's label, so a drop area
   round the table or the trail hands nothing on for it.
 - **A caller's own muted ink inside a slot is the caller's to switch**: every cell of a marked row

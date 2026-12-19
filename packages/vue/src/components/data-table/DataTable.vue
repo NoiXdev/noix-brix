@@ -371,7 +371,12 @@ defineOptions({ inheritAttrs: false });
  * marked row's cells take the body ink; a caller's own `text-muted-foreground` inside a
  * `cell:<key>` slot keeps its ink, so switch it while `data-drop-target` is on the row. Neither
  * applies to the cards. The keyboard way is the caller's: a "Move to…" row action and selection
- * button (`moveTo`) opening a dialog of its own.
+ * button (`moveTo`) opening a dialog of its own. What a draggable row costs: a native drag of a
+ * link or a picture inside a row the function refuses, or after a touch press, is cancelled
+ * rather than handed to the engine; a mouse cannot select text in a draggable row's cells; and in
+ * Firefox a click or a selection inside a field in a draggable row may be taken by the drag (not
+ * measured). The rows are read when the `rows` array changes: an item changed in place, in the
+ * same array, is not seen.
  *
  * WINDOWED ROWS (`virtual`). Only the rows in view, and `VIRTUAL_OVERSCAN` rows beyond each edge,
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the

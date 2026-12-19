@@ -7085,6 +7085,28 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   that is also chosen, has its menu open or is under the pointer, in both rule orders. Whether an
   engine reports `:hover` on a row during a native drag is still unmeasured; the drop wash wins
   either way.
+- **A draggable row cancels some native drags.** A drag of a link or a picture inside a row that
+  `rowDraggable` refuses, or one that follows a touch press, is cancelled with `preventDefault`
+  rather than handed to the engine, so a caller cannot drag that link out of the table either. A
+  mouse cannot select text in a draggable row's cells, because a press there starts the drag. In
+  Firefox a click or a selection inside a field in a draggable row may be taken by the drag; not
+  measured. All three are in the data table's docblock.
+- **An in-place change to `rows` is not seen** by the drag in either package: the key index and
+  the fade read the array when it changes, so an item edited in the same array keeps its old key
+  until the caller hands a new array. The table's other features read `rows` the same way.
+- **A drop while one is read is refused, not queued.** A drag of files over a `DropArea` that is
+  still walking a dropped folder keeps the reading panel, with a drop effect of `none`, and a
+  second drop then is prevented and taken by nobody: no `files`, no `reject`. The panel's
+  "Reading folders…" is the only reason given, so no new word was added; a caller who wants the
+  second drop queued has nothing to hook.
+- **A nested `DropArea` claims the drag** with its `target`, else its `label`, so an outer area
+  stands back and names it; an inner area with neither claims with an empty name, and an outer
+  area draws nothing over that. A disabled inner area claims too, so its region never uploads to
+  the area round it.
+- **Vue skips a listener attached in the same millisecond** as an event's first listener ran (its
+  `_vts` check), so a suite that mounts two areas, or a table in an area, and fires a synthetic
+  drag at once can see the outer listener skipped. The suites wait a real 2 ms first. A real drag
+  is never that quick after a mount.
 - **Vue's server markup without the new props** carries one more empty comment, the anchor of the
   drag chip's `v-if`; no pin holds the table's server markup byte for byte.
 - **One Vue data table case timed out once under a full parallel run**, the menu suite's "moves
