@@ -1718,6 +1718,29 @@ describe('the touch size reaches', () => {
             );
     });
 
+    it("the calendar view's work week and day take the week's lane and blocks", () => {
+        for (const view of ['workweek', 'day'] as const) {
+            const root = touch(() =>
+                h(CalendarView, {
+                    events: CALENDAR_EVENTS as never,
+                    now: '2026-12-09T08:00:00Z',
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                    date: '2026-12-09',
+                    view,
+                    hours: [8, 16],
+                }),
+            );
+            expect(declared(one(root, '[data-slot="calendar-view"]'))).toEqual(
+                new Set(['--brix-calendar-lane']),
+            );
+            for (const block of root.querySelectorAll(
+                '[data-slot="calendar-view-event"][data-kind="block"]',
+            ))
+                expect(declared(block)).toEqual(new Set(['min-height']));
+        }
+    });
+
     it('grows a two-line month to six 2.125rem lanes', () => {
         const root = touch(() =>
             h(CalendarView, {

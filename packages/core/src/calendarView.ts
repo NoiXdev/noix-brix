@@ -1120,8 +1120,16 @@ export function calendarLocale(given?: string): string {
 export interface CalendarText {
     /** The zone times are written in, as checked: `undefined` for the runtime's own. */
     readonly timeZone: string | undefined;
-    /** The range title: "December 2026" for a month, "7–13 December 2026" for a week. */
-    title(view: CalendarViewKind, date: string, weekStart: number): string;
+    /**
+     * The range title: "December 2026" for a month, "7–13 December 2026" for a week, the work
+     * days' range for a work week (`workDays`, Monday to Friday by default) and the day for a day.
+     */
+    title(
+        view: CalendarViewKind,
+        date: string,
+        weekStart: number,
+        workDays?: readonly number[],
+    ): string;
     /** A short weekday name: "Wed". */
     weekday(day: string): string;
     /** The full date of a day: "Wednesday 9 December". */
@@ -1184,10 +1192,10 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         dayStart: midnight,
         dayEnd: () =>
             cycle === 'h23' || cycle === 'h24' ? endOfDay.format(Date.UTC(2000, 0, 1)) : midnight(),
-        title(view, date, weekStart) {
+        title(view, date, weekStart, workDays) {
             const at = readDay(date);
             if (view === 'month') return month.format(dayToUtc(`${at.slice(0, 7)}-01`));
-            const { start, end } = calendarRange(view, at, weekStart);
+            const { start, end } = calendarRange(view, at, weekStart, workDays);
             return range.formatRange(dayToUtc(start), dayToUtc(end));
         },
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),

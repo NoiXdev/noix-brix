@@ -77,7 +77,8 @@ const events: CalendarEvent[] = [
 function atNormalLane(value: string): number {
     const source = value
         .replaceAll('var(--brix-calendar-lane, 20px)', '20px')
-        .replaceAll('var(--brix-calendar-head, 36px)', '36px');
+        .replaceAll('var(--brix-calendar-head, 36px)', '36px')
+        .replaceAll('var(--brix-calendar-days, 7)', '7');
     const tokens = source.match(/calc\(|max\(|\d+(?:\.\d+)?(?:px)?|[+*(),]/g) ?? [];
     expect(tokens.join('')).toBe(source.replaceAll(' ', ''));
     let at = 0;
@@ -794,8 +795,9 @@ describe('CalendarView, after the review', () => {
         expect(title.classes()).toContain('truncate');
         const style = (title.element as HTMLElement).style;
         // Five columns in, two wide (jsdom folds the sum: 5/7 and 2/7 of the grid).
-        expect(style.insetInlineStart).toMatch(/^calc\(71\.42\d*% \+ 11px\)$/);
-        expect(style.width).toMatch(/^calc\(28\.57\d*% - 21px\)$/);
+        // Seven columns unless the grid writes `--brix-calendar-days`: 5/7 and 2/7 of the layer.
+        expect(style.insetInlineStart).toBe('calc(5 * 100% / var(--brix-calendar-days, 7) + 11px)');
+        expect(style.width).toBe('calc(2 * 100% / var(--brix-calendar-days, 7) - 21px)');
         // Lane 0: 40px at the normal lane, and the lane a property the touch size can set.
         expect(style.top).toContain('var(--brix-calendar-lane, 20px)');
         expect(atNormalLane(style.top)).toBe(40);
@@ -1816,8 +1818,8 @@ describe("CalendarView, a day's parts in the agenda", () => {
 describe('CalendarView, the day head and block lengths', () => {
     it('runOnBox reads the head variable', () => {
         expect(runOnBox(2, 3, 1)).toEqual({
-            insetInlineStart: 'calc(2 * 100% / 7 + 11px)',
-            width: 'calc(3 * 100% / 7 - 21px)',
+            insetInlineStart: 'calc(2 * 100% / var(--brix-calendar-days, 7) + 11px)',
+            width: 'calc(3 * 100% / var(--brix-calendar-days, 7) - 21px)',
             top: 'calc(var(--brix-calendar-head, 36px) + 4px + 1 * var(--brix-calendar-lane, 20px))',
         });
         // Unset, the top is the 40px it always was.

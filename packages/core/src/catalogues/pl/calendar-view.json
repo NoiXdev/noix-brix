@@ -19,5 +19,9 @@
   "calendarViewEmptyDay": "Brak wydarzeń w dniu {day}.",
   "calendarViewSpan": "od {start} do {end}",
   "calendarViewContinued": "ciąg dalszy",
-  "calendarViewMoreName": "{count} więcej – {day}"
+  "calendarViewMoreName": "{count} więcej – {day}",
+  "calendarViewDay": "Dzień",
+  "calendarViewWorkWeek": "Tydzień roboczy",
+  "calendarViewPreviousDay": "Poprzedni dzień",
+  "calendarViewNextDay": "Następny dzień"
 }

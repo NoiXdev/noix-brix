@@ -185,8 +185,8 @@ export function runOnBox(
     lane: number,
 ): { insetInlineStart: string; width: string; top: string } {
     return {
-        insetInlineStart: `calc(${col} * 100% / 7 + 11px)`,
-        width: `calc(${reach} * 100% / 7 - 21px)`,
+        insetInlineStart: `calc(${col} * 100% / ${CALENDAR_DAYS} + 11px)`,
+        width: `calc(${reach} * 100% / ${CALENDAR_DAYS} - 21px)`,
         top: `calc(${CALENDAR_HEAD_HEIGHT} + 4px + ${lane} * ${CALENDAR_LANE})`,
     };
 }
@@ -243,7 +243,14 @@ export const CALENDAR_HOUR =
     'h-10 -translate-y-1.5 px-1.5 text-end text-[10.5px] text-muted-foreground tabular-nums';
 /** The first hour stays below the head rather than rising into it. */
 export const CALENDAR_HOUR_FIRST = 'translate-y-0';
-export const CALENDAR_WEEK_GRID = 'grid min-w-0 flex-1 grid-cols-7';
+export const CALENDAR_WEEK_GRID =
+    'grid min-w-0 flex-1 grid-cols-[repeat(var(--brix-calendar-days,7),minmax(0,1fr))]';
+
+/**
+ * The hours views' column count, written on the grid as `--brix-calendar-days` when it is not 7
+ * (a work week, a day): the grid's tracks and the run-on titles' boxes read it.
+ */
+export const CALENDAR_DAYS = 'var(--brix-calendar-days, 7)';
 
 /** A day column of the week, focused as a whole with the inset ring. */
 export const CALENDAR_COLUMN =

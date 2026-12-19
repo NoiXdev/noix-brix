@@ -405,6 +405,14 @@ export interface UiLabels {
     calendarViewContinued: string;
     /** The name of a crowded day's "+n more"; `{count}` is how many are not drawn, `{day}` the day. */
     calendarViewMoreName: string;
+    /** The view switch's option for one day. */
+    calendarViewDay: string;
+    /** The view switch's option for the week's work days. */
+    calendarViewWorkWeek: string;
+    /** The name of the button that shows the day before, in the day view. */
+    calendarViewPreviousDay: string;
+    /** The name of the button that shows the day after, in the day view. */
+    calendarViewNextDay: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */

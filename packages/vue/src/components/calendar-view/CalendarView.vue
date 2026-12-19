@@ -11,6 +11,7 @@ import {
     calendarMonth,
     calendarPieceTime,
     calendarRange,
+    calendarShownDays,
     calendarStep,
     calendarText,
     calendarWeek,
@@ -235,6 +236,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
  * Its look, its place in the Tab order and Escape are the button's.
  *
+ * `views` lists the views the switch offers, in the order Day, Work week, Week, Month, Agenda
+ * whatever order they are given in; one view hides the switch, and a `view` outside them is drawn
+ * with no option chosen. The day and the work week draw the week's hours over one column and over
+ * `workDays` (ISO weekdays, 1 Monday to 7 Sunday; Monday to Friday by default, invalid and repeated
+ * ones dropped) in the week's order. In the day view the arrows and PageUp and PageDown move a day;
+ * in the work week the arrows cross into the next or the previous range at its ends.
+ *
  * `day-header` draws read-only content for a day: beside a month cell's number, under a week
  * column's weekday (every head is then 52px), and after the day's name in the agenda's, the "+n
  * more" panel's and the compact day list's headings, in the family's default look (10.5px or
@@ -253,6 +261,10 @@ const props = withDefaults(
             events: CalendarEvent[];
             /** The view, as `v-model:view`; the month when not given. */
             view?: CalendarViewName;
+            /** The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch. */
+            views?: CalendarViewName[];
+            /** The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid. */
+            workDays?: number[];
             /** Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given. */
             date?: string;
             /** The zone every day is decided in (an IANA name); the runtime's own when not given. */
@@ -285,6 +297,8 @@ const props = withDefaults(
     >(),
     {
         view: undefined,
+        views: () => ['month', 'week', 'agenda'],
+        workDays: undefined,
         date: undefined,
         timeZone: undefined,
         locale: undefined,
@@ -400,6 +414,11 @@ const DayHead: FunctionalComponent<{ on: boolean }> = (given, { slots: own }) =>
 };
 DayHead.props = ['on'];
 
+/** The views drawn as hour columns. */
+const HOURS_VIEWS: ReadonlySet<CalendarViewName> = new Set(['week', 'workweek', 'day']);
+/** The order the view switch draws its options in, whatever order `views` gives them. */
+const VIEW_ORDER: readonly CalendarViewName[] = ['day', 'workweek', 'week', 'month', 'agenda'];
+
 const instance = getCurrentInstance();
 const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
 const defaults = useDateDefaults();
@@ -499,7 +518,20 @@ function chooseDay(next: string): void {
     emit('update:date', next);
 }
 
-const range = computed(() => calendarRange(view.value, date.value, weekStartDay.value));
+const range = computed(() =>
+    calendarRange(view.value, date.value, weekStartDay.value, props.workDays),
+);
+/** The views drawn as hour columns: the week, the work week and the day. */
+const hoursView = computed(() => HOURS_VIEWS.has(view.value));
+/** The days an hours view shows, in order. */
+const shownDays = computed(() =>
+    hoursView.value
+        ? calendarShownDays(view.value, date.value, weekStartDay.value, props.workDays)
+        : [],
+);
+/** `calendarStep` for this calendar: the work week's days and the week start ride along. */
+const stepOf = (v: CalendarViewName, day: string, n: number) =>
+    calendarStep(v, day, n, props.workDays, weekStartDay.value);
 
 // --- the layout ----------------------------------------------------------------------------------
 
@@ -524,13 +556,18 @@ watch(
 // --- the status line ---------------------------------------------------------------------------
 
 const title = computed(() =>
-    text.value.title(compact.value ? 'month' : view.value, date.value, weekStartDay.value),
+    text.value.title(
+        compact.value ? 'month' : view.value,
+        date.value,
+        weekStartDay.value,
+        props.workDays,
+    ),
 );
 /** What the status line says of a range: the week in the compact presentation, else the title. */
 function announcedFor(nextView: CalendarViewName, nextDate: string): string {
     return compact.value
         ? text.value.title('week', nextDate, weekStartDay.value)
-        : text.value.title(nextView, nextDate, weekStartDay.value);
+        : text.value.title(nextView, nextDate, weekStartDay.value, props.workDays);
 }
 const announced = computed(() => announcedFor(view.value, date.value));
 const status = ref('');
@@ -568,6 +605,7 @@ watch([announced, compact], ([next, isCompact], [, wasCompact]) => {
 
 /** The days the grid's tab stop may rest on: the whole grid in the month, the week otherwise. */
 function inRange(day: string): boolean {
+    if (hoursView.value) return shownDays.value.includes(day);
     return day >= range.value.start && day <= range.value.end;
 }
 
@@ -635,10 +673,10 @@ function onGridKeydown(event: KeyboardEvent): void {
             }
             break;
         case 'PageUp':
-            next = calendarStep(view.value, day, -1);
+            next = stepOf(view.value, day, -1);
             break;
         case 'PageDown':
-            next = calendarStep(view.value, day, 1);
+            next = stepOf(view.value, day, 1);
             break;
         case 'Enter':
             if (!event.repeat && listened('onDayOpen')) {
@@ -655,11 +693,41 @@ function onGridKeydown(event: KeyboardEvent): void {
             { kind: 'day', day },
             { weekStart: weekStartDay.value, rtl: isRtl(target) },
         );
-        if (spot?.kind === 'day') next = spot.day;
+        if (spot?.kind === 'day') next = shownDayFor(day, spot.day);
     }
     if (next === null) return;
     event.preventDefault();
     moveTo(next);
+}
+
+/**
+ * Where an arrow, Home or End lands in an hours view that shows part of a week: the shown day it
+ * points past, or across the range's end, the next or the previous range's first or last day.
+ */
+function shownDayFor(from: string, to: string): string {
+    if (view.value !== 'workweek' || to === from) return to;
+    const days = shownDays.value;
+    if (days.includes(to)) return to;
+    if (to > from) {
+        return (
+            days.find((day) => day > to) ??
+            calendarShownDays(
+                'workweek',
+                stepOf('workweek', from, 1),
+                weekStartDay.value,
+                props.workDays,
+            )[0]!
+        );
+    }
+    const before = days.filter((day) => day < to);
+    if (before.length > 0) return before[before.length - 1]!;
+    const previous = calendarShownDays(
+        'workweek',
+        stepOf('workweek', from, -1),
+        weekStartDay.value,
+        props.workDays,
+    );
+    return previous[previous.length - 1]!;
 }
 
 /** A day, or one of its events, took the focus: that day is the tab stop now. */
@@ -682,24 +750,42 @@ function goToday(): void {
 
 function goBy(n: number): void {
     focusWanted = null;
-    askDate(calendarStep(compact.value ? 'week' : view.value, date.value, n));
+    askDate(stepOf(compact.value ? 'week' : view.value, date.value, n));
 }
 
 const previousLabel = computed(() =>
-    view.value === 'month' && !compact.value
-        ? labels.value.calendarViewPreviousMonth
-        : labels.value.calendarViewPreviousWeek,
+    compact.value
+        ? labels.value.calendarViewPreviousWeek
+        : view.value === 'month'
+          ? labels.value.calendarViewPreviousMonth
+          : view.value === 'day'
+            ? labels.value.calendarViewPreviousDay
+            : labels.value.calendarViewPreviousWeek,
 );
 const nextLabel = computed(() =>
-    view.value === 'month' && !compact.value
-        ? labels.value.calendarViewNextMonth
-        : labels.value.calendarViewNextWeek,
+    compact.value
+        ? labels.value.calendarViewNextWeek
+        : view.value === 'month'
+          ? labels.value.calendarViewNextMonth
+          : view.value === 'day'
+            ? labels.value.calendarViewNextDay
+            : labels.value.calendarViewNextWeek,
 );
-const viewOptions = computed(() => [
-    { value: 'month', label: labels.value.calendarViewMonth },
-    { value: 'week', label: labels.value.calendarViewWeek },
-    { value: 'agenda', label: labels.value.calendarViewAgenda },
-]);
+/** The switch's options: the given views, in the fixed order Day, Work week, Week, Month, Agenda. */
+const viewOptions = computed(() => {
+    const words: Record<CalendarViewName, string> = {
+        day: labels.value.calendarViewDay,
+        workweek: labels.value.calendarViewWorkWeek,
+        week: labels.value.calendarViewWeek,
+        month: labels.value.calendarViewMonth,
+        agenda: labels.value.calendarViewAgenda,
+    };
+    const given = new Set(props.views);
+    return VIEW_ORDER.filter((name) => given.has(name)).map((name) => ({
+        value: name,
+        label: words[name],
+    }));
+});
 const weekNumberLabel = computed(() =>
     formatLabel(labels.value.calendarViewWeekNumber, {
         n: text.value.number(isoWeek(addDays(shownRange.value.start, 3))),
@@ -764,9 +850,21 @@ const month = computed(() =>
         : [],
 );
 const week = computed(() =>
-    view.value === 'week'
-        ? calendarWeek(date.value, weekStartDay.value, eventList.value, zone.value)
+    hoursView.value
+        ? calendarWeek(
+              date.value,
+              weekStartDay.value,
+              eventList.value,
+              zone.value,
+              view.value === 'week' ? undefined : shownDays.value,
+          )
         : null,
+);
+/** The hours grid's style: its column count, written only when it is not the week's seven. */
+const daysStyle = computed(() =>
+    week.value && week.value.days.length !== 7
+        ? { '--brix-calendar-days': String(week.value.days.length) }
+        : undefined,
 );
 /** The week's all-day titles that run on over more than one piece, drawn above the column heads. */
 const runOnTitles = computed(() =>
@@ -1037,7 +1135,7 @@ const emptyText = computed(() =>
                 >{{ weekNumberLabel }}</span
             >
             <SegmentedChoice
-                v-if="!compact"
+                v-if="!compact && viewOptions.length > 1"
                 :class="CALENDAR_SWITCH"
                 :model-value="view"
                 :options="viewOptions"
@@ -1299,7 +1397,7 @@ const emptyText = computed(() =>
             </div>
         </div>
 
-        <div v-else-if="view === 'week' && week" :class="CALENDAR_BOX">
+        <div v-else-if="hoursView && week" :class="CALENDAR_BOX">
             <div :class="CALENDAR_WEEK_SCROLL">
                 <div aria-hidden="true" :class="CALENDAR_HOURS">
                     <div :class="CALENDAR_HOURS_HEAD" :style="{ height: hoursHeadHeight(lanes) }">
@@ -1319,6 +1417,7 @@ const emptyText = computed(() =>
                     data-slot="calendar-view-grid"
                     :aria-label="title"
                     :class="CALENDAR_WEEK_GRID"
+                    :style="daysStyle"
                     @keydown="onGridKeydown"
                 >
                     <div role="row" class="contents">
@@ -1353,7 +1452,7 @@ const emptyText = computed(() =>
                                         )
                                     "
                                 >
-                                    {{ weekdays[col]
+                                    {{ text.weekday(day)
                                     }}<b
                                         :class="
                                             cn(
@@ -1384,7 +1483,7 @@ const emptyText = computed(() =>
                                         :key="String(item.event.id)"
                                         kind="bar"
                                         :event="item.event"
-                                        view="week"
+                                        :view="view"
                                         :day="day"
                                         :content="$slots['event-content'] ? drawContent : undefined"
                                         :href="hrefOf(item.event)"
@@ -1412,7 +1511,7 @@ const emptyText = computed(() =>
                                     :key="String(block.event.id)"
                                     kind="block"
                                     :event="block.event"
-                                    view="week"
+                                    :view="view"
                                     :day="day"
                                     :content="$slots['event-content'] ? drawContent : undefined"
                                     :href="hrefOf(block.event)"
@@ -1459,7 +1558,7 @@ const emptyText = computed(() =>
                                 v-if="$slots['event-content']"
                                 :scope="{
                                     event: runOn.event,
-                                    view: 'week',
+                                    view,
                                     day: runOn.day,
                                     kind: 'bar',
                                 }"

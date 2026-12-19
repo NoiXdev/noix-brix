@@ -39,6 +39,24 @@
             "source": "brix"
           },
           {
+            "name": "views",
+            "type": "CalendarViewName[]",
+            "required": false,
+            "default": "() => ['month', 'week', 'agenda']",
+            "description": "The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "workDays",
+            "type": "number[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "date",
             "type": "string",
             "required": false,
@@ -267,6 +285,24 @@
             "required": false,
             "default": "'month'",
             "description": "The view to start on while the component keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "views",
+            "type": "CalendarViewName[]",
+            "required": false,
+            "default": "DEFAULT_VIEWS",
+            "description": "The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "workDays",
+            "type": "number[]",
+            "required": false,
+            "default": null,
+            "description": "The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid.",
             "kind": "prop",
             "source": "brix"
           },

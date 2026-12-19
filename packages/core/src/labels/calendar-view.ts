@@ -34,6 +34,10 @@ const calendarView = {
     calendarViewSpan: '{start} to {end}',
     calendarViewContinued: 'continued',
     calendarViewMoreName: '{count} more on {day}',
+    calendarViewDay: 'Day',
+    calendarViewWorkWeek: 'Work week',
+    calendarViewPreviousDay: 'Previous day',
+    calendarViewNextDay: 'Next day',
 } satisfies Partial<UiLabels>;
 
 /** The labels the calendar view family reads, with their English defaults. */

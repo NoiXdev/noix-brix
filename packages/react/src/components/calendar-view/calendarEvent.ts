@@ -32,8 +32,8 @@ export interface CalendarEvent {
     status?: string;
 }
 
-/** The three views. */
-export type CalendarViewName = 'month' | 'week' | 'agenda';
+/** The views: a month, a week, its work days, one day, and the week's agenda. */
+export type CalendarViewName = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
 
 /** How the view is drawn: by itself (`auto`), always as month, week or agenda, or always compact. */
 export type CalendarLayout = 'auto' | 'full' | 'compact';

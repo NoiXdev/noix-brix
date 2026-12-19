@@ -19,5 +19,9 @@
   "calendarViewEmptyDay": "Am {day} gibt es keine Termine.",
   "calendarViewSpan": "{start} bis {end}",
   "calendarViewContinued": "Fortsetzung",
-  "calendarViewMoreName": "{count} weitere am {day}"
+  "calendarViewMoreName": "{count} weitere am {day}",
+  "calendarViewDay": "Tag",
+  "calendarViewWorkWeek": "Arbeitswoche",
+  "calendarViewPreviousDay": "Vorheriger Tag",
+  "calendarViewNextDay": "Nächster Tag"
 }
