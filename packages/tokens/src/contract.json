@@ -350,7 +350,7 @@
       "on": "--primary",
       "over": "--primary",
       "min": 4.5,
-      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill; calendar-view/ — the compact strip's chosen day's number on its --primary fill"
+      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill; calendar-view/ — the compact strip's chosen day's number on its --primary fill; data-table/ — the drag preview's count of dragged rows on its --primary fill (DRAG_PREVIEW_COUNT)"
     },
     {
       "text": "--warning-on-wash",
@@ -883,7 +883,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel; chart/ — the readout of a stacked chart and a line chart: its heading, names, values and total"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel; chart/ — the readout of a stacked chart and a line chart: its heading, names, values and total; data-table/ — the drag preview's words on its --popover chip (DRAG_PREVIEW)"
     },
     {
       "text": "--foreground",
@@ -891,7 +891,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page"
+      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page; data-table/ — every cell of a drop-marked row (CELL_DROP_MARK, text-foreground) on the mark's 10% --primary wash over the page; breadcrumbs/ — a drop-marked crumb's name"
     },
     {
       "text": "--code-foreground",
@@ -1041,7 +1041,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark)"
+      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card"
     },
     {
       "text": "--foreground",
@@ -1488,13 +1488,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page; data-table/ — the drop mark's dashed 2px edge, outer side, on the page; breadcrumbs/ — a drop-marked crumb's dashed edge, outer side"
     },
     {
       "ink": "--warning",
@@ -2159,6 +2159,66 @@
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
       "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-5 over the card, read against the card",
       "recorded": [1.1, 1.31]
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--primary",
+      "min": 3,
+      "site": "data-table/ — the drop mark a data table row takes while something dragged is over it and the row takes it (ROW_DROP_MARK and CELL_DROP_MARK, data-table/dataTableDragClasses.ts): its dashed 2px --primary edge, inner side, read against the 10% --primary wash it encloses over the page; breadcrumbs/ — a drop-marked crumb's dashed edge on the same wash over the page (BREADCRUMBS_LINK_DROP). The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.89 11.35 8.21 6.04 5.03 7.08 in house order, 5.03 at worst (noix light)"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "data-table/ — the same edge on a row of a table drawn on a card, against the 10% --primary wash over --card; 7.89 9.80 8.21 5.50 5.03 6.36 in house order, 5.03 at worst (noix light)"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--background",
+      "min": 3,
+      "enforced": false,
+      "why": "A drop mark's wash is a faint tint of its ground by design; the enforced dashed edge beside it is what carries the mark. The entry is there to catch a theme that binds the two to one value.",
+      "site": "data-table/ — the drop mark's 10% --primary wash alone, read against the page; breadcrumbs/ — a drop-marked crumb's wash; 1.18 1.18 1.18 1.16 1.15 1.16 in house order",
+      "recorded": [1.15, 1.18]
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A drop mark's wash is a faint tint of its ground by design; the enforced dashed edge beside it is what carries the mark. The entry is there to catch a theme that binds the two to one value.",
+      "site": "data-table/ — the drop mark's 10% --primary wash alone on a table drawn on a card, read against --card; 1.18 1.24 1.18 1.17 1.15 1.18 in house order",
+      "recorded": [1.15, 1.24]
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--ring",
+      "min": 3,
+      "enforced": false,
+      "why": "Focus stays where it was while a pointer drags, so a focused row can be drop-marked, and its inset --ring is then read on the wash. Under 3:1 in noix light only, where --ring is not --primary: the navigation-ring palette decision (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here.",
+      "site": "data-table/ — the inset focus-visible ring (ROW_FOCUS_RING) of an activatable row that is drop-marked, on the mark's 10% --primary wash over the page. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.89 11.35 8.21 6.04 2.85 7.08 in house order, 2.85 in noix light, under 3:1",
+      "recorded": [2.85, 11.35]
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "enforced": false,
+      "why": "Focus stays where it was while a pointer drags, so a focused row can be drop-marked, and its inset --ring is then read on the wash. Under 3:1 in noix light only, where --ring is not --primary: the navigation-ring palette decision (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here.",
+      "site": "data-table/ — the same ring on a drop-marked row of a table drawn on a card, on the mark's 10% --primary wash over --card: the --primary twin of the calendar's info ring entry, kept apart from it so that a theme that binds --info does not move it; 7.89 9.80 8.21 5.50 2.85 6.36 in house order, 2.85 in noix light, under 3:1",
+      "recorded": [2.85, 9.8]
     }
   ]
 }

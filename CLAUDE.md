@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **116** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **122** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -914,6 +914,24 @@ rule above its total the forty-seventh of `indicators` (recorded). The swatches 
 value, and a theme that parts them is not measured. Both plots' outset focus ring is the
 eighty-third of `indicators`, `--ring` against `--card`, whose site names them. Figures are the gate's own, indicator path, in all
 three themes and both dark preludes.
+**Six indicators arrived with the data table's drop mark**, the hundred-and-seventeenth to the
+hundred-and-twenty-second of `indicators`, ahead of the code that draws them: the tree navigation's
+drop entries over `--sidebar`, restated over the page and over a card, for the mark a row takes
+while something dragged is over it and the row takes it, a 10% `--primary` wash inside a 2px dashed
+`--primary` edge, which a breadcrumb draws over the page too. Two are enforced at 3:1: the edge's
+inner side, the wash spelled as the ink and the edge as the ground, over the page (7.89 11.35 8.21
+6.04 5.03 7.08 in house order) and over a card (7.89 9.80 8.21 5.50 5.03 6.36), noix light the
+thinnest. Four are recorded: the wash alone against the page, 1.15-1.18, and against a card,
+1.15-1.24, because the enforced edge carries the mark; and an activatable row's inset focus ring on
+a marked row, the wash against `--ring`, over the page at **2.85-11.35** and over a card at
+**2.85-9.80**, **2.85 in noix light, under 3:1**, which travels with the navigation-ring decision
+below. The card's ring entry has the figures of the calendar's info ring and is a `--primary` twin
+of it rather than a site there, so that a theme that binds `--info` does not move it. No pair
+arrived: a marked row's cells are `--foreground` on the 10% `--primary` wash over the page and over
+a card, the rich editor's and the month navigator's entries, the edge's outer side is `--primary`
+against the page and a card, the stepper's entries, and the drag preview's count and words are
+`--primary-foreground` on `--primary` and `--popover-foreground` on `--popover`; their sites name
+the family. Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -1109,6 +1127,8 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 does a drop-marked tree row's ring (the 10% `--primary` wash over `--sidebar` against `--ring`,
 recorded at 2.71 in noix light): focus stays where it was while a pointer drags, so a focused row
 the drag marks draws its ring on the wash, lower than the filled row's 2.90 for the same reason.
+A drop-marked data table row's ring travels with it as well (the same wash over the page and over a
+card against `--ring`, recorded at 2.85 in noix light), for the tree row's reason.
 The calendar's inset ring on a consumer colour's 10% wash over a card travels with it too, by hand
 and by no entry, because no entry can hold a consumer's colour: under 3:1 in noix light only, 2.68
 (the approved page's blue and near-black), 2.93, 2.96 and 2.99, and 3.22 for the pale yellow;
