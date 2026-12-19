@@ -353,11 +353,14 @@ function onPointermove(event: PointerEvent): void {
     if (event.pointerType !== 'mouse') return;
     hit.value = read(event);
     keyed.value = false;
+    // The mouse takes the readout over, so a tapped one gives up its outside-press listener.
+    tapped.value = false;
 }
 
 function onPointerleave(event: PointerEvent): void {
     if (event.pointerType !== 'mouse' || keyed.value) return;
     hit.value = null;
+    tapped.value = false;
 }
 
 /** A press that is not a mouse's reads where it lands, and stays until a press outside. */

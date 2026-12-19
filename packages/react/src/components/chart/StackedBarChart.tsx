@@ -377,10 +377,13 @@ export function StackedBarChart({
         if (event.pointerType !== 'mouse') return;
         setHit(read(event));
         setKeyed(false);
+        // The mouse takes the readout over, so a tapped one gives up its outside-press listener.
+        setTapped(false);
     };
     const onPointerLeave = (event: PointerEvent<HTMLDivElement>) => {
         if (event.pointerType !== 'mouse' || keyed) return;
         setHit(null);
+        setTapped(false);
     };
     // A press that is not a mouse's reads where it lands, and stays until a press outside.
     const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {

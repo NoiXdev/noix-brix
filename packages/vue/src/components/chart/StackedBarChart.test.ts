@@ -743,14 +743,59 @@ describe('StackedBarChart', () => {
             expect(status(wrapper)?.textContent).toBe('');
         });
 
-        it('removes its outside-press listener on unmount', async () => {
+        /** The one listener added on the document for an outside press, as the spy saw it. */
+        const outsideListener = (add: { mock: { calls: unknown[][] } }) => {
+            const calls = add.mock.calls.filter(
+                ([type, , capture]) => type === 'pointerdown' && capture === true,
+            );
+            expect(calls).toHaveLength(1);
+            return calls[0]![1];
+        };
+
+        it('removes the very listener it added on unmount, and an outside press then does nothing', async () => {
+            const add = vi.spyOn(document, 'addEventListener');
             const remove = vi.spyOn(document, 'removeEventListener');
             const wrapper = columnChart();
             await point(wrapper, 'pointerdown', 1, 0, 'touch');
+            const listener = outsideListener(add);
+            const element = wrapper.element as HTMLElement;
             wrapper.unmount();
             mounted.splice(mounted.indexOf(wrapper), 1);
 
-            expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+            expect(remove).toHaveBeenCalledWith('pointerdown', listener, true);
+            const before = element.outerHTML;
+            expect(() =>
+                document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })),
+            ).not.toThrow();
+            await nextTick();
+            expect(element.outerHTML).toBe(before);
+        });
+
+        it('keeps a tapped readout on a press inside the plot', async () => {
+            const wrapper = columnChart();
+            // In the document, so the press reaches the document's listener as a real one does.
+            document.body.append(wrapper.element);
+            await point(wrapper, 'pointerdown', 1, 0, 'touch');
+            const canvas = wrapper.findComponent(BarStub).element as Element;
+            // A mouse press: the plot's own handler leaves it alone, so only the guard decides.
+            canvas.dispatchEvent(
+                new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+            );
+            await nextTick();
+            expect(heading(wrapper)).toBe('Week 2');
+            (wrapper.element as Element).remove();
+        });
+
+        it('takes its outside-press listener off when the mouse takes the readout over', async () => {
+            const add = vi.spyOn(document, 'addEventListener');
+            const remove = vi.spyOn(document, 'removeEventListener');
+            const wrapper = columnChart();
+            await point(wrapper, 'pointerdown', 1, 0, 'touch');
+            const listener = outsideListener(add);
+            await point(wrapper, 'pointerleave', 1);
+
+            expect(panel(wrapper)).toBeNull();
+            expect(remove).toHaveBeenCalledWith('pointerdown', listener, true);
         });
     });
 
