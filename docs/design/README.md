@@ -8621,9 +8621,17 @@ placeholder bars against the page and a card).
   rows loaded prints "Selected: 20,000 of 1,000". The owner approved `rows.length` as the total;
   whether the total should be the larger of the two is the owner's (`docs/residuals.md`, "Data
   table long lists").
-- **The pill is drawn after the drag preview**, as the root's last child but for the status line,
-  so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`
-  and the status line `sr-only`, so the root's foot is still the box's. Its touch rule is a
+- **The pill is drawn after the drag preview**, as the root's last child but for the status line.
+  The preview is `fixed` and the status line `sr-only`, so the root's foot is still the box's.
+- **Vue's server markup without the opt-ins is the markup from before them.** The cards
+  toolbar and the root's foot go through two functional parts (`CardsToolbar`, `RootFoot`) that
+  return exactly the nodes the template drew before when `selectionCount`, `backToTop` and the
+  status line are absent: no extra anchor and no comment. `DataTable.server.test.ts` pins a cards
+  table's toolbar and foot as that markup, and the toolbar branch without `cardsBelow` was already
+  unchanged. A windowed table's head classes differ by design (the sticky head). The React
+  package draws nothing extra either, but the toolbar's children moved, so the `useId` values
+  React derives from tree position (the column menu trigger's `id`, and the ids after it) differ
+  from before. Its touch rule is a
   `min-height` of 3rem, which the hit-target suite asks for and which outranks its `h-7`.
 - **A placeholder row's height is fixed** (`style="height: …px"`, as a gap row's is), at the height
   the window counts every index at: the measured height of the first loaded row drawn, or the

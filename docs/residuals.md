@@ -6997,6 +6997,10 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   the count group's wrap in a narrow toolbar are unseen.
 - **What a screen reader says** when the status line takes the loading words and the count is
   reasoned, not heard. A selection given at mount is not announced.
+- **The last focus fallback draws the browser's outline**, not the recipe's ring: when Clear
+  selection or Back to top finds no header box that can take focus and no sort head, focus goes
+  to the table's box (or the card list), given `tabindex="-1"`, which has no `focus-visible` ring
+  of its own. Whether it gets the recipe's ring is the owner's.
 
 ## Dashboard grid: what no browser has seen
 

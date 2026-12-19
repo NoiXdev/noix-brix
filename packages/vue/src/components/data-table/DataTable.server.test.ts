@@ -105,4 +105,38 @@ describe('DataTable on the server', () => {
         );
         expect(html).not.toContain('data-drop-target');
     });
+
+    // Fails if: a cards table given none of the long list props (`selectionCount`, `backToTop`,
+    // `reserveRows`) writes an anchor, a comment or a node it did not write before them, in its
+    // toolbar or at the root's foot. The strings are the markup taken from the component as it
+    // was before those props.
+    it('a cards table without the long list props writes the toolbar and foot it wrote before', async () => {
+        const html = await renderToString(
+            createSSRApp({
+                render: () =>
+                    h(
+                        DataTable,
+                        {
+                            'aria-label': 'Jobs on the bench',
+                            columns: [{ key: 'service', label: 'Service', sortable: true }],
+                            rows,
+                            rowKey: (row: unknown) => (row as Job).id,
+                            visibleKeys: ['service'],
+                            sort: null,
+                            columnMenu: false,
+                            cardsBelow: 'md',
+                        } as never,
+                        {
+                            toolbar: () => h('button', { type: 'button' }, 'Move to shelf'),
+                        } as never,
+                    ),
+            }),
+        );
+        expect(html).toContain(
+            '<div data-testid="data-table-toolbar" class="flex flex-wrap items-center gap-2">' +
+                '<!--[--><!----><!--[--><button type="button">Move to shelf</button><!--]--><!--]-->' +
+                '</div>',
+        );
+        expect(html.endsWith('</tbody><!----><!--]--></table></div><!----></div>')).toBe(true);
+    });
 });

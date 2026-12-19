@@ -8,7 +8,9 @@ declare const process: { env: { NODE_ENV?: string } };
 <script setup lang="ts" generic="T">
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
+    Comment,
     computed,
+    createCommentVNode,
     effectScope,
     type EffectScope,
     type FunctionalComponent,
@@ -921,6 +923,45 @@ const CountLine: FunctionalComponent = () =>
               ),
           ])
         : null;
+
+/**
+ * The toolbar of a table given `cardsBelow`: the sort control (its `sort` slot), then the toolbar
+ * slot or the column menu (its default slot). With `selectionCount` the count leads and, without a
+ * toolbar slot, a spacer comes before the rest. Without `selectionCount` it returns exactly the two
+ * parts the template drew before the count, so that table's server markup is unchanged.
+ */
+const CardsToolbar: FunctionalComponent = (_, { slots: parts }) => {
+    const sort = (parts.sort?.() ?? []).map(emptyAnchor);
+    const rest = parts.default?.() ?? [];
+    if (!props.selectionCount) {
+        return [...sort, ...rest];
+    }
+    return [
+        h(CountLine),
+        ...sort,
+        ...(slots.toolbar === undefined ? [h(CountSpacer)] : []),
+        ...rest,
+    ];
+};
+
+/** A slot's absent `v-if` anchor, drawn empty as the compiled template draws it on a server. */
+function emptyAnchor(part: VNode): VNode {
+    return part.type === Comment ? createCommentVNode() : part;
+}
+
+/**
+ * The root's foot, after the box and its footer (which are inside it), so the root's foot is the
+ * box's: the drag preview (its default slot), then the pill and the status line (its `foot` slot).
+ * A table with neither `backToTop` nor a status line draws the preview alone, as one node, exactly
+ * as the template drew it before them, so that table's server markup is unchanged.
+ */
+const RootFoot: FunctionalComponent = (_, { slots: parts }) => {
+    const preview = (parts.default?.() ?? []).map(emptyAnchor);
+    if (!props.backToTop && !statusDrawn.value) {
+        return preview[0] ?? null;
+    }
+    return [...preview, ...(parts.foot?.() ?? [])];
+};
 
 /** The spacer after the count, drawn without a toolbar slot: it sends the rest to the end. */
 const CountSpacer: FunctionalComponent = () =>
@@ -3560,72 +3601,79 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 )
             "
         >
-            <template v-if="cardsBelow !== undefined">
-                <!-- The count and Clear selection lead; a spacer sends the rest to the end. -->
-                <CountLine v-if="selectionCount" />
-                <MenuRoot v-if="cardsOn && sortList.length > 0">
-                    <MenuTrigger as-child>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            data-testid="data-table-sort-control"
-                            :aria-label="sortName"
+            <CardsToolbar v-if="cardsBelow !== undefined">
+                <template #sort>
+                    <MenuRoot v-if="cardsOn && sortList.length > 0">
+                        <MenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                data-testid="data-table-sort-control"
+                                :aria-label="sortName"
+                            >
+                                <slot name="sort-icon"><ChevronsUpDownIcon /></slot>
+                                <span v-if="sortWord === null">{{ labels.tableSortBy }}</span>
+                                <span v-else>{{ sortWord.column }} · {{ sortWord.direction }}</span>
+                                <ChevronDownIcon class="text-muted-foreground" />
+                            </Button>
+                        </MenuTrigger>
+                        <MenuContent
+                            align="start"
+                            class="min-w-52"
+                            data-testid="data-table-sort-menu"
                         >
-                            <slot name="sort-icon"><ChevronsUpDownIcon /></slot>
-                            <span v-if="sortWord === null">{{ labels.tableSortBy }}</span>
-                            <span v-else>{{ sortWord.column }} · {{ sortWord.direction }}</span>
-                            <ChevronDownIcon class="text-muted-foreground" />
-                        </Button>
-                    </MenuTrigger>
-                    <MenuContent align="start" class="min-w-52" data-testid="data-table-sort-menu">
-                        <MenuGroup>
-                            <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
-                            <template v-for="entry in sortList" :key="entry.column">
-                                <MenuItem
-                                    v-for="dir in ['asc', 'desc'] as const"
-                                    :key="dir"
-                                    :data-testid="`data-table-sort-${entry.column}-${dir}`"
-                                    :data-active="sortActive(entry.column, dir) || undefined"
-                                    :class="
-                                        sortActive(entry.column, dir) &&
-                                        'text-primary-on-wash font-bold'
-                                    "
-                                    @select="
-                                        emit('update:sort', {
-                                            column: entry.column,
-                                            direction: dir,
-                                        })
-                                    "
-                                >
-                                    <span
-                                        >{{ entry.label }}
-                                        {{
-                                            dir === 'asc'
-                                                ? labels.tableSortAscending
-                                                : labels.tableSortDescending
-                                        }}</span
+                            <MenuGroup>
+                                <MenuLabel :class="menuLabelClass">{{
+                                    labels.tableSortBy
+                                }}</MenuLabel>
+                                <template v-for="entry in sortList" :key="entry.column">
+                                    <MenuItem
+                                        v-for="dir in ['asc', 'desc'] as const"
+                                        :key="dir"
+                                        :data-testid="`data-table-sort-${entry.column}-${dir}`"
+                                        :data-active="sortActive(entry.column, dir) || undefined"
+                                        :class="
+                                            sortActive(entry.column, dir) &&
+                                            'text-primary-on-wash font-bold'
+                                        "
+                                        @select="
+                                            emit('update:sort', {
+                                                column: entry.column,
+                                                direction: dir,
+                                            })
+                                        "
                                     >
-                                    <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
+                                        <span
+                                            >{{ entry.label }}
+                                            {{
+                                                dir === 'asc'
+                                                    ? labels.tableSortAscending
+                                                    : labels.tableSortDescending
+                                            }}</span
+                                        >
+                                        <span aria-hidden="true">{{
+                                            dir === 'asc' ? '↑' : '↓'
+                                        }}</span>
+                                    </MenuItem>
+                                </template>
+                            </MenuGroup>
+                            <template v-if="sortCycle !== 'asc-desc'">
+                                <MenuSeparator />
+                                <MenuItem
+                                    data-testid="data-table-sort-none"
+                                    :disabled="sort === null"
+                                    @select="emit('update:sort', null)"
+                                >
+                                    {{ labels.tableSortClear }}
                                 </MenuItem>
                             </template>
-                        </MenuGroup>
-                        <template v-if="sortCycle !== 'asc-desc'">
-                            <MenuSeparator />
-                            <MenuItem
-                                data-testid="data-table-sort-none"
-                                :disabled="sort === null"
-                                @select="emit('update:sort', null)"
-                            >
-                                {{ labels.tableSortClear }}
-                            </MenuItem>
-                        </template>
-                    </MenuContent>
-                </MenuRoot>
-                <CountSpacer v-if="!$slots.toolbar" />
+                        </MenuContent>
+                    </MenuRoot>
+                </template>
                 <slot name="toolbar" :column-menu="BoundColumnMenu">
                     <BoundColumnMenu />
                 </slot>
-            </template>
+            </CardsToolbar>
             <!-- A table given selectionCount draws the count before the slot; one without it keeps
                  the slot alone, so its markup is the markup from before the count. -->
             <template v-else-if="selectionCount">
@@ -4169,39 +4217,42 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 <slot name="footer" />
             </div>
         </template>
-        <div
-            v-if="!cardsOn && rowDraggable !== false"
-            ref="previewEl"
-            data-slot="data-table-drag-preview"
-            aria-hidden="true"
-            :class="DRAG_PREVIEW"
-        >
-            <span
-                ref="previewCountEl"
-                data-slot="data-table-drag-count"
-                :class="DRAG_PREVIEW_COUNT"
-                hidden
-            />
-            <span ref="previewLabelEl" data-slot="data-table-drag-label" />
-        </div>
-        <!-- After the box and its footer, which are inside it: the root's foot is the box's. -->
-        <button
-            v-if="pillDrawn"
-            type="button"
-            data-slot="data-table-back-to-top"
-            :class="BACK_TO_TOP"
-            @focus="pillFocused = true"
-            @blur="pillFocused = false"
-            @click="backToTopPress"
-        >
-            <ArrowUpIcon aria-hidden="true" />{{ labels.tableBackToTop }}
-        </button>
-        <span
-            v-if="statusDrawn"
-            role="status"
-            data-slot="data-table-status"
-            :class="TABLE_STATUS"
-            >{{ statusText }}</span
-        >
+        <RootFoot>
+            <div
+                v-if="!cardsOn && rowDraggable !== false"
+                ref="previewEl"
+                data-slot="data-table-drag-preview"
+                aria-hidden="true"
+                :class="DRAG_PREVIEW"
+            >
+                <span
+                    ref="previewCountEl"
+                    data-slot="data-table-drag-count"
+                    :class="DRAG_PREVIEW_COUNT"
+                    hidden
+                />
+                <span ref="previewLabelEl" data-slot="data-table-drag-label" />
+            </div>
+            <template #foot>
+                <button
+                    v-if="pillDrawn"
+                    type="button"
+                    data-slot="data-table-back-to-top"
+                    :class="BACK_TO_TOP"
+                    @focus="pillFocused = true"
+                    @blur="pillFocused = false"
+                    @click="backToTopPress"
+                >
+                    <ArrowUpIcon aria-hidden="true" />{{ labels.tableBackToTop }}
+                </button>
+                <span
+                    v-if="statusDrawn"
+                    role="status"
+                    data-slot="data-table-status"
+                    :class="TABLE_STATUS"
+                    >{{ statusText }}</span
+                >
+            </template>
+        </RootFoot>
     </div>
 </template>
