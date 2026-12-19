@@ -1201,6 +1201,32 @@
       },
       "min": 4.5,
       "site": "numeric-keypad/ — a digit and the backspace glyph on a key inside a dialog: the outline key's ground, --background in light (the light override reads it) and a 30% wash of --input over the panel in dark; 19.79 15.24 17.80 12.67 17.39 12.75 in house order, 12.67 at worst (graphite dark)"
+    },
+    {
+      "text": "--foreground",
+      "on": "--input",
+      "over": "--popover",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recurrence-field/RecurrenceField.vue — the interval, the number of times and the last date as typed, and the outline Cancel button's label in dark, on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--input",
+      "over": "--popover",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "recurrence-field/RecurrenceField.vue — the last date's placeholder and its calendar glyph on the field box ground inside the builder dialog: transparent in light, a 30% wash of --input over the panel in dark; also cron-field/CronField.vue — the builder dialog's fields on the same ground"
     }
   ],
   "indicators": [
