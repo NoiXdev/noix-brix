@@ -123,6 +123,7 @@ describe('writing', () => {
         expect(roundTypedCoordinate('89.9999995', 6)).toBe(90);
         expect(Object.is(roundTypedCoordinate('-0.0000001', 6), 0)).toBe(true);
         expect(roundTypedCoordinate('north', 6)).toBeUndefined();
+        expect(roundTypedCoordinate('1e3', 6)).toBeUndefined();
         expect(roundTypedCoordinate('', 6)).toBeUndefined();
     });
 

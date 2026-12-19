@@ -117,7 +117,8 @@ export function roundCoordinate(value: number, precision: number): number {
 /**
  * A typed coordinate rounded to `precision` decimal places, half away from zero, on the digits as
  * typed, however many there are (`50.1234564999999999` at 6 is `50.123456`); `undefined` when
- * the text does not read as a number (`parseCoordinate`). Never `-0`.
+ * the text does not read as a number (`parseCoordinate`). Never `-0`. Exponent text such as `1e3`
+ * is not a typed coordinate and gives `undefined`.
  */
 export function roundTypedCoordinate(text: string, precision: number): number | undefined {
     const match = DECIMAL.exec(text.trim());
