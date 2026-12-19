@@ -8688,10 +8688,24 @@ contract entry is added; the family is named as a site on the entries it reuses 
   left alone, because setting it loads the frame again.
 - **Remote** is everything but `data:`, `blob:` and a mapped `cid:`, a relative address included.
   Shown, a remote address loads only when it is absolute `https:` (a protocol-relative one resolved
-  to `https:`) and of another origin than the page's; every other one is taken out and boxed as
-  when blocked, and counted. CSS loses every `@import` and `image-set(…)`, counted as one each in
-  both modes (the policy refuses them anyway); CSS whose escapes, undone, name more of these than
-  it shows is dropped whole.
+  to `https:`) and its origin as written is not the page's (a trailing dot on a host is read as the
+  same host); every other one is taken out and boxed as when blocked, and counted. That rule judges
+  the address, not where it leads, and is **no boundary**: a redirect back to the page's origin, a
+  same-site host of another name and an alias of the page's host still reach the page's server
+  (`docs/residuals.md`). A `srcset` is read as HTML reads it, so a `data:` address and an address
+  with commas in it stay whole.
+- **CSS fails closed.** Every `@import` (with a space after the keyword or none) and every
+  `image-set(…)` is removed and counted as one in both modes (the policy refuses them anyway); a
+  `url(` ends at the end of the text as it does in CSS, quoted or not; a `url(#…)`, which names a
+  part of the mail, stays. A style attribute or a `<style>` that still names anything that may
+  fetch afterwards, or whose escapes, undone, name more of these than it shows, is dropped whole and
+  counted.
+- **SVG references are judged.** An `image` and a `feImage` are judged as pictures (a `feImage` may
+  also name a part of the mail); a `use` and an `mpath` stay only while they name a part of the
+  mail; an animation that sets `href` or `xlink:href`, or holds a `url(…)` other than `url(#…)`,
+  is removed, so nothing re-points a reference after the pass; any other element loses a reference
+  that is not `#…`, except a link; and every attribute keeps `url(#…)` and loses every other
+  `url(…)`.
 
 **A reading of B5 for the owner to confirm: the loop guard.** B5 says the frame stops following its
 content after growths "by the same step". The coordinator's ruling goes further, and the shipped
@@ -8703,6 +8717,18 @@ is an echo, a later one is not. That window is a judgement, not a measurement: p
 from a cache in quick succession may be taken for echoes, and the frame then scrolls on its own
 rather than growing. The count starts again on a new document and on a new width, which also lets a
 stopped frame follow its content again.
+
+Two more parts of that reading, for the owner too. **The width is the frame element's**, read on
+the page's side, and the base style gives the root `scrollbar-gutter: stable`: a stopped frame lets
+in a classic scrollbar, which narrowed the root, read as a new width and started the guard again,
+so a window-sized mail grew without end (stop, two growths, stop). **A ceiling stops the frame
+whatever the timing**: `MESSAGE_FRAME_MAX_HEIGHT`, 20,000px, after which the frame scrolls on its
+own as a stopped guard does. It is the backstop against a mail whose echoes dodge the 250ms
+window (a delayed transition, a stepped animation slower than the window), which the count alone
+never stops. The frame is measured by the tallest of the root's box, the body's box and the body's
+content, so a template that ties both to the window (`html, body { height: 100% }`) is no longer
+drawn at height 0; the root's own `scrollHeight` is left out, because it is never less than the
+window and the frame could then never shrink.
 
 **What the shipped parts do differently from the page** (both packages unless named):
 
@@ -8738,5 +8764,12 @@ stopped frame follow its content again.
   promises no server render: the base style needs the resolved roles.
 - **React only:** "More" opens on the pointer going down (and Enter, Space, ArrowDown), as every
   composed React menu does (ADR 0023), where the Vue one opens on the click.
+- **B6, rendered once.** The actions are drawn once, after the recipients, in both widths; the
+  header's root is a wrapping row and `order` puts them beside the subject while the header is wide
+  and under the recipients while it is narrow. Crossing 480px therefore remounts nothing: a focused
+  action keeps its focus and an open "More" stays open. The cost, for the owner: on a wide header
+  the actions are read, and reached by Tab, after the recipients' toggle though they are drawn
+  beside the subject, and an action that folds into "More" as the header narrows cannot keep its
+  focus.
 
 **Not verified in a browser** (`docs/residuals.md`, "Message reader: what no browser has seen").

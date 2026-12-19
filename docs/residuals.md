@@ -7235,8 +7235,57 @@ frame; the suites exercise the wiring against a jsdom frame's own blank document
   `calc(100vh + 10%)`) that each come within 250ms of the last growth; no real mail has been seen
   to stop, and the 250ms that tells an echo of the frame's own resize from a picture that loaded is
   a judgement, not a measurement. Pictures that load from a cache in quick succession may be taken
-  for echoes, and the frame then scrolls on its own. The guard is a reading of B5, which said "by
-  the same step", for the owner to confirm (`docs/design/README.md`).
+  for echoes, and the frame then scrolls on its own. A mail whose echoes come later than 250ms (a
+  delayed transition, a slow stepped animation) is stopped only by the ceiling,
+  `MESSAGE_FRAME_MAX_HEIGHT` (20,000px), after which the frame scrolls on its own. The guard is a
+  reading of B5, which said "by the same step", for the owner to confirm (`docs/design/README.md`).
+- **A classic scrollbar on a stopped frame.** The guard takes the width from the frame element on
+  the page's side and the root carries `scrollbar-gutter: stable`, so the scrollbar a stopped frame
+  lets in no longer reads as a new width; held by core's suite with a stubbed width, not seen on a
+  system that shows scrollbars always.
+- **The measurement.** The frame takes the tallest of the root's box, the body's box and the body's
+  `scrollHeight`, so a mail with `html, body { height: 100% }` is drawn at its content's height and
+  not at 0; the root's own `scrollHeight` is left out, because it never reads less than the window
+  and the frame could then never shrink. Content outside the body's overflow (an element placed
+  against the window) is not measured, and a mail whose body is tied to the window cannot shrink
+  either. Seen with stubbed boxes only.
+- **The shown-pictures rule is no boundary.** It judges a picture's address as written: absolute
+  `https:` and not of the page's origin (a trailing dot on a host is read as the same host). Three
+  ways still reach the page's server, none of which the pass can close, so the owner should know
+  them and a reader application should serve nothing that changes state on a GET:
+  - a picture of another host that answers with a redirect (a 302) back to the page's origin: the
+    policy's `img-src https:` allows every hop, and the last one carries the reader's cookies;
+  - a same-site host of another name (`api.example.com` beside a reader on `mail.example.com`),
+    which receives the page's `Domain=` cookies, `Lax` and `Strict` ones included, because the
+    request is same-site;
+  - another alias of the page's host (an address by IP, another name for the same server), which
+    the same server answers.
+
+  **A structural option, for the owner.** A frame sandboxed without `allow-same-origin` has an
+  opaque origin, so every request it makes is cross-site and `Lax` and `Strict` cookies stay home
+  (a `SameSite=None` cookie would still travel). The page could then no longer reach into the frame:
+  measuring it and catching its links would have to move into a script of the reader's own inside
+  the frame, talking to the page by `postMessage`. B5 fixes the sandbox value, so this is the
+  owner's decision, not a fix.
+
+- **The check after load runs late.** It runs on `load`, which waits for pictures, so anything the
+  frame's parse fetched has been fetched by then, and it does not judge picture origins again. A
+  follow-up for the owner, not built: write a skeleton `srcdoc` (the policy, the referrer rule and
+  the base style) and import the treated nodes into it on load, so the mail is never parsed a
+  second time.
+- **CSS that fails closed loses more than the address.** A style attribute or a `<style>` that still
+  names anything that may fetch after the pass (an unknown function such as `src()`, a `url(`
+  inside a string) is dropped whole, so one such mention takes a whole sheet with it. A `url(#…)`
+  is kept in any property: whether a `background: url(#x)` resolves against the page's address and
+  fetches the page itself has not been checked in any engine.
+- **SVG references other than a picture's** are taken out when they name anything but a part of the
+  mail: a `use` or an `mpath` is removed, and a gradient, a pattern, a filter or a text path loses
+  an outside reference, so it draws as if it had none. No engine has been asked which of these it
+  would have fetched.
+- **B6 is rendered once.** The header's actions sit after the recipients in the reading order at
+  every width and are moved beside the subject by layout on a wide header, so there they are read,
+  and reached by Tab, after the recipients' toggle; an action that folds into "More" as the header
+  narrows cannot keep its focus. The move and the kept focus are held by the suites, not seen.
 - **A `ResizeObserver` from the page on the frame's root** is seen in no engine; Safari and Firefox
   in particular.
 - **The light rule's fallback.** With no light rule readable (a cross-origin stylesheet, a tree with
