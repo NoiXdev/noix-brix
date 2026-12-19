@@ -1688,6 +1688,47 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'breadcrumbs',
+        part: 'the nav',
+        mount: () =>
+            h(Breadcrumbs, {
+                items: [{ label: 'Customers', to: '/customers' }, { label: 'Job #1042' }],
+                canDrop: () => true,
+                ...on('dragover'),
+            } as never),
+        target: (root) => $(root, '[data-slot="breadcrumbs-link"]'),
+        event: 'dragover',
+        init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-drop-target]') !== null,
+        veto: 'none',
+    },
+    {
+        family: 'breadcrumbs',
+        part: 'the nav',
+        mount: () =>
+            h(Breadcrumbs, {
+                items: [{ label: 'Customers', to: '/customers' }, { label: 'Job #1042' }],
+                canDrop: () => true,
+                onCrumbDrop: note('dropped'),
+                ...on('drop'),
+            } as never),
+        prepare: (root) => {
+            const link = $(root, '[data-slot="breadcrumbs-link"]');
+            const enter = new Event('dragenter', { bubbles: true, cancelable: true });
+            Object.defineProperty(enter, 'dataTransfer', {
+                value: { types: [], dropEffect: 'move' },
+            });
+            link.dispatchEvent(enter);
+        },
+        target: (root) => $(root, '[data-slot="breadcrumbs-link"]'),
+        event: 'drop',
+        init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'context-menu',
         part: 'the target',
         mount: () =>
@@ -2995,6 +3036,8 @@ describe('the families', () => {
             'data-table: the root, drop',
             'tree-nav: the root, keydown',
             'tree-nav: the root, dragover',
+            'breadcrumbs: the nav, dragover',
+            'breadcrumbs: the nav, drop',
             'context-menu: the target, contextmenu',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',

@@ -20,6 +20,40 @@ afterEach(() => {
 });
 
 describe('the breadcrumbs page', () => {
+    it('the document dropped on a crumb says where it landed', async () => {
+        const page = mount(BreadcrumbsView, { attachTo: document.body });
+        await flushPromises();
+        const data: Record<string, string> = {};
+        const transfer = {
+            types: [] as string[],
+            dropEffect: 'move',
+            setData: (type: string, value: string) => {
+                data[type] = value;
+                transfer.types.push(type);
+            },
+            getData: (type: string) => data[type] ?? '',
+            clearData: () => {},
+            setDragImage: () => {},
+        };
+        const fire = (el: Element, type: string) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'dataTransfer', { value: transfer });
+            el.dispatchEvent(event);
+            return event;
+        };
+        fire(page.get('[data-testid="bc-drop-document"]').element, 'dragstart');
+        const crumb = page
+            .findAll('[data-testid="bc-drop"] [data-slot="breadcrumbs-link"]')
+            .find((link) => link.text() === 'Mara Linden')!.element;
+        expect(fire(crumb, 'dragenter').defaultPrevented).toBe(true);
+        await flushPromises();
+        fire(crumb, 'drop');
+        await flushPromises();
+        expect(page.get('[data-testid="bc-drop"] [role="status"]').text()).toBe(
+            'invoice-114.pdf moved to Mara Linden',
+        );
+    });
+
     it('renders its four sections and the family it takes its facts from', async () => {
         const page = mount(BreadcrumbsView, { attachTo: document.body });
         await flushPromises();
@@ -28,6 +62,7 @@ describe('the breadcrumbs page', () => {
         const text = page.text();
         expect(text).toContain('The full trail in a top bar');
         expect(text).toContain('Through a link door');
+        expect(text).toContain('Dropping on a crumb');
         expect(text).toContain('Folded, cut, one level and narrow');
         expect(text).toContain("Above a record form's title");
         expect(text).toContain('Usage');

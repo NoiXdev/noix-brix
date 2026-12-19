@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge, Breadcrumbs, Card, FormField, Input, LinkDoorProvider } from '@noix-dev/brix-react';
 import type { BreadcrumbItem } from '@noix-dev/brix-react';
+import { readDragItems, writeDragItems } from '@noix-dev/brix-core';
 import { BENCH_LINK_DOOR } from '../components/BenchLink';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -94,8 +95,20 @@ const openStates: OpenState[] = [
     },
 ];
 
+// Dropping on a crumb: a document chip drags, and the two upper crumbs take it.
+const dropTrail: BreadcrumbItem[] = [
+    { label: 'Customers', to: HERE },
+    { label: 'Mara Linden', to: HERE },
+    { label: 'Job #1042' },
+];
+const DOCUMENT = { id: 'invoice-114', kind: 'document', label: 'invoice-114.pdf' };
+// Asked with the crumb, its index and the event; only the event decides here.
+const takesDocument = (...asked: [BreadcrumbItem, number, DragEvent]) =>
+    readDragItems(asked[2])?.items.some((item) => item.kind === 'document') ?? false;
+
 export function BreadcrumbsView() {
     const [jobTitle, setJobTitle] = useState('Front suspension service');
+    const [dropped, setDropped] = useState('');
 
     return (
         <FamilyPage
@@ -145,6 +158,42 @@ export function BreadcrumbsView() {
                             <LinkDoorProvider door={BENCH_LINK_DOOR}>
                                 <Breadcrumbs items={doorTrail} />
                             </LinkDoorProvider>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Dropping on a crumb"
+                        note="With `canDrop` a crumb that is a link takes what is dragged over it: drag the document onto Customers or Mara Linden. The crumb is marked with a dashed `--primary` edge on a 10% wash, and `onCrumbDrop` says where it landed. The current page and a folded crumb take nothing."
+                    >
+                        <div className="grid gap-3" data-testid="bc-drop">
+                            <div className="border-border rounded-lg border px-4 py-2">
+                                <Breadcrumbs
+                                    items={dropTrail}
+                                    canDrop={takesDocument}
+                                    onCrumbDrop={({ index }) =>
+                                        setDropped(
+                                            `${DOCUMENT.label} moved to ${dropTrail[index]!.label}`,
+                                        )
+                                    }
+                                />
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                <span
+                                    draggable="true"
+                                    data-testid="bc-drop-document"
+                                    className="bg-muted cursor-grab rounded-md px-2 py-1"
+                                    onDragStart={(event) =>
+                                        writeDragItems(event.nativeEvent, {
+                                            source: 'breadcrumbs-page',
+                                            items: [DOCUMENT],
+                                        })
+                                    }
+                                >
+                                    {DOCUMENT.label}
+                                </span>
+                                <span className="text-muted-foreground" role="status">
+                                    {dropped}
+                                </span>
+                            </div>
                         </div>
                     </DemoBlock>
                 </>

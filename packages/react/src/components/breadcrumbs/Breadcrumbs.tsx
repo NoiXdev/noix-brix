@@ -1,6 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
-import { BREADCRUMBS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type {
+    ComponentPropsWithRef,
+    DragEvent as ReactDragEvent,
+    MouseEvent,
+    ReactNode,
+} from 'react';
+import {
+    BREADCRUMBS_LABELS,
+    claimDrop,
+    formatLabel,
+    trackDragPresence,
+    type DragPresence,
+} from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
@@ -33,6 +44,10 @@ export type BreadcrumbsProps = Omit<
      * Without it or a door the anchor is followed as any anchor is. React-only.
      */
     onNavigate?: LinkNavigate;
+    /** Crumbs that are links as drop targets; never the current crumb, never a folded one. */
+    canDrop?: (item: BreadcrumbItem, index: number, event: DragEvent) => boolean;
+    /** Called when something was dropped on a crumb `canDrop` took it for: its index and the drop's event. */
+    onCrumbDrop?: (payload: { index: number; event: DragEvent }) => void;
 };
 
 const NAV = 'w-full min-w-0';
@@ -40,6 +55,8 @@ const LIST = 'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]';
 const ITEM = 'flex min-w-0 items-center gap-0.5';
 const LINK =
     'max-w-[16ch] truncate rounded-[5px] px-[5px] py-0.5 text-muted-foreground no-underline underline-offset-[3px] hover:text-foreground hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const BREADCRUMBS_LINK_DROP =
+    'bg-primary/10 hover:bg-primary/10 outline-2 outline-dashed outline-primary -outline-offset-2 text-foreground';
 const CURRENT = 'truncate px-[5px] py-0.5 font-semibold text-foreground';
 const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
 
@@ -76,6 +93,15 @@ const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
  * measures as cut. The current page is not focusable and so has no tooltip: its cut text is read
  * in full by assistive technology, and not by a pointer.
  *
+ * DROPPING ON A CRUMB (`canDrop`). A crumb that is a link, drawn in the trail and not the current
+ * page, may take what is dragged over it: `canDrop` is asked with the item, its index and the
+ * native event on every `dragenter` and `dragover`. One that says yes is marked (a 10% `--primary`
+ * wash inside a dashed `--primary` edge, `data-drop-target`), the drop is claimed with its label
+ * (so a `DropArea` round the trail stands back), and a drop on it calls `onCrumbDrop` with the
+ * index and the drop's own native event, which the caller reads (`readDragItems`,
+ * `readDroppedFiles`). A folded crumb, in the "…" menu, takes nothing, and a drag over the "…"
+ * button opens nothing. A consumer's own `onDragOver` and `onDrop` on the `nav` run first.
+ *
  * The attributes you pass and `className` land on the `nav`. `aria-label` comes from `label` and
  * `aria-current` is never taken from you: a consumer able to set it could mark a second page.
  */
@@ -85,6 +111,12 @@ export function Breadcrumbs({
     maxItems,
     separator,
     onNavigate,
+    canDrop,
+    onCrumbDrop,
+    onDragEnter,
+    onDragOver,
+    onDragLeave,
+    onDrop,
     className,
     ref,
     ...rest
@@ -108,6 +140,26 @@ export function Breadcrumbs({
 
     const drawn = items.length > 0;
     const parts = planTrail(items.length, maxItems, stage);
+
+    // DROPPING ON A CRUMB. The one crumb marked under a drag, by index in `items`, and the presence
+    // that lets the mark go when the drag leaves the trail or the engine loses it.
+    const [marked, setMarked] = useState<number | null>(null);
+    const drop = useRef<{ presence: DragPresence | null; endMark: () => void }>({
+        presence: null,
+        endMark: () => {},
+    });
+    const clearMark = useCallback(() => {
+        setMarked(null);
+        document.removeEventListener('dragend', drop.current.endMark, true);
+    }, []);
+    const endMark = useCallback(() => {
+        drop.current.presence?.reset();
+        clearMark();
+    }, [clearMark]);
+    useEffect(() => {
+        drop.current.endMark = endMark;
+        return endMark;
+    }, [endMark]);
 
     function measure(): void {
         const el = nav.current;
@@ -166,6 +218,51 @@ export function Breadcrumbs({
      * skips its own select on a cancelled click, so a routed row closes the menu itself; the
      * panel's close returns the focus to the "…" button, as a row the library selects does.
      */
+    /** The crumb an event came from: a shown, linked crumb that is not the current page, or null. */
+    function dropCrumbOf(event: { target: EventTarget }): number | null {
+        const target = event.target instanceof Element ? event.target : null;
+        const link = target?.closest<HTMLElement>('[data-slot="breadcrumbs-link"]');
+        const ol = list.current;
+        if (!link || !ol || !ol.contains(link)) return null;
+        const links = [...ol.querySelectorAll<HTMLElement>('[data-slot="breadcrumbs-link"]')];
+        const shown = parts.flatMap((part) => (part.kind === 'crumb' ? [part.index] : []));
+        const index = shown[links.indexOf(link)];
+        if (index === undefined || index === items.length - 1) return null;
+        return crumbLink(index) === null ? null : index;
+    }
+
+    function onDragHover(event: ReactDragEvent<HTMLElement>, entering: boolean): void {
+        if (!canDrop) return;
+        drop.current.presence ??= trackDragPresence(clearMark);
+        if (entering) drop.current.presence.enter();
+        else drop.current.presence.over();
+        const index = dropCrumbOf(event);
+        const item = index === null ? undefined : items[index];
+        if (index !== null && item && canDrop(item, index, event.nativeEvent)) {
+            event.preventDefault();
+            if (marked === null) document.addEventListener('dragend', drop.current.endMark, true);
+            setMarked(index);
+            claimDrop(event.nativeEvent, item.label);
+            return;
+        }
+        setMarked(null);
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+    }
+
+    function ownDrop(event: ReactDragEvent<HTMLElement>): void {
+        if (!canDrop) return;
+        const index = dropCrumbOf(event);
+        const item = index === null ? undefined : items[index];
+        if (index !== null && item && index === marked) {
+            event.preventDefault();
+            claimDrop(event.nativeEvent, item.label);
+            endMark();
+            onCrumbDrop?.({ index, event: event.nativeEvent });
+            return;
+        }
+        endMark();
+    }
+
     function rowPress(link: DrawnLink) {
         return (event: MouseEvent<HTMLAnchorElement>) => {
             if (link.follow(event) && event.defaultPrevented) setMenuOpen(false);
@@ -180,6 +277,22 @@ export function Breadcrumbs({
             aria-label={label ?? labels.breadcrumbsLabel}
             aria-current={undefined}
             className={cn(NAV, className)}
+            onDragEnter={(event) => {
+                onDragEnter?.(event);
+                onDragHover(event, true);
+            }}
+            onDragOver={(event) => {
+                onDragOver?.(event);
+                onDragHover(event, false);
+            }}
+            onDragLeave={(event) => {
+                onDragLeave?.(event);
+                if (canDrop) drop.current.presence?.leave();
+            }}
+            onDrop={(event) => {
+                onDrop?.(event);
+                ownDrop(event);
+            }}
         >
             <ol ref={list} data-slot="breadcrumbs-list" className={cn(LIST)}>
                 {parts.map((part, at) => {
@@ -198,7 +311,8 @@ export function Breadcrumbs({
                                           },
                                       })}
                                 data-slot="breadcrumbs-link"
-                                className={cn(LINK)}
+                                data-drop-target={marked === part.index ? '' : undefined}
+                                className={cn(LINK, marked === part.index && BREADCRUMBS_LINK_DROP)}
                             >
                                 {item.label}
                             </Tag>

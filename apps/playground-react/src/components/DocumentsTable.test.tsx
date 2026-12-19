@@ -76,4 +76,17 @@ describe('the documents table', () => {
         expect(dialog.textContent).toContain('Pick the folder.');
         expect(dialog.querySelector('#documents-table-folder')).not.toBeNull();
     });
+    it('a document dropped on a crumb above the table says where it went', async () => {
+        render(<DocumentsTable />);
+        const data = transfer();
+        fire(row('front-wheel'), 'dragstart', data);
+        const crumb = [...document.querySelectorAll('[data-slot="breadcrumbs-link"]')].find(
+            (link) => link.textContent === 'Mara Linden',
+        )!;
+        fire(crumb, 'dragenter', data);
+        fire(crumb, 'drop', data);
+        expect(document.querySelector('[role="status"]')!.textContent).toBe(
+            'Moved 1 to Mara Linden',
+        );
+    });
 });

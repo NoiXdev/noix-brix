@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Badge, Breadcrumbs, Card, Input, FormField } from '@noix-dev/brix-vue';
 import type { BreadcrumbItem } from '@noix-dev/brix-vue';
+import { readDragItems, writeDragItems } from '@noix-dev/brix-core';
 import { ref } from 'vue';
 import BenchLinkDoor from '../components/BenchLinkDoor.vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -36,6 +37,24 @@ const doorTrail: BreadcrumbItem[] = [
 ];
 
 const jobTitle = ref('Front suspension service');
+
+// Dropping on a crumb: a document chip drags, and the two upper crumbs take it.
+const dropTrail: BreadcrumbItem[] = [
+    { label: 'Customers', to: HERE },
+    { label: 'Mara Linden', to: HERE },
+    { label: 'Job #1042' },
+];
+const DOCUMENT = { id: 'invoice-114', kind: 'document', label: 'invoice-114.pdf' };
+const dropped = ref('');
+function dragDocument(event: DragEvent): void {
+    writeDragItems(event, { source: 'breadcrumbs-page', items: [DOCUMENT] });
+}
+// Asked with the crumb, its index and the event; only the event decides here.
+const takesDocument = (...asked: [BreadcrumbItem, number, DragEvent]) =>
+    readDragItems(asked[2])?.items.some((item) => item.kind === 'document') ?? false;
+function onCrumbDrop({ index }: { index: number; event: DragEvent }): void {
+    dropped.value = `${DOCUMENT.label} moved to ${dropTrail[index]!.label}`;
+}
 
 /**
  * The folded menu is drawn only while it is open and is portalled to `document.body`, so without
@@ -134,6 +153,34 @@ const openStates: OpenState[] = [
                     <BenchLinkDoor>
                         <Breadcrumbs :items="doorTrail" />
                     </BenchLinkDoor>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Dropping on a crumb"
+                note="With `canDrop` a crumb that is a link takes what is dragged over it: drag the
+                      document onto Customers or Mara Linden. The crumb is marked with a dashed
+                      `--primary` edge on a 10% wash, and `crumbDrop` says where it landed. The
+                      current page and a folded crumb take nothing."
+            >
+                <div class="grid gap-3" data-testid="bc-drop">
+                    <div class="border-border rounded-lg border px-4 py-2">
+                        <Breadcrumbs
+                            :items="dropTrail"
+                            :can-drop="takesDocument"
+                            @crumb-drop="onCrumbDrop"
+                        />
+                    </div>
+                    <div class="flex items-center gap-3 text-sm">
+                        <span
+                            draggable="true"
+                            data-testid="bc-drop-document"
+                            class="bg-muted cursor-grab rounded-md px-2 py-1"
+                            @dragstart="dragDocument"
+                            >{{ DOCUMENT.label }}</span
+                        >
+                        <span class="text-muted-foreground" role="status">{{ dropped }}</span>
+                    </div>
                 </div>
             </DemoBlock>
         </template>

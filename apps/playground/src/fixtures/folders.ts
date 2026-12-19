@@ -59,6 +59,17 @@ export function moveDocuments(
     );
 }
 
+/** The trail above the documents: its two upper crumbs take what is dragged from the table. */
+export const documentsTrail = [
+    { label: 'Customers', to: '#customers' },
+    { label: 'Mara Linden', to: '#mara-linden' },
+    { label: 'Job #1042' },
+];
+
+/** Whether a crumb takes what is dragged over it: documents from the table. */
+export const crumbTakes = (...asked: [unknown, number, DragEvent]): boolean =>
+    readDragItems(asked[2])?.items.some((item) => item.kind === 'document') ?? false;
+
 /** A folder's name, for the "In" column and the status line. */
 export const folderName = (docs: readonly WorkshopDocument[], id: string | null): string =>
     id === null ? '—' : (docs.find((doc) => doc.id === id)?.name ?? id);

@@ -1,10 +1,19 @@
 import { readDragItems, readDroppedFiles } from '@noix-dev/brix-core';
 import type { DataTableColumn } from '@noix-dev/brix-core';
-import { Button, DataTable, Dialog, SearchSelect, useUiLabels } from '@noix-dev/brix-react';
+import {
+    Breadcrumbs,
+    Button,
+    DataTable,
+    Dialog,
+    SearchSelect,
+    useUiLabels,
+} from '@noix-dev/brix-react';
 import type { RowMenuAction } from '@noix-dev/brix-react';
 import { useMemo, useState } from 'react';
 import {
+    crumbTakes,
     documentItems,
+    documentsTrail,
     folderName,
     folderTakes,
     isFolder,
@@ -77,12 +86,18 @@ export function DocumentsTable({
         move(moving, String(target));
         setOpen(false);
     }
+    function onCrumbDrop({ index, event }: { index: number; event: DragEvent }): void {
+        const count = readDragItems(event)?.items.length ?? 0;
+        setChosen([]);
+        setSaid(`Moved ${count} to ${documentsTrail[index]!.label}`);
+    }
     const menu = (doc: WorkshopDocument): RowMenuAction[] =>
         isFolder(doc) ? [] : [{ label: labels.moveTo, handler: () => askMove([doc.id]) }];
     const dialogId = `${testid}-folder`;
 
     return (
         <div className="grid gap-3">
+            <Breadcrumbs items={documentsTrail} canDrop={crumbTakes} onCrumbDrop={onCrumbDrop} />
             <div className="flex items-center gap-2">
                 <Button
                     variant="outline"

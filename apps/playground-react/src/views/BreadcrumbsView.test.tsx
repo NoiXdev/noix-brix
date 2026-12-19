@@ -19,6 +19,39 @@ afterEach(() => {
 });
 
 describe('the breadcrumbs page', () => {
+    it('the document dropped on a crumb says where it landed', () => {
+        const { container } = render(<BreadcrumbsView />);
+        const data: Record<string, string> = {};
+        const transfer = {
+            types: [] as string[],
+            dropEffect: 'move',
+            setData: (type: string, value: string) => {
+                data[type] = value;
+                transfer.types.push(type);
+            },
+            getData: (type: string) => data[type] ?? '',
+            clearData: () => {},
+            setDragImage: () => {},
+        };
+        const fire = (el: Element, type: string) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'dataTransfer', { value: transfer });
+            act(() => {
+                el.dispatchEvent(event);
+            });
+            return event;
+        };
+        fire(container.querySelector('[data-testid="bc-drop-document"]')!, 'dragstart');
+        const crumb = [
+            ...container.querySelectorAll('[data-testid="bc-drop"] [data-slot="breadcrumbs-link"]'),
+        ].find((link) => link.textContent === 'Mara Linden')!;
+        expect(fire(crumb, 'dragenter').defaultPrevented).toBe(true);
+        fire(crumb, 'drop');
+        expect(
+            container.querySelector('[data-testid="bc-drop"] [role="status"]')!.textContent,
+        ).toBe('invoice-114.pdf moved to Mara Linden');
+    });
+
     it('renders its four sections and the family it takes its facts from', () => {
         const { container } = render(<BreadcrumbsView />);
 
@@ -27,6 +60,7 @@ describe('the breadcrumbs page', () => {
         const text = container.textContent ?? '';
         expect(text).toContain('The full trail in a top bar');
         expect(text).toContain('Through a link door');
+        expect(text).toContain('Dropping on a crumb');
         expect(text).toContain('Folded, cut, one level and narrow');
         expect(text).toContain("Above a record form's title");
         expect(text).toContain('Usage');

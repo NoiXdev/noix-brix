@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { readDragItems, readDroppedFiles } from '@noix-dev/brix-core';
 import type { DataTableColumn } from '@noix-dev/brix-core';
-import { Button, DataTable, Dialog, SearchSelect, useUiLabels } from '@noix-dev/brix-vue';
+import {
+    Breadcrumbs,
+    Button,
+    DataTable,
+    Dialog,
+    SearchSelect,
+    useUiLabels,
+} from '@noix-dev/brix-vue';
 import type { RowMenuAction } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import {
+    crumbTakes,
     documentItems,
+    documentsTrail,
     folderName,
     folderTakes,
     isFolder,
@@ -76,6 +85,11 @@ function confirmMove(): void {
     move(moving.value, String(target.value));
     open.value = false;
 }
+function onCrumbDrop({ index, event }: { index: number; event: DragEvent }) {
+    const count = readDragItems(event)?.items.length ?? 0;
+    chosen.value = [];
+    said.value = `Moved ${count} to ${documentsTrail[index]!.label}`;
+}
 const menu = (doc: WorkshopDocument): RowMenuAction[] =>
     isFolder(doc) ? [] : [{ label: labels.value.moveTo, handler: () => askMove([doc.id]) }];
 const dialogId = `${props.testid}-folder`;
@@ -83,6 +97,7 @@ const dialogId = `${props.testid}-folder`;
 
 <template>
     <div class="grid gap-3">
+        <Breadcrumbs :items="documentsTrail" :can-drop="crumbTakes" @crumb-drop="onCrumbDrop" />
         <div class="flex items-center gap-2">
             <Button
                 variant="outline"

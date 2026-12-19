@@ -46,10 +46,26 @@
             "description": "Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(item: BreadcrumbItem, index: number, event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Crumbs that are links as drop targets; never the current crumb, never a folded one.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
-        "events": [],
+        "events": [
+          {
+            "name": "crumbDrop",
+            "payload": "payload: { index: number; event: DragEvent }",
+            "description": "Something was dropped on a crumb `canDrop` took it for: its index and the drop's event.",
+            "source": "brix"
+          }
+        ],
         "slots": [
           {
             "name": "separator",
@@ -117,6 +133,24 @@
             "required": false,
             "default": null,
             "description": "Called for a primary press without modifier keys on a crumb or a menu row that has a string `to` and no `target` other than `_self`, and not when the press was already cancelled. Cancel the event and route. It overrides the application's link door for a string `to`. Without it or a door the anchor is followed as any anchor is. React-only.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(item: BreadcrumbItem, index: number, event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Crumbs that are links as drop targets; never the current crumb, never a folded one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCrumbDrop",
+            "type": "(payload: { index: number; event: DragEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when something was dropped on a crumb `canDrop` took it for: its index and the drop's event.",
             "kind": "callback",
             "source": "brix"
           }
