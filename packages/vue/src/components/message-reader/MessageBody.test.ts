@@ -27,6 +27,19 @@ async function render(props: Record<string, unknown> = {}) {
 const frameOf = (body: VueWrapper) =>
     body.get('[data-slot="message-body-frame"]').element as HTMLIFrameElement;
 
+/** Loads a document into the frame by hand, as a browser would from `srcdoc` (jsdom does not). */
+async function load(frame: HTMLIFrameElement, html = frame.getAttribute('srcdoc')!) {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const doc = frame.contentDocument!;
+    doc.head.innerHTML = parsed.head.innerHTML;
+    doc.body.innerHTML = parsed.body.innerHTML;
+    frame.dispatchEvent(new Event('load'));
+    await flushPromises();
+}
+
+/** A page the frame navigated to: no written head at all. */
+const FOREIGN = '<html><body><p>Signed out</p></body></html>';
+
 describe('MessageBody', () => {
     it('sandboxes the frame with allow-same-origin alone, whatever the caller passes', async () => {
         const body = await render({
@@ -92,11 +105,8 @@ describe('MessageBody', () => {
         const open = vi.spyOn(window, 'open').mockReturnValue(null);
         const body = await render();
         const frame = frameOf(body);
+        await load(frame);
         const doc = frame.contentDocument!;
-        doc.head.innerHTML = '<style data-brix-base></style>';
-        doc.body.innerHTML = '<a href="https://spokeworks.example/booking">Book</a>';
-        frame.dispatchEvent(new Event('load'));
-        await flushPromises();
         doc.querySelector('a')!.dispatchEvent(
             new MouseEvent('click', { bubbles: true, cancelable: true }),
         );
@@ -109,6 +119,103 @@ describe('MessageBody', () => {
             'noopener,noreferrer',
         );
         open.mockRestore();
+    });
+
+    it('undoes every navigation, and writes the empty document when a rewrite is moved too', async () => {
+        const body = await render();
+        const frame = frameOf(body);
+        const written = frame.getAttribute('srcdoc')!;
+        await load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        await load(frame, FOREIGN);
+        expect(set).toHaveBeenLastCalledWith('srcdoc', written);
+        await load(frame);
+        await load(frame, FOREIGN);
+        expect(set).toHaveBeenCalledTimes(2);
+        expect(set).toHaveBeenLastCalledWith('srcdoc', written);
+        await load(frame, FOREIGN);
+        expect(set).toHaveBeenCalledTimes(3);
+        const empty = set.mock.calls[2]![1] as string;
+        expect(empty).toContain('data-brix-base');
+        expect(empty).toContain('<div data-brix-text></div>');
+    });
+
+    it('writes the empty document with a status when the loaded one holds what the pass removed', async () => {
+        const body = await render();
+        const frame = frameOf(body);
+        const html = frame
+            .getAttribute('srcdoc')!
+            .replace('</body>', '<script>x()</script></body>');
+        await load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        await load(frame, html);
+        expect(set.mock.calls[0]![1]).toContain('<div data-brix-text></div>');
+        expect(body.get('[role="status"]').text()).toBe('This message could not be shown safely.');
+        await body.setProps({ html: '<p>Next</p>' });
+        await flushPromises();
+        expect(body.get('[role="status"]').text()).toBe('');
+    });
+
+    it('writes a re-theme into the document a later rewrite uses', async () => {
+        const body = await render({ html: '<p>Plain</p>' });
+        const frame = frameOf(body);
+        await load(frame);
+        expect(
+            frame.contentDocument!.querySelector('style[data-brix-base]')!.textContent,
+        ).toContain('color-scheme:light');
+        document.documentElement.classList.add('dark');
+        await flushPromises();
+        expect(
+            frame.contentDocument!.querySelector('style[data-brix-base]')!.textContent,
+        ).toContain('color-scheme:dark');
+        expect(frame.style.colorScheme).toBe('dark');
+        await load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        await load(frame, FOREIGN);
+        expect(set.mock.calls[0]![1]).toContain('color-scheme:dark');
+    });
+
+    it('puts a coloured mail on a white paper on a dark page with no readable light rule', async () => {
+        document.documentElement.classList.add('dark');
+        const body = await render({ html: '<p style="color:#222">Order 1042 is ready.</p>' });
+        const frame = frameOf(body);
+        expect(frame.getAttribute('data-scheme')).toBe('paper');
+        const doc = frame.getAttribute('srcdoc')!;
+        expect(doc).toContain('color-scheme:light');
+        expect(doc).toContain('--brix-background:#ffffff');
+        expect(doc).toContain('--brix-foreground:#1a1a1a');
+    });
+
+    it("shows only pictures of another origin, never the page's own", async () => {
+        const body = await render({
+            html: '<img src="/api/mark-read?id=1"><img src="https://parts.example/a.png">',
+            remoteContent: true,
+        });
+        const doc = frameOf(body).getAttribute('srcdoc')!;
+        expect(doc).not.toContain('mark-read');
+        expect(doc).toContain('https://parts.example/a.png');
+        expect(body.emitted('blocked')).toEqual([[1]]);
+    });
+
+    it('writes nothing again for inline pictures with the same entries', async () => {
+        const body = await render({ inlineImages: { a: 'blob:https://app.example/1' } });
+        await body.setProps({ inlineImages: { a: 'blob:https://app.example/1' } });
+        await flushPromises();
+        expect(body.emitted('blocked')).toHaveLength(1);
+        await body.setProps({ inlineImages: { a: 'blob:https://app.example/2' } });
+        await flushPromises();
+        expect(body.emitted('blocked')).toHaveLength(2);
+    });
+
+    it('forgets a press on Show them once the mail changes', async () => {
+        const body = await render();
+        await body.get('[data-remote="show"]').trigger('click');
+        await body.setProps({ html: '<p>Another message</p>' });
+        await flushPromises();
+        await body.setProps({ remoteContent: true });
+        await flushPromises();
+        expect(document.activeElement).not.toBe(body.element);
+        expect(body.get('[role="status"]').text()).toBe('');
     });
 
     it('takes the frame name from title, and hands attributes and class to the root', async () => {

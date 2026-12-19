@@ -107,7 +107,7 @@
           {
             "name": "link",
             "payload": "detail: { href: string; event: MouseEvent }",
-            "description": "A link in the mail was pressed; `event.preventDefault()` keeps the page from opening it.",
+            "description": "A link in the mail to an `http:`, `https:` or `mailto:` address was pressed, with the parsed address; `event.preventDefault()` keeps the page from opening it.",
             "source": "brix"
           },
           {
@@ -119,7 +119,7 @@
           {
             "name": "blocked",
             "payload": "count: number",
-            "description": "The number of remote pictures taken out, after each write.",
+            "description": "The number of remote picture addresses taken out, after each write.",
             "source": "brix"
           }
         ],
@@ -431,7 +431,7 @@
             "type": "(detail: { href: string; event: globalThis.MouseEvent }) => void",
             "required": false,
             "default": null,
-            "description": "A link in the mail was pressed; `event.preventDefault()` keeps the page from opening it.",
+            "description": "A link in the mail to an `http:`, `https:` or `mailto:` address was pressed, with the parsed address; `event.preventDefault()` keeps the page from opening it.",
             "kind": "callback",
             "source": "brix"
           },
@@ -440,7 +440,7 @@
             "type": "(count: number) => void",
             "required": false,
             "default": null,
-            "description": "The number of remote pictures taken out, after each write.",
+            "description": "The number of remote picture addresses taken out, after each write.",
             "kind": "callback",
             "source": "brix"
           }

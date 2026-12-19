@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import { useId } from 'vue';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { EllipsisIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import {
+    MESSAGE_HEADER_ACTIONS,
+    MESSAGE_HEADER_ACTIONS_BELOW,
+    MESSAGE_HEADER_MENU_FADED,
+} from './messageReaderClasses';
+import type { MessageAction } from './types';
+
+/**
+ * The message header's actions, private to it: drawn once, beside the subject, or under the
+ * recipients on a narrow header (`below`), so their place in the reading order is where they are
+ * seen. A row in "More" that is unavailable with a reason stays focusable, is described by its
+ * reason, draws its glyph and words faded and chooses nothing (the menu part writes the row's
+ * `aria-disabled` itself, from `disabled`, so the row carries `data-disabled-reason` instead); one
+ * that is unavailable without a reason is disabled, and skipped.
+ */
+const props = defineProps<{
+    /** The actions, split into the row and "More". */
+    split: { shown: MessageAction[]; more: MessageAction[] };
+    /** Whether the header is narrow and the actions are drawn under the recipients. */
+    below: boolean;
+    /** The "More actions" button's name. */
+    moreLabel: string;
+}>();
+
+const emit = defineEmits<{
+    /** An action was pressed, from the row or from "More". */
+    (e: 'action', key: string): void;
+}>();
+
+const uid = useId();
+const reasonId = (key: string) => `message-header-${uid}-reason-${key}`;
+
+function choose(action: MessageAction, event: Event): void {
+    if (action.disabledReason) {
+        event.preventDefault();
+        return;
+    }
+    emit('action', action.key);
+}
+</script>
+
+<template>
+    <div
+        data-slot="message-header-actions"
+        :class="cn(MESSAGE_HEADER_ACTIONS, props.below && MESSAGE_HEADER_ACTIONS_BELOW)"
+    >
+        <Button
+            v-for="action in props.split.shown"
+            :key="action.key"
+            type="button"
+            :variant="action.iconOnly ? 'ghost' : 'outline'"
+            :size="action.iconOnly ? 'icon-sm' : 'sm'"
+            :aria-label="action.iconOnly ? action.label : undefined"
+            :disabled="action.disabled && !action.disabledReason"
+            :disabled-reason="action.disabledReason || undefined"
+            :data-action="action.key"
+            @click="emit('action', action.key)"
+        >
+            <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
+            <template v-if="!action.iconOnly">{{ action.label }}</template>
+        </Button>
+        <MenuRoot v-if="props.split.more.length > 0">
+            <MenuTrigger as-child>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    data-action="more"
+                    :aria-label="props.moreLabel"
+                >
+                    <EllipsisIcon />
+                </Button>
+            </MenuTrigger>
+            <MenuContent>
+                <MenuItem
+                    v-for="action in props.split.more"
+                    :key="action.key"
+                    :disabled="action.disabled && !action.disabledReason"
+                    :data-disabled-reason="action.disabledReason || undefined"
+                    :aria-describedby="action.disabledReason ? reasonId(action.key) : undefined"
+                    :data-action="action.key"
+                    @select="choose(action, $event)"
+                >
+                    <component
+                        :is="action.icon"
+                        v-if="action.icon"
+                        aria-hidden="true"
+                        :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED"
+                    />
+                    <span :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED">{{
+                        action.label
+                    }}</span>
+                    <span
+                        v-if="action.disabledReason"
+                        :id="reasonId(action.key)"
+                        :class="menuItemHintClass"
+                    >
+                        {{ action.disabledReason }}
+                    </span>
+                </MenuItem>
+            </MenuContent>
+        </MenuRoot>
+    </div>
+</template>

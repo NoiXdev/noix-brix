@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import {
     MESSAGE_READER_LABELS,
@@ -6,12 +6,11 @@ import {
     formatLabel,
     messageBaseStyle,
     messageFrameDocument,
-    messageFrameEnvironment,
+    messageFrameLook,
     messageFrameNavigated,
+    messageFrameTampered,
     prepareMessageMail,
-    readMessageRoles,
-    readThemeLightRule,
-    resolveMessageScheme,
+    type MessageFrameLook,
     type MessageScheme,
     type PreparedMail,
 } from '@noix-dev/brix-core';
@@ -51,9 +50,12 @@ export type MessageBodyProps = Omit<ComponentProps<'div'>, 'children' | 'title'>
     title?: string;
     /** A banner button was pressed: the reader asks for the remote pictures. */
     onShowRemote?: (detail: { always: boolean }) => void;
-    /** A link in the mail was pressed; `event.preventDefault()` keeps the page from opening it. */
+    /**
+     * A link in the mail to an `http:`, `https:` or `mailto:` address was pressed, with the parsed
+     * address; `event.preventDefault()` keeps the page from opening it.
+     */
     onLink?: (detail: { href: string; event: globalThis.MouseEvent }) => void;
-    /** The number of remote pictures taken out, after each write. */
+    /** The number of remote picture addresses taken out, after each write. */
     onBlocked?: (count: number) => void;
 };
 
@@ -65,6 +67,31 @@ type Written = {
 };
 
 const NOTHING: Written = { srcDoc: null, blocked: 0, paper: false, colorScheme: 'light' };
+
+/** A document with no mail in it: what the frame shows when its loaded document is refused. */
+const EMPTY: PreparedMail = {
+    kind: 'text',
+    document: null,
+    text: '',
+    blocked: 0,
+    coloured: false,
+    declaresDark: false,
+};
+
+/** The whole document for the mail and the look, as the frame is given it. */
+function documentFor(mail: PreparedMail, look: MessageFrameLook, remoteContent: boolean): string {
+    return messageFrameDocument(mail, {
+        roles: look.roles,
+        colorScheme: look.colorScheme,
+        remoteContent,
+        paper: look.paper,
+    });
+}
+
+/** The inline pictures by their entries, so a new map with the same entries writes nothing. */
+function imagesKeyOf(images: Readonly<Record<string, string>> | undefined): string {
+    return JSON.stringify(Object.entries(images ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
 
 /**
  * A received message's HTML, or its plain text, drawn inside a sandboxed frame that runs nothing,
@@ -80,11 +107,16 @@ const NOTHING: Written = { srcDoc: null, blocked: 0, paper: false, colorScheme: 
  * no script runs, no form is sent, no window opens and the mail cannot navigate the page. Its
  * document opens with a policy (`default-src 'none'`, inline styles, and `data:` and `blob:`
  * pictures, with `https:` pictures only while `remoteContent` is on) and a `no-referrer` rule. And
- * before the mail is written, core's pass removes every `<meta>`, `<base>` and `<link>` of the
- * mail's, maps each `cid:` picture through `inlineImages`, and while remote content is blocked
- * takes out every remote picture address, leaving a box of the picture's size with its alt text.
- * The page around the frame must allow `style-src 'unsafe-inline'` and `img-src data: blob:` (and
- * `https:` for shown pictures), or the mail is drawn plainer, never less safe.
+ * before the mail is written, core's pass removes every `<meta>`, `<base>`, `<link>`, `<template>`,
+ * script, event attribute and nested document (`<iframe>`, `<object>`, `<embed>` and their kind,
+ * counted nowhere), maps each `cid:` picture through `inlineImages`, and takes out every remote
+ * picture address the reader has not allowed, leaving a box of the picture's size with its alt
+ * text. Shown pictures are only absolute `https:` addresses of another origin than the page's: a
+ * relative or a same-origin one is taken out as if blocked. Once loaded, the frame's document is
+ * checked for anything the pass removed; if one is found, an empty document is written and a
+ * status says so. A navigation the frame should never have made is undone on every load. The page
+ * around the frame must allow `style-src 'unsafe-inline'` and `img-src data: blob:` (and `https:`
+ * for shown pictures), or the mail is drawn plainer, never less safe.
  *
  * REMOTE PICTURES are blocked unless `remoteContent` is true. While any were taken out, a neutral
  * `Callout` banner above the frame says how many, with "Show them" (`onShowRemote` with `{ always:
@@ -93,11 +125,12 @@ const NOTHING: Written = { srcDoc: null, blocked: 0, paper: false, colorScheme: 
  * focus moves to the body's wrapper (never into the mail) and a polite status says so.
  * `onBlocked` reports the count after each write.
  *
- * LINKS are never followed by the frame. A press on one (Enter, a click, a modified or middle
- * press) calls `onLink` with the address as written and the event; unless the caller calls
+ * LINKS are never followed by the frame, an SVG link and one in a shadow tree included. A press on
+ * one (Enter, a click, a modified or middle press) with an `http:`, `https:` or `mailto:` address
+ * calls `onLink` with the parsed address and the event; unless the caller calls
  * `event.preventDefault()`, an `http:` or `https:` address opens in a new tab with `noopener` and
  * `noreferrer`. `mailto:` is reported only, an in-mail `#anchor` scrolls to its target, and any
- * other address is dropped.
+ * other address is dropped without a call.
  *
  * DARK MODE goes as far as the mail allows (`scheme`, `auto` by default): plain text, a mail with
  * no colours of its own and a mail that declares `color-scheme: light dark` follow the page's
@@ -105,11 +138,13 @@ const NOTHING: Written = { srcDoc: null, blocked: 0, paper: false, colorScheme: 
  * theme's light `--background` with its light roles, read from the theme's light rule. `follow`
  * and `paper` force either. A base style written first into the frame, at the lowest specificity,
  * gives the mail the theme's ink, link, quote and focus ring as resolved colours, and is written
- * again when the theme or the mode changes.
+ * again when the theme or the mode changes. Where the theme's light rule cannot be read, the paper
+ * is a fixed white with near-black ink and a blue link, never the page's dark roles.
  *
  * THE SIZE is the content's: the frame is never wider than its host, a wider mail scrolls sideways
  * inside it, and its height follows the content. A mail that sizes itself to its window and so
- * grows without end is stopped after three equal growths, and that one frame scrolls on its own.
+ * grows without end, by any step, is stopped after three growths in a row that answer the frame's
+ * own resize, and that one frame scrolls on its own until its width changes.
  *
  * STATES. With neither `html` nor `text` the body draws one line, "This message has no content.",
  * and no frame. Until the frame has loaded and been measured once, and while `loading`, four
@@ -143,16 +178,21 @@ export function MessageBody({
     const [status, setStatus] = useState('');
 
     const prepared = useRef<PreparedMail | null>(null);
-    const rewrites = useRef(0);
+    // How the mail is drawn now, and the document as it should be now, with the current base
+    // style: a re-theme updates it without touching `srcDoc`, which would load the frame again,
+    // and a rewrite after a navigation writes this one.
+    const look = useRef<MessageFrameLook | null>(null);
+    const current = useRef<string | null>(null);
+    const rewrote = useRef(false);
     const detach = useRef<(() => void) | null>(null);
     const pendingShown = useRef(false);
-    const latest = useRef({ onLink, onBlocked, scheme, height, inlineImages });
+    const latest = useRef({ onLink, onBlocked, scheme, height, inlineImages, remoteContent });
     useLayoutEffect(() => {
-        latest.current = { onLink, onBlocked, scheme, height, inlineImages };
+        latest.current = { onLink, onBlocked, scheme, height, inlineImages, remoteContent };
     });
 
     // A caller that passes a new map with the same entries on every render writes nothing again.
-    const imagesKey = inlineImages ? JSON.stringify(inlineImages) : '';
+    const imagesKey = imagesKeyOf(inlineImages);
 
     const hasMail = (html ?? '').trim() !== '' || (text ?? '').trim() !== '';
     const measuring = height === null;
@@ -163,69 +203,61 @@ export function MessageBody({
             subject: subject.trim() || labels.messageReaderNoSubject,
         });
 
-    /** Where the body sits now, and the roles its base style is written with. */
-    const environment = useCallback((mail: PreparedMail) => {
-        const host = root.current!;
-        const env = messageFrameEnvironment(host);
-        const resolved = resolveMessageScheme(mail, latest.current.scheme);
-        const onPaper = resolved === 'paper' && env.dark;
-        const light = onPaper && env.theme ? readThemeLightRule(document, env.theme) : null;
-        return {
-            paper: onPaper,
-            colorScheme: (env.dark && resolved === 'follow' ? 'dark' : 'light') as 'light' | 'dark',
-            roles: readMessageRoles(host, light),
-        };
-    }, []);
+    // A press on "Show them" is for the mail it was made on.
+    useEffect(() => {
+        pendingShown.current = false;
+    }, [html, text]);
 
     // Prepares the mail and writes the frame's document, once mounted and after each change.
     useEffect(() => {
         if (root.current === null) return;
-        rewrites.current = 0;
+        rewrote.current = false;
+        setStatus('');
         const mail = prepareMessageMail(
             { html, text },
             {
                 remoteContent,
                 inlineImages: latest.current.inlineImages,
                 blockedImageLabel: labels.messageReaderBlockedImage,
+                pageUrl: document.baseURI,
             },
         );
         prepared.current = mail;
         if (mail === null) {
+            look.current = null;
+            current.current = null;
             setWritten(NOTHING);
             return;
         }
-        const env = environment(mail);
+        const drawn = messageFrameLook(root.current, mail, scheme);
+        look.current = drawn;
+        current.current = documentFor(mail, drawn, remoteContent);
         setWritten({
-            srcDoc: messageFrameDocument(mail, {
-                roles: env.roles,
-                colorScheme: env.colorScheme,
-                remoteContent,
-                paper: env.paper,
-            }),
+            srcDoc: current.current,
             blocked: mail.blocked,
-            paper: env.paper,
-            colorScheme: env.colorScheme,
+            paper: drawn.paper,
+            colorScheme: drawn.colorScheme,
         });
         latest.current.onBlocked?.(mail.blocked);
-    }, [html, text, remoteContent, imagesKey, scheme, labels, environment]);
+    }, [html, text, remoteContent, imagesKey, scheme, labels]);
 
-    // Writes the base style again in place, after the theme or the mode changed.
+    // Writes the base style again in place, after the theme or the mode changed, and remembers it.
     useEffect(() => {
         const host = root.current;
         if (typeof MutationObserver === 'undefined' || host === null) return;
         const retheme = () => {
             const mail = prepared.current;
             if (mail === null || root.current === null) return;
-            const env = environment(mail);
-            setWritten((current) => ({
-                ...current,
-                paper: env.paper,
-                colorScheme: env.colorScheme,
-            }));
+            const drawn = messageFrameLook(root.current, mail, latest.current.scheme);
+            look.current = drawn;
+            current.current = documentFor(mail, drawn, latest.current.remoteContent);
+            setWritten((now) => ({ ...now, paper: drawn.paper, colorScheme: drawn.colorScheme }));
             const style = frame.current?.contentDocument?.querySelector(
                 'head > style[data-brix-base]',
             );
-            if (style) style.textContent = messageBaseStyle(env.roles, env.colorScheme, env.paper);
+            if (style) {
+                style.textContent = messageBaseStyle(drawn.roles, drawn.colorScheme, drawn.paper);
+            }
         };
         const observer = new MutationObserver(retheme);
         const watched = { attributes: true, attributeFilter: ['class', 'data-brix-theme'] };
@@ -233,7 +265,7 @@ export function MessageBody({
         const themed = host.closest('[data-brix-theme]');
         if (themed && themed !== document.documentElement) observer.observe(themed, watched);
         return () => observer.disconnect();
-    }, [environment]);
+    }, []);
 
     useEffect(() => () => detach.current?.(), []);
 
@@ -245,16 +277,29 @@ export function MessageBody({
         root.current?.focus({ preventScroll: true });
     }, [remoteContent, labels]);
 
+    const empty = () =>
+        look.current === null
+            ? null
+            : documentFor(EMPTY, look.current, latest.current.remoteContent);
+
     const onLoad = () => {
         const element = frame.current;
         if (element === null || !element.hasAttribute('srcdoc')) return;
         detach.current?.();
         detach.current = null;
         if (messageFrameNavigated(element)) {
-            if (rewrites.current < 1 && written.srcDoc !== null) {
-                rewrites.current += 1;
-                element.setAttribute('srcdoc', written.srcDoc);
-            }
+            // Every navigation is undone. A rewrite that is itself navigated away is not tried
+            // again: the empty document is written instead, which nothing in it can move.
+            const next = rewrote.current ? empty() : current.current;
+            rewrote.current = true;
+            if (next !== null) element.setAttribute('srcdoc', next);
+            return;
+        }
+        rewrote.current = false;
+        if (messageFrameTampered(element)) {
+            const next = empty();
+            if (next !== null) element.setAttribute('srcdoc', next);
+            setStatus(labels.messageReaderUnsafe);
             return;
         }
         detach.current = attachMessageFrame(

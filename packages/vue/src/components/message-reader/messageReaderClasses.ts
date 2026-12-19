@@ -14,6 +14,10 @@ export const MESSAGE_HEADER_SUBJECT =
 export const MESSAGE_HEADER_SUBJECT_EMPTY = 'font-semibold text-muted-foreground italic';
 /** The actions. */
 export const MESSAGE_HEADER_ACTIONS = 'ms-auto flex flex-wrap items-center gap-1.5';
+/** The actions on a narrow header, under the recipients and aligned to the start. */
+export const MESSAGE_HEADER_ACTIONS_BELOW = 'ms-0';
+/** The glyph and the words of a "More" row that is unavailable with a reason; the reason is not. */
+export const MESSAGE_HEADER_MENU_FADED = 'opacity-50';
 /** The sender's row: the face, the name and address, the date at its end. */
 export const MESSAGE_HEADER_FROM = 'flex min-w-0 items-start gap-2.5';
 /** The sender's name and address. */

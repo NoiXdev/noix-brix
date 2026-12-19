@@ -5,12 +5,11 @@ import {
     formatLabel,
     messageBaseStyle,
     messageFrameDocument,
-    messageFrameEnvironment,
+    messageFrameLook,
     messageFrameNavigated,
+    messageFrameTampered,
     prepareMessageMail,
-    readMessageRoles,
-    readThemeLightRule,
-    resolveMessageScheme,
+    type MessageFrameLook,
     type MessageScheme,
     type PreparedMail,
 } from '@noix-dev/brix-core';
@@ -48,11 +47,17 @@ defineOptions({ inheritAttrs: false });
  * attribute widens it: no script runs, no form is sent, no window opens and the mail cannot
  * navigate the page. Its document opens with a policy (`default-src 'none'`, inline styles, and
  * `data:` and `blob:` pictures, with `https:` pictures only while `remoteContent` is on) and a
- * `no-referrer` rule. And before the mail is written, core's pass removes every `<meta>`, `<base>`
- * and `<link>` of the mail's, maps each `cid:` picture through `inlineImages`, and while remote
- * content is blocked takes out every remote picture address, leaving a box of the picture's size
- * with its alt text. The page around the frame must allow `style-src 'unsafe-inline'` and `img-src
- * data: blob:` (and `https:` for shown pictures), or the mail is drawn plainer, never less safe.
+ * `no-referrer` rule. And before the mail is written, core's pass removes every `<meta>`, `<base>`,
+ * `<link>`, `<template>`, script, event attribute and nested document (`<iframe>`, `<object>`,
+ * `<embed>` and their kind, counted nowhere), maps each `cid:` picture through `inlineImages`, and
+ * takes out every remote picture address the reader has not allowed, leaving a box of the
+ * picture's size with its alt text. Shown pictures are only absolute `https:` addresses of another
+ * origin than the page's: a relative or a same-origin one is taken out as if blocked. Once loaded,
+ * the frame's document is checked for anything the pass removed; if one is found, an empty
+ * document is written and a status says so. A navigation the frame should never have made is
+ * undone on every load. The page around the frame must allow `style-src 'unsafe-inline'` and
+ * `img-src data: blob:` (and `https:` for shown pictures), or the mail is drawn plainer, never less
+ * safe.
  *
  * REMOTE PICTURES are blocked unless `remoteContent` is true. While any were taken out, a neutral
  * `Callout` banner above the frame says how many, with "Show them" (`show-remote` with `{ always:
@@ -61,11 +66,12 @@ defineOptions({ inheritAttrs: false });
  * focus moves to the body's wrapper (never into the mail) and a polite status says so. `blocked`
  * reports the count after each write.
  *
- * LINKS are never followed by the frame. A press on one (Enter, a click, a modified or middle
- * press) emits `link` with the address as written and the event; unless the caller calls
+ * LINKS are never followed by the frame, an SVG link and one in a shadow tree included. A press on
+ * one (Enter, a click, a modified or middle press) with an `http:`, `https:` or `mailto:` address
+ * emits `link` with the parsed address and the event; unless the caller calls
  * `event.preventDefault()`, an `http:` or `https:` address opens in a new tab with `noopener` and
  * `noreferrer`. `mailto:` is emitted only, an in-mail `#anchor` scrolls to its target, and any
- * other address is dropped.
+ * other address is dropped without an event.
  *
  * DARK MODE goes as far as the mail allows (`scheme`, `auto` by default): plain text, a mail with
  * no colours of its own and a mail that declares `color-scheme: light dark` follow the page's
@@ -73,11 +79,13 @@ defineOptions({ inheritAttrs: false });
  * theme's light `--background` with its light roles, read from the theme's light rule. `follow`
  * and `paper` force either. A base style written first into the frame, at the lowest specificity,
  * gives the mail the theme's ink, link, quote and focus ring as resolved colours, and is written
- * again when the theme or the mode changes.
+ * again when the theme or the mode changes. Where the theme's light rule cannot be read, the paper
+ * is a fixed white with near-black ink and a blue link, never the page's dark roles.
  *
  * THE SIZE is the content's: the frame is never wider than its host, a wider mail scrolls sideways
  * inside it, and its height follows the content. A mail that sizes itself to its window and so
- * grows without end is stopped after three equal growths, and that one frame scrolls on its own.
+ * grows without end, by any step, is stopped after three growths in a row that answer the frame's
+ * own resize, and that one frame scrolls on its own until its width changes.
  *
  * STATES. With neither `html` nor `text` the body draws one line, "This message has no content.",
  * and no frame. Until the frame has loaded and been measured once, and while `loading`, four
@@ -128,9 +136,12 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** A banner button was pressed: the reader asks for the remote pictures. */
     (e: 'show-remote', detail: { always: boolean }): void;
-    /** A link in the mail was pressed; `event.preventDefault()` keeps the page from opening it. */
+    /**
+     * A link in the mail to an `http:`, `https:` or `mailto:` address was pressed, with the parsed
+     * address; `event.preventDefault()` keeps the page from opening it.
+     */
     (e: 'link', detail: { href: string; event: MouseEvent }): void;
-    /** The number of remote pictures taken out, after each write. */
+    /** The number of remote picture addresses taken out, after each write. */
     (e: 'blocked', count: number): void;
 }>();
 
@@ -164,62 +175,82 @@ const frameTitle = computed(
 );
 
 let prepared: PreparedMail | null = null;
-let rewrites = 0;
+/** How the mail is drawn now: its look, kept for a rewrite and for the empty document. */
+let look: MessageFrameLook | null = null;
+/**
+ * The document as it should be now, with the current base style. A re-theme updates it without
+ * touching the bound `srcdoc`, which would load the frame again; a rewrite after a navigation
+ * writes this one.
+ */
+let written: string | null = null;
+/** Whether the last load was a rewrite of the document after a navigation. */
+let rewrote = false;
 let detach: (() => void) | null = null;
 let pendingShown = false;
 
-/** Where the body sits now, and the roles its base style is written with. */
-function environment(mail: PreparedMail) {
-    const host = root.value!;
-    const env = messageFrameEnvironment(host);
-    const scheme = resolveMessageScheme(mail, props.scheme);
-    const onPaper = scheme === 'paper' && env.dark;
-    const light = onPaper && env.theme ? readThemeLightRule(document, env.theme) : null;
-    return {
-        paper: onPaper,
-        colorScheme: (env.dark && scheme === 'follow' ? 'dark' : 'light') as 'light' | 'dark',
-        roles: readMessageRoles(host, light),
-    };
+/** A document with no mail in it: what the frame shows when its loaded document is refused. */
+const EMPTY: PreparedMail = {
+    kind: 'text',
+    document: null,
+    text: '',
+    blocked: 0,
+    coloured: false,
+    declaresDark: false,
+};
+
+/** The whole document for the mail and the look, as the frame is given it. */
+function documentFor(mail: PreparedMail, current: MessageFrameLook): string {
+    return messageFrameDocument(mail, {
+        roles: current.roles,
+        colorScheme: current.colorScheme,
+        remoteContent: props.remoteContent,
+        paper: current.paper,
+    });
 }
 
 /** Prepares the mail and writes the frame's document. */
 function write(): void {
     if (root.value === null) return;
-    rewrites = 0;
+    rewrote = false;
+    status.value = '';
     prepared = prepareMessageMail(
         { html: props.html, text: props.text },
         {
             remoteContent: props.remoteContent,
             inlineImages: props.inlineImages,
             blockedImageLabel: labels.value.messageReaderBlockedImage,
+            pageUrl: document.baseURI,
         },
     );
     if (prepared === null) {
         srcdoc.value = null;
+        written = null;
         blocked.value = 0;
         return;
     }
-    const env = environment(prepared);
-    paper.value = env.paper;
-    colorScheme.value = env.colorScheme;
+    look = messageFrameLook(root.value, prepared, props.scheme);
+    paper.value = look.paper;
+    colorScheme.value = look.colorScheme;
     blocked.value = prepared.blocked;
-    srcdoc.value = messageFrameDocument(prepared, {
-        roles: env.roles,
-        colorScheme: env.colorScheme,
-        remoteContent: props.remoteContent,
-        paper: env.paper,
-    });
+    written = documentFor(prepared, look);
+    srcdoc.value = written;
     emit('blocked', prepared.blocked);
 }
 
-/** Writes the base style again in place, after the theme or the mode changed. */
+/** Writes the base style again in place, after the theme or the mode changed, and remembers it. */
 function retheme(): void {
     if (prepared === null || root.value === null) return;
-    const env = environment(prepared);
-    paper.value = env.paper;
-    colorScheme.value = env.colorScheme;
+    look = messageFrameLook(root.value, prepared, props.scheme);
+    paper.value = look.paper;
+    colorScheme.value = look.colorScheme;
+    written = documentFor(prepared, look);
     const style = frame.value?.contentDocument?.querySelector('head > style[data-brix-base]');
-    if (style) style.textContent = messageBaseStyle(env.roles, env.colorScheme, env.paper);
+    if (style) style.textContent = messageBaseStyle(look.roles, look.colorScheme, look.paper);
+}
+
+/** Puts a document in the frame without the bound `srcdoc`, which still names the mail's. */
+function put(element: HTMLIFrameElement, html: string): void {
+    element.setAttribute('srcdoc', html);
 }
 
 function onLoad(): void {
@@ -228,10 +259,20 @@ function onLoad(): void {
     detach?.();
     detach = null;
     if (messageFrameNavigated(element)) {
-        if (rewrites < 1 && srcdoc.value !== null) {
-            rewrites += 1;
-            element.setAttribute('srcdoc', srcdoc.value);
+        // Every navigation is undone. A rewrite that is itself navigated away is not tried again:
+        // the empty document is written instead, which nothing in it can move.
+        if (!rewrote && written !== null) {
+            rewrote = true;
+            put(element, written);
+        } else if (look !== null) {
+            put(element, documentFor(EMPTY, look));
         }
+        return;
+    }
+    rewrote = false;
+    if (messageFrameTampered(element)) {
+        if (look !== null) put(element, documentFor(EMPTY, look));
+        status.value = labels.value.messageReaderUnsafe;
         return;
     }
     detach = attachMessageFrame(
@@ -266,8 +307,18 @@ onBeforeUnmount(() => {
     detach?.();
 });
 
+/** The inline pictures by their entries, so a new object with the same entries writes nothing. */
+const imagesKey = computed(() =>
+    JSON.stringify(Object.entries(props.inlineImages ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))),
+);
 watch(
-    () => [props.html, props.text, props.remoteContent, props.inlineImages, props.scheme],
+    () => [props.html, props.text],
+    () => {
+        pendingShown = false;
+    },
+);
+watch(
+    () => [props.html, props.text, props.remoteContent, imagesKey.value, props.scheme],
     () => write(),
 );
 watch(

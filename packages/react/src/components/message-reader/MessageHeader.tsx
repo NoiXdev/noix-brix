@@ -25,11 +25,13 @@ import { Avatar } from '../presence';
 import {
     MESSAGE_HEADER,
     MESSAGE_HEADER_ACTIONS,
+    MESSAGE_HEADER_ACTIONS_BELOW,
     MESSAGE_HEADER_ADDRESS,
     MESSAGE_HEADER_DATE,
     MESSAGE_HEADER_FROM,
     MESSAGE_HEADER_LIST,
     MESSAGE_HEADER_META,
+    MESSAGE_HEADER_MENU_FADED,
     MESSAGE_HEADER_META_ITEM,
     MESSAGE_HEADER_MORE,
     MESSAGE_HEADER_NAME,
@@ -156,9 +158,12 @@ function names(
  * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
  * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
  * pointer going down. Below 480px of the header's own width the actions fold to the first and
- * "More", the face drops to `sm` and the indent goes. Pressing one calls `onAction` with its key.
- * There is no destructive look: a delete is a ghost icon button. A disabled action with a reason
- * stays focusable and says why.
+ * "More" and move under the recipients, aligned to the start (drawn there, so they are read where
+ * they are seen), the face drops to `sm` and the indent goes. Pressing one calls `onAction` with
+ * its key. There is no destructive look: a delete is a ghost icon button. A disabled action with a
+ * reason stays focusable and says why: a button by the shipped `disabledReason`, a row in "More"
+ * by being described by its reason, faded, and choosing nothing (the menu part writes the row's
+ * `aria-disabled` itself, so the row carries `data-disabled-reason` instead).
  *
  * Other props and `className` land on the root. The width is read after mount.
  */
@@ -199,6 +204,7 @@ export function MessageHeader({
         new Intl.DateTimeFormat().resolvedOptions().locale;
     const uid = useId();
     const listId = (list: MessageRecipientList) => `message-header-${uid}-${list}`;
+    const reasonId = `message-header-${uid}-reason`;
 
     const [expanded, setExpanded] = useControllableState<boolean>({
         value: expandedProp,
@@ -252,6 +258,89 @@ export function MessageHeader({
     const split = splitMessageActions(actions, narrow ? 1 : visibleActions);
     const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
 
+    // Drawn once, beside the subject or under the recipients on a narrow header, so the actions
+    // are read where they are seen.
+    const actionsBlock = actions.length > 0 && (
+        <div
+            data-slot="message-header-actions"
+            className={cn(MESSAGE_HEADER_ACTIONS, narrow && MESSAGE_HEADER_ACTIONS_BELOW)}
+        >
+            {split.shown.map((action) => {
+                const Icon = action.icon;
+                return (
+                    <Button
+                        key={action.key}
+                        type="button"
+                        variant={action.iconOnly ? 'ghost' : 'outline'}
+                        size={action.iconOnly ? 'icon-sm' : 'sm'}
+                        aria-label={action.iconOnly ? action.label : undefined}
+                        disabled={action.disabled && !action.disabledReason}
+                        disabledReason={action.disabledReason || undefined}
+                        data-action={action.key}
+                        onClick={() => onAction?.(action.key)}
+                    >
+                        {Icon && <Icon aria-hidden="true" />}
+                        {!action.iconOnly && action.label}
+                    </Button>
+                );
+            })}
+            {split.more.length > 0 && (
+                <MenuRoot>
+                    <MenuTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            data-action="more"
+                            aria-label={labels.moreActions}
+                        >
+                            <EllipsisIcon />
+                        </Button>
+                    </MenuTrigger>
+                    <MenuContent>
+                        {split.more.map((action) => {
+                            const Icon = action.icon;
+                            const reason = action.disabledReason;
+                            return (
+                                <MenuItem
+                                    key={action.key}
+                                    disabled={action.disabled && !reason}
+                                    data-disabled-reason={reason || undefined}
+                                    aria-describedby={
+                                        reason ? `${reasonId}-${action.key}` : undefined
+                                    }
+                                    data-action={action.key}
+                                    onSelect={(event) => {
+                                        if (reason) event.preventDefault();
+                                        else onAction?.(action.key);
+                                    }}
+                                >
+                                    {Icon && (
+                                        <Icon
+                                            aria-hidden="true"
+                                            className={reason && MESSAGE_HEADER_MENU_FADED}
+                                        />
+                                    )}
+                                    <span className={reason && MESSAGE_HEADER_MENU_FADED}>
+                                        {action.label}
+                                    </span>
+                                    {reason && (
+                                        <span
+                                            id={`${reasonId}-${action.key}`}
+                                            className={menuItemHintClass}
+                                        >
+                                            {reason}
+                                        </span>
+                                    )}
+                                </MenuItem>
+                            );
+                        })}
+                    </MenuContent>
+                </MenuRoot>
+            )}
+        </div>
+    );
+
     return (
         <div
             {...rest}
@@ -272,68 +361,7 @@ export function MessageHeader({
                     },
                     hasSubject ? subject : labels.messageReaderNoSubject,
                 )}
-                {actions.length > 0 && (
-                    <div data-slot="message-header-actions" className={MESSAGE_HEADER_ACTIONS}>
-                        {split.shown.map((action) => {
-                            const Icon = action.icon;
-                            return (
-                                <Button
-                                    key={action.key}
-                                    type="button"
-                                    variant={action.iconOnly ? 'ghost' : 'outline'}
-                                    size={action.iconOnly ? 'icon-sm' : 'sm'}
-                                    aria-label={action.iconOnly ? action.label : undefined}
-                                    disabled={action.disabled && !action.disabledReason}
-                                    disabledReason={action.disabledReason || undefined}
-                                    data-action={action.key}
-                                    onClick={() => onAction?.(action.key)}
-                                >
-                                    {Icon && <Icon aria-hidden="true" />}
-                                    {!action.iconOnly && action.label}
-                                </Button>
-                            );
-                        })}
-                        {split.more.length > 0 && (
-                            <MenuRoot>
-                                <MenuTrigger asChild>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        data-action="more"
-                                        aria-label={labels.moreActions}
-                                    >
-                                        <EllipsisIcon />
-                                    </Button>
-                                </MenuTrigger>
-                                <MenuContent>
-                                    {split.more.map((action) => {
-                                        const Icon = action.icon;
-                                        return (
-                                            <MenuItem
-                                                key={action.key}
-                                                disabled={
-                                                    action.disabled ||
-                                                    Boolean(action.disabledReason)
-                                                }
-                                                data-action={action.key}
-                                                onSelect={() => onAction?.(action.key)}
-                                            >
-                                                {Icon && <Icon aria-hidden="true" />}
-                                                <span>{action.label}</span>
-                                                {action.disabledReason && (
-                                                    <span className={menuItemHintClass}>
-                                                        {action.disabledReason}
-                                                    </span>
-                                                )}
-                                            </MenuItem>
-                                        );
-                                    })}
-                                </MenuContent>
-                            </MenuRoot>
-                        )}
-                    </div>
-                )}
+                {!narrow && actionsBlock}
             </div>
             <div className={MESSAGE_HEADER_FROM}>
                 <Avatar
@@ -400,6 +428,7 @@ export function MessageHeader({
                     ))}
                 </dl>
             )}
+            {narrow && actionsBlock}
             {hasMeta && (
                 <div data-slot="message-header-meta" className={MESSAGE_HEADER_META}>
                     {attachments > 0 && (

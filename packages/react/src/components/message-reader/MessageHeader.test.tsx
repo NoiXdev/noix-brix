@@ -97,6 +97,11 @@ describe('MessageHeader', () => {
         expect(open.getAttribute('aria-expanded')).toBe('true');
         expect(header.textContent).toContain('Lena Hartwig <lena@spokeworks.example>');
         expect(header.querySelectorAll('[data-slot="message-header-more"]')).toHaveLength(1);
+        (open as HTMLElement).focus();
+        fireEvent.click(open);
+        expect(header.querySelector('[data-slot="message-header-more"]')).toBe(toggle);
+        expect(toggle.textContent).toBe('and 2 more');
+        expect(document.activeElement).toBe(toggle);
     });
 
     it('ends a folded list without the toggle in a hidden count, and draws the reader as "me"', () => {
@@ -185,6 +190,65 @@ describe('MessageHeader', () => {
         ].map((button) => button.getAttribute('data-action'));
         expect(keys).toEqual(['reply', 'more']);
         expect(header.getAttribute('data-narrow')).toBe('');
+    });
+
+    it('moves the actions under the recipients, aligned to the start, when narrow', () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const header = draw({ actions: ACTIONS, attachments: 2 });
+        const actions = () => header.querySelector('[data-slot="message-header-actions"]')!;
+        expect(actions().parentElement?.contains(header.querySelector('h2'))).toBe(true);
+        expect(actions().classList.contains('ms-auto')).toBe(true);
+        act(() =>
+            callback!(
+                [{ contentRect: { width: 360 } } as ResizeObserverEntry],
+                {} as ResizeObserver,
+            ),
+        );
+        expect(header.querySelectorAll('[data-slot="message-header-actions"]')).toHaveLength(1);
+        const order = [...header.children].map((child) => child.getAttribute('data-slot'));
+        expect(order.slice(-3)).toEqual([
+            'message-header-recipients',
+            'message-header-actions',
+            'message-header-meta',
+        ]);
+        expect(actions().classList.contains('ms-0')).toBe(true);
+        expect(actions().classList.contains('ms-auto')).toBe(false);
+    });
+
+    it('keeps a reasoned row in More focusable, described by its reason, and choosing nothing', () => {
+        const onAction = vi.fn();
+        const header = draw({
+            onAction,
+            actions: [
+                ...ACTIONS,
+                { key: 'export', label: 'Export', disabledReason: 'Only for the owner' },
+                { key: 'move', label: 'Move', disabled: true },
+            ],
+        });
+        const more = header.querySelector('[data-action="more"]')!;
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const row = document.querySelector<HTMLElement>('[role="menuitem"][data-action="export"]')!;
+        expect(row.getAttribute('data-disabled-reason')).toBe('Only for the owner');
+        expect(row.hasAttribute('data-disabled')).toBe(false);
+        expect(row.hasAttribute('aria-disabled')).toBe(false);
+        const reason = document.getElementById(row.getAttribute('aria-describedby')!);
+        expect(reason?.textContent).toBe('Only for the owner');
+        expect(row.querySelector('span')?.className).toBe('opacity-50');
+        const moved = document.querySelector('[role="menuitem"][data-action="move"]')!;
+        expect(moved.hasAttribute('data-disabled')).toBe(true);
+        fireEvent.click(row);
+        expect(onAction).not.toHaveBeenCalled();
+        expect(document.querySelector('[role="menu"]')).not.toBeNull();
     });
 
     it('hands other props and className to the root, and keeps its own slot', () => {

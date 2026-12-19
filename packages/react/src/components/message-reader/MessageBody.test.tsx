@@ -19,6 +19,30 @@ function draw(props: Partial<MessageBodyProps> = {}) {
 const frameOf = (body: HTMLElement) =>
     body.querySelector<HTMLIFrameElement>('[data-slot="message-body-frame"]')!;
 
+/** Draws the body and hands back a way to draw it again with other props. */
+function mountBody(props: Partial<MessageBodyProps> = {}) {
+    const view = render(<MessageBody html={HTML} subject="Gravel bike" {...props} />);
+    return {
+        body: view.container.firstElementChild as HTMLElement,
+        redraw: (next: Partial<MessageBodyProps>) =>
+            view.rerender(<MessageBody html={HTML} subject="Gravel bike" {...next} />),
+    };
+}
+
+/** Loads a document into the frame by hand, as a browser would from `srcdoc` (jsdom does not). */
+function load(frame: HTMLIFrameElement, html = frame.getAttribute('srcdoc')!) {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const doc = frame.contentDocument!;
+    doc.head.innerHTML = parsed.head.innerHTML;
+    doc.body.innerHTML = parsed.body.innerHTML;
+    act(() => {
+        fireEvent.load(frame);
+    });
+}
+
+/** A page the frame navigated to: no written head at all. */
+const FOREIGN = '<html><body><p>Signed out</p></body></html>';
+
 describe('MessageBody', () => {
     it('sandboxes the frame with allow-same-origin alone, whatever the caller passes', () => {
         const body = draw({ ...({ sandbox: 'allow-scripts allow-same-origin' } as object) });
@@ -92,12 +116,8 @@ describe('MessageBody', () => {
         const onLink = vi.fn();
         const body = draw({ onLink });
         const frame = frameOf(body);
+        load(frame);
         const doc = frame.contentDocument!;
-        doc.head.innerHTML = '<style data-brix-base></style>';
-        doc.body.innerHTML = '<a href="https://spokeworks.example/booking">Book</a>';
-        act(() => {
-            fireEvent.load(frame);
-        });
         doc.querySelector('a')!.dispatchEvent(
             new MouseEvent('click', { bubbles: true, cancelable: true }),
         );
@@ -110,6 +130,107 @@ describe('MessageBody', () => {
             'noopener,noreferrer',
         );
         open.mockRestore();
+    });
+
+    it('undoes every navigation, and writes the empty document when a rewrite is moved too', () => {
+        const body = draw();
+        const frame = frameOf(body);
+        const written = frame.getAttribute('srcdoc')!;
+        load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        load(frame, FOREIGN);
+        expect(set).toHaveBeenLastCalledWith('srcdoc', written);
+        load(frame, written);
+        load(frame, FOREIGN);
+        expect(set).toHaveBeenCalledTimes(2);
+        expect(set).toHaveBeenLastCalledWith('srcdoc', written);
+        load(frame, FOREIGN);
+        expect(set).toHaveBeenCalledTimes(3);
+        const empty = set.mock.calls[2]![1] as string;
+        expect(empty).toContain('data-brix-base');
+        expect(empty).toContain('<div data-brix-text></div>');
+    });
+
+    it('writes the empty document with a status when the loaded one holds what the pass removed', () => {
+        const { body, redraw } = mountBody();
+        const frame = frameOf(body);
+        const html = frame
+            .getAttribute('srcdoc')!
+            .replace('</body>', '<script>x()</script></body>');
+        load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        load(frame, html);
+        expect(set.mock.calls[0]![1]).toContain('<div data-brix-text></div>');
+        const status = body.querySelector('[role="status"]')!;
+        expect(status.textContent).toBe('This message could not be shown safely.');
+        redraw({ html: '<p>Next</p>' });
+        expect(status.textContent).toBe('');
+    });
+
+    it('writes a re-theme into the document a later rewrite uses', async () => {
+        const body = draw({ html: '<p>Plain</p>' });
+        const frame = frameOf(body);
+        load(frame);
+        const base = () => frame.contentDocument!.querySelector('style[data-brix-base]')!;
+        expect(base().textContent).toContain('color-scheme:light');
+        await act(async () => {
+            document.documentElement.classList.add('dark');
+            await Promise.resolve();
+        });
+        expect(base().textContent).toContain('color-scheme:dark');
+        expect(frame.style.colorScheme).toBe('dark');
+        load(frame);
+        const set = vi.spyOn(frame, 'setAttribute');
+        load(frame, FOREIGN);
+        expect(set.mock.calls[0]![1]).toContain('color-scheme:dark');
+    });
+
+    it('puts a coloured mail on a white paper on a dark page with no readable light rule', () => {
+        document.documentElement.classList.add('dark');
+        const body = draw({ html: '<p style="color:#222">Order 1042 is ready.</p>' });
+        const frame = frameOf(body);
+        expect(frame.getAttribute('data-scheme')).toBe('paper');
+        const doc = frame.getAttribute('srcdoc')!;
+        expect(doc).toContain('color-scheme:light');
+        expect(doc).toContain('--brix-background:#ffffff');
+        expect(doc).toContain('--brix-foreground:#1a1a1a');
+    });
+
+    it("shows only pictures of another origin, never the page's own", () => {
+        const onBlocked = vi.fn();
+        const body = draw({
+            html: '<img src="/api/mark-read?id=1"><img src="https://parts.example/a.png">',
+            remoteContent: true,
+            onBlocked,
+        });
+        const doc = frameOf(body).getAttribute('srcdoc')!;
+        expect(doc).not.toContain('mark-read');
+        expect(doc).toContain('https://parts.example/a.png');
+        expect(onBlocked).toHaveBeenCalledWith(1);
+    });
+
+    it('writes nothing again for inline pictures with the same entries, in any order', () => {
+        const onBlocked = vi.fn();
+        const { redraw } = mountBody({
+            onBlocked,
+            inlineImages: { a: 'blob:https://app.example/1', b: 'blob:https://app.example/2' },
+        });
+        redraw({
+            onBlocked,
+            inlineImages: { b: 'blob:https://app.example/2', a: 'blob:https://app.example/1' },
+        });
+        expect(onBlocked).toHaveBeenCalledTimes(1);
+        redraw({ onBlocked, inlineImages: { a: 'blob:https://app.example/3' } });
+        expect(onBlocked).toHaveBeenCalledTimes(2);
+    });
+
+    it('forgets a press on Show them once the mail changes', () => {
+        const { body, redraw } = mountBody();
+        fireEvent.click(body.querySelector('[data-remote="show"]')!);
+        redraw({ html: '<p>Another message</p>' });
+        redraw({ html: '<p>Another message</p>', remoteContent: true });
+        expect(document.activeElement).not.toBe(body);
+        expect(body.querySelector('[role="status"]')!.textContent).toBe('');
     });
 
     it('takes the frame name from title, and hands other props and className to the root', () => {

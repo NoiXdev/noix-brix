@@ -97,6 +97,22 @@ describe('MessageHeader', () => {
         expect(header.findAll('[data-slot="message-header-more"]')).toHaveLength(1);
     });
 
+    it('keeps the toggle the same element, and its focus, as it opens and folds the lists', async () => {
+        const header = render();
+        const toggle = header.get<HTMLButtonElement>('[data-slot="message-header-more"]').element;
+        toggle.focus();
+        toggle.click();
+        await nextTick();
+        expect(header.get('[data-slot="message-header-more"]').element).toBe(toggle);
+        expect(toggle.textContent?.trim()).toBe('Show fewer');
+        expect(document.activeElement).toBe(toggle);
+        toggle.click();
+        await nextTick();
+        expect(header.get('[data-slot="message-header-more"]').element).toBe(toggle);
+        expect(toggle.textContent?.trim()).toBe('and 2 more');
+        expect(document.activeElement).toBe(toggle);
+    });
+
     it('ends a folded list without the toggle in a hidden count', () => {
         const header = render({
             to: TO,
@@ -177,6 +193,64 @@ describe('MessageHeader', () => {
         ]);
         expect(header.attributes('data-narrow')).toBe('');
         vi.unstubAllGlobals();
+    });
+
+    it('moves the actions under the recipients, aligned to the start, when narrow', async () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const header = render({ actions: ACTIONS, attachments: 2 });
+        const order = () =>
+            Array.from(header.element.children as HTMLCollection).map((child) =>
+                child.getAttribute('data-slot'),
+            );
+        const actions = () => header.get('[data-slot="message-header-actions"]');
+        expect(actions().element.parentElement?.contains(header.get('h2').element)).toBe(true);
+        expect(actions().classes()).toContain('ms-auto');
+        callback!([{ contentRect: { width: 360 } } as ResizeObserverEntry], {} as ResizeObserver);
+        await nextTick();
+        expect(header.findAll('[data-slot="message-header-actions"]')).toHaveLength(1);
+        expect(order().slice(-3)).toEqual([
+            'message-header-recipients',
+            'message-header-actions',
+            'message-header-meta',
+        ]);
+        expect(actions().classes()).toContain('ms-0');
+        expect(actions().classes()).not.toContain('ms-auto');
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps a reasoned row in More focusable, described by its reason, and choosing nothing', async () => {
+        const header = render({
+            actions: [
+                ...ACTIONS,
+                { key: 'export', label: 'Export', disabledReason: 'Only for the owner' },
+                { key: 'move', label: 'Move', disabled: true },
+            ],
+        });
+        await header.get('[data-action="more"]').trigger('click');
+        await flushPromises();
+        const row = document.body.querySelector<HTMLElement>('[data-action="export"]')!;
+        expect(row.getAttribute('data-disabled-reason')).toBe('Only for the owner');
+        expect(row.hasAttribute('data-disabled')).toBe(false);
+        expect(row.hasAttribute('aria-disabled')).toBe(false);
+        const reason = document.getElementById(row.getAttribute('aria-describedby')!);
+        expect(reason?.textContent?.trim()).toBe('Only for the owner');
+        expect(row.querySelector('span')?.className).toBe('opacity-50');
+        const moved = document.body.querySelector<HTMLElement>('[data-action="move"]')!;
+        expect(moved.hasAttribute('data-disabled')).toBe(true);
+        row.click();
+        await flushPromises();
+        expect(header.emitted('action')).toBeUndefined();
+        expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
     });
 
     it('hands attributes and class to the root', () => {

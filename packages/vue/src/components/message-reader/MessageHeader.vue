@@ -19,13 +19,9 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { hasContent } from '../../lib/slotContent';
-import { Button } from '../button';
-import { EllipsisIcon } from '../icon';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { Avatar } from '../presence';
 import {
     MESSAGE_HEADER,
-    MESSAGE_HEADER_ACTIONS,
     MESSAGE_HEADER_ADDRESS,
     MESSAGE_HEADER_DATE,
     MESSAGE_HEADER_FROM,
@@ -44,6 +40,7 @@ import {
     MESSAGE_HEADER_WHO,
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
+import MessageHeaderActions from './MessageHeaderActions.vue';
 import type { MessageAction } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -78,9 +75,12 @@ defineOptions({ inheritAttrs: false });
  * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
  * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
  * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. Below 480px of the
- * header's own width the actions fold to the first and "More", the face drops to `sm` and the
- * indent goes. Pressing one emits `action` with its key. There is no destructive look: a delete is
- * a ghost icon button. A disabled action with a reason stays focusable and says why.
+ * header's own width the actions fold to the first and "More" and move under the recipients,
+ * aligned to the start (drawn there, so they are read where they are seen), the face drops to `sm`
+ * and the indent goes. Pressing one emits `action` with its key. There is no destructive look: a
+ * delete is a ghost icon button. A disabled action with a reason stays focusable and says why: a
+ * button by the shipped `disabledReason`, a row in "More" by being described by its reason, faded,
+ * and choosing nothing.
  *
  * Attributes and `class` land on the root. The width is read after mount, so a server and the
  * first render draw the wide header.
@@ -281,55 +281,13 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
             >
                 {{ hasSubject ? props.subject : labels.messageReaderNoSubject }}
             </component>
-            <div
-                v-if="props.actions.length > 0"
-                data-slot="message-header-actions"
-                :class="MESSAGE_HEADER_ACTIONS"
-            >
-                <Button
-                    v-for="action in split.shown"
-                    :key="action.key"
-                    type="button"
-                    :variant="action.iconOnly ? 'ghost' : 'outline'"
-                    :size="action.iconOnly ? 'icon-sm' : 'sm'"
-                    :aria-label="action.iconOnly ? action.label : undefined"
-                    :disabled="action.disabled && !action.disabledReason"
-                    :disabled-reason="action.disabledReason || undefined"
-                    :data-action="action.key"
-                    @click="emit('action', action.key)"
-                >
-                    <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
-                    <template v-if="!action.iconOnly">{{ action.label }}</template>
-                </Button>
-                <MenuRoot v-if="split.more.length > 0">
-                    <MenuTrigger as-child>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            data-action="more"
-                            :aria-label="labels.moreActions"
-                        >
-                            <EllipsisIcon />
-                        </Button>
-                    </MenuTrigger>
-                    <MenuContent>
-                        <MenuItem
-                            v-for="action in split.more"
-                            :key="action.key"
-                            :disabled="action.disabled || Boolean(action.disabledReason)"
-                            :data-action="action.key"
-                            @select="emit('action', action.key)"
-                        >
-                            <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
-                            <span>{{ action.label }}</span>
-                            <span v-if="action.disabledReason" :class="menuItemHintClass">
-                                {{ action.disabledReason }}
-                            </span>
-                        </MenuItem>
-                    </MenuContent>
-                </MenuRoot>
-            </div>
+            <MessageHeaderActions
+                v-if="props.actions.length > 0 && !narrow"
+                :split="split"
+                :below="false"
+                :more-label="labels.moreActions"
+                @action="emit('action', $event)"
+            />
         </div>
         <div :class="MESSAGE_HEADER_FROM">
             <Avatar
@@ -387,6 +345,13 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
                 </dd>
             </template>
         </dl>
+        <MessageHeaderActions
+            v-if="props.actions.length > 0 && narrow"
+            :split="split"
+            below
+            :more-label="labels.moreActions"
+            @action="emit('action', $event)"
+        />
         <div v-if="hasMeta()" data-slot="message-header-meta" :class="MESSAGE_HEADER_META">
             <span v-if="props.attachments > 0" :class="MESSAGE_HEADER_META_ITEM">
                 <svg
