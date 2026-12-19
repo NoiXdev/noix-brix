@@ -908,6 +908,39 @@ interface WindowGeometry {
     scrollTop: number;
 }
 
+/**
+ * Focus for a control that is about to leave or has moved the view (Clear selection, Back to
+ * top): the header box unless it is disabled, else the first sort head (or the cards' sort
+ * control), else the table's box, which is given `tabindex="-1"` the first time it needs it.
+ */
+function focusFirstStop(root: HTMLElement | null): void {
+    if (root === null) {
+        return;
+    }
+    const header = root.querySelector<HTMLElement>('[data-testid="data-table-select-all"]');
+    const stops = [
+        header !== null && !header.matches(':disabled, [aria-disabled="true"]') ? header : null,
+        root.querySelector<HTMLElement>('[data-testid="sortable-head-button"]'),
+        root.querySelector<HTMLElement>('[data-testid="data-table-sort-control"]'),
+    ];
+    for (const target of stops) {
+        target?.focus();
+        if (target !== null && document.activeElement === target) {
+            return;
+        }
+    }
+    const frame = root.querySelector<HTMLElement>(
+        '[data-slot="table-container"], [data-slot="data-table-cards"]',
+    );
+    if (frame === null) {
+        return;
+    }
+    if (!frame.hasAttribute('tabindex')) {
+        frame.setAttribute('tabindex', '-1');
+    }
+    frame.focus();
+}
+
 /** A windowed body's entries: a row with its actions, a gap, or the loading row. */
 type BodyEntry<T> =
     | { kind: 'row'; row: T; items: RowMenuAction[]; index: number }
@@ -1180,7 +1213,7 @@ type BodyEntry<T> =
  * are chosen the toolbar leads with "Selected: {count} of {total}" (`tableSelectedCount`; the
  * count is `selectedKeys.length`, the total `rows.length`, both grouped in the page's language)
  * and a Clear selection button, which calls `onSelectedKeysChange` with `[]` and moves focus to
- * the header box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there
+ * the header box, or where that is disabled the first sort head, else the table's box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there
  * from mount and empty at rest, takes the count's words once the selection has rested for 500 ms,
  * so a range is one announcement: the count, its label or the language changing arms it, and a
  * page that lands and moves the total does not.
@@ -1188,7 +1221,10 @@ type BodyEntry<T> =
  * BACK TO TOP (`backToTop`, with `virtual`). Once the box has scrolled more than its own height a
  * pill (`data-slot="data-table-back-to-top"`, `tableBackToTop`) is drawn centred at the box's foot,
  * and stays while it holds focus. A press scrolls the box to the top at once and moves focus to the
- * first row when rows are stops, else the header box, else the first sort head.
+ * first row when rows are stops, else the header box unless it is disabled, else the first sort
+ * head, else the table's box (given `tabindex="-1"` the first time it needs it). The head's lift
+ * and the pill read the box's scroll position on every scroll and once as the window starts, so a
+ * box that mounts already scrolled draws them at once.
  *
  * RESERVED ROWS (`reserveRows`, with `virtual` and a `rowCount` above `rows.length`). The scroll
  * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
@@ -1787,11 +1823,9 @@ export function DataTable<T>({
         shiftPress.current = false;
     }
 
-    // Clear selection leaves with the selection, so focus goes to the header box first.
+    // Clear selection leaves with the selection, so focus goes to the next stop first.
     function clearSelection(): void {
-        rootEl.current
-            ?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]')
-            ?.focus();
+        focusFirstStop(rootEl.current);
         onSelectedKeysChange?.([]);
     }
 
@@ -2487,6 +2521,9 @@ export function DataTable<T>({
         }
         sizes.current.width = box.clientWidth;
         handlers.current.measureWindow();
+        // A box can mount already scrolled: the head's lift and the pill read it at once.
+        setStuck(box.scrollTop > 0);
+        setPillFar(handlers.current.backToTop && box.scrollTop > box.clientHeight);
         handlers.current.refreshWindow();
         return () => {
             box.removeEventListener('scroll', onScroll);
@@ -2499,6 +2536,14 @@ export function DataTable<T>({
             setPillFar(false);
         };
     }, [windowed]);
+
+    // `backToTop` turned on (or off) while the box is scrolled shows (or hides) the pill at once.
+    useLayoutEffect(() => {
+        const box = boxRef.current;
+        if (box !== null) {
+            setPillFar(backToTop && box.scrollTop > box.clientHeight);
+        }
+    }, [backToTop]);
 
     // After every render that drew rows: measure again when the measured row left or the widths
     // were just held, and hold the widths once there is a window to read them from.
@@ -2532,7 +2577,7 @@ export function DataTable<T>({
     // not among the rows drawn beside it; the target is scrolled clear of the sticky header,
     // drawn, and focused once it is in the document.
     // BACK TO TOP (`backToTop`): a press scrolls the box to the top and moves focus to the first
-    // stop, else the header box, else the first sort head.
+    // stop, else to `focusFirstStop`'s.
     function backToTopPress(): void {
         const box = boxRef.current;
         if (box !== null) {
@@ -2545,11 +2590,8 @@ export function DataTable<T>({
             revealRow(first);
             return;
         }
-        const target =
-            rootEl.current?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]') ??
-            rootEl.current?.querySelector<HTMLElement>('[data-testid="sortable-head-button"]');
         refreshWindow();
-        target?.focus();
+        focusFirstStop(rootEl.current);
     }
 
     function revealRow(key: string | number): void {

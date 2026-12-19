@@ -247,6 +247,30 @@ describe('DataTable selectionCount', () => {
         );
     });
 
+    it('Clear selection passes over a disabled header box to the first sort head', async () => {
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: ['part-00001'],
+            selectable: () => false,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, columns[1]!],
+        });
+        await nextTick();
+        await wrapper.get('[data-testid="data-table-clear-selection"]').trigger('click');
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+    });
+
+    it('Clear selection focuses the table box when nothing before it can take focus', async () => {
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: ['part-00001'],
+            selectable: () => false,
+        });
+        await nextTick();
+        await wrapper.get('[data-testid="data-table-clear-selection"]').trigger('click');
+        const frame = wrapper.get('[data-slot="table-container"]').element;
+        expect(document.activeElement).toBe(frame);
+        expect(frame.getAttribute('tabindex')).toBe('-1');
+    });
     it('renders on the server with the status line empty', async () => {
         const html = await renderToString(
             createSSRApp({

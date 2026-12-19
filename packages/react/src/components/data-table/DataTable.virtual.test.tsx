@@ -869,6 +869,59 @@ describe('DataTable with virtual, back to top', () => {
         expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
     });
 
+    it('passes over a disabled header box to the first sort head, else the table box', async () => {
+        const sorted = await mountWindowed({
+            backToTop: true,
+            initial: [],
+            selectable: () => false,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, ...columns.slice(1)],
+        });
+        expect(
+            document
+                .querySelector('[data-testid="data-table-select-all"]')!
+                .hasAttribute('disabled'),
+        ).toBe(true);
+        await scrollTo(20000);
+        act(() => {
+            fireEvent.click(pill()!);
+        });
+        await settle();
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+        sorted.view.unmount();
+        vi.restoreAllMocks();
+
+        await mountWindowed({ backToTop: true, initial: [], selectable: () => false });
+        expect(box().hasAttribute('tabindex')).toBe(false);
+        await scrollTo(20000);
+        act(() => {
+            fireEvent.click(pill()!);
+        });
+        await settle();
+        expect(document.activeElement).toBe(box());
+        expect(box().getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('reads a box that is already scrolled as the window starts', async () => {
+        vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (
+            this: Element,
+        ) {
+            return this.getAttribute('data-slot') === 'table-container' ? 5000 : 0;
+        });
+        await mountWindowed({ backToTop: true });
+        expect(pill()).not.toBe(null);
+        expect(document.querySelector('thead [data-stuck]')).not.toBe(null);
+    });
+
+    it('draws the pill at once when backToTop is turned on while scrolled', async () => {
+        const { rerender } = await mountWindowed();
+        await scrollTo(5000);
+        expect(pill()).toBe(null);
+        await rerender({ backToTop: true });
+        expect(pill()).not.toBe(null);
+        await rerender({ backToTop: false });
+        expect(pill()).toBe(null);
+    });
+
     it('ignores backToTop without virtual', async () => {
         await mountWindowed({ virtual: false, backToTop: true, rows: parts(20) });
         expect(root().classList).not.toContain('relative');

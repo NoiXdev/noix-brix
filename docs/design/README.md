@@ -8607,8 +8607,10 @@ placeholder bars against the page and a card).
 - **A flush windowed table is unchanged**: its head keeps the shipped wash and rule, no lift and no
   `data-stuck`.
 - **Clear selection is named by `data-testid="data-table-clear-selection"`**, not a `data-slot`:
-  it is a `Button`, which writes its own. It moves focus to the header box before it asks for the
-  empty selection.
+  it is a `Button`, which writes its own. It moves focus before it asks for the empty selection,
+  to the header box, or where that box is disabled to the first sort head (the cards' sort
+  control), else to the table's box, which takes `tabindex="-1"` for it. Back to top falls back to the
+  same order when no row is a stop.
 - **The count and Clear selection are one group** (`data-slot="data-table-selection"`,
   `inline-flex items-center gap-2`) that leads the toolbar, then a spacer (`flex-1`) when there is
   no `toolbar` slot, then the column menu, as the page draws it. In the cards the group leads the

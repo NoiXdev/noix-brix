@@ -248,6 +248,28 @@ describe('DataTable selectionCount', () => {
         );
     });
 
+    it('Clear selection passes over a disabled header box to the first sort head', () => {
+        mountTable({
+            selectionCount: true,
+            initial: ['part-00001'],
+            selectable: () => false,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, columns[1]!],
+        });
+        act(() => {
+            fireEvent.click(clearButton()!);
+        });
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+    });
+
+    it('Clear selection focuses the table box when nothing before it can take focus', () => {
+        mountTable({ selectionCount: true, initial: ['part-00001'], selectable: () => false });
+        act(() => {
+            fireEvent.click(clearButton()!);
+        });
+        const frame = document.querySelector('[data-slot="table-container"]')!;
+        expect(document.activeElement).toBe(frame);
+        expect(frame.getAttribute('tabindex')).toBe('-1');
+    });
     it('renders on the server with the status line empty', () => {
         const html = renderToString(
             <DataTable<Part>

@@ -957,6 +957,62 @@ describe('DataTable with virtual, back to top', () => {
         expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
     });
 
+    it('passes over a disabled header box to the first sort head, else the table box', async () => {
+        const sorted = mountWindowed({
+            backToTop: true,
+            selectedKeys: [],
+            selectable: () => false,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, ...columns.slice(1)],
+        });
+        await settle();
+        expect(sorted.get('[data-testid="data-table-select-all"]').attributes()).toHaveProperty(
+            'disabled',
+        );
+        await scrollTo(sorted, 20000);
+        await pill(sorted).trigger('click');
+        await settle();
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('sortable-head-button');
+        sorted.unmount();
+        mounted.splice(mounted.indexOf(sorted), 1);
+        vi.restoreAllMocks();
+
+        const plain = mountWindowed({
+            backToTop: true,
+            selectedKeys: [],
+            selectable: () => false,
+        });
+        await settle();
+        expect(box(plain).hasAttribute('tabindex')).toBe(false);
+        await scrollTo(plain, 20000);
+        await pill(plain).trigger('click');
+        await settle();
+        expect(document.activeElement).toBe(box(plain));
+        expect(box(plain).getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('reads a box that is already scrolled as the window starts', async () => {
+        vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (
+            this: Element,
+        ) {
+            return this.getAttribute('data-slot') === 'table-container' ? 5000 : 0;
+        });
+        const wrapper = mountWindowed({ backToTop: true });
+        await settle();
+        expect(pill(wrapper).exists()).toBe(true);
+        expect(wrapper.find('thead [data-stuck]').exists()).toBe(true);
+    });
+
+    it('draws the pill at once when backToTop is turned on while scrolled', async () => {
+        const wrapper = mountWindowed();
+        await settle();
+        await scrollTo(wrapper, 5000);
+        expect(pill(wrapper).exists()).toBe(false);
+        await wrapper.setProps({ backToTop: true });
+        expect(pill(wrapper).exists()).toBe(true);
+        await wrapper.setProps({ backToTop: false });
+        expect(pill(wrapper).exists()).toBe(false);
+    });
+
     it('ignores backToTop without virtual', async () => {
         const wrapper = mountWindowed({ virtual: false, backToTop: true, rows: parts(20) });
         await settle();
