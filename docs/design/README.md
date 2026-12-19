@@ -8345,9 +8345,12 @@ What the shipped parts do differently from the page:
 - **`draggable` is on the body rows only**, never on an expanded row's panel row, which carries the
   same `data-row-key`. The table finds its own rows through its own table's box, so neither a
   caller's `data-testid` on the table nor a caller's table in the toolbar slot breaks the drag.
-- **A table or a trail stands back for a drag a target inside it took**: with no row or crumb of
-  its own under a `dragover` it writes the `none` drop effect only when nothing inside it claimed
-  or prevented the drag, so a crumb in a table's toolbar takes its drop.
+- **A table or a trail stands back for a drag a target inside it took**, so the innermost target
+  wins: when something inside it claimed or prevented the drag, by `dragenter`, `dragover` or
+  `drop`, it marks no row or crumb, claims nothing, writes no drop effect and hands on no drop. A
+  crumb in a table's toolbar takes its drop, and a drop area in a row's cell is marked alone. A
+  consumer's own `dragover` on the table's or the trail's root runs first and counts as an answer
+  too, so one that calls `preventDefault()` turns the marking off.
 - **The pinned actions cell's drop wash names `data-drop-target` twice**, to outrank the hover,
   chosen and menu-open washes, which it ties with otherwise and which Tailwind emits later.
 - **A drop is claimed on the `drop` event too**, with the row's or the crumb's label, so a drop area

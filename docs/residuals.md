@@ -7076,6 +7076,13 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   there to stop a flicker; it would only replace the tree's own copy. The tree does not call
   `claimDrop` yet, so a `DropArea` round a navigation column does not stand back over a folder row
   that takes files.
+- **A consumer's `preventDefault()` on the table's or the trail's root turns its marking off.**
+  The table and the trail stand back for any drag something inside them answered, so that the
+  innermost target wins, and a consumer's own `dragover` on their root runs before theirs (by
+  ADR 0025) and reads the same as an inner target's answer. An application that prevents every
+  `dragover` on a table to keep the browser from opening a file has to do it on an ancestor
+  instead. Only the claim (`claimDrop`) would tell the two apart, and an inner target that answers
+  without it is real (a native drop zone in a cell), so the rule reads both.
 - **The pinned actions cell's drop wash names the row's attribute twice**
   (`[tr[data-drop-target][data-drop-target]>&]`). With it named once it tied in specificity with
   the hover, chosen and menu-open washes, which Tailwind emits later, so a chosen or menu-open row
