@@ -913,7 +913,7 @@ type BodyEntry<T> =
     | { kind: 'row'; row: T; items: RowMenuAction[]; index: number }
     | { kind: 'gap'; id: string; height: number }
     | { kind: 'loading' }
-    | { kind: 'placeholder'; index: number };
+    | { kind: 'placeholder'; index: number; height: number };
 
 /**
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
@@ -1194,7 +1194,8 @@ type BodyEntry<T> =
  * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
  * (`data-slot="data-table-placeholder-row"`, `aria-hidden`, no `data-body-row`, no key): a skeleton
  * line in each column's cell, at a fixed width per column and the column's alignment, and empty
- * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
+ * box and actions cells, each as tall as the window counts a row (a loaded row's measured height,
+ * which follows the control size). The window reaches the end of the loaded rows wherever it sits among
  * them, so `onEndReached` is called again each time a page lands, until the window is covered.
  * While placeholder rows are reserved the loading row is neither drawn nor counted under
  * `loadingMore`; the hidden status line says `loadingText` (else `tableLoading`) instead, at once,
@@ -2707,7 +2708,17 @@ export function DataTable<T>({
                 }
                 for (let i = segment.start; i < segment.end; i++) {
                     if (i >= rows.length) {
-                        out.push({ kind: 'placeholder', index: i });
+                        // Exactly the height the window counts each index at, as a gap is: a
+                        // placeholder's own content (one text line) is shorter than a loaded row
+                        // that holds a box or a kebab, and the scroll height would shrink under it.
+                        out.push({
+                            kind: 'placeholder',
+                            index: i,
+                            height:
+                                geometry === null
+                                    ? VIRTUAL_ESTIMATED_ROW_HEIGHT
+                                    : geometry.rowHeight,
+                        });
                         continue;
                     }
                     const row = rows[i]!;
@@ -3665,6 +3676,9 @@ export function DataTable<T>({
                                                                 aria-hidden="true"
                                                                 data-slot="data-table-placeholder-row"
                                                                 className={PLACEHOLDER_ROW}
+                                                                style={{
+                                                                    height: `${entry.height}px`,
+                                                                }}
                                                             >
                                                                 {hasSelection ? (
                                                                     <TableCell className="w-px" />

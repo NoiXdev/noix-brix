@@ -1113,6 +1113,18 @@ describe('DataTable with virtual, reserved rows', () => {
         }
     });
 
+    it('draws each placeholder at the measured row height, as the window counts it', async () => {
+        geometry.rowHeight = 48;
+        const wrapper = mountWindowed({ rows: LOADED, rowCount: 20000, reserveRows: true });
+        await settle();
+        await scrollTo(wrapper, 40 + 15000 * 48);
+        const rows = placeholders(wrapper);
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) {
+            expect((row.element as HTMLElement).style.height).toBe('48px');
+        }
+    });
+
     it('says the count once per selection, not again when a page lands', async () => {
         const wrapper = mountWindowed({
             rows: LOADED,

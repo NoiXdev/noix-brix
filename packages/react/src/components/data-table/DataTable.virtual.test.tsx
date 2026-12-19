@@ -1018,6 +1018,16 @@ describe('DataTable with virtual, reserved rows', () => {
         }
     });
 
+    it('draws each placeholder at the measured row height, as the window counts it', async () => {
+        geometry.rowHeight = 48;
+        await mountWindowed({ rows: LOADED, rowCount: 20000, reserveRows: true });
+        await scrollTo(40 + 15000 * 48);
+        expect(placeholders().length).toBeGreaterThan(0);
+        for (const row of placeholders()) {
+            expect(row.style.height).toBe('48px');
+        }
+    });
+
     describe('the status line', () => {
         type Counting = { rows?: Part[]; loadingMore?: boolean; chosen: SelectionKey[] };
         const status = () => document.querySelector('[data-slot="data-table-status"]')!;

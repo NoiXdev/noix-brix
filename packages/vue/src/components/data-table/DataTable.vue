@@ -449,7 +449,8 @@ defineOptions({ inheritAttrs: false });
  * height is that of `rowCount` rows, and each reserved index the window draws is a placeholder row
  * (`data-slot="data-table-placeholder-row"`, `aria-hidden`, no `data-body-row`, no key): a skeleton
  * line in each column's cell, at a fixed width per column and the column's alignment, and empty
- * box and actions cells. The window reaches the end of the loaded rows wherever it sits among
+ * box and actions cells, each as tall as the window counts a row (a loaded row's measured height,
+ * which follows the control size). The window reaches the end of the loaded rows wherever it sits among
  * them, so `endReached` is emitted again each time a page lands, until the window is covered.
  * While placeholder rows are reserved the loading row is neither drawn nor counted under
  * `loadingMore`; the hidden status line says `loadingText` (else `tableLoading`) instead, at once,
@@ -2447,13 +2448,16 @@ function entriesOf(section: { key: string | number | null; rows: T[] }, at: numb
             }
             for (let i = segment.start; i < segment.end; i++) {
                 if (i >= props.rows.length) {
+                    // Exactly the height the window counts each index at, as a gap is: a
+                    // placeholder's own content (one text line) is shorter than a loaded row that
+                    // holds a box or a kebab, and the scroll height would shrink under it.
                     out.push({
                         kind: 'placeholder',
                         id: placeholderId(i),
                         row: NO_ROW,
                         items: [],
                         index: i,
-                        height: 0,
+                        height: measured() ? sizes.rowHeight : VIRTUAL_ESTIMATED_ROW_HEIGHT,
                     });
                     continue;
                 }
@@ -3725,6 +3729,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     aria-hidden="true"
                                     data-slot="data-table-placeholder-row"
                                     :class="PLACEHOLDER_ROW"
+                                    :style="{ height: `${height}px` }"
                                 >
                                     <TableCell v-if="hasSelection" class="w-px" />
                                     <TableCell

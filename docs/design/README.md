@@ -8619,6 +8619,13 @@ placeholder bars against the page and a card).
   so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`
   and the status line `sr-only`, so the root's foot is still the box's. Its touch rule is a
   `min-height` of 3rem, which the hit-target suite asks for and which outranks its `h-7`.
+- **A placeholder row's height is fixed** (`style="height: …px"`, as a gap row's is), at the height
+  the window counts every index at: the measured height of the first loaded row drawn, or the
+  32px estimate before anything is measured. The page's "exactly as tall as a loaded row" held only
+  for a row of text, because a loaded row that holds a box or a kebab is taller than the one text
+  line a placeholder holds. The touch size needs no figure of its own: it makes the loaded rows
+  taller, the window measures that, and the placeholders take the same figure. Seen in jsdom
+  only, not in a browser.
 - **Placeholder widths repeat** after the fourth column (62%, 70%, 55%, 70%). The loading row
   gives way to the status line only while placeholder rows are reserved (`rowCount` above
   `rows.length`). With `reserveRows` and no `rowCount`, or one no larger than the rows given, the
