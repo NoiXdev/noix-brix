@@ -7360,7 +7360,7 @@ boxes.
   press works in real minutes, so a range keeps its real length across the change and never lands
   in the short day's empty hour. A range that would start or end in the long day's undrawn hour
   steps over it whole, in the direction it moves, and a range a caller gives that starts there is
-  drawn from the next day's first minute and written back from there once it is moved. None of it
+  drawn from the next day's first minute and written back from there once it is moved; one that ends in it is drawn to the hour's first minute, and is moved at that shorter length. An axis whose last day is the long one ends at its last drawn minute. None of it
   has been seen in a browser.
 - **A draft given without a change listener behaves differently in the two packages.** Vue's
   `defineModel` holds it and the grid moves it (`v-model:draft` with no `update:draft` listener),
