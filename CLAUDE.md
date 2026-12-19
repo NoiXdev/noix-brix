@@ -1315,8 +1315,9 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
 **`--foreground/10` is the edge of every panel and card in the catalogue, and seventeen declarations
-in fourteen files draw it** (re-derived on 2026-12-18, from the grep below, after the dashboard
-grid's edit strip took the panel's hairline, and with it the data table's two card strings and
+in fourteen files draw it** (re-derived on 2026-12-19, from the grep below, after the line chart's
+readout moved into `chart/chartClasses.ts`, which left both counts as they were; on 2026-12-18 it
+was re-derived after the dashboard grid's edit strip took the panel's hairline, and with it the data table's two card strings and
 the card suite's line, which had arrived since the last recount without one; on 2026-12-14 this paragraph said fourteen in twelve files,
 re-derived after the QR code's plate took the card's hairline; on 2026-12-12 this paragraph said thirteen in eleven files, re-derived
 after the file upload's stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
@@ -1330,7 +1331,7 @@ dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, 
 `stat-tile/StatTile.vue`, the tile's card, which is a card's edge like `Card`'s,
 `blocking-screen/BlockingScreen.vue`, the overlay's panel, which is the dialog's panel look over a
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
-`chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
+`chart/chartClasses.ts`, the readout of every chart that draws one, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row at the small thumbnail and at the larger two, two declarations that are a
 card's edge, `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
 declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the

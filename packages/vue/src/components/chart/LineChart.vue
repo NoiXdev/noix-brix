@@ -59,6 +59,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import EmptyState from '../empty-state/EmptyState.vue';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
+import { READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE } from './chartClasses';
 import {
     crosshairPlugin,
     thresholdDash,
@@ -512,8 +513,6 @@ const showEmptySlot = computed(() => hasContent(slots.empty));
 
 const PLOT =
     'relative h-64 w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-const READOUT =
-    'pointer-events-none absolute z-10 grid min-w-[170px] gap-1 rounded-lg bg-popover px-2.5 py-2 text-xs leading-[1.35] text-popover-foreground shadow-[0_4px_12px_color-mix(in_oklab,var(--foreground)_14%,transparent)] ring-1 ring-foreground/10';
 const LEGEND_BUTTON =
     'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 </script>
@@ -558,12 +557,8 @@ const LEGEND_BUTTON =
                 :class="READOUT"
                 :style="readoutStyle"
             >
-                <span class="mb-0.5 font-bold">{{ readout.time }}</span>
-                <span
-                    v-for="row in readout.rows"
-                    :key="row.id"
-                    class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2"
-                >
+                <span :class="READOUT_HEADING">{{ readout.time }}</span>
+                <span v-for="row in readout.rows" :key="row.id" :class="READOUT_ROW">
                     <svg viewBox="0 0 14 10" class="block h-2.5 w-3.5" aria-hidden="true">
                         <line
                             x1="1"
@@ -577,7 +572,7 @@ const LEGEND_BUTTON =
                         />
                     </svg>
                     <span>{{ row.label }}</span>
-                    <span class="font-semibold tabular-nums">{{ row.text }}</span>
+                    <span :class="READOUT_VALUE">{{ row.text }}</span>
                 </span>
             </div>
         </div>

@@ -148,9 +148,9 @@
   "chart": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js", "vue-chartjs"],
-    "files": 12,
+    "files": 13,
     "fixed": 0,
-    "lines": 3502,
+    "lines": 3512,
     "roles": 11,
     "source": "brix",
     "tests": 5

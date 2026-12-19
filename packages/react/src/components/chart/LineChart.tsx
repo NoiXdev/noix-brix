@@ -29,6 +29,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { EmptyState } from '../empty-state';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
+import { READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE } from './chartClasses';
 import {
     crosshairPlugin,
     thresholdDash,
@@ -157,8 +158,6 @@ function LineCanvas({
 
 const PLOT =
     'relative h-64 w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-const READOUT =
-    'pointer-events-none absolute z-10 grid min-w-[170px] gap-1 rounded-lg bg-popover px-2.5 py-2 text-xs leading-[1.35] text-popover-foreground shadow-[0_4px_12px_color-mix(in_oklab,var(--foreground)_14%,transparent)] ring-1 ring-foreground/10';
 const LEGEND_BUTTON =
     'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
@@ -598,12 +597,9 @@ export function LineChart({
                             className={READOUT}
                             style={readoutStyle}
                         >
-                            <span className="mb-0.5 font-bold">{readout.time}</span>
+                            <span className={READOUT_HEADING}>{readout.time}</span>
                             {readout.rows.map((row) => (
-                                <span
-                                    key={row.id}
-                                    className="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2"
-                                >
+                                <span key={row.id} className={READOUT_ROW}>
                                     <svg
                                         viewBox="0 0 14 10"
                                         className="block h-2.5 w-3.5"
@@ -621,7 +617,7 @@ export function LineChart({
                                         />
                                     </svg>
                                     <span>{row.label}</span>
-                                    <span className="font-semibold tabular-nums">{row.text}</span>
+                                    <span className={READOUT_VALUE}>{row.text}</span>
                                 </span>
                             ))}
                         </div>
