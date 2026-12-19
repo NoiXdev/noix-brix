@@ -1215,10 +1215,14 @@ it is brought to, and the range clamps the move, so the first tab shows the list
 It jumps as the bar mounts or replaces the menu button and moves smoothly on a later change of
 value, unless `prefers-reduced-motion: reduce`. `scrollIntoView` is not used, because it also moves
 the page and every scrolling ancestor. The geometry is core's `tabScrollTarget` (right-to-left
-ranges `-overflow` to `0`); each package measures and scrolls in its private `tabs/scrollActive.ts`.
-Keyboard focus is not fought: the browser has already scrolled a focused trigger into view when the
-value follows it, so the sum finds nothing to move. Not followed: a bar that gains tabs, resizes
-or finishes loading a font after the value last changed.
+ranges `-overflow` to `0`); the measuring and scrolling is core's `scrollActiveTab`, and each package only calls it.
+Keyboard focus is not fought: the list carries `scroll-padding-inline` of 4px (`scroll-px-1`), so
+the browser's scroll to a focused trigger leaves the same room this sum does, and the pass that
+follows the value finds nothing, or at most a sub-pixel, to move. This was reasoned and is tested
+in jsdom, not measured in a browser. A list that measures no width at mount (a hidden parent, an
+inactive `forceMount` panel) is observed until it has one and placed once, with a jump; later
+resizes do not move it. Not followed: a bar that gains tabs, a later resize, or a font loading
+after the value last changed.
 
 ## Table and Dialog: the same 4px, and what it costs them
 

@@ -5709,6 +5709,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "scrollActiveTab",
+            "kind": "function",
+            "signature": "(bar: HTMLElement | null, jump: boolean) => () => void",
+            "value": null,
+            "description": "Brings the active tab of a scrolling bar into view by scrolling the tab list itself, never an ancestor and never the page (`scrollIntoView` would move both). `bar` is the element around the list (`data-slot=\"tabs-bar\"`); nothing happens where it is `null`, where it holds no list (the menu button), or where the active trigger is already whole inside it. `jump` scrolls at once, and otherwise the move is smooth unless the person asked for reduced motion."
+          },
+          {
             "name": "TAB_SCROLL_INSET",
             "kind": "constant",
             "signature": "number",

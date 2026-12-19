@@ -7369,11 +7369,14 @@ boxes.
   controlled React prop does (`defaultDraft` is React's way to let the grid hold it). It is a
   cross-package difference the docs page notes, beside the other `## Notes` of the family.
 
-## Tabs: the active tab is placed on mount and on a change of value only
+## Tabs: where the active tab is placed, and where it is not
 
-The bar scrolls its active tab into view as it mounts, as it replaces the menu button and when the
-value changes (`tabs/scrollActive.ts`, core's `tabScrollTarget`). It does not watch the list's
-size or its items, so a bar that gains tabs, is resized, or finishes loading its font after
-the value last changed can leave the active tab clipped until the next change. A resize observer
-would close it; it was left out so the family adds no listener to every bar. Measured only in jsdom
-with stubbed layout, never in a browser.
+The bar scrolls its active tab into view as it mounts, as it replaces the menu button, when the
+value changes and when `variant` or `overflow` changes (core's `scrollActiveTab`). A bar that
+measures no width at mount (hidden by a parent, an inactive `forceMount` panel, a shut disclosure)
+is observed with a `ResizeObserver` until it has a size, placed once with a jump, and let go;
+without `ResizeObserver` it waits for the next change. Not followed, because that would move a
+position a person chose: a later resize, tabs added after mount, and a font that loads after the
+value last changed. A CSS transform on an ancestor (a scale animation) makes the move fall short by
+that scale, because the rects are in transformed pixels and `scrollLeft` is not. Measured only in
+jsdom with stubbed layout, never in a browser.

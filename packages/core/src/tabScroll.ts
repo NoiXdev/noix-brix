@@ -66,3 +66,59 @@ export function tabScrollTarget(input: TabScrollInput): number | null {
     const target = Math.min(max, Math.max(min, scrollLeft + delta));
     return Math.abs(target - scrollLeft) < 0.5 ? null : target;
 }
+
+/**
+ * Brings the active tab of a scrolling bar into view by scrolling the tab list itself, never an
+ * ancestor and never the page (`scrollIntoView` would move both). `bar` is the element around the
+ * list (`data-slot="tabs-bar"`); nothing happens where it is `null`, where it holds no list (the
+ * menu button), or where the active trigger is already whole inside it. `jump` scrolls at once,
+ * and otherwise the move is smooth unless the person asked for reduced motion.
+ *
+ * A list that measures no width yet (a hidden parent) cannot be placed: it is observed until it
+ * has a size, placed once with a jump, and let go, so a later resize never moves what a person
+ * scrolled. Where `ResizeObserver` is missing nothing is observed. Returns the function that stops
+ * that watching, to call when the bar unmounts or a newer call replaces this one.
+ *
+ * The move is measured against the list's own box, so a CSS transform on an ancestor (a scale
+ * animation) makes it fall short by that scale.
+ */
+export function scrollActiveTab(bar: HTMLElement | null, jump: boolean): () => void {
+    const list = bar?.querySelector<HTMLElement>('[data-slot="tabs-list"]');
+    if (!list) return () => {};
+    if (list.clientWidth === 0 && typeof ResizeObserver === 'function') {
+        let done = false;
+        const watcher = new ResizeObserver(() => {
+            if (done || list.clientWidth === 0) return;
+            done = true;
+            watcher.disconnect();
+            placeActive(list, true);
+        });
+        watcher.observe(list);
+        return () => watcher.disconnect();
+    }
+    placeActive(list, jump);
+    return () => {};
+}
+
+function placeActive(list: HTMLElement, jump: boolean): void {
+    const active = list.querySelector<HTMLElement>(
+        '[data-slot="tabs-trigger"][data-state="active"]',
+    );
+    if (!active) return;
+    const box = list.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    const target = tabScrollTarget({
+        list: { left: box.left, right: box.right },
+        trigger: { left: tab.left, right: tab.right },
+        scrollLeft: list.scrollLeft,
+        scrollWidth: list.scrollWidth,
+        clientWidth: list.clientWidth,
+        rtl: getComputedStyle(list).direction === 'rtl',
+    });
+    if (target === null) return;
+    const calm =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (jump || calm || typeof list.scrollTo !== 'function') list.scrollLeft = target;
+    else list.scrollTo({ left: target, behavior: 'smooth' });
+}

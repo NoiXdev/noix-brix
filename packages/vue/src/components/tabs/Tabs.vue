@@ -9,8 +9,17 @@ let menuSeq = 0;
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
-import type { BreakpointName } from '@noix-dev/brix-core';
-import { computed, nextTick, onMounted, ref, watch, watchEffect, type HTMLAttributes } from 'vue';
+import { scrollActiveTab, type BreakpointName } from '@noix-dev/brix-core';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+    watchEffect,
+    type HTMLAttributes,
+} from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -27,7 +36,6 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
-import { scrollActiveTab } from './scrollActive';
 import type { TabItem, TabsChange } from './tabItem';
 
 /**
@@ -57,10 +65,12 @@ import type { TabItem, TabsChange } from './tabItem';
  * active trigger is whole inside it by the least distance, with the focus ring's 4px kept at the
  * edge: at once as the bar mounts or replaces the menu button, and on a change of value smoothly
  * unless the person prefers reduced motion. Nothing moves where the bar does not overflow, with
- * `wrap`, in the pill variant, or while the menu button is drawn. A trigger that focus has already
- * scrolled to needs no move, so a key press along the bar is not fought. The sum is core's
- * `tabScrollTarget`, right-to-left included. A bar that gains tabs or resizes is not followed
- * until the value changes.
+ * `wrap`, in the pill variant, or while the menu button is drawn. The list keeps a 4px
+ * `scroll-padding-inline`, so the browser's own scroll to a focused trigger leaves the same room, and
+ * a key press along the bar is not fought. A bar that measures no width when it mounts (a hidden
+ * parent) is placed once, when it first has one. The sum and the scrolling are core's
+ * `scrollActiveTab` and `tabScrollTarget`, right-to-left included. A bar that gains tabs, is
+ * resized later or loads its font after the value last changed is not followed.
  *
  * The scroller takes `no-scrollbar`, and that is load-bearing: a space-taking horizontal
  * scrollbar sits in the band below the triggers and floats the underline off the rule by its
@@ -303,25 +313,30 @@ function panelBind(item: TabItem): Record<string, unknown> {
 /**
  * The element around the tab list, which is not drawn while the bar is the menu button. The active
  * tab is brought into view by scrolling the list, at once on mount and when the bar replaces the
- * menu, and on a change of value smoothly unless reduced motion is asked for (`scrollActive.ts`).
+ * menu, and on a change of value smoothly unless reduced motion is asked for (core's `scrollActiveTab`).
  * Keyboard focus already scrolls itself to the trigger it moves to, which then needs no move.
  */
 const bar = ref<HTMLElement | null>(null);
 const scrolls = computed(() => !pill.value && props.overflow !== 'wrap');
-onMounted(() => {
-    if (scrolls.value) scrollActiveTab(bar.value, true);
-});
+let stopWatching: () => void = () => {};
+function place(jump: boolean): void {
+    stopWatching();
+    stopWatching = scrolls.value ? scrollActiveTab(bar.value, jump) : () => {};
+}
+onMounted(() => place(true));
+onBeforeUnmount(() => stopWatching());
 watch(
     () => props.modelValue,
-    () => {
-        if (scrolls.value) void nextTick(() => scrollActiveTab(bar.value, false));
-    },
+    () => void nextTick(() => place(false)),
     { flush: 'post' },
 );
+watch([() => props.variant, () => props.overflow], () => void nextTick(() => place(false)), {
+    flush: 'post',
+});
 watch(
     menuMode,
     (menu) => {
-        if (!menu && scrolls.value) void nextTick(() => scrollActiveTab(bar.value, true));
+        if (!menu) void nextTick(() => place(true));
     },
     { flush: 'post' },
 );
@@ -331,7 +346,7 @@ const listClass = computed(() =>
         ? 'flex flex-wrap gap-1'
         : props.overflow === 'wrap'
           ? 'flex flex-wrap gap-0.5 px-2.5'
-          : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1',
+          : 'no-scrollbar scroll-px-1 flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1',
 );
 
 /** A toned count: the tone's classes over an opaque `--background` pill. */

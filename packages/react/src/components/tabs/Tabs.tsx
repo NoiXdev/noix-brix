@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
     CSSProperties,
     ComponentPropsWithRef,
@@ -8,7 +8,7 @@ import type {
     ReactNode,
 } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
-import type { BreakpointName } from '@noix-dev/brix-core';
+import { scrollActiveTab, type BreakpointName } from '@noix-dev/brix-core';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/linkDoor';
@@ -27,7 +27,6 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
-import { scrollActiveTab } from './scrollActive';
 import type { TabItem, TabsChange } from './tabItem';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -155,10 +154,12 @@ const TRIGGER_WIDTH = {
  * active trigger is whole inside it by the least distance, with the focus ring's 4px kept at the
  * edge: at once as the bar mounts or replaces the menu button, and on a change of value smoothly
  * unless the person prefers reduced motion. Nothing moves where the bar does not overflow, with
- * `wrap`, in the pill variant, or while the menu button is drawn. A trigger that focus has already
- * scrolled to needs no move, so a key press along the bar is not fought. The sum is core's
- * `tabScrollTarget`, right-to-left included. A bar that gains tabs or resizes is not followed
- * until the value changes.
+ * `wrap`, in the pill variant, or while the menu button is drawn. The list keeps a 4px
+ * `scroll-padding-inline`, so the browser's own scroll to a focused trigger leaves the same room, and
+ * a key press along the bar is not fought. A bar that measures no width when it mounts (a hidden
+ * parent) is placed once, when it first has one. The sum and the scrolling are core's
+ * `scrollActiveTab` and `tabScrollTarget`, right-to-left included. A bar that gains tabs, is
+ * resized later or loads its font after the value last changed is not followed.
  *
  * Wraps the Radix tabs rather than being a row of buttons: that is what makes the arrow keys,
  * the roving tabindex and the trigger/panel wiring correct. The wiring in particular is the
@@ -283,21 +284,21 @@ export function Tabs({
         ? 'flex flex-wrap gap-1'
         : overflow === 'wrap'
           ? 'flex flex-wrap gap-0.5 px-2.5'
-          : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1';
+          : 'no-scrollbar scroll-px-1 flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1';
     // Whether the viewport is at `menuBelow` or wider; true where it cannot be asked.
     const wide = useBreakpoint(menuBelow ?? 'md', { initial: true });
     const menuMode = overflow === 'menu' && !wide;
     // The active tab is brought into view by scrolling the list, at once on mount and when the bar
     // replaces the menu, and on a change of value smoothly unless reduced motion is asked for
-    // (`scrollActive.ts`). Keyboard focus already scrolls itself to the trigger it moves to, which
+    // (core's `scrollActiveTab`). Keyboard focus already scrolls itself to the trigger it moves to, which
     // then needs no move.
     const bar = useRef<HTMLDivElement>(null);
     const drawn = useRef<boolean | null>(null);
     const scrolls = !pill && overflow !== 'wrap';
-    useEffect(() => {
+    useLayoutEffect(() => {
         const jump = drawn.current !== !menuMode;
         drawn.current = !menuMode;
-        if (scrolls && !menuMode) scrollActiveTab(bar.current, jump);
+        return scrolls && !menuMode ? scrollActiveTab(bar.current, jump) : undefined;
     }, [current, menuMode, scrolls]);
     const triggerClass = cn(
         FOCUS_RING,

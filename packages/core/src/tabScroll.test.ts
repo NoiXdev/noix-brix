@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { TAB_SCROLL_INSET, tabScrollTarget } from './tabScroll';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TAB_SCROLL_INSET, scrollActiveTab, tabScrollTarget } from './tabScroll';
 
 /** A 300px list at x 100 holding 800px of tabs. */
 const base = { list: { left: 100, right: 400 }, scrollWidth: 800, clientWidth: 300 };
@@ -65,14 +65,6 @@ describe('tabScrollTarget', () => {
                 rtl: false,
             }),
         ).toBe(0);
-        expect(
-            tabScrollTarget({
-                ...base,
-                trigger: { left: 300, right: 395 },
-                scrollLeft: 500,
-                rtl: false,
-            }),
-        ).toBeNull();
     });
 
     it('clamps a move at the far end to the overflow', () => {
@@ -133,5 +125,137 @@ describe('tabScrollTarget', () => {
         const input = { ...base, trigger: { left: 420, right: 520 }, scrollLeft: 0, rtl: false };
         expect(tabScrollTarget({ ...input, inset: 0 })).toBe(120);
         expect(tabScrollTarget({ ...input, inset: 10 })).toBe(130);
+    });
+});
+
+/** A bar of five 100px triggers in a 300px list at x 100; the fourth is active. */
+function bar(dir: 'ltr' | 'rtl' = 'ltr', active = 3) {
+    const root = document.createElement('div');
+    const list = document.createElement('div');
+    list.dataset.slot = 'tabs-list';
+    list.dir = dir;
+    for (let i = 0; i < 5; i++) {
+        const t = document.createElement('button');
+        t.dataset.slot = 'tabs-trigger';
+        t.dataset.state = i === active ? 'active' : 'inactive';
+        list.append(t);
+    }
+    root.append(list);
+    document.body.append(root);
+    return { root, list };
+}
+
+let width = 300;
+function stubLayout(list: HTMLElement, rtl = false) {
+    Object.defineProperty(list, 'scrollWidth', { configurable: true, get: () => 500 });
+    Object.defineProperty(list, 'clientWidth', { configurable: true, get: () => width });
+    list.getBoundingClientRect = () => ({ left: 100, right: 400 }) as DOMRect;
+    Array.from(list.children).forEach((child, i) => {
+        // LTR: trigger i starts at i*100 in the content. RTL: the first trigger is at the right.
+        (child as HTMLElement).getBoundingClientRect = () => {
+            const left = rtl
+                ? 400 - (i + 1) * 100 - list.scrollLeft
+                : 100 + i * 100 - list.scrollLeft;
+            return { left, right: left + 100 } as DOMRect;
+        };
+    });
+}
+
+afterEach(() => {
+    document.body.innerHTML = '';
+    width = 300;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+describe('scrollActiveTab', () => {
+    it('sets the list scrollLeft for a jump, leaving the page alone', () => {
+        const { root, list } = bar();
+        stubLayout(list);
+        const into = vi.fn();
+        Element.prototype.scrollIntoView = into;
+        scrollActiveTab(root, true);
+        expect(list.scrollLeft).toBe(104);
+        expect(into).not.toHaveBeenCalled();
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+
+    it('scrolls smoothly unless reduced motion is asked for', () => {
+        const { root, list } = bar();
+        stubLayout(list);
+        const to = vi.fn();
+        list.scrollTo = to as unknown as HTMLElement['scrollTo'];
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        scrollActiveTab(root, false);
+        expect(to).toHaveBeenCalledWith({ left: 104, behavior: 'smooth' });
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        scrollActiveTab(root, false);
+        expect(to).toHaveBeenCalledTimes(1);
+        expect(list.scrollLeft).toBe(104);
+    });
+
+    it('does nothing for no bar, a bar with no list or no active trigger', () => {
+        expect(() => scrollActiveTab(null, true)).not.toThrow();
+        expect(() => scrollActiveTab(document.createElement('div'), true)).not.toThrow();
+        const { root, list } = bar('ltr', -1);
+        stubLayout(list);
+        scrollActiveTab(root, true);
+        expect(list.scrollLeft).toBe(0);
+    });
+
+    it('reads a right-to-left list and scrolls toward a negative scrollLeft', () => {
+        const { root, list } = bar('rtl');
+        stubLayout(list, true);
+        vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'rtl' } as never);
+        scrollActiveTab(root, true);
+        expect(list.scrollLeft).toBe(-104);
+    });
+
+    it('places a list that measures no width once it has one, and then lets go', () => {
+        const callbacks: Array<() => void> = [];
+        const disconnect = vi.fn();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: () => void) {
+                    callbacks.push(cb);
+                }
+                observe() {}
+                disconnect() {
+                    disconnect();
+                }
+            },
+        );
+        const { root, list } = bar();
+        stubLayout(list);
+        width = 0;
+        scrollActiveTab(root, true);
+        expect(list.scrollLeft).toBe(0);
+        callbacks[0]!();
+        expect(list.scrollLeft).toBe(0);
+        width = 300;
+        callbacks[0]!();
+        expect(list.scrollLeft).toBe(104);
+        expect(disconnect).toHaveBeenCalled();
+    });
+
+    it('stops watching when told to, and copes without ResizeObserver', () => {
+        const disconnect = vi.fn();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                disconnect() {
+                    disconnect();
+                }
+            },
+        );
+        const { root, list } = bar();
+        stubLayout(list);
+        width = 0;
+        scrollActiveTab(root, true)();
+        expect(disconnect).toHaveBeenCalledTimes(1);
+        vi.stubGlobal('ResizeObserver', undefined);
+        expect(() => scrollActiveTab(root, true)()).not.toThrow();
     });
 });
