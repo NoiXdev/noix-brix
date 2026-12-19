@@ -27,11 +27,13 @@ export const NAME_WIDTH = 220;
 export const TIMELINE_PAD = 18;
 
 /**
- * The root: the toolbar, the summary and the box. The handles' size and the head row's height are
- * two custom properties, which the touch size sets (`control-size.css`).
+ * The root: the toolbar, the summary and the box. The handles' size, the head row's height and how
+ * far the head's bands stand off its foot are custom properties, which the touch size sets
+ * (`control-size.css`). With several days (`data-days="several"`) the head is taller, because each
+ * day's name has a line of its own above the hours.
  */
 export const AVAILABILITY_ROOT =
-    'flex flex-col gap-3 [--brix-slider-thumb:1rem] [--brix-availability-head:36px]';
+    'flex flex-col gap-3 [--brix-slider-thumb:1rem] [--brix-availability-head:44px] [--brix-availability-band-bottom:4px] data-[days=several]:[--brix-availability-head:56px]';
 
 /** The calendar view's toolbar, title and zone line. */
 export const AVAILABILITY_TOOLBAR = 'flex flex-wrap items-center gap-2';
@@ -93,7 +95,7 @@ export const AVAILABILITY_OFF_HOURS = 'pointer-events-none absolute inset-y-0 bg
 
 /** A block: the busy time itself, its fill and ink follow it. */
 export const AVAILABILITY_BLOCK =
-    'absolute inset-y-[9px] flex min-w-0 items-center gap-1 overflow-hidden rounded-[4px] px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap';
+    'absolute inset-y-2 flex min-w-0 items-center gap-[5px] overflow-hidden rounded-[5px] px-1.5 text-[11.5px] leading-[15px] font-semibold whitespace-nowrap';
 
 /** A block's title, where it fits. */
 export const AVAILABILITY_BLOCK_TITLE = 'min-w-0 truncate';
@@ -103,10 +105,12 @@ export const AVAILABILITY_BLOCK_GLYPH = 'size-3 shrink-0';
 
 /**
  * A tentative block: no fill, a 1.5px dashed edge in the tone's role at full strength over a 35%
- * hatch of it, the title in `--foreground`. Merged after the fill, which `bg-[…]` replaces.
+ * hatch of it, the title in `--foreground`. Merged after the fill, which `bg-[…]` replaces. The
+ * role is `--brix-block-role`, and `--brix-block-role-dark` in dark where the tone has one of its
+ * own (a colour tone's dark mark).
  */
 export const AVAILABILITY_BLOCK_TENTATIVE =
-    'border-[1.5px] border-dashed border-(color:--brix-block-role) bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--brix-block-role,var(--muted-foreground))_35%,transparent)_0_3px,transparent_3px_7px)] text-foreground';
+    '[--brix-block-ink:var(--brix-block-role,var(--muted-foreground))] dark:[--brix-block-ink:var(--brix-block-role-dark,var(--brix-block-role,var(--muted-foreground)))] border-[1.5px] border-dashed border-(color:--brix-block-ink) bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--brix-block-ink,var(--muted-foreground))_35%,transparent)_0_3px,transparent_3px_7px)] text-foreground';
 
 /** A row that shows no blocks: the 40% `--muted` band with the lock and the words. */
 export const AVAILABILITY_NO_PERMISSION =
@@ -122,22 +126,26 @@ export const AVAILABILITY_ERROR =
 export const AVAILABILITY_RETRY =
     'rounded-[3px] font-semibold text-primary-on-wash underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** The head's hour labels and a day's name, `aria-hidden`. */
+/**
+ * The head's hour labels and a day's name, `aria-hidden`. With several days each day's name has a
+ * line of its own at the top, and the hours stand under it (`AVAILABILITY_HOUR_LABEL_UNDER_DAY`).
+ */
 export const AVAILABILITY_HOUR_LABEL =
-    'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-4 text-muted-foreground tabular-nums';
+    'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums';
+export const AVAILABILITY_HOUR_LABEL_UNDER_DAY = 'top-[18px]';
 export const AVAILABILITY_DAY_LABEL =
-    'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-4 font-semibold whitespace-nowrap text-foreground';
+    'pointer-events-none absolute top-0 px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold whitespace-nowrap text-foreground';
 
-/** The range's band in the head: the 10% wash and its times. */
+/** The range's band in the head: the 10% wash and its times, 20px tall, off the head's foot. */
 export const AVAILABILITY_BAND =
-    'absolute bottom-1 flex h-[18px] items-center justify-center overflow-hidden rounded-[3px] bg-primary/10 px-1 text-[10.5px] font-semibold whitespace-nowrap text-primary-on-wash tabular-nums';
+    'absolute bottom-(--brix-availability-band-bottom) flex h-5 items-center justify-center overflow-hidden rounded-[4px] bg-primary/10 px-1 text-[11px] font-bold whitespace-nowrap text-primary-on-wash tabular-nums';
 
 /** The band takes the pointer: it moves the whole range. */
 export const AVAILABILITY_BAND_ACTIVE = 'cursor-grab touch-none select-none';
 
 /** The suggestion's band in the head, with the outline's dashed edge. */
 export const AVAILABILITY_SUGGESTED_BAND =
-    'pointer-events-none absolute bottom-1 flex h-[18px] items-center overflow-hidden rounded-[3px] bg-success/10 px-1 text-[10.5px] font-semibold whitespace-nowrap text-success-on-wash outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-success';
+    'pointer-events-none absolute bottom-(--brix-availability-band-bottom) flex h-5 items-center overflow-hidden rounded-[4px] bg-success/10 px-1 text-[11px] font-bold whitespace-nowrap text-success-on-wash outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-success';
 
 /** The layer over the rows that holds the range's edges, the suggestion and the now line. */
 export const AVAILABILITY_LAYER =
@@ -163,15 +171,20 @@ export const AVAILABILITY_NOW =
     'absolute inset-y-0 -ms-px w-0.5 bg-primary shadow-[0_0_0_1px_var(--card)]';
 export const AVAILABILITY_NOW_DOT = 'absolute -top-1 -start-[3px] size-2 rounded-full bg-primary';
 
-/** The group of the two handles, laid over the head row beside the table. */
-export const AVAILABILITY_DRAFT = 'absolute start-[238px] top-0 h-(--brix-availability-head)';
+/**
+ * The group of the two handles, laid over the head row beside the table. It lets the pointer
+ * through to the band under it; only the handles take it.
+ */
+export const AVAILABILITY_DRAFT =
+    'pointer-events-none absolute start-[238px] top-0 h-(--brix-availability-head)';
 export const AVAILABILITY_DRAFT_DISABLED = 'opacity-50';
 
 /**
- * A handle: the slider's thumb (its face, its edge, its focus ring), centred on the band.
+ * A handle: the slider's thumb (its face, its edge, its focus ring), centred on the band (10px
+ * above the band's foot), and taking the pointer through the group that lets it pass.
  */
 export const AVAILABILITY_HANDLE =
-    'absolute bottom-[13px] block size-(--brix-slider-thumb) -ms-[calc(var(--brix-slider-thumb,1rem)/2)] translate-y-1/2 rounded-full bg-background inset-ring-2 inset-ring-primary outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'pointer-events-auto absolute bottom-[calc(var(--brix-availability-band-bottom,4px)+10px)] block size-(--brix-slider-thumb) -ms-[calc(var(--brix-slider-thumb,1rem)/2)] translate-y-1/2 rounded-full bg-background inset-ring-2 inset-ring-primary outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** A handle that takes the pointer: the slider's washes. */
 export const AVAILABILITY_HANDLE_ACTIVE =
@@ -204,6 +217,9 @@ export const AVAILABILITY_BAR_WORDS =
 
 /** The phone's axis: the hours and the range's band. */
 export const AVAILABILITY_AXIS = 'relative mx-3 mt-2 h-9 border-b border-border';
+
+/** The range's band on the phone's axis: 16px at the axis's foot, under the hour labels. */
+export const AVAILABILITY_AXIS_BAND = 'bottom-0 h-4 text-[10.5px]';
 
 /** The controls under the box on a phone. */
 export const AVAILABILITY_CONTROLS = 'flex flex-wrap items-center gap-2';
@@ -268,7 +284,11 @@ export function blockTone(tone: AvailabilityTone | null | undefined): {
             fill: colourToneClasses.dot,
             ink: '',
             titled: false,
-            style: { ...colourToneStyle(derived), '--brix-block-role': derived.light.mark },
+            style: {
+                ...colourToneStyle(derived),
+                '--brix-block-role': derived.light.mark,
+                '--brix-block-role-dark': derived.dark.mark,
+            },
         };
     }
     const { wash, ink } = tone as { wash?: unknown; ink?: unknown };

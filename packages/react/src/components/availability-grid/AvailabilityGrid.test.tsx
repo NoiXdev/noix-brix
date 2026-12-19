@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode, useState, type ComponentProps } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { AvailabilityGrid } from './AvailabilityGrid';
 import {
@@ -479,16 +480,22 @@ describe('AvailabilityGrid, the range', () => {
                 />
             );
         }
-        render(<Host />);
+        render(
+            <StrictMode>
+                <Host />
+            </StrictMode>,
+        );
+        const status = $('[data-slot="availability-grid-status"]')!;
         act(() => {
             vi.advanceTimersByTime(500);
         });
+        // Nothing is said for the range the grid is drawn with, StrictMode's second run included.
+        expect(status.textContent).toBe('');
         key(handle('time'), { key: 'Home' });
-        const status = $('[data-slot="availability-grid-status"]')!;
         act(() => {
             vi.advanceTimersByTime(499);
         });
-        expect(status.textContent).toBe('15:00 to 16:00: 2 free, 1 busy, 1 tentative, 1 not shown');
+        expect(status.textContent).toBe('');
         act(() => {
             vi.advanceTimersByTime(1);
         });
@@ -564,5 +571,208 @@ describe('AvailabilityGrid, on a phone', () => {
             [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
             [{ start: '2026-12-10T15:00:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
         ]);
+    });
+});
+
+describe('AvailabilityGrid, a release in the same tick', () => {
+    it('writes the range the last move proposed when the release follows it at once', () => {
+        const { onDraftChange } = draw();
+        act(() => {
+            $('[data-slot="availability-grid-band"]')!.dispatchEvent(
+                pointer('pointerdown', x(480)),
+            );
+        });
+        act(() => {
+            window.dispatchEvent(pointer('pointermove', x(510)));
+        });
+        act(() => {
+            window.dispatchEvent(pointer('pointermove', x(540)));
+            window.dispatchEvent(pointer('pointerup', x(540)));
+        });
+        expect(onDraftChange.mock.calls).toEqual([
+            [{ start: '2026-12-10T16:00:00+01:00', end: '2026-12-10T17:00:00+01:00' }],
+        ]);
+    });
+});
+
+describe('AvailabilityGrid, its model', () => {
+    it('holds a default draft itself and moves it', () => {
+        const { onDraftChange } = draw({ draft: undefined, defaultDraft: draft });
+        fireEvent.keyDown(handle('time'), { key: 'ArrowRight' });
+        fireEvent.keyDown(handle('time'), { key: 'ArrowRight' });
+        expect(onDraftChange.mock.calls).toEqual([
+            [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
+            [{ start: '2026-12-10T15:30:00+01:00', end: '2026-12-10T16:30:00+01:00' }],
+        ]);
+    });
+});
+
+describe('AvailabilityGrid, the head', () => {
+    it('lets the pointer through the handles group to the band, the handles taking it', () => {
+        draw();
+        const group = $('[data-slot="availability-grid-draft"]')!;
+        expect(has(group, 'pointer-events-none')).toBe(true);
+        expect(has(handle('time'), 'pointer-events-auto')).toBe(true);
+        expect(has(handle('length'), 'pointer-events-auto')).toBe(true);
+    });
+
+    it("gives several days a taller head, each day's name on a line above its hours", () => {
+        draw({ days: 2 });
+        expect($('[data-slot="availability-grid"]')!.dataset.days).toBe('several');
+        const axis = $('[data-slot="availability-grid-axis"]')!;
+        const names = [...axis.querySelectorAll('span')].filter((s) => has(s, 'pt-[3px]'));
+        expect(names.map((s) => s.textContent)).toEqual([
+            'Thursday 10 December',
+            'Friday 11 December',
+        ]);
+        const hours = [...axis.querySelectorAll('span')].filter((s) => has(s, 'top-[18px]'));
+        expect(hours.map((s) => s.textContent).slice(0, 2)).toEqual(['07:00', '08:00']);
+        expect(hours).toHaveLength(24);
+    });
+
+    it('labels each hour where it starts on a day the clocks spring forward', () => {
+        draw({
+            date: '2026-03-29',
+            hours: [0, 24],
+            now: undefined,
+            draft: { start: '2026-03-29T15:00:00+02:00', end: '2026-03-29T16:00:00+02:00' },
+        });
+        const labels = [...$('[data-slot="availability-grid-axis"]')!.querySelectorAll('span')]
+            .filter((s) => !s.dataset.slot)
+            .map((s) => [s.textContent, s.style.insetInlineStart]);
+        expect(labels.slice(1, 4)).toEqual([
+            ['01:00', `${(60 / 1440) * 100}%`],
+            ['03:00', `${(120 / 1440) * 100}%`],
+            ['04:00', `${(180 / 1440) * 100}%`],
+        ]);
+        expect(handle('time').getAttribute('aria-valuetext')).toContain('15:00 to 16:00');
+    });
+});
+
+describe('AvailabilityGrid, what it says', () => {
+    it("names each entry's day with several days, and leaves out what is not drawn", () => {
+        draw({
+            days: 2,
+            rows: [
+                {
+                    id: 'a',
+                    name: 'A',
+                    blocks: [
+                        { start: at('05:00'), end: at('06:00') },
+                        { start: at('09:00', '2026-12-11'), end: at('10:00', '2026-12-11') },
+                    ],
+                },
+            ],
+            draft: null,
+        });
+        const cell = $('[role="cell"]')!.querySelector('.sr-only:last-child')!.textContent;
+        expect(cell).toBe('Friday 11 December: Busy 09:00 to 10:00.');
+    });
+
+    it('says no presence for a row the viewer may not see', () => {
+        draw({ rows: [{ id: 'n', name: 'Nils Berg', presence: 'away', access: 'no-permission' }] });
+        const head = read($('[role="rowheader"]')!).replace(/\s+/g, ' ').trim();
+        expect(head).toBe('Nils Berg');
+    });
+
+    it('counts the dragged range in the summary while it is dragged', () => {
+        draw();
+        const summary = () => $('[data-slot="availability-grid-summary"]')!.textContent;
+        expect(summary()).toContain('2 free, 1 busy, 1 tentative, 1 not shown');
+        act(() => {
+            $('[data-slot="availability-grid-band"]')!.dispatchEvent(
+                pointer('pointerdown', x(480)),
+            );
+        });
+        act(() => {
+            window.dispatchEvent(pointer('pointermove', x(540)));
+        });
+        expect(summary()).toContain('16:00');
+        expect(summary()).toContain('3 free, 0 busy, 1 tentative, 1 not shown');
+        act(() => {
+            window.dispatchEvent(pointer('pointerup', x(540)));
+        });
+    });
+
+    it('places nothing when a block is pressed', () => {
+        const { onDraftChange } = draw();
+        fireEvent.click($('[data-slot="availability-grid-block"]')!, {
+            clientX: 238 + 126,
+            button: 0,
+        });
+        expect(onDraftChange).not.toHaveBeenCalled();
+    });
+
+    it('names no zone in the caption until one can be named', () => {
+        // On the server the runtime's zone is the reader's and unknown: the caption names none.
+        const html = renderToString(
+            <AvailabilityGrid rows={rows} date="2026-12-10" locale="en-GB" layout="full" />,
+        );
+        expect(html).toContain('Free and busy time, Thursday, 10 December 2026</span>');
+        expect(html).not.toMatch(/times in/);
+    });
+
+    it('says an error row once on a phone, in the cell words and not twice', () => {
+        draw({ layout: 'compact', rows: [{ id: 'c', name: 'C', access: 'error' }] });
+        const row = $('[data-slot="availability-grid-row"]')!;
+        expect(read(row).split('This calendar could not be loaded.').length - 1).toBe(1);
+        expect(row.textContent).toContain('Try again');
+    });
+});
+
+describe('AvailabilityGrid, in development', () => {
+    it('warns once for a date, hours and a snap it cannot read', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { rerender } = draw({ date: '10.12.2026', hours: [19, 7], snap: 7 });
+        rerender(
+            <StrictMode>
+                <AvailabilityGrid
+                    rows={rows}
+                    date="10.12.2026"
+                    hours={[19, 7]}
+                    snap={7}
+                    locale="de-DE"
+                    layout="full"
+                />
+            </StrictMode>,
+        );
+        const said = warn.mock.calls.map(([words]) => String(words));
+        expect(said.filter((w) => w.includes('the date "10.12.2026"'))).toHaveLength(1);
+        expect(said.filter((w) => w.includes('the hours [19,7]'))).toHaveLength(1);
+        expect(said.filter((w) => w.includes('snap to 7 minutes'))).toHaveLength(1);
+        warn.mockRestore();
+    });
+});
+
+describe('AvailabilityGrid, a tentative block in a colour', () => {
+    it("draws its dashed edge and hatch in the colour's dark mark in dark", () => {
+        draw({
+            rows: [
+                {
+                    id: 'a',
+                    name: 'A',
+                    blocks: [
+                        {
+                            start: at('09:00'),
+                            end: at('10:00'),
+                            kind: 'tentative',
+                            tone: { colour: '#1d4ed8' },
+                        },
+                    ],
+                },
+            ],
+        });
+        const block = $('[data-slot="availability-grid-block"]')!;
+        const light = block.style.getPropertyValue('--brix-block-role');
+        const dark = block.style.getPropertyValue('--brix-block-role-dark');
+        expect(light).not.toBe('');
+        expect(dark).not.toBe('');
+        expect(dark).not.toBe(light);
+        expect(
+            has(
+                block,
+                'dark:[--brix-block-ink:var(--brix-block-role-dark,var(--brix-block-role,var(--muted-foreground)))]',
+            ),
+        ).toBe(true);
     });
 });
