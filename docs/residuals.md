@@ -4873,6 +4873,22 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   passes with and without the wave's change to the server path, so it pins the markup and not the
   fix. And no case holds that `class`, `style` and `id` given to the Vue `KeyValueRows` land on
   its root element.
+- **The touch tracks and the move pair were not seen in a browser, and the `?dev` instrument was
+  not run on them** (stage 13, 2026-12-19). That the 48px handle, move and remove buttons now
+  stand in their tracks under the touch size is read from `control-size.css` and the inline
+  template, and pinned in jsdom, which does no layout.
+- **The move pair's focus ring and right-to-left were not verified**: whether the outset ring of
+  one chevron overlaps its twin 2px away, and how the pair and its arrows read mirrored, are drawn
+  from the CSS rules only.
+- **A held Enter on a move button moves the row one place per repeat**: the buttons are plain
+  buttons with no guard on a held key, as the sortable list's pair is.
+- **After a carry, the cancel's line is replaced by the move's**: a press on a move button during a
+  keyboard carry ends the carry and moves the row, and both lines are written to the one live
+  region, so only "Position N of M." is likely to be heard.
+- **At the touch size the chrome takes about 226px of a 375px phone with the handle**, which
+  leaves about 117px for the fields; no phone-width row is planned.
+- **`KeyValueRows` refuses `moveButtons`**: the built-in pair draws no move buttons, in Vue at run
+  time and in React in the type only, so a React caller who casts past the type gets the pair.
 
 ## File upload: the stored file and uploading (stage 3d)
 

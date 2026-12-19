@@ -4014,8 +4014,10 @@ gap-1`), and the caller's content keeps its grid with `gap-1.5` in a wrapper.
 Shipped in both packages as the family `repeatable-rows` (`RepeatableRows`, `KeyValueRows`, types
 `RepeatableRowsColumn`, `RepeatableRowsField`, `RepeatableRowsParse`, `RowErrors`, `KeyValueRow`),
 in the barrel, with a new `Trash2Icon` in the icon door of both packages. The header and every row
-are one grid template (the handle's `1.5rem` with `reorder`, the columns' tracks, `2rem` for the
-remove button); the headings are hidden from assistive technology, and every control is named by
+are one grid template (the handle's `1.5rem` with `reorder`, the columns' tracks, the move pair's
+`3.125rem` with `moveButtons`, `2rem` for the remove button), each fixed track written from
+`RR_TRACK` as a custom property with that length as its fallback, which `control-size.css` sets to
+`3rem`, `6.125rem` and `3rem` under the touch size; the headings are hidden from assistive technology, and every control is named by
 its column and its row instead. The text view is alternative A, the segmented switch (OD16).
 
 **Contract.** No new entry. The headings, the count and the empty line are `--muted-foreground`
@@ -4081,7 +4083,22 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   not in it.
 - **`KeyValueRows` takes none of `errors`, `rowKey` and the details line** (controller's ruling):
   the React props omit them, and the Vue component keeps them out of the attributes it hands on.
-- **Left out, needs a mockup:** a column of move-up and move-down buttons in each row.
+- **Move buttons (2026-12-19)**, built from `stage-13-repeatable-rows-move.html` ("Stage 13:
+  repeatable rows move buttons, as built" below). `moveButtons`, default `false`, with or without
+  `reorder`, draws a `repeatable-rows-move` span (`RR_MOVE`, `flex h-8 items-center gap-0.5`)
+  between the cells and the remove button: two ghost `icon-xs` buttons, `ChevronUpIcon` and
+  `ChevronDownIcon` with `RR_ICON` (16px at both sizes). Up is disabled on the first row on screen
+  and down on the last, both under `disabled`. Their names are `repeatableRowsMoveUp` and
+  `repeatableRowsMoveDown` with the row's name after a colon ("Move row 2 up: Chain"). A press
+  ends a carry first, finds the row by its key in the real order, moves it one place (an empty row
+  too, in screen order), says the sortable list's "Position N of M." and keeps the focus on the same
+  button, or on its twin at an end; a server message travels with its row. The header and the
+  pointer copy take an empty cell in the move track. Under the touch size the tracks read the
+  custom properties above and the pair's box takes `min-height: 3rem`. `KeyValueRows` refuses the
+  prop: the Vue component keeps `moveButtons` out of the attributes it hands on, the React props
+  omit it from the type. **Contract. No new entry.** above still holds: the chevrons are the ghost
+  button's `--foreground` at rest on the page or a card, and on its opaque `--muted` under the
+  pointer in light, three existing pairs whose sites now name the pair.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 
@@ -7432,8 +7449,8 @@ lands.
 
 ## Stage 13: repeatable rows move buttons (`stage-13-repeatable-rows-move.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: **a change to a shipped family**, `RepeatableRows` in both packages, for its held part:
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 13: repeatable rows move buttons, as built" below)**: **a change to a shipped family**, `RepeatableRows` in both packages, for its held part:
 `moveButtons`, a move-up and a move-down button in every row, the sortable list's chevron pair, in a
 track of its own before the remove button. Under the touch control size the tracks read custom
 properties that `control-size.css` sets, the pair side by side at 48 x 48, 98px wide (a); the
@@ -8074,3 +8091,34 @@ existing entries name the new sites. Both playgrounds' rich editor and prose pag
 - **Figures**: every R7 figure the page prints is the gate's, worst for worst (12.18, 4.35, 5.79,
   5.32, 4.90, 1.09, 4.53, 14.11, 4.73, 11.22 and 2.90), read from `checkTheme` over the three
   themes on 2026-12-18. None differs.
+
+## Stage 13: repeatable rows move buttons, as built (`stage-13-repeatable-rows-move.html`, 2026-12-18)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+in both packages on 2026-12-19**: `moveButtons` on `RepeatableRows`, a move-up and a move-down
+button in every row, the sortable list's chevron pair, in a track of its own before the remove
+button; the tracks follow the control size through custom properties (a), and the chevrons take
+`RR_ICON`, 16px at both sizes (B). The pair's place, its names ("Move row 2 up: Chain"), the
+sortable list's announcement ("Position 2 of 3.") and the focus rule (the same button, or its twin
+at an end) are as the page draws them. "RepeatableRows and KeyValueRows" above records the parts.
+
+**The finding is fixed** in its own commit, ahead of the pair: the grid template now names
+`var(--brix-rows-handle, 1.5rem)` and `var(--brix-rows-remove, 2rem)` always, and
+`[data-brix-control-size='touch'] [data-slot='repeatable-rows']` sets both to `3rem`, so the 48px
+handle and remove buttons stand in 48px tracks. The move track is
+`var(--brix-rows-move, 3.125rem)`, `6.125rem` under the touch size, and the pair's box takes
+`min-height: 3rem` there. Read from the CSS and the suites, **not seen in a browser**
+(`docs/residuals.md`).
+
+**Contract**: no new entry and no figure changed; the sites of the three pairs the page names
+(`--foreground` on `--muted`, on `--background` and on `--card`) name the move buttons, found by
+their content.
+
+**What the shipped parts do differently from the page:**
+
+- **The tracks are one constant**, `RR_TRACK` (`handle`, `move`, `remove`) in each package's
+  `repeatableRowsClasses.ts`, restated in both; it is used in the inline template, not in a class
+  position, so `parity:check` does not compare it.
+- **`KeyValueRows` refuses the prop** rather than leaving it out alone: the Vue component drops
+  `moveButtons`, `move-buttons` and `movebuttons` from the attributes it hands on, and the React
+  props omit `moveButtons` from the type, as they do `errors`, `rowKey` and `renderDetails`.
