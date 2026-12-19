@@ -8609,6 +8609,11 @@ placeholder bars against the page and a card).
 - **Clear selection is named by `data-testid="data-table-clear-selection"`**, not a `data-slot`:
   it is a `Button`, which writes its own. It moves focus to the header box before it asks for the
   empty selection.
+- **The count and Clear selection are one group** (`data-slot="data-table-selection"`,
+  `inline-flex items-center gap-2`) that leads the toolbar, then a spacer (`flex-1`) when there is
+  no `toolbar` slot, then the column menu, as the page draws it. In the cards the group leads the
+  same toolbar before the sort control, where the page's phone draws it on a second line under the
+  sort and the columns; the toolbar wraps, so a narrow one breaks after the group instead.
 - **The count is `selectedKeys.length`**, so a chosen key whose row is not loaded is counted.
 - **The pill is drawn after the drag preview**, as the root's last child but for the status line,
   so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`

@@ -20,6 +20,10 @@ export const STICKY_HEAD_PAGE_LIFT =
 export const STICKY_HEAD_CARD_LIFT =
     '[[data-stuck]_&]:shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--card),0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
 
+/** The group that leads the toolbar while rows are chosen: the count's words and Clear selection. */
+export const SELECTION_GROUP = 'inline-flex items-center gap-2';
+/** The spacer after that group, which sends what follows to the toolbar's end. */
+export const SELECTION_SPACER = 'flex-1';
 /** The count line that leads the toolbar while rows are chosen (`selectionCount`). */
 export const SELECTION_COUNT =
     'text-foreground inline-flex items-center gap-1.5 text-[12.5px] tabular-nums';

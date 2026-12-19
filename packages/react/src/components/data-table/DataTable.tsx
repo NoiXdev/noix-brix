@@ -129,6 +129,8 @@ import {
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
     SELECTION_COUNT,
+    SELECTION_GROUP,
+    SELECTION_SPACER,
     SELECTION_REST_MS,
     TABLE_STATUS,
 } from './virtualClasses';
@@ -3321,11 +3323,30 @@ export function DataTable<T>({
                     data-testid="data-table-toolbar"
                     className={cn(
                         'flex flex-wrap items-center gap-2',
-                        toolbar === undefined &&
-                            (drawsSort || countShown ? 'justify-between' : 'justify-end'),
+                        toolbar === undefined && (drawsSort ? 'justify-between' : 'justify-end'),
                         flush && 'px-4 pb-3',
                     )}
                 >
+                    {/* The count and Clear selection lead; a spacer sends the rest to the end. */}
+                    {countShown ? (
+                        <span data-slot="data-table-selection" className={SELECTION_GROUP}>
+                            <span
+                                data-slot="data-table-selection-count"
+                                className={SELECTION_COUNT}
+                            >
+                                {countWords}
+                            </span>
+                            <Button
+                                variant="ghost"
+                                size="xs"
+                                data-testid="data-table-clear-selection"
+                                onClick={clearSelection}
+                            >
+                                <XIcon />
+                                {labels.tableClearSelection}
+                            </Button>
+                        </span>
+                    ) : null}
                     {/* The heads' sort, as one control: an outline button opening the heads' menu. */}
                     {drawsSort ? (
                         <MenuRoot>
@@ -3406,24 +3427,8 @@ export function DataTable<T>({
                             </MenuContent>
                         </MenuRoot>
                     ) : null}
-                    {countShown ? (
-                        <>
-                            <span
-                                data-slot="data-table-selection-count"
-                                className={SELECTION_COUNT}
-                            >
-                                {countWords}
-                            </span>
-                            <Button
-                                variant="ghost"
-                                size="xs"
-                                data-testid="data-table-clear-selection"
-                                onClick={clearSelection}
-                            >
-                                <XIcon />
-                                {labels.tableClearSelection}
-                            </Button>
-                        </>
+                    {countShown && toolbar === undefined ? (
+                        <span aria-hidden="true" className={SELECTION_SPACER} />
                     ) : null}
                     {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
                 </div>

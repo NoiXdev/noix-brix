@@ -137,6 +137,8 @@ import {
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
     SELECTION_COUNT,
+    SELECTION_GROUP,
+    SELECTION_SPACER,
     SELECTION_REST_MS,
     TABLE_STATUS,
 } from './virtualClasses';
@@ -845,7 +847,7 @@ function clearSelection(): void {
  */
 const CountLine: FunctionalComponent = () =>
     countShown.value
-        ? [
+        ? h('span', { 'data-slot': 'data-table-selection', class: SELECTION_GROUP }, [
               h(
                   'span',
                   { 'data-slot': 'data-table-selection-count', class: SELECTION_COUNT },
@@ -861,8 +863,12 @@ const CountLine: FunctionalComponent = () =>
                   },
                   () => [h(XIcon), labels.value.tableClearSelection],
               ),
-          ]
+          ])
         : null;
+
+/** The spacer after the count, drawn without a toolbar slot: it sends the rest to the end. */
+const CountSpacer: FunctionalComponent = () =>
+    countShown.value ? h('span', { 'aria-hidden': 'true', class: SELECTION_SPACER }) : null;
 
 const expanded = computed(() => new Set(props.expandedKeys));
 
@@ -3475,14 +3481,14 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 cn(
                     'flex flex-wrap items-center gap-2',
                     !$slots.toolbar &&
-                        ((cardsOn && sortList.length > 0) || countShown
-                            ? 'justify-between'
-                            : 'justify-end'),
+                        (cardsOn && sortList.length > 0 ? 'justify-between' : 'justify-end'),
                     flush && 'px-4 pb-3',
                 )
             "
         >
             <template v-if="cardsBelow !== undefined">
+                <!-- The count and Clear selection lead; a spacer sends the rest to the end. -->
+                <CountLine v-if="selectionCount" />
                 <MenuRoot v-if="cardsOn && sortList.length > 0">
                     <MenuTrigger as-child>
                         <Button
@@ -3541,7 +3547,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         </template>
                     </MenuContent>
                 </MenuRoot>
-                <CountLine v-if="selectionCount" />
+                <CountSpacer v-if="!$slots.toolbar" />
                 <slot name="toolbar" :column-menu="BoundColumnMenu">
                     <BoundColumnMenu />
                 </slot>
@@ -3550,6 +3556,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                  the slot alone, so its markup is the markup from before the count. -->
             <template v-else-if="selectionCount">
                 <CountLine />
+                <CountSpacer v-if="!$slots.toolbar" />
                 <slot name="toolbar" :column-menu="BoundColumnMenu">
                     <BoundColumnMenu />
                 </slot>

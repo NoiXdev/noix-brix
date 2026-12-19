@@ -77,6 +77,22 @@ function mountTable(props: Record<string, unknown> = {}, global: Record<string, 
     return wrapper;
 }
 
+/** The toolbar's children, by their slot or test id, the spacer and the group's own children. */
+function toolbarParts(wrapper: VueWrapper): string[] {
+    const bar = wrapper.get('[data-testid="data-table-toolbar"]').element;
+    return Array.from(bar.children).map((el) => {
+        if (el.classList.contains('flex-1')) return 'spacer';
+        const name = el.getAttribute('data-slot') ?? '';
+        if (name === 'data-table-selection') {
+            const inner = Array.from(el.children).map(
+                (child) => child.getAttribute('data-testid') ?? child.getAttribute('data-slot'),
+            );
+            return `selection(${inner.join(',')})`;
+        }
+        return el.getAttribute('data-testid') ?? name;
+    });
+}
+
 const countLine = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-selection-count"]');
 const status = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-status"]');
 
@@ -109,12 +125,58 @@ describe('DataTable selectionCount', () => {
         expect(countLine(wrapper).classes()).toEqual(
             expect.arrayContaining(['text-foreground', 'text-[12.5px]', 'tabular-nums']),
         );
-        const toolbar = wrapper.get('[data-testid="data-table-toolbar"]');
-        expect(toolbar.classes()).toContain('justify-between');
-        expect(toolbar.element.firstElementChild).toBe(countLine(wrapper).element);
         expect(wrapper.get('[data-testid="data-table-clear-selection"]').text()).toBe(
             'Clear selection',
         );
+    });
+
+    it('leads the toolbar with the count and Clear in one group, then a spacer', async () => {
+        const wrapper = mountTable({ selectionCount: true, selectedKeys: ['part-00001'] });
+        await nextTick();
+        expect(toolbarParts(wrapper)).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'spacer',
+        ]);
+        expect(wrapper.get('[data-slot="data-table-selection"]').classes()).toEqual([
+            'inline-flex',
+            'items-center',
+            'gap-2',
+        ]);
+        const spacer = wrapper.get('[data-testid="data-table-toolbar"] > .flex-1');
+        expect(spacer.attributes('aria-hidden')).toBe('true');
+    });
+
+    it('draws the column menu after the spacer', async () => {
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: ['part-00001'],
+            columnMenu: true,
+        });
+        await nextTick();
+        expect(toolbarParts(wrapper)).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'spacer',
+            'column-menu-trigger',
+        ]);
+    });
+
+    it('leads the cards toolbar too, before the sort control, then the spacer and the columns', async () => {
+        stubCards();
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: ['part-00001'],
+            rows: parts(3),
+            cardsBelow: 'md',
+            columnMenu: true,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, columns[1]!],
+        });
+        await flushPromises();
+        expect(toolbarParts(wrapper)).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'data-table-sort-control',
+            'spacer',
+            'column-menu-trigger',
+        ]);
     });
 
     it("groups the numbers in the language provider's language", async () => {
@@ -129,11 +191,11 @@ describe('DataTable selectionCount', () => {
     it('leads the toolbar before the toolbar slot', async () => {
         const wrapper = mountWithToolbar();
         await nextTick();
-        const toolbar = wrapper.get('[data-testid="data-table-toolbar"]').element;
-        expect(toolbar.firstElementChild?.getAttribute('data-slot')).toBe(
-            'data-table-selection-count',
-        );
-        expect(toolbar.lastElementChild?.getAttribute('data-testid')).toBe('bulk');
+        // No spacer: the slot's own layout follows the group.
+        expect(toolbarParts(wrapper)).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'bulk',
+        ]);
     });
 
     it('announces the count once the selection has rested for 500 ms', async () => {

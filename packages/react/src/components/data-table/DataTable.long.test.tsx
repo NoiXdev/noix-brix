@@ -87,6 +87,20 @@ function mountTable(props: Props = {}, wrap: (node: ReactNode) => ReactNode = (n
 }
 
 const countLine = () => document.querySelector('[data-slot="data-table-selection-count"]');
+/** The toolbar's children, by their slot or test id, the spacer and the group's own children. */
+function toolbarParts(): string[] {
+    return Array.from(toolbar()!.children).map((el) => {
+        if (el.classList.contains('flex-1')) return 'spacer';
+        const name = el.getAttribute('data-slot') ?? '';
+        if (name === 'data-table-selection') {
+            const inner = Array.from(el.children).map(
+                (child) => child.getAttribute('data-testid') ?? child.getAttribute('data-slot'),
+            );
+            return `selection(${inner.join(',')})`;
+        }
+        return el.getAttribute('data-testid') ?? name;
+    });
+}
 const status = () => document.querySelector('[data-slot="data-table-status"]');
 const toolbar = () => document.querySelector('[data-testid="data-table-toolbar"]');
 const clearButton = () =>
@@ -115,9 +129,48 @@ describe('DataTable selectionCount', () => {
         for (const name of ['text-foreground', 'text-[12.5px]', 'tabular-nums']) {
             expect(countLine()!.classList).toContain(name);
         }
-        expect(toolbar()!.classList).toContain('justify-between');
-        expect(toolbar()!.firstElementChild).toBe(countLine());
         expect(clearButton()!.textContent).toBe('Clear selection');
+    });
+
+    it('leads the toolbar with the count and Clear in one group, then a spacer', () => {
+        mountTable({ selectionCount: true, initial: ['part-00001'] });
+        expect(toolbarParts()).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'spacer',
+        ]);
+        expect(
+            Array.from(document.querySelector('[data-slot="data-table-selection"]')!.classList),
+        ).toEqual(['inline-flex', 'items-center', 'gap-2']);
+        expect(toolbar()!.querySelector(':scope > .flex-1')!.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+    });
+
+    it('draws the column menu after the spacer', () => {
+        mountTable({ selectionCount: true, initial: ['part-00001'], columnMenu: true });
+        expect(toolbarParts()).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'spacer',
+            'column-menu-trigger',
+        ]);
+    });
+
+    it('leads the cards toolbar too, before the sort control, then the spacer and the columns', () => {
+        stubCards();
+        mountTable({
+            selectionCount: true,
+            initial: ['part-00001'],
+            rows: parts(3),
+            cardsBelow: 'md',
+            columnMenu: true,
+            columns: [{ key: 'name', label: 'Name', sortable: true }, columns[1]!],
+        });
+        expect(toolbarParts()).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'data-table-sort-control',
+            'spacer',
+            'column-menu-trigger',
+        ]);
     });
 
     it("groups the numbers in the language provider's language", () => {
@@ -134,10 +187,11 @@ describe('DataTable selectionCount', () => {
             rows: parts(5),
             toolbar: () => <button data-testid="bulk">Move to shelf</button>,
         });
-        expect(toolbar()!.firstElementChild!.getAttribute('data-slot')).toBe(
-            'data-table-selection-count',
-        );
-        expect(toolbar()!.lastElementChild!.getAttribute('data-testid')).toBe('bulk');
+        // No spacer: the slot's own layout follows the group.
+        expect(toolbarParts()).toEqual([
+            'selection(data-table-selection-count,data-table-clear-selection)',
+            'bulk',
+        ]);
     });
 
     it('announces the count once the selection has rested for 500 ms', () => {
