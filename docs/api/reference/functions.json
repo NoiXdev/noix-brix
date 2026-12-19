@@ -2221,6 +2221,13 @@
             "description": "How many rows PageUp and PageDown move: the rows that fit under the sticky header, at least 1."
           },
           {
+            "name": "placeholderSpan",
+            "kind": "function",
+            "signature": "(window: VirtualWindow, loaded: number) => Array<{ start: number; end: number; }>",
+            "value": null,
+            "description": "The reserved indices a window draws: for a table whose window is computed over a `rowCount` larger than the rows it has, the parts of the window's runs at or beyond `loaded`, the indices that have no row yet and are drawn as placeholders. In order, each `start < end`."
+          },
+          {
             "name": "reachesEnd",
             "kind": "function",
             "signature": "(end: number, count: number, threshold: number) => boolean",

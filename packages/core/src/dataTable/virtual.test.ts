@@ -6,6 +6,7 @@ import {
     frozenWidthsReady,
     refocusKeyAfterLeave,
     pageRows,
+    placeholderSpan,
     reachesEnd,
     scrollTopFor,
     virtualRowCount,
@@ -238,5 +239,37 @@ describe('refocusKeyAfterLeave', () => {
     it('gives the last stop for a key it never saw, and nothing without stops', () => {
         expect(refocusKeyAfterLeave(was, was, 'z', ['a', 'b'])).toBe('b');
         expect(refocusKeyAfterLeave(was, was, 'a', [])).toBeUndefined();
+    });
+});
+
+describe('placeholderSpan', () => {
+    const window = (segments: VirtualSegment[]) => ({ start: 0, end: 0, segments });
+
+    it('gives nothing while every drawn index is loaded', () => {
+        expect(placeholderSpan(window([{ type: 'rows', start: 0, end: 40 }]), 1000)).toEqual([]);
+    });
+
+    it('gives the reserved part of a run that crosses the loaded end', () => {
+        const drawn = window([
+            { type: 'gap', height: 990 * 32 },
+            { type: 'rows', start: 990, end: 1030 },
+            { type: 'gap', height: 100 },
+        ]);
+        expect(placeholderSpan(drawn, 1000)).toEqual([{ start: 1000, end: 1030 }]);
+    });
+
+    it('gives a run wholly among the reserved rows, and keeps the runs in order', () => {
+        const drawn = window([
+            { type: 'rows', start: 0, end: 1 },
+            { type: 'gap', height: 64 },
+            { type: 'rows', start: 1500, end: 1540 },
+        ]);
+        expect(placeholderSpan(drawn, 1000)).toEqual([{ start: 1500, end: 1540 }]);
+    });
+
+    it('reads a loaded count of 0 as every drawn index reserved', () => {
+        expect(placeholderSpan(window([{ type: 'rows', start: 0, end: 5 }]), 0)).toEqual([
+            { start: 0, end: 5 },
+        ]);
     });
 });

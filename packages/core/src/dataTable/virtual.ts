@@ -200,6 +200,25 @@ export function refocusKeyAfterLeave<K extends string | number>(
     return stops[Math.min(before, stops.length - 1)];
 }
 
+/**
+ * The reserved indices a window draws: for a table whose window is computed over a `rowCount`
+ * larger than the rows it has, the parts of the window's runs at or beyond `loaded`, the indices
+ * that have no row yet and are drawn as placeholders. In order, each `start < end`.
+ */
+export function placeholderSpan(
+    window: VirtualWindow,
+    loaded: number,
+): Array<{ start: number; end: number }> {
+    const from = Math.max(0, Math.floor(loaded));
+    const out: Array<{ start: number; end: number }> = [];
+    for (const segment of window.segments) {
+        if (segment.type === 'rows' && segment.end > from) {
+            out.push({ start: Math.max(segment.start, from), end: segment.end });
+        }
+    }
+    return out;
+}
+
 function clamp(value: number, low: number, high: number): number {
     return Math.min(Math.max(value, low), high);
 }

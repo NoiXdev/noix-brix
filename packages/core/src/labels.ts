@@ -149,6 +149,15 @@ export interface UiLabels {
      * column's words, `{direction}` the direction's (`tableSortAscending` or `tableSortDescending`).
      */
     tableSortNamed: string;
+    /**
+     * The data table's count line while rows are chosen (`selectionCount`); `{count}` is the rows
+     * chosen and `{total}` the rows given.
+     */
+    tableSelectedCount: string;
+    /** The data table's button beside its count line that empties the selection. */
+    tableClearSelection: string;
+    /** The name of a windowed data table's pill that scrolls back to its first row. */
+    tableBackToTop: string;
     /** The build stamp's tooltip for a known build; `{version}` is the version. */
     buildStampTitle: string;
     /** The build stamp's tooltip when there is no build behind it. */

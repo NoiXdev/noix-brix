@@ -71,6 +71,9 @@ const dataTable = {
     tableSortAscending: 'A–Z',
     tableSortDescending: 'Z–A',
     tableSortNamed: 'Sort by: {column}, {direction}',
+    tableSelectedCount: 'Selected: {count} of {total}',
+    tableClearSelection: 'Clear selection',
+    tableBackToTop: 'Back to top',
     dataTableDragCount: 'Items: {count}',
 } satisfies Partial<UiLabels>;
 
