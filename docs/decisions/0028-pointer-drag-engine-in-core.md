@@ -96,6 +96,10 @@ before, `null` at the end; `origin` is the dragged item's rect when the **press*
 the pointer's place inside it, and `translate` the pointer's travel since the press, locked to the
 axis. A family draws the copy at `origin` moved by `translate`, in viewport coordinates.
 
+A press may name an `origin` (a container and a rect) for a press on no item; it then starts with
+`from.index` −1. (`press(event, id, handle, { origin: { container, rect } })`, added with the
+calendar view's range marking; without `origin` an id no container holds is ignored, as before.)
+
 ### What the engine does, in the order a drag meets it
 
 - **A press.** Only a primary pointer and, for a mouse or a pen, only the main button. Nothing is

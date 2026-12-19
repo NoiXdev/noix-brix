@@ -63,7 +63,28 @@ export interface DragContainer {
     dir?: 'ltr' | 'rtl';
 }
 
-/** A place in a container: the index of an item in its `items`. */
+/**
+ * Where a press on no item starts: a container and the rect that stands for the pressed item,
+ * for a family that draws something new where the press lands (a range marked on empty time).
+ */
+export interface DragOrigin {
+    container: string;
+    rect: DragRect;
+}
+
+/** Options of one press. */
+export interface DragPressOptions {
+    /**
+     * Used when `id` is in no container's items: the press then starts from this container at
+     * index -1, and `origin` stands for the item's rect. Without it such a press is ignored.
+     */
+    origin?: DragOrigin;
+}
+
+/**
+ * A place in a container: the index of an item in its `items`; -1 for a press that started on no
+ * item, from a `DragOrigin`.
+ */
 export interface DragPlace {
     container: string;
     index: number;
@@ -193,8 +214,9 @@ export interface PointerDrag {
      * Starts a press: call it from the handle's `pointerdown` with the item's id and the handle.
      * The first engine to take an event wins, so of two nested lists the inner one drags and the
      * outer one does not start. A new press while a drag is still live cancels that drag first.
+     * An `id` in no container is ignored, unless `options.origin` says where it starts.
      */
-    press(event: PointerEvent, id: string, handle: HTMLElement): void;
+    press(event: PointerEvent, id: string, handle: HTMLElement, options?: DragPressOptions): void;
     /**
      * Registers the root the handles live in, once while it is mounted: a non-passive `touchmove`
      * listener that stops the page scrolling under a dragging finger, and a `contextmenu` guard
@@ -773,7 +795,12 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         retarget();
     };
 
-    const startPress = (event: PointerEvent, id: string, pressed: HTMLElement) => {
+    const startPress = (
+        event: PointerEvent,
+        id: string,
+        pressed: HTMLElement,
+        pressOptions?: DragPressOptions,
+    ) => {
         const type = (event.pointerType || 'mouse') as DragPointerType;
         if (type !== 'touch' && event.button !== 0) return;
         let from: DragPlace | null = null;
@@ -786,8 +813,13 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
                 break;
             }
         }
-        if (!from || !element) return;
-        const origin = rectOf(element);
+        let origin: DragRect;
+        if (from && element) origin = rectOf(element);
+        else if (pressOptions?.origin) {
+            // A press on no item: it starts from the named container, before its first item.
+            from = { container: pressOptions.origin.container, index: -1 };
+            origin = pressOptions.origin.rect;
+        } else return;
         // A drag still live here has outlived its release: the new press is the truth.
         if (state.phase !== 'idle') cancelWith('cancel');
         taken.add(event);
@@ -862,9 +894,9 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             return () => listeners.delete(listener);
         },
 
-        press(event, id, pressed) {
+        press(event, id, pressed, pressOptions) {
             if (destroyed || !event.isPrimary || taken.has(event)) return;
-            guarded(startPress)(event, id, pressed);
+            guarded(startPress)(event, id, pressed, pressOptions);
         },
 
         guard(root) {

@@ -172,6 +172,44 @@ describe('createPointerDrag', () => {
             expect(drag.state.phase).toBe('idle');
         });
 
+        it('starts a press on no item when given an origin', () => {
+            const { drag, move } = setup(fixture);
+            const handle = fixture.handles.get('a')!;
+            const origin = rect(0, 220, 200, 10);
+            drag.press(pointer('pointerdown', 50, 225), 'mark', handle, {
+                origin: { container: 'list', rect: origin },
+            });
+            expect(drag.state.phase).toBe('pressing');
+            move(50, 229);
+            expect(drag.state.phase).toBe('dragging');
+            expect(drag.state.id).toBe('mark');
+            expect(drag.state.from).toEqual({ container: 'list', index: -1 });
+            expect(drag.state.origin).toEqual(origin);
+            expect(drag.state.offset).toEqual({ x: 50, y: 5 });
+        });
+
+        it('ignores an unknown id without an origin', () => {
+            const { drag } = setup(fixture);
+            drag.press(pointer('pointerdown', 50, 225), 'mark', fixture.handles.get('a')!, {});
+            expect(drag.state.phase).toBe('idle');
+        });
+
+        it('reports index -1 on the drop', () => {
+            const { drag, drops, move, up } = setup(fixture);
+            drag.press(pointer('pointerdown', 50, 225), 'mark', fixture.handles.get('a')!, {
+                origin: { container: 'list', rect: rect(0, 220, 200, 10) },
+            });
+            move(50, 250);
+            up(50, 250);
+            expect(drops).toEqual([
+                {
+                    id: 'mark',
+                    from: { container: 'list', index: -1 },
+                    to: { container: 'list', index: 4, before: null },
+                },
+            ]);
+        });
+
         it('still clicks when it never became a drag, and calls no outcome', () => {
             const { drag, drops, cancels, press, move, up } = setup(fixture);
             const handle = fixture.handles.get('b')!;
