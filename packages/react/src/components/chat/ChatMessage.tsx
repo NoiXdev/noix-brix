@@ -388,15 +388,14 @@ export function ChatMessage({
                 {!deleted && (message.attachments?.length ?? 0) > 0 ? (
                     <ul data-slot="chat-attachments" className={CHAT_ATTACHMENTS}>
                         {message.attachments!.map((file) => (
-                            <li key={file.href}>
-                                <CommentAttachment
-                                    name={file.name}
-                                    href={file.href}
-                                    size={file.size}
-                                    previewUrl={file.previewUrl}
-                                    type={file.type}
-                                />
-                            </li>
+                            <CommentAttachment
+                                key={file.href}
+                                name={file.name}
+                                href={file.href}
+                                size={file.size}
+                                previewUrl={file.previewUrl}
+                                type={file.type}
+                            />
                         ))}
                     </ul>
                 ) : null}

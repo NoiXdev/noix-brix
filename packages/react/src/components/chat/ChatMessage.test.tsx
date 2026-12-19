@@ -214,4 +214,33 @@ describe('ChatMessage', () => {
         draw({ className: 'mt-4' });
         expect($('[role="article"]')!.className).toContain('mt-4');
     });
+
+    it('draws each attachment as the comment attachment item itself, with no item inside an item', () => {
+        draw({
+            message: {
+                ...MESSAGE,
+                attachments: [
+                    {
+                        name: 'brake-pads.jpg',
+                        href: 'https://example.test/brake-pads.jpg',
+                        type: 'image/jpeg',
+                    },
+                    {
+                        name: 'invoice-1043.pdf',
+                        href: 'https://example.test/invoice-1043.pdf',
+                        size: 48_213,
+                    },
+                ],
+            },
+        });
+        const list = $('[data-slot="chat-attachments"]')!;
+        expect(list.tagName).toBe('UL');
+        const children = [...list.children];
+        expect(children).toHaveLength(2);
+        for (const child of children) {
+            expect(child.tagName).toBe('LI');
+            expect(child.getAttribute('data-slot')).toBe('comment-attachment');
+        }
+        expect(list.querySelector('li li')).toBeNull();
+    });
 });

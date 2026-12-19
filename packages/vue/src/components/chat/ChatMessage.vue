@@ -376,15 +376,15 @@ const rootAttrs = (): Record<string, unknown> =>
                 data-slot="chat-attachments"
                 :class="CHAT_ATTACHMENTS"
             >
-                <li v-for="file in message.attachments" :key="file.href">
-                    <CommentAttachment
-                        :name="file.name"
-                        :href="file.href"
-                        :size="file.size"
-                        :preview-url="file.previewUrl"
-                        :type="file.type"
-                    />
-                </li>
+                <CommentAttachment
+                    v-for="file in message.attachments"
+                    :key="file.href"
+                    :name="file.name"
+                    :href="file.href"
+                    :size="file.size"
+                    :preview-url="file.previewUrl"
+                    :type="file.type"
+                />
             </ul>
             <div v-if="reactions.length > 0" data-slot="chat-reactions" :class="CHAT_REACTIONS">
                 <Chip
