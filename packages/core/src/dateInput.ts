@@ -395,6 +395,30 @@ export function dateInvalidFor<L extends DateInvalidLabels>(
         : formatLabel(labels.dateInvalidFormat, { format: datePlaceholderFor(format, labels) });
 }
 
+/** The labels a date field's out-of-limits refusal is built from: what `dateLimitFor` reads. */
+export type DateLimitLabels = Pick<UiLabels, 'dateBeforeMin' | 'dateAfterMax'>;
+
+/**
+ * The error a date field shows for a date that reads but lies outside `min` or `max`: the
+ * `dateBeforeMin` or `dateAfterMax` label with `{date}` the limit it broke, written in `format`.
+ * `undefined` when `iso` lies within the bounds (an empty or missing bound is open).
+ */
+export function dateLimitFor(
+    iso: string,
+    min: string | undefined,
+    max: string | undefined,
+    format: DateFormatPattern,
+    labels: DateLimitLabels,
+): string | undefined {
+    if (min && iso < min) {
+        return formatLabel(labels.dateBeforeMin, { date: formatIsoDate(min, format) });
+    }
+    if (max && iso > max) {
+        return formatLabel(labels.dateAfterMax, { date: formatIsoDate(max, format) });
+    }
+    return undefined;
+}
+
 // A trailing time: H:MM / HH:MM, or four digits (HHMM).
 const TRAILING_TIME = /^(.+?)\s+(?:(\d{1,2}):(\d{2})|(\d{2})(\d{2}))$/;
 // A typed ISO date and time: a T or a space between them, seconds and fractions allowed and dropped.

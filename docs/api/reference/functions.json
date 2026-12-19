@@ -2400,6 +2400,13 @@
             "description": "The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder."
           },
           {
+            "name": "dateLimitFor",
+            "kind": "function",
+            "signature": "(iso: string, min: string | undefined, max: string | undefined, format: DateFormatPattern, labels: DateLimitLabels) => string | undefined",
+            "value": null,
+            "description": "The error a date field shows for a date that reads but lies outside `min` or `max`: the `dateBeforeMin` or `dateAfterMax` label with `{date}` the limit it broke, written in `format`. `undefined` when `iso` lies within the bounds (an empty or missing bound is open)."
+          },
+          {
             "name": "datePlaceholderFor",
             "kind": "function",
             "signature": "<L extends DatePlaceholderLabels>(format: DateFormatPattern, labels: L) => string",
@@ -2501,6 +2508,7 @@
         "types": [
           "DateFormatPattern",
           "DateInvalidLabels",
+          "DateLimitLabels",
           "DateParse",
           "DatePlaceholderLabels",
           "DateTimeParse",

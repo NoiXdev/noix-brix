@@ -7,6 +7,8 @@
   "dateOpenEnd": "until today",
   "dateInvalid": "Enter a valid date (DD.MM.YYYY).",
   "dateInvalidFormat": "Enter a valid date ({format}).",
+  "dateBeforeMin": "Choose a date on or after {date}.",
+  "dateAfterMax": "Choose a date on or before {date}.",
   "datePlaceholderDay": "DD",
   "datePlaceholderMonth": "MM",
   "datePlaceholderYear": "YYYY",

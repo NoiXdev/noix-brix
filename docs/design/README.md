@@ -3166,6 +3166,15 @@ the switch fades itself. That row is now `side="start"`; the settings row below 
   `…Month`, `…Year`, `…Time`, `dateInvalidFormat`): `MM/DD/YYYY`, German `MM/TT/JJJJ`, and "Enter
   a valid date (MM/DD/YYYY).". The default format keeps `datePlaceholder`, `dateTimePlaceholder`
   and `dateInvalid`, so an application's override of those keeps working. No class string changed.
+- **A typed date outside `min` or `max` words the limit** (`DatePicker`, issue 151, no mockup: no
+  new look). The labels `dateBeforeMin` ("Choose a date on or after {date}.") and `dateAfterMax`
+  ("Choose a date on or before {date}.") name the limit in the field's own typed format; core's
+  `dateLimitFor` builds the text. A date that does not parse keeps `dateInvalid` /
+  `dateInvalidFormat`; the model, the kept text and the blocked submit are as before. One wording
+  for every date: the label contract has no plurals. `DateRangePicker` and `DateTimePicker` have
+  no bounds of this kind and are untouched. In React the input's validity is set at once from the
+  last render's words and re-worded in the layout effect after it, so the validity message of a
+  limit error is the invalid-date words for one render at most.
 - **A time row outside `min` / `max` draws the recipe's disabled state** (`DateTimePicker`,
   stage 3): `disabled:opacity-50 disabled:cursor-not-allowed` on the row, in both packages, and
   the arrows step over it. Its hover tint is `enabled:hover:bg-primary/10`, so a disabled row

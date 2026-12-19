@@ -3,9 +3,9 @@ import {
     DATE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
+    dateLimitFor,
     datePlaceholderFor,
     formatIsoDate,
-    isWithin,
     maskDateTyping,
     parseDateInput,
     zoneToday,
@@ -40,7 +40,9 @@ const READ_TYPED_ISO = true;
  * input.
  *
  * A typed date that does not parse, or lies outside `min`/`max`, keeps its text, shows the
- * field's own error and leaves the model as it was.
+ * field's own error and leaves the model as it was. A date that reads but breaks a limit says
+ * which one and writes it in the field's format ("Choose a date on or before 03.11.2026.");
+ * a typo keeps the invalid-date words.
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
@@ -117,7 +119,12 @@ const settings = computed(() =>
 const typedFormat = computed(() => settings.value.format);
 const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
 const placeholder = computed(() => datePlaceholderFor(typedFormat.value, labels.value));
-const errorText = computed(() => dateInvalidFor(typedFormat.value, labels.value));
+/** The words for a typed date that read but broke `min` or `max`; unset for any other refusal. */
+const limitText = ref<string | undefined>(undefined);
+// Read only while `error` is set, and every commit that sets it sets this too.
+const errorText = computed(
+    () => limitText.value ?? dateInvalidFor(typedFormat.value, labels.value),
+);
 /** The zone whose date is today, or none for the browser's own. */
 const zone = computed(() => resolveTodayZone('DatePicker', props.timeZone));
 const mask = (text: string) => maskDateTyping(text, typedFormat.value);
@@ -178,7 +185,14 @@ function commit(): void {
         emitValue('');
         return;
     }
-    if (parsed.kind === 'invalid' || !isWithin(parsed.iso, props.min, props.max)) {
+    if (parsed.kind === 'invalid') {
+        limitText.value = undefined;
+        error.value = true;
+        return;
+    }
+    const outside = dateLimitFor(parsed.iso, props.min, props.max, typedFormat.value, labels.value);
+    if (outside !== undefined) {
+        limitText.value = outside;
         error.value = true;
         return;
     }

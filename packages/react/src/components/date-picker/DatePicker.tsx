@@ -2,9 +2,9 @@ import {
     DATE_PICKER_LABELS,
     BREAKPOINTS,
     dateInvalidFor,
+    dateLimitFor,
     datePlaceholderFor,
     formatIsoDate,
-    isWithin,
     maskDateTyping,
     parseDateInput,
     zoneToday,
@@ -94,7 +94,9 @@ function zoneTodayIso(zone: string | undefined): string {
  * outer element.
  *
  * A typed date that does not parse, or lies outside `min`/`max`, keeps its text, shows the
- * field's own error and leaves the value as it was.
+ * field's own error and leaves the value as it was. A date that reads but breaks a limit says
+ * which one and writes it in the field's format ("Choose a date on or before 03.11.2026.");
+ * a typo keeps the invalid-date words.
  *
  * The field shows what it last committed, even to a parent that does not give it back, and
  * shows the parent's value again whenever that changes. A parent that stops giving a `value`
@@ -134,7 +136,10 @@ export function DatePicker({
     const format = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);
     const zone = useTodayZone('DatePicker', timeZone);
-    const errorText = dateInvalidFor(format, labels);
+    /** The words for a typed date that read but broke `min` or `max`; unset for any other refusal. */
+    const [limitText, setLimitText] = useState<string | undefined>(undefined);
+    // Read only while `error` is set, and every commit that sets it sets this too.
+    const errorText = limitText ?? dateInvalidFor(format, labels);
     const mask = (typed: string) => maskDateTyping(typed, format);
     const show = (iso: string) => formatIsoDate(iso, format);
 
@@ -211,8 +216,16 @@ export function DatePicker({
             emitValue('');
             return;
         }
-        if (parsed.kind === 'invalid' || !isWithin(parsed.iso, min, max)) {
+        if (parsed.kind === 'invalid') {
             setText(typed);
+            setLimitText(undefined);
+            setError(true);
+            return;
+        }
+        const outside = dateLimitFor(parsed.iso, min, max, format, labels);
+        if (outside !== undefined) {
+            setText(typed);
+            setLimitText(outside);
             setError(true);
             return;
         }

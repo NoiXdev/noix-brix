@@ -54,6 +54,8 @@
   "dateOpenEnd": "bis heute",
   "dateInvalid": "Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).",
   "dateInvalidFormat": "Bitte ein gültiges Datum eingeben ({format}).",
+  "dateBeforeMin": "Bitte ein Datum am oder nach dem {date} wählen.",
+  "dateAfterMax": "Bitte ein Datum am oder vor dem {date} wählen.",
   "datePlaceholderDay": "TT",
   "datePlaceholderMonth": "MM",
   "datePlaceholderYear": "JJJJ",

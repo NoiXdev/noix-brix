@@ -685,6 +685,7 @@ describe('package exports', () => {
         expect(typeof barrel.datePlaceholderFor).toBe('function');
         expect(typeof barrel.dateTimePlaceholderFor).toBe('function');
         expect(typeof barrel.dateInvalidFor).toBe('function');
+        expect(typeof barrel.dateLimitFor).toBe('function');
     });
 
     it('offers the duration reading and writing from the barrel', async () => {

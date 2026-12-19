@@ -244,6 +244,29 @@ describe('DatePicker bounds', () => {
         expect(emitted).toEqual([]);
     });
 
+    // Fails if: a date that reads but lies outside a bound gets the words of a typo.
+    it('words a date before min and after max by the limit it broke, and a typo as before', () => {
+        const { container } = renderPicker({
+            value: '2026-11-05',
+            min: '2026-11-03',
+            max: '2026-11-09',
+        });
+        type(input(container), '02.11.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Choose a date on or after 03.11.2026.',
+        );
+        expect(input(container).validationMessage).toBe('Choose a date on or after 03.11.2026.');
+
+        type(input(container), '10.11.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Choose a date on or before 09.11.2026.',
+        );
+
+        type(input(container), '99.99.2026');
+        expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (DD.MM.YYYY).');
+        expect(input(container).validationMessage).toBe('Enter a valid date (DD.MM.YYYY).');
+    });
+
     it('accepts a typed date on the bound itself', () => {
         const { container, emitted } = renderPicker({ min: '2026-11-03', max: '2026-11-03' });
         type(input(container), '03.11.2026');
@@ -951,8 +974,10 @@ describe('DatePicker locale and format', () => {
         const { container, emitted } = renderPicker({ format: 'MM/DD/YYYY', max: '2026-03-01' });
         type(input(container), '03/05/2026');
 
-        expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (MM/DD/YYYY).');
-        expect(input(container).validationMessage).toBe('Enter a valid date (MM/DD/YYYY).');
+        expect(errorText(container)?.textContent?.trim()).toBe(
+            'Choose a date on or before 03/01/2026.',
+        );
+        expect(input(container).validationMessage).toBe('Choose a date on or before 03/01/2026.');
         expect(input(container).value).toBe('03/05/2026');
         expect(emitted).toEqual([]);
     });

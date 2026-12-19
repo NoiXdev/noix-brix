@@ -8,6 +8,7 @@ import {
     RANGE_PRESETS,
     dateFormatFor,
     dateInvalidFor,
+    dateLimitFor,
     datePlaceholderFor,
     dateTimePlaceholderFor,
     resolveDateFormat,
@@ -549,6 +550,30 @@ describe('typed formats', () => {
         expect(datePlaceholderFor('DD.MM.YYYY', DE)).toBe(DE.datePlaceholder);
         expect(dateTimePlaceholderFor('DD.MM.YYYY', EN)).toBe(EN.dateTimePlaceholder);
         expect(dateInvalidFor('DD.MM.YYYY', DE)).toBe(DE.dateInvalid);
+    });
+});
+
+describe('dateLimitFor', () => {
+    const EN = DEFAULT_UI_LABELS;
+    const DE = mergeUiLabels(de);
+
+    it('names the limit a date broke, in the field’s own format', () => {
+        expect(dateLimitFor('2026-03-01', '2026-03-05', '', 'DD.MM.YYYY', EN)).toBe(
+            'Choose a date on or after 05.03.2026.',
+        );
+        expect(dateLimitFor('2026-03-09', '', '2026-03-05', 'MM/DD/YYYY', EN)).toBe(
+            'Choose a date on or before 03/05/2026.',
+        );
+        expect(dateLimitFor('2026-03-01', '2026-03-05', '', 'DD.MM.YYYY', DE)).toBe(
+            'Bitte ein Datum am oder nach dem 05.03.2026 wählen.',
+        );
+    });
+
+    it('says nothing for a date within the bounds, and for open bounds', () => {
+        expect(dateLimitFor('2026-03-05', '2026-03-05', '2026-03-05', 'DD.MM.YYYY', EN)).toBe(
+            undefined,
+        );
+        expect(dateLimitFor('2026-03-05', undefined, undefined, 'DD.MM.YYYY', EN)).toBe(undefined);
     });
 });
 

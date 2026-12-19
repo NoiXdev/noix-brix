@@ -15,6 +15,8 @@ const datePicker = {
     dateNextMonth: 'Next month',
     dateMonth: 'Month',
     dateYear: 'Year',
+    dateBeforeMin: 'Choose a date on or after {date}.',
+    dateAfterMax: 'Choose a date on or before {date}.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the date picker family reads, with their English defaults. */

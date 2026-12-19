@@ -235,6 +235,27 @@ describe('DatePicker bounds', () => {
         expect((wrapper.props() as { modelValue: string }).modelValue).toBe('2026-11-01');
     });
 
+    // Fails if: a date that reads but lies outside a bound gets the words of a typo.
+    it('words a date before min and after max by the limit it broke, and a typo as before', async () => {
+        const wrapper = mountPicker({
+            modelValue: '2026-11-05',
+            min: '2026-11-03',
+            max: '2026-11-09',
+        });
+        await type(wrapper, '02.11.2026');
+        expect(errorText(wrapper).text()).toBe('Choose a date on or after 03.11.2026.');
+        expect(input(wrapper).element.validationMessage).toBe(
+            'Choose a date on or after 03.11.2026.',
+        );
+
+        await type(wrapper, '10.11.2026');
+        expect(errorText(wrapper).text()).toBe('Choose a date on or before 09.11.2026.');
+
+        await type(wrapper, '99.99.2026');
+        expect(errorText(wrapper).text()).toBe('Enter a valid date (DD.MM.YYYY).');
+        expect(input(wrapper).element.validationMessage).toBe('Enter a valid date (DD.MM.YYYY).');
+    });
+
     it('accepts a typed date on the bound itself', async () => {
         const wrapper = mountPicker({ min: '2026-11-03', max: '2026-11-03' });
         await type(wrapper, '03.11.2026');
@@ -656,8 +677,10 @@ describe('DatePicker locale and format', () => {
         const wrapper = mountPicker({ format: 'MM/DD/YYYY', max: '2026-03-01' });
         await type(wrapper, '03/05/2026');
 
-        expect(errorText(wrapper).text()).toBe('Enter a valid date (MM/DD/YYYY).');
-        expect(input(wrapper).element.validationMessage).toBe('Enter a valid date (MM/DD/YYYY).');
+        expect(errorText(wrapper).text()).toBe('Choose a date on or before 03/01/2026.');
+        expect(input(wrapper).element.validationMessage).toBe(
+            'Choose a date on or before 03/01/2026.',
+        );
         expect(input(wrapper).element.value).toBe('03/05/2026');
         expect(emitted(wrapper)).toEqual([]);
     });

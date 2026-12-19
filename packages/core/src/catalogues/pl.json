@@ -54,6 +54,8 @@
   "dateOpenEnd": "do dzisiaj",
   "dateInvalid": "Wprowadź poprawną datę (DD.MM.RRRR).",
   "dateInvalidFormat": "Wprowadź poprawną datę ({format}).",
+  "dateBeforeMin": "Wybierz datę nie wcześniejszą niż {date}.",
+  "dateAfterMax": "Wybierz datę nie późniejszą niż {date}.",
   "datePlaceholderDay": "DD",
   "datePlaceholderMonth": "MM",
   "datePlaceholderYear": "RRRR",

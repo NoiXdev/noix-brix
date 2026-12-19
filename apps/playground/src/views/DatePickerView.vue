@@ -150,7 +150,8 @@ const openStates: OpenState[] = [
                 note="Days outside `min` and `max` are struck through and cannot be picked or
                       typed. A disabled field locks both buttons. `aria-invalid` is the
                       destructive edge; typing something that is not a date shows the field's
-                      own error as well."
+                      own error as well. A date that reads but lies outside the bounds names the limit it
+                      broke, in the field's format."
             >
                 <div class="grid max-w-xl gap-4">
                     <!-- Carries the second open state: the 5th to the 25th, so days on both
