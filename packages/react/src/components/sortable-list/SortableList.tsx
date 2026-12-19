@@ -38,9 +38,11 @@ import {
     SORTABLE_LIST,
     SORTABLE_LIST_DRAGGING,
     SORTABLE_MOVE,
+    SORTABLE_NESTED,
     SORTABLE_ROW,
     SORTABLE_ROW_GHOST,
     SORTABLE_ROW_LIFTED,
+    SORTABLE_ROW_NESTS,
     SORTABLE_ROW_RULE,
     SORTABLE_ROW_SURFACE,
 } from './sortableListClasses';
@@ -61,6 +63,8 @@ export type SortableListProps<T extends SortableItem> = Omit<
     onReorder?: (items: T[]) => void;
     /** A row's content, after the handle; the item's label when not given. */
     renderItem?: (item: T, state: { index: number; lifted: boolean }) => ReactNode;
+    /** A nested list under the row's line; put a `SortableList` here. */
+    renderList?: (item: T, state: { index: number; lifted: boolean }) => ReactNode;
 };
 
 /** Appended to a line that is the same as the last one, so the live region still changes. */
@@ -122,6 +126,11 @@ const idOf = (item: SortableItem) => item.id;
  * now. It ends, announced as removed, only when that id leaves `items`, and a focus that went
  * with it goes to the row that took its place, else the one above. A held Space or Enter acts
  * once. The dropped line is said on the drop, before the caller applies the order.
+ *
+ * A row can hold a list of its own under its line, through `renderList`: put a `SortableList`
+ * there for a list of lists, two levels deep. Each list reads only its own rows and handles, so a
+ * key, a press or a drag in the nested list never moves the outer one, and the copy a pointer
+ * drags of such a row is its line only.
  */
 export function SortableList<T extends SortableItem>({
     items,
@@ -130,6 +139,7 @@ export function SortableList<T extends SortableItem>({
     moveButtons = false,
     onReorder,
     renderItem,
+    renderList,
     className,
     ref,
     ...rest
@@ -201,13 +211,16 @@ export function SortableList<T extends SortableItem>({
         setRemovedAt(carryState.by === 'pointer' ? carryState.home : carryState.place);
     }
 
+    // Only this list's own rows and handles: a nested list's are its own.
     const rowOf = (id: string) =>
         [
-            ...(root.current?.querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]') ??
-                []),
+            ...(list.current?.querySelectorAll<HTMLElement>(
+                ':scope > [data-slot="sortable-list-item"]',
+            ) ?? []),
         ].find((row) => row.dataset.item === id);
     const handleOf = (id: string) =>
-        rowOf(id)?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]') ?? null;
+        rowOf(id)?.querySelector<HTMLElement>(':scope > [data-slot="sortable-list-handle"]') ??
+        null;
 
     // The focus that went with a removed carried item goes to the row that took its place, else to
     // the one above it, else to the list's first handle; a focus elsewhere stays where it is.
@@ -220,7 +233,10 @@ export function SortableList<T extends SortableItem>({
             .map((id) => (id === null ? null : handleOf(id)))
             .find((found) => found !== null);
         (
-            near ?? root.current?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]')
+            near ??
+            list.current?.querySelector<HTMLElement>(
+                ':scope > li > [data-slot="sortable-list-handle"]',
+            )
         )?.focus();
         // eslint-disable-next-line react-hooks/exhaustive-deps -- handleOf reads the live DOM
     }, [removedAt]);
@@ -238,7 +254,7 @@ export function SortableList<T extends SortableItem>({
         // The same move button of the moved row, or its twin where that one has just become disabled.
         const buttons = [
             ...(rowOf(pending.id)?.querySelectorAll<HTMLButtonElement>(
-                '[data-slot="sortable-list-move"] button',
+                ':scope > [data-slot="sortable-list-move"] button',
             ) ?? []),
         ];
         const own = buttons[pending.which === 'up' ? 0 : 1];
@@ -522,6 +538,7 @@ export function SortableList<T extends SortableItem>({
     }, [items]);
 
     const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    const nests = renderList !== undefined;
     const target = drag.state.target;
     /**
      * Where the drop line is drawn: under the item it lands after, as the mockup draws it, or over
@@ -545,8 +562,9 @@ export function SortableList<T extends SortableItem>({
         element.style.left = `${origin.left - box.left + translate.x}px`;
         element.style.top = `${origin.top - box.top + translate.y}px`;
         element.style.width = `${origin.width}px`;
-        element.style.height = `${origin.height}px`;
-    }, [dragState, pointerDragging]);
+        // A row that holds a list is copied as its line only, which sizes itself.
+        if (!nests) element.style.height = `${origin.height}px`;
+    }, [dragState, pointerDragging, nests]);
     // The copy's content: a picture of the dragged row's, built once when the copy appears
     // (core's `dragCopyOf`), never `renderItem` called a second time.
     const copiedId = pointerDragging ? (carry?.id ?? null) : null;
@@ -572,6 +590,26 @@ export function SortableList<T extends SortableItem>({
                 aria-label={label}
                 className={cn(SORTABLE_LIST, pointerDragging ? SORTABLE_LIST_DRAGGING : undefined)}
             >
+                {/* First, so that a drop line, later in tree order, paints over it in the same layer. */}
+                {pointerDragging && carriedItem !== undefined ? (
+                    <li
+                        ref={copy}
+                        data-slot="sortable-list-copy"
+                        aria-hidden="true"
+                        inert
+                        className={cn(
+                            SORTABLE_ROW,
+                            SORTABLE_ROW_SURFACE[surface],
+                            SORTABLE_ROW_LIFTED,
+                            SORTABLE_COPY,
+                        )}
+                    >
+                        <span className={SORTABLE_FIXED}>
+                            <GripVerticalIcon />
+                        </span>
+                        <div ref={copyHost} className={SORTABLE_CONTENT} />
+                    </li>
+                ) : null}
                 {shown.map((item, index) => {
                     const carried = carry?.id === item.id;
                     const lifted = carried && carry?.by === 'key';
@@ -588,6 +626,7 @@ export function SortableList<T extends SortableItem>({
                                     : undefined,
                                 lifted ? SORTABLE_ROW_LIFTED : undefined,
                                 carried && !lifted ? SORTABLE_ROW_GHOST : undefined,
+                                nests ? SORTABLE_ROW_NESTS : undefined,
                             )}
                         >
                             {item.fixed ? (
@@ -661,6 +700,11 @@ export function SortableList<T extends SortableItem>({
                                     </Button>
                                 </span>
                             ) : null}
+                            {renderList ? (
+                                <div data-slot="sortable-list-nested" className={SORTABLE_NESTED}>
+                                    {renderList(item, { index, lifted: carried })}
+                                </div>
+                            ) : null}
                             {dropLine !== null && dropLine.id === item.id ? (
                                 <span
                                     data-slot="sortable-list-drop"
@@ -671,25 +715,6 @@ export function SortableList<T extends SortableItem>({
                         </li>
                     );
                 })}
-                {pointerDragging && carriedItem !== undefined ? (
-                    <li
-                        ref={copy}
-                        data-slot="sortable-list-copy"
-                        aria-hidden="true"
-                        inert
-                        className={cn(
-                            SORTABLE_ROW,
-                            SORTABLE_ROW_SURFACE[surface],
-                            SORTABLE_ROW_LIFTED,
-                            SORTABLE_COPY,
-                        )}
-                    >
-                        <span className={SORTABLE_FIXED}>
-                            <GripVerticalIcon />
-                        </span>
-                        <div ref={copyHost} className={SORTABLE_CONTENT} />
-                    </li>
-                ) : null}
             </ul>
             <span id={`${uid}-instructions`} className="sr-only">
                 {labels.sortableListInstructions}

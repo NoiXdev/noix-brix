@@ -216,6 +216,21 @@ describe('SortableList by pointer', () => {
         expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('false');
     });
 
+    it('the copy is painted under the drop line', async () => {
+        await make();
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 205);
+        await moveTo(10, 250);
+        const list = document.querySelector('[data-slot="sortable-list"] > ul')!;
+        // First in the list, so the line, later in tree order in the same layer, paints over it.
+        expect(list.firstElementChild).toBe(copy());
+        expect(
+            copy()!.compareDocumentPosition(line()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0);
+        expect(copy()?.style.height).toBe('40px');
+        await releaseAt(10, 250);
+    });
+
     it('says the pick-up in the keyboard’s words when the drag begins', async () => {
         await make();
         await pressAt(handle('Lube chain'), 10, 200);

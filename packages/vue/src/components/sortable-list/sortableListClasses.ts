@@ -71,3 +71,9 @@ export const SORTABLE_DROP_EDGE = {
 
 /** The copy of the dragged row that follows the pointer, drawn as the lifted row is. */
 export const SORTABLE_COPY = 'pointer-events-none absolute';
+
+/** A row that holds a nested list: it wraps, so the list takes the full width under its line. */
+export const SORTABLE_ROW_NESTS = 'flex-wrap gap-y-0.5 pb-1.5';
+
+/** The nested list under a row's line, indented so its handles sit under the row's content. */
+export const SORTABLE_NESTED = 'basis-full ps-7';

@@ -37,9 +37,11 @@ import {
     SORTABLE_LIST,
     SORTABLE_LIST_DRAGGING,
     SORTABLE_MOVE,
+    SORTABLE_NESTED,
     SORTABLE_ROW,
     SORTABLE_ROW_GHOST,
     SORTABLE_ROW_LIFTED,
+    SORTABLE_ROW_NESTS,
     SORTABLE_ROW_RULE,
     SORTABLE_ROW_SURFACE,
 } from './sortableListClasses';
@@ -78,6 +80,11 @@ import {
  * ends, announced as removed, only when that id leaves `items`, and a focus that went with it goes
  * to the row that took its place, else the one above. A held Space or Enter acts once. The dropped
  * line is said on the drop, before the caller applies the order.
+ *
+ * A row can hold a list of its own under its line, through the `list` slot: put a `SortableList`
+ * there for a list of lists, two levels deep. Each list reads only its own rows and handles, so a
+ * key, a press or a drag in the nested list never moves the outer one, and the copy a pointer
+ * drags of such a row is its line only.
  */
 const props = withDefaults(
     defineProps<
@@ -101,9 +108,11 @@ const emit = defineEmits<{
     (e: 'reorder', items: T[]): void;
 }>();
 
-defineSlots<{
+const slots = defineSlots<{
     /** A row's content, after the handle; the item's label when not given. */
     item?(props: { item: T; index: number; lifted: boolean }): unknown;
+    /** A nested list under the row's line; put a `SortableList` here. */
+    list?(props: { item: T; index: number; lifted: boolean }): unknown;
 }>();
 
 const labels = useFamilyLabels(SORTABLE_LIST_LABELS);
@@ -201,17 +210,23 @@ function focusAfterRemoval(place: CarryPlace): void {
             .map((id) => (id === null ? null : handleOf(id)))
             .find((found) => found !== null);
         (
-            near ?? root.value?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]')
+            near ??
+            list.value?.querySelector<HTMLElement>(
+                ':scope > li > [data-slot="sortable-list-handle"]',
+            )
         )?.focus();
     });
 }
 
+// Only this list's own rows and handles: a nested list's are its own.
 const rowOf = (id: string) =>
-    [...(root.value?.querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]') ?? [])].find(
-        (row) => row.dataset.item === id,
-    );
+    [
+        ...(list.value?.querySelectorAll<HTMLElement>(
+            ':scope > [data-slot="sortable-list-item"]',
+        ) ?? []),
+    ].find((row) => row.dataset.item === id);
 const handleOf = (id: string) =>
-    rowOf(id)?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]') ?? null;
+    rowOf(id)?.querySelector<HTMLElement>(':scope > [data-slot="sortable-list-handle"]') ?? null;
 
 /** Puts the focus back on a handle after the rows have moved around it. */
 function refocus(id: string): void {
@@ -394,7 +409,7 @@ function moveBy(item: T, which: 'up' | 'down'): void {
     void nextTick(() => {
         const buttons = [
             ...(rowOf(item.id)?.querySelectorAll<HTMLButtonElement>(
-                '[data-slot="sortable-list-move"] button',
+                ':scope > [data-slot="sortable-list-move"] button',
             ) ?? []),
         ];
         const own = buttons[which === 'up' ? 0 : 1];
@@ -541,7 +556,8 @@ const copyStyle = computed(() => {
         left: `${origin.left - box.left + translate.x}px`,
         top: `${origin.top - box.top + translate.y}px`,
         width: `${origin.width}px`,
-        height: `${origin.height}px`,
+        // A row that holds a list is copied as its line only, which sizes itself.
+        ...(slots.list === undefined ? { height: `${origin.height}px` } : {}),
     };
 });
 
@@ -569,6 +585,7 @@ function rowClass(item: T, index: number): string {
         props.surface === 'card' && index > 0 && !lifted ? SORTABLE_ROW_RULE : undefined,
         lifted ? SORTABLE_ROW_LIFTED : undefined,
         carried && !lifted ? SORTABLE_ROW_GHOST : undefined,
+        slots.list === undefined ? undefined : SORTABLE_ROW_NESTS,
     );
 }
 </script>
@@ -580,6 +597,25 @@ function rowClass(item: T, index: number): string {
             :aria-label="props.label"
             :class="cn(SORTABLE_LIST, pointerDragging ? SORTABLE_LIST_DRAGGING : undefined)"
         >
+            <!-- First, so that a drop line, later in tree order, paints over it in the same layer. -->
+            <li
+                v-if="copyStyle !== null && carried !== null"
+                data-slot="sortable-list-copy"
+                aria-hidden="true"
+                inert
+                :class="
+                    cn(
+                        SORTABLE_ROW,
+                        SORTABLE_ROW_SURFACE[props.surface],
+                        SORTABLE_ROW_LIFTED,
+                        SORTABLE_COPY,
+                    )
+                "
+                :style="copyStyle"
+            >
+                <span :class="SORTABLE_FIXED"><GripVerticalIcon /></span>
+                <div ref="copyHost" :class="SORTABLE_CONTENT" />
+            </li>
             <li
                 v-for="(item, index) in shown"
                 :key="item.id"
@@ -648,30 +684,15 @@ function rowClass(item: T, index: number): string {
                         <ChevronDownIcon />
                     </Button>
                 </span>
+                <div v-if="slots.list" data-slot="sortable-list-nested" :class="SORTABLE_NESTED">
+                    <slot name="list" :item="item" :index="index" :lifted="carry?.id === item.id" />
+                </div>
                 <span
                     v-if="dropLine !== null && dropLine.id === item.id"
                     data-slot="sortable-list-drop"
                     aria-hidden="true"
                     :class="cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[dropLine.edge])"
                 />
-            </li>
-            <li
-                v-if="copyStyle !== null && carried !== null"
-                data-slot="sortable-list-copy"
-                aria-hidden="true"
-                inert
-                :class="
-                    cn(
-                        SORTABLE_ROW,
-                        SORTABLE_ROW_SURFACE[props.surface],
-                        SORTABLE_ROW_LIFTED,
-                        SORTABLE_COPY,
-                    )
-                "
-                :style="copyStyle"
-            >
-                <span :class="SORTABLE_FIXED"><GripVerticalIcon /></span>
-                <div ref="copyHost" :class="SORTABLE_CONTENT" />
             </li>
         </ul>
         <span :id="`${uid}-instructions`" class="sr-only">{{

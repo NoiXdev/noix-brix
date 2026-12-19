@@ -183,6 +183,22 @@ function listenerLedger() {
 }
 
 describe('SortableList by pointer', () => {
+    it('the copy is painted under the drop line', async () => {
+        layOut();
+        render(<Host />);
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 205);
+        await moveTo(10, 250);
+        const list = document.querySelector('[data-slot="sortable-list"] > ul')!;
+        const copy = document.querySelector<HTMLElement>('[data-slot="sortable-list-copy"]')!;
+        const line = document.querySelector('[data-slot="sortable-list-drop"]')!;
+        // First in the list, so the line, later in tree order in the same layer, paints over it.
+        expect(list.firstElementChild).toBe(copy);
+        expect(copy.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+        expect(copy.style.height).toBe('40px');
+        await releaseAt(10, 250);
+    });
+
     it('drags a row by its handle: a ghost, a copy and a line, and the drop lands on the line', async () => {
         make();
         await pressAt(handle('Lube chain'), 10, 200);

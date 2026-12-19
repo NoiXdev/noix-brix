@@ -71,6 +71,11 @@
             "name": "item",
             "props": "{ item: T; index: number; lifted: boolean }",
             "description": "A row's content, after the handle; the item's label when not given."
+          },
+          {
+            "name": "list",
+            "props": "{ item: T; index: number; lifted: boolean }",
+            "description": "A nested list under the row's line; put a `SortableList` here."
           }
         ],
         "exposed": []
@@ -142,6 +147,15 @@
             "required": false,
             "default": null,
             "description": "A row's content, after the handle; the item's label when not given.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "renderList",
+            "type": "(item: T, state: { index: number; lifted: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A nested list under the row's line; put a `SortableList` here.",
             "kind": "render",
             "source": "brix"
           }
