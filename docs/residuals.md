@@ -7382,3 +7382,30 @@ change. Not followed: a later resize that clips the active tab, tabs added after
 that loads after the value last changed. A CSS transform on an ancestor (a scale animation) makes
 the move fall short by that scale, because the rects are in transformed pixels and `scrollLeft` is
 not. Measured only in jsdom with stubbed layout, never in a browser.
+
+## Chat: what no browser has seen
+
+Every item here was settled in jsdom only, which lays nothing out and scrolls nothing; the suites
+stub the scroller's sizes.
+
+- **Following at the bottom, the jump pill and the place kept across a prepend** are held with
+  stubbed `scrollTop`, `scrollHeight` and `clientHeight`. A 24px threshold with pictures that load
+  after the message is drawn, which grow the stream under the reader, has not been seen.
+- **A silent log whose articles move by roving focus** (`role="log"`, `aria-live="off"`, and one
+  polite status the family writes) has not been heard in any screen reader; the page asked for two.
+- **Seen** is read from the last message whose bottom is inside the scroller, at most once a
+  second and only while the document is visible; with stubbed boxes only.
+- **The composer's Enter during an input method's composition** is held by the rich editor's suites
+  with `isComposing` and key code 229; no real input method has been used.
+- **The detail pane's padding.** `FrameListDetail`'s detail body is `overflow-y-auto px-5 py-4`, so
+  a stream inside it has two scrollers unless the caller's column takes `h-full` and cancels the
+  padding, as the playground does. A frame option that drops the padding is for the owner.
+- **Heights.** Every height the page gives (the 64px row at the touch size, the 36px chips, the
+  composer's 48px controls and 18px text) is read from `control-size.css` and the class strings, not
+  measured.
+- **The narrow composer** is a container query under 480px of its own width; not seen in Safari.
+- **The later slice** (decision 9): long press for a message's actions on a touch screen, the
+  conversation row's menu, dropping files on the composer and upload progress are not built, so a
+  touch user reaches a message's actions through its toolbar while it holds the focus only.
+- **The Vue components' emits.** The stream and the message declare more emits than Vue's typed
+  overloads carry, so a caller's handler for one of them is typed loosely (`any`) in a template.

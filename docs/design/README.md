@@ -7374,8 +7374,9 @@ lands.
 
 ## Stage 13: chat (`stage-13-chat.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: a new family, `chat`, in both packages, with four parts: `ConversationList`,
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and its
+first slice built on 2026-12-19 in both packages; decision 9's second slice is not built** (see
+"Stage 13: chat, as built"): a new family, `chat`, in both packages, with four parts: `ConversationList`,
 `ChatStream` and `ChatMessage` in the barrel, `ChatComposer` behind its own door, `chat-composer`,
 because it is a rich editor (1); own messages as rows marked by a 3px `--primary` edge and the
 delivery state, not bubbles (2A); `role="log"` with `aria-live="off"` and one polite status the
@@ -7401,8 +7402,7 @@ focus (two readers in the implementation); a 24px follow threshold with images t
 height on the page; whether `FrameListDetail`'s detail pane takes a full-height column whose stream
 is the only scroller, or needs a fill option first.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the family
-lands.
+**What the shipped parts do differently from the page:** recorded in "Stage 13: chat, as built".
 
 ## Stage 13: data table long lists (`stage-13-data-table-long-lists.html`, 2026-12-18)
 
@@ -8886,6 +8886,67 @@ timeline, so it measures every grip against the same 0 to `total` minutes.
 counts it), so the reader moves it back with the day buttons or "Use this time"; a consumer's
 `{ wash, ink }` or colour tone on a block is drawn and not measured. Both are in
 `docs/residuals.md`.
+
+## Stage 13: chat, as built (`stage-13-chat.html`, 2026-12-19)
+
+**Status: the first slice built in both packages on 2026-12-19** (decision 9): a new family, `chat`,
+with `ConversationList`, `ChatStream` and `ChatMessage` in the barrel of both packages and
+`ChatComposer` behind its own door, `chat-composer`, in both. The composer is a door because it
+renders `RichEditor`, whose tiptap packages are optional peers (decision 1, ADR 0014's amendment of
+2026-12-19); a composer on a plain text area could have stayed in the barrel, and was not chosen
+because the page draws mentions as atoms in the box. Core gains the family's rules
+(`packages/core/src/chat.ts`): the grouping pass (`chatGroups`, `groupWithin` five minutes by
+default, never across a divider), the day and row time formatters, the state, count, preview,
+name, typing and reaction words, the follow threshold (`chatAtBottom`, 24px), the list change
+classifier and the refocus after a removal, the burst announcer (`createChatAnnouncer`, one second),
+and the two DOM helpers (the scroll anchor across a prepend and the body's tab stops). Its labels
+are `CHAT_LABELS` in English, German and Polish, and the presence words both families read moved to
+`labels/common.ts`. The rich editor gains `submitKey` (`'mod-enter'` by default, `'enter'` for the
+composer), and the composer `enterSends`, true by default (decision 4).
+
+**Contract**: two indicators, the hundred-and-thirty-first and hundred-and-thirty-second
+(invariant 3, "Two indicators arrived with the chat family"). The page counted five; two were the message list's,
+which landed first, and the composer's footer ring is the dashboard grid's guide ring entry, the
+hundred-and-eleventh, the same `--ring` against the same 40% `--muted` wash over the page.
+
+**The open items the page left to the plan, settled in code:**
+
+- **The detail pane.** `FrameListDetail`'s detail body keeps its own scroll and padding; a
+  full-height column inside it works (`h-full`), and the playground's column cancels the padding.
+  No frame option was added (`docs/residuals.md`).
+- **Narrow.** The composer's footer drops its hint and its mention button under 480px of its own
+  width, by a container query (`@container/chat-composer`), with no script. The stream's text stays
+  13.5px at every width; the phone drawing's 14px is not built.
+- **Which messages carry a delivery state**: the latest own message, and every own message that is
+  sending or failed. Every other one names its state in its description only.
+- **Mentions of the reader** are read from the message's `mentions` (ids), which the caller gives,
+  and the warning wash is drawn on a mention whose `data-id` is the reader.
+
+**What the shipped parts do differently from the page** (both packages unless named):
+
+- **The toolbar is hidden by a class, not left out.** A message's toolbar is always in the markup
+  and is `invisible` until the message is hovered or holds the focus, so roving focus can reach its
+  buttons without a re-render. Only the focused message's buttons are tab stops.
+- **Shift+F10 and the ContextMenu key on a message open its More menu** from the message itself, not
+  only from the toolbar's button, which has to be visible first.
+- **The reaction chips stay 36px at the touch size**, under the toggle chip's 48px, as the page
+  says; `control-size.css` restates that with `[data-kind]`, because the toggle chip's own rule
+  would otherwise make them 48px. The composer's bar has no touch rule of its own: its buttons are
+  48px by the button rule, and the bar grows with them. The editor's text is 18px there.
+- **More data slots than the page names.** The page names three (`conversation-list`, its row and
+  its count); every part a caller or a suite needs to find carries one, `chat-` or
+  `conversation-list-` before the part's name.
+- **The toolbar's buttons and the menu's rows carry a `data-testid`**, not a `data-slot`: a
+  `data-slot` given to a `Button` replaced the button's own in Vue, which the touch size reads, and
+  React's `Button` and `MenuItem` keep their own whatever a caller gives.
+- **The composer's footer ring** is the contract's existing entry, not a new one (above).
+- **Long press, the row menu, dropping files and upload progress** are the later slice of decision
+  9 and are not built: on a touch screen a message's actions are reached by the toolbar while it
+  holds the focus only.
+- **React only:** a message's More menu opens on the pointer going down (and Enter, Space,
+  ArrowDown), as every composed React menu does (ADR 0023), where the Vue one opens on the click.
+
+**Not verified in a browser** (`docs/residuals.md`, "Chat: what no browser has seen").
 
 ## Stage 14: button warning, as built (`stage-14-button-warning.html`, 2026-12-19)
 
