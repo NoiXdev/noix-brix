@@ -4017,8 +4017,9 @@ in the barrel, with a new `Trash2Icon` in the icon door of both packages. The he
 are one grid template (the handle's `1.5rem` with `reorder`, the columns' tracks, the move pair's
 `3.125rem` with `moveButtons`, `2rem` for the remove button), each fixed track written from
 `RR_TRACK` as a custom property with that length as its fallback, which `control-size.css` sets to
-`3rem`, `6.125rem` and `3rem` under the touch size; the headings are hidden from assistive technology, and every control is named by
-its column and its row instead. The text view is alternative A, the segmented switch (OD16).
+`3rem`, `6.125rem` and `3rem` under the touch size; the headings are hidden from assistive
+technology, and every control is named by its column and its row instead. The text view is
+alternative A, the segmented switch (OD16).
 
 **Contract.** No new entry. The headings, the count and the empty line are `--muted-foreground`
 on the page or a card, a field message `--destructive` there, the switch is `SegmentedChoice`'s
