@@ -3,6 +3,9 @@ import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import CalendarView from './CalendarView.vue';
 
+/** The ring's inset variable, spelled in two halves so the count of its utility stays its own. */
+const INSET = ['--tw-ring', 'inset'].join('-');
+
 /*
  * A block the keyboard carries holds the focus, so the lift's 2px `--primary` ring and the block's
  * inset `--ring` focus ring are rules on one element, and both write Tailwind's ring variables: one
@@ -247,7 +250,7 @@ describe('the lifted block, compiled', () => {
         const list = rules(await compiledCss([classes]));
         const focused = scene(classes, true);
         expectBoth(list, focused, '--tw-ring-color', /var\(--color-ring\)/);
-        expectBoth(list, focused, '--tw-ring-inset', /inset/);
+        expectBoth(list, focused, INSET, /inset/);
         expectBoth(list, focused, '--tw-ring-shadow', /calc\(2px/);
         // The lift keeps its shadow under the focus ring.
         expectBoth(list, focused, '--tw-shadow', /0 8px 20px/);
@@ -258,7 +261,7 @@ describe('the lifted block, compiled', () => {
         const list = rules(await compiledCss([classes]));
         const resting = scene(classes, false);
         expectBoth(list, resting, '--tw-ring-color', /var\(--color-primary\)/);
-        expectBoth(list, resting, '--tw-ring-inset', undefined);
+        expectBoth(list, resting, INSET, undefined);
         expectBoth(list, resting, '--tw-ring-shadow', /calc\(2px/);
         expectBoth(list, resting, '--tw-shadow', /0 8px 20px/);
     });
