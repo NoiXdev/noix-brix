@@ -132,12 +132,20 @@ export function handleMessageLinkPress(event: MouseEvent, handlers: MessageFrame
     open(address);
 }
 
-/** The height the frame's content asks for: its root's box and any horizontal scrollbar. */
+/**
+ * The height the frame's content asks for, and any horizontal scrollbar: the tallest of the root's
+ * box, the body's box and the body's content (`scrollHeight`), so a mail whose root and body are
+ * tied to the window (`html, body { height: 100% }`) is measured by what it holds, never by a
+ * window of 0. The root's own `scrollHeight` is left out on purpose: it is never less than the
+ * window, so the frame could never shrink to a shorter content.
+ */
 export function measureMessageFrame(doc: Document): number {
     const root = doc.documentElement;
     const view = doc.defaultView;
     const scrollbar = view ? Math.max(0, view.innerHeight - root.clientHeight) : 0;
-    return Math.ceil(root.getBoundingClientRect().height + scrollbar);
+    const heights = [root.getBoundingClientRect().height];
+    if (doc.body) heights.push(doc.body.getBoundingClientRect().height, doc.body.scrollHeight);
+    return Math.ceil(Math.max(...heights) + scrollbar);
 }
 
 /**
@@ -152,8 +160,10 @@ const ECHO_WINDOW_MS = 250;
  * on the frame's root, where the page has one), starting the loop guard from `initialHeight`. A
  * growth measured within a moment of the last growth the page reported counts as its echo
  * ({@link nextFrameHeight}); once the guard stops, the frame scrolls on its own until its width
- * changes. Returns the function that detaches all of it. A frame whose document cannot be read (not
- * loaded, not same-origin) attaches nothing. Call it on every `load`, after
+ * changes. The width is the frame element's, read on the page's side, so the scrollbar a stopped
+ * frame lets in cannot read as a new width and start the guard again. Returns the function that
+ * detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches
+ * nothing. Call it on every `load`, after
  * {@link messageFrameNavigated} and {@link messageFrameTampered}.
  */
 export function attachMessageFrame(
@@ -172,14 +182,14 @@ export function attachMessageFrame(
     let state: FrameHeightState = {
         height: initialHeight,
         run: 0,
-        width: root.clientWidth,
+        width: frame.clientWidth,
         stopped: false,
     };
     let grewAt = -Infinity;
     const measure = () => {
         const wasStopped = state.stopped;
         const next = nextFrameHeight(state, measureMessageFrame(doc), {
-            width: root.clientWidth,
+            width: frame.clientWidth,
             own: now() - grewAt <= ECHO_WINDOW_MS,
         });
         if (next.height > state.height && !next.stopped) grewAt = now();
@@ -191,11 +201,19 @@ export function attachMessageFrame(
     const Observer = typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver;
     const observer = Observer ? new Observer(() => measure()) : null;
     observer?.observe(root);
+    // A new width of the frame itself, which a root of a fixed width would not report.
+    const widths = Observer
+        ? new Observer(() => {
+              if (frame.clientWidth !== state.width) measure();
+          })
+        : null;
+    widths?.observe(frame);
 
     return () => {
         doc.removeEventListener('click', onPress, true);
         doc.removeEventListener('auxclick', onPress, true);
         observer?.disconnect();
+        widths?.disconnect();
     };
 }
 

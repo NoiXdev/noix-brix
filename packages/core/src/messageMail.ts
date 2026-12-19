@@ -43,8 +43,10 @@ export interface MessageMailOptions {
     blockedImageLabel: string;
     /**
      * The address the frame's document resolves against: the page's (`document.baseURI`). While
-     * remote content is shown, a picture of this origin is dropped as if blocked. Without it no
-     * address is known to be the page's, so pass it wherever a document is at hand.
+     * remote content is shown, a picture whose address names this origin is dropped as if blocked.
+     * Without it no address is known to be the page's, so pass it wherever a document is at hand.
+     * The rule judges the address as written and is no boundary: a redirect, a same-site host of
+     * another name and an alias of the page's host still reach it (`docs/residuals.md`).
      */
     pageUrl?: string;
 }
@@ -70,6 +72,21 @@ const DARK_DECLARATION = /color-scheme\s*:[^;}]*\bdark\b/i;
 const COLOUR_ATTRIBUTES = ['bgcolor', 'color', 'text', 'link', 'vlink', 'alink'];
 /** The XLink namespace, which an SVG `image` may name its address in. */
 const XLINK = 'http://www.w3.org/1999/xlink';
+/** The SVG namespace. */
+const SVG = 'http://www.w3.org/2000/svg';
+/** The SVG animations, which can set an attribute after the pass has judged it. */
+const SVG_ANIMATIONS = new Set([
+    'set',
+    'animate',
+    'animateMotion',
+    'animateTransform',
+    'animateColor',
+    'discard',
+]);
+/** The SVG elements that fetch a picture from their reference. */
+const SVG_PICTURES = new Set(['image', 'feImage']);
+/** The SVG elements kept only while their reference names a part of the mail. */
+const SVG_FRAGMENT_ONLY = new Set(['use', 'mpath']);
 
 /** The glyph a blocked picture's box draws: an image with a stroke through it. */
 const BLOCKED_GLYPH =
@@ -137,10 +154,26 @@ function mapCid(
 }
 
 /**
+ * An origin as the pass compares it: the scheme, the host without a trailing dot (which names the
+ * same host) and a port other than the scheme's own.
+ */
+function originKey(url: URL): string {
+    const host = url.hostname.replace(/\.+$/, '');
+    return `${url.protocol}//${host}${url.port === '' ? '' : `:${url.port}`}`;
+}
+
+/** Whether an address names a part of the document it sits in, `#…`, and nothing else. */
+function isFragment(value: string): boolean {
+    return value.trim().startsWith('#');
+}
+
+/**
  * A shown remote address as it may load: an absolute `https:` address, or a protocol-relative one
- * resolved to `https:`, whose origin is not the page's. `null` for anything else: a relative or a
- * same-origin address would reach the page's own server with its cookies, and `http:` or another
- * scheme is not allowed by the policy at all.
+ * resolved to `https:`, whose origin as written is not the page's (a trailing dot on the host is
+ * read as the same host). `null` for anything else: a relative or a same-origin address would reach
+ * the page's own server with its cookies, and `http:` or another scheme is not allowed by the
+ * policy at all. What the address leads to after a redirect, or to which hosts a cookie is sent,
+ * cannot be judged here.
  */
 function shownAddress(value: string, origin: string | null): string | null {
     const trimmed = value.trim();
@@ -152,7 +185,7 @@ function shownAddress(value: string, origin: string | null): string | null {
     } catch {
         return null;
     }
-    if (origin !== null && url.origin === origin) return null;
+    if (origin !== null && originKey(url) === origin) return null;
     return url.href;
 }
 
@@ -168,17 +201,42 @@ function judge(value: string, rules: Judge): Verdict {
     return shown === null ? { drop: 'remote' } : { keep: shown };
 }
 
+/**
+ * The entries of a `srcset`, read as HTML reads them: an address runs to the next whitespace
+ * (so a `data:` address and an address with commas in it stay whole), a comma at its end ends the
+ * entry, and otherwise its descriptors run to the next comma.
+ */
+function srcsetEntries(value: string): Array<{ address: string; descriptor: string }> {
+    const entries: Array<{ address: string; descriptor: string }> = [];
+    let index = 0;
+    while (index < value.length) {
+        while (index < value.length && /[\s,]/.test(value[index]!)) index += 1;
+        if (index >= value.length) break;
+        const start = index;
+        while (index < value.length && !/\s/.test(value[index]!)) index += 1;
+        let address = value.slice(start, index);
+        let descriptor = '';
+        if (/,$/.test(address)) address = address.replace(/,+$/, '');
+        else {
+            const from = index;
+            while (index < value.length && value[index] !== ',') index += 1;
+            descriptor = value.slice(from, index).trim();
+        }
+        if (address !== '') entries.push({ address, descriptor });
+    }
+    return entries;
+}
+
 /** Judges every address of a `srcset`, keeping what may load; returns how many remote it dropped. */
 function treatSrcset(element: Element, rules: Judge): number {
     const value = element.getAttribute('srcset');
     if (value === null) return 0;
     let dropped = 0;
     const kept: string[] = [];
-    for (const entry of value.split(',').map((part) => part.trim())) {
-        if (entry === '') continue;
-        const [address = '', ...descriptor] = entry.split(/\s+/);
+    for (const { address, descriptor } of srcsetEntries(value)) {
         const verdict = judge(address, rules);
-        if ('keep' in verdict) kept.push([verdict.keep, ...descriptor].join(' '));
+        if ('keep' in verdict)
+            kept.push(descriptor === '' ? verdict.keep : `${verdict.keep} ${descriptor}`);
         else if (verdict.drop === 'remote') dropped += 1;
     }
     if (kept.length === 0) element.removeAttribute('srcset');
@@ -196,26 +254,62 @@ function unescapeCss(css: string): string {
         .replace(/\\([^\n0-9a-f])/gi, '$1');
 }
 
-/** `url(…)`, with the address quoted or not. */
-const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gi;
-/** An `@import` rule, of a string or a `url()`. */
-const CSS_IMPORT = /@import\s[^;]*;?/gi;
+/**
+ * `url(…)`, with the address quoted or not. Like CSS itself, it also ends at the end of the text,
+ * where an unclosed `url(` and an unclosed string inside it are closed.
+ */
+const CSS_URL = /url\(\s*(?:"([^"]*)"?|'([^']*)'?|([^)]*?))\s*(?:\)|$)/gi;
+/**
+ * An `@import` rule, of a string or a `url()`, with or without a space after the keyword. It ends
+ * at its `;`, or before a brace or a line break, so a last one with no `;` takes nothing after it.
+ */
+const CSS_IMPORT = /@import\b[^;{}\n]*(?:;|(?=[{}\n])|$)/gi;
+/** What may fetch in CSS: what the treatment removes, so none of it may be left afterwards. */
+const CSS_FETCHES = /url\(|image-set\(|@import|(?<![\w-])src\(/gi;
+
+/** How many times CSS text names something that may fetch. */
+function fetchesIn(css: string): number {
+    return (css.match(CSS_FETCHES) ?? []).length;
+}
+
+/**
+ * Keeps the `url(…)`s a treatment writes or leaves out of the scan for survivors, behind a NUL,
+ * which no parsed mail can hold (the HTML parser turns every NUL into U+FFFD), and puts them back.
+ */
+function urlKeeper() {
+    const kept: string[] = [];
+    return {
+        keep(text: string): string {
+            kept.push(text);
+            return `\u0000${kept.length - 1}\u0000`;
+        },
+        restore(text: string): string {
+            return kept.reduce(
+                (result, url, index) => result.replace(`\u0000${index}\u0000`, () => url),
+                text,
+            );
+        },
+    };
+}
 
 /**
  * Treats a stretch of CSS: every `@import` is removed and counted (the policy refuses it either
- * way), every `image-set(…)` is replaced by `none` and counted, and each `url(…)` keeps what may
- * load or becomes `none`. CSS that spells an address with escapes is not read past: when the text
- * with its escapes undone names more of these than the text as written, the whole stretch is
- * dropped, and the difference counted. Returns the text and the count.
+ * way), every `image-set(…)` is replaced by `none` and counted, a `url(#…)`, which names a part of
+ * the mail (a gradient, a filter, a mask), stays, and each other `url(…)` keeps what may load or
+ * becomes `none`. CSS that spells an address with escapes is not read past: when the text with its
+ * escapes undone names more of these than the text as written, the whole stretch is dropped, and
+ * the difference counted. It fails closed: when anything that may fetch is left that the
+ * treatment did not keep itself, the CSS is `null`, to be dropped whole, and each such thing is
+ * counted. Returns the text and the count.
  */
-function treatCss(css: string, rules: Judge): { css: string; count: number } {
+function treatCss(css: string, rules: Judge): { css: string | null; count: number } {
     const plain = unescapeCss(css);
     if (plain !== css) {
-        const names = (text: string) => (text.match(/url\(|@import|image-set\(/gi) ?? []).length;
-        const hidden = names(plain) - names(css);
+        const hidden = fetchesIn(plain) - fetchesIn(css);
         if (hidden > 0) return { css: '', count: hidden };
     }
     let count = 0;
+    const urls = urlKeeper();
     let result = css.replace(CSS_IMPORT, () => {
         count += 1;
         return '';
@@ -225,13 +319,100 @@ function treatCss(css: string, rules: Judge): { css: string; count: number } {
         return 'none';
     });
     result = result.replace(CSS_URL, (whole, double?: string, single?: string, bare?: string) => {
-        const address = double ?? single ?? bare ?? '';
+        const address = (double ?? single ?? bare ?? '').trim();
+        if (isFragment(address)) return urls.keep(whole);
         const verdict = judge(address, rules);
-        if ('keep' in verdict) return verdict.keep === address ? whole : `url("${verdict.keep}")`;
+        if ('keep' in verdict) {
+            return urls.keep(verdict.keep === address ? whole : `url("${verdict.keep}")`);
+        }
         if (verdict.drop === 'remote') count += 1;
         return 'none';
     });
-    return { css: result, count };
+    const survivors = fetchesIn(result);
+    if (survivors > 0) return { css: null, count: count + survivors };
+    return { css: urls.restore(result), count };
+}
+
+/**
+ * Treats the value of an SVG attribute that may name a reference (`fill`, `stroke`, `filter`,
+ * `mask`, `clip-path`, `marker-*`, `cursor`, an animation's `to` or `values`, and any other): a
+ * `url(#…)` stays and every other `url(…)` becomes `none`, which nothing loads either way. `null`
+ * when something that may fetch is left, or is spelled with escapes: the attribute is dropped.
+ */
+function treatReferences(value: string): string | null {
+    const plain = unescapeCss(value);
+    if (plain !== value && fetchesIn(plain) > fetchesIn(value)) return null;
+    const urls = urlKeeper();
+    let result = value.replace(CSS_URL, (whole, double?: string, single?: string, bare?: string) =>
+        isFragment(double ?? single ?? bare ?? '') ? urls.keep(whole) : 'none',
+    );
+    result = replaceImageSets(result, () => 'none');
+    if (fetchesIn(result) > 0) return null;
+    return urls.restore(result);
+}
+
+/**
+ * Treats the SVG of a mail, whose references could fetch what the pass judges nowhere else:
+ *
+ * - an animation that sets `href` or `xlink:href` (by any prefix), or holds a `url(…)` other than
+ *   `url(#…)` in any attribute, is removed: it would re-point a reference after the pass;
+ * - a `use` and an `mpath` stay only while every reference names a part of the mail, `#…`;
+ * - an `image` and a `feImage` are judged as a picture (a `feImage` may also name a part of the
+ *   mail), and a dropped one is removed and counted;
+ * - any other element loses a reference that is not `#…`, except a link, which the page catches;
+ * - every other attribute keeps `url(#…)` and loses every other `url(…)`.
+ *
+ * Returns how many remote pictures it dropped.
+ */
+function treatSvg(doc: Document, rules: Judge): number {
+    let blocked = 0;
+    for (const element of Array.from(doc.querySelectorAll('*'))) {
+        if (element.namespaceURI !== SVG || !element.isConnected) continue;
+        const name = element.localName;
+        if (SVG_ANIMATIONS.has(name)) {
+            const target = element.getAttribute('attributeName')?.trim() ?? '';
+            const reaches = Array.from(element.attributes).some(
+                (attribute) => treatReferences(attribute.value) !== attribute.value,
+            );
+            if (/(^|:)href$/i.test(target) || reaches) {
+                element.remove();
+                continue;
+            }
+        }
+        const href = element.getAttribute('href');
+        const xlinkHref = element.getAttributeNS(XLINK, 'href');
+        if (SVG_FRAGMENT_ONLY.has(name)) {
+            if ([href, xlinkHref].some((value) => value !== null && !isFragment(value))) {
+                element.remove();
+                continue;
+            }
+        } else if (SVG_PICTURES.has(name)) {
+            const reference = href ?? xlinkHref;
+            if (reference !== null && !(name === 'feImage' && isFragment(reference))) {
+                const verdict = judge(reference, rules);
+                if (!('keep' in verdict)) {
+                    // An HTML box inside an `<svg>` would break out of it on the frame's parse.
+                    element.remove();
+                    if (verdict.drop === 'remote') blocked += 1;
+                    continue;
+                }
+                element.removeAttributeNS(XLINK, 'href');
+                element.setAttribute('href', verdict.keep);
+            }
+        } else if (name !== 'a') {
+            if (href !== null && !isFragment(href)) element.removeAttribute('href');
+            if (xlinkHref !== null && !isFragment(xlinkHref)) {
+                element.removeAttributeNS(XLINK, 'href');
+            }
+        }
+        for (const attribute of Array.from(element.attributes)) {
+            if (attribute.localName === 'href' || attribute.name === 'style') continue;
+            const treated = treatReferences(attribute.value);
+            if (treated === null) element.removeAttributeNode(attribute);
+            else if (treated !== attribute.value) attribute.value = treated;
+        }
+    }
+    return blocked;
 }
 
 /** Replaces each `image-set(…)` (and its `-webkit-` twin), with its nested parentheses. */
@@ -268,8 +449,8 @@ function metaDeclaresDark(doc: Document): boolean {
 function originOf(pageUrl: string | undefined): string | null {
     if (pageUrl === undefined) return null;
     try {
-        const origin = new URL(pageUrl).origin;
-        return origin === 'null' ? null : origin;
+        const url = new URL(pageUrl);
+        return url.origin === 'null' ? null : originKey(url);
     } catch {
         return null;
     }
@@ -291,11 +472,19 @@ function originOf(pageUrl: string | undefined): string | null {
  *   address from `inlineImages` or is dropped, and every other address is remote. While
  *   `remoteContent` is off every remote one is dropped. While it is on, only an absolute `https:`
  *   address whose origin is not `pageUrl`'s may stay (a protocol-relative one is resolved to
- *   `https:` first): a relative or a same-origin address would reach the page's own server with
- *   its cookies, so it is dropped as if blocked;
- * - a dropped `img`, `input[type=image]` becomes the blocked box, an SVG `image` is removed, and
- *   `srcset`, `poster` and `background` lose the address; CSS keeps a `url(…)` that may load and
- *   loses the rest, and loses every `@import` and `image-set(…)`, which the policy refuses.
+ *   `https:` first, and a trailing dot on a host is read as the same host): a relative or a
+ *   same-origin address would reach the page's own server with its cookies, so it is dropped as if
+ *   blocked. This judges the address as written and is no boundary: a redirect from another host
+ *   back to the page's, a same-site host of another name that receives the page's `Domain=`
+ *   cookies, and an alias of the page's host are not seen (`docs/residuals.md`);
+ * - a dropped `img`, `input[type=image]` becomes the blocked box, an SVG `image` or `feImage` is
+ *   removed, and `srcset` (read as HTML reads it), `poster` and `background` lose the address; CSS
+ *   keeps a `url(#…)` and a `url(…)` that may load and loses the rest, and loses every `@import`
+ *   and `image-set(…)`, which the policy refuses. CSS fails closed: a style attribute or a `<style>`
+ *   that still names anything that may fetch afterwards is dropped whole, and counted;
+ * - SVG references are judged too: an animation that would re-point one is removed, a `use` or an
+ *   `mpath` stays only while it names a part of the mail, and every other attribute keeps a
+ *   `url(#…)` and loses every other `url(…)`.
  *
  * `blocked` counts the remote addresses dropped, in both modes. Nothing else is touched. With no
  * HTML, `text` that has content is a plain-text mail. Neither: `null`.
@@ -371,29 +560,19 @@ export function prepareMessageMail(
             }
         }
     }
-    for (const image of Array.from(doc.querySelectorAll('image'))) {
-        const href = image.getAttribute('href') ?? image.getAttributeNS(XLINK, 'href');
-        if (href === null) continue;
-        const verdict = judge(href, rules);
-        if ('keep' in verdict) {
-            image.removeAttributeNS(XLINK, 'href');
-            image.setAttribute('href', verdict.keep);
-            continue;
-        }
-        // An HTML box inside an `<svg>` would break out of it on the frame's parse: drop it.
-        image.remove();
-        if (verdict.drop === 'remote') blocked += 1;
-    }
+    blocked += treatSvg(doc, rules);
     for (const element of Array.from(doc.querySelectorAll('[style]'))) {
         const css = element.getAttribute('style') ?? '';
         const treated = treatCss(css, rules);
-        if (treated.css !== css) element.setAttribute('style', treated.css);
+        if (treated.css === null) element.removeAttribute('style');
+        else if (treated.css !== css) element.setAttribute('style', treated.css);
         blocked += treated.count;
     }
     for (const style of Array.from(doc.querySelectorAll('style'))) {
         const css = style.textContent ?? '';
         const treated = treatCss(css, rules);
-        if (treated.css !== css) style.textContent = treated.css;
+        if (treated.css === null) style.remove();
+        else if (treated.css !== css) style.textContent = treated.css;
         blocked += treated.count;
     }
 
@@ -481,7 +660,7 @@ export function messageBaseStyle(
             `--brix-link:${value('--primary-on-wash')};--brix-ring:${value('--ring')};` +
             `--brix-muted:${value('--muted')};--brix-background:${value('--background')};` +
             `--brix-border:${value('--border')}}`,
-        'html{height:auto;overflow-x:auto;overflow-y:hidden}',
+        'html{height:auto;overflow-x:auto;overflow-y:hidden;scrollbar-gutter:stable}',
         `:where(html){background:${paper ? 'var(--brix-background)' : 'transparent'}}`,
         ':where(body){margin:0;padding:16px 20px 20px;color:var(--brix-foreground);' +
             'font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:break-word}',
@@ -729,6 +908,14 @@ export interface FrameHeightState {
 export const MESSAGE_FRAME_LOOP_LIMIT = 3;
 
 /**
+ * The tallest the frame grows, in px. At the ceiling it stops following its content and scrolls
+ * on its own, as a stopped guard does. It is the backstop that needs no timing: a mail whose every
+ * echo arrives too late to count as one (a delayed transition, a slow stepped animation) still
+ * stops here.
+ */
+export const MESSAGE_FRAME_MAX_HEIGHT = 20000;
+
+/**
  * The frame's next height after a measurement of its content, with the loop guard. A mail sized to
  * its window (`min-height: 100vh`, `110vh`, `calc(100vh + 10%)`, a `height: 100%` chain with
  * padding) grows the frame, which grows the window, without end, by the same step or by a larger
@@ -736,7 +923,8 @@ export const MESSAGE_FRAME_LOOP_LIMIT = 3;
  * the frame's own resize, and on the third in a row it stops: the height stays where it was and the
  * frame scrolls on its own. A growth that is not an echo (a picture that loaded) and anything but a
  * growth start the count again, and so does a new `width`, which also lets a stopped frame follow
- * its content again. A new document starts from a fresh state.
+ * its content again. Past {@link MESSAGE_FRAME_MAX_HEIGHT} it stops at the ceiling, whatever the
+ * timing. A new document starts from a fresh state.
  */
 export function nextFrameHeight(
     state: FrameHeightState,
@@ -749,6 +937,10 @@ export function nextFrameHeight(
             : { height: state.height, run: 0, width: measurement.width, stopped: false };
     if (current.stopped) return { height: current.height, stopped: true, state: current };
     const height = Math.max(0, Math.ceil(measured));
+    if (height > MESSAGE_FRAME_MAX_HEIGHT) {
+        const top = MESSAGE_FRAME_MAX_HEIGHT;
+        return { height: top, stopped: true, state: { ...current, height: top, stopped: true } };
+    }
     if (height <= current.height || !measurement.own) {
         return { height, stopped: false, state: { ...current, height, run: 0 } };
     }

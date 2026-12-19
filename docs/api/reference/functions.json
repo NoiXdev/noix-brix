@@ -4200,7 +4200,7 @@
             "kind": "function",
             "signature": "(frame: HTMLIFrameElement, handlers: MessageFrameHandlers, initialHeight?: number) => () => void",
             "value": null,
-            "description": "Attaches the page to a frame whose document has loaded: link presses are caught in the capture phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's on the frame's root, where the page has one), starting the loop guard from `initialHeight`. A growth measured within a moment of the last growth the page reported counts as its echo ({@link nextFrameHeight}); once the guard stops, the frame scrolls on its own until its width changes. Returns the function that detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated} and {@link messageFrameTampered}."
+            "description": "Attaches the page to a frame whose document has loaded: link presses are caught in the capture phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's on the frame's root, where the page has one), starting the loop guard from `initialHeight`. A growth measured within a moment of the last growth the page reported counts as its echo ({@link nextFrameHeight}); once the guard stops, the frame scrolls on its own until its width changes. The width is the frame element's, read on the page's side, so the scrollbar a stopped frame lets in cannot read as a new width and start the guard again. Returns the function that detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated} and {@link messageFrameTampered}."
           },
           {
             "name": "handleMessageLinkPress",
@@ -4214,7 +4214,7 @@
             "kind": "function",
             "signature": "(doc: Document) => number",
             "value": null,
-            "description": "The height the frame's content asks for: its root's box and any horizontal scrollbar."
+            "description": "The height the frame's content asks for, and any horizontal scrollbar: the tallest of the root's box, the body's box and the body's content (`scrollHeight`), so a mail whose root and body are tied to the window (`html, body { height: 100% }`) is measured by what it holds, never by a window of 0. The root's own `scrollHeight` is left out on purpose: it is never less than the window, so the frame could never shrink to a shorter content."
           },
           {
             "name": "messageFrameNavigated",
@@ -4252,6 +4252,13 @@
             "signature": "number",
             "value": "3",
             "description": "How many growths in a row, each the echo of the frame's own resize, stop the frame following."
+          },
+          {
+            "name": "MESSAGE_FRAME_MAX_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "20000",
+            "description": "The tallest the frame grows, in px. At the ceiling it stops following its content and scrolls on its own, as a stopped guard does. It is the backstop that needs no timing: a mail whose every echo arrives too late to count as one (a delayed transition, a slow stepped animation) still stops here."
           },
           {
             "name": "MESSAGE_FRAME_ROLES",
@@ -4307,7 +4314,7 @@
             "kind": "function",
             "signature": "(state: FrameHeightState, measured: number, measurement: { width: number; own: boolean; }) => { height: number; stopped: boolean; state: FrameHeightState; }",
             "value": null,
-            "description": "The frame's next height after a measurement of its content, with the loop guard. A mail sized to its window (`min-height: 100vh`, `110vh`, `calc(100vh + 10%)`, a `height: 100%` chain with padding) grows the frame, which grows the window, without end, by the same step or by a larger one each time. So the guard counts growths of any size that are `own`, measured as the echo of the frame's own resize, and on the third in a row it stops: the height stays where it was and the frame scrolls on its own. A growth that is not an echo (a picture that loaded) and anything but a growth start the count again, and so does a new `width`, which also lets a stopped frame follow its content again. A new document starts from a fresh state."
+            "description": "The frame's next height after a measurement of its content, with the loop guard. A mail sized to its window (`min-height: 100vh`, `110vh`, `calc(100vh + 10%)`, a `height: 100%` chain with padding) grows the frame, which grows the window, without end, by the same step or by a larger one each time. So the guard counts growths of any size that are `own`, measured as the echo of the frame's own resize, and on the third in a row it stops: the height stays where it was and the frame scrolls on its own. A growth that is not an echo (a picture that loaded) and anything but a growth start the count again, and so does a new `width`, which also lets a stopped frame follow its content again. Past {@link MESSAGE_FRAME_MAX_HEIGHT} it stops at the ceiling, whatever the timing. A new document starts from a fresh state."
           },
           {
             "name": "prepareMessageMail",

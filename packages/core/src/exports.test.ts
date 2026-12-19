@@ -457,6 +457,7 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_HEADER_COLLAPSE_AFTER).toBe(3);
         expect(barrel.MESSAGE_HEADER_VISIBLE_ACTIONS).toBe(5);
         expect(barrel.MESSAGE_FRAME_LOOP_LIMIT).toBe(3);
+        expect(barrel.MESSAGE_FRAME_MAX_HEIGHT).toBe(20000);
         expect(barrel.MESSAGE_RECIPIENT_LISTS).toEqual(['to', 'cc', 'bcc']);
         expect(barrel.MESSAGE_FRAME_ROLES).toHaveLength(7);
         expect(Object.keys(barrel.MESSAGE_PAPER_ROLES)).toEqual([...barrel.MESSAGE_FRAME_ROLES]);

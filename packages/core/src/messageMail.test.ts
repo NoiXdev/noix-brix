@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+    MESSAGE_FRAME_MAX_HEIGHT,
     MESSAGE_FRAME_ROLES,
     MESSAGE_PAPER_ROLES,
     messageBaseStyle,
@@ -274,6 +275,166 @@ describe('prepareMessageMail', () => {
     });
 });
 
+describe('prepareMessageMail, closed against what slipped past it', () => {
+    const page = 'https://app.example/inbox/1';
+    const shown = (html: string) =>
+        prepareMessageMail(
+            { html },
+            { remoteContent: true, blockedImageLabel: label, pageUrl: page },
+        )!;
+    const blocked = (html: string) =>
+        prepareMessageMail({ html }, { blockedImageLabel: label, pageUrl: page })!;
+
+    it('ends an unclosed url( at the end of the text, quoted or bare', () => {
+        for (const css of [
+            'background:url(/api/x',
+            "background:url('/api/x",
+            'background:url("/api/x',
+        ]) {
+            const mail = shown(`<div style="${css.replace(/"/g, '&quot;')}">A</div>`);
+            expect(mail.document!.querySelector('div')!.getAttribute('style')).toBe(
+                'background:none',
+            );
+            expect(mail.blocked).toBe(1);
+        }
+        const sheet = shown('<style>div{background:url(/api/x</style>');
+        expect(sheet.document!.querySelector('style')!.textContent).toBe('div{background:none');
+        expect(sheet.blocked).toBe(1);
+        const counted = blocked('<style>div{background:url(https://t.example/x</style>');
+        expect(counted.document!.querySelector('style')!.textContent).toBe('div{background:none');
+        expect(counted.blocked).toBe(1);
+    });
+
+    it('drops a style attribute or a style whole when an address the pass did not write survives', () => {
+        const mail = shown(
+            '<div style="color:red;background:src(&quot;/api/x&quot;)">A</div>' +
+                '<style>p{color:red}div{background:src("/api/x")}</style><p>B</p>',
+        );
+        const doc = mail.document!;
+        expect(doc.querySelector('div')!.hasAttribute('style')).toBe(false);
+        expect(doc.querySelector('style')).toBeNull();
+        expect(mail.blocked).toBe(2);
+    });
+
+    it('removes an @import written with no space, and a last one with no semicolon alone', () => {
+        const nospace = blocked('<style>@import"https://t.example/a.css";p{color:red}</style>');
+        expect(nospace.document!.querySelector('style')!.textContent).toBe('p{color:red}');
+        expect(nospace.blocked).toBe(1);
+        const last = blocked(
+            '<style>p{color:red}\n@import url(https://t.example/a.css)\ndiv{color:blue}</style>',
+        );
+        expect(last.document!.querySelector('style')!.textContent).toBe(
+            'p{color:red}\n\ndiv{color:blue}',
+        );
+        expect(last.blocked).toBe(1);
+    });
+
+    it('judges feImage as it judges image, and keeps one that names a part of the mail', () => {
+        const mail = shown(
+            '<svg><filter id="f"><feImage href="https://app.example/api/x"/>' +
+                '<feImage href="/x.png"/><feImage xlink:href="https://parts.example/f.png"/>' +
+                '<feImage href="#shape"/></filter></svg>',
+        );
+        const kept = Array.from(mail.document!.querySelectorAll('*'))
+            .filter((e) => e.localName === 'feImage')
+            .map((e) => e.getAttribute('href'));
+        expect(kept).toEqual(['https://parts.example/f.png', '#shape']);
+        expect(mail.blocked).toBe(2);
+        const none = blocked(
+            '<svg><filter><feImage href="https://parts.example/f.png"/></filter></svg>',
+        );
+        expect(none.document!.querySelector('filter')!.children).toHaveLength(0);
+        expect(none.blocked).toBe(1);
+    });
+
+    it('keeps a use or an mpath only when it names a part of the mail', () => {
+        const mail = shown(
+            '<svg><use href="#a"/><use href="/sprite.svg#a"/>' +
+                '<use xlink:href="https://parts.example/s.svg#a"/>' +
+                '<use href="https://app.example/api/x#a"/>' +
+                '<path id="p" d="M0 0"/><circle r="1"><animateMotion dur="1s">' +
+                '<mpath href="#p"/></animateMotion></circle>' +
+                '<circle r="2"><animateMotion dur="1s"><mpath href="https://t.example/p.svg#p"/>' +
+                '</animateMotion></circle></svg>',
+        );
+        const doc = mail.document!;
+        expect(Array.from(doc.querySelectorAll('use')).map((u) => u.getAttribute('href'))).toEqual([
+            '#a',
+        ]);
+        expect(
+            Array.from(doc.querySelectorAll('*'))
+                .filter((e) => e.localName === 'mpath')
+                .map((e) => e.getAttribute('href')),
+        ).toEqual(['#p']);
+    });
+
+    it('removes every animation that re-points a reference', () => {
+        const mail = shown(
+            '<svg><image href="https://parts.example/ok.png">' +
+                '<set attributeName="href" to="/api/mark-read"/>' +
+                '<animate attributeName="xlink:href" values="/api/x;/api/y" dur="1s"/>' +
+                '<animate attributeName="x:href" values="/api/x" dur="1s"/></image>' +
+                '<rect width="1" height="1"><set attributeName="filter" to="url(https://t.example/f.svg#x)"/>' +
+                '<set attributeName="fill" to="url(#g)"/>' +
+                '<animate attributeName="width" values="1;2" dur="1s"/></rect></svg>',
+        );
+        const doc = mail.document!;
+        expect(doc.querySelector('image')!.getAttribute('href')).toBe(
+            'https://parts.example/ok.png',
+        );
+        expect(doc.querySelector('image')!.children).toHaveLength(0);
+        const left = Array.from(doc.querySelector('rect')!.children).map(
+            (e) => `${e.localName}:${e.getAttribute('attributeName')}`,
+        );
+        expect(left).toEqual(['set:fill', 'animate:width']);
+    });
+
+    it('keeps url(#…) and strips every other url() in an SVG attribute and in its CSS', () => {
+        const mail = blocked(
+            '<svg><rect fill="url(#g)" stroke="url(https://t.example/s.svg#p)" ' +
+                'filter="url(/f.svg#x)" mask="url( #m )" marker-start="url(#a" ' +
+                'style="fill:url(#g);clip-path:url(&quot;#c&quot;)"/></svg>' +
+                '<style>rect{fill:url(#g)}</style>',
+        );
+        const rect = mail.document!.querySelector('rect')!;
+        expect(rect.getAttribute('fill')).toBe('url(#g)');
+        expect(rect.getAttribute('stroke')).toBe('none');
+        expect(rect.getAttribute('filter')).toBe('none');
+        expect(rect.getAttribute('mask')).toBe('url( #m )');
+        expect(rect.getAttribute('marker-start')).toBe('url(#a');
+        expect(rect.getAttribute('style')).toBe('fill:url(#g);clip-path:url("#c")');
+        expect(mail.document!.querySelector('style')!.textContent).toBe('rect{fill:url(#g)}');
+        expect(mail.blocked).toBe(0);
+    });
+
+    it('reads a srcset as HTML does, so a data: address and a comma in an address survive', () => {
+        const srcset =
+            'data:image/png;base64,AAA 1x, https://cdn.example/w_100,h_100/a.png 2x,' +
+            'https://cdn.example/b.png, https://cdn.example/c.png 3x';
+        const mail = shown(`<img src="data:image/png;base64,AA" srcset="${srcset}">`);
+        expect(mail.document!.querySelector('img')!.getAttribute('srcset')).toBe(
+            'data:image/png;base64,AAA 1x, https://cdn.example/w_100,h_100/a.png 2x, ' +
+                'https://cdn.example/b.png, https://cdn.example/c.png 3x',
+        );
+        expect(mail.blocked).toBe(0);
+        const off = blocked(`<img src="data:image/png;base64,AA" srcset="${srcset}">`);
+        expect(off.document!.querySelector('img')!.getAttribute('srcset')).toBe(
+            'data:image/png;base64,AAA 1x',
+        );
+        expect(off.blocked).toBe(1);
+    });
+
+    it('reads a host with a trailing dot as the same origin, on both sides', () => {
+        expect(shown('<img src="https://APP.example./x.png">').blocked).toBe(1);
+        const page = prepareMessageMail(
+            { html: '<img src="https://app.example/x.png">' },
+            { remoteContent: true, blockedImageLabel: label, pageUrl: 'https://app.example./in' },
+        )!;
+        expect(page.blocked).toBe(1);
+        expect(shown('<img src="https://parts.example./x.png">').blocked).toBe(0);
+    });
+});
+
 describe('resolveMessageScheme', () => {
     it('follows for text and a plain mail, puts a coloured one on paper, and obeys a force', () => {
         const text = prepareMessageMail({ text: 'Hi' }, { blockedImageLabel: label })!;
@@ -348,6 +509,10 @@ describe('the frame document', () => {
         expect(css).toContain('--brix-foreground:rgb(0, 0, 0)');
         expect(css).toContain('--brix-link:rgb(2, 0, 0)');
         expect(css).toContain(':where(html){background:transparent}');
+        // A scrollbar the frame takes once it scrolls on its own must not change the width.
+        expect(css).toContain(
+            'html{height:auto;overflow-x:auto;overflow-y:hidden;scrollbar-gutter:stable}',
+        );
         expect(css).toContain(':where(a):focus-visible{outline:2px solid var(--brix-ring)');
         expect(messageBaseStyle(roles, 'light', true)).toContain(
             ':where(html){background:var(--brix-background)}',
@@ -512,6 +677,25 @@ describe('nextFrameHeight', () => {
             expect(next.stopped).toBe(false);
             state = next.state;
         }
+    });
+
+    it('stops at the ceiling whatever the timing, and stops there again after a new width', () => {
+        expect(MESSAGE_FRAME_MAX_HEIGHT).toBe(20000);
+        let state = fresh(400);
+        let stopped = false;
+        let height = 400;
+        for (let round = 0; round < 200 && !stopped; round += 1) {
+            const next = nextFrameHeight(state, height + 900, { width: 600, own: false });
+            ({ height, stopped, state } = { ...next, state: next.state });
+        }
+        expect(stopped).toBe(true);
+        expect(height).toBe(MESSAGE_FRAME_MAX_HEIGHT);
+        const wider = nextFrameHeight(state, 40000, { width: 800, own: false });
+        expect(wider).toMatchObject({ height: MESSAGE_FRAME_MAX_HEIGHT, stopped: true });
+        expect(nextFrameHeight(fresh(0), 20000, echo)).toMatchObject({
+            height: 20000,
+            stopped: false,
+        });
     });
 
     it('follows the content again once the width changes', () => {

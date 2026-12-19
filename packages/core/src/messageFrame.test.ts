@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     attachMessageFrame,
     handleMessageLinkPress,
+    measureMessageFrame,
     messageFrameNavigated,
     messageFrameTampered,
     messageLinkRoute,
@@ -216,13 +217,15 @@ describe('the height guard on a frame', () => {
         document.body.innerHTML = '';
     });
 
-    /** A frame whose content measures `content()`, with a resize observer the suite fires. */
+    /** A frame whose content measures `content()`, with resize observers the suite fires. */
     function sized(content: () => number) {
+        const callbacks: Array<() => void> = [];
+        fire = () => callbacks.forEach((callback) => callback());
         vi.stubGlobal(
             'ResizeObserver',
             class {
                 constructor(callback: () => void) {
-                    fire = callback;
+                    callbacks.push(callback);
                 }
                 observe() {}
                 disconnect() {}
@@ -260,6 +263,56 @@ describe('the height guard on a frame', () => {
             [532, false],
             [532, true],
         ]);
+        expect(root.style.overflowY).toBe('auto');
+    });
+
+    it('stays stopped while the scrollbar it lets in narrows the root, and follows a new width', () => {
+        vi.useFakeTimers();
+        let viewport = 400;
+        const { frame, root } = sized(() => Math.round(viewport * 1.1));
+        let frameWidth = 600;
+        Object.defineProperty(frame, 'clientWidth', { get: () => frameWidth });
+        // A classic scrollbar takes 15px of the root once the frame scrolls on its own.
+        Object.defineProperty(root, 'clientWidth', {
+            get: () => frameWidth - (root.style.overflowY === 'auto' ? 15 : 0),
+        });
+        const heights: Array<[number, boolean]> = [];
+        attachMessageFrame(frame, {
+            link: () => {},
+            height: (next, stopped) => {
+                heights.push([next, stopped]);
+                viewport = next;
+            },
+        });
+        for (let round = 0; round < 12; round += 1) {
+            vi.advanceTimersByTime(16);
+            fire!();
+        }
+        expect(heights.slice(3)).toEqual(Array.from({ length: 10 }, () => [532, true]));
+        frameWidth = 480;
+        vi.advanceTimersByTime(1000);
+        fire!();
+        expect(heights.at(-1)).toEqual([585, false]);
+    });
+
+    it('stops at the ceiling a mail whose every echo comes too late to count', () => {
+        vi.useFakeTimers();
+        let viewport = 400;
+        const { frame, root } = sized(() => viewport + 900);
+        const heights: Array<[number, boolean]> = [];
+        attachMessageFrame(frame, {
+            link: () => {},
+            height: (next, stopped) => {
+                heights.push([next, stopped]);
+                viewport = next;
+            },
+        });
+        for (let round = 0; round < 40; round += 1) {
+            vi.advanceTimersByTime(300);
+            fire!();
+        }
+        expect(heights.at(-1)).toEqual([20000, true]);
+        expect(Math.max(...heights.map(([height]) => height))).toBe(20000);
         expect(root.style.overflowY).toBe('auto');
     });
 
@@ -335,5 +388,43 @@ describe('messageFrameTampered', () => {
         const frame = loaded(written, '<div></div>');
         frame.contentDocument!.querySelector('div')!.attachShadow({ mode: 'open' });
         expect(messageFrameTampered(frame)).toBe(true);
+    });
+});
+
+describe('measureMessageFrame', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    /**
+     * A frame `viewport` tall whose mail is `content` tall, measured as a browser reports it: the
+     * root's `scrollHeight` is never less than the window, and `tied` boxes take the window's
+     * height.
+     */
+    function laidOut(viewport: number, content: number, tied: { root: boolean; body: boolean }) {
+        const frame = frameWith('<p>Text</p>');
+        const doc = frame.contentDocument!;
+        const root = doc.documentElement;
+        const body = doc.body;
+        const rootBox = tied.root ? viewport : Math.max(content, tied.body ? viewport : 0);
+        const bodyBox = tied.body ? viewport : content;
+        root.getBoundingClientRect = () => ({ height: rootBox }) as DOMRect;
+        body.getBoundingClientRect = () => ({ height: bodyBox }) as DOMRect;
+        Object.defineProperty(root, 'scrollHeight', { get: () => Math.max(viewport, content) });
+        Object.defineProperty(body, 'scrollHeight', { get: () => Math.max(bodyBox, content) });
+        Object.defineProperty(root, 'clientHeight', {
+            get: () => frame.contentWindow!.innerHeight,
+        });
+        return doc;
+    }
+
+    it('measures a mail whose root and body are tied to the window, which a frame of 0 hides', () => {
+        expect(measureMessageFrame(laidOut(0, 700, { root: true, body: true }))).toBe(700);
+        expect(measureMessageFrame(laidOut(0, 700, { root: true, body: false }))).toBe(700);
+    });
+
+    it('measures an ordinary mail, and lets the frame shrink to a shorter one', () => {
+        expect(measureMessageFrame(laidOut(0, 640, { root: false, body: false }))).toBe(640);
+        expect(measureMessageFrame(laidOut(900, 300, { root: false, body: false }))).toBe(300);
     });
 });
