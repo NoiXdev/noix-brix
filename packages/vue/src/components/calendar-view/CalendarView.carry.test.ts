@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import CalendarView from './CalendarView.vue';
 import type { CalendarEvent } from './calendarEvent';
 
@@ -281,5 +281,99 @@ describe('CalendarView, the keyboard carry', () => {
         expect(status()).toBe(
             'Cancelled. Fitting, Ida Roth is back on Wednesday 9 December, 09:00–10:00.',
         );
+    });
+});
+
+describe('CalendarView, the carry fix wave', () => {
+    it("prevents the Space keyup's click on an editable block, and on no other", async () => {
+        const w = draw();
+        await lift();
+        const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        block('fit').dispatchEvent(up);
+        expect(up.defaultPrevented).toBe(true);
+        await key(' ');
+        const again = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        block('fit').dispatchEvent(again);
+        expect(again.defaultPrevented).toBe(true);
+        const still = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        block('still').dispatchEvent(still);
+        expect(still.defaultPrevented).toBe(false);
+        expect(w.emitted('event-open')).toBeUndefined();
+    });
+
+    it('never moves a step against its key at the ends of the shown hours', async () => {
+        const early: CalendarEvent = {
+            id: 'early',
+            title: 'Service, Jan Vogt',
+            start: '2026-12-08T07:30:00Z',
+            end: '2026-12-08T08:30:00Z',
+        };
+        draw({ events: [...events, early], hours: [8, 18] });
+        // Resized to 20:00, past 18:00, ArrowDown has nowhere to go and keeps the start.
+        await lift();
+        for (let i = 0; i < 40; i += 1) await key('ArrowDown', { shiftKey: true });
+        expect(block('fit').textContent).toContain('09:00–20:00');
+        await key('ArrowDown');
+        expect(block('fit').textContent).toContain('09:00–20:00');
+        await key('Escape');
+        // An event that starts before 08:00 does not move down on ArrowUp.
+        await lift('early');
+        await key('ArrowUp');
+        expect(block('early').textContent).toContain('07:30');
+        // ArrowDown moves it into the hours, on its key's side.
+        await key('ArrowDown');
+        expect(block('early').textContent).toContain('08:00–09:00');
+    });
+
+    it("keeps Home and End inside the work week's shown days, from Monday and from Sunday", async () => {
+        for (const weekStart of ['mon', 'sun'] as const) {
+            const w = draw({ weekStart });
+            const wed = document.querySelector<HTMLElement>(
+                '[data-slot="calendar-view-day"][data-day="2026-12-09"]',
+            )!;
+            wed.focus();
+            const home = await key('Home');
+            expect(home.defaultPrevented).toBe(true);
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-07');
+            const end = await key('End');
+            expect(end.defaultPrevented).toBe(true);
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
+            expect(w.emitted('update:date')?.flat() ?? []).not.toContain('2026-12-14');
+            expect(w.emitted('update:date')?.flat() ?? []).not.toContain('2026-12-04');
+            w.unmount();
+            wrapper = undefined;
+            host!.remove();
+        }
+    });
+
+    it('leaves Home and End to the browser in the day view', async () => {
+        const w = draw({ view: 'day' });
+        const day = document.querySelector<HTMLElement>(
+            '[data-slot="calendar-view-day"][data-day="2026-12-09"]',
+        )!;
+        day.focus();
+        for (const name of ['Home', 'End']) {
+            expect((await key(name)).defaultPrevented).toBe(false);
+            expect((await key(name, { ctrlKey: true })).defaultPrevented).toBe(false);
+        }
+        expect(w.emitted('update:date')).toBeUndefined();
+    });
+
+    it('clears its focus-out check on unmount', async () => {
+        draw();
+        await lift();
+        vi.useFakeTimers();
+        try {
+            block('fit').blur();
+            block('fit').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+            const waiting = vi.getTimerCount();
+            expect(waiting).toBeGreaterThan(0);
+            wrapper!.unmount();
+            wrapper = undefined;
+            // Unmounting clears the waiting check; the other timer is not the carry's.
+            expect(vi.getTimerCount()).toBe(waiting - 1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -205,7 +205,9 @@ declare const process: { env: { NODE_ENV?: string } };
  * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
  * Enter calls `day-open` when it has a listener (a press on a day calls nothing). An arrow with
  * Alt, Ctrl or Meta, and Home or End with Alt or Meta, Ctrl or not, is left to the
- * browser. Left and right follow the reading direction. Tab from
+ * browser. In the work week Home and End go to its first and last shown day, and the day view
+ * takes none of Home, End, Ctrl+Home and Ctrl+End, which stay the browser's. Left and right
+ * follow the reading direction. Tab from
  * the active day walks its events, all-day first, then "+n more", then leaves; only the active
  * day's events are in the sequence. Escape on an event returns to its day. A month cell draws
  * three rows (every row with `showAllEvents`); a crowded day draws two and "+n more", which
@@ -726,8 +728,14 @@ function onGridKeydown(event: KeyboardEvent): void {
             break;
         case 'Home':
         case 'End':
+            // The day view shows one day, so Home and End are the browser's.
+            if (view.value === 'day') return;
             if (event.ctrlKey && !event.altKey && !event.metaKey) {
                 next = event.key === 'Home' ? range.value.start : range.value.end;
+            } else if (view.value === 'workweek' && !event.altKey && !event.metaKey) {
+                // The work week's ends are its first and last shown day, never another range's.
+                const days = shownDays.value;
+                next = event.key === 'Home' ? days[0]! : days[days.length - 1]!;
             }
             break;
         case 'PageUp':
@@ -759,7 +767,16 @@ function onGridKeydown(event: KeyboardEvent): void {
 }
 
 /**
- * Where an arrow, Home or End lands in an hours view that shows part of a week: the shown day it
+ * Space already lifted or dropped an editable block on keydown; the click a button makes on its
+ * keyup is not a press that opens it.
+ */
+function onGridKeyup(event: KeyboardEvent): void {
+    if (event.key !== ' ' || !(event.target instanceof HTMLElement)) return;
+    if (event.target.closest('[data-editable]') !== null) event.preventDefault();
+}
+
+/**
+ * Where an arrow lands in an hours view that shows part of a week: the shown day it
  * points past, or across the range's end, the next or the previous range's first or last day.
  */
 function shownDayFor(from: string, to: string): string {
@@ -1054,25 +1071,35 @@ function minutesAt(day: string, y: number): number | null {
 }
 
 function propose(state: DragState): void {
-    if (state.id === null || state.origin === null) return;
-    const found = blockOf(state.id);
+    const id = state.id === null ? null : eventIdOf(state.id);
+    if (id === null || state.origin === null) return;
+    const found = blockOf(id);
     if (!found) return;
     const { block, day } = found;
     const step = editStep.value;
+    // From the event's own minutes, not its drawn box, which has a floor and a gap.
+    const moved = (state.translate.y * 60) / 40;
     if (pressKind === 'resize') {
-        const raw = minutesAt(day, state.origin.bottom + state.translate.y);
-        if (raw === null) return;
+        const raw = block.top + block.height + moved;
         const end = Math.min(24 * 60, Math.max(block.top + step, calendarSnap(raw, step)));
-        proposal.value = { id: state.id, kind: 'resize', day, start: block.top, end };
+        proposal.value = { id, kind: 'resize', day, start: block.top, end };
         return;
     }
     const target = state.target?.container ?? proposal.value?.day ?? day;
-    const raw = minutesAt(target, state.origin.top + state.translate.y);
-    if (raw === null) return;
     const low = firstHour.value * 60;
     const high = Math.max(low, Math.min(24 * 60, lastHour.value * 60) - block.height);
-    const start = Math.min(high, Math.max(low, calendarSnap(raw, step)));
-    proposal.value = { id: state.id, kind: 'move', day: target, start, end: start + block.height };
+    const start = clampedStart(block.top, calendarSnap(block.top + moved, step), low, high);
+    proposal.value = { id, kind: 'move', day: target, start, end: start + block.height };
+}
+
+/**
+ * A start clamped to the shown hours, never on the far side of `from` from where it was asked to
+ * go: an event already outside the hours stays where it is rather than moving against its key or
+ * the pointer.
+ */
+function clampedStart(from: number, wanted: number, low: number, high: number): number {
+    const start = Math.min(high, Math.max(low, wanted));
+    return (start - from) * (wanted - from) <= 0 ? from : start;
 }
 
 function dropAt(id: string): void {
@@ -1112,7 +1139,7 @@ const drag = usePointerDrag(gridRef, {
                 ...body.querySelectorAll<HTMLElement>(
                     ':scope > [data-slot="calendar-view-event"][data-editable]',
                 ),
-            ].map((element) => ({ id: element.dataset.event ?? '', element }));
+            ].map((element) => ({ id: dragId(element.dataset.event ?? ''), element }));
             return [{ id: day, element: body, items }];
         });
     },
@@ -1125,7 +1152,8 @@ const drag = usePointerDrag(gridRef, {
     },
     onDrop: ({ id }) => {
         if (id === MARK) return selectMark('drag');
-        dropAt(id);
+        const event = eventIdOf(id);
+        if (event !== null) dropAt(event);
         pressKind = 'move';
     },
     onCancel: ({ id, reason }) => {
@@ -1144,7 +1172,7 @@ const drag = usePointerDrag(gridRef, {
 function pressBlock(event: PointerEvent, id: string, resize: boolean): void {
     if (carry.value !== null) cancelCarry(false);
     if (drag.state.value.phase === 'idle') pressKind = resize ? 'resize' : 'move';
-    drag.press(event, id);
+    drag.press(event, dragId(id));
 }
 
 /** The copy's place in its column: the proposed start and length, snapped. */
@@ -1239,7 +1267,14 @@ watch(
 // --- marking empty time ----------------------------------------------------------------------
 
 /** The id a press on empty time takes in the drag engine, which no event has. */
-const MARK = '__mark';
+const MARK = 'mark';
+/**
+ * An event's id in the drag engine: prefixed, so that no event id, whatever the caller names it,
+ * is the mark's.
+ */
+const dragId = (id: string) => `event:${id}`;
+/** The event id a drag id names, or `null` for the mark. */
+const eventIdOf = (id: string) => (id.startsWith('event:') ? id.slice(6) : null);
 /** A range of empty time being marked, or marked last: its day and its start and end minutes. */
 const mark = shallowRef<{ day: string; start: number; end: number } | null>(null);
 /** The step a mark started on. */
@@ -1507,7 +1542,7 @@ function moveCarry(key: string, shift: boolean, rtl: boolean): void {
         const start = down
             ? Math.floor(current.start / step) * step + step
             : Math.ceil(current.start / step) * step - step;
-        next.start = Math.min(high, Math.max(low, start));
+        next.start = clampedStart(current.start, start, low, high);
         next.end = next.start + length;
     } else {
         const forward = (key === 'ArrowRight') !== rtl;
@@ -1584,11 +1619,15 @@ function carryKeydown(event: KeyboardEvent): boolean {
 }
 
 /** The focus leaving the carried block, by anything but Tab, puts the event back. */
+/** The focus-out check that is waiting, cleared by the next one and on unmount. */
+let carryFocusCheck: ReturnType<typeof setTimeout> | undefined;
 function onCarryFocusout(): void {
     const current = carry.value;
     if (current === null) return;
+    clearTimeout(carryFocusCheck);
     // Later than the refocus after a move to another day, which happens in a microtask.
-    setTimeout(() => {
+    carryFocusCheck = setTimeout(() => {
+        carryFocusCheck = undefined;
         if (carry.value === current && document.activeElement !== blockElement(current.id)) {
             cancelCarry(false);
         }
@@ -1624,7 +1663,11 @@ watch(
     () => carry.value !== null,
     (carrying) => (carrying ? carryGuard.arm() : carryGuard.disarm()),
 );
-onBeforeUnmount(() => carryGuard.dispose());
+onBeforeUnmount(() => {
+    carryGuard.dispose();
+    clearTimeout(carryFocusCheck);
+    carryFocusCheck = undefined;
+});
 
 const subHeading = computed(
     () => `h${Math.min(6, Number(props.titleAs.slice(1)) + 1)}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6',
@@ -2138,6 +2181,7 @@ const emptyText = computed(() =>
                     :class="CALENDAR_WEEK_GRID"
                     :style="daysStyle"
                     @keydown="onGridKeydown"
+                    @keyup="onGridKeyup"
                     @focusout="onCarryFocusout"
                 >
                     <div role="row" class="contents">

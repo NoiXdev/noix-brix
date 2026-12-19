@@ -319,3 +319,67 @@ describe('CalendarView, moving and resizing by pointer', () => {
         warn.mockRestore();
     });
 });
+
+describe('CalendarView, the pointer fix wave', () => {
+    it('keeps the start of an event before the shown hours under a small upward nudge', async () => {
+        const early: CalendarEvent = {
+            id: 'early',
+            title: 'Service, Jan Vogt',
+            start: '2026-12-08T07:30:00Z',
+            end: '2026-12-08T08:30:00Z',
+        };
+        const w = draw({ events: [...events, early], hours: [8, 18] });
+        // The block's top is 20px above the body; 10px up asks for 07:15, which the hours clamp
+        // to 08:00, the far side of its start.
+        await pressAt(block('early'), 150, 0);
+        await moveTo(150, -10);
+        await releaseAt(150, -10);
+        expect(w.changes).toEqual([]);
+    });
+
+    it("resizes a short event from its own end, not its drawn box's", async () => {
+        const short: CalendarEvent = {
+            id: 'short',
+            title: 'Pick-up #1046',
+            start: '2026-12-10T10:00:00Z',
+            end: '2026-12-10T10:05:00Z',
+        };
+        const w = draw({ events: [...events, short] });
+        const grip = block('short').querySelector('[data-slot="calendar-view-grip"]')!;
+        await pressAt(grip, 350, 410);
+        // 6px down is 9 minutes: 10:14, snapped to 10:15.
+        await moveTo(350, 416);
+        await releaseAt(350, 416);
+        expect(w.changes[0]).toMatchObject({
+            start: '2026-12-10T10:00:00+00:00',
+            end: '2026-12-10T10:15:00+00:00',
+            kind: 'resize',
+        });
+    });
+
+    it("moves an event whose id is the mark's old id, and still marks empty time", async () => {
+        for (const id of ['__mark', 'mark']) {
+            const named: CalendarEvent = {
+                id,
+                title: 'Wheel build #1047',
+                start: '2026-12-07T09:00:00Z',
+                end: '2026-12-07T10:00:00Z',
+            };
+            const ranges: unknown[] = [];
+            const w = draw({
+                events: [named],
+                selectable: true,
+                onRangeSelect: (range) => ranges.push(range),
+            });
+            await pressAt(block(id), 50, 370);
+            await moveTo(50, 430);
+            await releaseAt(50, 430);
+            expect(w.changes[0]).toMatchObject({
+                event: named,
+                start: '2026-12-07T10:30:00+00:00',
+            });
+            expect(ranges).toEqual([]);
+            cleanup();
+        }
+    });
+});

@@ -7550,7 +7550,19 @@ and no pending look after a drop.
   else `'move'`. Shift with ArrowLeft or ArrowRight does nothing; an arrow with Alt, Ctrl or Meta is
   left to the browser. Steps snap to the step grid, and a resized end stops at 24:00. The hint bar's
   string is restated in the family (`CALENDAR_HINT`, with `CALENDAR_HINT_GROUP` added) rather than
-  imported from the sortable list.
+  imported from the sortable list. A step never moves against its key: a move whose clamped start
+  lies on the far side of the current start keeps the current start (an event resized past the
+  last hour, or one that starts before the first), and the pointer's move follows the same rule. A
+  Space keyup on an editable block is default-prevented, so the click a button makes on it cannot
+  open the event in the middle of a carry.
+- **Home and End** (fix wave): in the work week they go to its first and last shown day, never to
+  another range's; the day view takes none of Home, End, Ctrl+Home and Ctrl+End and leaves them to
+  the browser, so they never change the date. The run-on into the next or the previous range is
+  the arrows' only.
+- **The pointer works from the event's minutes**, not from its drawn box (which has a 14px floor
+  and a 2px gap), so a short event moves and resizes from its real start and end.
+- **The mark's drag id** cannot meet an event's: the engine knows an event as `event:<id>`, and
+  the mark by an id no such string takes.
 - **The mark.** `CALENDAR_MARK` adds the block's padding, type and `pointer-events-none` to the
   page's look, and `CALENDAR_MARK_TIME` is added for its bold range. A press that travels marks in
   the column it started in, upward too, keeping the pressed step; a release outside every column

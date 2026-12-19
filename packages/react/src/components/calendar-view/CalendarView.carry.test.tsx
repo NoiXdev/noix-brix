@@ -288,3 +288,86 @@ describe('CalendarView, the keyboard carry', () => {
         );
     });
 });
+
+describe('CalendarView, the carry fix wave', () => {
+    const keyup = (target: Element) => {
+        const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        act(() => {
+            target.dispatchEvent(up);
+        });
+        return up;
+    };
+
+    it("prevents the Space keyup's click on an editable block, and on no other", async () => {
+        const w = draw();
+        await lift();
+        expect(keyup(block('fit')).defaultPrevented).toBe(true);
+        await key(' ');
+        expect(keyup(block('fit')).defaultPrevented).toBe(true);
+        expect(keyup(block('still')).defaultPrevented).toBe(false);
+        expect(w.opened).toEqual([]);
+    });
+
+    it('never moves a step against its key at the ends of the shown hours', async () => {
+        const early: CalendarEvent = {
+            id: 'early',
+            title: 'Service, Jan Vogt',
+            start: '2026-12-08T07:30:00Z',
+            end: '2026-12-08T08:30:00Z',
+        };
+        draw({ events: [...events, early], hours: [8, 18] });
+        // Resized to 20:00, past 18:00, ArrowDown has nowhere to go and keeps the start.
+        await lift();
+        for (let i = 0; i < 40; i += 1) await key('ArrowDown', { shiftKey: true });
+        expect(block('fit').textContent).toContain('09:00–20:00');
+        await key('ArrowDown');
+        expect(block('fit').textContent).toContain('09:00–20:00');
+        await key('Escape');
+        // An event that starts before 08:00 does not move down on ArrowUp.
+        await lift('early');
+        await key('ArrowUp');
+        expect(block('early').textContent).toContain('07:30');
+        // ArrowDown moves it into the hours, on its key's side.
+        await key('ArrowDown');
+        expect(block('early').textContent).toContain('08:00–09:00');
+    });
+
+    it("keeps Home and End inside the work week's shown days, from Monday and from Sunday", async () => {
+        for (const weekStart of ['mon', 'sun'] as const) {
+            const dates: string[] = [];
+            const w = draw({ weekStart, onDateChange: (date) => dates.push(date) });
+            act(() =>
+                document
+                    .querySelector<HTMLElement>(
+                        '[data-slot="calendar-view-day"][data-day="2026-12-09"]',
+                    )!
+                    .focus(),
+            );
+            expect((await key('Home')).defaultPrevented).toBe(true);
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-07');
+            expect((await key('End')).defaultPrevented).toBe(true);
+            expect(document.activeElement!.getAttribute('data-day')).toBe('2026-12-11');
+            expect(dates).not.toContain('2026-12-14');
+            expect(dates).not.toContain('2026-12-04');
+            w.unmount();
+            host!.remove();
+        }
+    });
+
+    it('leaves Home and End to the browser in the day view', async () => {
+        const dates: string[] = [];
+        draw({ view: 'day', onDateChange: (date) => dates.push(date) });
+        act(() =>
+            document
+                .querySelector<HTMLElement>(
+                    '[data-slot="calendar-view-day"][data-day="2026-12-09"]',
+                )!
+                .focus(),
+        );
+        for (const name of ['Home', 'End']) {
+            expect((await key(name)).defaultPrevented).toBe(false);
+            expect((await key(name, { ctrlKey: true })).defaultPrevented).toBe(false);
+        }
+        expect(dates).toEqual([]);
+    });
+});

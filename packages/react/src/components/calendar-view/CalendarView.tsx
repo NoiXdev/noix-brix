@@ -691,8 +691,25 @@ function ListRow({
     );
 }
 
+/**
+ * A start clamped to the shown hours, never on the far side of `from` from where it was asked to
+ * go: an event already outside the hours stays where it is rather than moving against its key or
+ * the pointer.
+ */
+function clampedStart(from: number, wanted: number, low: number, high: number): number {
+    const start = Math.min(high, Math.max(low, wanted));
+    return (start - from) * (wanted - from) <= 0 ? from : start;
+}
+
 /** The id a press on empty time takes in the drag engine, which no event has. */
-const MARK = '__mark';
+const MARK = 'mark';
+/**
+ * An event's id in the drag engine: prefixed, so that no event id, whatever the caller names it,
+ * is the mark's.
+ */
+const dragId = (id: string) => `event:${id}`;
+/** The event id a drag id names, or `null` for the mark. */
+const eventIdOf = (id: string) => (id.startsWith('event:') ? id.slice(6) : null);
 
 /** A range of empty time being marked, or marked last: its day and its start and end minutes. */
 interface MarkRange {
@@ -771,7 +788,9 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
  * Enter calls `onDayOpen` when it is given (a press on a day calls nothing). An arrow with Alt,
  * Ctrl or Meta, and Home or End with Alt or Meta, Ctrl or not, is left to the
- * browser. Left and right follow the reading direction. The grid takes
+ * browser. In the work week Home and End go to its first and last shown day, and the day view
+ * takes none of Home, End, Ctrl+Home and Ctrl+End, which stay the browser's. Left and right
+ * follow the reading direction. The grid takes
  * the focus for a key pressed in it only, never for Today, Previous or Next. Tab from the active
  * day walks its events, all-day first, then "+n more", then leaves; only the active day's events
  * are in the sequence. Escape on an event returns to its day. A month cell draws three rows
@@ -1135,6 +1154,14 @@ export function CalendarView({
         if (!inRange(day)) askDate(day);
     };
 
+    /**
+     * Space already lifted or dropped an editable block on keydown; the click a button makes on its
+     * keyup is not a press that opens it.
+     */
+    const onGridKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== ' ' || !(event.target instanceof HTMLElement)) return;
+        if (event.target.closest('[data-editable]') !== null) event.preventDefault();
+    };
     const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (carryKeyDownRef.current(event)) return;
         const target = event.target as HTMLElement;
@@ -1149,8 +1176,13 @@ export function CalendarView({
                 break;
             case 'Home':
             case 'End':
+                // The day view shows one day, so Home and End are the browser's.
+                if (view === 'day') return;
                 if (event.ctrlKey && !event.altKey && !event.metaKey) {
                     next = event.key === 'Home' ? range.start : range.end;
+                } else if (view === 'workweek' && !event.altKey && !event.metaKey) {
+                    // The work week's ends are its first and last shown day, never another range's.
+                    next = event.key === 'Home' ? shownDays[0]! : shownDays[shownDays.length - 1]!;
                 }
                 break;
             case 'PageUp':
@@ -1181,7 +1213,7 @@ export function CalendarView({
         moveTo(next);
     };
     /**
-     * Where an arrow, Home or End lands in an hours view that shows part of a week: the shown day
+     * Where an arrow lands in an hours view that shows part of a week: the shown day
      * it points past, or across the range's end, the next or the previous range's first or last.
      */
     const shownDayFor = (from: string, to: string): string => {
@@ -1448,27 +1480,27 @@ export function CalendarView({
         return firstHour * 60 + ((y - body.getBoundingClientRect().top) * 60) / 40;
     };
     const propose = (state: DragState) => {
-        if (state.id === null || state.origin === null) return;
-        const found = blockOf(state.id);
+        const id = state.id === null ? null : eventIdOf(state.id);
+        if (id === null || state.origin === null) return;
+        const found = blockOf(id);
         if (!found) return;
         const { block, day } = found;
+        // From the event's own minutes, not its drawn box, which has a floor and a gap.
+        const moved = (state.translate.y * 60) / 40;
         if (pressKind.current === 'resize') {
-            const raw = minutesAt(day, state.origin.bottom + state.translate.y);
-            if (raw === null) return;
+            const raw = block.top + block.height + moved;
             const end = Math.min(
                 24 * 60,
                 Math.max(block.top + editStep, calendarSnap(raw, editStep)),
             );
-            putProposal({ id: state.id, kind: 'resize', day, start: block.top, end });
+            putProposal({ id, kind: 'resize', day, start: block.top, end });
             return;
         }
         const target = state.target?.container ?? proposalRef.current?.day ?? day;
-        const raw = minutesAt(target, state.origin.top + state.translate.y);
-        if (raw === null) return;
         const low = firstHour * 60;
         const high = Math.max(low, Math.min(24 * 60, lastHour * 60) - block.height);
-        const start = Math.min(high, Math.max(low, calendarSnap(raw, editStep)));
-        putProposal({ id: state.id, kind: 'move', day: target, start, end: start + block.height });
+        const start = clampedStart(block.top, calendarSnap(block.top + moved, editStep), low, high);
+        putProposal({ id, kind: 'move', day: target, start, end: start + block.height });
     };
     const placedOf = (event: CalendarEvent, wanted: Proposal) =>
         wanted.kind === 'move'
@@ -1506,7 +1538,7 @@ export function CalendarView({
                     ...body.querySelectorAll<HTMLElement>(
                         ':scope > [data-slot="calendar-view-event"][data-editable]',
                     ),
-                ].map((element) => ({ id: element.dataset.event ?? '', element }));
+                ].map((element) => ({ id: dragId(element.dataset.event ?? ''), element }));
                 return [{ id: day, element: body, items }];
             });
         },
@@ -1519,7 +1551,8 @@ export function CalendarView({
         },
         onDrop: ({ id }) => {
             if (id === MARK) return selectMarkRef.current('drag');
-            dropAt(id);
+            const event = eventIdOf(id);
+            if (event !== null) dropAt(event);
             pressKind.current = 'move';
         },
         onCancel: ({ id, reason }) => {
@@ -1541,7 +1574,7 @@ export function CalendarView({
         latestPress.current = (event, id, resize) => {
             if (carryRef.current !== null) cancelCarryRef.current(false);
             if (drag.state.phase === 'idle') pressKind.current = resize ? 'resize' : 'move';
-            drag.press(event, id);
+            drag.press(event, dragId(id));
         };
     });
     const pressBlock = useCallback(
@@ -1730,16 +1763,22 @@ export function CalendarView({
         };
     };
 
-    // The carried event leaving the events ends the carry, and says so.
-    if (carryState !== null && carriedFound === null) {
+    // The carried event leaving the events ends the carry, and says so, once the change is drawn;
+    // until then the carry draws nothing, since its event is gone.
+    const goneWords =
+        carryState !== null && carriedFound === null
+            ? formatLabel(
+                  labels.calendarViewCarryCancelled,
+                  carryWords(carryState.event, carryState.home, carryState.home),
+              )
+            : null;
+    useLayoutEffect(() => {
+        if (goneWords === null) return;
+        // The carry ends after the render that dropped its event, as the Vue watcher does.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
         setCarryState(null);
-        say(
-            formatLabel(
-                labels.calendarViewCarryCancelled,
-                carryWords(carryState.event, carryState.home, carryState.home),
-            ),
-        );
-    }
+        say(goneWords);
+    }, [goneWords, say]);
     const carry = carriedFound ? carryState : null;
     useLayoutEffect(() => {
         carryRef.current = carry;
@@ -1851,7 +1890,7 @@ export function CalendarView({
             const start = down
                 ? Math.floor(current.start / editStep) * editStep + editStep
                 : Math.ceil(current.start / editStep) * editStep - editStep;
-            next.start = Math.min(high, Math.max(low, start));
+            next.start = clampedStart(current.start, start, low, high);
             next.end = next.start + length;
         } else {
             const forward = (key === 'ArrowRight') !== rtl;
@@ -2497,6 +2536,7 @@ export function CalendarView({
                             className={CALENDAR_WEEK_GRID}
                             style={daysStyle}
                             onKeyDown={onGridKeyDown}
+                            onKeyUp={onGridKeyUp}
                             onBlur={onCarryBlur}
                         >
                             <div role="row" className="contents">
