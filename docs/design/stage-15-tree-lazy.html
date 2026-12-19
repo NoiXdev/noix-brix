@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 15, tree folders that load their children</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 15 mockups — folders in the tree navigation (`TreeNav`, stage 11, built
+   in both packages) whose children are loaded when the folder is opened: the
+   folder before it is opened, while it loads, when the load fails and is tried
+   again, and when it turns out to hold nothing. Drawn for the owner's approval
+   before any code is written.
+
+   Every colour here is a role. The shipped parts are restated from their class
+   strings, as stage 11's page drew them: `nav/navClasses.ts` (navRowClass,
+   navRowDepthClass's 31/28/27px rows, navRowCurrentClass and its bar,
+   navIconClass, navKidsClass's indent and guide line, navCountClass and
+   navCountToneClass, the inset `ring-ring`); `tree-nav/treeNavClasses.ts`
+   (TREE_NAV_TOGGLE and its turn, TREE_NAV_TOGGLE_SPACER, TREE_NAV_LABEL_STRONG,
+   TREE_NAV_ROW_DROP); `spinner/Spinner.vue` (a track at 25% and an arc on a 16
+   grid, both `currentColor`, `motion-reduce:animate-none`); and, for the touch
+   pane, the tree's rules in `packages/tokens/src/control-size.css` (restated
+   below under `.touch`, because the vendored token copies carry no
+   control-size sheet).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Hover, focus
+   and the loading states are drawn statically; the spinners turn where motion
+   is allowed.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:88ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.f{white-space:nowrap}
+@media(max-width:700px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+
+/* ---- focus: the control-state recipe (outset), for the page's own links ---- */
+main :is(a[href],summary):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- review aid: what is new ---------------------------------------------- */
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+body.mark .tr[data-new],body.mark .tree[data-new]{outline-offset:-1px}
+body.mark .tree[data-new]{outline:none}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+.vr{display:grid;gap:10px;justify-items:start;min-width:0}
+.vr>.lab{margin:0}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,216px);gap:20px 24px;align-items:start}
+.sg>div{display:grid;gap:6px;align-content:start}
+.sg .lab{margin:0}
+
+/* ======================= THE PAGE FRAME (shipped, restated) ================= */
+.app{display:flex;flex-direction:column;height:560px;border-radius:12px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border);font-size:13px}
+.tb{display:flex;align-items:center;gap:10px;flex:none;height:46px;padding:0 14px;border-bottom:1px solid var(--border)}
+.tb .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.tb .crumb{color:var(--muted-foreground);font-size:12.5px}
+.fbody{display:flex;flex:1;min-height:0}
+.ml{flex:1;min-width:0;padding:0}
+.ml>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:9px 16px;border-bottom:1px solid var(--border)}
+.ml b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ml span{font-size:11.5px;color:var(--muted-foreground)}
+.ml .mh{display:flex;align-items:center;min-height:48px;font-weight:650;font-size:14px}
+
+/* navSidebarClass */
+.side{position:relative;display:flex;flex-direction:column;gap:1px;width:216px;flex:none;padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border)}
+.side.box{border:1px solid var(--sidebar-border);border-radius:10px}
+.shd{display:flex;align-items:center;gap:6px;width:100%;padding:11px 8px 4px}
+.shd .st{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+
+/* ======================= THE TREE (shipped, restated) ======================= */
+.tree{display:grid;gap:1px}
+.kids{position:relative;display:grid;gap:1px;margin:1px 0 2px;padding-inline-start:22px}
+.kids::before{content:"";position:absolute;top:3px;bottom:3px;inset-inline-start:14px;width:1px;background:var(--sidebar-border)}
+.kids.l2{padding-inline-start:15px}.kids.l2::before{inset-inline-start:7px}
+.kids.l3{padding-inline-start:13px}.kids.l3::before{inset-inline-start:7px}
+.tr{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-width:0;height:31px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500;color:var(--sidebar-foreground);text-decoration:none;cursor:pointer;user-select:none;outline:none}
+.tr.d1{height:28px;font-size:12.5px}
+.tr.d2{height:27px;font-size:12px}
+.tr.hov{background:var(--sidebar-accent)}
+.tr.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.tr.cur::before{content:"";position:absolute;inset-inline-start:-8px;top:6px;bottom:6px;width:3px;border-start-end-radius:3px;border-end-end-radius:3px;background:var(--accent-base)}
+.tr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* TREE_NAV_ROW_DROP */
+.tr.drop{background:color-mix(in oklab,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px}
+/* TREE_NAV_TOGGLE: the chevron's box at the row's start, ExpandCaret's ink */
+.tr .chv{display:inline-grid;place-items:center;width:15px;height:15px;flex:none;margin-inline-end:-4px;color:var(--muted-foreground);border-radius:4px}
+.tr .chv>svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.tr .chv.open>svg{transform:rotate(90deg)}
+.tr .ico{display:inline-grid;place-items:center;width:15px;height:15px;flex:none;opacity:.72}
+.tr.cur .ico{opacity:1}
+.tr .ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tr .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.tr.strong .lb{font-weight:700}
+.cnt{flex:none;margin-inline-start:auto;min-width:18px;padding:0 5px;border-radius:99px;text-align:center;font-size:10.5px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.cnt.n{background:var(--muted);color:var(--foreground)}
+.cnt.d{background:var(--destructive);color:var(--background)}
+
+/* ======================= NEW: loading, failure, emptiness ===================== */
+/* Spinner.vue in the toggle's box: the toggle's own --muted-foreground, a track at 25% and an arc */
+.spin{display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5}
+.spin .tk{opacity:.25}
+.spin .ar{stroke-dasharray:15 100;stroke-linecap:round;transform-origin:8px 8px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin .ar{animation:none}}
+/* A: the failed row, a treeitem one level down: the row's ink, a --destructive glyph, Try again in --primary-on-wash */
+.tr.er{height:auto;min-height:28px;align-items:flex-start;padding-block:5px}
+.tr.er .chv,.tr.er .ico{margin-top:1px}
+.tr.er .ico{opacity:1;color:var(--destructive)}
+.tr.er .lb{white-space:normal;display:grid;gap:1px;line-height:1.3}
+.tr.er .lb .ra{color:var(--primary-on-wash);font-weight:600}
+.tr.er.hov .lb .ra{text-decoration:underline;text-underline-offset:2px}
+/* B (loading): one line under the folder, never focused or filled */
+.lrow{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px 0 19px;font-size:12px;color:var(--muted-foreground)}
+/* C (loading): skeleton bars, --muted against --sidebar */
+.skel{display:flex;align-items:center;gap:9px;height:28px;padding:0 8px 0 19px}
+.skel i{display:block;height:9px;border-radius:4px;background:var(--muted)}
+/* B (empty): a quiet line under the open folder */
+.erow{display:flex;align-items:center;height:26px;padding:0 8px 0 19px;font-size:12px;color:var(--muted-foreground)}
+/* B (failure): the glyph in the toggle's box */
+.tr .chv.al{color:var(--destructive)}
+/* the polite status line the tree would carry, drawn visibly here as a caption */
+.said{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 8px;border-radius:6px;font-size:11.5px;color:var(--muted-foreground);box-shadow:0 0 0 1px var(--border)}
+.said b{color:var(--foreground);font-weight:600}
+/* the pointer, a stand-in */
+.ptr{position:absolute;z-index:5;width:14px;height:20px;pointer-events:none}
+.ptr path{fill:var(--foreground);stroke:var(--background);stroke-width:1.4;stroke-linejoin:round}
+.dimg{position:absolute;z-index:4;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:11.5px;font-weight:600;box-shadow:0 0 0 1px var(--border),0 6px 16px color-mix(in oklab,var(--foreground) 16%,transparent)}
+
+/* ======================= TOUCH (control-size.css, restated) ================== */
+.touch.side{width:288px}
+.touch .tr{min-height:48px;height:auto;gap:12px;padding-inline:10px;font-size:18px}
+.touch .kids .tr{min-height:44px}
+.touch .tr.cur::before{top:10px;bottom:10px}
+.touch .tr .chv,.touch .tr .ico,.touch .tr .ico svg{width:20px;height:20px}
+.touch .tr .chv>svg,.touch .spin{width:18px;height:18px}
+.touch .tr.er{padding-block:8px}
+.touch .tr.er .lb{font-size:16px}
+
+/* ---- the key walk ---- */
+.walk{display:grid;grid-template-columns:repeat(auto-fill,216px);gap:18px 24px;align-items:start}
+.walk>div{display:grid;gap:6px;align-content:start}
+.walk .k{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M4 18h16M7 14l3-4 3 3 4-6"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.01"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 15 — tree folders that load their children</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> Drawn for the owner before any code is written. No component code exists for anything on this page.</p>
+<p class="lede">The shipped <code>TreeNav</code> (stage 11, built in both packages) draws the rows it is given. This page adds folders whose children the caller does not hold yet: the folder shows a chevron like any shut folder, the caller is told when it opens, and hands back the children, nothing, or an error. Everything else is the shipped family: its rows, its keyboard, its drop targets, its counts.</p>
+<p class="lede">Each section draws the shipped parts from their class strings and marks the new ones with a dashed outline (the review bar turns it off). Each pane is drawn once in light and once in dark; the review bar switches the theme. <b>Every figure on this page was computed for it</b> with <code>packages/tokens/src/contrast.ts</code> over the three theme sheets, pair path for a pair and indicator path for an indicator, the lower of the two dark preludes, after reproducing three contract figures first (<code>--destructive</code> on <code>--sidebar</code>, 4.70 at worst; <code>--ring</code> against <code>--sidebar</code>, 3.12; and against <code>--sidebar-accent</code>, 2.90). Figures are in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+<p class="lede">Names come from the bicycle workshop's parts store: Brakes, Drivetrain, Wheels, Tyres and tubes, with their sub-folders loaded from the stock list when a folder is opened.</p>
+<p class="toc"><a class="lk" href="#l1">L1 Not loaded yet</a><a class="lk" href="#l2">L2 Loading</a><a class="lk" href="#l3">L3 A failed load</a><a class="lk" href="#l4">L4 Nothing inside</a><a class="lk" href="#l5">L5 Keyboard and touch</a><a class="lk" href="#l6">L6 API</a><a class="lk" href="#decisions">Decisions and contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= L1. NOT LOADED ======================= -->
+<section class="sec" id="l1">
+  <header>
+    <p class="n">Stage 15 · TreeNav · L1</p>
+    <h2>L1 — A folder whose children are not loaded yet <span class="prop">proposed</span></h2>
+    <p>It looks exactly like a shut folder that holds its children: the chevron, turned to the reading direction, <code>aria-expanded="false"</code>. Nothing on the row says "not loaded", because nothing has happened yet that a reader needs to know.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="app">
+      <div class="tb"><span class="brand">Workshop</span><span class="crumb">/ Parts store / Drivetrain / Chains</span></div>
+      <div class="fbody">
+        <div class="side">
+          <div class="shd"><span class="st">Parts store</span></div>
+          <div data-tree="main" data-label="Parts store"></div>
+        </div>
+        <div class="ml">
+          <div class="mh">Chains</div>
+          <div><b>11-speed chain, 116 links</b><span>14 on the shelf</span></div>
+          <div><b>12-speed chain, 126 links</b><span>6 on the shelf</span></div>
+          <div><b>Single-speed chain, 1/8"</b><span>3 on the shelf</span></div>
+          <div><b>Quick link, 11-speed, pair</b><span>40 on the shelf</span></div>
+          <p class="lab" style="padding:10px 16px">The parts list is the caller's, a stand-in here.</p>
+        </div>
+      </div>
+    </div>
+    <p class="lab">Brakes, Wheels and Tyres and tubes are not loaded: the stock list has not been asked about them yet. Drivetrain was opened earlier and holds Chains (current), Cassettes and Derailleurs; Derailleurs is itself not loaded. Wheels carries the caller's own count of 3: a folder whose children are not held can sum nothing, so the pill is whatever the caller gives the folder.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The caller marks the row</b> (L6): a row whose children are not in <code>rows</code> yet says so with one flag. The row is a folder from then on, whatever <code>rows</code> holds: it draws the toggle, carries <code>aria-expanded</code>, opens and shuts, and counts as a folder for ArrowRight, ArrowLeft and <code>*</code>.</li>
+    <li><b>No new look.</b> The chevron is <code>TREE_NAV_TOGGLE</code>'s <code>--muted-foreground</code> at full strength, the shipped entries (4.54 at worst against the column, 4.35 against a filled row, kingfisher light).</li>
+    <li><b>A shut folder's sum</b> is its own <code>count</code> only: the tree cannot add children it does not have. A caller that knows the folder's total gives it as the folder's count.</li>
+    <li><b>In the rail</b> nothing changes: the rail draws the top rows flat, with no toggle, and opens nothing, so it never asks for children.</li>
+  </ul>
+</section>
+
+<!-- ======================= L2. LOADING ======================= -->
+<section class="sec" id="l2">
+  <header>
+    <p class="n">Stage 15 · TreeNav · L2</p>
+    <h2>L2 — While the children load <span class="prop">proposed</span></h2>
+    <p>The folder opens at once (<code>aria-expanded="true"</code>) and the tree tells the caller. Until the caller hands back the children, nothing, or an error, the folder shows that it is waiting. Three ways to show it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a spinner in the chevron's place <span>· recommended</span></p>
+        <div class="side box"><div data-tree="ldA" data-label="Loading, A"></div></div>
+        <p class="lab">The toggle's box draws <code>Spinner</code> instead of the chevron, in the toggle's own ink. Nothing is drawn under the folder until the rows arrive, so the rows below move once, not twice. Under reduced motion the arc stands still; its shape still differs from the chevron's.</p>
+        <span class="said" data-new>After 1 s, said: <b>Loading Brakes…</b></span>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · a "Loading…" line under the folder</p>
+        <div class="side box"><div data-tree="ldB" data-label="Loading, B"></div></div>
+        <p class="lab">A spinner and words at the children's indent, <code>--muted-foreground</code> on the column (4.53 at worst). The line is not a treeitem: it is <code>aria-hidden</code>, takes no focus and no hover fill, because the same ink on a filled row reads <b>4.34</b> (kingfisher light). The rows below move when it appears and again when it is replaced.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">C · placeholder rows</p>
+        <div class="side box"><div data-tree="ldC" data-label="Loading, C"></div></div>
+        <p class="lab">Three skeleton bars, <code>--muted</code> against the column (1.03 to 1.18, recorded, as the data table's placeholder rows). They promise three children the tree knows nothing about, and the bars are barely there on the column.</p>
+      </div>
+    </div>
+
+    <p class="colh" style="margin:24px 0 8px">Option A on every ground the folder row can have</p>
+    <div class="sg">
+      <div><div class="side box"><div data-tree="aRest"></div></div><p class="lab">resting, just opened by a press on the chevron</p></div>
+      <div><div class="side box"><div data-tree="aHov"></div></div><p class="lab">under the pointer: the spinner on <code>--sidebar-accent</code>, 4.35 at worst</p></div>
+      <div><div class="side box"><div data-tree="aFoc"></div></div><p class="lab">keyboard focus, after ArrowRight: the inset <code>--ring</code> on the column, 3.12 at worst; <code>aria-busy="true"</code> on the row</p></div>
+      <div><div class="side box"><div data-tree="aCur"></div></div><p class="lab">the current row's folder while it loads (a folder with a link of its own)</p></div>
+      <div><div class="side box" style="position:relative"><div data-tree="aDrop"></div></div><p class="lab">opened by a drag resting 700 ms on it: the mark stays on the folder, and the spinner sits on the drop wash, <b>3.85</b> at worst (kingfisher light), a new indicator entry (see the record)</p></div>
+      <div><div class="side box"><div data-tree="aDone"></div></div><p class="lab">the rows arrived: the chevron returns, turned down, and the children are drawn. Focus has not moved.</p><span class="said" data-new>Said: <b>Sub-folders of Brakes: 3</b></span></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (question 2): the spinner in the toggle's box. It is <code>Spinner</code> as shipped, which names no colour of its own: its arc takes the toggle's <code>--muted-foreground</code>, so it reads on the entries the chevron already reads on, and its 25% track (1.37 to 1.65 against the column) is decoration, as its docblock says. Under the touch size it takes the toggle's 20px box (L5).</li>
+    <li><b>The spinner shows at once</b>; the words wait. A press turns the chevron into the spinner in the same frame, so the reader sees the press was taken. The words "Loading Brakes…" are said only if the folder is still loading after 1 s (question 4), so a quick load is heard as "expanded" and then its result.</li>
+    <li><b>What is heard</b>, through one new polite status region on the tree root (<code>data-slot="tree-nav-status"</code>, visually hidden, mounted with the tree and empty until it has words, for the reason <code>Spinner</code>'s docblock gives): "Loading {name}…" after 1 s; "Sub-folders of {name}: {count}" when the rows arrive; "{name} has no sub-folders" (L4); "{name} could not be loaded" (L3). The row carries <code>aria-busy="true"</code> while it loads, which some screen readers read and others ignore; the region is what is heard reliably.</li>
+    <li><b>Focus never moves by itself.</b> Not when the rows arrive, not when the load fails, not when the folder turns out empty. The reader who pressed ArrowRight on a loading folder presses it again to enter it.</li>
+    <li><b>Shutting a loading folder</b> shuts it at once and tells nobody: the tree does not cancel, and a caller that wants to stop the request watches <code>open</code>. Rows that arrive under a shut folder are held, and drawn when it opens again; a shut folder that failed asks again when it is opened (L3).</li>
+  </ul>
+</section>
+
+<!-- ======================= L3. FAILURE ======================= -->
+<section class="sec" id="l3">
+  <header>
+    <p class="n">Stage 15 · TreeNav · L3</p>
+    <h2>L3 — A load that fails, and Try again <span class="prop">proposed</span></h2>
+    <p>The caller hands back an error. The folder stays open and its chevron returns; what failed, and the way to try again, are drawn under it. A button cannot go there: inside a treeitem it is invalid, and beside one it is a child of the tree that is not a treeitem (stage 11, T7).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · a row of its own, one level down <span>· recommended</span></p>
+        <div class="side box"><div data-tree="erA" data-label="Failed, A"></div></div>
+        <p class="lab">A treeitem at the children's level and in the arrow sequence: the alert glyph in <code>--destructive</code>, "Could not be loaded" in the row's own ink, and "Try again" in <code>--primary-on-wash</code> at 600 on a second line. A press anywhere on the row, or Enter on it, tries again. Its accessible name is the two lines in order.</p>
+        <span class="said" data-new>Said at once: <b>Brakes could not be loaded</b></span>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">A, with the caller's words</p>
+        <div class="side box"><div data-tree="erA2" data-label="Failed, A, caller's words"></div></div>
+        <p class="lab">A string error replaces the first line and wraps; the second line stays "Try again". The said line takes the string too: "Wheels: The stock list did not answer".</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · the folder row carries the error</p>
+        <div class="side box"><div data-tree="erB" data-label="Failed, B"></div></div>
+        <p class="lab">The alert glyph in the toggle's box (<code>--destructive</code> against the column, 4.70 at worst), the folder shown open with nothing under it, and the error as the row's description. To try again a reader shuts and opens the folder, or presses ArrowRight on it, which then means something else on this one row. A pointer reader has no target that says "Try again", and 162px leaves no room for the words on the row.</p>
+      </div>
+    </div>
+
+    <p class="colh" style="margin:24px 0 8px">Option A in its states, and through a retry</p>
+    <div class="sg">
+      <div><div class="side box"><div data-tree="eHov"></div></div><p class="lab">under the pointer: the navigation row's <code>--sidebar-accent</code> fill and "Try again" underlined. The words stay in the row's ink because <code>--destructive</code> on that fill reads <b>4.497</b> in kingfisher light, under 4.5.</p></div>
+      <div><div class="side box"><div data-tree="eFoc"></div></div><p class="lab">keyboard focus, after ArrowRight on the folder: the column's inset ring, 3.12 at worst. Enter tries again.</p></div>
+      <div><div class="side box"><div data-tree="eRetry"></div></div><p class="lab">after Enter: the failed row leaves, focus goes to the folder, and the folder loads again (L2, A). This is new behaviour: the failed row is not one of the caller's rows, so the shipped refocus watch never sees it leave; it follows that rule's "else its parent" step.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (question 5): the failed row is a <code>&lt;div role="treeitem"&gt;</code> drawn by the tree, not a row of the caller's: <code>aria-level</code> one below the folder, <code>aria-setsize="1"</code>, no <code>aria-expanded</code>, <code>data-slot="tree-nav-row"</code> with <code>data-state="failed"</code>, so the touch size's nested-row rule reaches it. It takes Enter and a press (both emit the same event a first open does, L6), takes no drop, opens no menu, and type-ahead skips it, because its name is not a folder's.</li>
+    <li><b>Its inks are all existing entries</b> (question 6): the words <code>--sidebar-foreground</code> on the column and on a filled row (P16 and P18), "Try again" <code>--primary-on-wash</code> on both (P17 and P10, 5.11 at worst, noix light), the glyph <code>--destructive</code> against both (I41 and I76, 4.50 at worst against the fill, held to 3:1). Words in <code>--destructive</code> were measured and rejected: 4.70 on the column (P52) but <b>4.497</b> on the hover fill and <b>3.98</b> on a drop wash, both kingfisher light.</li>
+    <li><b>Focus</b>: a failure moves nothing. If focus was on the folder it stays there, and the status region says "{name} could not be loaded" at once (no 1 s wait: it is the end of something the reader started). ArrowDown or ArrowRight reaches the failed row; Enter tries again; the failed row leaves and focus goes to the folder, which loads again. A press on the row does the same.</li>
+    <li><b>A failed folder that is shut</b> draws the chevron again, and opening it asks again: an error is not kept past the next opening.</li>
+    <li><b>The ring on a filled failed row</b> is the navigation row's recorded 2.90 in noix light (I19), which travels with the owner's ring bundle; this page adds nothing to it.</li>
+  </ul>
+</section>
+
+<!-- ======================= L4. EMPTY ======================= -->
+<section class="sec" id="l4">
+  <header>
+    <p class="n">Stage 15 · TreeNav · L4</p>
+    <h2>L4 — A folder that turns out to hold nothing <span class="prop">proposed</span></h2>
+    <p>The caller hands back no children: Tyres and tubes has no sub-folders. Two ways to draw it.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">A · it becomes a row with no children <span>· recommended</span></p>
+        <div class="side box"><div data-tree="emA" data-label="Empty, A"></div></div>
+        <p class="lab">The spinner goes and the toggle's box is kept empty, as every row without children keeps it (<code>TREE_NAV_TOGGLE_SPACER</code>), so the names still line up. <code>aria-expanded</code> is removed. It is what the tree already draws for a folder with no sub-folders; its own parts stay one press away.</p>
+        <span class="said" data-new>Said at once: <b>Tyres and tubes has no sub-folders</b></span>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">B · it stays an open folder with a line</p>
+        <div class="side box"><div data-tree="emB" data-label="Empty, B"></div></div>
+        <p class="lab">The chevron turned down and "No sub-folders" under it in <code>--muted-foreground</code> (4.53 at worst on the column), not a treeitem and never filled. Says the look-up happened, but a column of open, empty folders reads as noise, and ArrowRight would open something with nothing to enter.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>A</b> (question 7): the caller clears the flag and adds no rows; the tree draws a row with no children. Its key stays in <code>open</code> (the tree does not rewrite the model on a data change); a key for a row with no children is ignored, as it is today.</li>
+    <li><b>Focus</b> stays on the row if it was there; ArrowRight on it then does nothing, as on any row without children.</li>
+  </ul>
+</section>
+
+<!-- ======================= L5. KEYBOARD AND TOUCH ======================= -->
+<section class="sec" id="l5">
+  <header>
+    <p class="n">Stage 15 · TreeNav · L5</p>
+    <h2>L5 — The keyboard while a folder loads, and the touch size <span class="prop">proposed</span></h2>
+    <p>The tree view's keys stay as shipped. What a loading, failed or empty folder does to each of them, walked through on Brakes.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="walk">
+      <div><span class="k">1 · focus on Brakes, shut</span><div class="side box"><div data-tree="k1"></div></div><p class="lab">Heard: "Brakes, collapsed, 1 of 4, level 1".</p></div>
+      <div><span class="k">2 · ArrowRight</span><div class="side box"><div data-tree="k2"></div></div><p class="lab">Opens it, asks the caller, spinner. Heard: "expanded". Focus stays.</p></div>
+      <div><span class="k">3 · ArrowRight again, still loading</span><div class="side box"><div data-tree="k2"></div></div><p class="lab">Nothing: there is no first child to move to. The key is still the tree's (its default is prevented), as ArrowRight on a row with no children is.</p></div>
+      <div><span class="k">4 · "w" while loading</span><div class="side box"><div data-tree="k4"></div></div><p class="lab">Type-ahead searches the drawn names only: it finds Wheels below. The children of a loading folder are not there to find, and are not waited for.</p></div>
+      <div><span class="k">5 · the rows arrive</span><div class="side box"><div data-tree="k5"></div></div><p class="lab">Drawn under Brakes; focus stays on Wheels. Heard: "Sub-folders of Brakes: 3". A type-ahead prefix still running goes on over the rows now drawn.</p></div>
+      <div><span class="k">6 · ArrowLeft on a loading folder</span><div class="side box"><div data-tree="k1"></div></div><p class="lab">Shuts it, as on any open folder; the load is not cancelled, and its rows are held when they arrive.</p></div>
+    </div>
+    <ul class="kb" style="margin-top:16px">
+      <li><b>ArrowUp, ArrowDown, Home, End</b> walk the drawn rows; a failed row (L3) is one of them, a loading line or placeholder (L2 B and C) is not.</li>
+      <li><b><code>*</code></b> opens every shut sibling, and asks for the children of each one not loaded, all at once (question 9).</li>
+      <li><b>Enter</b> on a loading folder follows its link, as on any folder; the load goes on. Enter on a failed row tries again.</li>
+      <li><b>Shift+F10 and the ContextMenu key</b> open the folder's menu whatever its load state; the failed row has none.</li>
+    </ul>
+
+    <p class="colh" style="margin:24px 0 8px">At the touch control size (the drawer's 288px)</p>
+    <div class="cols">
+      <div class="vr"><p class="colh" style="margin:0">Loading and failed</p>
+        <div class="side box touch"><div data-tree="touch" data-label="Touch"></div></div>
+        <p class="lab">The rows take the navigation rows' 48 and 44px (<code>control-size.css</code>, by the tree's slots). The spinner fills the toggle's 20px box, as the chevron does. The failed row is a nested row of at least 44px with two lines in it, so "Try again" is a 44px target across the row's whole width, not a 15px word.</p>
+      </div>
+      <div class="vr"><p class="colh" style="margin:0">What differs from the pointer size</p>
+        <ul class="kb" style="margin:0">
+          <li>Only the sizes: the toggle box (and so the spinner), the row heights and the type. The failed row's second line keeps its own line, which at 16px it needs.</li>
+          <li>A long press on a loading folder raises the row menu where the platform sends <code>contextmenu</code>, as today; the failed row has no menu.</li>
+          <li>No new slot: the failed row is a <code>tree-nav-row</code> inside a <code>tree-nav-group</code> and takes the nested row's rule.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= L6. API ======================= -->
+<section class="sec" id="l6">
+  <header>
+    <p class="n">Stage 15 · L6</p>
+    <h2>L6 — The API <span class="prop">proposed</span></h2>
+    <p>The family's own shape: the rows are the caller's, flat, and the caller writes them. The tree says when a folder wants its children; the caller answers by changing <code>rows</code>.</p>
+  </header>
+  <h3 class="dh">A · flags on the row and one event <span class="prop">recommended</span></h3>
+  <table class="ch">
+    <thead><tr><th>Row field (core's <code>TreeNavNode</code>, both packages)</th><th>Type</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr data-new><td><code>unloaded</code></td><td><code>boolean</code></td><td>The row has children that <code>rows</code> does not hold yet. It is a folder: it draws the toggle and carries <code>aria-expanded</code>. While it is open and still <code>unloaded</code> with no error, it draws the spinner. Ignored once any row names it as parent.</td></tr>
+      <tr data-new><td><code>loadError</code></td><td><code>boolean | string</code></td><td>Loading its children failed. While it is open the failed row is drawn under it; a string replaces "Could not be loaded". Ignored on a row that is not <code>unloaded</code>. The failed row leaves only when the caller clears it: on a retry, clear it first (the folder then shows the spinner), or a second failure set to the same value is no change the tree can see.</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Event</th><th>Vue</th><th>React</th><th>When</th></tr></thead>
+    <tbody>
+      <tr data-new><td>a folder wants its children</td><td><code>load-children</code>, payload <code>key: string</code></td><td><code>onLoadChildren?: (key: string) =&gt; void</code></td><td>An <code>unloaded</code> folder becomes open (a press, ArrowRight, <code>*</code>, a drag's hover, the current row's folders opening, or an open folder at mount), once per opening; and when its failed row is pressed or takes Enter.</td></tr>
+    </tbody>
+  </table>
+<pre class="code">&lt;!-- Vue --&gt;
+&lt;TreeNav v-model:open="open" :rows="rows" :current="current" @load-children="loadFolder" /&gt;
+
+async function loadFolder(key: string) {
+  patch(key, { loadError: undefined });            // a retry clears the old error
+  try {
+    const children = await stockList.folders(key); // { key, parentKey: key, label, unloaded? }[]
+    rows.value = [...rows.value, ...children];     // children arrive: drawn under the folder
+    patch(key, { unloaded: false });               // none arrive: a row with no children (L4)
+  } catch {
+    patch(key, { loadError: true });               // the failed row (L3)
+  }
+}
+
+// React: the same rows, and &lt;TreeNav … onLoadChildren={loadFolder} /&gt;</pre>
+  <ul class="kb">
+    <li><b>No <code>loading</code> flag.</b> The tree knows a folder is loading from what it has asked and what it holds: open, <code>unloaded</code>, no error. A caller that never answers leaves the spinner turning, which is the honest picture.</li>
+    <li><b>Why not <code>hasChildren</code></b>: core's drawn row (<code>TreeRow</code>) already has a <code>hasChildren</code> that means "rows name it as parent". A caller's flag with that name would say something different under the same word.</li>
+    <li><b>Why not <code>load</code> / <code>onLoad</code></b>: both packages' pass-through types carry the DOM's <code>onLoad</code>, which the family would have to omit, as it omits <code>onDrop</code> and <code>onSelect</code> today. <code>load-children</code> / <code>onLoadChildren</code> collides with nothing.</li>
+    <li><b>A retry is the same event</b>, as the message list's Try again emits its <code>load-more</code> again: the caller does the same thing either way.</li>
+    <li><b>Labels</b> (<code>packages/core/src/labels/tree-nav.ts</code>, each with no plural form): <code>treeNavLoading</code> "Loading {name}…", <code>treeNavLoaded</code> "Sub-folders of {name}: {count}", <code>treeNavEmpty</code> "{name} has no sub-folders", <code>treeNavLoadFailed</code> "{name} could not be loaded" (said), <code>treeNavLoadError</code> "Could not be loaded" (drawn), <code>treeNavRetry</code> "Try again".</li>
+  </ul>
+
+  <h3 class="dh">B · a function the tree calls</h3>
+<pre class="code">&lt;TreeNav :rows="rows" :load-children="(row) =&gt; stockList.folders(row.key)" /&gt;   // returns Promise&lt;TreeNavRow[]&gt;</pre>
+  <p class="ns">The tree would hold the loading and failed state itself, and the loaded rows too. But <code>rows</code> is the caller's prop, and the counts, <code>current</code>, the drop targets and the second slice's <code>move</code> all read it: rows the tree held on its own would be rows the caller cannot count, mark current, or move. A would stay one data model; B makes two.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 15 · for the owner</p>
+    <h2>Decisions, and the contrast record</h2>
+  </header>
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The API: flags on the row and one event, or a function the tree calls?</b> <i>Recommendation:</i> A, <code>unloaded</code> and <code>loadError</code> on the row, and <code>load-children</code> (React <code>onLoadChildren</code>), emitted again for Try again. The rows stay the caller's alone, as everywhere else in the family.</li>
+    <li><b>Loading: a spinner in the chevron's place, a "Loading…" line, or placeholder rows?</b> <i>Recommendation:</i> A, the spinner in the toggle's box. No row moves twice, no new pairing, and it is where the reader just pressed.</li>
+    <li><b>Show the spinner at once?</b> <i>Recommendation:</i> yes, in the frame of the press; a load that is quick shows a short turn rather than a press that seems ignored.</li>
+    <li><b>When to say "Loading {name}…"?</b> <i>Recommendation:</i> only if it is still loading after 1 s; the result (children, nothing, a failure) is always said, at once, through one polite status region on the tree.</li>
+    <li><b>A failed load: a row of its own, or the folder row carrying it?</b> <i>Recommendation:</i> A, a treeitem one level down, in the arrow sequence, which Enter or a press tries again. It is the only form with a pointer target, room for the words and no button inside the tree.</li>
+    <li><b>The failed row's words: the row's ink or <code>--destructive</code>?</b> <i>Recommendation:</i> the row's ink with a <code>--destructive</code> glyph. Red words on the hover fill read 4.497 in kingfisher light, under 4.5; every ink of the recommended row is an existing entry.</li>
+    <li><b>Nothing inside: a row with no children, or an open folder with a "No sub-folders" line?</b> <i>Recommendation:</i> A, a row with no children, said once.</li>
+    <li><b>Focus when the children arrive, fail or turn out to be none?</b> <i>Recommendation:</i> it never moves by itself. After Try again it goes to the folder, because the row that held it left: new behaviour that follows the shipped refocus rule's "else its parent" step, since the failed row is not one of the caller's rows and the shipped watch does not see it.</li>
+    <li><b><code>*</code> on siblings that are not loaded?</b> <i>Recommendation:</i> open them all and ask for each, at once; a caller with a slow stock list can batch the requests it receives in one task.</li>
+    <li><b>An open, unloaded folder at mount</b> (a kept <code>open</code> model, or the current row's folders opening)? <i>Recommendation:</i> ask for it then, once. A tree remounted while a request is in flight asks again, and so does a loading folder shut and opened again (once per opening); the caller drops the second request.</li>
+    <li><b>A new contract entry for the spinner on a drop-marked folder?</b> <i>Recommendation:</i> yes, enforced at 3:1: 10% <code>--primary</code> over <code>--sidebar</code> against <code>--muted-foreground</code>, 3.85 at worst. The shipped chevron on a drop-marked folder draws the same pairing today and no entry measures it (below), so the entry names both.</li>
+    <li><b>Shutting a loading folder: cancel?</b> <i>Recommendation:</i> no; the tree emits nothing and keeps what arrives. A caller that cancels watches <code>open</code>.</li>
+  </ol>
+
+  <h3 class="dh">Contrast: every pairing this page draws</h3>
+  <p class="ns">Six figures each, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark). <b>Existing</b> names the contract entry by its ordinal in <code>pairs</code> (P) or <code>indicators</code> (I); <b>new</b> is an entry the implementation would add. Figures under their floor are bold.</p>
+  <table class="ch">
+    <thead><tr><th>Pairing</th><th>Drawn where</th><th>Kind, floor</th><th>Status</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td><code>--sidebar-foreground</code> on <code>--sidebar</code></td><td>a row's name; the failed row's words</td><td>pair, 4.5</td><td>existing, P16</td><td class="f">18.96 17.17 16.74 14.11 16.55 14.59</td></tr>
+      <tr><td><code>--sidebar-foreground</code> on <code>--sidebar-accent</code></td><td>a hovered row's name; the failed row's words under the pointer</td><td>pair, 4.5</td><td>existing, P18</td><td class="f">18.16 14.49 15.30 12.18 15.35 12.58</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--sidebar</code></td><td>"Try again"</td><td>pair, 4.5</td><td>existing, P17</td><td class="f">8.95 12.12 9.07 6.46 5.51 7.51</td></tr>
+      <tr><td><code>--primary-on-wash</code> on <code>--sidebar-accent</code></td><td>"Try again" under the pointer; the current row's name</td><td>pair, 4.5</td><td>existing, P10</td><td class="f">8.57 10.23 8.29 5.58 5.11 6.47</td></tr>
+      <tr><td><code>--muted-foreground</code> on <code>--sidebar</code></td><td>B's "Loading…" and "No sub-folders" lines; the section heading</td><td>pair, 4.5</td><td>existing, P15</td><td class="f">4.53 6.91 5.26 7.20 5.28 7.61</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--sidebar</code></td><td>the spinner's arc; the chevron</td><td>indicator, 3</td><td>existing, I43</td><td class="f">4.54 6.93 5.26 7.20 5.28 7.61</td></tr>
+      <tr><td><code>--muted-foreground</code> against <code>--sidebar-accent</code></td><td>the spinner and the chevron on a hovered or current row</td><td>indicator, 3</td><td>existing, I44</td><td class="f">4.35 5.85 4.81 6.21 4.89 6.56</td></tr>
+      <tr><td><code>--destructive</code> against <code>--sidebar</code></td><td>the failed row's glyph; B's glyph in the toggle</td><td>indicator, 3</td><td>existing, I41</td><td class="f">4.70 6.24 6.18 5.83 5.42 6.86</td></tr>
+      <tr><td><code>--destructive</code> against <code>--sidebar-accent</code></td><td>the failed row's glyph under the pointer</td><td>indicator, 3</td><td>existing, I76</td><td class="f">4.50 5.26 5.65 5.04 5.02 5.91</td></tr>
+      <tr><td><code>--ring</code> against <code>--sidebar</code></td><td>focus on a loading folder or a failed row</td><td>indicator, 3</td><td>existing, I18</td><td class="f">8.95 12.11 9.07 6.46 3.12 7.51</td></tr>
+      <tr><td><code>--ring</code> against <code>--sidebar-accent</code></td><td>focus on a filled row, the failed row under the pointer included</td><td>indicator, 3</td><td>existing, I19, recorded</td><td class="f">8.56 10.22 8.29 5.58 <b>2.90</b> 6.47</td></tr>
+      <tr><td><code>--muted</code> against <code>--sidebar</code></td><td>C's placeholder bars</td><td>indicator, 3</td><td>existing, I48, recorded</td><td class="f"><b>1.04 1.18 1.03 1.16 1.04 1.16</b></td></tr>
+      <tr><td>10% <code>--primary</code> over <code>--sidebar</code> against <code>--sidebar</code></td><td>the drop wash under a loading folder</td><td>indicator, 3</td><td>existing, I97, recorded</td><td class="f"><b>1.18 1.24 1.18 1.17 1.15 1.18</b></td></tr>
+      <tr data-new><td>10% <code>--primary</code> over <code>--sidebar</code> against <code>--muted-foreground</code></td><td>the spinner on a drop-marked folder; <b>the shipped chevron there</b></td><td>indicator, 3</td><td><b>new</b>, enforced (question 11)</td><td class="f">3.85 5.59 4.47 6.13 4.57 6.44</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Rejected looks, measured so the reasons are numbers</b> (not entries): the failed row's words in <code>--destructive</code> on the hover fill, <b>4.497</b> 5.27 5.65 5.04 5.02 5.91, and on a drop wash <b>3.98</b> 5.05 5.25 4.97 4.69 5.81 (4.497 rounds to 4.50 and is under the floor all the same); B's muted lines on a filled row, <b>4.34</b> 5.84 4.81 6.21 4.89 6.56, which is why they take no hover; the spinner's 25% track against the column, 1.37 1.55 1.40 1.63 1.40 1.65, decoration as <code>Spinner</code>'s docblock says.</p>
+  <p class="ns"><b>A finding about the shipped family, not this proposal:</b> the chevron of a folder that is drop-marked draws <code>--muted-foreground</code> on the 10% <code>--primary</code> drop wash, 3.85 at worst (kingfisher light), and no entry in <code>contract.json</code> measures it. It clears 3:1 everywhere; question 11 would make it an entry.</p>
+  <p class="ns"><b>Not shown, or not settled here.</b> How long a spinner turns before the tree gives up: never, the caller's request decides. A current row inside a folder that is not loaded: the tree opens the folders the rows name as its ancestors, and a caller that names a current row must hold the rows on its path. What a not-loaded folder's sum would be once its children are partly known is not a case: children arrive all at once or not at all. Whether the 1 s before "Loading…" is said should be a constant in core (as the 700 ms hover-open is) or a prop: proposed as a constant, <code>TREE_NAV_LOADING_SAY_MS</code>. Paging inside a folder with very many children (a "Load more" row) is not proposed. The React figures are the Vue ones: the class strings are restated, and no pairing differs.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // A row: d depth, l label, ic icon, n count, t 'd' for danger, s strong, o open (true/false; absent = leaf),
+  // ld loading (spinner in the toggle), al the alert in the toggle (B), and the static states: cur hov foc drop.
+  // {er:d, msg} is a failed row at depth d; {lrow:d} a loading line (B); {skel:d} placeholder bars (C);
+  // {emp:d} a "No sub-folders" line (B).
+  var F='folder';
+  var TOP=[
+    {d:0,l:'All parts',ic:'box'},
+    {d:0,l:'Low stock',ic:'low',n:4,t:'d',s:1},
+    {d:0,l:'On order',ic:'truck',n:2}
+  ];
+  var TREES={
+    main:TOP.concat([
+      {d:0,l:'Brakes',ic:F,o:false},
+      {d:0,l:'Drivetrain',ic:F,o:true},
+      {d:1,l:'Chains',ic:F,cur:1},
+      {d:1,l:'Cassettes',ic:F},
+      {d:1,l:'Derailleurs',ic:F,o:false},
+      {d:0,l:'Wheels',ic:F,o:false,n:3},
+      {d:0,l:'Tyres and tubes',ic:F,o:false}
+    ]),
+    ldA:[{d:0,l:'Brakes',ic:F,ld:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false}],
+    ldB:[{d:0,l:'Brakes',ic:F,o:true},{lrow:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false}],
+    ldC:[{d:0,l:'Brakes',ic:F,o:true},{skel:1,w:70},{skel:1,w:92},{skel:1,w:58},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false}],
+    aRest:[{d:0,l:'Brakes',ic:F,ld:1}],
+    aHov:[{d:0,l:'Brakes',ic:F,ld:1,hov:1}],
+    aFoc:[{d:0,l:'Brakes',ic:F,ld:1,foc:1}],
+    aCur:[{d:0,l:'Drivetrain',ic:F,ld:1,cur:1}],
+    aDrop:[{d:0,l:'Wheels',ic:F,ld:1,drop:1,ptr:1}],
+    aDone:[{d:0,l:'Brakes',ic:F,o:true},{d:1,l:'Pads',ic:F},{d:1,l:'Rotors',ic:F,o:false},{d:1,l:'Cables and housing',ic:F}],
+    erA:[{d:0,l:'Brakes',ic:F,o:true},{er:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false}],
+    erA2:[{d:0,l:'Brakes',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:true},{er:1,msg:'The stock list did not answer'},{d:0,l:'Tyres and tubes',ic:F,o:false}],
+    erB:[{d:0,l:'Brakes',ic:F,al:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false}],
+    eHov:[{d:0,l:'Brakes',ic:F,o:true},{er:1,hov:1}],
+    eFoc:[{d:0,l:'Brakes',ic:F,o:true},{er:1,foc:1}],
+    eRetry:[{d:0,l:'Brakes',ic:F,ld:1,foc:1}],
+    emA:[{d:0,l:'Brakes',ic:F,o:false},{d:0,l:'Tyres and tubes',ic:F,foc:1},{d:0,l:'Wheels',ic:F,o:false}],
+    emB:[{d:0,l:'Brakes',ic:F,o:false},{d:0,l:'Tyres and tubes',ic:F,o:true},{emp:1},{d:0,l:'Wheels',ic:F,o:false}],
+    k1:[{d:0,l:'Brakes',ic:F,o:false,foc:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false},{d:0,l:'Tyres and tubes',ic:F,o:false}],
+    k2:[{d:0,l:'Brakes',ic:F,ld:1,foc:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false},{d:0,l:'Tyres and tubes',ic:F,o:false}],
+    k4:[{d:0,l:'Brakes',ic:F,ld:1},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false,foc:1},{d:0,l:'Tyres and tubes',ic:F,o:false}],
+    k5:[{d:0,l:'Brakes',ic:F,o:true},{d:1,l:'Pads',ic:F},{d:1,l:'Rotors',ic:F,o:false},{d:1,l:'Cables and housing',ic:F},{d:0,l:'Drivetrain',ic:F,o:false},{d:0,l:'Wheels',ic:F,o:false,foc:1},{d:0,l:'Tyres and tubes',ic:F,o:false}],
+    touch:[{d:0,l:'Brakes',ic:F,ld:1},{d:0,l:'Wheels',ic:F,o:true},{er:1,foc:1},{d:0,l:'Tyres and tubes',ic:F,o:false}]
+  };
+
+  var SPIN='<svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tk" cx="8" cy="8" r="6"/><circle class="ar" cx="8" cy="8" r="6"/></svg>';
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+  function row(r){
+    var cls=['tr','d'+Math.min(r.d,2)];
+    ['cur','hov','foc','drop'].forEach(function(k){if(r[k])cls.push(k)});
+    if(r.s)cls.push('strong');
+    var folder=r.o!==undefined||r.ld||r.al;
+    var open=r.o===true||r.ld||r.al;
+    var a='<a class="'+cls.join(' ')+'" role="treeitem" aria-level="'+(r.d+1)+'" tabindex="-1"'+
+      (folder?' aria-expanded="'+(open?'true':'false')+'"':'')+
+      (r.ld?' aria-busy="true"':'')+
+      (r.cur?' aria-current="page"':'')+'>';
+    if(r.ld)a+='<span class="chv" data-new>'+SPIN+'</span>';
+    else if(r.al)a+='<span class="chv al" data-new><svg aria-hidden="true" style="transform:none"><use href="#i-alert"/></svg></span>';
+    else a+='<span class="chv'+(r.o?' open':'')+'"'+(r.nw?' data-new':'')+'>'+
+      (r.o!==undefined?'<svg aria-hidden="true"><use href="#i-chr"/></svg>':'')+'</span>';
+    if(r.ic)a+='<span class="ico"><svg aria-hidden="true"><use href="#i-'+r.ic+'"/></svg></span>';
+    a+='<span class="lb">'+esc(r.l)+'</span>';
+    if(r.al)a+='<span class="sr">, could not be loaded</span>';
+    if(r.n){
+      a+='<span class="cnt '+(r.t==='d'?'d':'n')+'" aria-hidden="true">'+r.n+'</span>';
+      a+='<span class="sr">, '+r.n+'</span>';
+    }
+    if(r.ptr){
+      a+='<svg class="ptr" style="inset-inline-start:58%;top:12px" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-3.5 2.6 6 2.4-1-2.6-6H13z"/></svg>';
+      a+='<span class="dimg" aria-hidden="true" style="inset-inline-start:calc(58% - 60px);top:30px">2 parts</span>';
+    }
+    return a+'</a>';
+  }
+  function failed(r){
+    var cls=['tr','d'+Math.min(r.er,2),'er'];
+    if(r.hov)cls.push('hov');if(r.foc)cls.push('foc');
+    return '<div class="'+cls.join(' ')+'" data-slot="tree-nav-row" data-state="failed" role="treeitem" aria-level="'+(r.er+1)+'" aria-setsize="1" aria-posinset="1" tabindex="-1" data-new>'+
+      '<span class="chv"></span><span class="ico"><svg aria-hidden="true"><use href="#i-alert"/></svg></span>'+
+      '<span class="lb"><span>'+esc(r.msg||'Could not be loaded')+'</span><span class="ra">Try again</span></span></div>';
+  }
+  function tree(items,label){
+    var h='<div class="tree" role="tree" data-new'+(label?' aria-label="'+esc(label)+'"':'')+'>', cd=0;
+    items.forEach(function(r){
+      var d=r.er!=null?r.er:r.lrow!=null?r.lrow:r.skel!=null?r.skel:r.emp!=null?r.emp:r.d;
+      while(cd>d){h+='</div>';cd--}
+      while(cd<d){cd++;h+='<div class="kids'+(cd>1?' l'+Math.min(cd,3):'')+'" role="group">'}
+      if(r.er!=null)h+=failed(r);
+      else if(r.lrow!=null)h+='<div class="lrow" data-new aria-hidden="true">'+SPIN+'Loading…</div>';
+      else if(r.skel!=null)h+='<div class="skel" data-new aria-hidden="true"><i style="width:15px"></i><i style="width:'+r.w+'px"></i></div>';
+      else if(r.emp!=null)h+='<div class="erow" data-new>No sub-folders</div>';
+      else h+=row(r);
+    });
+    while(cd>0){h+='</div>';cd--}
+    return h+'</div>';
+  }
+  document.querySelectorAll('[data-tree]').forEach(function(el){
+    el.innerHTML=tree(TREES[el.getAttribute('data-tree')],el.getAttribute('data-label'));
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
