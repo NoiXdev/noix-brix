@@ -43,6 +43,7 @@ import { Button } from '../button';
 import { Chip, ChipGroup } from '../chip';
 import { DatePicker } from '../date-picker';
 import { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
+import { useDateDefaults } from '../date-picker/dateDefaults';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
 import { LockIcon, TriangleAlertIcon } from '../icon';
@@ -146,7 +147,6 @@ const attrs = useAttrs();
 const labels = useFamilyLabels(RECURRENCE_FIELD_LABELS);
 const keptNoteId = useId();
 const onId = useId();
-const endsId = useId();
 const summaryId = useId();
 const noDayId = useId();
 const offStartId = useId();
@@ -161,8 +161,10 @@ function write(next: string): void {
 }
 
 const locale = useLanguageOrRuntime(() => props.locale);
+// The week start the date fields take: the prop, else the date defaults, else Monday.
+const defaults = useDateDefaults();
 const firstWeekday = computed<Weekday>(() =>
-    resolveWeekStart(props.weekStart ?? 'mon', locale.value),
+    resolveWeekStart(props.weekStart ?? defaults.value.weekStart ?? 'mon', locale.value),
 );
 const startOptions = computed(() => ({ start: props.start, timeZone: props.timeZone }));
 const startDate = computed(() => recurrenceStartDate(props.start, { timeZone: props.timeZone }));
@@ -229,7 +231,11 @@ const triggerAttrs = computed(() => {
 function choose(next: unknown): void {
     if (next === 'custom') {
         // The list closes and gives the focus back to the trigger first; the dialog opens after.
-        void nextTick(() => setTimeout(openBuilder, 0));
+        void nextTick(() => {
+            if (gone) return;
+            clearTimeout(opening);
+            opening = setTimeout(openBuilder, 0);
+        });
         return;
     }
     if (next === 'current' || next === chosen.value) return;
@@ -270,8 +276,15 @@ function startWeekdays(): Weekday[] {
     return start ? [new Date(`${start}T00:00:00Z`).getUTCDay() as Weekday] : [];
 }
 
+let opening: ReturnType<typeof setTimeout> | undefined;
+let gone = false;
+onBeforeUnmount(() => {
+    gone = true;
+    clearTimeout(opening);
+});
+
 function openBuilder(): void {
-    if (props.disabled) return;
+    if (props.disabled || gone) return;
     const read = reading.value;
     const rule = read.kind === 'rule' ? read.rule : null;
     frequency.value = rule?.frequency ?? 'weekly';
@@ -287,6 +300,10 @@ function openBuilder(): void {
     until.value = end.kind === 'until' ? end.date : '';
     weekStartRead = rule?.weekStart;
     announcement.value = '';
+    clearTimeout(pause);
+    // The sentence it opens on is on the screen already; only an edit is said (page C8).
+    opened = spoken();
+    edited = false;
     open.value = true;
 }
 
@@ -385,12 +402,17 @@ const refusal = computed(
 
 const announcement = ref('');
 let pause: ReturnType<typeof setTimeout> | undefined;
+let opened = '';
+let edited = false;
+const spoken = () => draftSentence.value ?? refusal.value ?? '';
 watch([draftSentence, refusal], () => {
     if (!open.value) return;
+    if (!edited && spoken() === opened) return;
+    edited = true;
     announcement.value = '';
     clearTimeout(pause);
     pause = setTimeout(() => {
-        announcement.value = draftSentence.value ?? refusal.value ?? '';
+        announcement.value = spoken();
     }, 700);
 });
 onBeforeUnmount(() => clearTimeout(pause));
@@ -399,6 +421,18 @@ function apply(): void {
     if (!draft.value) return;
     write(formatRecurrence(draft.value, { ...startOptions.value, weekStart: firstWeekday.value }));
     open.value = false;
+}
+
+// The focus starts on the checked frequency (page C8), not on the close button.
+function focusFrequency(event: Event): void {
+    const panel = event.target;
+    if (!(panel instanceof HTMLElement)) return;
+    const checked = panel.querySelector<HTMLElement>(
+        '[data-slot="recurrence-field-frequency"] [role="radio"][aria-checked="true"]',
+    );
+    if (!checked) return;
+    event.preventDefault();
+    checked.focus();
 }
 
 function returnFocus(event: Event): void {
@@ -521,6 +555,7 @@ const weekdaysDescribedBy = computed(
             :title="labels.recurrenceBuilderTitle"
             size="md"
             :sheet="narrow"
+            @open-auto-focus="focusFrequency"
             @close-auto-focus="returnFocus"
         >
             <div data-slot="recurrence-field-builder" class="grid gap-4">
@@ -625,9 +660,7 @@ const weekdaysDescribedBy = computed(
                 </p>
 
                 <div data-slot="recurrence-field-ends" :class="RECURRENCE_ROW">
-                    <span :id="endsId" :class="RECURRENCE_ROW_WORD">{{
-                        labels.recurrenceEnds
-                    }}</span>
+                    <span :class="RECURRENCE_ROW_WORD">{{ labels.recurrenceEnds }}</span>
                     <SegmentedChoice
                         v-model="endKind"
                         :options="endOptions"
