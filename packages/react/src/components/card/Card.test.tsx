@@ -662,7 +662,12 @@ describe('Card, link', () => {
     // Fails if: a linked card's title loses its underline under the pointer or under keyboard
     // focus, the cue that is not colour beside the faint hover ground.
     it("underlines a linked card's title under the pointer and under keyboard focus", () => {
-        for (const token of ['hover:underline', 'focus-visible:underline', 'underline-offset-4'])
+        for (const token of [
+            'hover:underline',
+            'focus-visible:underline',
+            'underline-offset-4',
+            'decoration-from-font',
+        ])
             expect(tokens(CARD_LINK)).toContain(token);
         const { container } = linked({ href: '/parts' });
         expect(tokens(container.querySelector(LINK)!.className)).toEqual(tokens(CARD_LINK));

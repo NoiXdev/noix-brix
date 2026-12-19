@@ -7296,7 +7296,8 @@ verified**: the word joiner before the arrow, not heard in a screen reader for t
 
 What was built, from `card/cardLink.ts` in each package: `CARD_FOOTER_LINKED`, taken by
 `CardFooter` while the card's link context is set; `CARD_LINK` with `hover:underline
-focus-visible:underline underline-offset-4` added; `CARD_LINK_ARROW` and `CARD_LINK_JOINER`, drawn
+focus-visible:underline underline-offset-4 decoration-from-font` added (the last is the page's
+"at the font's thickness", which E8's sketch left out); `CARD_LINK_ARROW` and `CARD_LINK_JOINER`, drawn
 by the title that draws the link while `Card`'s `arrow` is set (a private provide in Vue, a
 private context in React; every card provides it). The React `SettingsCard` omits `arrow` from its
 props with the other link props. Contract: no new entry; P49 names the footer as a site and P34

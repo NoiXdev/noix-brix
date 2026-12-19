@@ -13,12 +13,12 @@ export const CARD_LINKED =
 
 /**
  * The link inside a title: the title's own ink, a pseudo-element that covers the card, and an
- * underline under the pointer and under keyboard focus, beside the card's ring. The cover is part
- * of the link, so pointing anywhere on the card underlines the title, but not over the lifted
- * action, which is not the link.
+ * underline at the font's thickness under the pointer and under keyboard focus, beside the
+ * card's ring. The cover is part of the link, so pointing anywhere on the card underlines the
+ * title, but not over the lifted action, which is not the link.
  */
 export const CARD_LINK =
-    'text-inherit no-underline outline-none after:absolute after:inset-0 hover:underline focus-visible:underline underline-offset-4';
+    'text-inherit no-underline outline-none after:absolute after:inset-0 hover:underline focus-visible:underline underline-offset-4 decoration-from-font';
 
 /**
  * A card's action in a linked card: positioned, so it is painted above the link's cover. It is
