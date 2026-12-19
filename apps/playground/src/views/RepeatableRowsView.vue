@@ -122,7 +122,9 @@ const required = ref<KeyValueRow[]>([]);
                       and at most five. A quantity that is not a whole number is refused under its
                       field. Drag a handle, or press Space on it and use the arrows: a dragged row
                       stays as a ghost at 40%, and a 2px `--primary` line in the gap marks where it
-                      lands."
+                      lands. A move-up and a move-down button before the remove button
+                      (`moveButtons`) move a row one place per press. With `?touch` the handle, move
+                      and remove tracks grow to their 48px buttons."
             >
                 <div class="max-w-xl">
                     <FormField label="Parts">
@@ -137,6 +139,7 @@ const required = ref<KeyValueRow[]>([]);
                                 :min="1"
                                 :max="5"
                                 reorder
+                                move-buttons
                                 :aria-labelledby="attrs['aria-labelledby']"
                             >
                                 <template #row="{ row, update, field }">

@@ -38,6 +38,19 @@ describe('the repeatable rows page', () => {
         expect(parts.findAll('[data-slot="repeatable-rows-row"]')).toHaveLength(3);
     });
 
+    it('moves a part with its buttons', async () => {
+        const page = mount(RepeatableRowsView, { attachTo: document.body });
+        await flushPromises();
+        const parts = page.findAll('[data-slot="repeatable-rows"]')[1]!;
+        await parts
+            .findAll('[data-slot="repeatable-rows-move"]')[0]!
+            .findAll('button')[1]!
+            .trigger('click');
+        await flushPromises();
+        const first = parts.findAll('[data-slot="repeatable-rows-row"]')[0]!;
+        expect((first.find('input').element as HTMLInputElement).value).toBe('Chain');
+    });
+
     it('draws the details and stock answer section', async () => {
         const page = mount(RepeatableRowsView, { attachTo: document.body });
         await flushPromises();

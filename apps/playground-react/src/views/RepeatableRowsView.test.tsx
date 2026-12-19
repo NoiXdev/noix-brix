@@ -33,6 +33,15 @@ describe('the repeatable rows page', () => {
         expect(parts.querySelectorAll('[data-slot="repeatable-rows-row"]')).toHaveLength(3);
     });
 
+    it('moves a part with its buttons', () => {
+        const { container } = render(<RepeatableRowsView />);
+        const parts = container.querySelectorAll('[data-slot="repeatable-rows"]')[1]!;
+        const pair = parts.querySelector('[data-slot="repeatable-rows-move"]')!;
+        fireEvent.click(pair.querySelectorAll('button')[1]!);
+        const first = parts.querySelector('[data-slot="repeatable-rows-row"]')!;
+        expect(first.querySelector('input')!.value).toBe('Chain');
+    });
+
     it('draws the details and stock answer section', () => {
         const { container } = render(<RepeatableRowsView />);
         const ordered = container.querySelectorAll('[data-slot="repeatable-rows"]')[2]!;
