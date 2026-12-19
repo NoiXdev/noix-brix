@@ -1,10 +1,12 @@
 import { useCallback, useState, type MouseEvent } from 'react';
-import { Badge, FormField, SegmentedChoice } from '@noix-dev/brix-react';
+import { Badge, FormField, SegmentedChoice, SwitchField } from '@noix-dev/brix-react';
 import {
     CalendarView,
     type CalendarDayScope,
     type CalendarEvent,
+    type CalendarEventChange,
     type CalendarEventScope,
+    type CalendarRangeSelect,
     type CalendarViewName,
 } from '@noix-dev/brix-react/calendar-view';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
@@ -13,6 +15,7 @@ import { FamilyPage } from '../components/FamilyPage';
 import {
     benchCalendar,
     benchCalendarDetails,
+    benchCalendarEditing,
     benchCalendarPhone,
     benchDayHeaders,
     benchNow,
@@ -22,6 +25,8 @@ import { categoryCalendar } from '../../../playground/src/fixtures/jobCategories
 const zone = 'Europe/Berlin';
 
 /** The bench a booking is on, read by its id: the calendar's events carry no such field. */
+const EDIT_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
+const EDIT_HOURS: [number, number] = [7, 19];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
 const linkedLabel = ({ event, name }: { event: CalendarEvent; name: string }) => {
@@ -65,6 +70,21 @@ export function CalendarViewView() {
     const [detailDate, setDetailDate] = useState('2026-12-09');
     const [detailView, setDetailView] = useState<CalendarViewName>('month');
     const [detailLines, setDetailLines] = useState<'1' | '2'>('2');
+    const [editDate, setEditDate] = useState('2026-12-09');
+    const [editView, setEditView] = useState<CalendarViewName>('workweek');
+    const [editable, setEditable] = useState(true);
+    const [selectable, setSelectable] = useState(true);
+    const [editEvents, setEditEvents] = useState<CalendarEvent[]>(benchCalendarEditing);
+    const [editLog, setEditLog] = useState('nothing yet');
+    // The page is the caller: it takes the change into its own events and writes what it was given.
+    const changeEvent = ({ event, start, end, kind, by }: CalendarEventChange) => {
+        setEditEvents((all) =>
+            all.map((one) => (one.id === event.id ? { ...one, start, end } : one)),
+        );
+        setEditLog(`${kind} by ${by}: ${event.title}, ${start} to ${end}`);
+    };
+    const selectRange = ({ start, end, by }: CalendarRangeSelect) =>
+        setEditLog(`range by ${by}: ${start} to ${end}`);
     // A page of this application, which the reference shows below instead of routing.
     const route = useCallback((to: string, event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
@@ -76,8 +96,9 @@ export function CalendarViewView() {
             family="calendar-view"
             crumb="Date & time · Calendar view"
             title="Calendar view"
-            lead="A read-only month, week or agenda over the caller's events. One zone decides every
-              day, one language writes every word, and the range belongs to the caller."
+            lead="A month, week or agenda over the caller's events, which the reader may move when the
+              caller lets them. One zone decides every day, one language writes every word, and the
+              range belongs to the caller."
             variants={
                 <>
                     <DemoBlock
@@ -312,6 +333,53 @@ export function CalendarViewView() {
                                 dayHeader={dayHeader}
                                 data-testid="calendar-details"
                             />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Editing"
+                        note="Week 50 in the day, work week and week views. With `editable` a timed block
+                      moves by pointer and by keyboard (Space lifts it, the arrows move it by
+                      `step`, Shift with ArrowUp or ArrowDown changes its end) and its grip changes
+                      its end; with `selectable` a drag on empty time marks a range and a press
+                      names one step. The tentative test ride moves; the cancelled service stays.
+                      The page takes each change into its own events."
+                    >
+                        <div className="grid gap-3" data-testid="calendar-editing">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <SwitchField
+                                    value={editable}
+                                    onValueChange={setEditable}
+                                    label="Editable"
+                                />
+                                <SwitchField
+                                    value={selectable}
+                                    onValueChange={setSelectable}
+                                    label="Selectable"
+                                />
+                            </div>
+                            <CalendarView
+                                date={editDate}
+                                onDateChange={setEditDate}
+                                view={editView}
+                                onViewChange={setEditView}
+                                views={EDIT_VIEWS}
+                                events={editEvents}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                hours={EDIT_HOURS}
+                                editable={editable}
+                                selectable={selectable}
+                                data-testid="calendar-edit"
+                                onEventChange={changeEvent}
+                                onRangeSelect={selectRange}
+                            />
+                            <p
+                                className="text-muted-foreground text-sm"
+                                data-testid="calendar-edit-log"
+                            >
+                                Last change: {editLog}
+                            </p>
                         </div>
                     </DemoBlock>
                     <DemoBlock title="Usage">

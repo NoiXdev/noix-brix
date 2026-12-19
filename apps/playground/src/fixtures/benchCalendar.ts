@@ -7,6 +7,7 @@ interface BenchEvent {
     allDay?: boolean;
     tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
     status?: string;
+    state?: 'tentative' | 'cancelled';
     /** The bench the job is booked on; the calendar ignores it, a page reads it by `id`. */
     bench?: string;
 }
@@ -125,3 +126,26 @@ export const benchDayHeaders: Record<string, string> = {
     '2026-12-12': 'Bench closed',
     '2026-12-10': 'Parts day',
 };
+
+/**
+ * Week 50 to edit: the same December with a test ride not yet confirmed and a service the customer
+ * called off, so that the tentative and the cancelled look sit beside the blocks that can move.
+ */
+export const benchCalendarEditing: BenchEvent[] = [
+    ...benchCalendar,
+    {
+        id: 'ride',
+        title: 'Test ride, Ole Brandt',
+        start: '2026-12-11T14:00:00+01:00',
+        end: '2026-12-11T15:00:00+01:00',
+        tone: 'info',
+        state: 'tentative',
+    },
+    {
+        id: 'svc-ida',
+        title: 'Service, Ida Roth',
+        start: '2026-12-10T15:00:00+01:00',
+        end: '2026-12-10T16:00:00+01:00',
+        state: 'cancelled',
+    },
+];

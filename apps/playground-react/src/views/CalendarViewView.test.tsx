@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarViewView } from './CalendarViewView';
 
@@ -39,6 +39,7 @@ describe('the calendar view page', () => {
             'Beside a date field',
             'Colour tones',
             'Day header and details',
+            'Editing',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -60,6 +61,7 @@ describe('the calendar view page', () => {
             'month',
             'week',
             'month',
+            'workweek',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -155,5 +157,37 @@ describe('the calendar view page', () => {
         expect(wheel.textContent).toContain('· Bench 2');
         fireEvent.click(container.querySelector('[data-testid="calendar-lines-1"]')!);
         expect(block.hasAttribute('data-lines')).toBe(false);
+    });
+
+    it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', () => {
+        const { container } = render(<CalendarViewView />);
+        const root = container.querySelector('[data-testid="calendar-edit"]')!;
+        expect(root.getAttribute('data-view')).toBe('workweek');
+        const blockOf = (id: string) =>
+            root.querySelector<HTMLElement>(
+                `[data-slot="calendar-view-event"][data-kind="block"][data-event="${id}"]`,
+            )!;
+        expect(blockOf('ride').getAttribute('data-state')).toBe('tentative');
+        expect(blockOf('ride').querySelector('[data-slot="calendar-view-grip"]')).not.toBeNull();
+        expect(blockOf('svc-ida').getAttribute('data-state')).toBe('cancelled');
+        expect(blockOf('svc-ida').querySelector('[data-slot="calendar-view-grip"]')).toBeNull();
+        const send = (name: string) =>
+            act(() => {
+                document.activeElement!.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+                );
+            });
+        act(() => blockOf('brakes').focus());
+        send(' ');
+        send('ArrowDown');
+        send(' ');
+        expect(container.querySelector('[data-testid="calendar-edit-log"]')!.textContent).toBe(
+            'Last change: move by key: Brake bleed #1045, 2026-12-10T10:15:00+01:00 to 2026-12-10T11:15:00+01:00',
+        );
+        expect(blockOf('brakes').textContent).toContain('10:15');
+        fireEvent.click(
+            container.querySelector('[data-testid="calendar-editing"] [role="switch"]')!,
+        );
+        expect(root.querySelector('[data-slot="calendar-view-grip"]')).toBeNull();
     });
 });

@@ -41,6 +41,7 @@ describe('the calendar view page', () => {
             'Beside a date field',
             'Colour tones',
             'Day header and details',
+            'Editing',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -66,6 +67,7 @@ describe('the calendar view page', () => {
             'month',
             'week',
             'month',
+            'workweek',
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
@@ -160,5 +162,37 @@ describe('the calendar view page', () => {
         await page.get('[data-testid="calendar-lines-1"]').trigger('click');
         await flushPromises();
         expect(block.attributes('data-lines')).toBeUndefined();
+    });
+
+    it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const root = page.get('[data-testid="calendar-edit"]');
+        expect(root.attributes('data-view')).toBe('workweek');
+        const blockOf = (id: string) =>
+            root.element.querySelector<HTMLElement>(
+                `[data-slot="calendar-view-event"][data-kind="block"][data-event="${id}"]`,
+            )!;
+        expect(blockOf('ride').getAttribute('data-state')).toBe('tentative');
+        expect(blockOf('ride').querySelector('[data-slot="calendar-view-grip"]')).not.toBeNull();
+        expect(blockOf('svc-ida').getAttribute('data-state')).toBe('cancelled');
+        expect(blockOf('svc-ida').querySelector('[data-slot="calendar-view-grip"]')).toBeNull();
+        const send = async (name: string) => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+            );
+            await flushPromises();
+        };
+        blockOf('brakes').focus();
+        await send(' ');
+        await send('ArrowDown');
+        await send(' ');
+        expect(page.get('[data-testid="calendar-edit-log"]').text()).toBe(
+            'Last change: move by key: Brake bleed #1045, 2026-12-10T10:15:00+01:00 to 2026-12-10T11:15:00+01:00',
+        );
+        expect(blockOf('brakes').textContent).toContain('10:15');
+        await page.get('[data-testid="calendar-editing"] [role="switch"]').trigger('click');
+        await flushPromises();
+        expect(root.element.querySelector('[data-slot="calendar-view-grip"]')).toBeNull();
     });
 });

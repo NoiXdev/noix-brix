@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Badge, FormField, SegmentedChoice } from '@noix-dev/brix-vue';
+import { Badge, FormField, SegmentedChoice, SwitchField } from '@noix-dev/brix-vue';
 import {
     CalendarView,
     type CalendarEvent,
+    type CalendarEventChange,
+    type CalendarRangeSelect,
     type CalendarViewName,
 } from '@noix-dev/brix-vue/calendar-view';
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';
@@ -12,6 +14,7 @@ import FamilyPage from '../components/FamilyPage.vue';
 import {
     benchCalendar,
     benchCalendarDetails,
+    benchCalendarEditing,
     benchCalendarPhone,
     benchDayHeaders,
     benchNow,
@@ -38,6 +41,23 @@ const colourWeekView = ref<CalendarViewName>('week');
 const detailDate = ref('2026-12-09');
 const detailView = ref<CalendarViewName>('month');
 const detailLines = ref<'1' | '2'>('2');
+const editDate = ref('2026-12-09');
+const editView = ref<CalendarViewName>('workweek');
+const editViews: CalendarViewName[] = ['day', 'workweek', 'week'];
+const editable = ref(true);
+const selectable = ref(true);
+const editEvents = ref<CalendarEvent[]>(benchCalendarEditing);
+const editLog = ref('nothing yet');
+/** The page is the caller: it takes the change into its own events and writes what it was given. */
+function changeEvent({ event, start, end, kind, by }: CalendarEventChange) {
+    editEvents.value = editEvents.value.map((one) =>
+        one.id === event.id ? { ...one, start, end } : one,
+    );
+    editLog.value = `${kind} by ${by}: ${event.title}, ${start} to ${end}`;
+}
+function selectRange({ start, end, by }: CalendarRangeSelect) {
+    editLog.value = `range by ${by}: ${start} to ${end}`;
+}
 const lineOptions = [
     { value: '1', label: 'One line' },
     { value: '2', label: 'Two lines' },
@@ -60,8 +80,9 @@ const linkedHref = (event: CalendarEvent) =>
         family="calendar-view"
         crumb="Date & time · Calendar view"
         title="Calendar view"
-        lead="A read-only month, week or agenda over the caller's events. One zone decides every
-              day, one language writes every word, and the range belongs to the caller."
+        lead="A month, week or agenda over the caller's events, which the reader may move when the
+              caller lets them. One zone decides every day, one language writes every word, and the
+              range belongs to the caller."
     >
         <template #variants>
             <DemoBlock
@@ -279,6 +300,41 @@ const linkedHref = (event: CalendarEvent) =>
                     >
                         <template #day-header="{ day }">{{ benchDayHeaders[day] }}</template>
                     </CalendarView>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Editing"
+                note="Week 50 in the day, work week and week views. With `editable` a timed block
+                      moves by pointer and by keyboard (Space lifts it, the arrows move it by
+                      `step`, Shift with ArrowUp or ArrowDown changes its end) and its grip changes
+                      its end; with `selectable` a drag on empty time marks a range and a press
+                      names one step. The tentative test ride moves; the cancelled service stays.
+                      The page takes each change into its own events."
+            >
+                <div class="grid gap-3" data-testid="calendar-editing">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <SwitchField v-model="editable" label="Editable" />
+                        <SwitchField v-model="selectable" label="Selectable" />
+                    </div>
+                    <CalendarView
+                        v-model:date="editDate"
+                        v-model:view="editView"
+                        :views="editViews"
+                        :events="editEvents"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        :hours="[7, 19]"
+                        :editable="editable"
+                        :selectable="selectable"
+                        data-testid="calendar-edit"
+                        @event-change="changeEvent"
+                        @range-select="selectRange"
+                    />
+                    <p class="text-muted-foreground text-sm" data-testid="calendar-edit-log">
+                        Last change: {{ editLog }}
+                    </p>
                 </div>
             </DemoBlock>
 
