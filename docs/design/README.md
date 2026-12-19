@@ -8697,15 +8697,17 @@ contract entry is added; the family is named as a site on the entries it reuses 
 - **CSS fails closed.** Every `@import` (with a space after the keyword or none) and every
   `image-set(…)` is removed and counted as one in both modes (the policy refuses them anyway); a
   `url(` ends at the end of the text as it does in CSS, quoted or not; a `url(#…)`, which names a
-  part of the mail, stays. A style attribute or a `<style>` that still names anything that may
+  part of the mail, stays in `fill`, `stroke`, `filter`, `mask`, `clip-path` and `marker…` only,
+  and becomes `none`, counted, in any other property, because Chromium resolves it there against
+  the frame's base address and requests the reader's own page (`docs/residuals.md`). A style attribute or a `<style>` that still names anything that may
   fetch afterwards, or whose escapes, undone, name more of these than it shows, is dropped whole and
   counted.
 - **SVG references are judged.** An `image` and a `feImage` are judged as pictures (a `feImage` may
   also name a part of the mail); a `use` and an `mpath` stay only while they name a part of the
   mail; an animation that sets `href` or `xlink:href`, or holds a `url(…)` other than `url(#…)`,
   is removed, so nothing re-points a reference after the pass; any other element loses a reference
-  that is not `#…`, except a link; and every attribute keeps `url(#…)` and loses every other
-  `url(…)`.
+  that is not `#…`, except a link; and every attribute keeps `url(#…)` where it is a paint or a
+  reference, as the CSS does, and loses every other `url(…)`.
 
 **A reading of B5 for the owner to confirm: the loop guard.** B5 says the frame stops following its
 content after growths "by the same step". The coordinator's ruling goes further, and the shipped
@@ -8729,6 +8731,15 @@ never stops. The frame is measured by the tallest of the root's box, the body's 
 content, so a template that ties both to the window (`html, body { height: 100% }`) is no longer
 drawn at height 0; the root's own `scrollHeight` is left out, because it is never less than the
 window and the frame could then never shrink.
+
+Two readings from the reader's Chromium check (2026-12-19), for the owner. **The count stops a
+`110vh` mail late, and the ceiling is what bounds it**: such a mail stopped on its own at 783 and at
+898px, after about fifteen growths (some 800px) rather than three, because most of its growths
+arrive outside the echo window; a mail that keeps dodging the window is stopped only by the
+ceiling. **A protocol-relative picture is judged as `https:`**: the pass writes `//host/x.png` as
+`https://host/x.png` before the same-origin check, so on a page served over plain http the check
+sees another scheme and keeps the address even when the host is the page's. On an https deployment
+the schemes match and such an address is dropped as the page's own, so this costs nothing there.
 
 **What the shipped parts do differently from the page** (both packages unless named):
 

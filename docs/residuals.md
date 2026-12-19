@@ -7275,9 +7275,17 @@ frame; the suites exercise the wiring against a jsdom frame's own blank document
   second time.
 - **CSS that fails closed loses more than the address.** A style attribute or a `<style>` that still
   names anything that may fetch after the pass (an unknown function such as `src()`, a `url(`
-  inside a string) is dropped whole, so one such mention takes a whole sheet with it. A `url(#…)`
-  is kept in any property: whether a `background: url(#x)` resolves against the page's address and
-  fetches the page itself has not been checked in any engine.
+  inside a string) is dropped whole, so one such mention takes a whole sheet with it.
+- **A `url(#…)` outside a paint or a reference fetches the page.** The reader's Chromium check on
+  2026-12-19 drew `<div style="background:url(#frag6)">` and saw a `css` request for the frame's
+  base address with the fragment, which is the reader's own page; it was refused there only
+  because the dev page was plain http and the policy allows `https:` alone, and on an https
+  deployment it would be a same-origin GET with the page's cookies while pictures are shown. So a
+  `url(#…)` is kept only in `fill`, `stroke`, `filter`, `mask`, `clip-path` and `marker…`, as a
+  property or an SVG attribute (or an animation's value for one of those), and becomes `none`,
+  counted, everywhere else: a background, a border image, a list marker, a cursor, `content`.
+  Whether a kept one in `mask` or `filter` on an HTML element ever requests the page was not
+  checked; the check drew only the background.
 - **SVG references other than a picture's** are taken out when they name anything but a part of the
   mail: a `use` or an `mpath` is removed, and a gradient, a pattern, a filter or a text path loses
   an outside reference, so it draws as if it had none. No engine has been asked which of these it
