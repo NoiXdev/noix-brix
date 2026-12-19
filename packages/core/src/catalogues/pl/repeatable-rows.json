@@ -15,6 +15,8 @@
   "repeatableRowsRow": "Wiersz {index} z {count}",
   "repeatableRowsFieldName": "{column}, wiersz {index}",
   "repeatableRowsReorder": "Zmień kolejność wiersza {index}",
+  "repeatableRowsMoveUp": "Przesuń wiersz {index} w górę",
+  "repeatableRowsMoveDown": "Przesuń wiersz {index} w dół",
   "repeatableRowsEmpty": "Brak wierszy.",
   "repeatableRowsViewRows": "Wiersze",
   "repeatableRowsViewText": "Tekst",

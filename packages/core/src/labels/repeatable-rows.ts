@@ -28,6 +28,8 @@ const repeatableRows = {
     repeatableRowsRow: 'Row {index} of {count}',
     repeatableRowsFieldName: '{column}, row {index}',
     repeatableRowsReorder: 'Reorder row {index}',
+    repeatableRowsMoveUp: 'Move row {index} up',
+    repeatableRowsMoveDown: 'Move row {index} down',
     repeatableRowsEmpty: 'No rows yet.',
     repeatableRowsViewRows: 'Rows',
     repeatableRowsViewText: 'Text',

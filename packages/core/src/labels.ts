@@ -1319,6 +1319,10 @@ export interface UiLabels {
     repeatableRowsFieldName: string;
     /** A row's reorder handle; `{index}`. The row's name follows after a colon. */
     repeatableRowsReorder: string;
+    /** A row's move-up button; `{index}`. The row's name follows after a colon. */
+    repeatableRowsMoveUp: string;
+    /** A row's move-down button; `{index}`. The row's name follows after a colon. */
+    repeatableRowsMoveDown: string;
     /** What a list of repeatable rows says while it holds none. */
     repeatableRowsEmpty: string;
     /** The view switch's segment for the rows. */

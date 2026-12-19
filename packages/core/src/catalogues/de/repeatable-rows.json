@@ -15,6 +15,8 @@
   "repeatableRowsRow": "Zeile {index} von {count}",
   "repeatableRowsFieldName": "{column}, Zeile {index}",
   "repeatableRowsReorder": "Zeile {index} verschieben",
+  "repeatableRowsMoveUp": "Zeile {index} nach oben",
+  "repeatableRowsMoveDown": "Zeile {index} nach unten",
   "repeatableRowsEmpty": "Noch keine Zeilen.",
   "repeatableRowsViewRows": "Zeilen",
   "repeatableRowsViewText": "Text",
