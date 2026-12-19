@@ -99,6 +99,7 @@ describe('familyFacts, over the real tree', () => {
             'log-viewer',
             'menu',
             'message-list',
+            'message-reader',
             'meter',
             'money-field',
             'month-navigator',

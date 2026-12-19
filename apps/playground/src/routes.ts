@@ -361,6 +361,12 @@ export const routes = [
         component: () => import('./views/MessageListView.vue'),
     },
     {
+        path: '/message-reader',
+        name: 'message-reader',
+        meta: { nav: 'Message reader' },
+        component: () => import('./views/MessageReaderView.vue'),
+    },
+    {
         path: '/search-field',
         name: 'search-field',
         meta: { nav: 'Search field' },

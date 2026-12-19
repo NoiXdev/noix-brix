@@ -1,0 +1,220 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import type { MessageAddress } from '@noix-dev/brix-core';
+import MessageHeader from './MessageHeader.vue';
+import type { MessageAction } from './types';
+
+const NOW = Date.parse('2026-12-18T10:00:00Z');
+const FROM: MessageAddress = { name: 'Mara Linden', address: 'mara@spokeworks.example' };
+const TO: MessageAddress[] = [
+    { name: 'Bench desk', address: 'bench@spokeworks.example' },
+    { name: 'Tomás Oyelaran', address: 'tomas@spokeworks.example' },
+    { name: 'Hannah Voss', address: 'hannah@spokeworks.example' },
+    { name: 'Lena Hartwig', address: 'lena@spokeworks.example' },
+    { address: 'parts@spokeworks.example' },
+];
+const ACTIONS: MessageAction[] = [
+    { key: 'reply', label: 'Reply' },
+    { key: 'reply-all', label: 'Reply all' },
+    { key: 'forward', label: 'Forward' },
+    { key: 'archive', label: 'Archive' },
+    { key: 'print', label: 'Print' },
+    { key: 'delete', label: 'Delete', iconOnly: true },
+];
+
+let wrapper: VueWrapper | undefined;
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    document.body.innerHTML = '';
+});
+
+function render(props: Record<string, unknown> = {}) {
+    wrapper = mount(MessageHeader, {
+        props: {
+            subject: 'Gravel bike: chain still skipping',
+            from: FROM,
+            to: TO,
+            now: NOW,
+            date: '2026-12-18T08:42:00Z',
+            locale: 'en-GB',
+            timeZone: 'Europe/Berlin',
+            ...props,
+        },
+        attachTo: document.body,
+    });
+    return wrapper;
+}
+
+describe('MessageHeader', () => {
+    it('draws the subject as an h2 by default, at the level asked for, and an empty one muted', () => {
+        expect(render().get('[data-slot="message-header-subject"]').element.tagName).toBe('H2');
+        wrapper!.unmount();
+        expect(render({ headingLevel: 1 }).get('h1').text()).toBe(
+            'Gravel bike: chain still skipping',
+        );
+        wrapper!.unmount();
+        const empty = render({ subject: '  ' }).get('[data-slot="message-header-subject"]');
+        expect(empty.text()).toBe('(no subject)');
+        expect(empty.classes()).toContain('italic');
+    });
+
+    it('draws the sender, a decorative face and the date as a time element', () => {
+        const header = render();
+        expect(header.text()).toContain('Mara Linden');
+        expect(header.text()).toContain('mara@spokeworks.example');
+        expect(header.get('[data-slot="avatar"]').attributes('aria-hidden')).toBe('true');
+        const time = header.get('time');
+        expect(time.attributes('datetime')).toBe('2026-12-18T08:42:00.000Z');
+        expect(time.text()).toContain('09:42');
+    });
+
+    it('draws a sender with no name as its address alone', () => {
+        const header = render({ from: { address: 'parts@spokeworks.example' } });
+        const who = header.findAll('[class*="font-semibold"]').map((node) => node.text());
+        expect(who).toContain('parts@spokeworks.example');
+        expect(header.text().match(/parts@spokeworks\.example/g)?.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('folds a long list after three names with one toggle that opens every list', async () => {
+        const header = render({
+            cc: [{ name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' }],
+        });
+        const toggle = header.get('[data-slot="message-header-more"]');
+        expect(toggle.text()).toBe('and 2 more');
+        expect(toggle.attributes('aria-expanded')).toBe('false');
+        const lists = header.findAll('dd').map((dd) => dd.attributes('id'));
+        expect(toggle.attributes('aria-controls')).toBe(lists.join(' '));
+        expect(header.text()).not.toContain('Lena Hartwig');
+        await toggle.trigger('click');
+        expect(header.emitted('update:expanded')?.[0]).toEqual([true]);
+        await header.setProps({ expanded: true });
+        expect(toggle.text()).toBe('Show fewer');
+        expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect(header.text()).toContain('Lena Hartwig <lena@spokeworks.example>');
+        expect(header.findAll('[data-slot="message-header-more"]')).toHaveLength(1);
+    });
+
+    it('ends a folded list without the toggle in a hidden count', () => {
+        const header = render({
+            to: TO,
+            cc: [
+                { name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' },
+                { name: 'Ida Brenner', address: 'ida@spokeworks.example' },
+                { name: 'Jonas Field', address: 'jonas@spokeworks.example' },
+                { name: 'Priya Nair', address: 'priya@spokeworks.example' },
+            ],
+        });
+        const [to, cc] = header.findAll('dd');
+        expect(to!.find('[data-slot="message-header-more"]').exists()).toBe(false);
+        expect(to!.get('.sr-only').text()).toBe(', and 2 more');
+        expect(cc!.get('[data-slot="message-header-more"]').text()).toBe('and 3 more');
+    });
+
+    it('draws the reader as "me"', () => {
+        const header = render({ self: 'bench@spokeworks.example' });
+        expect(header.get('dd').text().startsWith('me,')).toBe(true);
+    });
+
+    it('draws only the lists it is given, and the attachment count in the meta line', () => {
+        const header = render({ to: [], attachments: 3 });
+        expect(header.find('dl').exists()).toBe(false);
+        expect(header.get('[data-slot="message-header-meta"]').text()).toBe('Attachments: 3');
+        wrapper!.unmount();
+        expect(render().find('[data-slot="message-header-meta"]').exists()).toBe(false);
+    });
+
+    it('draws five actions and the rest in More, and emits the key', async () => {
+        const header = render({ actions: ACTIONS });
+        const buttons = header.findAll('[data-slot="message-header-actions"] [data-action]');
+        expect(buttons.map((button) => button.attributes('data-action'))).toEqual([
+            'reply',
+            'reply-all',
+            'forward',
+            'archive',
+            'print',
+            'more',
+        ]);
+        expect(header.get('[data-action="more"]').attributes('aria-label')).toBe('More actions');
+        await header.get('[data-action="reply"]').trigger('click');
+        expect(header.emitted('action')).toEqual([['reply']]);
+    });
+
+    it('names an icon-only action by its label and keeps a reasoned one focusable', () => {
+        const header = render({
+            actions: [
+                { key: 'delete', label: 'Delete', iconOnly: true },
+                { key: 'forward', label: 'Forward', disabledReason: 'Attachments too large' },
+            ],
+        });
+        expect(header.get('[data-action="delete"]').attributes('aria-label')).toBe('Delete');
+        const forward = header.get('[data-action="forward"]');
+        expect(forward.attributes('disabled')).toBeUndefined();
+        expect(forward.attributes('aria-disabled')).toBe('true');
+    });
+
+    it('folds the actions to one and More when its own width is narrow', async () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const header = render({ actions: ACTIONS });
+        callback!([{ contentRect: { width: 360 } } as ResizeObserverEntry], {} as ResizeObserver);
+        await nextTick();
+        const buttons = header.findAll('[data-slot="message-header-actions"] [data-action]');
+        expect(buttons.map((button) => button.attributes('data-action'))).toEqual([
+            'reply',
+            'more',
+        ]);
+        expect(header.attributes('data-narrow')).toBe('');
+        vi.unstubAllGlobals();
+    });
+
+    it('hands attributes and class to the root', () => {
+        const header = render({ id: 'reader-head', class: 'mb-2' });
+        expect(header.attributes('id')).toBe('reader-head');
+        expect(header.classes()).toContain('mb-2');
+    });
+});
+
+describe('MessageHeader under a server', () => {
+    it('renders with no window reached and hydrates without a warning', async () => {
+        const Probe = {
+            render: () =>
+                h(MessageHeader, {
+                    subject: 'Gravel bike',
+                    from: FROM,
+                    to: TO,
+                    now: NOW,
+                    date: '2026-12-18T08:42:00Z',
+                    locale: 'en-GB',
+                    timeZone: 'Europe/Berlin',
+                    actions: ACTIONS,
+                    attachments: 2,
+                }),
+        };
+        const html = await renderToString(createSSRApp(Probe));
+        expect(html).toContain('data-slot="message-header"');
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        document.body.append(host);
+        const app = createSSRApp(Probe);
+        app.config.warnHandler = (message) => console.warn(message);
+        app.mount(host);
+        await flushPromises();
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        app.unmount();
+    });
+});

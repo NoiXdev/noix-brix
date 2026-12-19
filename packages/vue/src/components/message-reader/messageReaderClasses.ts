@@ -1,0 +1,65 @@
+// The message reader's class strings, restated byte for byte in the React package (never shared):
+// `parity:check` holds the two equal. Every colour is a role; the frame's inside is drawn by the
+// base style core writes, not by these strings.
+
+/** The header's root: a container, so its indent and its folds follow its own width. */
+export const MESSAGE_HEADER =
+    '@container/message-header grid gap-3 border-b px-5 pt-4 pb-3.5 text-[13px] text-foreground';
+/** The subject's row, with the actions at its end; they wrap under it when it is narrow. */
+export const MESSAGE_HEADER_TOP = 'flex flex-wrap items-start gap-x-4 gap-y-2.5';
+/** The subject, the same at every heading level, never cut. */
+export const MESSAGE_HEADER_SUBJECT =
+    'm-0 min-w-0 flex-[1_1_22ch] font-heading text-xl leading-[1.3] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]';
+/** "(no subject)", so it never reads as a real subject. */
+export const MESSAGE_HEADER_SUBJECT_EMPTY = 'font-semibold text-muted-foreground italic';
+/** The actions. */
+export const MESSAGE_HEADER_ACTIONS = 'ms-auto flex flex-wrap items-center gap-1.5';
+/** The sender's row: the face, the name and address, the date at its end. */
+export const MESSAGE_HEADER_FROM = 'flex min-w-0 items-start gap-2.5';
+/** The sender's name and address. */
+export const MESSAGE_HEADER_WHO = 'grid min-w-0 flex-1 gap-px';
+/** The sender's name. */
+export const MESSAGE_HEADER_NAME = 'text-[13.5px] font-semibold [overflow-wrap:anywhere]';
+/** The sender's address. */
+export const MESSAGE_HEADER_ADDRESS =
+    'text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]';
+/** The date. */
+export const MESSAGE_HEADER_DATE =
+    'ms-auto shrink-0 pt-px text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums';
+/** The recipients' description list, indented to the sender's name until the header is narrow. */
+export const MESSAGE_HEADER_RECIPIENTS =
+    'm-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-[3px] ps-11 text-[12.5px] leading-[18px] @max-[480px]/message-header:ps-0';
+/** "To", "Cc", "Bcc". */
+export const MESSAGE_HEADER_TERM = 'text-muted-foreground';
+/** One list of names. */
+export const MESSAGE_HEADER_LIST = 'm-0 min-w-0 text-foreground [overflow-wrap:anywhere]';
+/** An address beside its name, while the lists are open, or a name-less recipient. */
+export const MESSAGE_HEADER_RECIPIENT_ADDRESS = 'text-muted-foreground';
+/** "me". */
+export const MESSAGE_HEADER_SELF = 'font-semibold';
+/** The toggle, "and 3 more" and "Show fewer": a button drawn as a link, with the outset ring. */
+export const MESSAGE_HEADER_MORE =
+    'inline cursor-pointer rounded-[3px] font-semibold whitespace-nowrap text-primary-on-wash underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+/** The meta line: the attachment count and the caller's items. */
+export const MESSAGE_HEADER_META =
+    'flex flex-wrap items-center gap-x-3.5 gap-y-1 ps-11 text-[12.5px] text-muted-foreground @max-[480px]/message-header:ps-0';
+/** One item of the meta line, with its glyph. */
+export const MESSAGE_HEADER_META_ITEM = 'inline-flex items-center gap-[5px] [&_svg]:size-3.5';
+/** A visually hidden part. */
+export const MESSAGE_READER_HIDDEN = 'sr-only';
+
+/** The body's root, the wrapper focus moves to once remote pictures are shown. */
+export const MESSAGE_BODY = 'relative min-w-0 outline-none';
+/** A banner button, drawn as the callout's own link. */
+export const MESSAGE_BODY_BANNER_ACTION =
+    'cursor-pointer rounded-[3px] font-semibold whitespace-nowrap text-current underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+/** The frame. */
+export const MESSAGE_BODY_FRAME = 'block w-full min-w-0 border-0';
+/** The frame while it is written and measured: hidden, behind the skeleton. */
+export const MESSAGE_BODY_FRAME_MEASURING = 'invisible';
+/** The frame on a light paper while the page is dark. */
+export const MESSAGE_BODY_FRAME_PAPER = 'rounded-lg';
+/** The skeleton's lines, at the body's padding. */
+export const MESSAGE_BODY_SKELETON = 'grid gap-[9px] px-5 pt-[18px] pb-[22px]';
+/** The line drawn for a message with no content. */
+export const MESSAGE_BODY_EMPTY = 'px-5 pt-4 pb-[22px] text-[13px] text-muted-foreground';

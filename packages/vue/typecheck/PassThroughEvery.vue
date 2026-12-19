@@ -90,6 +90,8 @@ import {
     MenuSubContent,
     MenuSubTrigger,
     MenuTrigger,
+    MessageBody,
+    MessageHeader,
     MessageList,
     MessageListHead,
     Meter,
@@ -662,6 +664,14 @@ function noop(): void {}
     <MessageListHead v-bind="need(MessageListHead)" title="x" />
     <MessageListHead v-bind="need(MessageListHead)" @click="noop" />
     <MessageListHead v-bind="need(MessageListHead)" @focus="noop" />
+    <MessageBody v-bind="need(MessageBody)" id="x" />
+    <MessageBody v-bind="need(MessageBody)" title="x" />
+    <MessageBody v-bind="need(MessageBody)" @click="noop" />
+    <MessageBody v-bind="need(MessageBody)" @focus="noop" />
+    <MessageHeader v-bind="need(MessageHeader)" id="x" />
+    <MessageHeader v-bind="need(MessageHeader)" title="x" />
+    <MessageHeader v-bind="need(MessageHeader)" @click="noop" />
+    <MessageHeader v-bind="need(MessageHeader)" @focus="noop" />
     <Meter v-bind="need(Meter)" id="x" />
     <Meter v-bind="need(Meter)" title="x" />
     <Meter v-bind="need(Meter)" @click="noop" />

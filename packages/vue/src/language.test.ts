@@ -17,6 +17,7 @@ import { CronField } from './components/cron-field';
 import { FilterCheckMenu } from './components/filter-check-menu';
 import CalendarPanel from './components/date-picker/CalendarPanel.vue';
 import { MessageList } from './components/message-list';
+import { MessageHeader } from './components/message-reader';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
 import { SegmentedBar } from './components/segmented-bar';
@@ -285,6 +286,27 @@ const MORE: (Omit<Family, 'open' | 'de'> & { de: RegExp; fallback: RegExp })[] =
             ),
         read: (container) =>
             container.querySelector('[data-slot="message-list-date"]')?.textContent ?? '',
+        de: /Dez/,
+        fr: /déc/,
+        en: /Dec/,
+        fallback: /Dec/,
+    },
+    {
+        name: 'MessageHeader',
+        draw: (locale) =>
+            defineComponent(
+                () => () =>
+                    h(MessageHeader, {
+                        subject: 'Chain still skipping',
+                        from: { name: 'Mara Linden', address: 'mara@spokeworks.example' },
+                        date: '2026-12-05T10:00:00Z',
+                        now: '2026-12-11T12:00:00Z',
+                        timeZone: 'UTC',
+                        locale,
+                    }),
+            ),
+        read: (container) =>
+            container.querySelector('[data-slot="message-header"] time')?.textContent ?? '',
         de: /Dez/,
         fr: /déc/,
         en: /Dec/,

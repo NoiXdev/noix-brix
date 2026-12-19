@@ -117,6 +117,8 @@ import TaskList from './components/task-list/TaskList.vue';
 import TaskTray from './components/task-list/TaskTray.vue';
 import MessageList from './components/message-list/MessageList.vue';
 import MessageListHead from './components/message-list/MessageListHead.vue';
+import MessageBody from './components/message-reader/MessageBody.vue';
+import MessageHeader from './components/message-reader/MessageHeader.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
 import SettingsCard from './components/settings/SettingsCard.vue';
 import SettingsRow from './components/settings/SettingsRow.vue';
@@ -2247,6 +2249,35 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'message-reader',
+        part: "the header's recipient toggle",
+        mount: () =>
+            h(MessageHeader, {
+                subject: 'Chain',
+                from: { name: 'Mara Linden', address: 'mara@spokeworks.example' },
+                to: [
+                    { address: 'a@spokeworks.example' },
+                    { address: 'b@spokeworks.example' },
+                    { address: 'c@spokeworks.example' },
+                    { address: 'd@spokeworks.example' },
+                ],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="message-header-more"]'),
+        event: 'click',
+    },
+    {
+        family: 'message-reader',
+        part: "the body's Show them button",
+        mount: () =>
+            h(MessageBody, {
+                html: '<img src="https://spokeworks.example/a.jpg" alt="Chain">',
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-remote="show"]'),
+        event: 'click',
+    },
+    {
         family: 'toast',
         part: 'a toast inside the viewport',
         mount: () => {
@@ -2365,6 +2396,8 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
+    'message-reader':
+        "The header's toggle and its action buttons, and the body's banner buttons, act; a consumer listener lands on the header's or the body's root around them, never on the frame.",
     'message-list':
         "The listbox's keydown and the rows' click and dblclick act; a consumer listener lands on the root around them. The head's box and its clear button act; on a head drawn apart, a consumer listener lands on the head's root around them.",
     'filter-bar':
@@ -3148,6 +3181,7 @@ describe('the families', () => {
             'location-field',
             'log-viewer',
             'message-list',
+            'message-reader',
             'nav',
             'numeric-keypad',
             'pagination',

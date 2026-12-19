@@ -633,6 +633,18 @@
     "source": "brix",
     "tests": 3
   },
+  "message-reader": {
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 7,
+    "fixed": 0,
+    "lines": 1227,
+    "roles": 14,
+    "source": "brix",
+    "tests": 2
+  },
   "meter": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
