@@ -77,3 +77,20 @@ export const SORTABLE_ROW_NESTS = 'flex-wrap gap-y-0.5 pb-1.5';
 
 /** The nested list under a row's line, indented so its handles sit under the row's content. */
 export const SORTABLE_NESTED = 'basis-full ps-7';
+
+/** The bar on a list's start edge while a carried item is over it, the full height of the list. */
+export const SORTABLE_LIST_TARGET =
+    'before:absolute before:-start-1 before:inset-y-0.5 before:w-0.5 before:rounded-[1px] before:bg-primary';
+
+/** An empty list of a group: a dashed box at a row's height, with its line. */
+export const SORTABLE_EMPTY =
+    'grid min-h-10 place-items-center rounded-lg border border-dashed border-border px-3 py-2 text-[12.5px] text-muted-foreground';
+
+/** An empty list a pointer drag would land in, at a row's height. */
+export const SORTABLE_SLOT = 'min-h-10 rounded-lg border-2 border-dashed border-primary';
+
+/** The line under a list that refused a move, for 6 seconds or until the next lift. */
+export const SORTABLE_REFUSAL = 'mt-1 px-1 text-[12.5px] text-destructive';
+
+/** The group while a pointer drags in it: the copy is placed against its box. */
+export const SORTABLE_GROUP_DRAGGING = 'relative';

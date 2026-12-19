@@ -218,7 +218,13 @@ export {
     type RowErrors,
 } from './components/repeatable-rows';
 export { Slider } from './components/slider';
-export { SortableList, type SortableItem } from './components/sortable-list';
+export {
+    SortableGroup,
+    SortableList,
+    type SortableItem,
+    type SortableMove,
+    type SortableMoveAnswer,
+} from './components/sortable-list';
 export {
     Select,
     SelectContent,

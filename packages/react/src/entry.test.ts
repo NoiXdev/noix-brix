@@ -171,6 +171,7 @@ describe('the root barrel', () => {
             'Skeleton',
             'SkeletonGroup',
             'Slider',
+            'SortableGroup',
             'SortableHead',
             'SortableList',
             'Sparkline',

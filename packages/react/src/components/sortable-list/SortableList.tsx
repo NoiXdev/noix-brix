@@ -36,7 +36,9 @@ import {
     SORTABLE_HINT,
     SORTABLE_HINT_GROUP,
     SORTABLE_LIST,
+    SORTABLE_EMPTY,
     SORTABLE_LIST_DRAGGING,
+    SORTABLE_LIST_TARGET,
     SORTABLE_MOVE,
     SORTABLE_NESTED,
     SORTABLE_ROW,
@@ -45,7 +47,10 @@ import {
     SORTABLE_ROW_NESTS,
     SORTABLE_ROW_RULE,
     SORTABLE_ROW_SURFACE,
+    SORTABLE_REFUSAL,
+    SORTABLE_SLOT,
 } from './sortableListClasses';
+import { useSortableGroup } from './sortableGroupContext';
 
 export type SortableListProps<T extends SortableItem> = Omit<
     ComponentPropsWithRef<'div'>,
@@ -59,6 +64,10 @@ export type SortableListProps<T extends SortableItem> = Omit<
     surface?: 'card' | 'popover';
     /** Draws a move-up and a move-down button at the end of every free row. */
     moveButtons?: boolean;
+    /** Joins the nearest `SortableGroup`; without one, nothing changes. */
+    listId?: string;
+    /** What an empty list in a group says; the label contract's line when not given. */
+    emptyText?: string;
     /** The new order, after a drop that changed it or a press on a move button. */
     onReorder?: (items: T[]) => void;
     /** A row's content, after the handle; the item's label when not given. */
@@ -131,6 +140,11 @@ const idOf = (item: SortableItem) => item.id;
  * there for a list of lists, two levels deep. Each list reads only its own rows and handles, so a
  * key, a press or a drag in the nested list never moves the outer one, and the copy a pointer
  * drags of such a row is its line only.
+ *
+ * With a `listId` inside a `SortableGroup`, the list joins the group and an item moves between its
+ * lists: the group carries it, asks `onMove` for every drop and draws the announcements and the
+ * hint, and the list calls no `onReorder`. Item ids are unique across the group. Without a
+ * `listId`, or with no group around it, nothing changes.
  */
 export function SortableList<T extends SortableItem>({
     items,
@@ -140,6 +154,8 @@ export function SortableList<T extends SortableItem>({
     onReorder,
     renderItem,
     renderList,
+    listId,
+    emptyText,
     className,
     ref,
     ...rest
@@ -166,15 +182,40 @@ export function SortableList<T extends SortableItem>({
         carryRef.current = next;
         setCarryState(next);
     };
-    const shown: readonly T[] =
-        carry === null || carriedItem === undefined || carry.by === 'pointer'
-            ? items
-            : placeCarried(
-                  items.filter((item) => item.id !== carry.id),
-                  carriedItem,
-                  carry.place,
-                  idOf,
-              );
+    /** The group the list joins with its `listId`; without both, the list is on its own. */
+    const groupFound = useSortableGroup();
+    const group = listId === undefined ? null : groupFound;
+    const own = useRef({ label, items, surface });
+    useLayoutEffect(() => {
+        own.current = { label, items, surface };
+    });
+    // A grouped list tells its group who it is; the group reads the rest live.
+    useLayoutEffect(() => {
+        if (group === null || listId === undefined) return;
+        return group.register({
+            id: listId,
+            label: () => own.current.label,
+            items: () => own.current.items,
+            list: () => list.current,
+            surface: () => own.current.surface,
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the group's value is per render
+    }, [groupFound === null, listId]);
+    // The group checks, after every change of the items, that its carried item is still in one.
+    useLayoutEffect(() => {
+        group?.itemsChanged();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only the items say it
+    }, [items]);
+    const shown: readonly T[] = group
+        ? (group.shownFor(listId!, items) as readonly T[])
+        : carry === null || carriedItem === undefined || carry.by === 'pointer'
+          ? items
+          : placeCarried(
+                items.filter((item) => item.id !== carry.id),
+                carriedItem,
+                carry.place,
+                idOf,
+            );
     const count = shown.length;
     const fixedOf = (list: readonly T[]) => list.map((item) => item.fixed === true);
     const fixed = fixedOf(shown);
@@ -538,6 +579,7 @@ export function SortableList<T extends SortableItem>({
     }, [items]);
 
     const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    const targeted = group !== null && group.targeted(listId!);
     const nests = renderList !== undefined;
     const target = drag.state.target;
     /**
@@ -550,6 +592,7 @@ export function SortableList<T extends SortableItem>({
         if (place.after !== null) dropLine = { id: place.after, edge: 'after' };
         else if (place.before !== null) dropLine = { id: place.before, edge: 'before' };
     }
+    const line = group ? group.dropLineFor(listId!, items) : dropLine;
     // The copy under the pointer: the row's rect at the press, moved by the pointer's travel.
     // It follows every state the engine publishes, a re-measure after a scroll included.
     const dragState = drag.state;
@@ -588,7 +631,11 @@ export function SortableList<T extends SortableItem>({
             <ul
                 ref={list}
                 aria-label={label}
-                className={cn(SORTABLE_LIST, pointerDragging ? SORTABLE_LIST_DRAGGING : undefined)}
+                className={cn(
+                    SORTABLE_LIST,
+                    pointerDragging || targeted ? SORTABLE_LIST_DRAGGING : undefined,
+                    targeted ? SORTABLE_LIST_TARGET : undefined,
+                )}
             >
                 {/* First, so that a drop line, later in tree order, paints over it in the same layer. */}
                 {pointerDragging && carriedItem !== undefined ? (
@@ -611,8 +658,11 @@ export function SortableList<T extends SortableItem>({
                     </li>
                 ) : null}
                 {shown.map((item, index) => {
-                    const carried = carry?.id === item.id;
-                    const lifted = carried && carry?.by === 'key';
+                    const carried = group ? group.carriedId() === item.id : carry?.id === item.id;
+                    const lifted = group
+                        ? group.liftedIn(listId!, item.id)
+                        : carried && carry?.by === 'key';
+                    const ghost = group ? group.ghostIn(listId!, item.id) : carried && !lifted;
                     return (
                         <li
                             key={item.id}
@@ -625,7 +675,7 @@ export function SortableList<T extends SortableItem>({
                                     ? SORTABLE_ROW_RULE
                                     : undefined,
                                 lifted ? SORTABLE_ROW_LIFTED : undefined,
-                                carried && !lifted ? SORTABLE_ROW_GHOST : undefined,
+                                ghost ? SORTABLE_ROW_GHOST : undefined,
                                 nests ? SORTABLE_ROW_NESTS : undefined,
                             )}
                         >
@@ -649,20 +699,34 @@ export function SortableList<T extends SortableItem>({
                                     type="button"
                                     data-slot="sortable-list-handle"
                                     aria-label={handleName(item, index)}
-                                    aria-describedby={`${uid}-instructions`}
+                                    aria-describedby={
+                                        group ? group.instructionsId : `${uid}-instructions`
+                                    }
                                     aria-pressed={carried ? 'true' : 'false'}
                                     className={SORTABLE_HANDLE}
-                                    onKeyDown={(event) => onHandleKeyDown(event, item, index)}
+                                    onKeyDown={(event) =>
+                                        group
+                                            ? group.keydown(event, listId!, item, index)
+                                            : onHandleKeyDown(event, item, index)
+                                    }
                                     onKeyUp={(event) => {
                                         // Space already acted on keydown; the click a button makes
                                         // on its keyup is not another press.
                                         if (event.key === ' ') event.preventDefault();
                                     }}
                                     onClick={(event) =>
-                                        onHandleClick(event.currentTarget, item, index)
+                                        group
+                                            ? group.click(event, listId!, item, index)
+                                            : onHandleClick(event.currentTarget, item, index)
                                     }
-                                    onBlur={() => onHandleBlur(item)}
-                                    onPointerDown={(event) => drag.press(event, item.id)}
+                                    onBlur={() =>
+                                        group ? group.blur(item.id) : onHandleBlur(item)
+                                    }
+                                    onPointerDown={(event) =>
+                                        group
+                                            ? group.press(event, listId!, item.id)
+                                            : drag.press(event, item.id)
+                                    }
                                 >
                                     <GripVerticalIcon />
                                 </button>
@@ -682,7 +746,11 @@ export function SortableList<T extends SortableItem>({
                                             label: item.label,
                                         })}
                                         disabled={stuck(index, 'ArrowUp')}
-                                        onClick={() => moveBy(item, 'up')}
+                                        onClick={() =>
+                                            group
+                                                ? group.moveBy(listId!, item, 'up')
+                                                : moveBy(item, 'up')
+                                        }
                                     >
                                         <ChevronUpIcon />
                                     </Button>
@@ -694,7 +762,11 @@ export function SortableList<T extends SortableItem>({
                                             label: item.label,
                                         })}
                                         disabled={stuck(index, 'ArrowDown')}
-                                        onClick={() => moveBy(item, 'down')}
+                                        onClick={() =>
+                                            group
+                                                ? group.moveBy(listId!, item, 'down')
+                                                : moveBy(item, 'down')
+                                        }
                                     >
                                         <ChevronDownIcon />
                                     </Button>
@@ -705,48 +777,71 @@ export function SortableList<T extends SortableItem>({
                                     {renderList(item, { index, lifted: carried })}
                                 </div>
                             ) : null}
-                            {dropLine !== null && dropLine.id === item.id ? (
+                            {line !== null && line.id === item.id ? (
                                 <span
                                     data-slot="sortable-list-drop"
                                     aria-hidden="true"
-                                    className={cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[dropLine.edge])}
+                                    className={cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[line.edge])}
                                 />
                             ) : null}
                         </li>
                     );
                 })}
+                {group && shown.length === 0 ? (
+                    group.slotFor(listId!) ? (
+                        <li
+                            data-slot="sortable-list-slot"
+                            aria-hidden="true"
+                            className={SORTABLE_SLOT}
+                        />
+                    ) : (
+                        <li data-slot="sortable-list-empty" className={SORTABLE_EMPTY}>
+                            {emptyText ?? labels.sortableListEmpty}
+                        </li>
+                    )
+                ) : null}
             </ul>
-            <span id={`${uid}-instructions`} className="sr-only">
-                {labels.sortableListInstructions}
-            </span>
-            {carry?.by === 'key' ? (
-                <div data-slot="sortable-list-hint" className={SORTABLE_HINT}>
-                    <span className={SORTABLE_HINT_GROUP}>
-                        <Keycap keys={['↑']} />
-                        <Keycap keys={['↓']} />
-                        {labels.sortableListHintMove}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className={SORTABLE_HINT_GROUP}>
-                        <Keycap keys={[labels.sortableListKeySpace]} />
-                        {labels.sortableListHintDrop}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className={SORTABLE_HINT_GROUP}>
-                        <Keycap keys={['Esc']} />
-                        {labels.sortableListHintCancel}
-                    </span>
+            {group && group.refusalFor(listId!) !== null ? (
+                <div data-slot="sortable-list-refusal" className={SORTABLE_REFUSAL}>
+                    {group.refusalFor(listId!)}
                 </div>
             ) : null}
-            <span
-                data-slot="sortable-list-live"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                className="sr-only"
-            >
-                {announcement}
-            </span>
+            {/* A grouped list's instructions, hint and live regions are its group's. */}
+            {group ? null : (
+                <>
+                    <span id={`${uid}-instructions`} className="sr-only">
+                        {labels.sortableListInstructions}
+                    </span>
+                    {carry?.by === 'key' ? (
+                        <div data-slot="sortable-list-hint" className={SORTABLE_HINT}>
+                            <span className={SORTABLE_HINT_GROUP}>
+                                <Keycap keys={['↑']} />
+                                <Keycap keys={['↓']} />
+                                {labels.sortableListHintMove}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className={SORTABLE_HINT_GROUP}>
+                                <Keycap keys={[labels.sortableListKeySpace]} />
+                                {labels.sortableListHintDrop}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className={SORTABLE_HINT_GROUP}>
+                                <Keycap keys={['Esc']} />
+                                {labels.sortableListHintCancel}
+                            </span>
+                        </div>
+                    ) : null}
+                    <span
+                        data-slot="sortable-list-live"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                        className="sr-only"
+                    >
+                        {announcement}
+                    </span>
+                </>
+            )}
         </div>
     );
 }

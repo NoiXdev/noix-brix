@@ -35,7 +35,9 @@ import {
     SORTABLE_HINT,
     SORTABLE_HINT_GROUP,
     SORTABLE_LIST,
+    SORTABLE_EMPTY,
     SORTABLE_LIST_DRAGGING,
+    SORTABLE_LIST_TARGET,
     SORTABLE_MOVE,
     SORTABLE_NESTED,
     SORTABLE_ROW,
@@ -44,7 +46,10 @@ import {
     SORTABLE_ROW_NESTS,
     SORTABLE_ROW_RULE,
     SORTABLE_ROW_SURFACE,
+    SORTABLE_REFUSAL,
+    SORTABLE_SLOT,
 } from './sortableListClasses';
+import { useSortableGroup } from './sortableGroup';
 
 /**
  * A list a person puts in order, by a pointer or by keyboard on each row's handle and, with
@@ -85,6 +90,11 @@ import {
  * there for a list of lists, two levels deep. Each list reads only its own rows and handles, so a
  * key, a press or a drag in the nested list never moves the outer one, and the copy a pointer
  * drags of such a row is its line only.
+ *
+ * With a `listId` inside a `SortableGroup`, the list joins the group and an item moves between its
+ * lists: the group carries it, asks `onMove` for every drop and draws the announcements and the
+ * hint, and the list emits no `reorder`. Item ids are unique across the group. Without a
+ * `listId`, or with no group around it, nothing changes.
  */
 const props = withDefaults(
     defineProps<
@@ -97,10 +107,20 @@ const props = withDefaults(
             surface?: 'card' | 'popover';
             /** Draws a move-up and a move-down button at the end of every free row. */
             moveButtons?: boolean;
+            /** Joins the nearest `SortableGroup`; without one, nothing changes. */
+            listId?: string;
+            /** What an empty list in a group says; the label contract's line when not given. */
+            emptyText?: string;
             class?: string;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
-    { surface: 'card', moveButtons: false, class: undefined },
+    {
+        surface: 'card',
+        moveButtons: false,
+        listId: undefined,
+        emptyText: undefined,
+        class: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -118,6 +138,10 @@ const slots = defineSlots<{
 const labels = useFamilyLabels(SORTABLE_LIST_LABELS);
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
+
+/** The group the list joins with its `listId`; without both, the list is on its own. */
+const group = useSortableGroup();
+const groupId = computed(() => (group === null ? undefined : props.listId));
 
 /**
  * The item being carried, its label and where it started, and where it is now, told by its
@@ -155,9 +179,30 @@ const placed = computed<readonly T[]>(() => {
     );
 });
 /** The rows: the keyboard's preview order, or, while a pointer drags, the items where they are. */
-const shown = computed<readonly T[]>(() =>
-    carry.value?.by === 'pointer' ? props.items : placed.value,
+const shown = computed<readonly T[]>(() => {
+    const id = groupId.value;
+    if (group !== null && id !== undefined) return group.shownFor(id, props.items) as readonly T[];
+    return carry.value?.by === 'pointer' ? props.items : placed.value;
+});
+
+// A grouped list tells its group who it is; the group reads the rest live.
+watch(
+    groupId,
+    (id, _previous, onCleanup) => {
+        if (group === null || id === undefined) return;
+        onCleanup(
+            group.register({
+                id,
+                label: () => props.label,
+                items: () => props.items,
+                list: () => list.value,
+                surface: () => props.surface,
+            }),
+        );
+    },
+    { immediate: true },
 );
+
 const count = computed(() => shown.value.length);
 const fixedOf = (items: readonly T[]) => items.map((item) => item.fixed === true);
 const fixed = computed(() => fixedOf(shown.value));
@@ -576,15 +621,63 @@ watch(
     { flush: 'post' },
 );
 
+/** Whether the item is carried now, by this list or by its group. */
+function isCarried(item: T): boolean {
+    return group !== null && groupId.value !== undefined
+        ? group.carriedId() === item.id
+        : carry.value?.id === item.id;
+}
+
+/** Whether the carry is over this grouped list: the bar on its start edge. */
+const targeted = computed(() => {
+    const id = groupId.value;
+    return group !== null && id !== undefined && group.targeted(id);
+});
+
+/** The drop line, the list's own or, in a group, the one the group's drag puts here. */
+const line = computed(() => {
+    const id = groupId.value;
+    return group !== null && id !== undefined ? group.dropLineFor(id, props.items) : dropLine.value;
+});
+
+// A grouped handle routes to the group, a list on its own to its own carry.
+function onKeydown(event: KeyboardEvent, item: T, index: number): void {
+    const id = groupId.value;
+    if (group !== null && id !== undefined) group.keydown(event, id, item, index);
+    else onHandleKeydown(event, item, index);
+}
+function onClick(event: MouseEvent, item: T, index: number): void {
+    const id = groupId.value;
+    if (group !== null && id !== undefined) group.click(event, id, item, index);
+    else onHandleClick(event, item, index);
+}
+function onBlur(item: T): void {
+    if (group !== null && groupId.value !== undefined) group.blur(item.id);
+    else onHandleBlur(item);
+}
+function onPointerdown(event: PointerEvent, item: T): void {
+    const id = groupId.value;
+    if (group !== null && id !== undefined) group.press(event, id, item.id);
+    else drag.press(event, item.id);
+}
+function onMoveBy(item: T, which: 'up' | 'down'): void {
+    const id = groupId.value;
+    if (group !== null && id !== undefined) group.moveBy(id, item, which);
+    else moveBy(item, which);
+}
+
 function rowClass(item: T, index: number): string {
-    const carried = carry.value?.id === item.id;
-    const lifted = carried && carry.value?.by === 'key';
+    const id = groupId.value;
+    const inGroup = group !== null && id !== undefined;
+    const carried = isCarried(item);
+    const lifted = inGroup ? group.liftedIn(id, item.id) : carried && carry.value?.by === 'key';
+    const ghost = inGroup ? group.ghostIn(id, item.id) : carried && !lifted;
     return cn(
         SORTABLE_ROW,
         SORTABLE_ROW_SURFACE[props.surface],
         props.surface === 'card' && index > 0 && !lifted ? SORTABLE_ROW_RULE : undefined,
         lifted ? SORTABLE_ROW_LIFTED : undefined,
-        carried && !lifted ? SORTABLE_ROW_GHOST : undefined,
+        ghost ? SORTABLE_ROW_GHOST : undefined,
         slots.list === undefined ? undefined : SORTABLE_ROW_NESTS,
     );
 }
@@ -595,7 +688,13 @@ function rowClass(item: T, index: number): string {
         <ul
             ref="list"
             :aria-label="props.label"
-            :class="cn(SORTABLE_LIST, pointerDragging ? SORTABLE_LIST_DRAGGING : undefined)"
+            :class="
+                cn(
+                    SORTABLE_LIST,
+                    pointerDragging || targeted ? SORTABLE_LIST_DRAGGING : undefined,
+                    targeted ? SORTABLE_LIST_TARGET : undefined,
+                )
+            "
         >
             <!-- First, so that a drop line, later in tree order, paints over it in the same layer. -->
             <li
@@ -640,19 +739,23 @@ function rowClass(item: T, index: number): string {
                     type="button"
                     data-slot="sortable-list-handle"
                     :aria-label="handleName(item, index)"
-                    :aria-describedby="`${uid}-instructions`"
-                    :aria-pressed="carry?.id === item.id ? 'true' : 'false'"
+                    :aria-describedby="
+                        group !== null && groupId !== undefined
+                            ? group.instructionsId
+                            : `${uid}-instructions`
+                    "
+                    :aria-pressed="isCarried(item) ? 'true' : 'false'"
                     :class="SORTABLE_HANDLE"
-                    @keydown="onHandleKeydown($event, item, index)"
+                    @keydown="onKeydown($event, item, index)"
                     @keyup="onHandleKeyup"
-                    @click="onHandleClick($event, item, index)"
-                    @blur="onHandleBlur(item)"
-                    @pointerdown="drag.press($event, item.id)"
+                    @click="onClick($event, item, index)"
+                    @blur="onBlur(item)"
+                    @pointerdown="onPointerdown($event, item)"
                 >
                     <GripVerticalIcon />
                 </button>
                 <div :class="SORTABLE_CONTENT">
-                    <slot name="item" :item="item" :index="index" :lifted="carry?.id === item.id">{{
+                    <slot name="item" :item="item" :index="index" :lifted="isCarried(item)">{{
                         item.label
                     }}</slot>
                 </div>
@@ -667,7 +770,7 @@ function rowClass(item: T, index: number): string {
                         size="icon-xs"
                         :aria-label="formatLabel(labels.sortableListMoveUp, { label: item.label })"
                         :disabled="stuck(index, 'ArrowUp')"
-                        @click="moveBy(item, 'up')"
+                        @click="onMoveBy(item, 'up')"
                     >
                         <ChevronUpIcon />
                     </Button>
@@ -679,49 +782,70 @@ function rowClass(item: T, index: number): string {
                             formatLabel(labels.sortableListMoveDown, { label: item.label })
                         "
                         :disabled="stuck(index, 'ArrowDown')"
-                        @click="moveBy(item, 'down')"
+                        @click="onMoveBy(item, 'down')"
                     >
                         <ChevronDownIcon />
                     </Button>
                 </span>
                 <div v-if="slots.list" data-slot="sortable-list-nested" :class="SORTABLE_NESTED">
-                    <slot name="list" :item="item" :index="index" :lifted="carry?.id === item.id" />
+                    <slot name="list" :item="item" :index="index" :lifted="isCarried(item)" />
                 </div>
                 <span
-                    v-if="dropLine !== null && dropLine.id === item.id"
+                    v-if="line !== null && line.id === item.id"
                     data-slot="sortable-list-drop"
                     aria-hidden="true"
-                    :class="cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[dropLine.edge])"
+                    :class="cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[line.edge])"
                 />
             </li>
+            <template v-if="groupId !== undefined && shown.length === 0">
+                <li
+                    v-if="group?.slotFor(groupId)"
+                    data-slot="sortable-list-slot"
+                    aria-hidden="true"
+                    :class="SORTABLE_SLOT"
+                />
+                <li v-else data-slot="sortable-list-empty" :class="SORTABLE_EMPTY">
+                    {{ props.emptyText ?? labels.sortableListEmpty }}
+                </li>
+            </template>
         </ul>
-        <span :id="`${uid}-instructions`" class="sr-only">{{
-            labels.sortableListInstructions
-        }}</span>
-        <div v-if="carry?.by === 'key'" data-slot="sortable-list-hint" :class="SORTABLE_HINT">
-            <span :class="SORTABLE_HINT_GROUP">
-                <Keycap :keys="['↑']" />
-                <Keycap :keys="['↓']" />
-                {{ labels.sortableListHintMove }}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span :class="SORTABLE_HINT_GROUP">
-                <Keycap :keys="[labels.sortableListKeySpace]" />
-                {{ labels.sortableListHintDrop }}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span :class="SORTABLE_HINT_GROUP">
-                <Keycap :keys="['Esc']" />
-                {{ labels.sortableListHintCancel }}
-            </span>
-        </div>
-        <span
-            data-slot="sortable-list-live"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            class="sr-only"
-            >{{ announcement }}</span
+        <div
+            v-if="groupId !== undefined && group?.refusalFor(groupId)"
+            data-slot="sortable-list-refusal"
+            :class="SORTABLE_REFUSAL"
         >
+            {{ group.refusalFor(groupId) }}
+        </div>
+        <!-- A grouped list's instructions, hint and live regions are its group's. -->
+        <template v-if="groupId === undefined">
+            <span :id="`${uid}-instructions`" class="sr-only">{{
+                labels.sortableListInstructions
+            }}</span>
+            <div v-if="carry?.by === 'key'" data-slot="sortable-list-hint" :class="SORTABLE_HINT">
+                <span :class="SORTABLE_HINT_GROUP">
+                    <Keycap :keys="['↑']" />
+                    <Keycap :keys="['↓']" />
+                    {{ labels.sortableListHintMove }}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span :class="SORTABLE_HINT_GROUP">
+                    <Keycap :keys="[labels.sortableListKeySpace]" />
+                    {{ labels.sortableListHintDrop }}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span :class="SORTABLE_HINT_GROUP">
+                    <Keycap :keys="['Esc']" />
+                    {{ labels.sortableListHintCancel }}
+                </span>
+            </div>
+            <span
+                data-slot="sortable-list-live"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                class="sr-only"
+                >{{ announcement }}</span
+            >
+        </template>
     </div>
 </template>

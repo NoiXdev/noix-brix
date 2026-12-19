@@ -1,2 +1,3 @@
 export { SortableList } from './SortableList';
-export type { SortableItem } from './sortableItem';
+export { SortableGroup } from './SortableGroup';
+export type { SortableItem, SortableMove, SortableMoveAnswer } from './sortableItem';

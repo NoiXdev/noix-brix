@@ -1,2 +1,3 @@
 export { default as SortableList } from './SortableList.vue';
-export type { SortableItem } from './sortableItem';
+export { default as SortableGroup } from './SortableGroup.vue';
+export type { SortableItem, SortableMove, SortableMoveAnswer } from './sortableItem';

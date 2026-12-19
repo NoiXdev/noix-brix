@@ -63,8 +63,8 @@ export type {
     RowErrors,
 } from './components/repeatable-rows';
 export { Slider } from './components/slider';
-export { SortableList } from './components/sortable-list';
-export type { SortableItem } from './components/sortable-list';
+export { SortableGroup, SortableList } from './components/sortable-list';
+export type { SortableItem, SortableMove, SortableMoveAnswer } from './components/sortable-list';
 export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';

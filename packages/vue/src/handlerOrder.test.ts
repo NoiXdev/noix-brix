@@ -2238,7 +2238,7 @@ const ANCESTOR: Record<string, string> = {
     'repeatable-rows':
         "The add, remove and reorder buttons and the caller's controls act, a reorder button also by a pointer drag, whose engine listens on the window and, on the group, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the group around the rows.",
     'sortable-list':
-        "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list.",
+        "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list; a `SortableGroup`'s root is an ancestor of its lists, and its engine prevents a held finger's contextmenu and a dragging finger's touchmove there without stopping them.",
     'dashboard-grid':
         "A move handle and a resize handle act, each also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the grid.",
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',

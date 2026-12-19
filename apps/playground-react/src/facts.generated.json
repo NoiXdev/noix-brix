@@ -1016,12 +1016,12 @@
       "icon": { "deps": [], "files": 75, "fixed": 0, "lines": 2424, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 7,
+    "files": 11,
     "fixed": 0,
-    "lines": 2507,
-    "roles": 10,
+    "lines": 3890,
+    "roles": 15,
     "source": "brix",
-    "tests": 3
+    "tests": 5
   },
   "sparkline": {
     "composes": {},

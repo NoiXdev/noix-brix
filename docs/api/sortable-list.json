@@ -14,6 +14,52 @@
     "peers": [],
     "components": [
       {
+        "name": "SortableGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Connects sortable lists, so that an item moves from one to another by the keys and by a pointer. A `SortableList` inside it joins it with a `listId`; one without a `listId`, such as the outer list of a list of lists, stays out of it, and its rows' nested lists may join. Item ids are unique across the group: an item is found by its id in whichever list holds it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group, a `group` around its lists; each list keeps its own name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: SortableMove<T>) => SortableMoveAnswer",
+            "required": false,
+            "default": "undefined",
+            "description": "Asked on every drop that changes a place; a string refuses it with that reason.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accepts",
+            "type": "(item: T, to: string) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether an item may land in a list; asked before a carry offers that list.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The lists, laid out in an element of your own."
+          }
+        ],
+        "exposed": []
+      },
+      {
         "name": "SortableList",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
@@ -55,6 +101,24 @@
             "description": "Draws a move-up and a move-down button at the end of every free row.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "listId",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Joins the nearest `SortableGroup`; without one, nothing changes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What an empty list in a group says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -81,7 +145,7 @@
         "exposed": []
       }
     ],
-    "types": ["SortableItem"],
+    "types": ["SortableItem", "SortableMove", "SortableMoveAnswer"],
     "example": "<script setup lang=\"ts\">\nimport { SortableList, type SortableItem } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst steps = ref<SortableItem[]>([\n    { id: 'frame', label: 'Inspect frame' },\n    { id: 'wheels', label: 'True wheels' },\n    { id: 'lube', label: 'Lube chain' },\n    { id: 'brakes', label: 'Adjust brakes' },\n    { id: 'ride', label: 'Test ride' },\n]);\n</script>\n\n<template>\n    <SortableList\n        :items=\"steps\"\n        label=\"Repair checklist\"\n        move-buttons\n        @reorder=\"(next) => (steps = next)\"\n    />\n</template>\n"
   },
   "react": {
@@ -89,6 +153,55 @@
     "importPath": "@noix-dev/brix-react",
     "peers": [],
     "components": [
+      {
+        "name": "SortableGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Connects sortable lists, so that an item moves from one to another by the keys and by a pointer. A `SortableList` inside it joins it with a `listId`; one without a `listId`, such as the outer list of a list of lists, stays out of it, and its rows' nested lists may join. Item ids are unique across the group: an item is found by its id in whichever list holds it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group, a `group` around its lists; each list keeps its own name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: SortableMove<T>) => SortableMoveAnswer",
+            "required": false,
+            "default": null,
+            "description": "Asked on every drop that changes a place; a string refuses it with that reason.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "accepts",
+            "type": "(item: T, to: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether an item may land in a list; asked before a carry offers that list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The lists, laid out in an element of your own.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
       {
         "name": "SortableList",
         "importPath": "@noix-dev/brix-react",
@@ -133,6 +246,24 @@
             "source": "brix"
           },
           {
+            "name": "listId",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Joins the nearest `SortableGroup`; without one, nothing changes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What an empty list in a group says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onReorder",
             "type": "(items: T[]) => void",
             "required": false,
@@ -166,7 +297,7 @@
         "exposed": []
       }
     ],
-    "types": ["SortableItem"],
+    "types": ["SortableItem", "SortableMove", "SortableMoveAnswer"],
     "example": "import { SortableList, type SortableItem } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst STEPS: SortableItem[] = [\n    { id: 'frame', label: 'Inspect frame' },\n    { id: 'wheels', label: 'True wheels' },\n    { id: 'lube', label: 'Lube chain' },\n    { id: 'brakes', label: 'Adjust brakes' },\n    { id: 'ride', label: 'Test ride' },\n];\n\nexport function Example() {\n    const [steps, setSteps] = useState(STEPS);\n    return <SortableList items={steps} label=\"Repair checklist\" moveButtons onReorder={setSteps} />;\n}\n"
   }
 }
