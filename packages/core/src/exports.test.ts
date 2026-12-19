@@ -352,6 +352,28 @@ describe('package exports', () => {
         }
     });
 
+    it("offers the recurrence field's rule helpers and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'parseRecurrence',
+            'formatRecurrence',
+            'describeRecurrence',
+            'recurrencePresets',
+            'recurrenceStartChoices',
+            'recurrenceOffStart',
+            'recurrenceStartDate',
+            'recurrenceWeekdayName',
+            'recurrencePositionWord',
+            'formatRecurrenceDate',
+            'followStart',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.RECURRENCE_INTERVAL_MAX).toBe(99);
+        expect(barrel.RECURRENCE_COUNT_MAX).toBe(999);
+        expect(Object.keys(barrel.RECURRENCE_FIELD_LABELS)).toContain('recurrenceNone');
+    });
+
     it("offers the month navigator's grid, keys and marks from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

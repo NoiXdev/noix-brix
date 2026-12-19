@@ -18,6 +18,7 @@ import { CONFIRM_DIALOG_LABELS } from './labels/confirm-dialog';
 import { CONTEXT_MENU_LABELS } from './labels/context-menu';
 import { COPY_LABELS } from './labels/copy';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
+import { RECURRENCE_FIELD_LABELS } from './labels/recurrence-field';
 import { DATA_TABLE_LABELS } from './labels/data-table';
 import { DATE_FORMAT_LABELS } from './labels/date-format';
 import { DATE_PICKER_LABELS } from './labels/date-picker';
@@ -1613,6 +1614,108 @@ export interface UiLabels {
     cronFieldNextRuns: string;
     /** A `CronField`'s preview when no run was found; `{years}` is how far it looked. */
     cronFieldNoRuns: string;
+    /** A `RecurrenceField` with no repeat rule: its trigger and the first row of its list. */
+    recurrenceNone: string;
+    /** A rule that repeats every day, as the start of its sentence. */
+    recurrenceDaily: string;
+    /** A rule that repeats every `{count}` days; worded to read right for every number. */
+    recurrenceEveryDays: string;
+    /** A rule that repeats every week, as the start of its sentence. */
+    recurrenceWeekly: string;
+    /** A rule that repeats every `{count}` weeks; worded to read right for every number. */
+    recurrenceEveryWeeks: string;
+    /** A rule that repeats every month, as the start of its sentence. */
+    recurrenceMonthly: string;
+    /** A rule that repeats every `{count}` months; worded to read right for every number. */
+    recurrenceEveryMonths: string;
+    /** A rule that repeats every year, as the start of its sentence. */
+    recurrenceYearly: string;
+    /** A rule that repeats every `{count}` years; worded to read right for every number. */
+    recurrenceEveryYears: string;
+    /** A weekly rule's days; `{rule}` is the sentence so far, `{weekdays}` a list of weekday names. */
+    recurrenceOnWeekdays: string;
+    /** A monthly rule on a day of the month; `{day}` is its number. */
+    recurrenceOnMonthDay: string;
+    /** A monthly rule on a weekday's place in the month; `{position}` is a position word, `{weekday}` a weekday or `recurrenceWorkday`. */
+    recurrenceOnPosition: string;
+    /** The first of a weekday in its month, in `recurrenceOnPosition`. */
+    recurrencePositionFirst: string;
+    /** The second of a weekday in its month. */
+    recurrencePositionSecond: string;
+    /** The third of a weekday in its month. */
+    recurrencePositionThird: string;
+    /** The fourth of a weekday in its month. */
+    recurrencePositionFourth: string;
+    /** The last of a weekday in its month. */
+    recurrencePositionLast: string;
+    /** A working day, Monday to Friday, in a weekday's place in `recurrenceOnPosition`. */
+    recurrenceWorkday: string;
+    /** A yearly rule's day; `{date}` is the start's day and month. */
+    recurrenceOnDate: string;
+    /** A rule that happens exactly once. */
+    recurrenceTimesOne: string;
+    /** A rule that ends after `{count}` times; worded to read right for every number. */
+    recurrenceTimes: string;
+    /** A rule that ends on a last date; `{date}` is that date. */
+    recurrenceUntil: string;
+    /** The note under a `RecurrenceField` whose rule it cannot edit and keeps as given. */
+    recurrenceKept: string;
+    /** The last row of a `RecurrenceField`'s list, which opens its builder. */
+    recurrenceCustom: string;
+    /** The title of a `RecurrenceField`'s builder dialog. */
+    recurrenceBuilderTitle: string;
+    /** The name of the builder's choice of frequency. */
+    recurrenceFrequency: string;
+    /** The builder's daily frequency. */
+    recurrenceFrequencyDaily: string;
+    /** The builder's weekly frequency. */
+    recurrenceFrequencyWeekly: string;
+    /** The builder's monthly frequency. */
+    recurrenceFrequencyMonthly: string;
+    /** The builder's yearly frequency. */
+    recurrenceFrequencyYearly: string;
+    /** The label of the builder's interval for a daily rule; it names the unit. */
+    recurrenceIntervalDays: string;
+    /** The label of the builder's interval for a weekly rule. */
+    recurrenceIntervalWeeks: string;
+    /** The label of the builder's interval for a monthly rule. */
+    recurrenceIntervalMonths: string;
+    /** The label of the builder's interval for a yearly rule. */
+    recurrenceIntervalYears: string;
+    /** The word before the builder's weekdays or monthly choice, and their group's name. */
+    recurrenceOn: string;
+    /** The builder's monthly choice on the start's day; `{day}` is its number. */
+    recurrenceChoiceMonthDay: string;
+    /** The builder's monthly choice on the start's place in the month. */
+    recurrenceChoicePosition: string;
+    /** The builder's note for a yearly rule; `{date}` is the start's day and month. */
+    recurrenceYearlyNote: string;
+    /** The word before the builder's choice of how a rule ends, and that choice's name. */
+    recurrenceEnds: string;
+    /** The builder's end choice: the rule never ends. */
+    recurrenceEndNever: string;
+    /** The builder's end choice: after a number of times. */
+    recurrenceEndAfter: string;
+    /** The builder's end choice: on a last date. */
+    recurrenceEndOn: string;
+    /** The label of the builder's number of times. */
+    recurrenceCount: string;
+    /** The label of the builder's last date. */
+    recurrenceLastDate: string;
+    /** The name of the builder's sentence. */
+    recurrenceSummary: string;
+    /** The builder's warning when the start is not on the weekly pattern; `{date}` is the start. */
+    recurrenceOffStart: string;
+    /** The builder's note for a monthly rule on a day some months lack; `{day}` is its number. */
+    recurrenceSkipsShort: string;
+    /** The builder's refusal of an interval or a number of times; `{max}` is the limit. */
+    recurrenceErrorWhole: string;
+    /** The builder's refusal of a last date before the start; `{date}` is the start. */
+    recurrenceErrorUntil: string;
+    /** The builder's weekly rule with no day chosen. */
+    recurrenceErrorNoDay: string;
+    /** The builder's button that writes the rule into the field. */
+    recurrenceApply: string;
     /** The visually hidden sentence a `QrCode` carries while its code is not drawn yet. */
     qrCodeLoading: string;
     /** What a `QrCode` shows when its value is too long to draw as a code at its size. */
@@ -1770,6 +1873,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DATE_RANGE_PICKER_LABELS,
     ...DATE_TIME_PICKER_LABELS,
     ...CRON_FIELD_LABELS,
+    ...RECURRENCE_FIELD_LABELS,
     ...QR_CODE_LABELS,
     ...SLIDER_LABELS,
     ...PRESENCE_LABELS,

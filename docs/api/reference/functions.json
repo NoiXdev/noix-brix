@@ -1925,6 +1925,116 @@
         ]
       },
       {
+        "id": "recurrence",
+        "title": "Recurrence",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "describeRecurrence",
+            "kind": "function",
+            "signature": "<L extends RecurrenceDescribeLabels>(rule: RecurrenceRule, options?: RecurrenceStartOptions & { locale?: string; labels?: L; weekStart?: Weekday; }) => string",
+            "value": null,
+            "description": "The rule in plain words, built from the label contract's templates (`labels`, the English defaults when not given) in three steps, each wrapping the last: the frequency and interval, what it falls on, how it ends. Weekday names and dates come from `Intl` in `locale` (the document's language when not given); a weekly rule's weekdays are listed in the week's order from `weekStart` (Monday, 1, when not given), joined as a list. A rule that leaves its day to the start, and a yearly rule, name the start's; with no readable `start` that part is left out."
+          },
+          {
+            "name": "followStart",
+            "kind": "function",
+            "signature": "(text: string, from: string, to: string, options?: { timeZone?: string; weekStart?: Weekday; }) => string",
+            "value": null,
+            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it when `to` is one and takes `to`'s place otherwise. A yearly rule, and a rule that leaves its day to the start, follow by themselves. Anything else, a kept rule and `''` come back as given, the same string."
+          },
+          {
+            "name": "formatRecurrence",
+            "kind": "function",
+            "signature": "(rule: RecurrenceRule, options?: RecurrenceStartOptions & { weekStart?: Weekday; }) => string",
+            "value": null,
+            "description": "The rule's text, its parts in a fixed order (`FREQ`, `INTERVAL` only over 1, `BYDAY`, `BYMONTHDAY`, `BYSETPOS`, `COUNT` or `UNTIL`, `WKST`), so the same rule is always the same text. `UNTIL` takes the start's kind: a date for a start that is a date (or none), else the last second of the chosen day in `timeZone`, as UTC. `WKST` is the rule's own when it has one, else it is written when `weekStart` (Monday, 1, when not given) is not Monday and a weekly rule has an interval over 1 and more than one day, where it changes which weeks are hit."
+          },
+          {
+            "name": "formatRecurrenceDate",
+            "kind": "function",
+            "signature": "(date: string, options?: { locale?: string; year?: boolean; }) => string",
+            "value": null,
+            "description": "A day as `describeRecurrence` names it, from `'YYYY-MM-DD'`: in full (`'30 June 2027'` in `en-GB`) or, with `year: false`, its day and month only. The text as given when it is no date."
+          },
+          {
+            "name": "parseRecurrence",
+            "kind": "function",
+            "signature": "(text: string, options?: RecurrenceStartOptions) => RecurrenceReading",
+            "value": null,
+            "description": "Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is read. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a monthly rule whose day is not one of the start's choices is kept; without it, nothing is filled and nothing is checked against a start."
+          },
+          {
+            "name": "RECURRENCE_COUNT_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "999",
+            "description": "The largest number of times the field edits."
+          },
+          {
+            "name": "RECURRENCE_INTERVAL_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "99",
+            "description": "The largest interval the field edits: every 99 days, weeks, months or years."
+          },
+          {
+            "name": "recurrenceOffStart",
+            "kind": "function",
+            "signature": "(rule: RecurrenceRule, start: string, options?: { timeZone?: string; }) => boolean",
+            "value": null,
+            "description": "Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the start's. RFC 5545 still counts the start as the first time. A monthly or yearly rule the field edits always holds its start, so this is `false` for them, and for a start that cannot be read."
+          },
+          {
+            "name": "recurrencePositionWord",
+            "kind": "function",
+            "signature": "<L extends RecurrenceDescribeLabels>(position: RecurrencePosition, labels?: L) => string",
+            "value": null,
+            "description": "The word for a weekday's place in its month, from the label contract."
+          },
+          {
+            "name": "recurrencePresets",
+            "kind": "function",
+            "signature": "(start: string, options?: { timeZone?: string; }) => RecurrencePreset[]",
+            "value": null,
+            "description": "The presets that follow from the start: no repeat, every day, every week on the start's weekday, every month on the start's place in the month (or on the last such weekday when it is in the month's last seven days), and every year on its date. Only no repeat for a start that cannot be read."
+          },
+          {
+            "name": "recurrenceStartChoices",
+            "kind": "function",
+            "signature": "(start: string, options?: { timeZone?: string; }) => RecurrenceMonthly[]",
+            "value": null,
+            "description": "The monthly choices that follow from the start (decision 5 of the approved page): its day; its place in the month and its weekday (the last such weekday when it is in the month's last seven days); and the last working day, when the start is one. Empty for a start that cannot be read."
+          },
+          {
+            "name": "recurrenceStartDate",
+            "kind": "function",
+            "signature": "(start: string, options?: { timeZone?: string; }) => string | null",
+            "value": null,
+            "description": "The start's day as `'YYYY-MM-DD'`, read as the functions above read it, or `null` for a start that cannot be read. A last date before it is refused by the field."
+          },
+          {
+            "name": "recurrenceWeekdayName",
+            "kind": "function",
+            "signature": "(weekday: Weekday, options?: { locale?: string; width?: \"long\" | \"short\"; }) => string",
+            "value": null,
+            "description": "A weekday's name in `locale`, `long` or `short`; 7 January 2001 was a Sunday."
+          }
+        ],
+        "types": [
+          "RecurrenceDescribeLabels",
+          "RecurrenceEnd",
+          "RecurrenceFrequency",
+          "RecurrenceMonthly",
+          "RecurrencePosition",
+          "RecurrencePreset",
+          "RecurrenceReading",
+          "RecurrenceRule",
+          "RecurrenceStartOptions"
+        ]
+      },
+      {
         "id": "crop-variant",
         "title": "Crop variant",
         "family": null,
@@ -3347,6 +3457,13 @@
             "description": "The labels the recipient field family reads, with their English defaults."
           },
           {
+            "name": "RECURRENCE_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the recurrence field family reads, with their English defaults."
+          },
+          {
             "name": "REPEATABLE_ROWS_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3614,6 +3731,7 @@
           "ProseLabels",
           "QrCodeLabels",
           "RecipientFieldLabels",
+          "RecurrenceFieldLabels",
           "RepeatableRowsLabels",
           "ResultWindowLabels",
           "RichEditorLabels",
